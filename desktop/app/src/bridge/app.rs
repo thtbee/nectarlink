@@ -2999,7 +2999,8 @@ mod tests {
         // ClipboardHistory and PaletteResults models, 91 before the split
         // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
         // Appearance's 7, Diagnostics' 11, Prompts' 12, HomeDiscovery's 13,
-        // ClipboardOverlays' 19.
+        // ClipboardOverlays' 19 (18 since shelfItems became the ShelfItems
+        // model).
         assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 21);
         assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
     }
@@ -3192,7 +3193,7 @@ mod tests {
     // The list models' delegates read these roles by name.
     #[test]
     fn list_models_keep_every_role_qml_reads() {
-        let models: [(&str, &[&str]); 10] = [
+        let models: [(&str, &[&str]); 11] = [
             (
                 "chat",
                 &[
@@ -3338,6 +3339,7 @@ mod tests {
                     "fullUrl",
                 ],
             ),
+            ("shelf_items", &["name", "path", "size", "deviceName"]),
             (
                 "timeline",
                 &[

@@ -17,6 +17,16 @@ import QtTest
 // - files_old: the Recent received files card while open. Every change gives
 //   its Repeater a new array, so its rows are made again, also when only a
 //   device or the clip changed.
+//
+// With ShelfItems each part is its own property, so a change runs only the
+// bindings over that part, and the files are a model:
+// - parse_new: a device went offline, now: only what ShelfWindow derives
+//   from the devices runs again, over the list Rust hands over (turning the
+//   QVariantList into it is not timed here; its Rust half is
+//   shelf_items_update_cost). The files' Repeater does nothing.
+// - files_received_old / files_received_new: a file received, before (a new
+//   array, all 5 rows made again) and now (one row inserted, the oldest
+//   removed, the other 4 delegates kept).
 TestCase {
     id: bench
     name: "ShelfItemsBench"
@@ -26,6 +36,7 @@ TestCase {
     readonly property int previewKb: 32
 
     property string payload: ""
+    property var devicesNow: []
     property int tick: 0
 
     function shelf(n) {
@@ -77,6 +88,8 @@ TestCase {
             + (data.latestPhoto ? 1 : 0) + (data.latestScreenshot ? 1 : 0) + (data.currentClip ? 1 : 0)
     }
 
+    ListModel { id: files }
+
     Item {
         id: host
         width: 360
@@ -91,18 +104,62 @@ TestCase {
                     Text { text: String(oldRow.modelData.size) }
                 }
             }
+            Repeater {
+                id: newFiles
+                model: files
+                delegate: Row {
+                    id: newRow
+                    required property string name
+                    required property real size
+                    Text { text: newRow.name; width: 240; elide: Text.ElideRight }
+                    Text { text: String(newRow.size) }
+                }
+            }
         }
     }
 
     function initTestCase() {
         bench.payload = JSON.stringify(bench.shelf(0))
-        oldFiles.model = JSON.parse(bench.payload).recentFiles
+        const start = JSON.parse(bench.payload)
+        oldFiles.model = start.recentFiles
+        bench.devicesNow = start.devices
+        for (const f of start.recentFiles)
+            files.append({ name: f.name, path: f.path, size: f.size, deviceName: f.deviceName })
         console.log("[PERF] shelf items bench:", bench.devices, "devices,", bench.payload.length, "chars of JSON")
     }
 
     function benchmark_parse_old() {
         const data = JSON.parse(bench.payload)
         verify(bench.derive(data, "") > 0)
+    }
+
+    function benchmark_parse_new() {
+        // The devices part alone, as ShelfWindow derives from it.
+        const devices = bench.devicesNow.slice()
+        devices[bench.tick % bench.devices] = Object.assign({}, devices[bench.tick % bench.devices],
+                                                            { online: (bench.tick % 2) === 0 })
+        bench.tick++
+        const sorted = devices.slice()
+        sorted.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0))
+        const clipSend = sorted.filter(d => d.canClip !== false)
+        const zones = clipSend.map(d => ({ key: d.id, name: d.name, isPc: Boolean(d.isPc), online: Boolean(d.online), all: false }))
+        verify(sorted.length + zones.length > 0)
+    }
+
+    function benchmark_files_received_old() {
+        const data = JSON.parse(bench.payload)
+        data.recentFiles.unshift({ name: "new " + bench.tick + ".jpg", path: "C:\\new " + bench.tick, size: bench.tick, deviceName: "Pixel 9" })
+        data.recentFiles.length = 5
+        bench.tick++
+        oldFiles.model = data.recentFiles
+        compare(oldFiles.count, 5)
+    }
+
+    function benchmark_files_received_new() {
+        files.insert(0, { name: "new " + bench.tick + ".jpg", path: "C:\\new " + bench.tick, size: bench.tick, deviceName: "Pixel 9" })
+        files.remove(5)
+        bench.tick++
+        compare(newFiles.count, 5)
     }
 
     function benchmark_files_old() {

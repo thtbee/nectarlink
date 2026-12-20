@@ -76,6 +76,8 @@ pub(crate) use nectarlink_desktop_logic::rows;
 #[allow(unsafe_code)]
 pub mod setup;
 #[allow(unsafe_code)]
+pub mod shelf_items;
+#[allow(unsafe_code)]
 pub mod texts_backup;
 #[allow(unsafe_code)]
 pub mod timeline;

@@ -20,10 +20,10 @@ Row {
         width: Math.min(implicitWidth, pickerAndSearch.width * 0.37)
         anchors.verticalCenter: parent.verticalCenter
         menu: deviceMenu
-        devices: shelfWin.shelfData.devices || []
-        currentId: shelfWin.shelfData.deviceId || ""
-        text: shelfWin.shelfData.hasDevice
-            ? shelfWin.shelfData.deviceName
+        devices: ShelfItems.devices
+        currentId: ShelfItems.deviceId
+        text: ShelfItems.hasDevice
+            ? ShelfItems.deviceName
             : qsTranslate("ShelfWindow", "No phone connected")
         onPicked: (deviceId) => ClipboardOverlays.setShelfDevice(deviceId)
     }

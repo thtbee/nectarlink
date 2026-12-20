@@ -253,8 +253,8 @@ Window {
     }
     readonly property var pinnedClips: history.filter(clip => clip.pinned)
     readonly property var recentClips: history.filter(clip => !clip.pinned)
-    readonly property var liveClip: history.length === 0 && shelfData.currentClip
-        && !shelfData.currentClip.id ? shelfData.currentClip : null
+    readonly property var liveClip: history.length === 0 && ShelfItems.currentClip
+        && !ShelfItems.currentClip.id ? ShelfItems.currentClip : null
     readonly property var historyRows: {
         if (filter === "files")
             return []
@@ -469,13 +469,13 @@ Window {
     property real undoProgress: 0.0
     property double undoStartedAt: 0
 
-    readonly property string targetPhoneName: shelfData.hasDevice && shelfData.deviceName.length > 0
-        ? shelfData.deviceName
+    readonly property string targetPhoneName: ShelfItems.hasDevice && ShelfItems.deviceName.length > 0
+        ? ShelfItems.deviceName
         : qsTr("phone")
 
     // Paired devices sorted online first, for per-device drop zones (#1297).
     readonly property var sortedDevices: {
-        const list = (shelfData.devices || []).slice()
+        const list = ShelfItems.devices.slice()
         list.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0))
         return list
     }
@@ -523,9 +523,9 @@ Window {
             ids = targetDevices.map(id => String(id)).filter(Boolean)
         else if (typeof targetDevices === "string" && targetDevices.length > 0)
             ids = [targetDevices]
-        else if (shelfData.deviceId)
-            ids = [String(shelfData.deviceId)]
-        if (ids.length === 0 && !shelfData.hasDevice) {
+        else if (ShelfItems.deviceId)
+            ids = [String(ShelfItems.deviceId)]
+        if (ids.length === 0 && !ShelfItems.hasDevice) {
             // Nothing to send to: the app says no phone is paired yet.
             ClipboardOverlays.dropToShelf("", cleanUrls, cleanText)
             return
@@ -542,7 +542,7 @@ Window {
         if (ids.length > 1) {
             sendDeviceName = qsTr("all devices")
         } else {
-            const dev = (shelfData.devices || []).find(d => d.id === pendingDeviceId)
+            const dev = ShelfItems.devices.find(d => d.id === pendingDeviceId)
             sendDeviceName = dev && dev.name ? dev.name : targetPhoneName
         }
         undoCancelled = false
@@ -568,7 +568,7 @@ Window {
         const text = pendingText
         const clipId = pendingClipId
         const ids = pendingDeviceIds.length > 0 ? pendingDeviceIds : (pendingDeviceId ? [pendingDeviceId] : [])
-        const allDevices = shelfData.devices || []
+        const allDevices = ShelfItems.devices
         const destinations = ids.map(id => allDevices.find(device => device.id === id)).filter(Boolean)
         sentToMultipleDevices = destinations.length > 1
         sentToOnlineDevice = destinations.length > 0 && destinations.every(device => Boolean(device.online))
@@ -611,33 +611,6 @@ Window {
         justDropped = false
         undoCancelled = true
         dropConfirmTimer.restart()
-    }
-
-    readonly property var shelfData: {
-        if (!ClipboardOverlays.shelfItems || ClipboardOverlays.shelfItems === "") {
-            return ({
-                hasDevice: false,
-                deviceName: "",
-                deviceIsPc: false,
-                latestPhoto: null,
-                latestScreenshot: null,
-                currentClip: null,
-                recentFiles: []
-            })
-        }
-        try {
-            return JSON.parse(ClipboardOverlays.shelfItems)
-        } catch (e) {
-            return ({
-                hasDevice: false,
-                deviceName: "",
-                deviceIsPc: false,
-                latestPhoto: null,
-                latestScreenshot: null,
-                currentClip: null,
-                recentFiles: []
-            })
-        }
     }
 
     function formatBytes(bytes) {
@@ -1066,8 +1039,8 @@ Window {
                             width: parent.width
                             spacing: 8
                             visible: shelfWin.filter === "files" && (
-                                (shelfWin.shelfData.latestPhoto && shelfWin.matches(shelfWin.shelfData.latestPhoto.name))
-                                || (shelfWin.shelfData.latestScreenshot && shelfWin.matches(shelfWin.shelfData.latestScreenshot.name))
+                                (ShelfItems.latestPhoto && shelfWin.matches(ShelfItems.latestPhoto.name))
+                                || (ShelfItems.latestScreenshot && shelfWin.matches(ShelfItems.latestScreenshot.name))
                                 || pickerAndSearch.search.query.length === 0)
 
                             Repeater {
@@ -1077,14 +1050,14 @@ Window {
                                         title: qsTr("Latest photo"),
                                         emptyText: qsTr("No recent photo"),
                                         icon: Icons.photo,
-                                        item: shelfWin.shelfData.latestPhoto
+                                        item: ShelfItems.latestPhoto
                                     },
                                     {
                                         slotKind: "screenshot",
                                         title: qsTr("Latest screenshot"),
                                         emptyText: qsTr("No recent screenshot"),
                                         icon: Icons.camera,
-                                        item: shelfWin.shelfData.latestScreenshot
+                                        item: ShelfItems.latestScreenshot
                                     }
                                 ]
 
@@ -1824,8 +1797,10 @@ Window {
                         // ---- Recent Received Files Card ----
                         Rectangle {
                             id: filesCard
-                            readonly property var filesList: (shelfWin.shelfData.recentFiles || [])
-                                .filter(file => shelfWin.matches(file.name))
+                            readonly property var filesList: {
+                                ShelfItems.revision
+                                return ShelfItems.items().filter(file => shelfWin.matches(file.name))
+                            }
                             visible: shelfWin.filter === "files"
 
                             width: parent.width
@@ -1879,10 +1854,16 @@ Window {
                                 }
 
                                 Repeater {
-                                    model: filesCard.filesList
+                                    // The rows stay as files come and go: a flick or drag on
+                                    // one isn't cut short by a change elsewhere.
+                                    model: ShelfItems
 
                                     delegate: Rectangle {
                                         id: fileRowCard
+                                        required property string name
+                                        required property string path
+                                        required property real size
+                                        visible: shelfWin.matches(name)
                                         width: filesColumn.width
                                         height: 44
                                         radius: Theme.radiusSm
@@ -1946,8 +1927,8 @@ Window {
                                             property bool flicking: false
 
                                             Accessible.role: Accessible.Button
-                                            Accessible.name: modelData.name
-                                            Accessible.onPressAction: ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
+                                            Accessible.name: fileRowCard.name
+                                            Accessible.onPressAction: ClipboardOverlays.activateShelfItem("file", "open", fileRowCard.path)
 
                                             onPressed: (mouse) => {
                                                 pressX = mouse.x
@@ -1978,7 +1959,7 @@ Window {
                                                     dragged = true
                                                     fileRowCard.flickOffsetX = 0
                                                     fileRowCard.flickOffsetY = 0
-                                                    shelfWin.nativeDrag("file", modelData.path, modelData.name)
+                                                    shelfWin.nativeDrag("file", fileRowCard.path, fileRowCard.name)
                                                 }
                                             }
 
@@ -1990,9 +1971,9 @@ Window {
                                                 flicking = false
                                                 dragged = true
                                                 fileRowCard.flickOffsetX = 0
-                                                if (shouldSend && modelData.path && modelData.path.length > 0) {
+                                                if (shouldSend && fileRowCard.path && fileRowCard.path.length > 0) {
                                                     fileFlickAnim.restart()
-                                                    shelfWin.queueSendToPhone([modelData.path], "", modelData.name)
+                                                    shelfWin.queueSendToPhone([fileRowCard.path], "", fileRowCard.name)
                                                 } else {
                                                     fileRowCard.flickOffsetY = 0
                                                 }
@@ -2006,7 +1987,7 @@ Window {
 
                                             onClicked: {
                                                 if (!dragged)
-                                                    ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
+                                                    ClipboardOverlays.activateShelfItem("file", "open", fileRowCard.path)
                                             }
 
                                             Row {
@@ -2032,7 +2013,7 @@ Window {
                                                         role: "bodySmall"
                                                         size: 12
                                                         weight: 600
-                                                        text: modelData.name
+                                                        text: fileRowCard.name
                                                     }
 
                                                     Txt {
@@ -2040,7 +2021,7 @@ Window {
                                                         role: "caption"
                                                         size: 10
                                                         muted: true
-                                                        text: shelfWin.formatBytes(modelData.size)
+                                                        text: shelfWin.formatBytes(fileRowCard.size)
                                                     }
                                                 }
                                             }
@@ -2057,12 +2038,12 @@ Window {
                                                 width: 28
                                                 height: 28
                                                 iconPath: Icons.send
-                                                label: shelfWin.shelfData.deviceIsPc
+                                                label: ShelfItems.deviceIsPc
                                                     ? qsTr("Send to %1").arg(shelfWin.targetPhoneName)
                                                     : qsTr("Send to phone")
                                                 onClicked: {
                                                     fileFlickAnim.restart()
-                                                    shelfWin.queueSendToPhone([modelData.path], "", modelData.name)
+                                                    shelfWin.queueSendToPhone([fileRowCard.path], "", fileRowCard.name)
                                                 }
                                             }
 
@@ -2071,7 +2052,7 @@ Window {
                                                 height: 28
                                                 iconPath: Icons.openExternal
                                                 label: qsTr("Open file")
-                                                onClicked: ClipboardOverlays.activateShelfItem("file", "open", modelData.path)
+                                                onClicked: ClipboardOverlays.activateShelfItem("file", "open", fileRowCard.path)
                                             }
 
                                             IconButton {
@@ -2079,7 +2060,7 @@ Window {
                                                 height: 28
                                                 iconPath: Icons.folder
                                                 label: qsTr("Show in folder")
-                                                onClicked: ClipboardOverlays.activateShelfItem("file", "reveal", modelData.path)
+                                                onClicked: ClipboardOverlays.activateShelfItem("file", "reveal", fileRowCard.path)
                                             }
                                         }
                                     }
@@ -2095,7 +2076,7 @@ Window {
                             size: 11
                             muted: true
                             wrapMode: Text.WordWrap
-                            text: shelfWin.shelfData.deviceIsPc
+                            text: ShelfItems.deviceIsPc
                                 ? qsTr("Flick any card up to send to %1, drag out to use, or drop files in").arg(shelfWin.targetPhoneName)
                                 : qsTr("Flick any card up to send to phone, drag out to use, or drop files in")
                         }

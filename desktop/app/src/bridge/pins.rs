@@ -578,8 +578,16 @@ pub(super) const BEFORE_SPLIT_SIGNALS: &[&str] = &[
     "islandShowRequested()",
 ];
 
+/// Properties that became list models after the split, so no singleton
+/// declares them any more: QML reads the model in their place.
+const BECAME_MODELS: &[&str] = &[
+    // The ShelfItems model (bridge/shelf_items.rs).
+    "shelfItems: QString",
+];
+
 // The singletons together give QML every property, invokable and signal
-// AppController gave it before the split, each declared by one of them only.
+// AppController gave it before the split, each declared by one of them only,
+// less the properties that became list models since.
 #[test]
 fn the_split_keeps_every_member_qml_uses() {
     let (mut properties, mut invokables, mut signals) = (Vec::new(), Vec::new(), Vec::new());
@@ -600,7 +608,12 @@ fn the_split_keeps_every_member_qml_uses() {
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         (91, 140, 21)
     );
-    assert_eq!(sorted(properties), sorted(owned(BEFORE_SPLIT_PROPERTIES)));
+    for gone in BECAME_MODELS {
+        assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");
+    }
+    let kept: Vec<&str> =
+        BEFORE_SPLIT_PROPERTIES.iter().copied().filter(|p| !BECAME_MODELS.contains(p)).collect();
+    assert_eq!(sorted(properties), sorted(owned(&kept)));
     assert_eq!(sorted(invokables), sorted(owned(BEFORE_SPLIT_INVOKABLES)));
     assert_eq!(sorted(signals), sorted(owned(BEFORE_SPLIT_SIGNALS)));
 }

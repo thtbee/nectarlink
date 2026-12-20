@@ -20,8 +20,8 @@ Item {
         }, extra || {})
     }
 
-    function shelfJson(deviceId) {
-        return JSON.stringify({
+    function shelfItems(deviceId) {
+        return {
             hasDevice: true,
             deviceId: deviceId,
             deviceName: deviceId === "d1" ? "Pixel" : "Laptop",
@@ -34,7 +34,7 @@ Item {
             latestScreenshot: null,
             currentClip: null,
             recentFiles: []
-        })
+        }
     }
 
     function calls(name) {
@@ -89,7 +89,7 @@ Item {
             ClipboardOverlays.shelfPasteOutcome = "pasted"
             Preferences.shelfControls = "{}"
             Preferences.shelfGeometry = "null"
-            ClipboardOverlays.shelfItems = root.shelfJson("d1")
+            ShelfItems.setShelf(root.shelfItems("d1"))
             ClipboardHistory.setClips([
                 root.clip("p1", "first pin", { pinned: true }),
                 root.clip("p2", "second pin", { pinned: true }),
@@ -206,7 +206,7 @@ Item {
             shelf.queueSendToPhone([], "hello", "")
             verify(shelf.undoPending)
             // Picking another device during the Undo doesn't move the send.
-            ClipboardOverlays.shelfItems = root.shelfJson("d2")
+            ShelfItems.setShelf(root.shelfItems("d2"))
             shelf.commitPendingSend()
             compare(root.calls("dropToShelf").map(call => call.args[0]), ["d1"])
             verify(!shelf.sentToOnlineDevice)
@@ -722,9 +722,9 @@ Item {
             ClipboardOverlays.shelfCalls = []
             Preferences.shelfControls = "{}"
             ClipboardHistory.setClips([])
-            const live = JSON.parse(root.shelfJson("d1"))
+            const live = root.shelfItems("d1")
             live.currentClip = { id: "", kind: "text", text: "live clip", imageDataUrl: "", deviceName: "This PC" }
-            ClipboardOverlays.shelfItems = JSON.stringify(live)
+            ShelfItems.setShelf(live)
             loader.active = true
             tryVerify(() => loader.item && loader.item.visible)
             shelf.keepOpen = true
@@ -957,7 +957,7 @@ Item {
         // Pinned Send button opens a device menu (online first, offline marked, excluding
         // non-clip devices, plus All devices) and sends to one or all devices (#1297).
         function test_pinned_send_button_opens_device_menu_and_sends() {
-            ClipboardOverlays.shelfItems = JSON.stringify({
+            ShelfItems.setShelf({
                 hasDevice: true,
                 deviceId: "d1",
                 deviceName: "Pixel",
@@ -1123,12 +1123,12 @@ Item {
                 'import QtQuick; Item { x: ' + pt.x + '; y: ' + pt.y + '; width: 5; height: 5 }',
                 shelf.contentItem)
             try {
-                // Case 1: shelfItems updates mid-hover, rebuilding the zone Repeater.
+                // Case 1: the devices change mid-hover, rebuilding the zone Repeater.
                 drag.Drag.active = true
                 tryVerify(() => shelf.deviceDropHover)
-                const nextData = JSON.parse(ClipboardOverlays.shelfItems)
+                const nextData = ShelfItems.shelf()
                 nextData.devices[0].online = !nextData.devices[0].online
-                ClipboardOverlays.shelfItems = JSON.stringify(nextData)
+                ShelfItems.setShelf(nextData)
                 tryVerify(() => !shelf.deviceDropHover)
                 drag.Drag.cancel()
                 shelf.draggingClip = null

@@ -906,6 +906,7 @@ fn main() {
             "src/bridge/prefs.rs",
             "src/bridge/report.rs",
             "src/bridge/setup.rs",
+            "src/bridge/shelf_items.rs",
             "src/bridge/texts_backup.rs",
             "src/bridge/timeline.rs",
             "src/bridge/transfers.rs",

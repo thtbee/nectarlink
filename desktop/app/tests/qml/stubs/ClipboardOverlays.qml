@@ -64,7 +64,6 @@ QtObject {
     function pinClipboardHistory(id, pinned) {}
     function sendClipboard(device) {}
     // The Shelf (ShelfWindow.qml): what it was given and what it asked for.
-    property string shelfItems: ""
     property bool shelfNoActivate: false
     property var shelfCalls: []
     function recordShelfCall(name, args) { shelfCalls = shelfCalls.concat([{ name: name, args: args }]) }
