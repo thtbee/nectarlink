@@ -219,17 +219,17 @@ jobs:
         shell: pwsh
         run: ./scripts/qml-tests.ps1
       # Pilot: qmllint over the app's QML, against the app.nectarlink module the
-      # debug build above exported to target/qml_modules (qmldir, the Rust
+      # debug build above exported to target/cxxqt/qml_modules (qmldir, the Rust
       # types' plugin.qmltypes and the QML). It only reports, in the job
       # summary, until its findings are known to be reproducible.
       - name: qmllint (pilot, reports only)
         continue-on-error: true
         shell: pwsh
         run: |
-          $modules = Join-Path $PWD 'target\qml_modules'
+          $modules = Join-Path $PWD 'target\cxxqt\qml_modules'
           $module = Join-Path $modules 'app\nectarlink'
           if (-not (Test-Path (Join-Path $module 'plugin.qmltypes'))) {
-            "### qmllint (pilot)`n`nNo app.nectarlink module under target/qml_modules: nothing linted." >> $env:GITHUB_STEP_SUMMARY
+            "### qmllint (pilot)`n`nNo app.nectarlink module under target/cxxqt/qml_modules: nothing linted." >> $env:GITHUB_STEP_SUMMARY
             exit 0
           }
           Push-Location $module
