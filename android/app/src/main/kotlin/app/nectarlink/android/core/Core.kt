@@ -985,7 +985,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     @Volatile private var lastSensitiveAccess = false
     private val refreshAccessRunning = java.util.concurrent.atomic.AtomicBoolean(false)
     private val refreshAccessPending = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val lastTransferUiEmitMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** Pushes the phone's current capability list to connected PCs after a setting change. */
     fun refreshCapabilities() {
@@ -1139,6 +1138,22 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Voice recordings stored on this phone and their delivery status to PCs. */
     val recordings = RecordingsStore(this.context)
 
+    /** The timeline, its chats and the local data the phone keeps. */
+    private val timeline: CoreTimeline = CoreTimeline(
+        host,
+        refreshClipboardHistory = { refreshClipboardHistory() },
+        refreshSendQueue = { refreshSendQueue() },
+    )
+
+    /** File sends, the send queue, transfer events and recordings on their way. */
+    private val transfers: CoreTransfers = CoreTransfers(
+        host,
+        recordings,
+        timeline,
+        queued = { _queuedNotices.tryEmit(it) },
+        onQueueRead = { resendFailedClips(it) },
+    )
+
     // An exception here would reach the core as a panic: caught and recorded instead.
     // A VirtualMachineError (e.g. OutOfMemoryError) is recorded before rethrowing, as
     // GuardedPlatform does (#1491).
@@ -1175,23 +1190,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     private fun handle(event: Event) {
-        if (event is Event.Transfer) {
-            val transfer = event.transfer
-            val isRunningProgress = transfer.status is TransferStatus.Running &&
-                transfer.done > 0uL &&
-                (transfer.total == 0uL || transfer.done < transfer.total)
-            if (isRunningProgress) {
-                val now = android.os.SystemClock.elapsedRealtime()
-                val prev = lastTransferUiEmitMs[transfer.id] ?: 0L
-                val wasRunning = _state.value.transfers.firstOrNull { it.id == transfer.id }?.status is TransferStatus.Running
-                if (wasRunning && now - prev < 100L) {
-                    return
-                }
-                lastTransferUiEmitMs[transfer.id] = now
-            } else {
-                lastTransferUiEmitMs.remove(transfer.id)
-            }
-        }
+        if (event is Event.Transfer && transfers.skipsProgress(event.transfer)) return
         val removedName = if (event is Event.DeviceRemoved) _state.value.nameOf(event.id) else null
         // What the link was before this event: a new round-trip time alone isn't a reconnect.
         val previousLink = (event as? Event.LinkChanged)?.let { changed ->
@@ -1208,7 +1207,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             _state.update { it.reduce(event) }
         }
         when (event) {
-            is Event.Transfer -> onTransfer(event.transfer)
+            is Event.Transfer -> transfers.onTransfer(event.transfer)
             // Another phone tried to use this one as its touchpad target and isn't
             // let in yet: ask here (#651). The core asks once per run of each device.
             is Event.RemoteInputRequested -> {
@@ -1346,7 +1345,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     taskTimers.remove(event.id)?.cancel()
                     // Maybe updated while away: it may take notes now.
                     timeline.chatMayWork(event.id)
-                    retryWaitingRecordings(event.id)
+                    transfers.retryWaitingRecordings(event.id)
                     // A clip that failed while it was away goes again (#1197).
                     settleQueuedClips(event.id, mayResend = true)
                     // A clip copied before the app started or while the helper was away (#1315).
@@ -1497,146 +1496,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Files & Recordings ----
 
-    private fun onTransfer(transfer: Transfer) {
-        val pc = _state.value.nameOf(transfer.deviceId).orEmpty()
-        val pcOnline = _state.value.device(transfer.deviceId)?.online == true
-        TransferPower.update(context, transfer, _state.value.device(transfer.deviceId)?.link)
-        recordings.onTransferEvent(transfer, pcOnline)
-        TransferNotifications.update(context, transfer, pc)
-        if (transfer.direction == TransferDirection.OUTGOING && transfer.isFinished()) {
-            if (OutgoingFiles.onOutgoingTransferFinished(transfer.id)) {
-                refreshSendQueue()
-            }
-        }
-        val done = transfer.status as? TransferStatus.Done ?: return
-        if (transfer.direction != TransferDirection.INCOMING) {
-            scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
-            return
-        }
-        // Out of the app's cache, into Downloads, then tell the user.
-        scope.launch(Dispatchers.IO) {
-            if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
-            val published = done.saved.flatMap {
-                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
-            }
-            if (published.isNotEmpty()) {
-                if (published.size == 1 && transfer.files <= 1u && !transfer.recording) {
-                    val first = published.first()
-                    val label = transfer.names.firstOrNull()?.takeIf(String::isNotBlank)
-                        ?: first.name.ifBlank { "File" }
-                    PhoneClipboard.setFileUri(context, first.uri, label)
-                }
-                val title = transferTitle(context.resources, transfer)
-                val detail = if (transfer.files > 1u) {
-                    context.resources.getQuantityString(R.plurals.transfer_files, transfer.files.toInt(), transfer.files.toInt())
-                } else {
-                    ""
-                }
-                node?.updateTimelineByRef(
-                    transfer.id,
-                    TimelineKind.FILE,
-                    title,
-                    detail,
-                    published.first().uri.toString(),
-                    transfer.total,
-                )
-                timeline.refresh()
-            } else {
-                timeline.refreshDataRetention()
-            }
-            TransferNotifications.received(context, transfer, published, pc)
-        }
-    }
-
     /** Saves a finished voice recording and sends it to the chosen PC. */
     fun onRecordingFinished(
         pcId: String,
         file: java.io.File,
         durationMs: Long,
         markers: List<RecordingMarker>,
-    ): SavedRecording {
-        val online = _state.value.device(pcId)?.online == true
-        val saved = recordings.add(
-            file = file,
-            durationMs = durationMs,
-            markers = markers,
-            targetPcId = pcId,
-            waiting = !online,
-        )
-        sendSavedRecording(pcId, saved.id)
-        return saved
-    }
+    ): SavedRecording = transfers.onRecordingFinished(pcId, file, durationMs, markers)
 
     /** Sends (or re-sends) a saved voice recording and its markers to `pcId`. */
-    fun sendSavedRecording(pcId: String, recordingId: String) {
-        val rec = recordings.get(recordingId) ?: return
-        val file = recordings.fileFor(rec)
-        if (!file.exists()) return
-        val online = _state.value.device(pcId)?.online == true
-        recordings.updateDelivery(
-            id = recordingId,
-            pcId = pcId,
-            transferId = rec.transferId,
-            delivery = if (online) DeliveryState.Sending else DeliveryState.Waiting,
-        )
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val node = node ?: return@launch
-            try {
-                val tid = node.sendRecording(
-                    pcId,
-                    FileToSend.Path(
-                        path = file.absolutePath,
-                        name = file.name,
-                        folder = null,
-                    ),
-                    rec.markers,
-                )
-                val nowOnline = _state.value.device(pcId)?.online == true
-                val existing = _state.value.transfers.firstOrNull { it.id == tid }
-                val delivery = when (existing?.status) {
-                    is TransferStatus.Done -> DeliveryState.Sent
-                    is TransferStatus.Running -> DeliveryState.Sending
-                    is TransferStatus.Waiting -> DeliveryState.Waiting
-                    else -> if (nowOnline) DeliveryState.Sending else DeliveryState.Waiting
-                }
-                recordings.updateDelivery(
-                    id = recordingId,
-                    pcId = pcId,
-                    transferId = tid,
-                    delivery = delivery,
-                )
-            } catch (e: NectarlinkException) {
-                val name = _state.value.nameOf(pcId).orEmpty()
-                when (e) {
-                    is NectarlinkException.Denied -> {
-                        recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Denied)
-                        _messages.tryEmit(context.getString(R.string.recorder_denied_text, name))
-                    }
-                    is NectarlinkException.Offline -> {
-                        recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Waiting)
-                    }
-                    is NectarlinkException.QueueFull -> {
-                        recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Failed)
-                        reportQueueFull(e)
-                    }
-                    else -> {
-                        recordings.updateDelivery(recordingId, pcId, null, DeliveryState.Failed)
-                        _messages.tryEmit(describe(e))
-                    }
-                }
-            }
-        }
-    }
-
-    private fun retryWaitingRecordings(pcId: String) {
-        val activeIds = _state.value.transfers.filterNot { it.isFinished() }.map { it.id }.toSet()
-        for (rec in recordings.waitingForPc(pcId)) {
-            if (rec.transferId == null || rec.transferId !in activeIds) {
-                sendSavedRecording(pcId, rec.id)
-            }
-        }
-    }
+    fun sendSavedRecording(pcId: String, recordingId: String) = transfers.sendSavedRecording(pcId, recordingId)
 
     /** Opens this phone's screen stream to a PC (after the user agreed). */
     suspend fun mirrorOpen(pcId: String): MirrorStream {
@@ -2059,10 +1928,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Active `(pcId, sorted URI strings)` opens/enqueues so rapid duplicate sends never race (#1542). */
-    private val inFlightFileSends: MutableSet<Pair<String, List<String>>> =
-        java.util.concurrent.ConcurrentHashMap.newKeySet()
-
     /**
      * Sends picked or shared files to a PC; problems arrive as messages.
      *
@@ -2076,324 +1941,38 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         handoff: Boolean = false,
         showOfflineToast: Boolean = false,
         onOpened: (() -> Unit)? = null,
-    ) {
-        val sendKey = if (uris.isNotEmpty()) {
-            // A handoff of a file being sent normally is a different send.
-            pcId to (uris.map { it.toString() }.sorted() + if (handoff) listOf("handoff") else emptyList())
-        } else {
-            null
-        }
-        if (sendKey != null && !inFlightFileSends.add(sendKey)) {
-            runCatching { onOpened?.invoke() }
-            return
-        }
-        scope.launch(Dispatchers.IO) {
-            var handedToSend = false
-            try {
-                val opened = try {
-                    OutgoingFiles.openResultAndNotify(
-                        open = { OutgoingFiles.open(context, uris) },
-                        onTooMany = { err ->
-                            val msg = err.limit?.let { context.getString(R.string.transfer_too_many_picked, it) }
-                                ?: context.getString(R.string.transfer_too_many)
-                            _messages.tryEmit(msg)
-                            if (showOfflineToast) {
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        },
-                        onOpened = onOpened,
-                    )
-                } catch (e: Exception) {
-                    Log.w(TAG, "can't open outgoing files: ${e.javaClass.name}")
-                    refreshSendQueue()
-                    return@launch
-                } ?: run {
-                    refreshSendQueue()
-                    return@launch
-                }
-                handedToSend = true
-                send(
-                    pcId,
-                    opened.files,
-                    handoff,
-                    holdToken = opened.holdToken,
-                    showOfflineToast = showOfflineToast,
-                    onSettled = sendKey?.let { key -> { inFlightFileSends.remove(key) } },
-                )
-            } finally {
-                if (!handedToSend && sendKey != null) {
-                    inFlightFileSends.remove(sendKey)
-                }
-            }
-        }
-    }
+    ) = transfers.sendFiles(pcId, uris, handoff, showOfflineToast, onOpened)
 
     /** Sends a folder the user picked, with everything in it. */
-    fun sendFolder(pcId: String, tree: Uri) {
-        val sendKey = pcId to listOf("tree:$tree")
-        if (!inFlightFileSends.add(sendKey)) return
-        scope.launch(Dispatchers.IO) {
-            var handedToSend = false
-            try {
-                val opened = try {
-                    OutgoingFiles.openFolder(context, tree)
-                } catch (_: OutgoingFiles.TooManyFiles) {
-                    refreshSendQueue()
-                    _messages.tryEmit(context.getString(R.string.transfer_too_many))
-                    return@launch
-                } catch (e: Exception) {
-                    Log.w(TAG, "can't read a picked folder: ${e.javaClass.name}")
-                    refreshSendQueue()
-                    OutgoingFiles.OpenedFiles(emptyList(), null)
-                }
-                handedToSend = true
-                send(
-                    pcId,
-                    opened.files,
-                    holdToken = opened.holdToken,
-                    onSettled = { inFlightFileSends.remove(sendKey) },
-                )
-            } finally {
-                if (!handedToSend) {
-                    inFlightFileSends.remove(sendKey)
-                }
-            }
-        }
-    }
+    fun sendFolder(pcId: String, tree: Uri) = transfers.sendFolder(pcId, tree)
 
-    private fun send(
-        pcId: String,
-        files: List<FileToSend>,
-        handoff: Boolean = false,
-        holdToken: Long? = null,
-        showOfflineToast: Boolean = false,
-        onSettled: (() -> Unit)? = null,
-    ) {
-        if (files.isEmpty()) {
-            if (holdToken != null) {
-                OutgoingFiles.releaseGrantHold(holdToken)
-            }
-            onSettled?.invoke()
-            refreshSendQueue()
-            val msg = context.getString(R.string.transfer_nothing)
-            _messages.tryEmit(msg)
-            if (showOfflineToast) {
-                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                }
-            }
-            return
-        }
-        scope.launch(Dispatchers.IO) {
-            var handedToCore = false
-            var holdSettled = false
-            try {
-                startJob?.join()
-                val node = node ?: return@launch
-                // A LocalSend device isn't paired, so it's never online here, but a
-                // send to it goes out at once rather than waiting for it.
-                val isLocalSend = _state.value.localsendPeers.any { it.id == pcId }
-                val wasOnline = _state.value.device(pcId)?.online == true || isLocalSend
-                try {
-                    val singleFileName = if (files.size == 1) {
-                        when (val f = files[0]) {
-                            is FileToSend.Fd -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Path -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Uri -> f.name.takeIf { f.folder == null }
-                        }
-                    } else {
-                        null
-                    }
-                    handedToCore = true
-                    val returnedId = if (handoff && singleFileName != null && app.nectarlink.core.isSafeHandoffDocument(singleFileName)) {
-                        node.sendHandoffFiles(pcId, files)
-                    } else {
-                        node.sendFiles(pcId, files)
-                    }
-                    if (holdToken != null) {
-                        if (isLocalSend || returnedId.startsWith("ls_")) {
-                            OutgoingFiles.bindGrantHoldToTransfer(holdToken, returnedId)
-                        } else {
-                            OutgoingFiles.releaseGrantHold(holdToken)
-                        }
-                        holdSettled = true
-                    }
-                    refreshSendQueue()
-                    if (!wasOnline) {
-                        val name = _state.value.nameOf(pcId).orEmpty()
-                        val qid = runCatching { node.latestQueuedIdForPeer(pcId) }.getOrNull()
-                            ?: returnedId.takeIf { it.isNotBlank() }
-                        emitOfflineQueuedNotice(pcId, name, qid)
-                        if (showOfflineToast) {
-                            val displayName = name.ifBlank { context.getString(R.string.your_pc) }
-                            val msg = context.getString(R.string.send_queue_offline_toast, displayName)
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                } catch (e: NectarlinkException) {
-                    if (holdToken != null && !holdSettled) {
-                        OutgoingFiles.releaseGrantHold(holdToken)
-                        holdSettled = true
-                    }
-                    refreshSendQueue()
-                    if (e is NectarlinkException.QueueFull) {
-                        reportQueueFull(e)
-                    } else {
-                        val name = _state.value.nameOf(pcId).orEmpty()
-                        _messages.tryEmit(
-                            if (e is NectarlinkException.Denied) context.getString(R.string.transfer_off_for, name) else describe(e),
-                        )
-                    }
-                }
-            } finally {
-                onSettled?.invoke()
-                if (holdToken != null && !holdSettled) {
-                    OutgoingFiles.releaseGrantHold(holdToken)
-                    refreshSendQueue()
-                }
-                if (!handedToCore) {
-                    OutgoingFiles.closeAll(files)
-                }
-            }
-        }
-    }
-
-    fun acceptTransfer(id: String) {
-        scope.launch(Dispatchers.IO) { runCatching { node?.acceptTransfer(id) } }
-    }
+    fun acceptTransfer(id: String) = transfers.acceptTransfer(id)
 
     /**
      * Takes the sent, received, failed and cancelled transfers off Home. Only the list on Home:
      * the files and the Timeline keep them.
      */
-    fun clearFinishedTransfers() {
-        _state.update { s -> s.copy(transfers = s.transfers.withoutFinished()) }
-    }
+    fun clearFinishedTransfers() = transfers.clearFinishedTransfers()
 
-    fun cancelTransfer(id: String) {
-        scope.launch(Dispatchers.IO) { runCatching { node?.cancelTransfer(id) } }
-    }
+    fun cancelTransfer(id: String) = transfers.cancelTransfer(id)
 
-    fun pauseTransfer(id: String) {
-        scope.launch(Dispatchers.IO) { runCatching { node?.pauseTransfer(id) } }
-    }
+    fun pauseTransfer(id: String) = transfers.pauseTransfer(id)
 
-    fun resumeTransfer(id: String) {
-        scope.launch(Dispatchers.IO) { runCatching { node?.resumeTransfer(id) } }
-    }
+    fun resumeTransfer(id: String) = transfers.resumeTransfer(id)
 
     // ---- Send Queue ----
 
-    private val refreshQueueRunning = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val refreshQueuePending = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun refreshSendQueue() = transfers.refreshSendQueue()
 
-    fun refreshSendQueue() {
-        refreshQueuePending.set(true)
-        if (!refreshQueueRunning.compareAndSet(false, true)) return
-        scope.launch(Dispatchers.IO) {
-            try {
-                while (refreshQueuePending.compareAndSet(true, false)) {
-                    val currentNode = node ?: break
-                    val epochBeforeRead = OutgoingFiles.currentGrantEpoch()
-                    val rawItems = runCatching { currentNode.sendQueue(null) }.getOrNull()
-                    if (rawItems != null) {
-                        val activeUris = rawItems.flatMap { it.files }.mapNotNull { it.uri }.toSet()
-                        if (!OutgoingFiles.pruneUnusedGrants(context, activeUris, snapshotEpoch = epochBeforeRead)) {
-                            // A grant hold changed while reading send_queue; re-loop for a fresh snapshot.
-                            refreshQueuePending.set(true)
-                        }
-                    }
-                    val items = rawItems?.map { it.toUi() }.orEmpty()
-                    _state.update { prev ->
-                        val merged = items.map { item ->
-                            if (item.kind.isFileBacked() && item.status is app.nectarlink.core.FfiQueueStatus.Sending) {
-                                val targetId = item.activeTransferId ?: item.id
-                                val liveTransfer = prev.transfers.firstOrNull {
-                                    it.id == targetId && it.direction == TransferDirection.OUTGOING
-                                }
-                                val prevItem = prev.sendQueue.firstOrNull { it.id == item.id }
-                                val liveDone = maxOf(
-                                    item.bytesDone,
-                                    liveTransfer?.done?.toLong() ?: 0L,
-                                    prevItem?.bytesDone ?: 0L,
-                                )
-                                val liveTotal = if (item.totalBytes > 0L) {
-                                    item.totalBytes
-                                } else {
-                                    liveTransfer?.total?.toLong() ?: prevItem?.totalBytes ?: 0L
-                                }
-                                item.copy(
-                                    totalBytes = liveTotal.coerceAtLeast(0L),
-                                    bytesDone = liveDone.coerceIn(0L, liveTotal.coerceAtLeast(0L)),
-                                )
-                            } else {
-                                item
-                            }
-                        }
-                        prev.copy(sendQueue = merged)
-                    }
-                    resendFailedClips(items)
-                }
-            } finally {
-                refreshQueueRunning.set(false)
-                if (refreshQueuePending.get()) {
-                    refreshSendQueue()
-                }
-            }
-        }
-    }
+    fun cancelQueueItem(id: String) = transfers.cancelQueueItem(id)
 
-    fun cancelQueueItem(id: String) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.cancelQueueItem(id) }
-            refreshSendQueue()
-        }
-    }
+    fun cancelAllQueueItems(peerId: String? = null) = transfers.cancelAllQueueItems(peerId)
 
-    fun cancelAllQueueItems(peerId: String? = null) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.cancelAllQueueItems(peerId) }
-            refreshSendQueue()
-        }
-    }
+    fun retryQueueItem(id: String) = transfers.retryQueueItem(id)
 
-    fun retryQueueItem(id: String) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            try {
-                node?.retryQueueItem(id)
-            } catch (e: NectarlinkException.QueueFull) {
-                reportQueueFull(e)
-            } catch (_: Exception) {
-                // Handled by refresh below.
-            }
-            refreshSendQueue()
-        }
-    }
+    fun dismissQueueFullNotice() = transfers.dismissQueueFullNotice()
 
-    fun dismissQueueFullNotice() {
-        _state.update { if (it.queueFullNotice != null) it.copy(queueFullNotice = null) else it }
-    }
-
-    private fun reportQueueFull(e: NectarlinkException.QueueFull) {
-        val notice = app.nectarlink.android.files.QueueFullMessages.notice(context, e)
-        _state.update { it.copy(queueFullNotice = notice) }
-        TransferNotifications.queueRefused(context, notice.title, notice.message)
-    }
-
-    fun clearFinishedQueueItems(peerId: String? = null) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.clearFinishedQueueItems(peerId) }
-            refreshSendQueue()
-        }
-    }
+    fun clearFinishedQueueItems(peerId: String? = null) = transfers.clearFinishedQueueItems(peerId)
 
     // ---- Clips left in the queue (#1197) ----
 
@@ -2472,19 +2051,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (mayResend) clipsSettling.remove(pcId)
             }
         }
-    }
-
-    private fun emitOfflineQueuedNotice(pcId: String, pcName: String, queueId: String? = null) {
-        val resolvedQueueId = queueId ?: runCatching { node?.latestQueuedIdForPeer(pcId) }.getOrNull()
-        val displayName = pcName.ifBlank { context.getString(R.string.your_pc) }
-        val message = context.getString(R.string.send_queue_offline_toast, displayName)
-        _queuedNotices.tryEmit(
-            OfflineQueuedNotice(
-                message = message,
-                queueId = resolvedQueueId,
-                peerId = pcId,
-            ),
-        )
     }
 
     // ---- When the phone looks for its PCs (#397) ----
@@ -3367,7 +2933,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.QueueFull) {
-                    reportQueueFull(e)
+                    transfers.reportQueueFull(e)
                 }
                 failure = when (e) {
                     is NectarlinkException.Denied -> context.getString(R.string.clip_off_for, pc.name)
@@ -3496,13 +3062,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Timeline ----
 
-    /** The timeline, its chats and the local data the phone keeps. */
-    private val timeline: CoreTimeline = CoreTimeline(
-        host,
-        refreshClipboardHistory = { refreshClipboardHistory() },
-        refreshSendQueue = { refreshSendQueue() },
-    )
-
     suspend fun queryTimelinePage(
         kind: TimelineKind?,
         deviceId: String?,
@@ -3575,11 +3134,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             _messages.tryEmit(context.getString(R.string.clip_sent_to, pcName))
                         } else {
                             refreshSendQueue()
-                            emitOfflineQueuedNotice(entry.deviceId, pcName)
+                            transfers.emitOfflineQueuedNotice(entry.deviceId, pcName)
                         }
                     } catch (e: NectarlinkException) {
                         if (e is NectarlinkException.QueueFull) {
-                            reportQueueFull(e)
+                            transfers.reportQueueFull(e)
                         } else {
                             _messages.tryEmit(describe(e))
                         }
@@ -3600,7 +3159,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         else -> {
                             val existing = targets.map { java.io.File(it) }.filter { it.exists() }
                             if (existing.isNotEmpty()) {
-                                send(
+                                transfers.send(
                                     entry.deviceId,
                                     existing.map { f ->
                                         FileToSend.Path(
@@ -3626,7 +3185,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                             )
                         } catch (e: NectarlinkException) {
                             if (e is NectarlinkException.QueueFull) {
-                                reportQueueFull(e)
+                                transfers.reportQueueFull(e)
                             } else {
                                 _messages.tryEmit(describe(e))
                             }
@@ -4181,7 +3740,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         } catch (e: NectarlinkException) {
             when (e) {
                 is NectarlinkException.QueueFull -> {
-                    reportQueueFull(e)
+                    transfers.reportQueueFull(e)
                     describe(e)
                 }
                 is NectarlinkException.Denied -> context.getString(R.string.links_off_on_pc, name)
@@ -4828,7 +4387,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             try {
                 block(node)
             } catch (e: NectarlinkException.QueueFull) {
-                reportQueueFull(e)
+                transfers.reportQueueFull(e)
             } catch (e: NectarlinkException) {
                 _messages.tryEmit(describe(e))
             }

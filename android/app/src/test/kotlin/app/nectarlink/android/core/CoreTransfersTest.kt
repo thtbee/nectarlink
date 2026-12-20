@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.core
+
+import android.app.Application
+import app.nectarlink.android.recorder.RecordingsStore
+import app.nectarlink.core.Event
+import app.nectarlink.core.FileToSend
+import app.nectarlink.core.Transfer
+import app.nectarlink.core.TransferDirection
+import app.nectarlink.core.TransferStatus
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+/** [CoreTransfers] after its run stopped, and the progress check it does before the fold. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class CoreTransfersTest {
+
+    private val context = RuntimeEnvironment.getApplication()
+    private val host = FakeCoreHost(context)
+    private val notices = mutableListOf<Core.OfflineQueuedNotice>()
+    private var queueReads = 0
+    private var clockMs = 1_000L
+    private val transfers = CoreTransfers(
+        host,
+        RecordingsStore(context),
+        CoreTimeline(host, refreshClipboardHistory = {}, refreshSendQueue = {}),
+        queued = { notices += it },
+        onQueueRead = { queueReads++ },
+        elapsedRealtime = { clockMs },
+    )
+
+    private fun transfer(id: String, status: TransferStatus, done: ULong = 10uL) = Transfer(
+        id = id,
+        deviceId = "pc",
+        direction = TransferDirection.OUTGOING,
+        names = listOf("$id.png"),
+        files = 1u,
+        total = 100uL,
+        done = done,
+        status = status,
+        recording = false,
+        markers = emptyList(),
+        openOnArrival = false,
+        shareOnArrival = false,
+    )
+
+    @Test
+    fun aQueueReadLeftFromAStoppedRunLetsGoSoTheNextRunCanRead() {
+        val before = host.state.value
+
+        transfers.refreshSendQueue()
+        transfers.refreshSendQueue()
+        host.settle()
+
+        assertFalse(transfers.isRefreshingQueueForTest)
+        assertSame(before, host.state.value)
+        assertEquals(0, queueReads)
+
+        // Asked again (the next run's first read): it starts, and finds no node either.
+        transfers.refreshSendQueue()
+        host.settle()
+        assertFalse(transfers.isRefreshingQueueForTest)
+        assertEquals(0, host.stateUpdates)
+    }
+
+    @Test
+    fun aSendLeftFromAStoppedRunReachesNoNodeAndLetsGoOfItsFiles() {
+        var settled = 0
+        transfers.send(
+            "pc",
+            listOf(FileToSend.Path(path = "/sdcard/a.png", name = "a.png", folder = null)),
+            onSettled = { settled++ },
+        )
+        host.settle()
+
+        assertEquals(1, settled)
+        assertEquals(1, host.starts)
+        assertEquals(emptyList<String>(), host.messages)
+        assertEquals(emptyList<Core.OfflineQueuedNotice>(), notices)
+        assertFalse(transfers.isRefreshingQueueForTest)
+    }
+
+    @Test
+    fun queueChangesWithNoNodeOnlyReadTheQueueAgain() {
+        transfers.cancelQueueItem("q1")
+        transfers.cancelAllQueueItems(null)
+        transfers.retryQueueItem("q2")
+        transfers.clearFinishedQueueItems("pc")
+        transfers.acceptTransfer("t1")
+        transfers.cancelTransfer("t1")
+        host.settle()
+
+        assertEquals(4, host.starts)
+        assertEquals(0, host.stateUpdates)
+        assertEquals(emptyList<String>(), host.messages)
+        assertFalse(transfers.isRefreshingQueueForTest)
+    }
+
+    @Test
+    fun progressOnATransferShownRunningIsFoldedAtMostEvery100Ms() {
+        val running = transfer("t", TransferStatus.Running)
+        // Not shown running yet: folded.
+        assertFalse(transfers.skipsProgress(running))
+        host.updateState { it.reduce(Event.Transfer(running)) }
+
+        // More progress within 100 ms: skipped.
+        clockMs += 99
+        assertTrue(transfers.skipsProgress(running.copy(done = 20uL)))
+        // 100 ms after the last one folded: folded, and the wait starts again from there.
+        clockMs += 1
+        assertFalse(transfers.skipsProgress(running.copy(done = 30uL)))
+        clockMs += 50
+        assertTrue(transfers.skipsProgress(running.copy(done = 40uL)))
+        // Anything but progress always folds.
+        assertFalse(transfers.skipsProgress(running.copy(status = TransferStatus.Paused)))
+    }
+}
