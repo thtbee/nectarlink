@@ -466,7 +466,7 @@ pub fn mods_to_flags(mods: &[KeyMod]) -> u64 {
 /// Action resolved for a `press_key(key, mods)` call on macOS.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyAction {
-    /// Lock the Mac screen via `crate::links::power(PowerAction::Lock)`.
+    /// Lock the Mac screen, which the app does with `links::power(PowerAction::Lock)`.
     Lock,
     /// Post a key-down and key-up event with `(virtual_key, cg_event_flags)`.
     Key { code: u16, flags: u64 },
