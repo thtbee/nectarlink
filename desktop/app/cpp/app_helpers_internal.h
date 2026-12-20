@@ -143,6 +143,11 @@ struct LinuxTrayState {
     QPointer<QAction> showIslandAction;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+    // The icon is hidden in Settings (#1514): the menu stays, ready to show
+    // the icon again with the tooltip kept here.
+    bool hidden = false;
+    QString tooltip;
+    QString setupIconPath;
 #ifdef __linux__
     // How the icon looks, kept to draw it again when one part changes.
     bool oneColour = false;
@@ -153,6 +158,9 @@ struct LinuxTrayState {
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;
+    // How the icon looks, kept to make the item again after it was hidden.
+    bool oneColour = false;
+    QString oneColourPath;
 #endif
     std::mutex mutex;
     std::condition_variable cv;
@@ -247,7 +255,7 @@ void nl_mac_status_item_set_tooltip(const char *tooltip);
 }
 
 // Reopens the main window when the Dock icon is clicked while NectarLink
-// lives in the menu bar alone.
+// runs without it, in the menu bar or with that icon hidden too (#1514).
 class MacDockReopenFilter final : public QObject {
 public:
     using QObject::QObject;
@@ -257,8 +265,10 @@ protected:
     {
         if (event->type() == QEvent::ApplicationActivate) {
             const auto windows = QGuiApplication::topLevelWindows();
+            // Floating tool windows (Nectar Island, the Shelf) don't count, so
+            // the Dock or a second launch still opens the main window.
             const bool anyVisible = std::any_of(windows.begin(), windows.end(), [](const QWindow *w) {
-                return w && w->isVisible();
+                return w && w->isVisible() && w->type() == Qt::Window;
             });
             if (!anyVisible)
                 pushTrayAction("OPEN");

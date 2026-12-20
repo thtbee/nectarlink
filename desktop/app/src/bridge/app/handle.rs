@@ -12,6 +12,8 @@ pub(super) static QUIT_REQUESTED: std::sync::atomic::AtomicBool = std::sync::ato
 pub(super) static CURRENT_DEVICE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 /// The main window shows Settings (`current_page`), for what only runs then.
 pub(super) static SETTINGS_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Nectar Island is hidden now (for the Command Palette).
+pub(super) static ISLAND_HIDDEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The row of the device the main window shows (any thread).
 pub(crate) fn current_device() -> i32 {
@@ -21,6 +23,18 @@ pub(crate) fn current_device() -> i32 {
 /// Whether the main window shows Settings now (any thread).
 pub(crate) fn settings_page_shown() -> bool {
     SETTINGS_SHOWN.load(Ordering::Relaxed)
+}
+
+/// Whether Nectar Island is hidden now (any thread).
+pub(crate) fn is_island_hidden() -> bool {
+    ISLAND_HIDDEN.load(Ordering::Acquire)
+}
+
+/// Brings a hidden Nectar Island back (any thread, e.g. the Command Palette).
+pub(crate) fn request_show_island() {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(|object| object.island_show_requested());
+    }
 }
 
 pub(super) fn controller() -> Option<CxxQtThread<qobject::AppController>> {

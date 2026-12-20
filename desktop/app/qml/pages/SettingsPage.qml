@@ -39,12 +39,14 @@ Item {
     }
 
     // Nectar Island: the floating pill, or on a Mac the Island in the menu
-    // bar, which is on unless the pill is chosen or the Island is turned off.
+    // bar, which is on unless the pill is chosen, the menu bar icon is hidden,
+    // or the Island is turned off.
     readonly property bool onMac: Qt.platform.os === "osx"
-    readonly property bool islandOn: Preferences.nectarIsland || (onMac && Preferences.menuBarStatus)
-    readonly property bool islandInMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    readonly property bool canUseMenuBarIsland: onMac && !Preferences.hideTrayIcon
+    readonly property bool islandOn: Preferences.nectarIsland || (canUseMenuBarIsland && Preferences.menuBarStatus)
+    readonly property bool islandInMenuBar: canUseMenuBarIsland && !Preferences.nectarIsland && Preferences.menuBarStatus
     function setIslandOn(on) {
-        if (!onMac) {
+        if (!canUseMenuBarIsland) {
             Preferences.nectarIsland = on
             return
         }
@@ -55,6 +57,10 @@ Item {
     }
     // A Mac's style: "menubar", or "floating" for the pill.
     function setIslandStyle(style) {
+        if (!canUseMenuBarIsland) {
+            Preferences.nectarIsland = true
+            return
+        }
         Preferences.menuBarStatus = true
         Preferences.nectarIsland = style === "floating"
     }

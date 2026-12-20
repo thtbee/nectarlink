@@ -151,7 +151,9 @@ void linux_tray_setup(
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
     rust::Str show_island_label,
-    rust::Str quit_label);
+    rust::Str quit_label,
+    bool hidden);
+void linux_tray_set_hidden(bool hidden);
 void linux_tray_set_tooltip(rust::Str tooltip);
 void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path);
 void linux_tray_set_badge(bool waiting);

@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hide the tray icon.** Turn on **Settings › General › Hide tray icon** (**Hide menu bar icon**
+  on a Mac) and NectarLink's icon leaves the system tray or menu bar while NectarLink keeps
+  running. Open the window from the Start menu or your app launcher, by starting NectarLink again,
+  or on a Mac from the Dock. **Show Nectar Island** is in the Command Palette too. Off by default.
+  Thanks to [@Stryker-v-zakone](https://github.com/Stryker-v-zakone) for the idea
+  ([#1514](https://github.com/thtbee/nectarlink/issues/1514)).
 - **Move an app's voice chat to your PC.** On Windows and macOS, the **Calls** page has a **Voice
   chats** card: click **Find voice chats**, then **On PC** beside a game party or a chat app on your
   phone, to hear it on the PC's speakers and talk through its microphone. **Back to phone** gives it

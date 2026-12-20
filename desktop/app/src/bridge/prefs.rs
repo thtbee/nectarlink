@@ -56,6 +56,8 @@ pub mod qobject {
         /// The user has said what closing the window does; the first close
         /// asks until then (#814).
         #[qproperty(bool, close_choice_made)]
+        /// Hide NectarLink's system tray (or menu bar) icon (#1514).
+        #[qproperty(bool, hide_tray_icon, cxx_name = "hideTrayIcon")]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
         /// What left-clicking the tray icon does (a `TrayClickAction` key).
@@ -790,6 +792,7 @@ pub struct PreferencesRust {
     comb_motion: bool,
     close_to_tray: bool,
     close_choice_made: bool,
+    hide_tray_icon: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
     tray_double_click: QString,
@@ -1952,6 +1955,7 @@ impl qobject::Preferences {
             comb_motion: p.comb_motion,
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,
+            hide_tray_icon: p.hide_tray_icon,
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
