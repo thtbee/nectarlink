@@ -3194,7 +3194,7 @@ mod tests {
     // The list models' delegates read these roles by name.
     #[test]
     fn list_models_keep_every_role_qml_reads() {
-        let models: [(&str, &[&str]); 11] = [
+        let models: [(&str, &[&str]); 13] = [
             (
                 "chat",
                 &[
@@ -3291,6 +3291,47 @@ mod tests {
                     "canNext",
                     "canPrevious",
                     "canSeek",
+                ],
+            ),
+            (
+                "message_items",
+                &[
+                    "messageId",
+                    "body",
+                    "date",
+                    "outgoing",
+                    "status",
+                    "images",
+                    "audios",
+                    "attachments",
+                    "sender",
+                    "code",
+                    "hasPrev",
+                    "prevDate",
+                    "prevSender",
+                ],
+            ),
+            (
+                "message_threads",
+                &[
+                    "threadId",
+                    "title",
+                    "addresses",
+                    "snippet",
+                    "date",
+                    "unread",
+                    "fresh",
+                    "group",
+                    "photo",
+                    "isChat",
+                    "app",
+                    "appName",
+                    "appIcon",
+                    "canReply",
+                    "lastSender",
+                    "active",
+                    "markedUnread",
+                    "archived",
                 ],
             ),
             (
