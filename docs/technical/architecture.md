@@ -238,8 +238,8 @@ Configured in `core/nectarlink-core/src/node/endpoint.rs` (the two timeouts are 
 
 - `KEEP_ALIVE_INTERVAL`: `5 s` (`Duration::from_secs(5)`)
 - `IDLE_TIMEOUT`: `15 s` (`Duration::from_secs(15)`, matching iroh's per-path limits so an offline device shows within ~15 s without preventing phones from sleeping)
-- `STREAM_WINDOW`: `16 MiB` per stream
-- `CONNECTION_WINDOW`: `32 MiB` per connection
+- `stream_window`: `16 MiB` per stream
+- `connection_window`: `32 MiB` per connection (`NECTARLINK_WINDOW_MB` changes both windows)
 
 ### Automatic Path Failover and Deduping
 
