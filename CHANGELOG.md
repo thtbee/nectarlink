@@ -195,6 +195,10 @@ change things that need a step from you, and its notes say so.
   0 up to 100%. It now asks Android's audio recorder for fixed full-scale submix capture instead,
   leaving the phone's own volume where you set it
   ([#1550](https://github.com/thtbee/nectarlink/issues/1550)).
+- **LocalSend nearby explains missing paired devices and drops devices that are gone.** Paired
+  devices aren't listed there, since they send through NectarLink, and the card now says so while
+  one is near. A LocalSend device that stops answering, such as one whose LocalSend app was
+  closed, now drops off the list instead of staying and failing with "Can't reach".
 
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
