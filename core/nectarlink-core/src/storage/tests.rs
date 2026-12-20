@@ -400,3 +400,31 @@ fn forgotten_save_is_not_resurrected_by_late_updates() {
     ));
     assert!(matches!(state.save("save-b").unwrap().state, TransferState::Done { .. }));
 }
+
+#[test]
+fn a_late_unpaired_update_drops_only_its_own_save() {
+    // The peer was unpaired, paired again, and started a new save. A late
+    // update from the old save must not take the new one with it.
+    let peer = DeviceId([4; 32]);
+    let make = |id: &str, state: TransferState| Transfer {
+        id: id.into(),
+        device: peer,
+        direction: Direction::Incoming,
+        names: vec!["photo.jpg".into()],
+        files: 1,
+        total: 2048,
+        done: 0,
+        state,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
+    };
+    let mut state = StorageState::default();
+    state.begin_save(make("save-old", TransferState::Running));
+    state.begin_save(make("save-new", TransferState::Running));
+    assert!(!update_save_if_paired(&mut state, make("save-old", TransferState::Cancelled), false));
+    assert!(state.save("save-old").is_none());
+    assert!(state.save("save-new").is_some());
+    assert!(update_save_if_paired(&mut state, make("save-new", TransferState::Running), true));
+}

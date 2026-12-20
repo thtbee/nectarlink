@@ -234,21 +234,26 @@ async fn wait_paused(pause_rx: &mut tokio::sync::watch::Receiver<bool>) {
     std::future::pending::<()>().await;
 }
 
+/// Updates a tracked save, or drops it when its peer is no longer paired.
+/// Only this save is dropped: the same peer may have been paired again and
+/// started a new one, and forget_peer already clears the rest.
 pub(super) fn update_save_if_paired(state: &mut StorageState, transfer: Transfer, paired: bool) -> bool {
     if !paired {
-        state.forget_saves(&transfer.device);
+        state.discard_save(&transfer.id);
         return false;
     }
     state.update_save(transfer)
 }
 
 fn emit_save(shared: &Shared, transfer: &Transfer) {
-    let paired = shared.store.is_paired(&transfer.device).unwrap_or(false);
-    let kept = update_save_if_paired(
-        &mut shared.storage.lock().unwrap_or_else(|e| e.into_inner()),
-        transfer.clone(),
-        paired,
-    );
+    let paired = shared.store.is_paired(&transfer.device);
+    let mut state = shared.storage.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = match paired {
+        Ok(paired) => update_save_if_paired(&mut state, transfer.clone(), paired),
+        // A database error is not an unpair: keep the save.
+        Err(_) => state.update_save(transfer.clone()),
+    };
+    drop(state);
     if kept {
         shared.emit(NodeEvent::Transfer(transfer.clone()));
     }
@@ -330,9 +335,12 @@ pub(crate) async fn start_save(
         let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
         shared.storage.lock().unwrap_or_else(|e| e.into_inner()).discard_save(&transfer_id);
         shared.unregister_transfer(&transfer_id);
-        return Err(Error::NotPaired);
+        // Still paired means a storage toggle turned off and cancelled it.
+        return Err(if paired { Error::Denied } else { Error::NotPaired });
     }
-    shared.emit(NodeEvent::Transfer(transfer.clone()));
+    // Through emit_save, so an unpair that lands just now drops the save
+    // instead of showing a Running row nothing will finish.
+    emit_save(shared, &transfer);
 
     let bg_shared = shared.clone();
     let bg_id = transfer_id.clone();
