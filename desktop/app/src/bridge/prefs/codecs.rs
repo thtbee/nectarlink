@@ -19,11 +19,19 @@ pub(super) fn rail_pages_json(pages: &[String]) -> QString {
 /// The excluded clipboard apps as QML reads them:
 /// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
 /// mode never jumps its row.
-pub(super) fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> QString {
+pub(super) fn clipboard_excluded_apps_json(
+    excluded: &[String],
+    history_only: &[String],
+    lookup_icons: bool,
+) -> QString {
     QString::from(&clipboard_entries_json(excluded, history_only, lookup_icons))
 }
 
-pub(super) fn clipboard_entries_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> String {
+pub(super) fn clipboard_entries_json(
+    excluded: &[String],
+    history_only: &[String],
+    lookup_icons: bool,
+) -> String {
     let tagged: Vec<(String, &str)> = excluded
         .iter()
         .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::Excluded.as_str()))
