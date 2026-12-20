@@ -49,7 +49,7 @@ Measured on an Android emulator (no physical phone connected during the run reco
 
 ## Refactor Scorecard (December 2026)
 
-One row per horizon of the refactor's performance program (H1 to H15, and H9b). The steps behind them, their before and after numbers, and how each was measured are in [`docs/PERFORMANCE.md`](../PERFORMANCE.md#5-refactor-scorecard-december-2026). A step that misses its target is dropped. The budgets above are the guardrails: no step may push a measured result past its budget.
+One row per horizon of the refactor's performance program (H1 to H15, and H9b). The steps behind them, their before and after numbers, and how each was measured are in [`docs/PERFORMANCE.md`](../PERFORMANCE.md#5-refactor-scorecard-december-2026). A product performance step (`P-*`) that misses its target is dropped, as `P-CLIP-CORE` and `P-MEM` (by the owner) were. The `S-MODELS` Shelf and `S-MODELS-HOT` list models met their CPU target, but their bytes per change came in at `-77%` and `-64%` against the `-80%` aim: kept, bytes aim missed: owner to confirm. `H11` (`P-SLEEPS`, tests only): target missed; kept for determinism: owner to confirm. The budgets above are the guardrails: no step may push a measured result past its budget.
 
 | ID | What | Target | Verdict |
 |---|---|---|---|
@@ -58,16 +58,16 @@ One row per horizon of the refactor's performance program (H1 to H15, and H9b). 
 | H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | met on the fake codec (5,000 to 66 idle wake-ups, the final frame still 8 ms after it was ready); phone check pending (`P-DECODER`) |
 | H4 | Mirror packet allocations | `>= 25%` fewer bytes per frame or `-10%` CPU, only past the `5%` profile gate | not attempted (`P-MIRROR-POOL`) |
 | H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | met: `P-NOTIF` kept (3.5x faster); clipboard history 4.16 MB to 16.5 KB per update in Rust, and in QML 16 ms to 0.044 ms to parse and 58 ms to 0.012 ms to rebuild the delegates |
-| H5 | Shelf items sent to QML (`S-MODELS` Shelf) | `-30%` CPU and `-80%` bytes per change | kept: 29 us to 4.5 us per change, 18,111 to 4,222 bytes (`-77%`, just under the bytes aim; `b25a94b06`) |
+| H5 | Shelf items sent to QML (`S-MODELS` Shelf) | `-30%` CPU and `-80%` bytes per change | kept, bytes aim missed: owner to confirm. 29 us to 4.5 us per change, 18,111 to 4,222 bytes (`-77%` against the `-80%` aim; `b25a94b06`) |
 | H5 | Phone colour schemes (`S-MODELS` phone colors) | `-30%` refresh CPU | kept: 110 us to 6.9 us per refresh with one phone, 440 us to 27.6 us with four (`a0b017dcd`) |
-| H5 | Command Palette results (`S-MODELS-HOT`) | `-30%` CPU per keystroke, `-80%` bytes per change | kept: 18 us to 5 us per keystroke, 2,614 to 939 bytes (`-64%`, under the bytes aim; `5c6acaad7`) |
+| H5 | Command Palette results (`S-MODELS-HOT`) | `-30%` CPU per keystroke, `-80%` bytes per change | kept, bytes aim missed: owner to confirm. 18 us to 5 us per keystroke, 2,614 to 939 bytes (`-64%` against the `-80%` aim; `5c6acaad7`) |
 | H6 | Android Home recompositions | `>= 50%` fewer unrelated recompositions | pending |
 | H7 | Copies of a copied image | No performance claim | n/a (`P-CLIP` kept as a refactor; `P-CLIP-CORE` dropped) |
 | H8 | Settings writes | One writer thread, one startup read, `-50%` burst writes | pending |
 | H9 | Startup, idle, dev loop (guard) | The budgets above; warm logic tests `< 5 s` | pending |
 | H9b | Desktop memory after every page | `-15%` working set | dropped (`P-MEM`: `-9%` to `-10%`) |
 | H10 | Build time, sizes, CI | `-10%` slowest path or `-3%` size | pending |
-| H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | target missed; kept for determinism (fixed sleeps replaced by waits): no measurable change in suite time, bound by the 21.2 s quiet-session test (`0ed5f2a45`) |
+| H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | target missed; kept for determinism: owner to confirm. `P-SLEEPS` (tests only) replaced fixed sleeps by waits: no measurable change in suite time, bound by the 21.2 s quiet-session test (`0ed5f2a45`) |
 | H12 | Phone battery, connected idle | Measure only | measure only |
 | H13 | Reconnect after real events | `-30%` median, or fix any case over `10 s` | met over loopback (776 ms to 16 ms median); real-network check pending (`P-RECON`) |
 | H14 | Crash and hang classes | Fix the top 3 in touched code | pending |
