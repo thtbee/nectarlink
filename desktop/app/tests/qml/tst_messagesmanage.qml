@@ -92,7 +92,7 @@ Item {
             const list = root.find(page, "messageList")
             for (let i = 0; i < list.count; i++) {
                 const item = list.itemAtIndex(i)
-                if (item && item.message.id === id)
+                if (item && item.messageId === id)
                     return item
             }
             return null
@@ -104,7 +104,7 @@ Item {
         function init() {
             Messages.asked = []
             Messages.thread = ""
-            Messages.messages = "[]"
+            MessageList.setMessages([])
             Messages.phoneCanDelete = false
             Messages.currentIsChat = false
             Messages.appFilter = ""
@@ -175,7 +175,7 @@ Item {
 
         // Marking unread names the messages chosen, and asks for those.
         function test_selected_messages_are_marked_unread_by_count() {
-            Messages.messages = JSON.stringify(root.messageRows(8))
+            MessageList.setMessages(root.messageRows(8))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
@@ -224,7 +224,7 @@ Item {
 
         function test_messages_can_be_deleted_on_the_phone_too_when_it_offers_it() {
             Messages.phoneCanDelete = true
-            Messages.messages = JSON.stringify(root.messageRows(4))
+            MessageList.setMessages(root.messageRows(4))
             Messages.thread = "t1"
             wait(100)
             page.askDelete("messages", ["m1"])
@@ -279,7 +279,7 @@ Item {
         }
 
         function test_the_open_conversation_has_its_own_menu() {
-            Messages.messages = JSON.stringify(root.messageRows(5))
+            MessageList.setMessages(root.messageRows(5))
             Messages.thread = "t1"
             wait(80)
             click(root.find(page, "moreButton"))
@@ -422,7 +422,7 @@ Item {
             compare(Messages.lastAsk("openThread"), "a1")
             verify(page.openThread !== null)
             compare(page.openThread.id, "a1")
-            Messages.messages = JSON.stringify(root.messageRows(3))
+            MessageList.setMessages(root.messageRows(3))
             wait(80)
             click(root.find(page, "moreButton"))
             const menu = root.find(page, "contextMenu")
@@ -439,7 +439,7 @@ Item {
             const rows = root.threadRows(3)
             rows[1].unread = 2
             MessageThreads.setThreads(rows)
-            Messages.messages = JSON.stringify(root.messageRows(3))
+            MessageList.setMessages(root.messageRows(3))
             Messages.thread = "t1"
             wait(80)
             const menu = root.find(page, "contextMenu")
@@ -466,7 +466,7 @@ Item {
         }
 
         function test_messages_are_selected_copied_and_deleted() {
-            Messages.messages = JSON.stringify(root.messageRows(8))
+            MessageList.setMessages(root.messageRows(8))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m2"), Qt.LeftButton, Qt.ControlModifier)
@@ -498,7 +498,7 @@ Item {
 
         // The attach menu has its own Esc: it closes the menu and nothing else.
         function test_escape_closes_the_attach_menu_only() {
-            Messages.messages = JSON.stringify(root.messageRows(4))
+            MessageList.setMessages(root.messageRows(4))
             Messages.thread = "t1"
             wait(100)
             page.attachMenuOpen = true
@@ -537,7 +537,7 @@ Item {
 
         // Asked about messages of one conversation, the question goes with it.
         function test_another_conversation_closes_a_question_about_messages() {
-            Messages.messages = JSON.stringify(root.messageRows(4))
+            MessageList.setMessages(root.messageRows(4))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
@@ -551,7 +551,7 @@ Item {
         }
 
         function test_right_click_on_a_message_opens_its_menu() {
-            Messages.messages = JSON.stringify(root.messageRows(4))
+            MessageList.setMessages(root.messageRows(4))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
@@ -564,7 +564,7 @@ Item {
         }
 
         function test_a_conversation_marked_unread_is_left_for_the_list() {
-            Messages.messages = JSON.stringify(root.messageRows(4))
+            MessageList.setMessages(root.messageRows(4))
             Messages.thread = "t1"
             wait(100)
             click(bubbleOf("m1"), Qt.RightButton)
@@ -600,7 +600,7 @@ Item {
         // Right-click on the picture of a message, then a click on a menu entry: the entry's
         // action and nothing else, in particular not the picture opening.
         function chooseOnPicture(key, rows) {
-            Messages.messages = JSON.stringify(rows || pictureMessages())
+            MessageList.setMessages(rows || pictureMessages())
             Messages.thread = "t1"
             wait(100)
             const sheet = root.find(page, "imageSheet")
@@ -648,7 +648,7 @@ Item {
         }
 
         function test_a_click_outside_the_menu_only_closes_it() {
-            Messages.messages = JSON.stringify(pictureMessages())
+            MessageList.setMessages(pictureMessages())
             Messages.thread = "t1"
             wait(100)
             const picture = bubbleOf("m1")

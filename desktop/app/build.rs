@@ -936,6 +936,7 @@ fn main() {
             "src/bridge/history.rs",
             "src/bridge/keymap.rs",
             "src/bridge/media.rs",
+            "src/bridge/message_list.rs",
             "src/bridge/message_threads.rs",
             "src/bridge/messages.rs",
             "src/bridge/mirror.rs",

@@ -60,7 +60,7 @@ Item {
 
         function init() {
             Messages.thread = ""
-            Messages.messages = "[]"
+            MessageList.setMessages([])
             MessageThreads.setThreads(root.threadRows(40, 20))
             wait(50)
         }
@@ -101,7 +101,7 @@ Item {
         }
 
         function test_a_conversation_opens_at_its_newest_message_and_stays_there() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageList.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
@@ -120,12 +120,12 @@ Item {
             const rows = root.messageRows(100, 0)
             rows[99].images = ["file:///nowhere.jpg"]
             rows[98].body = "changed"
-            Messages.messages = JSON.stringify(rows)
+            MessageList.setMessages(rows)
             wait(50)
             for (let i = 0; i < 6; i++)
                 compare(list.itemAtIndex(i + 0), created[i])
             const more = root.messageRows(101, 0)
-            Messages.messages = JSON.stringify(more)
+            MessageList.setMessages(more)
             wait(50)
             compare(list.count, 101)
             const latest = list.itemAtIndex(0)
@@ -134,7 +134,7 @@ Item {
         }
 
         function test_older_messages_loaded_do_not_move_what_is_in_view() {
-            Messages.messages = JSON.stringify(root.messageRows(60, 40))
+            MessageList.setMessages(root.messageRows(60, 40))
             Messages.thread = "t4"
             wait(100)
             const list = root.find(page, "messageList")
@@ -143,8 +143,8 @@ Item {
             const probe = list.itemAtIndex(list.indexAt(100, list.contentY + 100))
             verify(probe)
             const before = list.contentItem.mapToItem(root, 0, probe.y).y
-            const id = probe.message.id
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            const id = probe.messageId
+            MessageList.setMessages(root.messageRows(100, 0))
             wait(100)
             const after = list.itemAtIndex(list.indexAt(100, list.contentY + 100))
             verify(after)
@@ -154,20 +154,20 @@ Item {
         function index_of(list, id) {
             for (let i = 0; i < list.count; i++) {
                 const item = list.itemAtIndex(i)
-                if (item && item.message.id === id)
+                if (item && item.messageId === id)
                     return i
             }
             return -1
         }
 
         function test_switching_conversations_opens_the_other_at_its_newest() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageList.setMessages(root.messageRows(100, 0))
             Messages.thread = "t1"
             wait(100)
             const list = root.find(page, "messageList")
             list.contentY -= 1500
             wait(30)
-            Messages.messages = JSON.stringify(root.messageRows(80, 1000))
+            MessageList.setMessages(root.messageRows(80, 1000))
             let inserts = 0
             const inserted = () => inserts++
             list.model.rowsInserted.connect(inserted)
@@ -180,7 +180,7 @@ Item {
             wait(100)
             const newest = list.itemAtIndex(0)
             verify(newest)
-            compare(newest.message.id, "m1079")
+            compare(newest.messageId, "m1079")
             const bottom = list.contentItem.mapToItem(root, 0, newest.y + newest.height).y
             const view = list.mapToItem(root, 0, list.height).y
             verify(Math.abs(bottom + 8 - view) < 4)
@@ -188,7 +188,7 @@ Item {
 
         // A clicked notification's text is brought into view.
         function test_a_message_brought_into_view_by_a_notification_is_shown() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageList.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
@@ -206,15 +206,84 @@ Item {
         // the conversation's names apart from the rest.
         function test_search_goes_through_the_app_matcher() {
             const field = root.find(page, "threadSearch")
-            verify(field)
+            const list = root.find(page, "threadList")
+            verify(field && list)
+            compare(list.model, MessageThreads)
             field.text = "  PERSON 7 "
             compare(page.shownThreads.length, 1)
             compare(page.shownThreads[0].title, "Person 7")
+            compare(list.count, 1)
+            verify(list.model !== MessageThreads)
             compare(AppController.lastTextMatch.query, "PERSON 7")
             verify(AppController.lastTextMatch.names.startsWith("Person "))
             verify(AppController.lastTextMatch.plain.indexOf("hello ") > 0)
             field.text = ""
-            compare(root.find(page, "threadList").count, 40)
+            compare(list.model, MessageThreads)
+            compare(list.count, 40)
+        }
+
+        function test_message_roles_update_in_place_and_keep_oldest_first_helpers() {
+            const rows = [
+                {
+                    id: "m1", body: "first", date: 5000000, outgoing: false, status: "",
+                    images: [], audios: [], attachments: 0, sender: "Alice", code: null
+                },
+                {
+                    id: "m2", body: "", date: 5060000, outgoing: true, status: "pending",
+                    images: [], audios: [], attachments: 0, sender: null, code: null
+                },
+                {
+                    id: "m3", body: "243928 is your OTP", date: 5120000, outgoing: false, status: "",
+                    images: [], audios: [], attachments: 0, sender: "Alice", code: "243928"
+                }
+            ]
+            MessageList.setMessages(rows)
+            Messages.thread = "t3"
+            wait(100)
+            const list = root.find(page, "messageList")
+            compare(page.messageOrder.join(), "m1,m2,m3")
+            compare(page.textOf(["m3", "m1", "m2"]), "first\n243928 is your OTP")
+            const bubble = list.itemAtIndex(0)
+            verify(bubble)
+            compare(bubble.messageId, "m3")
+            compare(bubble.code, "243928")
+            compare(bubble.hasPrev, true)
+            compare(bubble.prevDate, 5060000)
+            compare(bubble.prevSender, "")
+            const middle = list.itemAtIndex(1)
+            verify(middle)
+            compare(middle.status, "pending")
+            compare(middle.prevSender, "Alice")
+
+            rows[1].status = "failed"
+            rows[2].images = ["file:///cache/pic.jpg"]
+            rows[2].audios = [{ url: "file:///cache/v.ogg", mime: "audio/ogg", size: "12 KB" }]
+            MessageList.setMessages(rows)
+            wait(50)
+            compare(list.itemAtIndex(0), bubble, "updating a message keeps its bubble delegate")
+            compare(list.itemAtIndex(1), middle)
+            compare(bubble.imageList.length, 1)
+            compare(bubble.audioList.length, 1)
+            compare(middle.status, "failed")
+        }
+
+        function test_unread_badge_updates_without_rebuilding_thread_row() {
+            const list = root.find(page, "threadList")
+            const rows = root.threadRows(10, 10)
+            rows[2].unread = 0
+            rows[2].fresh = 0
+            MessageThreads.setThreads(rows)
+            wait(50)
+            const row = list.itemAtIndex(2)
+            verify(row)
+            compare(row.shownFresh, 0)
+            rows[2].unread = 4
+            rows[2].fresh = 2
+            MessageThreads.setThreads(rows)
+            wait(50)
+            compare(list.itemAtIndex(2), row, "an unread badge update keeps the row delegate")
+            compare(row.shownUnread, 4)
+            compare(row.shownFresh, 2)
         }
     }
 }

@@ -295,6 +295,7 @@ pub(crate) fn audio_items_value(audios: &[AudioItem]) -> Value {
     )
 }
 
+#[cfg(test)]
 pub fn message_item_json(m: &MessageItem) -> Value {
     json!({
         "id": m.id,
@@ -310,6 +311,7 @@ pub fn message_item_json(m: &MessageItem) -> Value {
     })
 }
 
+#[cfg(test)]
 pub fn message_items_json(items: &[MessageItem]) -> Value {
     Value::Array(items.iter().map(message_item_json).collect())
 }

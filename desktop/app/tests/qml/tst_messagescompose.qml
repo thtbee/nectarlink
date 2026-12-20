@@ -36,7 +36,7 @@ Item {
             Messages.status = "ready"
             MessageThreads.setThreads([])
             Messages.thread = ""
-            Messages.messages = "[]"
+            MessageList.setMessages([])
             Messages.composeTo = ""
             Messages.composeName = ""
             Messages.composeBody = ""

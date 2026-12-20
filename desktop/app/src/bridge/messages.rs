@@ -26,8 +26,6 @@ pub mod qobject {
         #[qproperty(QString, status)]
         /// The open conversation's ID ("" for none).
         #[qproperty(QString, thread)]
-        /// Its messages, oldest first (JSON).
-        #[qproperty(QString, messages)]
         /// Older messages can be loaded.
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
@@ -224,7 +222,6 @@ pub struct MessagesRust {
     device: QString,
     status: QString,
     thread: QString,
-    messages: QString,
     more: bool,
     loading_older: bool,
     sending: bool,
@@ -251,7 +248,6 @@ pub struct MessagesRust {
     focus_message: QString,
     can_group: bool,
     /// What was last shown for the remaining JSON properties, to skip refreshes that change nothing.
-    last_messages: Option<Vec<messages::MessageItem>>,
     last_archived: Option<Vec<messages::ThreadItem>>,
     last_available_apps: Option<serde_json::Value>,
     last_sims: Option<serde_json::Value>,
@@ -260,7 +256,6 @@ pub struct MessagesRust {
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_status(QString::from("idle"));
-        self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
@@ -278,15 +273,11 @@ impl qobject::Messages {
     fn update_view(mut self: Pin<&mut Self>) {
         let view = messages::view();
         super::message_threads::apply_now(view.threads);
-        self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
-        self.as_mut().set_status(QString::from(view.status.as_str()));
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
-        if self.rust().last_messages.as_ref() != Some(&view.messages) {
-            self.as_mut()
-                .set_messages(QString::from(&messages::message_items_json(&view.messages).to_string()));
-            self.as_mut().rust_mut().last_messages = Some(view.messages);
-        }
+        super::message_list::apply_now(view.messages);
+        self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
+        self.as_mut().set_status(QString::from(view.status.as_str()));
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
