@@ -205,8 +205,16 @@ impl core::Platform for PlatformAdapter {
     fn mirror_open_notification(&self, peer: &DeviceId, session: u32, key: &str) {
         self.0.mirror_open_notification(peer.to_string(), session, key.to_owned());
     }
-    fn mirror_resize_requested(&self, peer: &DeviceId, session: u32, width: u32, height: u32, zoom: u32) {
-        self.0.mirror_resize_requested(peer.to_string(), session, width, height, zoom);
+    fn mirror_resize_requested(
+        &self,
+        peer: &DeviceId,
+        session: u32,
+        width: u32,
+        height: u32,
+        zoom: u32,
+        dpi: Option<u32>,
+    ) {
+        self.0.mirror_resize_requested(peer.to_string(), session, width, height, zoom, dpi);
     }
     fn mirror_power_requested(&self, peer: &DeviceId, stay_awake: bool, screen_off: bool) {
         self.0.mirror_power_requested(peer.to_string(), stay_awake, screen_off);

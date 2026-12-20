@@ -3,6 +3,7 @@ package app.nectarlink.android.mirror
 
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 /**
  * The size of an app window's display: an exact, common screen shape, close
@@ -15,6 +16,8 @@ object WindowShape {
     /** Sides are multiples of this, for encoders. */
     private const val ALIGN = 16
     private const val MIN_SIDE = 240
+    const val MIN_DPI = 72
+    const val MAX_DPI = 1000
 
     /** Common shapes, as long side : short side. */
     private val COMMON = listOf(1 to 1, 4 to 3, 3 to 2, 16 to 10, 16 to 9, 2 to 1, 20 to 9, 21 to 9)
@@ -52,6 +55,31 @@ object WindowShape {
         val scale = minOf(1.0, maxSize.toDouble() / maxOf(width, height))
         fun side(v: Int) = (Math.round(v * scale / ALIGN) * ALIGN).toInt().coerceAtLeast(MIN_SIDE)
         return side(width) to side(height)
+    }
+
+    /**
+     * Density for a resized app window.
+     *
+     * When the PC supplies [askedDpi], it already includes the PC's display
+     * scaling and zoom for [width] x [height]. If [maxSize] scales those
+     * pixels down, the density scales by the same ratio so text and controls
+     * keep their physical size. When [askedDpi] is null (older PCs or Flex
+     * mode off), [baseDpi] is scaled by [zoom] percent as before.
+     */
+    fun resizeDpi(
+        width: Int,
+        height: Int,
+        maxSize: Int,
+        askedDpi: Int?,
+        baseDpi: Int,
+        zoom: Int,
+    ): Int {
+        if (askedDpi == null) {
+            return (baseDpi * zoom / 100).coerceIn(MIN_DPI, MAX_DPI)
+        }
+        val longest = maxOf(width, height)
+        val scale = if (longest > 0) minOf(1.0, maxSize.toDouble() / longest) else 1.0
+        return (askedDpi * scale).roundToInt().coerceIn(MIN_DPI, MAX_DPI)
     }
 
     /** [COMMON] and the phone's own shape, each reduced (long : short). */

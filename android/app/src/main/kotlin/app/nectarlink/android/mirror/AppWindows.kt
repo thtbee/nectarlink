@@ -73,8 +73,8 @@ class AppWindows(
         val pkg: String,
         val userId: Int,
     ) {
-        /** The PC's zoom, in percent of [dpi]. */
-        @Volatile var zoom: Int = 100
+        /** The display's active density, starting at the phone-derived [dpi]. */
+        @Volatile var currentDpi: Int = dpi
         @Volatile var display: Int = -1
         /** Whether a picture has gone to the PC yet. */
         @Volatile var shown = false
@@ -276,18 +276,19 @@ class AppWindows(
 
     /**
      * The PC resized an app window: its own size, fit to encoder limits, so
-     * the picture fills a window of any shape, at the PC's [zoom] (percent
-     * of the window's usual density); tell the helper.
+     * the picture fills a window of any shape. When [dpi] is set, it controls
+     * the display density (scaled down with [window.maxSize] if capped);
+     * otherwise the window's initial phone density is scaled by [zoom].
      */
-    fun resize(pc: String, session: UInt, width: Int, height: Int, zoom: Int) {
+    fun resize(pc: String, session: UInt, width: Int, height: Int, zoom: Int, dpi: Int? = null) {
         val window = windows[pc to session] ?: return
         val (newW, newH) = WindowShape.exact(width, height, window.maxSize)
-        if (newW == window.width && newH == window.height && zoom == window.zoom) return
+        val newDpi = WindowShape.resizeDpi(width, height, window.maxSize, dpi, window.dpi, zoom)
+        if (newW == window.width && newH == window.height && newDpi == window.currentDpi) return
         window.width = newW
         window.height = newH
-        window.zoom = zoom
-        val dpi = (window.dpi * zoom / 100).coerceIn(72, 1000)
-        window.socket.resize(newW, newH, dpi)
+        window.currentDpi = newDpi
+        window.socket.resize(newW, newH, newDpi)
     }
 
     /** The display a PC's window runs on, once it has one. */
