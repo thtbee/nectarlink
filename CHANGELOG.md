@@ -364,6 +364,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **The queue count leaves out a file that's already sending.** While a queued file was being
+  sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
+  in the queue panel showed over an empty list. They now count only what is still to go, and
+  **Cancel all** leaves the file that's sending alone; it has its own cancel button in Transfers.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1565](https://github.com/thtbee/nectarlink/pull/1565)).
 
 ## 0.1.7 (2026-12-14)
 
