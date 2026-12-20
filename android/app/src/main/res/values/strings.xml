@@ -791,6 +791,7 @@
     <string name="settings_localsend_subtitle">Send and receive files with nearby LocalSend devices. Off by default. Incoming files always ask first.</string>
     <string name="localsend_card_title">LocalSend nearby</string>
     <string name="localsend_card_empty">No LocalSend devices found on this Wi-Fi network yet.</string>
+    <string name="localsend_card_paired_note">Your paired devices send through NectarLink and aren\'t listed here.</string>
     <string name="localsend_nearby_device">Nearby device</string>
     <string name="action_accept">Accept</string>
     <string name="action_decline">Decline</string>

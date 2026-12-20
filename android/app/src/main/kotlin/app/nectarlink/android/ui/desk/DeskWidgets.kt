@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,8 +58,10 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -130,58 +134,110 @@ internal fun DeskTime(
         letterSpacing = 0.02.em,
     )
     val amPm = if (h12) formats.amPm.format(at) else ""
+    val secondsText = if (seconds) formats.seconds.format(Date(second * 1_000L)) else null
     val spoken = formats.spoken.format(at)
     Box(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
         if (stacked) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Digits(formats.hours.format(at), digits, reduced)
                 Digits(formats.minutes.format(at), digits, reduced)
-                if (amPm.isNotEmpty()) Text(amPm, style = small, modifier = Modifier.padding(top = 6.dp))
-            }
-        } else {
-            Row(verticalAlignment = Alignment.Bottom) {
-                if (amPm.isNotEmpty() && formats.amPmFirst) {
-                    Text(amPm, style = small, modifier = Modifier.padding(end = 8.dp, bottom = size * 0.12f))
-                }
-                Digits(formats.time.format(at), digits, reduced)
-                if (amPm.isNotEmpty() && !formats.amPmFirst) {
-                    Text(amPm, style = small, modifier = Modifier.padding(start = 8.dp, bottom = size * 0.12f))
-                }
-                if (seconds) {
+                if (amPm.isNotEmpty()) {
                     Text(
-                        formats.seconds.format(Date(second * 1_000L)),
-                        style = small.copy(fontFeatureSettings = "tnum"),
-                        modifier = Modifier.padding(start = 8.dp, bottom = size * 0.12f),
+                        amPm,
+                        style = small.copy(textDirection = TextDirection.Content),
+                        modifier = Modifier.padding(top = 6.dp),
                     )
                 }
+            }
+        } else {
+            DeskWideTime(
+                time = formats.time.format(at),
+                amPm = amPm,
+                amPmFirst = formats.amPmFirst,
+                seconds = secondsText,
+                digitsStyle = digits,
+                smallStyle = small,
+                smallBottomPadding = size * 0.12f,
+                reduced = reduced,
+            )
+        }
+    }
+}
+
+/**
+ * Wide-mode clock line: keeps hours, minutes, and seconds left-to-right even in
+ * RTL locales (#1600), while letting AM/PM keep its own text direction.
+ */
+@Composable
+internal fun DeskWideTime(
+    time: String,
+    amPm: String,
+    amPmFirst: Boolean,
+    seconds: String?,
+    digitsStyle: TextStyle,
+    smallStyle: TextStyle,
+    smallBottomPadding: Dp,
+    reduced: Boolean,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            if (amPm.isNotEmpty() && amPmFirst) {
+                Text(
+                    amPm,
+                    style = smallStyle.copy(textDirection = TextDirection.Content),
+                    modifier = Modifier.padding(end = 8.dp, bottom = smallBottomPadding),
+                )
+            }
+            Digits(time, digitsStyle, reduced)
+            if (amPm.isNotEmpty() && !amPmFirst) {
+                Text(
+                    amPm,
+                    style = smallStyle.copy(textDirection = TextDirection.Content),
+                    modifier = Modifier.padding(start = 8.dp, bottom = smallBottomPadding),
+                )
+            }
+            if (seconds != null) {
+                Text(
+                    deskDigitChars(seconds),
+                    style = smallStyle.copy(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.padding(start = 8.dp, bottom = smallBottomPadding),
+                )
             }
         }
     }
 }
 
+/** Strips invisible BiDi control marks so digit rows never create empty slots or miss leading `a`. */
+internal fun deskDigitChars(text: String): String = text.replace(BIDI_CONTROLS, "")
+
+private val BIDI_CONTROLS = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+
 /** Each character on its own, so only a digit that changes eases in. */
 @Composable
-private fun Digits(text: String, style: TextStyle, reduced: Boolean) {
-    Row {
-        text.forEachIndexed { index, char ->
-            key(index) {
-                AnimatedContent(
-                    targetState = char,
-                    transitionSpec = {
-                        if (reduced) {
-                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-                        } else {
-                            (fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 16 }) togetherWith fadeOut(tween(200))
-                        }
-                    },
-                    label = "digit",
-                ) { c ->
-                    val colon = !c.isLetterOrDigit()
-                    Text(
-                        c.toString(),
-                        style = style,
-                        modifier = if (colon) Modifier.alpha(0.62f) else Modifier,
-                    )
+internal fun Digits(text: String, style: TextStyle, reduced: Boolean) {
+    // Clock digits always read left-to-right (hours then minutes), even in RTL locales (#1600).
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row {
+            deskDigitChars(text).forEachIndexed { index, char ->
+                key(index) {
+                    AnimatedContent(
+                        targetState = char,
+                        transitionSpec = {
+                            if (reduced) {
+                                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                            } else {
+                                (fadeIn(tween(500)) + slideInVertically(tween(500)) { it / 16 }) togetherWith fadeOut(tween(200))
+                            }
+                        },
+                        label = "digit",
+                    ) { c ->
+                        val colon = !c.isLetterOrDigit()
+                        Text(
+                            c.toString(),
+                            style = style,
+                            modifier = if (colon) Modifier.alpha(0.62f) else Modifier,
+                        )
+                    }
                 }
             }
         }
@@ -189,10 +245,11 @@ private fun Digits(text: String, style: TextStyle, reduced: Boolean) {
 }
 
 /** The patterns for the time in [locale]: the system's 12 or 24 hours, AM/PM apart so it can be small. */
-private class TimeFormats(locale: Locale, h12: Boolean) {
+internal class TimeFormats(locale: Locale, h12: Boolean) {
     private val best = DateFormat.getBestDateTimePattern(locale, if (h12) "hmm" else "Hmm")
-    val amPmFirst = h12 && best.trimStart().startsWith("a")
-    val time = SimpleDateFormat(best.replace(Regex("\\s*a\\s*"), " ").trim(), locale)
+    private val clean = deskDigitChars(best)
+    val amPmFirst = h12 && clean.trimStart().startsWith("a")
+    val time = SimpleDateFormat(clean.replace(Regex("\\s*a\\s*"), " ").trim(), locale)
     val hours = SimpleDateFormat(if (h12) "h" else "HH", locale)
     val minutes = SimpleDateFormat("mm", locale)
     val seconds = SimpleDateFormat("ss", locale)
@@ -210,9 +267,19 @@ internal fun DeskDate(minute: Long, night: Boolean, modifier: Modifier = Modifie
     Text(
         look.caps(text, locale),
         style = if (look.graphite) {
-            TextStyle(fontFamily = look.fonts.mono, fontSize = 12.sp, letterSpacing = 0.14.em)
+            TextStyle(
+                fontFamily = look.fonts.mono,
+                fontSize = 12.sp,
+                letterSpacing = 0.14.em,
+                textDirection = TextDirection.Content,
+            )
         } else {
-            TextStyle(fontFamily = look.fonts.sans, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            TextStyle(
+                fontFamily = look.fonts.sans,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium,
+                textDirection = TextDirection.Content,
+            )
         },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

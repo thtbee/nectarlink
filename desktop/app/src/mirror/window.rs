@@ -214,24 +214,50 @@ pub fn reopen(window: Window) {
     );
 }
 
+/// Android's baseline density (mdpi): at 160 dpi, 1 dp equals 1 pixel, so at
+/// 100% zoom an Android dp matches one logical pixel on the PC.
+const BASE_DPI: f64 = 160.0;
+
+/// Pixel dimensions and density for a flexible app window of logical size
+/// `width` x `height` on a PC display with `scale` (`devicePixelRatio`), at
+/// `zoom` percent (50..=200), capped to `max_size` pixels on the long side.
+/// When `max_size` caps the pixels, density scales down by the same factor so
+/// text and controls keep their physical size on screen.
+pub(super) fn resize_target(
+    width: u32,
+    height: u32,
+    scale: f64,
+    zoom: u32,
+    max_size: u32,
+) -> (u32, u32, u32) {
+    let scale = if scale.is_finite() && scale > 0.0 { scale.clamp(0.5, 8.0) } else { 1.0 };
+    let zoom_range = nectarlink_core::MirrorResize::ZOOM;
+    let zoom = zoom.clamp(*zoom_range.start(), *zoom_range.end());
+    let max_size = max_size.clamp(240, 4096);
+    let raw_w = f64::from(width) * scale;
+    let raw_h = f64::from(height) * scale;
+    let longest = raw_w.max(raw_h);
+    let cap_ratio = if longest > f64::from(max_size) { f64::from(max_size) / longest } else { 1.0 };
+    let w = ((raw_w * cap_ratio).round() as u32 & !1).clamp(240, 4096);
+    let h = ((raw_h * cap_ratio).round() as u32 & !1).clamp(240, 4096);
+    let dpi_range = nectarlink_core::MirrorResize::DPI;
+    let dpi = (BASE_DPI * scale * (f64::from(zoom) / 100.0) * cap_ratio)
+        .round()
+        .clamp(f64::from(*dpi_range.start()), f64::from(*dpi_range.end())) as u32;
+    (w, h, dpi)
+}
+
 /// Resizes an app window's display on the phone (`width` and `height` are the
-/// window's logical dimensions on the PC).
-pub fn resize(window: Window, width: u32, height: u32) {
+/// window's logical dimensions on the PC, `scale` is its device pixel ratio).
+pub fn resize(window: Window, width: u32, height: u32, scale: f64) {
     if window.session == MIRROR_SCREEN || width < 120 || height < 120 || !flexible(&window) {
         return;
     }
-    let (mut w, mut h) = (width.saturating_mul(2), height.saturating_mul(2));
-    let longest = w.max(h);
-    if longest > OPTIONS.max_size {
-        w = (u64::from(w) * u64::from(OPTIONS.max_size) / u64::from(longest)) as u32;
-        h = (u64::from(h) * u64::from(OPTIONS.max_size) / u64::from(longest)) as u32;
-    }
-    let w = (w & !1).clamp(240, 4096);
-    let h = (h & !1).clamp(240, 4096);
     let zoom = zoom(&window);
+    let (w, h, dpi) = resize_target(width, height, scale, zoom, OPTIONS.max_size);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        if let Err(e) = node.mirror_resize(window.device, window.session, w, h, zoom).await {
+        if let Err(e) = node.mirror_resize(window.device, window.session, w, h, zoom, Some(dpi)).await {
             tracing::debug!(error = %e, "resize didn't reach the phone");
         }
     });
@@ -247,7 +273,7 @@ pub fn zoom_display(window: Window, width: u32, height: u32) {
     let zoom = zoom(&window);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        if let Err(e) = node.mirror_resize(window.device, window.session, width, height, zoom).await {
+        if let Err(e) = node.mirror_resize(window.device, window.session, width, height, zoom, None).await {
             tracing::debug!(error = %e, "zoom didn't reach the phone");
         }
     });

@@ -110,7 +110,15 @@ impl Platform for TerminalPlatform {
             }
         });
     }
-    fn mirror_resize_requested(&self, _peer: &DeviceId, session: u32, width: u32, height: u32, _zoom: u32) {
+    fn mirror_resize_requested(
+        &self,
+        _peer: &DeviceId,
+        session: u32,
+        width: u32,
+        height: u32,
+        _zoom: u32,
+        _dpi: Option<u32>,
+    ) {
         let (w, h) = ((width & !1).max(64), (height & !1).max(64));
         println!("The PC resized session {session} to {w}x{h}.");
         for (s, pending, _) in SCREEN_SESSIONS.lock().unwrap().iter() {

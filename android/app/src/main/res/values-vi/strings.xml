@@ -762,6 +762,7 @@
 <string name="settings_localsend_subtitle">Gửi và nhận tệp với các thiết bị LocalSend ở gần. Mặc định tắt. Tệp gửi đến luôn được hỏi trước.</string>
 <string name="localsend_card_title">LocalSend ở gần</string>
 <string name="localsend_card_empty">Chưa tìm thấy thiết bị LocalSend nào trên mạng Wi-Fi này.</string>
+<string name="localsend_card_paired_note">Các thiết bị đã ghép nối gửi qua NectarLink nên không hiển thị ở đây.</string>
 <string name="localsend_nearby_device">Thiết bị ở gần</string>
 <string name="action_accept">Chấp nhận</string>
 <string name="action_decline">Từ chối</string>

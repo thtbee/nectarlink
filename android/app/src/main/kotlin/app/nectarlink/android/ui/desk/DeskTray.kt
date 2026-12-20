@@ -40,6 +40,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,11 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
@@ -338,6 +343,7 @@ private fun ColumnScope.Player(
                 Transport(
                     playing = playing,
                     gap = if (landscape && !small) 0.dp else 22.dp,
+                    graphite = look.graphite,
                     onPrevious = {
                         if (summary != null) {
                             core.pcMedia.command(device.id, summary.playerId, MediaAction.PREVIOUS)
@@ -378,22 +384,31 @@ private fun ColumnScope.Player(
 }
 
 @Composable
-private fun Transport(playing: Boolean, gap: Dp, onPrevious: () -> Unit, onPlay: () -> Unit, onNext: () -> Unit) {
-    val look = LocalDeskLook.current
+internal fun Transport(
+    playing: Boolean,
+    gap: Dp,
+    graphite: Boolean,
+    onPrevious: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
-        RoundIcon(NectarIcons.SkipPrevious, stringResource(R.string.media_previous), 48.dp, 24.dp, null, colors.onSurface, onPrevious)
-        RoundIcon(
-            icon = NectarIcons.forPlayback(playing),
-            description = stringResource(R.string.deck_default_play_pause),
-            size = 56.dp,
-            iconSize = 28.dp,
-            fill = if (look.graphite) colors.onSurface else colors.primaryContainer,
-            tint = if (look.graphite) colors.surface else colors.onPrimaryContainer,
-            onClick = onPlay,
-            square = look.graphite,
-        )
-        RoundIcon(NectarIcons.SkipNext, stringResource(R.string.media_next), 48.dp, 24.dp, null, colors.onSurface, onNext)
+    // Media transport buttons follow playback time (left-to-right), never reading direction (#1600).
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+            RoundIcon(NectarIcons.SkipPrevious, stringResource(R.string.media_previous), 48.dp, 24.dp, null, colors.onSurface, onPrevious)
+            RoundIcon(
+                icon = NectarIcons.forPlayback(playing),
+                description = stringResource(R.string.deck_default_play_pause),
+                size = 56.dp,
+                iconSize = 28.dp,
+                fill = if (graphite) colors.onSurface else colors.primaryContainer,
+                tint = if (graphite) colors.surface else colors.onPrimaryContainer,
+                onClick = onPlay,
+                square = graphite,
+            )
+            RoundIcon(NectarIcons.SkipNext, stringResource(R.string.media_next), 48.dp, 24.dp, null, colors.onSurface, onNext)
+        }
     }
 }
 
@@ -574,7 +589,11 @@ private fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHold
             .then(if (look.graphite) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
             .drawBehind {
                 val progress = if (locked) 1f else fill.value
-                if (progress > 0f) drawRect(fillColor, size = size.copy(width = size.width * progress))
+                if (progress > 0f) {
+                    val fillWidth = size.width * progress
+                    val x = DeskDirection.holdFillStartX(size.width, fillWidth, layoutDirection == LayoutDirection.Rtl)
+                    drawRect(fillColor, topLeft = Offset(x, 0f), size = Size(fillWidth, size.height))
+                }
             }
             .pointerInput(Unit) {
                 detectTapGestures(
