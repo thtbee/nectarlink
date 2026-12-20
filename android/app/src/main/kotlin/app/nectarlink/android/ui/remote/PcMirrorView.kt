@@ -7,7 +7,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.database.ContentObserver
 import android.graphics.SurfaceTexture
-import android.media.MediaFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -151,7 +150,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
-import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.deck.deckTileIcon
 import app.nectarlink.android.ui.deck.deckTileLabel
 import app.nectarlink.android.ui.deck.isLiveHighlighted
@@ -161,8 +159,6 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.ScreenAction.Builtin
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.core.DeckLayout
-import app.nectarlink.core.DeckState
 import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
@@ -822,23 +818,9 @@ internal fun PcMirrorView(
         }
     }
 
-    val maxSize = when (resolution) {
-        480 -> 854
-        1080 -> 1920
-        1440 -> 2560
-        else -> 1280
-    }
-    val baseBitrate = when (resolution) {
-        480 -> 2_000_000
-        1080 -> 8_000_000
-        1440 -> 12_000_000
-        else -> 4_000_000
-    }
-    val bitrate = when {
-        frameRate > 60 -> (baseBitrate * 2).coerceAtMost(20_000_000)
-        frameRate > 30 -> baseBitrate * 3 / 2
-        else -> baseBitrate
-    }
+    val streamParams = PcMirrorStreamParams.of(resolution, frameRate)
+    val maxSize = streamParams.maxSize
+    val bitrate = streamParams.bitrate
 
     LaunchedEffect(attempt, maxSize, frameRate, bitrate, streamGen, withSound) {
         if (!canView || viewingSession !== session) return@LaunchedEffect
@@ -906,11 +888,7 @@ internal fun PcMirrorView(
             val now = core.pcMirrorConfig.value?.takeIf { it.pcId == pcId } ?: return false
             return PcDecoderFeed.outgrew(width, height, now.width, now.height)
         }
-        val mime = when (effectiveCodec) {
-            "h265" -> MediaFormat.MIMETYPE_VIDEO_HEVC
-            "av1" -> "video/av01"
-            else -> MediaFormat.MIMETYPE_VIDEO_AVC
-        }
+        val mime = PcMirrorStreamParams.decoderMime(effectiveCodec)
 
         withContext(Dispatchers.Default) {
             decoderMutex.withLock {
@@ -2393,29 +2371,5 @@ internal fun PcMirrorView(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             )
         }
-    }
-}
-
-/** What [PcMirrorView] reads of its PC. */
-private data class PcViewInfo(
-    val sendsSound: Boolean,
-    val online: Boolean,
-    val deckLayout: DeckLayout?,
-    val deckState: DeckState?,
-    val takesPen: Boolean,
-    val takesGamepad: Boolean,
-    /** The PC's system ("windows", "linux", "macos"), for the pen hint. */
-    val os: String,
-) {
-    companion object {
-        fun of(pc: Device?, showDeckControls: Boolean) = PcViewInfo(
-            sendsSound = pc?.has(PcViewerSound.CAPABILITY) == true,
-            online = pc?.online == true,
-            deckLayout = if (showDeckControls) pc?.deckLayout else null,
-            deckState = if (showDeckControls) pc?.deckState else null,
-            takesPen = pc?.has(PenMath.FEATURE) == true,
-            takesGamepad = pc?.has("input.gamepad") == true,
-            os = pc?.os.orEmpty(),
-        )
     }
 }
