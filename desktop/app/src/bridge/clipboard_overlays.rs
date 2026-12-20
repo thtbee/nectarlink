@@ -489,7 +489,8 @@ impl qobject::ClipboardOverlays {
         }
         crate::paste::capture_shelf_target();
         SHELF_OPEN.store(true, Ordering::Relaxed);
-        super::shelf_items::refresh();
+        // Filled before shelfOpen makes ShelfWindow, which reads them.
+        super::shelf_items::refresh_now();
         self.as_mut().set_shelf_no_activate(no_activate);
         self.as_mut().set_shelf_open(true);
     }
@@ -529,7 +530,7 @@ impl qobject::ClipboardOverlays {
         if let (Some(dev), _, true) = resolve_shelf_device(super::app::current_device()) {
             super::home_discovery::refresh_shelf_photo_if_needed(dev, true);
         }
-        super::shelf_items::refresh();
+        super::shelf_items::refresh_now();
     }
 
     pub fn set_shelf_device(self: Pin<&mut Self>, device: &QString) {
@@ -547,7 +548,7 @@ impl qobject::ClipboardOverlays {
             }
         }
         if self.shelf_open {
-            super::shelf_items::refresh();
+            super::shelf_items::refresh_now();
         }
     }
 

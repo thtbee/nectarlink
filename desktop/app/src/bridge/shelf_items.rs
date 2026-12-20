@@ -8,6 +8,7 @@
 //! offline doesn't make the files' rows again.
 
 use std::{
+    cell::Cell,
     pin::Pin,
     sync::{
         Mutex, OnceLock,
@@ -224,12 +225,46 @@ pub(super) fn refresh() {
     }
 }
 
+thread_local! {
+    /// The ShelfItems QML made, on the Qt thread that made it, from its
+    /// initialize until its drop: [`refresh_now`] updates it in place.
+    static LIVE: Cell<*mut qobject::ShelfItems> = const { Cell::new(std::ptr::null_mut()) };
+    /// The ShelfItems is refreshing on this thread now.
+    static REFRESHING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Shows the Shelf's items again at once, for a change the Shelf shows
+/// before anything else happens: opening it (shelfOpen makes ShelfWindow,
+/// which reads the items in its first frame, and a drop on it reads the
+/// device), picking its device, its refresh button. Off the Qt thread,
+/// before QML makes the model (making it loads the items), or while it's
+/// refreshing, it's [`refresh`]'s queued one.
+pub(super) fn refresh_now() {
+    let live = LIVE.with(Cell::get);
+    if live.is_null() || REFRESHING.with(Cell::get) {
+        refresh();
+        return;
+    }
+    // SAFETY: LIVE is set only on the thread that made the object, while
+    // the object lives, so it points at a live ShelfItems on this thread.
+    // No refresh of it is running (REFRESHING), so nothing else holds it
+    // mutably here.
+    unsafe { Pin::new_unchecked(&mut *live) }.refresh();
+}
+
 impl cxx_qt::Initialize for qobject::ShelfItems {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
         let qt = self.qt_thread();
         *SHELF_ITEMS.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
-        // Subscribing runs a first refresh. One subscription for all of
-        // these, so a burst of them lists the Downloads folder once.
+        // SAFETY: only the address is kept, for refresh_now; the object
+        // isn't moved out of.
+        let live: *mut qobject::ShelfItems = unsafe { self.as_mut().get_unchecked_mut() };
+        LIVE.with(|cell| cell.set(live));
+        // QML makes the model as the Shelf first opens, when ShelfWindow
+        // reads it: its first frame shows the items.
+        self.as_mut().refresh();
+        // One subscription for all of these, so a burst of them lists the
+        // Downloads folder once.
         super::subscribe(
             qt.clone(),
             Changes::CLIPBOARD
@@ -258,6 +293,7 @@ impl Drop for ShelfItemsRust {
         if let Some(cell) = SHELF_ITEMS.get() {
             *cell.lock().unwrap_or_else(|e| e.into_inner()) = None;
         }
+        let _ = LIVE.try_with(|cell| cell.set(std::ptr::null_mut()));
     }
 }
 
@@ -379,7 +415,11 @@ impl qobject::ShelfItems {
         } else {
             Shelf::default()
         };
+        // QML may react to a change it shows by asking for a refresh_now:
+        // that one is queued, not run inside this one.
+        let outer = REFRESHING.with(|r| r.replace(true));
         self.apply(shelf);
+        REFRESHING.with(|r| r.set(outer));
     }
 
     /// Shows `new`, changing only the parts that differ from what's shown.
