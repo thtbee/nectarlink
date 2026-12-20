@@ -67,7 +67,7 @@ One row per horizon of the refactor's performance program (H1 to H15, and H9b). 
 | H9 | Startup, idle, dev loop (guard) | The budgets above; warm logic tests `< 5 s` | pending |
 | H9b | Desktop memory after every page | `-15%` working set | dropped (`P-MEM`: `-9%` to `-10%`) |
 | H10 | Build time, sizes, CI | `-10%` slowest path or `-3%` size | pending |
-| H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | pending |
+| H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | target missed; kept for determinism (fixed sleeps replaced by waits): no measurable change in suite time, bound by the 21.2 s quiet-session test (`0ed5f2a45`) |
 | H12 | Phone battery, connected idle | Measure only | measure only |
 | H13 | Reconnect after real events | `-30%` median, or fix any case over `10 s` | met over loopback (776 ms to 16 ms median); real-network check pending (`P-RECON`) |
 | H14 | Crash and hang classes | Fix the top 3 in touched code | pending |
