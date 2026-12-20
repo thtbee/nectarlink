@@ -244,7 +244,8 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
     .await;
     assert_eq!(cancelled, BluetoothWait::Cancelled);
 
-    // Wakes immediately on pause watch change, and treats dropped pause sender as Cancelled.
+    // Wakes immediately on pause watch change. A dropped pause sender is not a
+    // cancel: the wait stops watching it and keeps going without spinning.
     let (pause_tx, mut pause_rx) = tokio::sync::watch::channel(false);
     let cancel = CancellationToken::new();
     tokio::spawn(async move {
@@ -264,9 +265,15 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
     )
     .await;
     assert_eq!(paused, BluetoothWait::Paused);
+    let polls = std::sync::atomic::AtomicUsize::new(0);
+    let after_drop =
+        BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: crate::now_unix_ms() + 80 };
     let dropped_pause = wait_for_network_path(
-        || Some((true, CancellationToken::new())),
-        slow,
+        || {
+            polls.fetch_add(1, Ordering::SeqCst);
+            Some((true, CancellationToken::new()))
+        },
+        after_drop,
         Some(&cancel),
         &shutdown,
         &notify,
@@ -274,7 +281,9 @@ async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutd
         || None,
     )
     .await;
-    assert_eq!(dropped_pause, BluetoothWait::Cancelled);
+    assert_eq!(dropped_pause, BluetoothWait::Expired);
+    assert!(!cancel.is_cancelled());
+    assert!(polls.load(Ordering::SeqCst) < 10, "a closed pause channel must not wake the wait over and over");
 
     // Expires promptly at `expires_at_ms` even when `poll_every` is much longer.
     let soon_expiry =

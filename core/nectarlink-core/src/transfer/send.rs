@@ -413,6 +413,9 @@ async fn pause_changed(pause_rx: Option<&mut tokio::sync::watch::Receiver<bool>>
 /// queue notifications, and polling at `cfg.poll_every` (capped by
 /// `cfg.expires_at_ms`) for an in-place migration off Bluetooth (#1220).
 ///
+/// A closed pause channel is not a cancel: the wait stops watching it and
+/// goes on until one of the other wake-ups.
+///
 /// When the session is already off Bluetooth, returns `NetworkReady` right away
 /// without invoking `stop_early`, so the caller's normal cancel/error cleanup
 /// path always runs on Wi-Fi/cable links.
@@ -464,11 +467,52 @@ where
             _ = shutdown.cancelled() => return BluetoothWait::Shutdown,
             _ = token_cancelled(cancel) => return BluetoothWait::Cancelled,
             changed = pause_changed(pause_rx.as_deref_mut()) => {
-                return if changed { BluetoothWait::Paused } else { BluetoothWait::Cancelled };
+                if changed {
+                    return BluetoothWait::Paused;
+                }
+                // The pause sender is gone without a cancel (the transfer's
+                // control was replaced or removed). Stop watching it, or
+                // every pass would wake at once and spin.
+                pause_rx = None;
             }
             _ = session_cancel.cancelled() => {}
             _ = &mut notified => {}
             _ = tokio::time::sleep(sleep_for) => {}
+        }
+    }
+}
+
+/// Whether the queued item is already failed or expired (or gone).
+fn queue_item_over(shared: &Shared, id: &str) -> bool {
+    matches!(
+        shared.store.get_queue_item(id),
+        Ok(None)
+            | Ok(Some((
+                crate::QueueItem {
+                    status: crate::QueueStatus::Failed { .. } | crate::QueueStatus::Expired { .. },
+                    ..
+                },
+                ..
+            )))
+    )
+}
+
+/// Marks a queued item expired once its Bluetooth wait ran past the
+/// deadline. The deadline stands in for "now" when the clock reads earlier,
+/// so a clock that steps back can't leave the item waiting. A busy database
+/// is tried again a few times. Does nothing when the item is already over,
+/// so an early stop never expires other items ahead of their deadline.
+async fn expire_after_wait(shared: &Shared, id: &str, expires_at: i64) {
+    if queue_item_over(shared, id) {
+        return;
+    }
+    for _ in 0..20 {
+        match shared.store.expire_stale_queue_items(crate::now_unix_ms().max(expires_at)) {
+            Ok(_) => return,
+            Err(e) => {
+                tracing::debug!(error = %e, "can't expire the queue item yet");
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
         }
     }
 }
@@ -619,14 +663,14 @@ pub(crate) async fn deliver_queued_files(
                 return;
             }
             BluetoothWait::Expired => {
-                let _ = shared.store.expire_stale_queue_items(crate::now_unix_ms());
+                expire_after_wait(shared, &item.id, item.expires_at).await;
                 shared.emit(NodeEvent::QueueChanged);
                 let reason = match shared.store.get_queue_item(&item.id) {
                     Ok(Some((q, ..))) => match q.status {
                         crate::QueueStatus::Failed { error } | crate::QueueStatus::Expired { error } => error,
-                        _ => "Expired before delivery".into(),
+                        _ => item.kind.expiry_error_message().into(),
                     },
-                    _ => "Expired before delivery".into(),
+                    _ => item.kind.expiry_error_message().into(),
                 };
                 let mut t = transfer;
                 t.state = TransferState::Failed(TransferFailure::Other(reason));
@@ -864,9 +908,9 @@ pub(crate) async fn deliver_queued_files(
             drop(session);
             if !bt_waiting || current.status != crate::QueueStatus::Waiting || attempts != 0 {
                 attempts = 0;
-                bt_waiting = true;
-                let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
-                let _ = shared.store.clear_send_queue_retry_delays(&peer);
+                // Only a stored wait counts; a failed write is tried again
+                // next pass, so the row can't stay 'sending'.
+                bt_waiting = matches!(shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None), Ok(true));
                 shared.emit(NodeEvent::QueueChanged);
             }
             if reporter.transfer.state != TransferState::Waiting {
@@ -908,8 +952,13 @@ pub(crate) async fn deliver_queued_files(
                 }
                 BluetoothWait::Paused => continue,
                 BluetoothWait::Expired => {
-                    let _ = shared.store.expire_stale_queue_items(crate::now_unix_ms());
+                    expire_after_wait(shared, &item.id, current.expires_at).await;
                     shared.emit(NodeEvent::QueueChanged);
+                    if !queue_item_over(shared, &item.id) {
+                        // Still not marked (the row is 'sending' or the
+                        // database is busy): wait a moment before the next pass.
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                    }
                     continue;
                 }
                 BluetoothWait::Cancelled => break TransferState::Cancelled,
@@ -917,6 +966,12 @@ pub(crate) async fn deliver_queued_files(
                 BluetoothWait::Disconnected => {
                     if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                         break TransferState::Cancelled;
+                    }
+                    if !bt_waiting {
+                        // The wait was never stored: put the row back to
+                        // 'waiting' so the reconnect picks it up.
+                        let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
+                        shared.emit(NodeEvent::QueueChanged);
                     }
                     shared.mark_transfer_idle(&item.id);
                     return;
