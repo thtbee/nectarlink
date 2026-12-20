@@ -75,6 +75,8 @@ pub fn allows(t: &str) -> bool {
                 | types::MEDIA_FILE_META
                 | types::CALL_AUDIO_START
                 | types::CALL_AUDIO_APP_START
+                // An app's voice chat can't move over Bluetooth, so no list of them.
+                | types::CALL_AUDIO_APPS
                 | types::CALL_AUDIO_STOP
                 // The call sound check plays sound both ways on streams.
                 | types::CALL_AUDIO_TEST_START
@@ -275,6 +277,7 @@ mod tests {
             types::MEDIA_FILE_META,
             types::CALL_AUDIO_START,
             types::CALL_AUDIO_APP_START,
+            types::CALL_AUDIO_APPS,
             types::CALL_AUDIO_TEST_START,
             types::SMS_PART,
             types::BACKUP_LIST,
