@@ -128,16 +128,17 @@ where
     });
 }
 
-/// Starts a singleton QML makes when it first needs it: `show` sets what
-/// it shows from what other threads kept for it in statics before it was
-/// made, and `handle` goes in `slot`, where those threads find it to send
-/// their later updates.
+/// Starts a singleton QML makes when it first needs it: `handle` goes in
+/// `slot`, where other threads find it to send their updates, and then
+/// `show` sets what it shows from what they kept for it in statics before
+/// it was made. In that order an update in between isn't lost: it either
+/// finds the handle (initialize runs on the Qt thread, so what it queues
+/// runs after `show`) or is kept before `show` reads it.
 pub(crate) fn attach<H, R>(slot: &OnceLock<Mutex<Option<H>>>, handle: H, show: impl FnOnce() -> R) -> R {
-    let shown = show();
+    *slot.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(handle);
     #[cfg(test)]
     tests::between_attach_steps();
-    *slot.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(handle);
-    shown
+    show()
 }
 
 /// Parses a device ID coming from QML.
