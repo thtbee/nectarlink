@@ -1004,18 +1004,25 @@ impl SettingsStore {
         drop(guard);
     }
 
-    /// Runs the after-save callback if it's due, on this thread.
+    /// Runs the after-save callback while it's due, on this thread. It's
+    /// marked running until it returns, so [`Self::flush`] waits for it; when
+    /// it's already running elsewhere, that run calls it again once done.
     fn run_after_save(&self) {
-        let hook = {
-            let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
-            if !std::mem::take(&mut writer.after_save_due) {
-                return;
-            }
-            writer.after_save
-        };
-        if let Some(hook) = hook {
-            hook();
+        let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+        if writer.after_save_running {
+            return;
         }
+        while std::mem::take(&mut writer.after_save_due) {
+            let hook = writer.after_save;
+            writer.after_save_running = true;
+            drop(writer);
+            if let Some(hook) = hook {
+                hook();
+            }
+            writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            writer.after_save_running = false;
+        }
+        drop(writer);
         self.writer_wake.notify_all();
     }
 
@@ -1068,7 +1075,7 @@ impl SettingsStore {
     fn run_writer(self: std::sync::Arc<Self>) {
         let mut writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         loop {
-            if writer.after_save_due {
+            if writer.after_save_due && !writer.after_save_running {
                 drop(writer);
                 self.run_after_save();
                 writer = self.writer.lock().unwrap_or_else(|e| e.into_inner());
@@ -1091,7 +1098,11 @@ impl SettingsStore {
             let (guard, waited) =
                 self.writer_wake.wait_timeout(writer, WRITER_IDLE).unwrap_or_else(|e| e.into_inner());
             writer = guard;
-            if waited.timed_out() && writer.pending.is_empty() && !writer.after_save_due {
+            if waited.timed_out()
+                && writer.pending.is_empty()
+                && !writer.after_save_due
+                && !writer.after_save_running
+            {
                 writer.running = false;
                 return;
             }
@@ -1106,7 +1117,11 @@ impl SettingsStore {
         writer.retry_at = None;
         let mut tried_here = false;
         loop {
-            if writer.pending.is_empty() && !writer.busy && !writer.after_save_due {
+            if writer.pending.is_empty()
+                && !writer.busy
+                && !writer.after_save_due
+                && !writer.after_save_running
+            {
                 return true;
             }
             let now = std::time::Instant::now();
@@ -1172,6 +1187,8 @@ struct Writer {
     after_save: Option<fn()>,
     /// The changes `after_save` follows are on disk; it hasn't run yet.
     after_save_due: bool,
+    /// `after_save` is running and hasn't returned yet.
+    after_save_running: bool,
     /// A save is being written, with these changes (kept in `saved` once
     /// it's done).
     busy: bool,
