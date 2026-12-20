@@ -193,7 +193,7 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 
 ## How the apps update
 
-- **Windows** (`desktop/app/src/updater.rs`): checks its channel's feed 30
+- **Windows** (`desktop/app/src/updater/`): checks its channel's feed 30
   seconds after start, then every 12 hours on Stable and every hour on
   Nightly (twice as long on battery), and sooner when a phone tells it of a
   build (`update_relay.rs`, `event.update`); it tells its phones when it sees

@@ -16,29 +16,19 @@ ModalLayer {
     onCoveredByModal: AppController.closeCommandPalette()
 
     property int selectedIndex: 0
-    readonly property var items: {
-        const raw = AppController.commandPaletteResults
-        if (!raw || raw.length === 0)
-            return []
-        try {
-            return JSON.parse(raw)
-        } catch (e) {
-            return []
-        }
-    }
+    readonly property int resultCount: PaletteResults.count
 
-    onItemsChanged: {
-        if (selectedIndex >= items.length)
-            selectedIndex = Math.max(0, items.length - 1)
+    onResultCountChanged: {
+        if (selectedIndex >= resultCount)
+            selectedIndex = Math.max(0, resultCount - 1)
     }
 
     function runSelected() {
-        if (items.length === 0)
+        if (resultCount === 0)
             return
-        const idx = Math.max(0, Math.min(selectedIndex, items.length - 1))
-        const item = items[idx]
-        if (item && item.id)
-            AppController.runCommandPalette(item.id)
+        const id = PaletteResults.idAt(Math.max(0, Math.min(selectedIndex, resultCount - 1)))
+        if (id)
+            AppController.runCommandPalette(id)
     }
 
     ParallelAnimation {
@@ -62,6 +52,7 @@ ModalLayer {
     }
 
     Component.onCompleted: {
+        PaletteResults.search("")
         if (!Theme.reduceMotion)
             openAnim.restart()
         Qt.callLater(() => AppController.noteCommandPaletteShown())
@@ -171,19 +162,19 @@ ModalLayer {
 
                         onTextChanged: {
                             palette.selectedIndex = 0
-                            AppController.searchCommandPalette(searchInput.text)
+                            PaletteResults.search(searchInput.text)
                         }
 
                         Keys.onPressed: (event) => {
                             if (event.key === Qt.Key_Down) {
-                                if (palette.items.length > 0) {
-                                    palette.selectedIndex = (palette.selectedIndex + 1) % palette.items.length
+                                if (palette.resultCount > 0) {
+                                    palette.selectedIndex = (palette.selectedIndex + 1) % palette.resultCount
                                     resultsList.positionViewAtIndex(palette.selectedIndex, ListView.Contain)
                                 }
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Up) {
-                                if (palette.items.length > 0) {
-                                    palette.selectedIndex = (palette.selectedIndex - 1 + palette.items.length) % palette.items.length
+                                if (palette.resultCount > 0) {
+                                    palette.selectedIndex = (palette.selectedIndex - 1 + palette.resultCount) % palette.resultCount
                                     resultsList.positionViewAtIndex(palette.selectedIndex, ListView.Contain)
                                 }
                                 event.accepted = true
@@ -260,7 +251,7 @@ ModalLayer {
             // ---- Results list ----
             Item {
                 width: parent.width
-                height: palette.items.length > 0 ? Math.min(resultsList.contentHeight + 12, 360) : 72
+                height: palette.resultCount > 0 ? Math.min(resultsList.contentHeight + 12, 360) : 72
 
                 WheelScroll { flick: resultsList }
                 ListView {
@@ -269,17 +260,21 @@ ModalLayer {
                     anchors.margins: 6
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    visible: palette.items.length > 0
-                    model: palette.items
+                    visible: palette.resultCount > 0
+                    model: PaletteResults
                     spacing: 2
 
                     delegate: Rectangle {
                         id: row
                         objectName: "commandPaletteRow_" + index
-                        required property var modelData
                         required property int index
+                        required property string itemId
+                        required property string title
+                        required property string subtitle
+                        required property string category
+                        required property string icon
+                        required property string badge
                         readonly property bool selected: index === palette.selectedIndex
-                        readonly property bool isEnabled: modelData.enabled !== false
 
                         width: resultsList.width
                         height: 52
@@ -291,10 +286,10 @@ ModalLayer {
                               : "transparent"
 
                         Accessible.role: Accessible.ListItem
-                        Accessible.name: (modelData.title || "") + (modelData.subtitle ? ", " + modelData.subtitle : "")
+                        Accessible.name: row.title + (row.subtitle ? ", " + row.subtitle : "")
                         Accessible.onPressAction: {
                             palette.selectedIndex = row.index
-                            AppController.runCommandPalette(row.modelData.id)
+                            AppController.runCommandPalette(row.itemId)
                         }
 
                         HoverHandler {
@@ -309,7 +304,7 @@ ModalLayer {
                         TapHandler {
                             onTapped: {
                                 palette.selectedIndex = row.index
-                                AppController.runCommandPalette(row.modelData.id)
+                                AppController.runCommandPalette(row.itemId)
                             }
                         }
 
@@ -326,8 +321,8 @@ ModalLayer {
                             Icon {
                                 anchors.centerIn: parent
                                 size: 18
-                                name: (row.modelData.icon && Icons[row.modelData.icon])
-                                    ? Icons[row.modelData.icon]
+                                name: (row.icon && Icons[row.icon])
+                                    ? Icons[row.icon]
                                     : Icons.terminal
                                 color: row.selected ? Theme.primaryContainerContent : Theme.surfaceContent
                             }
@@ -340,11 +335,10 @@ ModalLayer {
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 1
-                            opacity: row.isEnabled ? 1.0 : 0.6
 
                             Txt {
                                 width: parent.width
-                                text: row.modelData.title || ""
+                                text: row.title
                                 role: "label"
                                 size: 14
                                 color: row.selected ? Theme.secondaryContainerContent : Theme.surfaceContent
@@ -352,8 +346,8 @@ ModalLayer {
 
                             Txt {
                                 width: parent.width
-                                visible: (row.modelData.subtitle || "").length > 0
-                                text: row.modelData.subtitle || ""
+                                visible: row.subtitle.length > 0
+                                text: row.subtitle
                                 role: "caption"
                                 size: 12
                                 muted: !row.selected
@@ -363,9 +357,7 @@ ModalLayer {
 
                         Rectangle {
                             id: badgePill
-                            readonly property string badgeText: (row.modelData.badge && row.modelData.badge.length > 0)
-                                ? row.modelData.badge
-                                : (row.modelData.category || "")
+                            readonly property string badgeText: row.badge.length > 0 ? row.badge : row.category
                             visible: badgeText.length > 0
                             anchors.right: parent.right
                             anchors.rightMargin: 12
@@ -389,7 +381,7 @@ ModalLayer {
 
                 Txt {
                     anchors.centerIn: parent
-                    visible: palette.items.length === 0
+                    visible: palette.resultCount === 0
                     text: qsTr("No matching commands")
                     role: "body"
                     muted: true

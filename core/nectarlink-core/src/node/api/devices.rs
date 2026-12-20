@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+impl Node {
+    // ---- Pairing ----
+
+    /// Enters pairing mode and returns the link to show as a QR code.
+    pub async fn pairing_start_qr(&self) -> Result<PairingUri> {
+        pairing::start_host(&self.shared).await
+    }
+
+    /// Pairs with the device whose pairing link was scanned.
+    pub async fn pairing_join(&self, uri: &str) -> Result<()> {
+        let uri = PairingUri::parse(uri)?;
+        if uri.id == self.shared.id {
+            return Err(Error::Protocol("cannot pair a device with itself".into()));
+        }
+        pairing::join_qr(&self.shared, &uri).await
+    }
+
+    /// Starts nearby pairing with a discovered device. The other device must
+    /// be in pairing mode (showing its pairing screen). The 6-digit code
+    /// arrives as [`PairingEvent::SasCode`] on both devices.
+    pub async fn pairing_start_nearby(&self, peer: DeviceId) -> Result<()> {
+        pairing::start_nearby(&self.shared, peer).await
+    }
+
+    /// Answers the 6-digit code comparison shown via
+    /// [`PairingEvent::SasCode`].
+    pub fn pairing_confirm(&self, codes_match: bool) -> Result<()> {
+        self.shared.pairing.decide(codes_match)
+    }
+
+    /// Leaves pairing mode and abandons any code comparison.
+    pub fn pairing_cancel(&self) {
+        pairing::cancel(&self.shared);
+    }
+
+    /// Whether this device is currently showing a pairing code.
+    pub fn is_pairing(&self) -> bool {
+        self.shared.pairing.is_hosting()
+    }
+
+    /// Adds addresses where a device can be reached. Used for "connect by IP"
+    /// when local discovery is blocked (some routers and VPNs filter mDNS).
+    pub fn add_known_addrs(&self, peer: DeviceId, addrs: &[SocketAddr]) {
+        self.shared.remember_addrs(&peer, addrs);
+        self.shared.wake_supervisor(&peer);
+    }
+
+    /// Tests only (`test-support`): stops this node the next time it passes
+    /// `place`, until the returned hold is released or dropped. The places:
+    /// `request.send` (a request has its session and is about to go out on it),
+    /// `reply:<type>` (a reply of that type arrived and is about to reach the
+    /// request waiting for it), `dial.connected` (a dial's connection is up and
+    /// its hello not yet sent), `dial.deferred` (the reconnect loop is about to
+    /// wait `DEFER_DIAL` before a dial), `supervisor.session_ended` (the
+    /// reconnect loop saw its session end and has done nothing about it yet)
+    /// and `shutdown.sessions_closed` ([`Node::shutdown`] closed the sessions
+    /// and is about to stop accepting connections).
+    #[cfg(feature = "test-support")]
+    pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
+        self.shared.holds.hold(place)
+    }
+
+    /// Tests only (`test-support`): unpins connections that were kept on their
+    /// initial path and advertises this endpoint's bound loopback port as a
+    /// fresh direct address so iroh starts a new NAT-traversal round right away
+    /// (bypassing iroh's 5 s / 60 s re-holepunch intervals if the initial round
+    /// already closed the direct path while pinned).
+    #[cfg(feature = "test-support")]
+    pub async fn unpin_first_path(&self) {
+        if let Some(pinned) = &self.shared.pin_first_path {
+            pinned.store(false, std::sync::atomic::Ordering::Relaxed);
+            if let Some(port) = self.shared.bound_v4_port() {
+                self.shared.endpoint.add_external_addr(SocketAddr::from(([127, 0, 0, 1], port))).await;
+            }
+            self.shared.endpoint.network_change().await;
+        }
+    }
+
+    /// Tells the core the network may have changed (Wi-Fi switched, resumed
+    /// from sleep). Paths are re-checked and offline devices are dialed right
+    /// away instead of after their backoff. Harmless when nothing changed.
+    pub async fn network_changed(&self) {
+        self.shared.forget_own_networks();
+        let networks = self.shared.own_networks();
+        let seen = lock(&self.shared.networks_seen).replace(networks.clone());
+        // An interface that only came up (the PC's own hotspot, a VPN) leaves
+        // every working path as it was. Pinging each session with a 2 s
+        // deadline then only risked closing healthy links, such as the phone
+        // whose Wi-Fi the PC is on when the PC's own hotspot comes up (#1418).
+        let check_sessions = !only_added(seen.as_deref(), &networks);
+        if !check_sessions {
+            tracing::info!(
+                "the network change only added addresses; sessions kept without a reachability check"
+            );
+        }
+        // A new network (a PC back from hibernate) may need mDNS again.
+        lock(&self.shared.mdns_retried).clear();
+        self.shared.endpoint.network_change().await;
+        // A network that just came up may be what mDNS was waiting for (#466).
+        if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
+            && !self.shared.usb_only()
+            && lock(&self.shared.lan_discovery).is_none()
+        {
+            match start_lan_discovery(&self.shared) {
+                Ok(()) => tracing::info!("LAN discovery started after a network change"),
+                Err(e) => tracing::debug!(error = %e, "LAN discovery still isn't available"),
+            }
+        }
+        for session in self.shared.live_sessions() {
+            let shared = self.shared.clone();
+            tokio::spawn(async move {
+                crate::session::probe_after_network_change(&shared, &session, check_sessions).await;
+            });
+        }
+        self.shared.nudge_reconnect();
+    }
+
+    /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
+    /// debugging sessions are probed immediately.
+    pub fn poke_usb(&self) {
+        self.shared.usb_poke.notify_one();
+    }
+
+    /// What a "refresh" button does: reconnects to devices that aren't
+    /// connected, and brings connected ones back in sync both ways (their
+    /// notifications and media here, this device's there).
+    pub async fn refresh(&self) {
+        self.shared.usb_poke.notify_one();
+        self.shared.retry_usb_auto_pair();
+        self.network_changed().await;
+        self.shared.refresh_all_capabilities();
+        self.shared.localsend.refresh(&self.shared);
+        let local_device = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone();
+        let hello_env = Envelope::new(
+            types::HELLO_UPDATE,
+            &HelloUpdate { device: Some(local_device), ..Default::default() },
+        )
+        .ok();
+        for session in self.shared.live_sessions() {
+            if let Some(ref env) = hello_env {
+                let _ = session.send(env.clone()).await;
+            }
+            let _ = session.send(Envelope::empty(types::NOTIFY_SYNC)).await;
+            let _ = session.send(Envelope::empty(types::MEDIA_SYNC)).await;
+            self.shared.send_notification_snapshot(&session).await;
+            self.shared.send_media_state(&session).await;
+            self.shared.send_toggles_state(&session).await;
+            crate::actions::send_wake_info(&self.shared, &session).await;
+            crate::actions::send_active_tasks(&self.shared, &session).await;
+            self.shared.send_deck(&session).await;
+        }
+    }
+
+    /// Devices discovered on the local network that aren't paired yet.
+    /// Asks the LAN who's there often while a list of nearby devices is on
+    /// screen (pairing), and rarely otherwise, which keeps phones asleep.
+    /// No-op without LAN discovery.
+    pub fn set_discovery_fast(&self, fast: bool) {
+        self.shared.discovery_fast.store(fast, std::sync::atomic::Ordering::Relaxed);
+        self.shared.relay_scope.notify_one();
+        if let Err(e) = apply_mdns_cadence(&self.shared, fast) {
+            tracing::warn!(error = %e, fast, "can't change how often mDNS asks");
+        }
+        self.shared.announce_name_on_lan();
+    }
+
+    /// Tells the core whether the device screen is interactive (on).
+    ///
+    /// When `false` (Android screen off), LAN discovery stays alive so incoming
+    /// peer queries are still answered immediately and lookups remain intact,
+    /// while periodic mDNS announcements/queries slow from [`MDNS_SLOW`] to
+    /// [`MDNS_SCREEN_OFF`]. Turning the screen back on restores [`MDNS_SLOW`]
+    /// right away.
+    pub fn set_screen_interactive(&self, interactive: bool) {
+        let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
+        if let Err(e) = apply_mdns_cadence(&self.shared, false) {
+            tracing::warn!(error = %e, interactive, "can't change mDNS screen-off cadence");
+        }
+        if was != interactive {
+            self.shared.localsend.on_screen_interactive_changed(interactive);
+        }
+    }
+
+    /// Whether the device screen is currently reported as interactive.
+    pub fn screen_interactive(&self) -> bool {
+        self.shared.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub fn discovered_devices(&self) -> Vec<DiscoveredDevice> {
+        lock(&self.shared.discovered).values().cloned().collect()
+    }
+
+    // ---- Paired devices ----
+
+    pub fn paired_devices(&self) -> Result<Vec<PairedDevice>> {
+        Ok(self
+            .shared
+            .store
+            .list_peers()?
+            .into_iter()
+            .map(|p| PairedDevice {
+                link: self.shared.link(&p.id, p.last_seen),
+                can_wake: p.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
+                reconnect: self.shared.reconnects(&p.id),
+                id: p.id,
+                info: p.info,
+                paired_at: p.paired_at,
+            })
+            .collect())
+    }
+
+    /// Unpairs a device, telling it if it's connected.
+    pub async fn unpair(&self, peer: DeviceId) -> Result<()> {
+        if !self.shared.store.is_paired(&peer)? {
+            return Err(Error::NotPaired);
+        }
+        if let Some(session) = self.shared.session(&peer) {
+            let _ = session.send(Envelope::empty(types::PAIR_REVOKE)).await;
+            // Let the revoke reach the peer before the connection closes.
+            tokio::time::sleep(Duration::from_millis(150)).await;
+        }
+        self.shared.forget_peer(&peer).await
+    }
+
+    /// Asks a paired device for its part of a problem report
+    /// (docs/protocol/diag.md). With `log`, its user is asked to share the
+    /// recent activity log too, which comes later as a `NodeEvent::DiagLog`.
+    pub async fn diag_ask(
+        &self,
+        peer: DeviceId,
+        log: bool,
+        just_now: bool,
+    ) -> Result<crate::diag_ask::PeerPart> {
+        let session = self.connected(&peer)?;
+        crate::diag_ask::ask(&self.shared, &session, log, just_now).await
+    }
+
+    /// This device's user answered `peer`'s request for the log.
+    pub async fn diag_log_answer(&self, peer: DeviceId, share: bool) -> Result<()> {
+        crate::diag_ask::answer_log(&self.shared, peer, share).await
+    }
+
+    /// Whether `peer` is still waiting for this device's user to answer its
+    /// request for the log.
+    pub fn diag_log_waiting(&self, peer: &DeviceId) -> bool {
+        crate::diag_ask::is_waiting(&self.shared, peer)
+    }
+
+    /// Asks a device to start or stop ringing.
+    pub async fn ring(&self, peer: DeviceId, on: bool) -> Result<()> {
+        let session = self.connected(&peer)?;
+        let _command = session.ring_command.lock().await;
+        let token =
+            if on { Some(self.shared.start_remote_ring(peer)) } else { self.shared.remote_ring_token(peer) };
+        let reply = self.request(peer, Envelope::new(types::DEVICE_RING, &Ring { on, token })?).await;
+        let result = reply.and_then(|reply| Ok(reply.expect(types::OK)?));
+        if !on || result.is_err() {
+            self.shared.clear_remote_ring(peer, token);
+        }
+        result
+    }
+
+    /// Stops the local alarm and informs the device that started it.
+    pub async fn stop_ringing(&self) {
+        self.shared.stop_local_ring_if(|_| true).await;
+    }
+}

@@ -1,6 +1,6 @@
 # Storage and Retention
 
-NectarLink persists all relational state in an embedded SQLite database (`nectarlink.db`) managed by `core/nectarlink-core/src/store.rs`, supplemented by a `KeyProtector`-encrypted clipboard vault (`core/nectarlink-core/src/clipboard_history.rs`) and bounded desktop notification state files (`desktop/app/src/notification_store.rs`).
+NectarLink persists all relational state in an embedded SQLite database (`nectarlink.db`) managed by `core/nectarlink-core/src/store/` (tables and migrations in `store/schema.rs`), supplemented by a `KeyProtector`-encrypted clipboard vault (`core/nectarlink-core/src/clipboard_history/`) and bounded desktop notification state files (`desktop/app/src/notification_store.rs`).
 
 ## Data Directory Layout
 
@@ -10,7 +10,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ```text
 <data_dir>/
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
-├── nectarlink.db                 SQLite database (WAL mode, schema v12)
+├── nectarlink.db                 SQLite database (WAL mode, schema v13)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_images/
 │   └── <clip_id>.enc             KeyProtector-encrypted PNG/image payloads (NLCI\x01 header)
@@ -23,9 +23,9 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```
 
-## SQLite Schema (v12)
+## SQLite Schema (v13)
 
-Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 12` (`MIGRATIONS.len()`). The database contains 9 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 3 do not (`chat_threads`, `chat_messages`, `send_queue`):
+Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAGMA journal_mode = WAL`, `PRAGMA synchronous = NORMAL`, `PRAGMA busy_timeout = 5000`, `PRAGMA journal_size_limit = 1048576`, `PRAGMA temp_store = MEMORY`, `PRAGMA foreign_keys = ON`, `PRAGMA secure_delete = ON`, and `PRAGMA user_version = 13` (`MIGRATIONS.len()` in `store/schema.rs`). The database contains 10 application tables: 6 use SQLite `STRICT` typing (`peers`, `peer_toggles`, `timeline`, `meta`, `unlock_vault`, `unlock_forget_pending`) and 4 do not (`chat_threads`, `chat_messages`, `send_queue`, `cancelled_transfers`):
 
 | Table | `STRICT` | Primary Key | Purpose | Retention & Bounding Policy |
 |---|---|---|---|---|
@@ -38,10 +38,11 @@ Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WA
 | `send_queue` | No | `id TEXT` | Persistent bidirectional FIFO outbound delivery queue (`seq`, `peer_id`, `kind`, `status`, `created_at`, `expires_at`, `next_retry_ms`, `attempts`, `title`, `detail`, `payload_json`, `payload_blob`, `bytes_total`, `bytes_done`, `files_total`, `files_done`, `error_msg`, `staged_bytes`) | Active items capped at `200` items / `10 GiB` of `staged_bytes`; terminal history pruned at `100` rows (`MAX_QUEUE_HISTORY_ITEMS`) |
 | `unlock_vault` | Yes | `(peer, user)` | Sealed Windows unlock password and phone-wrapped key per paired phone and Windows user (`nonce`, `sealed`, `wrapped`, `enrolled_at`; ADR 0009) | Cascade-deleted on unpair or removed when unlock enrollment is forgotten |
 | `unlock_forget_pending` | Yes | `id INTEGER` | Pending unlock-key forget notifications (`peer`, `kind`, `user`, unique on `(peer, kind, user)`) queued while the peer is offline and delivered on next connect | Cascade-deleted on unpair; each row is removed once delivered |
+| `cancelled_transfers` | No | `(peer_id, transfer_id)` | Transfer IDs cancelled by either side (`cancelled_at`, `notify_peer`), so a lost `files.cancel` or a late `files.offer` never restarts a cancelled transfer after a reconnect or restart; `notify_peer = 1` marks local cancels still to be sent to the peer | Pruned at startup after 30 days (`CANCELLED_TRANSFER_RETENTION_SECS`) and capped at the newest 4,096 rows; deleted with the device on unpair |
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v12`) inside its own transaction and bumps `PRAGMA user_version`:
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies each pending migration in `MIGRATIONS` (`v1` → `v13`) inside its own transaction and bumps `PRAGMA user_version`:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -55,6 +56,7 @@ Configured in `core/nectarlink-core/src/store.rs` with `PRAGMA journal_mode = WA
 - **v10**: `chat_messages.deleted` (keeps rows deleted on the PC hidden so repeated notifications do not bring them back).
 - **v11**: `send_queue.staged_bytes` (counts only bytes NectarLink holds copies of toward the 10 GiB cap, backfilling existing active/history file rows).
 - **v12**: `unlock_forget_pending` (`STRICT`, queues Windows/Linux unlock key forgets for offline peers).
+- **v13**: `cancelled_transfers` (keeps cancelled transfer IDs across restarts and reconnects, with the cancels still to be sent).
 
 ## Unified Conversations (`chat_threads` & `chat_messages`)
 
@@ -76,7 +78,7 @@ In addition to SQLite conversation threads, the desktop app maintains fast JSON-
 
 ## Persistent Bidirectional Send Queue (`send_queue`)
 
-Implemented across `core/nectarlink-core/src/store.rs`, `core/nectarlink-core/src/node.rs`, and `core/nectarlink-core/src/transfer.rs`.
+Implemented across `core/nectarlink-core/src/store/queue.rs`, `core/nectarlink-core/src/node/queue.rs`, and `core/nectarlink-core/src/transfer/`.
 
 Whenever a user sends files, folders, links, clipboard payloads, voice recordings, handoff documents, task alerts, or camera requests while the target device is offline (or when the connection drops mid-operation), NectarLink enqueues the action into `send_queue` and delivers it automatically when a session is established.
 
@@ -124,18 +126,18 @@ Whenever a user sends files, folders, links, clipboard payloads, voice recording
 3. **Capacity Limits**:
    - Maximum active (`waiting` + `sending`) items across the queue: `MAX_QUEUE_ACTIVE_ITEMS = 200`.
    - Maximum active file bytes across the queue: `MAX_QUEUE_ACTIVE_BYTES = 10 GiB` (`10 * 1024 * 1024 * 1024` bytes).
-   - Maximum queued clipboard image size: `MAX_QUEUE_CLIPBOARD_IMAGE_BYTES = 50 MiB` in `store.rs` (`clip::MAX_IMAGE_BYTES = 32 MiB` on the wire).
+   - Maximum queued clipboard image size: `MAX_QUEUE_CLIPBOARD_IMAGE_BYTES = 50 MiB` in `store/queue.rs` (`clip::MAX_IMAGE_BYTES = 32 MiB` on the wire).
 4. **Pre-Send File Integrity Verification (`QueuedFileSpec::verify_integrity`)**: When a file is enqueued, `Store` records its `size` and last-modified timestamp (`mtime_ms`). Immediately before opening the QUIC stream, `verify_integrity` re-stats the path; if the file was deleted, truncated, or modified after queueing, the item transitions to `QueueStatus::Failed` with a descriptive error rather than streaming corrupt or unintended data.
 5. **Ephemeral File Descriptor Staging (`stage_file_for_queue`)**: On Android, files shared from `content://` URIs may be backed by transient `ContentResolver` file descriptors that close when the share activity finishes. `Node` copies transient inputs into `<data_dir>/queue_staging/<queue_id>/<idx>_<sanitized_name>` (`staged: true`) and deletes the staging directory (`cleanup_staging_id`) as soon as the item completes, is canceled, or is pruned.
 6. **Crash Recovery and Zero-Polling Coordinator**:
    - On startup, `Store::reset_interrupted_sending` resets any item left in `'sending'` state by a previous process crash back to `'waiting'` (`next_retry_ms = 0`).
-   - The background queue coordinator (`node.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).
+   - The background queue coordinator (`node/queue.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).
 
 ### Sealed Queue Content (`QueueSeal`)
 
 Clipboard text and images, links and task alerts in `send_queue` are sealed with the platform `KeyProtector` before they reach SQLite: `payload_json` holds `sealed1:` and base64, `payload_blob` holds sealed bytes, and `title` and `detail` hold a plain label, with the real ones worked out when the row is read. Rows from older versions are sealed at startup, followed by `VACUUM`, and `secure_delete` is on. These kinds are deleted when they expire rather than kept as `expired`. Clearing clipboard history removes waiting clips, and clearing everything also removes waiting links and alerts. File items keep their names and paths in the clear, and stay for Retry.
 
-## Encrypted Clipboard History (`clipboard_history.rs`)
+## Encrypted Clipboard History (`clipboard_history/`)
 
 Recent clipboard items are persisted in `<data_dir>/clipboard_history.enc` and `<data_dir>/clipboard_images/<id>.enc`:
 

@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+#[test]
+fn queueing_files_reads_paths_and_stages_open_files_in_one_go() {
+    use std::io::Write;
+    let dir = tempfile::tempdir().unwrap();
+    let on_disk = dir.path().join("report.pdf");
+    std::fs::write(&on_disk, b"twelve bytes").unwrap();
+    let shared_item = dir.path().join("shared");
+    let mut handle = std::fs::File::options()
+        .create(true)
+        .truncate(true)
+        .read(true)
+        .write(true)
+        .open(&shared_item)
+        .unwrap();
+    handle.write_all(b"from a content uri").unwrap();
+    let stage = dir.path().join("stage");
+    let files = vec![
+        OutgoingFile { name: "report.pdf".into(), folder: None, source: FileSource::Path(on_disk.clone()) },
+        OutgoingFile {
+            name: "photo.jpg".into(),
+            folder: Some("Trip".into()),
+            source: FileSource::File(handle),
+        },
+    ];
+
+    let (specs, entries) = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap();
+
+    assert_eq!(specs.len(), 2);
+    assert_eq!((specs[0].path.as_path(), specs[0].size, specs[0].staged), (on_disk.as_path(), 12, false));
+    assert!(specs[0].blake3.is_none());
+    // The open file was copied (from the start, though it was written to the end) and hashed.
+    assert!(specs[1].staged);
+    assert!(specs[1].path.starts_with(&stage));
+    assert_eq!(std::fs::read(&specs[1].path).unwrap(), b"from a content uri");
+    let digest = blake3::hash(b"from a content uri").to_hex().to_string();
+    assert_eq!(specs[1].blake3.as_deref(), Some(digest.as_str()));
+    assert_eq!(specs[1].folder.as_deref(), Some("Trip"));
+    let names: Vec<(&str, u64)> = entries.iter().map(|e| (e.name.as_str(), e.size)).collect();
+    assert_eq!(names, [("report.pdf", 12), ("photo.jpg", 18)]);
+}
+
+#[test]
+fn queueing_a_missing_file_fails_and_leaves_what_was_staged_for_cleanup() {
+    let dir = tempfile::tempdir().unwrap();
+    let shared_item = dir.path().join("shared");
+    std::fs::write(&shared_item, b"x").unwrap();
+    let stage = dir.path().join("stage");
+    let files = vec![
+        OutgoingFile {
+            name: "a".into(),
+            folder: None,
+            source: FileSource::File(std::fs::File::open(&shared_item).unwrap()),
+        },
+        OutgoingFile { name: "b".into(), folder: None, source: FileSource::Path(dir.path().join("gone")) },
+    ];
+    let err = prepare_outgoing(files, &stage, &crate::NoopPlatform, None).unwrap_err();
+    assert!(matches!(err, Error::Io(ref e) if e.kind() == std::io::ErrorKind::NotFound));
+    assert!(stage.exists(), "the caller removes the staging folder");
+}
+
+#[test]
+fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
+    struct MapPlatform(std::collections::HashMap<String, PathBuf>);
+    impl crate::Platform for MapPlatform {
+        fn open_uri(&self, uri: &str) -> std::result::Result<std::fs::File, String> {
+            let p = self.0.get(uri).ok_or_else(|| "missing".to_owned())?;
+            std::fs::File::open(p).map_err(|e| e.to_string())
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let video = dir.path().join("clip.mp4");
+    std::fs::write(&video, b"0123456789abcdef").unwrap();
+    let uri = "content://com.android.providers.media.documents/document/video%3A42".to_owned();
+    let mut map = std::collections::HashMap::new();
+    map.insert(uri.clone(), video.clone());
+    let platform = Arc::new(MapPlatform(map));
+
+    let stage = dir.path().join("stage");
+    let files =
+        vec![OutgoingFile { name: "clip.mp4".into(), folder: None, source: FileSource::Uri(uri.clone()) }];
+    // Even with a 0-byte staging budget, a by-reference URI queues without copying.
+    let (specs, entries) = prepare_outgoing(files, &stage, platform.as_ref(), Some(0)).unwrap();
+    assert_eq!(specs.len(), 1);
+    assert!(!specs[0].staged);
+    assert_eq!(specs[0].uri.as_deref(), Some(uri.as_str()));
+    assert_eq!(specs[0].size, 16);
+    assert!(!stage.exists(), "by-reference URI must not create queue_staging files");
+    assert_eq!(entries[0].size, 16);
+
+    // Integrity verification, hashing, and resumed `read_ahead` all read via `open_uri`.
+    assert!(specs[0].verify_integrity_with(platform.as_ref()).is_ok());
+    let hashed = hash_queued(&specs, platform.as_ref()).unwrap();
+    assert_eq!(hashed[0], (16, blake3::hash(b"0123456789abcdef").to_hex().to_string()));
+
+    let plan = vec![(ReadSource::Uri(uri.clone(), platform.clone()), 6, 10)];
+    let (tx, mut rx) = tokio::sync::mpsc::channel(4);
+    read_ahead(plan, &tx);
+    drop(tx);
+    let mut resumed = Vec::new();
+    while let Some(block) = rx.blocking_recv() {
+        resumed.extend_from_slice(&block.unwrap());
+    }
+    assert_eq!(resumed, b"6789abcdef");
+
+    // An ephemeral FileSource::File exceeding the remaining staging budget fails with QueueFull.
+    let copy_src = dir.path().join("share.bin");
+    std::fs::write(&copy_src, vec![9u8; 64]).unwrap();
+    let copy_files = vec![OutgoingFile {
+        name: "share.bin".into(),
+        folder: None,
+        source: FileSource::File(std::fs::File::open(&copy_src).unwrap()),
+    }];
+    let err = prepare_outgoing(copy_files, &stage, platform.as_ref(), Some(32)).unwrap_err();
+    match err {
+        Error::QueueFull(q) => {
+            assert_eq!(q.kind, crate::QueueFullKind::BytesLimit);
+            assert_eq!(q.limit, crate::MAX_QUEUE_ACTIVE_BYTES);
+            assert!(q.requested > 32);
+        }
+        other => panic!("expected QueueFull(BytesLimit), got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn wait_for_network_path_waits_on_bluetooth_until_network_returns() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let on_bt = Arc::new(AtomicBool::new(true));
+    let polls = Arc::new(AtomicUsize::new(0));
+    let session_cancel = CancellationToken::new();
+    let shutdown = CancellationToken::new();
+    let notify = tokio::sync::Notify::new();
+
+    let on_bt_bg = on_bt.clone();
+    let migrator = tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(35)).await;
+        on_bt_bg.store(false, Ordering::SeqCst);
+    });
+
+    let outcome = wait_for_network_path(
+        || {
+            polls.fetch_add(1, Ordering::SeqCst);
+            Some((on_bt.load(Ordering::SeqCst), session_cancel.clone()))
+        },
+        BluetoothWaitConfig { poll_every: Duration::from_millis(10), expires_at_ms: 0 },
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    migrator.await.unwrap();
+    assert_eq!(outcome, BluetoothWait::NetworkReady);
+    assert!(polls.load(Ordering::SeqCst) >= 2, "must poll across Bluetooth wait until migration");
+}
+
+#[tokio::test]
+async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutdown() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let shutdown = CancellationToken::new();
+    let notify = Arc::new(tokio::sync::Notify::new());
+    let slow = BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: 0 };
+
+    // Immediate ready when already off Bluetooth without invoking stop_early
+    // (preserves normal Wi-Fi cancel-cleanup path).
+    let ready = wait_for_network_path(
+        || Some((false, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || Some(BluetoothWait::Cancelled),
+    )
+    .await;
+    assert_eq!(ready, BluetoothWait::NetworkReady);
+
+    // Wakes immediately on session disconnect.
+    let connected = Arc::new(AtomicBool::new(true));
+    let session_cancel = CancellationToken::new();
+    let connected_bg = connected.clone();
+    let sc_bg = session_cancel.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        connected_bg.store(false, Ordering::SeqCst);
+        sc_bg.cancel();
+    });
+    let disconnected = wait_for_network_path(
+        || connected.load(Ordering::SeqCst).then(|| (true, session_cancel.clone())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(disconnected, BluetoothWait::Disconnected);
+
+    // Wakes immediately on cancel token while waiting on Bluetooth.
+    let cancel_mid = CancellationToken::new();
+    let cancel_bg = cancel_mid.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        cancel_bg.cancel();
+    });
+    let token_cancelled_res = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        Some(&cancel_mid),
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(token_cancelled_res, BluetoothWait::Cancelled);
+
+    // Wakes immediately on queue notification when item is cancelled externally.
+    let cancelled_flag = Arc::new(AtomicBool::new(false));
+    let flag_bg = cancelled_flag.clone();
+    let notify_bg = notify.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        flag_bg.store(true, Ordering::SeqCst);
+        notify_bg.notify_waiters();
+    });
+    let cancelled = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || cancelled_flag.load(Ordering::SeqCst).then_some(BluetoothWait::Cancelled),
+    )
+    .await;
+    assert_eq!(cancelled, BluetoothWait::Cancelled);
+
+    // Wakes immediately on pause watch change, and treats dropped pause sender as Cancelled.
+    let (pause_tx, mut pause_rx) = tokio::sync::watch::channel(false);
+    let cancel = CancellationToken::new();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let _ = pause_tx.send(true);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        drop(pause_tx);
+    });
+    let paused = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        Some(&cancel),
+        &shutdown,
+        &notify,
+        Some(&mut pause_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(paused, BluetoothWait::Paused);
+    let dropped_pause = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        Some(&cancel),
+        &shutdown,
+        &notify,
+        Some(&mut pause_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(dropped_pause, BluetoothWait::Cancelled);
+
+    // Expires promptly at `expires_at_ms` even when `poll_every` is much longer.
+    let soon_expiry =
+        BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: crate::now_unix_ms() + 25 };
+    let expired = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        soon_expiry,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(expired, BluetoothWait::Expired);
+
+    // Shutdown wins over a pending pause change.
+    let (prio_tx, mut prio_rx) = tokio::sync::watch::channel(false);
+    let _ = prio_tx.send(true);
+    shutdown.cancel();
+    let stopped = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        Some(&mut prio_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(stopped, BluetoothWait::Shutdown);
+}

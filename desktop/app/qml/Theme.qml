@@ -17,17 +17,17 @@ QtObject {
     // Windows 11 (WinUI 3): Mica, layered cards, 4 px controls, the system accent.
     readonly property bool fluent: Preferences.theme === "fluent"
     // Windows' accent ({ light, dark }), or null elsewhere: Fluent then uses its own blue.
-    readonly property var systemAccent: AppController.systemAccent !== ""
-        ? JSON.parse(AppController.systemAccent) : null
+    readonly property var systemAccent: Appearance.systemAccent !== ""
+        ? JSON.parse(Appearance.systemAccent) : null
     readonly property bool dark: Preferences.colorMode === "dark"
-                                 || (Preferences.colorMode === "system" && AppController.systemDark)
+                                 || (Preferences.colorMode === "system" && Appearance.systemDark)
     readonly property bool amoled: dark && Preferences.amoled && !fluent && !hive
         && (graphite || Preferences.seed === "black")
     // Hive dark with Pure black on: its own warm black ramp (tokens.json
     // "combBlack") rather than the cool one above, with hairlines in place
     // of glow.
     readonly property bool hiveAmoled: hive && dark && Preferences.amoled
-    readonly property bool reduceMotion: AppController.reduceMotion
+    readonly property bool reduceMotion: Appearance.reduceMotion
     // Whether the window asks Windows 11 for its backdrop. Glass is
     // translucent by design and always has its Acrylic, AMOLED included;
     // Fluent shows the one picked for it; Bloom and Graphite follow the Mica
@@ -41,7 +41,7 @@ QtObject {
     readonly property var comb: Tokens.data.themes.hive.comb
     // Breathes and pulses: the user's setting, never with reduced motion or
     // battery saver (it holds still then).
-    readonly property bool combMotion: hive && Preferences.combMotion && !reduceMotion && !AppController.powerSaver
+    readonly property bool combMotion: hive && Preferences.combMotion && !reduceMotion && !Appearance.powerSaver
                                        && !softwareRendering
     // Windows draws without a graphics driver (the main window says so):
     // every animated frame then costs CPU, so the comb keeps still.
@@ -74,8 +74,8 @@ QtObject {
     readonly property var bloomSeeds: Tokens.data.themes.bloom.seeds
     // Colors made from the desktop wallpaper (or null until they're known),
     // in the shape of a preset seed.
-    readonly property var wallpaperSeed: AppController.wallpaperColors !== ""
-        ? JSON.parse(AppController.wallpaperColors) : null
+    readonly property var wallpaperSeed: Appearance.wallpaperColors !== ""
+        ? JSON.parse(Appearance.wallpaperColors) : null
     // Material You color scheme extracted from the currently playing media artwork.
     readonly property var artworkSeed: {
         if (MediaList.activeColors === "")
@@ -89,8 +89,8 @@ QtObject {
     readonly property bool isArtworkSeed: Preferences.seed === "artwork"
     readonly property bool ambientBlurActive: glass
     // Material You color schemes from paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
-    readonly property var phoneSeeds: AppController.phoneColors !== ""
-        ? JSON.parse(AppController.phoneColors) : []
+    readonly property var phoneSeeds: Appearance.phoneColors !== ""
+        ? JSON.parse(Appearance.phoneColors) : []
     readonly property bool isPhoneSeed: Preferences.seed === "phone" || Preferences.seed.startsWith("phone:")
     readonly property var activePhoneSeed: {
         if (!isPhoneSeed)

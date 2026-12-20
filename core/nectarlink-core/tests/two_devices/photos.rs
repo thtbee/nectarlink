@@ -1,0 +1,660 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn new_photos_reach_the_pc_and_come_when_asked() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let shot = phone.dir.path().join("Screenshot_1.png");
+    let pixels = data(300_000, 7);
+    std::fs::write(&shot, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:1".into(), shot);
+    let photo = nectarlink_core::Photo {
+        id: "media:1".into(),
+        name: "Screenshot_1.png".into(),
+        size: pixels.len() as u64,
+        taken: 1_790_000_000,
+        screenshot: true,
+        thumb: tiny_jpeg(b'1'),
+    };
+
+    phone.node.photo_taken(photo.clone()).await.unwrap();
+    let got = wait_for(&mut pc, "the photo", |e| match e {
+        NodeEvent::PhotoAdded { device, photo } if *device == phone_id => Some(photo.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(got, photo);
+
+    // The PC asks for it: it comes as a transfer.
+    let id = with_timeout("fetch", pc.node.fetch_photo(phone_id, "media:1".into())).await.unwrap();
+    let saved = wait_transfer(&mut pc, &id, "the photo", saved).await;
+    assert_eq!(std::fs::read(&saved[0]).unwrap(), pixels);
+
+    // Asked only to show it, the PC says what it can show, and a format it
+    // can't comes as a JPEG. Asked to keep it, the phone hears nothing of it.
+    let heic = phone.dir.path().join("IMG_2.HEIC");
+    std::fs::write(&heic, &pixels).unwrap();
+    phone.platform.photos.lock().unwrap().insert("media:2".into(), heic);
+    let shows = vec!["JPG".to_owned(), "png".to_owned(), "../bad".to_owned()];
+    let id = with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:2".into(), shows))
+        .await
+        .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "the photo to show", crate::saved).await;
+    assert_eq!(shown[0].file_name().unwrap(), "IMG_2.jpg");
+    let id =
+        with_timeout("to show", pc.node.fetch_photo_to_show(phone_id, "media:1".into(), vec!["png".into()]))
+            .await
+            .unwrap();
+    let shown = wait_transfer(&mut pc, &id, "a photo it shows", crate::saved).await;
+    assert_eq!(shown[0].extension().unwrap(), "png", "shown as it is");
+    assert_eq!(
+        *phone.platform.photo_shows.lock().unwrap(),
+        [vec![], vec!["jpg".to_owned(), "png".to_owned()], vec!["png".to_owned()]]
+    );
+    phone.platform.photos.lock().unwrap().remove("media:2");
+
+    // Only announced photos can be asked for.
+    assert!(matches!(pc.node.fetch_photo(phone_id, "media:2".into()).await, Err(Error::NotFound)));
+    // The phone's user turned photos off for this PC: nothing more comes.
+    phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
+    assert!(matches!(pc.node.fetch_photo(phone_id, "media:1".into()).await, Err(Error::Denied)));
+    // An oversized preview costs the preview, not the photo: it goes without one.
+    let big = nectarlink_core::Photo {
+        thumb: vec![0; nectarlink_core::PHOTO_MAX_THUMB_BYTES + 1],
+        ..photo.clone()
+    };
+    assert!(phone.node.photo_taken(big).await.is_ok());
+    // A photo whose name can't be valid still isn't.
+    let bad = nectarlink_core::Photo { name: "../x.jpg".into(), ..photo };
+    assert!(phone.node.photo_taken(bad).await.is_err());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gallery_albums_paging_thumbs_download_and_toggles() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Without `photos.read` on the phone, gallery queries are unsupported.
+    assert!(matches!(pc.node.photo_albums(phone_id).await, Err(Error::Unsupported)));
+    assert!(matches!(pc.node.photo_list(phone_id, None, None, 10).await, Err(Error::Unsupported)));
+    assert!(matches!(pc.node.photo_thumbs(phone_id, vec!["media:4".into()]).await, Err(Error::Unsupported)));
+
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), nectarlink_core::PHOTOS_READ.into()],
+        )
+        .await;
+    wait_for(&mut pc, "photos.read unlocked", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == phone_id && m.state("files.recent_photos") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    // Albums list.
+    let albums = with_timeout("albums", pc.node.photo_albums(phone_id)).await.unwrap();
+    assert_eq!(albums.len(), 2);
+    assert_eq!((&*albums[0].id, &*albums[0].name, albums[0].count), ("cam", "Camera", 3));
+    assert_eq!(albums[0].cover.as_deref(), Some("media:4"));
+    assert_eq!((&*albums[1].id, &*albums[1].name, albums[1].count), ("shots", "Screenshots", 2));
+
+    // Paging all items newest-first; an item sharing the last one's date
+    // still comes on the next page.
+    let page1 = with_timeout("list page 1", pc.node.photo_list(phone_id, None, None, 2)).await.unwrap();
+    assert_eq!(page1.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["media:4", "media:3"]);
+    let last = Some((page1[1].date, page1[1].id.clone()));
+    let page2 = with_timeout("list page 2", pc.node.photo_list(phone_id, None, last, 2)).await.unwrap();
+    assert_eq!(page2.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["media:2", "media:1"]);
+    assert_eq!(page2[0].duration, Some(14));
+
+    // Filtering by album.
+    let shots = with_timeout("list album", pc.node.photo_list(phone_id, Some("shots".into()), None, 10))
+        .await
+        .unwrap();
+    assert_eq!(shots.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["media:3", "media:0"]);
+
+    // Deleting asks the phone and reports how many went; nonsense IDs never leave the PC.
+    let ids = vec!["media:4".to_owned(), "gone".to_owned(), "../bad id".to_owned()];
+    assert_eq!(pc.node.photos_delete(phone_id, ids).await.unwrap(), 1);
+    // A larger selection is split into batches and their counts are added.
+    let ids = (0..50).map(|i| format!("media:{i}")).collect();
+    assert_eq!(pc.node.photos_delete(phone_id, ids).await.unwrap(), 50);
+    // A peer cannot report more deleted items than were requested.
+    let result = pc.node.photos_delete(phone_id, vec!["overcount".into()]).await;
+    assert!(matches!(result, Err(Error::Protocol(msg)) if msg == "invalid photo delete count"));
+    // Batch thumbnails (oversized or missing ones are skipped without failing the batch).
+    let thumbs = with_timeout(
+        "thumbs",
+        pc.node.photo_thumbs(
+            phone_id,
+            vec!["media:4".into(), "oversized".into(), "gone".into(), "media:2".into()],
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(thumbs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["media:4", "media:2"]);
+    assert_eq!(thumbs[0].data, tiny_jpeg(b'4'));
+    assert_eq!(thumbs[1].data, tiny_jpeg(b'2'));
+
+    // Multi-file download via `fetch_photos`.
+    let img4 = phone.dir.path().join("IMG_4.jpg");
+    let vid2 = phone.dir.path().join("VID_2.mp4");
+    let bytes4 = data(50_000, 11);
+    let bytes2 = data(120_000, 12);
+    std::fs::write(&img4, &bytes4).unwrap();
+    std::fs::write(&vid2, &bytes2).unwrap();
+    {
+        let mut map = phone.platform.photos.lock().unwrap();
+        map.insert("media:4".into(), img4);
+        map.insert("media:2".into(), vid2);
+    }
+    let tid = with_timeout(
+        "fetch_photos",
+        pc.node.fetch_photos(phone_id, vec!["media:4".into(), "media:2".into()]),
+    )
+    .await
+    .unwrap();
+    let files = wait_transfer(&mut pc, &tid, "gallery files", saved).await;
+    assert_eq!(files.len(), 2);
+    assert_eq!(std::fs::read(&files[0]).unwrap(), bytes4);
+    assert_eq!(std::fs::read(&files[1]).unwrap(), bytes2);
+
+    // A backup's download is saved the same way but leaves nothing in the Timeline.
+    let quiet =
+        with_timeout("fetch_photos_quietly", pc.node.fetch_photos_quietly(phone_id, vec!["media:4".into()]))
+            .await
+            .unwrap();
+    let quiet_files = wait_transfer(&mut pc, &quiet, "backup file", saved).await;
+    assert_eq!(std::fs::read(&quiet_files[0]).unwrap(), bytes4);
+    let timeline =
+        pc.node.timeline_page(&nectarlink_core::TimelineQuery { limit: 50, ..Default::default() }).unwrap();
+    let refs: Vec<_> = timeline.entries.iter().filter_map(|e| e.ref_id.as_deref()).collect();
+    assert!(refs.contains(&tid.as_str()), "the gallery download is in the Timeline");
+    assert!(!refs.contains(&quiet.as_str()), "the backup download isn't");
+
+    // `photos.changed` notification.
+    phone.node.photos_changed().await;
+    wait_for(&mut pc, "photos changed", |e| match e {
+        NodeEvent::PhotosChanged { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // Turning `photos` toggle off on the phone blocks albums, list, thumbs, and download.
+    phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
+    assert!(matches!(pc.node.photo_albums(phone_id).await, Err(Error::Denied)));
+    assert!(matches!(pc.node.photo_list(phone_id, None, None, 10).await, Err(Error::Denied)));
+    assert!(matches!(pc.node.photo_thumbs(phone_id, vec!["media:4".into()]).await, Err(Error::Denied)));
+    assert!(matches!(pc.node.fetch_photos(phone_id, vec!["media:4".into()]).await, Err(Error::Denied)));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn continuity_camera_photo_and_scan_flow() {
+    use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["camera.continuity"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["camera.capture"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    assert_eq!(
+        pc.node.capabilities(phone_id).unwrap().state("camera.continuity"),
+        Some(FeatureState::Available)
+    );
+
+    // 1. Request a photo capture from PC.
+    with_timeout(
+        "request photo capture",
+        pc.node.request_camera_capture(phone_id, "req-photo-1".into(), CameraCaptureMode::Photo),
+    )
+    .await
+    .unwrap();
+
+    let (req_peer, req_id, req_mode) = wait_for(&mut phone, "photo capture requested", |e| match e {
+        NodeEvent::CameraCaptureRequested { device, request_id, mode } => {
+            Some((*device, request_id.clone(), *mode))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(req_peer, pc_id);
+    assert_eq!(req_id, "req-photo-1");
+    assert_eq!(req_mode, CameraCaptureMode::Photo);
+
+    let fake_jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
+    let photo_meta = CameraCaptureResultMeta {
+        request_id: "req-photo-1".into(),
+        mode: CameraCaptureMode::Photo,
+        file_name: "IMG_20260409.jpg".into(),
+        mime: "image/jpeg".into(),
+        size: fake_jpeg.len() as u64,
+        width: 1920,
+        height: 1080,
+    };
+    with_timeout(
+        "send photo capture result",
+        phone.node.send_camera_capture_result(pc_id, photo_meta, fake_jpeg.clone()),
+    )
+    .await
+    .unwrap();
+
+    let (recv_peer, recv_id, recv_mode, recv_name, recv_mime, recv_w, recv_h, recv_data, saved_path) =
+        wait_for(&mut pc, "photo capture received", |e| match e {
+            NodeEvent::CameraCaptureReceived {
+                device,
+                request_id,
+                mode,
+                file_name,
+                mime,
+                width,
+                height,
+                data,
+                saved_path,
+            } => Some((
+                *device,
+                request_id.clone(),
+                *mode,
+                file_name.clone(),
+                mime.clone(),
+                *width,
+                *height,
+                data.clone(),
+                saved_path.clone(),
+            )),
+            _ => None,
+        })
+        .await;
+    assert_eq!(recv_peer, phone_id);
+    assert_eq!(recv_id, "req-photo-1");
+    assert_eq!(recv_mode, CameraCaptureMode::Photo);
+    assert_eq!(recv_name, "IMG_20260409.jpg");
+    assert_eq!(recv_mime, "image/jpeg");
+    assert_eq!(recv_w, 1920);
+    assert_eq!(recv_h, 1080);
+    assert_eq!(recv_data, fake_jpeg);
+    let path = saved_path.expect("saved to downloads_dir");
+    assert_eq!(std::fs::read(&path).unwrap(), fake_jpeg);
+
+    // 2. Request a document scan from PC.
+    with_timeout(
+        "request scan capture",
+        pc.node.request_camera_capture(phone_id, "req-scan-2".into(), CameraCaptureMode::Scan),
+    )
+    .await
+    .unwrap();
+
+    let (_, scan_id, scan_mode) = wait_for(&mut phone, "scan capture requested", |e| match e {
+        NodeEvent::CameraCaptureRequested { device, request_id, mode } => {
+            Some((*device, request_id.clone(), *mode))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(scan_id, "req-scan-2");
+    assert_eq!(scan_mode, CameraCaptureMode::Scan);
+
+    let fake_scan = vec![0xFF, 0xD8, 0xFF, 0xDB, 9, 8, 7, 6, 5, 0xFF, 0xD9];
+    let scan_meta = CameraCaptureResultMeta {
+        request_id: "req-scan-2".into(),
+        mode: CameraCaptureMode::Scan,
+        // A drive-prefixed name must still land in the downloads folder.
+        file_name: "C:Scan_20260409.jpg".into(),
+        mime: "image/jpeg".into(),
+        size: fake_scan.len() as u64,
+        width: 1654,
+        height: 2339,
+    };
+    with_timeout(
+        "send scan capture result",
+        phone.node.send_camera_capture_result(pc_id, scan_meta, fake_scan.clone()),
+    )
+    .await
+    .unwrap();
+
+    let (_, got_scan_id, got_scan_mode, got_scan_name, _, got_w, got_h, got_scan_data, got_scan_path) =
+        wait_for(&mut pc, "scan capture received", |e| match e {
+            NodeEvent::CameraCaptureReceived {
+                device,
+                request_id,
+                mode,
+                file_name,
+                mime,
+                width,
+                height,
+                data,
+                saved_path,
+            } => Some((
+                *device,
+                request_id.clone(),
+                *mode,
+                file_name.clone(),
+                mime.clone(),
+                *width,
+                *height,
+                data.clone(),
+                saved_path.clone(),
+            )),
+            _ => None,
+        })
+        .await;
+    assert_eq!(got_scan_id, "req-scan-2");
+    assert_eq!(got_scan_mode, CameraCaptureMode::Scan);
+    assert_eq!(got_scan_name, "C_Scan_20260409.jpg");
+    assert_eq!(got_w, 1654);
+    assert_eq!(got_h, 2339);
+    assert_eq!(got_scan_data, fake_scan);
+    let got_scan_path = got_scan_path.unwrap();
+    assert!(got_scan_path.exists());
+    assert_eq!(got_scan_path.parent(), path.parent());
+    assert_eq!(got_scan_path.file_name().unwrap(), "C_Scan_20260409.jpg");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn continuity_camera_cancel_propagates() {
+    use nectarlink_core::CameraCaptureMode;
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["camera.continuity"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["camera.capture"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Phone cancels an active request -> PC receives CameraCaptureCancelled.
+    with_timeout(
+        "request capture 1",
+        pc.node.request_camera_capture(phone_id, "req-cancel-1".into(), CameraCaptureMode::Photo),
+    )
+    .await
+    .unwrap();
+    wait_for(&mut phone, "capture 1 requested", |e| match e {
+        NodeEvent::CameraCaptureRequested { request_id, .. } if request_id == "req-cancel-1" => Some(()),
+        _ => None,
+    })
+    .await;
+
+    with_timeout(
+        "phone cancels capture 1",
+        phone.node.cancel_camera_capture(pc_id, "req-cancel-1".into(), Some("user dismissed".into())),
+    )
+    .await
+    .unwrap();
+
+    let (from, id, reason) = wait_for(&mut pc, "pc sees cancel 1", |e| match e {
+        NodeEvent::CameraCaptureCancelled { device, request_id, reason } => {
+            Some((*device, request_id.clone(), reason.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(from, phone_id);
+    assert_eq!(id, "req-cancel-1");
+    assert_eq!(reason.as_deref(), Some("user dismissed"));
+
+    // PC cancels an active request -> Phone receives CameraCaptureCancelled.
+    with_timeout(
+        "request capture 2",
+        pc.node.request_camera_capture(phone_id, "req-cancel-2".into(), CameraCaptureMode::Scan),
+    )
+    .await
+    .unwrap();
+    wait_for(&mut phone, "capture 2 requested", |e| match e {
+        NodeEvent::CameraCaptureRequested { request_id, .. } if request_id == "req-cancel-2" => Some(()),
+        _ => None,
+    })
+    .await;
+
+    with_timeout(
+        "pc cancels capture 2",
+        pc.node.cancel_camera_capture(phone_id, "req-cancel-2".into(), Some("cancelled on PC".into())),
+    )
+    .await
+    .unwrap();
+
+    let (from2, id2, reason2) = wait_for(&mut phone, "phone sees cancel 2", |e| match e {
+        NodeEvent::CameraCaptureCancelled { device, request_id, reason } => {
+            Some((*device, request_id.clone(), reason.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(from2, pc_id);
+    assert_eq!(id2, "req-cancel-2");
+    assert_eq!(reason2.as_deref(), Some("cancelled on PC"));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn continuity_camera_respects_photos_toggle() {
+    use nectarlink_core::CameraCaptureMode;
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["camera.continuity"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["camera.capture"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (_pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // Turning off photos toggle on PC blocks outgoing request_camera_capture with Error::Denied.
+    pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
+    let res =
+        pc.node.request_camera_capture(phone_id, "req-denied-pc".into(), CameraCaptureMode::Photo).await;
+    assert!(matches!(res, Err(Error::Denied)));
+
+    // Re-enable on PC, but disable photos toggle on phone -> phone replies with cancel.
+    pc.node.set_device_toggle(phone_id, "photos", true).unwrap();
+    phone.node.set_device_toggle(pc.node.device_id(), "photos", false).unwrap();
+    with_timeout(
+        "request with phone photos toggle off",
+        pc.node.request_camera_capture(phone_id, "req-denied-phone".into(), CameraCaptureMode::Photo),
+    )
+    .await
+    .unwrap();
+
+    let (from, id, reason) = wait_for(&mut pc, "phone cancels because photos off", |e| match e {
+        NodeEvent::CameraCaptureCancelled { device, request_id, reason } => {
+            Some((*device, request_id.clone(), reason.clone()))
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(from, phone_id);
+    assert_eq!(id, "req-denied-phone");
+    assert!(reason.unwrap_or_default().contains("photos"));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phones_wallpaper_comes_when_asked_again_on_change_and_respects_both_photos_toggles() {
+    use nectarlink_core::{Wallpaper, wallpaper};
+    use std::sync::atomic::Ordering;
+
+    fn jpeg(fill: u8) -> Vec<u8> {
+        let mut bytes =
+            vec![0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 8, 0x03, 0x0C, 0x01, 0x68, 1, 1, 0x11, 0, 0xFF, 0xD9];
+        bytes.resize(30_000, fill);
+        bytes
+    }
+    async fn next_wallpaper(pc: &mut TestDevice, phone: nectarlink_core::DeviceId, what: &str) -> Wallpaper {
+        wait_for(pc, what, |e| match e {
+            NodeEvent::Wallpaper { device, wallpaper } if *device == phone => Some(wallpaper.clone()),
+            _ => None,
+        })
+        .await
+    }
+
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[wallpaper::SEND]).await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(1)));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 0, "not read before a PC asks");
+
+    // Asked: it comes right away.
+    with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the wallpaper").await, Wallpaper::picture(jpeg(1)));
+
+    // Changed on the phone: read once and sent again.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(2)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "the new wallpaper").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 2);
+
+    // Told of a change that changed nothing (Android does on colour changes):
+    // read again, and the same picture isn't sent again. Were it sent, it
+    // would come before the next event below.
+    phone.node.wallpaper_changed().await;
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 3);
+
+    // Photos off for this PC on the phone: no picture, and it says why.
+    phone.node.set_device_toggle(pc_id, "photos", false).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos off").await, Wallpaper::without(wallpaper::OFF));
+    phone.node.set_device_toggle(pc_id, "photos", true).unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "photos on again").await, Wallpaper::picture(jpeg(2)));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 3, "the picture read last is kept");
+
+    // A live wallpaper: no picture, and why.
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a live wallpaper").await,
+        Wallpaper::without(wallpaper::LIVE)
+    );
+
+    // A picture the phone's app made too big never goes out.
+    *phone.platform.wallpaper.lock().unwrap() =
+        Some(Wallpaper::picture(vec![0xFF; wallpaper::MAX_BYTES + 10]));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "a picture too big").await,
+        Wallpaper::without(wallpaper::NONE)
+    );
+
+    // Stopped: a change isn't even read.
+    with_timeout("stop watching", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    let reads = phone.platform.wallpaper_reads.load(Ordering::SeqCst);
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(3)));
+    phone.node.wallpaper_changed().await;
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), reads, "nobody watches");
+
+    // Changed while nobody watched and the phone's app wasn't listening: the
+    // next PC to ask gets the new one, not the one kept from before.
+    with_timeout("watch again", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(next_wallpaper(&mut pc, phone_id, "watched again").await, Wallpaper::picture(jpeg(3)));
+    with_timeout("stop again", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::picture(jpeg(4)));
+    with_timeout("watch once more", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    assert_eq!(
+        next_wallpaper(&mut pc, phone_id, "the one changed unseen").await,
+        Wallpaper::picture(jpeg(4))
+    );
+    with_timeout("stop once more", pc.node.watch_wallpaper(phone_id, false)).await.unwrap();
+
+    // Photos off for the phone on this PC: it doesn't ask.
+    pc.node.set_device_toggle(phone_id, "photos", false).unwrap();
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Denied)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_wallpaper_read_holds_up_nothing_else_from_that_pc() {
+    use nectarlink_core::{Wallpaper, wallpaper};
+    use std::sync::atomic::Ordering;
+
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[wallpaper::SEND]).await;
+    *phone.platform.wallpaper.lock().unwrap() = Some(Wallpaper::without(wallpaper::LIVE));
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let (entered, reading) = tokio::sync::oneshot::channel();
+    let (release, resume) = std::sync::mpsc::channel();
+    *phone.platform.wallpaper_pause.lock().unwrap() = Some((entered, resume));
+    with_timeout("watch the wallpaper", pc.node.watch_wallpaper(phone_id, true)).await.unwrap();
+    with_timeout("the phone starts reading it", reading).await.unwrap();
+
+    // While that read takes its time, the PC asking again and anything else
+    // it sends are answered at once.
+    let quick = Duration::from_secs(3);
+    tokio::time::timeout(quick, pc.node.watch_wallpaper(phone_id, true))
+        .await
+        .expect("asking again isn't held up by the read")
+        .unwrap();
+    tokio::time::timeout(quick, pc.node.ring(phone_id, true))
+        .await
+        .expect("a ring isn't held up by the read")
+        .unwrap();
+
+    release.send(()).unwrap();
+    let got = wait_for(&mut pc, "the wallpaper", |e| match e {
+        NodeEvent::Wallpaper { device, wallpaper } if *device == phone_id => Some(wallpaper.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(got, Wallpaper::without(wallpaper::LIVE));
+    assert_eq!(phone.platform.wallpaper_reads.load(Ordering::SeqCst), 1, "read once for both asks");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_phone_from_before_wallpapers_isnt_asked() {
+    // A 0.1.6 phone doesn't offer `wallpaper.send`: the PC doesn't send it
+    // a message it would only refuse, and keeps its own look.
+    let mut pc = device("PC", DeviceKind::Desktop).await;
+    let mut phone = device("Older phone", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    assert!(!pc.node.peer_offers(phone_id, nectarlink_core::wallpaper::SEND));
+    assert!(matches!(pc.node.watch_wallpaper(phone_id, true).await, Err(Error::Unsupported)));
+    assert_eq!(phone.platform.wallpaper_reads.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_capture_the_pc_never_asked_for_isnt_saved() {
+    use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["camera.continuity"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["camera.capture"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    let picture = vec![0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
+    let meta = CameraCaptureResultMeta {
+        request_id: "never-asked".into(),
+        mode: CameraCaptureMode::Photo,
+        file_name: "unasked.jpg".into(),
+        mime: "image/jpeg".into(),
+        size: picture.len() as u64,
+        width: 1,
+        height: 1,
+    };
+    let sent =
+        with_timeout("send an unasked capture", phone.node.send_camera_capture_result(pc_id, meta, picture))
+            .await;
+    assert!(sent.is_err(), "the PC turns it away");
+    assert!(!pc.dir.path().join("received").join("unasked.jpg").exists());
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

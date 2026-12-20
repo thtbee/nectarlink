@@ -8,9 +8,9 @@ Sheet {
     id: sheet
     cardWidth: 520
 
-    readonly property var checks: { try { return JSON.parse(AppController.doctorChecks) } catch (e) { return [] } }
+    readonly property var checks: { try { return JSON.parse(Diagnostics.doctorChecks) } catch (e) { return [] } }
     // Test the connection (#726): one row per connected device, [{ title, detail, ok }].
-    readonly property var linkResults: { try { return JSON.parse(AppController.linkTestResults) } catch (e) { return [] } }
+    readonly property var linkResults: { try { return JSON.parse(Diagnostics.linkTestResults) } catch (e) { return [] } }
     readonly property bool allWell: checks.length > 0 && checks.every(c => c.outcome === "ok")
     // Checks for features that need setup (ids "linux-..."), as opposed to
     // what stands between the phone and this PC.
@@ -46,7 +46,7 @@ Sheet {
                 id: busy
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: AppController.doctorBusy
+                visible: Diagnostics.doctorBusy
             }
         }
         Txt {
@@ -54,7 +54,7 @@ Sheet {
             wrapMode: Text.WordWrap
             role: "body"
             muted: true
-            text: AppController.doctorBusy && sheet.checks.length === 0
+            text: Diagnostics.doctorBusy && sheet.checks.length === 0
                   ? qsTr("Checking network and firewall…")
                   : sheet.allWell
                     ? qsTr("Everything looks right.")
@@ -75,7 +75,7 @@ Sheet {
                 id: checksColumn
                 width: parent.width
                 spacing: 2
-                opacity: AppController.doctorBusy ? 0.55 : 1
+                opacity: Diagnostics.doctorBusy ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
                 Repeater {
                     model: sheet.checks
@@ -134,17 +134,17 @@ Sheet {
 
                             Button {
                                 visible: row.modelData.fix === "firewall"
-                                enabled: !AppController.doctorBusy
+                                enabled: !Diagnostics.doctorBusy
                                 variant: "tonal"
                                 size: "sm"
                                 text: qsTr("Firewall settings")
-                                onClicked: AppController.doctorFix("firewall-settings")
+                                onClicked: Diagnostics.doctorFix("firewall-settings")
                             }
                             Button {
                                 id: fixButton
                                 // A fix this sheet has no words for gets no blank button.
                                 visible: sheet.fixLabel(row.modelData.fix).length > 0
-                                enabled: !AppController.doctorBusy
+                                enabled: !Diagnostics.doctorBusy
                                 variant: row.modelData.outcome === "fail" ? "fill" : "tonal"
                                 size: "sm"
                                 text: sheet.fixLabel(row.modelData.fix)
@@ -154,7 +154,7 @@ Sheet {
                                         sheet.close()
                                         AppController.triggerHighlight("settings:install_phone")
                                     } else {
-                                        AppController.doctorFix(row.modelData.fix)
+                                        Diagnostics.doctorFix(row.modelData.fix)
                                     }
                                 }
                             }
@@ -180,7 +180,7 @@ Sheet {
                 Txt { width: parent.width; text: qsTr("Round trip and speed"); role: "title"; size: 14; wrapMode: Text.WordWrap }
                 Txt {
                     width: parent.width
-                    text: AppController.linkTestBusy
+                    text: Diagnostics.linkTestBusy
                           ? qsTr("Measuring. This takes a few seconds.")
                           : qsTr("Measures the connection to your phone, the way it's connected now.")
                     role: "bodySmall"
@@ -197,8 +197,8 @@ Sheet {
                 variant: "tonal"
                 size: "sm"
                 text: qsTr("Test the connection")
-                busy: AppController.linkTestBusy
-                onClicked: AppController.testConnection()
+                busy: Diagnostics.linkTestBusy
+                onClicked: Diagnostics.testConnection()
             }
         }
 
@@ -206,7 +206,7 @@ Sheet {
             width: parent.width
             spacing: 10
             visible: sheet.linkResults.length > 0
-            opacity: AppController.linkTestBusy ? 0.55 : 1
+            opacity: Diagnostics.linkTestBusy ? 0.55 : 1
             Repeater {
                 model: sheet.linkResults
                 delegate: Item {
@@ -257,8 +257,8 @@ Sheet {
             Button {
                 variant: "text"
                 text: qsTr("Check again")
-                enabled: !AppController.doctorBusy
-                onClicked: AppController.runDoctor()
+                enabled: !Diagnostics.doctorBusy
+                onClicked: Diagnostics.runDoctor()
             }
             Button { text: qsTr("Done"); onClicked: sheet.close() }
         }
