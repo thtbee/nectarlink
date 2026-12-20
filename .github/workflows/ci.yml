@@ -218,6 +218,40 @@ jobs:
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
+      # Pilot: qmllint over the app's QML, against the app.nectarlink module the
+      # debug build above exported to target/qml_modules (qmldir, the Rust
+      # types' plugin.qmltypes and the QML). It only reports, in the job
+      # summary, until its findings are known to be reproducible.
+      - name: qmllint (pilot, reports only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $modules = Join-Path $PWD 'target\qml_modules'
+          $module = Join-Path $modules 'app\nectarlink'
+          if (-not (Test-Path (Join-Path $module 'plugin.qmltypes'))) {
+            "### qmllint (pilot)`n`nNo app.nectarlink module under target/qml_modules: nothing linted." >> $env:GITHUB_STEP_SUMMARY
+            exit 0
+          }
+          Push-Location $module
+          $files = Get-ChildItem -Recurse -Filter *.qml | Resolve-Path -Relative
+          $out = & (Join-Path $env:QT_ROOT_DIR 'bin\qmllint.exe') -I $modules $files 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          Pop-Location
+          $warnings = @($out | Where-Object { $_ -match '^(Warning|Error|Info): ' })
+          $categories = $warnings | ForEach-Object { if ($_ -match '\[([\w.-]+)\]\s*$') { $Matches[1] } else { '(none)' } } |
+            Group-Object | Sort-Object Count -Descending
+          $summary = @("### qmllint (pilot)", "", "$($files.Count) files, $($warnings.Count) findings, exit code $code.", "")
+          if ($categories) {
+            $summary += '| Category | Findings |', '| :-- | --: |'
+            $summary += $categories | ForEach-Object { "| $($_.Name) | $($_.Count) |" }
+          }
+          $summary += '', '<details><summary>Output (first 400 lines)</summary>', '', '```'
+          $summary += @($out | Select-Object -First 400)
+          $summary += '```', '', '</details>'
+          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+          $out | Select-Object -First 400
+          # Findings make qmllint exit non-zero; the pilot never fails the step.
+          exit 0
 
   desktop:
     name: Windows app (x64)
