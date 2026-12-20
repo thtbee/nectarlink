@@ -282,18 +282,19 @@ impl qobject::Messages {
             return;
         }
         let last = self.rust().last.clone();
-        // Compared as values: printing both lists to compare them cost more than the update.
-        let differs =
+        // Compared as typed values: printing both lists to compare them cost more than the update.
+        let value_differs =
             |f: fn(&messages::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
         self.as_mut().set_status(QString::from(view.status.as_str()));
-        if differs(|v| &v.threads) {
-            self.as_mut().set_threads(QString::from(&view.threads.to_string()));
+        if last.as_ref().is_none_or(|l| l.threads != view.threads) {
+            self.as_mut().set_threads(QString::from(&messages::thread_items_json(&view.threads).to_string()));
         }
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
-        if differs(|v| &v.messages) {
-            self.as_mut().set_messages(QString::from(&view.messages.to_string()));
+        if last.as_ref().is_none_or(|l| l.messages != view.messages) {
+            self.as_mut()
+                .set_messages(QString::from(&messages::message_items_json(&view.messages).to_string()));
         }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
@@ -305,10 +306,12 @@ impl qobject::Messages {
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
-        if differs(|v| &v.archived_threads) {
-            self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
+        if last.as_ref().is_none_or(|l| l.archived_threads != view.archived_threads) {
+            self.as_mut().set_archived_threads(QString::from(
+                &messages::thread_items_json(&view.archived_threads).to_string(),
+            ));
         }
-        if differs(|v| &v.available_apps) {
+        if value_differs(|v| &v.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
         }
         self.as_mut().set_has_chat_threads(view.has_chat_threads);
@@ -321,7 +324,7 @@ impl qobject::Messages {
         self.as_mut().set_attachment_name(QString::from(&view.attachment_name));
         self.as_mut().set_attachment_size(QString::from(&view.attachment_size));
         self.as_mut().set_attachment_error(QString::from(&view.attachment_error));
-        if differs(|v| &v.sims) {
+        if value_differs(|v| &v.sims) {
             self.as_mut().set_sims(QString::from(&view.sims.to_string()));
         }
         self.as_mut().set_sim(QString::from(&view.sim));

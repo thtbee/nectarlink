@@ -330,7 +330,7 @@ fn numbers_match_however_they_are_written() {
 
 #[test]
 fn a_picture_too_big_for_a_message_is_made_to_fit() {
-    use crate::platform::image::{Bitmap, encode_png};
+    use crate::platform::image::{encode_png, Bitmap};
     // Noise, so the PNG is big and a JPEG of it still isn't small.
     let (width, height) = (1600u32, 1200u32);
     let mut seed = 0x2545_F491_u32;
@@ -339,7 +339,11 @@ fn a_picture_too_big_for_a_message_is_made_to_fit() {
             seed ^= seed << 13;
             seed ^= seed >> 17;
             seed ^= seed << 5;
-            if i % 4 == 3 { 255 } else { (seed >> 24) as u8 }
+            if i % 4 == 3 {
+                255
+            } else {
+                (seed >> 24) as u8
+            }
         })
         .collect();
     let png = encode_png(&Bitmap { width, height, bgra }).expect("a PNG");
@@ -378,24 +382,25 @@ fn attachment_sizes_and_url_paths_are_formatted() {
 #[test]
 fn what_was_done_to_a_conversation_shows_in_its_row() {
     let mut local = messages_local::Local::default();
-    let mut row = json!({ "unread": 0, "snippet": "see you" });
-    mark_thread(&mut row, &local, "7", 100);
-    assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(0), Some(false)));
+    let mut row = thread_item(&sms_thread("7", "Sam", "+1555", "see you", 100), None);
+    mark_thread_item(&mut row, &local, "7", 100);
+    assert_eq!((row.unread, row.marked_unread), (0, false));
 
     // Marked unread counts as one text, and more when the phone has more.
     local.mark_unread("7");
     local.delete_messages("7", [("sms:1", 100)], Some(100));
-    mark_thread(&mut row, &local, "7", 100);
-    assert_eq!((row["unread"].as_u64(), row["markedUnread"].as_bool()), (Some(1), Some(true)));
-    assert_eq!(row["snippet"].as_str(), Some(""));
-    let mut busy = json!({ "unread": 4, "snippet": "x" });
-    mark_thread(&mut busy, &local, "7", 100);
-    assert_eq!(busy["unread"], 4);
+    mark_thread_item(&mut row, &local, "7", 100);
+    assert_eq!((row.unread, row.marked_unread), (1, true));
+    assert_eq!(row.snippet, "");
+    let mut busy = thread_item(&SmsThread { unread: 4, ..sms_thread("7", "Sam", "+1555", "x", 100) }, None);
+    mark_thread_item(&mut busy, &local, "7", 100);
+    assert_eq!(busy.unread, 4);
 
     // A newer message: its own text.
-    let mut fresh = json!({ "unread": 1, "snippet": "new text" });
-    mark_thread(&mut fresh, &local, "7", 200);
-    assert_eq!(fresh["snippet"].as_str(), Some("new text"));
+    let mut fresh =
+        thread_item(&SmsThread { unread: 1, ..sms_thread("7", "Sam", "+1555", "new text", 200) }, None);
+    mark_thread_item(&mut fresh, &local, "7", 200);
+    assert_eq!(fresh.snippet, "new text");
 }
 
 /// Tests that set the page's state take turns: it's one for the whole app.
@@ -412,9 +417,7 @@ fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
         *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
     });
     messages_local::update(device, |l| l.delete_thread("2", 102));
-    let ids = |v: &View| -> Vec<String> {
-        v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
-    };
+    let ids = |v: &View| -> Vec<String> { v.threads.iter().map(|t| t.id.clone()).collect() };
 
     assert_eq!(ids(&view()), ["3", "1"]);
     state(|s| s.threads[1].date = 500);
@@ -531,7 +534,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
     });
 
     let shown = view();
-    assert_eq!(shown.threads.as_array().unwrap().len(), 3);
+    assert_eq!(shown.threads.len(), 3);
     assert!(shown.has_chat_threads);
     assert_eq!(shown.available_apps.as_array().unwrap().len(), 4);
 
@@ -540,8 +543,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
     state(|s| s.app_filter = "org.telegram.messenger".into());
     set_show_chat_apps(false);
     let sms_and_rcs = view();
-    let ids: Vec<&str> =
-        sms_and_rcs.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = sms_and_rcs.threads.iter().map(|t| t.id.as_str()).collect();
     assert_eq!(ids, ["chat:com.google.android.apps.messaging:carol", "1"]);
     assert!(sms_and_rcs.has_chat_threads);
     assert_eq!(sms_and_rcs.thread, None, "an open third-party chat closes when chat apps are turned off");
@@ -562,8 +564,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
         s.thread = None;
     });
     let sms_only = view();
-    let ids: Vec<&str> =
-        sms_only.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = sms_only.threads.iter().map(|t| t.id.as_str()).collect();
     assert_eq!(ids, ["1"]);
     assert!(!sms_only.has_chat_threads);
     assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
@@ -711,15 +712,13 @@ fn archived_conversations_are_listed_apart() {
         l.archive_thread("1");
         l.archive_thread("3");
     });
-    let ids = |list: &Value| -> Vec<String> {
-        list.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
-    };
+    let ids = |list: &[ThreadItem]| -> Vec<String> { list.iter().map(|t| t.id.clone()).collect() };
     let v = view();
     assert_eq!(ids(&v.threads), ["2"]);
     assert_eq!(ids(&v.archived_threads), ["3", "1"], "newest first");
-    assert!(v.archived_threads.as_array().unwrap().iter().all(|t| t["archived"] == true));
-    assert_eq!(v.archived_threads[0]["unread"], 1);
-    assert_eq!(v.threads[0]["archived"], false);
+    assert!(v.archived_threads.iter().all(|t| t.archived));
+    assert_eq!(v.archived_threads[0].unread, 1);
+    assert!(!v.threads[0].archived);
 
     messages_local::update(device, |l| l.unarchive_thread("3"));
     let v = view();
@@ -761,7 +760,7 @@ fn a_text_link_starts_on_a_phone_that_can_text() {
 #[test]
 #[ignore = "a measurement: run it with --ignored --nocapture"]
 fn messages_update_cost() {
-    use crate::bridge::bench::{Lcg, env_or, spread, timed};
+    use crate::bridge::bench::{env_or, spread, timed, Lcg};
     use cxx_qt_lib::QString;
     use serde_json::Value;
 

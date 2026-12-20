@@ -9,9 +9,9 @@ use super::*;
 pub struct View {
     pub device: Option<DeviceId>,
     pub status: Status,
-    pub threads: Value,
+    pub threads: Vec<ThreadItem>,
     pub thread: Option<String>,
-    pub messages: Value,
+    pub messages: Vec<MessageItem>,
     pub more: bool,
     pub loading_older: bool,
     pub sending: bool,
@@ -25,7 +25,7 @@ pub struct View {
     /// Marking a conversation unread here marks it on the phone too: the phone offers
     /// `sms.mark_unread` and the user turned on syncing the read state.
     pub unread_syncs: bool,
-    pub archived_threads: Value,
+    pub archived_threads: Vec<ThreadItem>,
     pub available_apps: Value,
     pub has_chat_threads: bool,
     pub current_is_chat: bool,
@@ -60,6 +60,96 @@ pub(super) fn shown_filter<'a>(app_filter: &'a str, hidden: &BTreeSet<String>) -
     }
 }
 
+fn build_threads(
+    s: &State,
+    hidden: &BTreeSet<String>,
+    app_filter: &str,
+    local: &messages_local::Local,
+) -> (Vec<ThreadItem>, Vec<ThreadItem>) {
+    let mut active: Vec<ThreadItem> = Vec::new();
+    let mut archived_list: Vec<ThreadItem> = Vec::new();
+    if app_filter.is_empty() || app_filter == "sms" {
+        for t in &s.threads {
+            if local.thread_hidden(&t.id, t.date) {
+                continue;
+            }
+            let archived = local.is_archived(&t.id);
+            let mut item = thread_item(t, s.photos.get(&t.id));
+            // Read here: nothing new to badge. The phone still calls it unread (it is, until
+            // read there or the read state is synced), so it stays bold.
+            if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
+                item.fresh = 0;
+            }
+            mark_thread_item(&mut item, local, &t.id, t.date);
+            if archived {
+                archived_list.push(item);
+            } else {
+                active.push(item);
+            }
+        }
+    }
+    if app_filter != "sms" {
+        for ct in s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app)) {
+            if (app_filter.is_empty() || ct.app == app_filter)
+                && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
+            {
+                let archived = local.is_archived(&ct.thread_id);
+                let mut item = chat_thread_item(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
+                mark_thread_item(&mut item, local, &ct.thread_id, ct.updated_ms);
+                if archived {
+                    archived_list.push(item);
+                } else {
+                    active.push(item);
+                }
+            }
+        }
+    }
+    active.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.id.cmp(&b.id)));
+    archived_list.sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.id.cmp(&b.id)));
+    (active, archived_list)
+}
+
+fn build_messages(s: &State, local: &messages_local::Local, current_is_chat: bool) -> Vec<MessageItem> {
+    let open_id = s.thread.as_deref();
+    if current_is_chat {
+        let open = open_id.unwrap_or_default();
+        shown_chat_messages(&s.chat_messages, local, open)
+            .into_iter()
+            .map(|m| chat_message_item(m, s.failed_replies.iter().any(|f| f.id == m.id)))
+            .collect()
+    } else {
+        // In a group, who sent each message (by contact name when known).
+        let thread = s.thread.as_ref().and_then(|id| s.threads.iter().find(|t| &t.id == id));
+        let group = thread.filter(|t| t.addresses.len() > 1);
+        let open = open_id.unwrap_or_default();
+        s.messages
+            .iter()
+            .rev()
+            .filter(|m| !local.message_hidden(open, &m.id, m.date))
+            .map(|m| message_item(m, &s.pictures, group.map(|t| sender_of(t, &m.address))))
+            .collect()
+    }
+}
+
+/// Active (non-archived) conversations, newest first, for `MessageThreads`.
+pub fn thread_items() -> Vec<ThreadItem> {
+    let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
+    state(|s| {
+        let app_filter = shown_filter(&s.app_filter, &hidden);
+        let local = s.device.map(messages_local::read).unwrap_or_default();
+        build_threads(s, &hidden, app_filter, &local).0
+    })
+}
+
+/// Messages of the open conversation, oldest first, for `MessageList`.
+pub fn message_items() -> Vec<MessageItem> {
+    state(|s| {
+        let local = s.device.map(messages_local::read).unwrap_or_default();
+        let current_is_chat = s.thread.as_deref().is_some_and(|id| id.starts_with("chat:"));
+        build_messages(s, &local, current_is_chat)
+    })
+}
+
 pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
@@ -73,51 +163,7 @@ pub fn view() -> View {
         let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
-        let mut combined: Vec<(i64, String, Value)> = Vec::new();
-        let mut archived_combined: Vec<(i64, String, Value)> = Vec::new();
-        if app_filter.is_empty() || app_filter == "sms" {
-            for t in &s.threads {
-                if local.thread_hidden(&t.id, t.date) {
-                    continue;
-                }
-                let archived = local.is_archived(&t.id);
-                let mut json = thread_json(t, s.photos.get(&t.id));
-                // Read here: nothing new to badge. The phone still calls it unread (it is, until
-                // read there or the read state is synced), so it stays bold.
-                if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
-                    json["fresh"] = json!(0);
-                }
-                mark_thread(&mut json, &local, &t.id, t.date);
-                if archived {
-                    archived_combined.push((t.date, t.id.clone(), json));
-                } else {
-                    combined.push((t.date, t.id.clone(), json));
-                }
-            }
-        }
-        if app_filter != "sms" {
-            for ct in
-                s.chat_threads.iter().filter(|ct| !hidden.contains(&ct.app) && chat_app_visible(&ct.app))
-            {
-                if (app_filter.is_empty() || ct.app == app_filter)
-                    && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
-                {
-                    let archived = local.is_archived(&ct.thread_id);
-                    let mut json =
-                        chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
-                    mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
-                    if archived {
-                        archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));
-                    } else {
-                        combined.push((ct.updated_ms, ct.thread_id.clone(), json));
-                    }
-                }
-            }
-        }
-        combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        archived_combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
-        let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
+        let (threads, archived_threads) = build_threads(s, &hidden, app_filter, &local);
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
         let mut seen = HashSet::new();
@@ -144,28 +190,7 @@ pub fn view() -> View {
             ("SMS".into(), true, sms_thread.is_some_and(|t| t.addresses.len() > 1))
         };
 
-        let messages = if current_is_chat {
-            let open = open_id.unwrap_or_default();
-            Value::Array(
-                shown_chat_messages(&s.chat_messages, &local, open)
-                    .into_iter()
-                    .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
-                    .collect(),
-            )
-        } else {
-            // In a group, who sent each message (by contact name when known).
-            let thread = s.thread.as_ref().and_then(|id| s.threads.iter().find(|t| &t.id == id));
-            let group = thread.filter(|t| t.addresses.len() > 1);
-            let open = s.thread.as_deref().unwrap_or_default();
-            Value::Array(
-                s.messages
-                    .iter()
-                    .rev()
-                    .filter(|m| !local.message_hidden(open, &m.id, m.date))
-                    .map(|m| message_json(m, &s.pictures, group.map(|t| sender_of(t, &m.address))))
-                    .collect(),
-            )
-        };
+        let messages = build_messages(s, &local, current_is_chat);
 
         let (has_attachment, attachment_preview, attachment_name, attachment_size, attachment_error) =
             match &s.staged_attachment {
@@ -253,12 +278,11 @@ pub fn title_of(thread: &SmsThread) -> String {
 
 /// Shows what was done to a conversation here: marked unread counts as one
 /// unread text, a deleted latest text leaves no snippet.
-pub(super) fn mark_thread(json: &mut Value, local: &messages_local::Local, id: &str, date: i64) {
-    let unread = u32::try_from(json["unread"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
-    json["unread"] = json!(local.unread_of(id, date, unread));
+pub(super) fn mark_thread_item(item: &mut ThreadItem, local: &messages_local::Local, id: &str, date: i64) {
+    item.unread = local.unread_of(id, date, item.unread);
     if local.snippet_hidden(id, date) {
-        json["snippet"] = json!("");
+        item.snippet.clear();
     }
-    json["markedUnread"] = json!(local.is_marked_unread(id));
-    json["archived"] = json!(local.is_archived(id));
+    item.marked_unread = local.is_marked_unread(id);
+    item.archived = local.is_archived(id);
 }
