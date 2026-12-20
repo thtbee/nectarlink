@@ -227,12 +227,7 @@ fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
                     })
                     .and_then(|o| o.info.accent)
             });
-            let scheme = effective_accent.map(|argb| {
-                let r = ((argb >> 16) & 0xFF) as u8;
-                let g = ((argb >> 8) & 0xFF) as u8;
-                let b = (argb & 0xFF) as u8;
-                crate::palette::scheme_json(material_colors::color::Rgb::new(r, g, b))
-            });
+            let scheme = effective_accent.map(cached_scheme);
             let id_str = d.id.to_string();
             let key = if multiple { format!("phone:{id_str}") } else { "phone".to_owned() };
             let label = if multiple {
@@ -251,6 +246,29 @@ fn phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
         })
         .collect();
     serde_json::Value::Array(entries).to_string()
+}
+
+/// The most seeds [`cached_scheme`] keeps: a few phones, each with its
+/// wallpaper or the artwork playing.
+const SCHEMES_KEPT: usize = 16;
+
+/// The Material scheme for a phone's accent (ARGB), worked out once per
+/// seed: phone_colors_json runs on every status, ringing, queue and toggle
+/// change, and the accents rarely change between them.
+fn cached_scheme(argb: u32) -> serde_json::Value {
+    static SCHEMES: Mutex<Vec<(u32, serde_json::Value)>> = Mutex::new(Vec::new());
+    let seed = argb & 0x00FF_FFFF;
+    let mut schemes = SCHEMES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, scheme)) = schemes.iter().find(|(s, _)| *s == seed) {
+        return scheme.clone();
+    }
+    let [_, r, g, b] = argb.to_be_bytes();
+    let scheme = crate::palette::scheme_json(material_colors::color::Rgb::new(r, g, b));
+    if schemes.len() >= SCHEMES_KEPT {
+        schemes.remove(0);
+    }
+    schemes.push((seed, scheme.clone()));
+    scheme
 }
 
 #[cfg(test)]
@@ -482,6 +500,108 @@ mod tests {
         );
     }
 
+    /// phone_colors_json before its schemes were cached, verbatim: the output
+    /// the cached one must keep.
+    fn old_phone_colors_json(devices: &[crate::state::DeviceView]) -> String {
+        // One entry per name. When a phone was paired again (reinstalled, reset), an
+        // old entry can share its name: the connected, most recently paired one
+        // speaks for it, so its live colors (wallpaper, or the artwork playing) win.
+        let mut ordered: Vec<&crate::state::DeviceView> = devices.iter().collect();
+        ordered
+            .sort_by_key(|d| (!matches!(d.link, LinkState::Online { .. }), std::cmp::Reverse(d.paired_at)));
+        let mut seen_names = std::collections::HashSet::new();
+        let deduped: Vec<&crate::state::DeviceView> = ordered
+            .into_iter()
+            .filter(|d| {
+                let key = d.info.name.trim().to_lowercase();
+                key.is_empty() || seen_names.insert(key)
+            })
+            .collect();
+        if deduped.is_empty() {
+            return serde_json::json!([{
+                "id": "",
+                "key": "phone",
+                "name": "",
+                "label": tr!("App", "My phone's colors"),
+                "hasAccent": false,
+                "scheme": serde_json::Value::Null,
+            }])
+            .to_string();
+        }
+        let multiple = deduped.len() > 1;
+        let entries: Vec<serde_json::Value> = deduped
+            .into_iter()
+            .map(|d| {
+                let effective_accent = d.info.accent.or_else(|| {
+                    devices
+                        .iter()
+                        .filter(|o| matches!(o.link, LinkState::Online { .. }))
+                        .find(|o| {
+                            o.info.name.trim().eq_ignore_ascii_case(d.info.name.trim())
+                                && o.info.accent.is_some()
+                        })
+                        .or_else(|| {
+                            devices.iter().find(|o| {
+                                o.info.name.trim().eq_ignore_ascii_case(d.info.name.trim())
+                                    && o.info.accent.is_some()
+                            })
+                        })
+                        .and_then(|o| o.info.accent)
+                });
+                let scheme = effective_accent.map(|argb| {
+                    let r = ((argb >> 16) & 0xFF) as u8;
+                    let g = ((argb >> 8) & 0xFF) as u8;
+                    let b = (argb & 0xFF) as u8;
+                    crate::palette::scheme_json(material_colors::color::Rgb::new(r, g, b))
+                });
+                let id_str = d.id.to_string();
+                let key = if multiple { format!("phone:{id_str}") } else { "phone".to_owned() };
+                let label = if multiple {
+                    tr!("App", "My phone's colors (%1)", d.info.name)
+                } else {
+                    tr!("App", "My phone's colors")
+                };
+                serde_json::json!({
+                    "id": id_str,
+                    "key": key,
+                    "name": d.info.name,
+                    "label": label,
+                    "hasAccent": scheme.is_some(),
+                    "scheme": scheme,
+                })
+            })
+            .collect();
+        serde_json::Value::Array(entries).to_string()
+    }
+
+    // Random phones (names shared by old pairings, accents missing, online
+    // or not, more seeds than the cache keeps) give the same JSON as before
+    // the cache, on the first call and the ones after.
+    #[test]
+    fn cached_phone_colors_match_the_old_output() {
+        use crate::bridge::bench::Lcg;
+        let names = ["Pixel", "pixel ", "Galaxy", "Tab", ""];
+        for seed in 0..60u64 {
+            let mut rng = Lcg(seed);
+            let count = rng.below(5);
+            let devices: Vec<crate::state::DeviceView> = (0..count)
+                .map(|i| {
+                    let accent = (rng.below(4) != 0).then(|| {
+                        0xFF00_0000
+                            | ((rng.below(SCHEMES_KEPT * 2) as u32).wrapping_mul(0x0012_3457) & 0x00FF_FFFF)
+                    });
+                    let mut view =
+                        phone_view(i as u8 + 1, names[rng.below(names.len())], accent, rng.below(2) == 0);
+                    view.paired_at = rng.below(1000) as i64;
+                    view
+                })
+                .collect();
+            for _ in 0..2 {
+                assert_eq!(phone_colors_json(&devices), old_phone_colors_json(&devices), "seed {seed}");
+            }
+        }
+    }
+
     /// H5 measurement for phoneColors: what Appearance's refresh costs on the
     /// UI thread. It runs on every status, devices, capabilities, ringing,
     /// remote, toggles and queue change, and phone_colors_json works out
@@ -510,8 +630,10 @@ mod tests {
             .collect();
 
         let (mut refresh_ns, mut scheme_ns) = (Vec::with_capacity(updates), Vec::with_capacity(updates));
+        let mut new_ns = Vec::with_capacity(updates);
         let (mut sent, mut bytes) = (0usize, 0usize);
-        let mut last = QString::from(&phone_colors_json(&devices));
+        let mut last = QString::from(&old_phone_colors_json(&devices));
+        let mut new_last = QString::from(&phone_colors_json(&devices));
         for update in 0..updates {
             if update % 10 == 9 {
                 let at = update / 10 % phones;
@@ -520,9 +642,10 @@ mod tests {
                     _ => LinkState::Online { path: nectarlink_core::ConnectionPath::Lan, rtt_ms: 4 },
                 };
             }
-            // Appearance::refresh_phone_colors, without the hub's read lock.
+            // Appearance::refresh_phone_colors, without the hub's read lock,
+            // before the schemes were cached...
             let ((json, changed), ns) = timed(|| {
-                let json = phone_colors_json(&devices);
+                let json = old_phone_colors_json(&devices);
                 let q = QString::from(&json);
                 let changed = q != last;
                 last = q;
@@ -533,7 +656,16 @@ mod tests {
                 sent += 1;
                 bytes += json.len();
             }
-            // Its schemes alone.
+            // ...and now.
+            let (new_changed, ns) = timed(|| {
+                let q = QString::from(&phone_colors_json(&devices));
+                let changed = q != new_last;
+                new_last = q;
+                changed
+            });
+            new_ns.push(ns);
+            assert_eq!(new_changed, changed);
+            // The schemes alone, uncached.
             let (schemes, ns) = timed(|| {
                 devices
                     .iter()
@@ -554,5 +686,6 @@ mod tests {
             bytes / sent.max(1)
         );
         println!("[PERF] old  schemes alone: {}", spread(&mut scheme_ns));
+        println!("[PERF] new  refresh, schemes cached: {}", spread(&mut new_ns));
     }
 }
