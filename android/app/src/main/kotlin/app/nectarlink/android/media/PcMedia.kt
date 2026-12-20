@@ -541,8 +541,8 @@ class PcMedia(
             return false
         }
         return runCatching {
-            createChannel(context)
             val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+            createChannel(context, manager)
             manager.notify(NOTIFICATION_TAG, NOTIFICATION_ID, notification)
         }.isSuccess
     }
@@ -698,7 +698,11 @@ class PcMedia(
         }
 
         fun createChannel(context: Context) {
-            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            createChannel(context, context.getSystemService(NotificationManager::class.java) ?: return)
+        }
+
+        internal fun createChannel(context: Context, manager: NotificationManager) {
+            manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, context.getString(R.string.channel_pc_media), NotificationManager.IMPORTANCE_LOW)
                     .apply { setShowBadge(false) },
             )

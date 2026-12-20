@@ -41,7 +41,10 @@ internal object TransferNotifications {
     const val EXTRA_ID = "transfer"
 
     fun createChannels(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        createChannels(context, context.getSystemService(NotificationManager::class.java) ?: return)
+    }
+
+    private fun createChannels(context: Context, manager: NotificationManager) {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_PROGRESS, context.getString(R.string.channel_transfers), NotificationManager.IMPORTANCE_LOW),
         )
@@ -391,9 +394,13 @@ internal object TransferNotifications {
         ) {
             return
         }
-        if (context.getSystemService(NotificationManager::class.java) == null) return
-        createChannels(context)
-        runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        // Inside runCatching too: a dead system service or an OEM SecurityException
+        // drops this one notification instead of crashing.
+        runCatching {
+            createChannels(context, manager)
+            NotificationManagerCompat.from(context).notify(id, notification)
+        }
     }
 
     /** "Cancel" on a progress notification. */
