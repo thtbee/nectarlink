@@ -86,11 +86,12 @@ MACOS_DESKTOP = re.compile(
     # the MP4 writer mac/ includes by path, and the macOS sound capture.
     r"|desktop/app/cpp/(unix_event_loop|linux_layer_shell)\.cpp$"
     r"|desktop/app/src/linux/mp4(\.rs$|/)|desktop/app/src/pc_audio_stream/imp/mac\.rs$"
+    r"|desktop/app/src/storage/imp/unix\.rs$"
     r"|tools/xtask/src/(notices|qt_sbom)\.rs$)"
 )
 LINUX_DESKTOP = re.compile(
     r"^desktop/(app/src/linux/|app/cpp/linux_|app/cpp/unix_event_loop\.cpp$|app/tests/linux_|pam-unlock/"
-    r"|app/src/(pc_mirror|pc_audio_stream)/imp/linux\.rs$"
+    r"|app/src/(pc_mirror|pc_audio_stream)/imp/linux\.rs$|app/src/storage/imp/unix\.rs$"
     r"|packaging/linux/nectarlink-symbolic\.svg$)"
 )
 # What the Linux release builds (x64 and arm64) package the real app with: the

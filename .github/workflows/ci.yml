@@ -209,6 +209,9 @@ jobs:
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      # The release jobs check their builds have none of it; this shows the check finds it.
+      - name: The debug build has the dev-only QML loading
+        run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
