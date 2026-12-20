@@ -278,7 +278,11 @@ impl Shared {
     }
 
     /// Dials a paired device and runs the handshake.
-    pub(in crate::node) async fn dial(self: &Arc<Self>, peer: DeviceId, lan_timeouts: &mut u32) -> Result<Arc<Session>> {
+    pub(in crate::node) async fn dial(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        lan_timeouts: &mut u32,
+    ) -> Result<Arc<Session>> {
         struct CloseOnDrop(Option<Connection>);
         impl Drop for CloseOnDrop {
             fn drop(&mut self) {
@@ -397,7 +401,11 @@ impl Shared {
     /// so a handshake that saw neither is closed: it can't greet the other
     /// device (which would register the session and show this one online) or
     /// register here after either.
-    pub(in crate::node) fn begin_handshake(&self, peer: DeviceId, conn: &Connection) -> Option<Handshake<'_>> {
+    pub(in crate::node) fn begin_handshake(
+        &self,
+        peer: DeviceId,
+        conn: &Connection,
+    ) -> Option<Handshake<'_>> {
         let mut handshakes = lock(&self.handshakes);
         if self.cancel.is_cancelled() {
             drop(handshakes);

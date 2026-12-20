@@ -564,8 +564,7 @@ async fn a_new_attempt_at_a_transfer_waits_for_the_old_one_to_stop() {
     assert!(!waiting.is_finished(), "two attempts on one part file");
 
     // Another transfer isn't held up by it.
-    let other =
-        tokio::time::timeout(Duration::from_secs(5), shared.incoming_turn(PEER, "t2")).await.unwrap();
+    let other = tokio::time::timeout(Duration::from_secs(5), shared.incoming_turn(PEER, "t2")).await.unwrap();
     drop(other);
 
     drop(first);
@@ -653,10 +652,7 @@ async fn only_devices_announcing_a_name_are_listed_nearby() {
     assert!(nearby_events().is_empty(), "nothing about a device that never announced a name");
 
     node.shared.lan_device_seen(open, Some("Pixel".into()));
-    assert_eq!(
-        node.discovered_devices(),
-        vec![DiscoveredDevice { id: open, name: Some("Pixel".into()) }]
-    );
+    assert_eq!(node.discovered_devices(), vec![DiscoveredDevice { id: open, name: Some("Pixel".into()) }]);
     assert!(matches!(nearby_events().as_slice(), [NodeEvent::Discovered(d)] if d.id == open));
 
     // Its pairing screen closed: it announces no name any more.

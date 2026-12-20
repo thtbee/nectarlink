@@ -131,8 +131,7 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
 
     // User changes save folder mid-transfer; resuming `offer-mid` keeps `first_dir` and its `.part`.
     node.set_downloads_dir(second_dir.clone());
-    let (save_resumed, staging_resumed) =
-        node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
+    let (save_resumed, staging_resumed) = node.shared.prepare_incoming_staging(SENDER, "offer-mid").unwrap();
     assert_eq!(save_resumed, first_dir);
     assert_eq!(staging_resumed.dir, staging1.dir);
     assert!(staging_resumed.dir.join("0.part").exists());
@@ -147,8 +146,7 @@ async fn incoming_staging_keeps_original_folder_across_downloads_dir_change_and_
     let custom_dir = dir.path().join("photos-custom");
     std::fs::create_dir_all(&custom_dir).unwrap();
     node.shared.set_incoming_save_to(SENDER, "offer-photo", custom_dir.clone());
-    let (save_photo, staging_photo) =
-        node.shared.prepare_incoming_staging(SENDER, "offer-photo").unwrap();
+    let (save_photo, staging_photo) = node.shared.prepare_incoming_staging(SENDER, "offer-photo").unwrap();
     assert_eq!(save_photo, custom_dir);
     assert!(staging_photo.on_destination);
     assert!(staging_photo.dir.starts_with(custom_dir.join(transfer::INCOMING_STAGING_DIR)));
@@ -317,15 +315,11 @@ async fn paused_resume_accept_write_failure_preserves_control_and_cancel_cleans_
 
     // 1. A failed `FILES_ACCEPT` write during resume must leave the prior
     //    `Paused` TransferControl and its `.part` file intact so resume/cancel still work.
-    let res = transfer::accept_and_register_incoming(
-        &node.shared,
-        SENDER,
-        "t-write-fail",
-        &partial,
-        &[7],
-        async { Err::<(), ()>(()) },
-    )
-    .await;
+    let res =
+        transfer::accept_and_register_incoming(&node.shared, SENDER, "t-write-fail", &partial, &[7], async {
+            Err::<(), ()>(())
+        })
+        .await;
     assert_eq!(res.err(), Some(transfer::AcceptIncomingError::WriteFailed));
     assert!(has_record(&node, "t-write-fail"), "paused control must survive failed ACCEPT write");
     assert!(!lock(&node.shared.transfers)["t-write-fail"].running);
@@ -396,10 +390,7 @@ async fn localsend_sentinel_transfer_is_isolated_from_remote_peers() {
     let _ = shared.incoming_attempt_ended("ls-sentinel-1", SENDER, &t, &CancellationToken::new());
     let _ = shared.incoming_attempt_ended("ls-sentinel-1", SENDER, &t, &ls_cancel);
     shared.unregister_incoming_transfer("ls-sentinel-1", SENDER);
-    assert!(
-        has_record(&node, "ls-sentinel-1"),
-        "remote peer must not remove LocalSend sentinel transfer"
-    );
+    assert!(has_record(&node, "ls-sentinel-1"), "remote peer must not remove LocalSend sentinel transfer");
 
     shared.unregister_transfer("ls-sentinel-1");
     assert!(!has_record(&node, "ls-sentinel-1"));

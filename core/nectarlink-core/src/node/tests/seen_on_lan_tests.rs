@@ -11,8 +11,7 @@ impl AddressLookup for Fixed {
     fn resolve(
         &self,
         _endpoint_id: iroh::EndpointId,
-    ) -> Option<n0_future::boxed::BoxStream<std::result::Result<Item, iroh::address_lookup::Error>>>
-    {
+    ) -> Option<n0_future::boxed::BoxStream<std::result::Result<Item, iroh::address_lookup::Error>>> {
         Some(Box::pin(n0_future::stream::iter([Ok(self.0.clone())])))
     }
 }
@@ -214,11 +213,7 @@ fn reconnect_turned_on_starts_a_failed_dials_backoff_over_inside_the_cooldown() 
 }
 
 fn dial_signals() -> DialSignals {
-    DialSignals {
-        wake: Default::default(),
-        own_change: Default::default(),
-        reconnect_on: Default::default(),
-    }
+    DialSignals { wake: Default::default(), own_change: Default::default(), reconnect_on: Default::default() }
 }
 
 #[tokio::test]
@@ -272,10 +267,7 @@ async fn reconnect_turned_on_ends_the_wait_before_a_redial_inside_the_cooldown()
     assert!(last_wake_reset.is_some());
 
     cancel.cancel();
-    assert_eq!(
-        wait_before_redial(far, &signals, &mut last_wake_reset, &cancel).await,
-        RedialWait::Cancelled
-    );
+    assert_eq!(wait_before_redial(far, &signals, &mut last_wake_reset, &cancel).await, RedialWait::Cancelled);
 }
 
 #[tokio::test]
@@ -373,11 +365,9 @@ async fn await_dial_with_wake_preserves_non_usb_wake_on_error_and_interrupts_on_
     let wake_clone = wake.clone();
     let usb_clone = usb.clone();
     let dial_task = tokio::spawn(async move {
-        await_dial_with_wake(
-            std::future::pending::<std::result::Result<(), ()>>(),
-            &wake_clone,
-            move || usb_clone.load(Ordering::SeqCst),
-        )
+        await_dial_with_wake(std::future::pending::<std::result::Result<(), ()>>(), &wake_clone, move || {
+            usb_clone.load(Ordering::SeqCst)
+        })
         .await
     });
     tokio::task::yield_now().await;

@@ -157,7 +157,11 @@ pub(super) fn apply_mdns_cadence(shared: &Arc<Shared>, clear_discovered: bool) -
 /// Starts mDNS with `cadence`, in place of the one running. iroh can't drop a
 /// single address lookup, so a swap clears them all and puts the others back.
 /// Callers must hold `shared.mdns_switch` and be inside `shared.runtime`.
-pub(super) fn install_mdns_locked(shared: &Arc<Shared>, cadence: Duration, clear_discovered: bool) -> Result<()> {
+pub(super) fn install_mdns_locked(
+    shared: &Arc<Shared>,
+    cadence: Duration,
+    clear_discovered: bool,
+) -> Result<()> {
     let builder = MdnsAddressLookup::builder().service_name("nectarlink").discovery_cadence(cadence);
     // Every LAN interface, not just the one the OS picks for multicast, which
     // on a PC is often a Hyper-V, WSL or VPN adapter (#148).

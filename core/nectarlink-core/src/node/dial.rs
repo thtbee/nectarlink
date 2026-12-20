@@ -288,7 +288,12 @@ impl DialSignals {
 
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
-pub(super) async fn maintain(shared: Weak<Shared>, peer: DeviceId, signals: DialSignals, cancel: CancellationToken) {
+pub(super) async fn maintain(
+    shared: Weak<Shared>,
+    peer: DeviceId,
+    signals: DialSignals,
+    cancel: CancellationToken,
+) {
     use std::sync::atomic::Ordering::Relaxed;
     let DialSignals { wake, own_change, reconnect_on } = &signals;
     let mut backoff = BACKOFF_MIN;
