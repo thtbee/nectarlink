@@ -2457,6 +2457,74 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
     assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
 }
 
+/// A cable dial from the lower ID still replaces a session the phone opened
+/// another way, when the cable comes up while that session runs: the session
+/// then reads as on the cable (its peer has a tunnel), but the dial goes on
+/// to the same rule `register_session` applies, where the cable from the
+/// lower ID wins. Dropped before its hello instead, the pair stayed on the
+/// other way.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_cable_dial_from_the_lower_id_replaces_a_session_from_before_the_cable() {
+    use nectarlink_core::ConnectionPath;
+    // The PC opens the tunnel, and its dial wins the tie-break only as the lower ID.
+    let (mut pc, mut phone) = loop {
+        let phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+        let pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+        if pc.node.device_id() < phone.node.device_id() {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // The PC's dial connects and waits before its hello; the phone dials
+    // back after its backoff and gets in first, over the direct path.
+    let mut hold = pc.node.hold_at("dial.connected");
+    pc.node.set_reconnect(phone_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    pc.node.set_reconnect(phone_id, true).unwrap();
+    with_timeout("the PC's dial to connect", hold.reached()).await;
+    wait_online(&mut pc, phone_id).await;
+    let pc_epoch = pc.node.session_epoch(&phone_id).expect("connected");
+    eventually("the phone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
+    let phone_epoch = phone.node.session_epoch(&pc_id).expect("connected");
+
+    // The cable comes up under that session.
+    usb_tunnel_from_adb(&pc, &phone).await;
+    wait_for(&mut pc, "the session reads as on the cable", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(pc.node.session_epoch(&phone_id), Some(pc_epoch), "still the phone's session");
+
+    // The PC's dial, now a cable dial, goes on.
+    hold.release();
+    eventually("the PC's dial replaced the phone's session on both sides", || {
+        let (a, b) = (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id));
+        a.is_some() && b.is_some() && a != Some(pc_epoch) && b != Some(phone_epoch)
+    })
+    .await;
+    let replaced = (pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id));
+    // And it stays: nothing settles the pair back onto the other one.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!((pc.node.session_epoch(&phone_id), phone.node.session_epoch(&pc_id)), replaced);
+    let link = pc.node.paired_devices().unwrap().into_iter().find(|d| d.id == phone_id).unwrap().link;
+    assert!(matches!(link, LinkState::Online { path: ConnectionPath::Usb, .. }), "{link:?}");
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// Turning Reconnect back on dials at once, every time: `Node::set_reconnect`
 /// promises "On: it dials the device right away". Only the first time in two
 /// minutes does it. Turning it off ends the session, and `maintain` counts

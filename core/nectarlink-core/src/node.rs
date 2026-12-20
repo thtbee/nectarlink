@@ -2864,23 +2864,7 @@ impl Shared {
             return None;
         }
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            let tie_break = existing.dialer != dialer && existing.dialer < dialer;
-            let keep_existing = match (is_usb, existing.path()) {
-                (true, ConnectionPath::Usb) => tie_break,
-                // Already on the cable through the phone's USB tethering (#726):
-                // one through adb's tunnel would only replace it with another way
-                // over the same cable, and drop the session for nothing.
-                (true, ConnectionPath::UsbNetwork) => true,
-                // The cable beats any other way.
-                (true, _) => false,
-                (false, ConnectionPath::Usb) => true,
-                // Two dials over the phone's USB tethering at once are both
-                // "not adb" here, and each side may have registered the other's
-                // first: only the dialer tie-break makes both keep the same one.
-                // QUIC still picks the tethering path for whichever stays.
-                (false, _) => tie_break,
-            };
-            if keep_existing {
+            if keeps_existing_session(is_usb, existing, dialer) {
                 drop(sessions);
                 conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
                 return None;
@@ -3172,10 +3156,12 @@ impl Shared {
         // seconds to reach a device that was off, and lands when it comes back):
         // no hello. Greeting would make a second session, and settling the pair
         // closes one with whatever was on its way over it. Except over the cable,
-        // which replaces any other way (`register_session`).
+        // where it greets whenever `register_session` would let it replace the
+        // session, by the same rule ([`keeps_existing_session`]). Not by the
+        // session's path: that reads as the cable as soon as the peer has a
+        // tunnel, also for a session that came up another way before it.
         if let Some(existing) = self.session(&peer)
-            && (!self.is_usb_connection(conn_ref)
-                || matches!(existing.path(), ConnectionPath::Usb | ConnectionPath::UsbNetwork))
+            && (!self.is_usb_connection(conn_ref) || keeps_existing_session(true, &existing, self.id))
         {
             tracing::debug!(peer = %peer.short(), "not greeting: already connected");
             return Ok(existing);
@@ -3556,6 +3542,31 @@ fn dial_step(view: DialView) -> DialStep {
         return DialStep::DeferThenDial;
     }
     DialStep::Dial
+}
+
+/// Whether `existing`, a live session with a peer, stays when another
+/// session with it comes up, one `dialer` opened (over the cable when
+/// `is_usb`): `false` lets the new one replace it. [`Shared::register_session`]
+/// settles a pair by this, and [`Shared::dial`] asks it before its hello, so
+/// the two can't come apart. If both devices dialed at once, the connection
+/// the lower ID opened wins on both sides.
+fn keeps_existing_session(is_usb: bool, existing: &Session, dialer: DeviceId) -> bool {
+    let tie_break = existing.dialer != dialer && existing.dialer < dialer;
+    match (is_usb, existing.path()) {
+        (true, ConnectionPath::Usb) => tie_break,
+        // Already on the cable through the phone's USB tethering (#726):
+        // one through adb's tunnel would only replace it with another way
+        // over the same cable, and drop the session for nothing.
+        (true, ConnectionPath::UsbNetwork) => true,
+        // The cable beats any other way.
+        (true, _) => false,
+        (false, ConnectionPath::Usb) => true,
+        // Two dials over the phone's USB tethering at once are both
+        // "not adb" here, and each side may have registered the other's
+        // first: only the dialer tie-break makes both keep the same one.
+        // QUIC still picks the tethering path for whichever stays.
+        (false, _) => tie_break,
+    }
 }
 
 /// What wakes a peer's reconnect loop, and why ([`Supervisor`]).
