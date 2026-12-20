@@ -355,9 +355,9 @@ First-parent commits on `main` in the 30 days before the base. The median over t
 
 | Baseline | Result |
 | :--- | :--- |
-| Test inventories (`cargo test -- --list` per crate) and `two_devices` timing (3 runs) | pending (lead captures on hardware) |
+| Test inventories (`cargo test -- --list` per crate) and `two_devices` timing (3 runs) | Workspace tests (`cargo test --workspace --all-targets -- --list`, Windows): 2,943 on `main` (`d5134ef65`), 3,108 on the PR (`67d71dd1e`); core with `test-support`: 906 to 938. Only two test names are gone, `history_items_keep_the_shape_qml_reads` and `history_is_an_empty_list_without_a_node`: they tested the clipboard history JSON that `5c6683fc7` replaced with the `ClipboardHistory` list model, which has 5 tests of its own. `two_devices` timing: pending. |
 | Core release benchmarks (`transfer_bench`, `scale_tests`, `W0-PERF` probes) | pending (lead captures on hardware) |
-| `cargo tree -d --target all`, `cargo tree -i ring --target all` | pending (lead captures on hardware) |
+| `cargo tree -d --target all`, `cargo tree -i ring --target all` | No new duplicate crates (the same 114 lines on `main` and the PR). `ring` gains one path: `nectarlink-desktop-logic` now depends on `nectarlink-core` (`be53300af`), which already used it. |
 | Build times and shipped binary sizes | pending (lead captures on hardware) |
 | Windows cold start (`[PERF] cold_start_first_frame_ms`), `--minimized` tray ready, working set, idle CPU, resize, palette | pending (lead captures on hardware) |
 | Android cold/warm start, PSS, gfxinfo, PC-mirror decoder wake-ups | pending (lead captures on hardware) |
