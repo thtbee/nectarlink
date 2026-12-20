@@ -98,6 +98,31 @@ class CheckLogPrivacyTest(unittest.TestCase):
         (p,) = check(kept)
         self.assertIn("x.rs:6", p)
 
+    def test_a_test_module_header_in_a_string_or_comment_is_not_a_test_module(self):
+        for decoy in (
+            'fn a() { let s = "#[cfg(test)] mod tests {"; }\n',
+            "// #[cfg(test)] mod tests { is how the tests start\n",
+            'const S: &str = r#"#[cfg(test)]\nmod tests {\n"#;\n',
+        ):
+            source = '#[cfg(test)]\nmod tests {\n    fn t() { info!("{y}"); }\n}\n' + decoy + 'fn d() { warn!("{x}"); }\n'
+            kept = without_tests(source)
+            self.assertNotIn("info!", kept)
+            (p,) = check(kept)
+            self.assertIn("warn", source.splitlines()[int(p.split(":")[1]) - 1])
+
+    def test_unicode_escapes_with_underscores_dont_end_the_tests(self):
+        source = (
+            "#[cfg(test)]\nmod tests {\n"
+            "    fn f() { let _ = ['\\u{0_0}','}']; let _ = ['\\u{00_7d}','\"']; }\n"
+            '    fn g() { info!("{y}"); }\n'
+            "}\n"
+            'fn d() { warn!("{x}"); }\n'
+        )
+        kept = without_tests(source)
+        self.assertNotIn("info!", kept)
+        (p,) = check(kept)
+        self.assertIn("x.rs:6", p)
+
     def test_two_inline_test_modules_are_both_skipped(self):
         source = (
             '#[cfg(test)]\nmod tests {\n    fn a() { info!("{y}"); }\n}\n'
