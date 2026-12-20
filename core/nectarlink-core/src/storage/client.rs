@@ -234,9 +234,38 @@ async fn wait_paused(pause_rx: &mut tokio::sync::watch::Receiver<bool>) {
     std::future::pending::<()>().await;
 }
 
+/// Updates a tracked save, or drops it when its peer is no longer paired.
+/// Only this save is dropped: the same peer may have been paired again and
+/// started a new one, and forget_peer already clears the rest.
+pub(super) fn update_save_if_paired(state: &mut StorageState, transfer: Transfer, paired: bool) -> bool {
+    if !paired {
+        state.discard_save(&transfer.id);
+        return false;
+    }
+    state.update_save(transfer)
+}
+
 fn emit_save(shared: &Shared, transfer: &Transfer) {
-    shared.storage.lock().unwrap_or_else(|e| e.into_inner()).note_save(transfer.clone());
-    shared.emit(NodeEvent::Transfer(transfer.clone()));
+    let paired = shared.store.is_paired(&transfer.device);
+    let mut state = shared.storage.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = match paired {
+        Ok(paired) => update_save_if_paired(&mut state, transfer.clone(), paired),
+        // A database error is not an unpair: keep the save.
+        Err(_) => state.update_save(transfer.clone()),
+    };
+    drop(state);
+    if kept {
+        shared.emit(NodeEvent::Transfer(transfer.clone()));
+    }
+}
+
+pub(super) fn save_resume_matches(
+    meta: &StorageReadMeta,
+    total: u64,
+    initial_modified: i64,
+    max_size: u64,
+) -> bool {
+    meta.size <= max_size && meta.size == total && meta.modified == initial_modified
 }
 
 /// Starts copying `path` from a connected phone's shared storage into
@@ -296,6 +325,21 @@ pub(crate) async fn start_save(
         open_on_arrival: false,
         share_on_arrival: false,
     };
+    shared.storage.lock().unwrap_or_else(|e| e.into_inner()).begin_save(transfer.clone());
+    let paired = shared.store.is_paired(&peer).inspect_err(|_| {
+        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
+        shared.storage.lock().unwrap_or_else(|e| e.into_inner()).discard_save(&transfer_id);
+        shared.unregister_transfer(&transfer_id);
+    })?;
+    if !paired || cancel.is_cancelled() {
+        let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
+        shared.storage.lock().unwrap_or_else(|e| e.into_inner()).discard_save(&transfer_id);
+        shared.unregister_transfer(&transfer_id);
+        // Still paired means a storage toggle turned off and cancelled it.
+        return Err(if paired { Error::Denied } else { Error::NotPaired });
+    }
+    // Through emit_save, so an unpair that lands just now drops the save
+    // instead of showing a Running row nothing will finish.
     emit_save(shared, &transfer);
 
     let bg_shared = shared.clone();
@@ -341,6 +385,7 @@ async fn run_save(
     mut pause_rx: tokio::sync::watch::Receiver<bool>,
 ) {
     let total = transfer.total;
+    let initial_modified = initial_meta.modified;
     let mut written = 0u64;
     let mut last_progress = Instant::now();
     let mut first = Some((initial_meta, initial_recv));
@@ -416,7 +461,7 @@ async fn run_save(
                         }
                         Err(e) => return Err(TransferState::Failed(TransferFailure::Other(e.to_string()))),
                     };
-                    if meta.size > max_size || meta.size != total {
+                    if !save_resume_matches(&meta, total, initial_modified, max_size) {
                         let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
                         return Err(TransferState::Failed(TransferFailure::Other(
                             "file changed while copying".into(),
@@ -502,7 +547,10 @@ async fn run_save(
 
     match outcome {
         Ok(()) => {
-            if cancel.is_cancelled() || shared.cancel.is_cancelled() {
+            if cancel.is_cancelled()
+                || shared.cancel.is_cancelled()
+                || !shared.store.is_paired(&peer).unwrap_or(false)
+            {
                 drop(writer);
                 transfer.done = written;
                 transfer.state = TransferState::Cancelled;

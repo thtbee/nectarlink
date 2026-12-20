@@ -215,10 +215,28 @@ impl StorageState {
         }
     }
 
-    pub fn note_save(&mut self, transfer: Transfer) {
+    pub fn begin_save(&mut self, transfer: Transfer) {
         let id = transfer.id.clone();
         if !self.saves.contains_key(&id) {
             self.save_order.push_front(id.clone());
+        }
+        self.saves.insert(id, transfer);
+    }
+
+    pub fn discard_save(&mut self, id: &str) {
+        if self.saves.remove(id).is_some() {
+            self.save_order.retain(|x| x != id);
+            self.finished_saves.retain(|x| x != id);
+        }
+    }
+
+    /// Updates a tracked save transfer. Returns `false` if the transfer was
+    /// already dropped by [`Self::forget_saves`] (e.g. peer unpaired while the
+    /// background save task was unwinding), preventing resurrection.
+    pub fn update_save(&mut self, transfer: Transfer) -> bool {
+        let id = transfer.id.clone();
+        if !self.saves.contains_key(&id) {
+            return false;
         }
         if transfer.state.is_finished() && !self.finished_saves.contains(&id) {
             self.finished_saves.push_back(id.clone());
@@ -230,6 +248,7 @@ impl StorageState {
             }
         }
         self.saves.insert(id, transfer);
+        true
     }
 
     pub fn saves(&self) -> Vec<Transfer> {
