@@ -270,3 +270,12 @@ e6eca5458f57cbb954e6892897fd3ca53a46058b
 e240ed46d1323a347c23798a5d2c2a7814b7bd42
 # style(core): rustfmt after two_devices.rs split
 e4cf32460c0f434e4aac4860188ebeb7c62c48df
+
+# refactor(desktop): move AppController's helpers and tests into bridge/app/
+3e82f9fb2856f88efd91884ade43d0313a1a369d
+# style(desktop): rustfmt after app.rs split
+7d76fe206f205c965b0b1720c45ebee45c9f2dd1
+# refactor(desktop): move Preferences' helpers and tests into bridge/prefs/
+41ef401866c9d80e47dc63b70d14a07fd7e6f229
+# style(desktop): rustfmt after prefs.rs split
+21da71b8887bba85882c35a4822f62012444c2b3
