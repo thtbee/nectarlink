@@ -107,7 +107,9 @@ pub struct ReportPair {
 static PEER_PARTS: std::sync::Mutex<Option<std::collections::HashMap<DeviceId, core::PeerPart>>> =
     std::sync::Mutex::new(None);
 
-pub(super) struct PeerParts(std::sync::MutexGuard<'static, Option<std::collections::HashMap<DeviceId, core::PeerPart>>>);
+pub(super) struct PeerParts(
+    std::sync::MutexGuard<'static, Option<std::collections::HashMap<DeviceId, core::PeerPart>>>,
+);
 
 impl std::ops::Deref for PeerParts {
     type Target = std::collections::HashMap<DeviceId, core::PeerPart>;
