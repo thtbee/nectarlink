@@ -233,6 +233,14 @@ class HomeContractTest {
         assertEquals(homeTransfersSlice(base), homeTransfersSlice(slower))
     }
 
+    @Test
+    fun theLocalSendCardKnowsWhenPairedDevicesAreLeftOut() {
+        assertEquals(0, homeUiState(base).localSend.pairedHidden)
+        val paired = base.copy(localsendPairedHidden = 1)
+        assertEquals(1, homeUiState(paired).localSend.pairedHidden)
+        assertNotEquals(homeUiState(base), homeUiState(paired))
+    }
+
     private fun localSendPeer(id: String, alias: String) = LocalSendPeer(
         id = id,
         alias = alias,

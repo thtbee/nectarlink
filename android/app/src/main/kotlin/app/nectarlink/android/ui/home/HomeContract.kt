@@ -101,6 +101,8 @@ data class HomeTimelineSlice(
 data class HomeLocalSendSlice(
     val enabled: Boolean = false,
     val peers: List<LocalSendPeer> = emptyList(),
+    /** Paired devices that answer LocalSend too: not listed, and the card says why. */
+    val pairedHidden: Int = 0,
 )
 
 /** How much is waiting to send, without its progress ([HomeSendQueueSlice] has that). */
@@ -172,6 +174,7 @@ fun homeUiState(state: CoreState): HomeUiState = HomeUiState(
     localSend = HomeLocalSendSlice(
         enabled = state.localsendEnabled,
         peers = state.localsendPeers,
+        pairedHidden = state.localsendPairedHidden,
     ),
     queue = HomeQueueSummary(
         cardCount = sendQueueCardItems(state.sendQueue).size,
