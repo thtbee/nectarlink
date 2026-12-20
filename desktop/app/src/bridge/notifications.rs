@@ -1458,4 +1458,65 @@ mod tests {
             }
         }
     }
+
+    /// H5 measurement for NotificationList.apps: what NotificationList's
+    /// refresh spends on it. The refresh runs on every notifications,
+    /// devices, apps and history change (each notification that arrives),
+    /// and apps_json builds every app's entry again, sorted by name, then
+    /// converts the shown QString back to a String to compare; Settings
+    /// parses it only when it differs. The tape is notifications arriving,
+    /// every 25th from an app not seen before.
+    ///
+    /// cargo test -p nectarlink-desktop --release notification_apps_update_cost -- --ignored --nocapture
+    ///
+    /// NECTARLINK_BENCH_UPDATES (default 500) and NECTARLINK_BENCH_APPS (80).
+    #[test]
+    #[ignore = "a measurement: run it with --ignored --nocapture"]
+    fn notification_apps_update_cost() {
+        use crate::bridge::bench::{env_or, spread, timed};
+
+        let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(25);
+        let count = env_or("NECTARLINK_BENCH_APPS", 80).max(1);
+        let (mut s, _) = preview_tape(0, 1);
+        let add_app = |s: &mut AppState, n: usize| {
+            let app = format!("com.example.app{n}");
+            if n.is_multiple_of(2) {
+                let icon = format!("C:\\Users\\someone\\AppData\\Local\\NectarLink\\icons\\{app}.png");
+                s.app_icons.insert(app.clone(), std::path::PathBuf::from(icon));
+            }
+            s.app_names.insert(app, format!("Example app {n}"));
+        };
+        for n in 0..count {
+            add_app(&mut s, n);
+        }
+
+        let (mut refresh_ns, mut sent, mut bytes) = (Vec::with_capacity(updates), 0usize, 0usize);
+        let mut shown = QString::from(&apps_json(&s));
+        for update in 0..updates {
+            if update % 25 == 24 {
+                add_app(&mut s, count + update);
+            }
+            // NotificationList::refresh's apps: the JSON, and the compare
+            // against the shown QString.
+            let ((json, changed), ns) = timed(|| {
+                let json = apps_json(&s);
+                let changed = String::from(&shown) != json;
+                if changed {
+                    shown = QString::from(&json);
+                }
+                (json, changed)
+            });
+            refresh_ns.push(ns);
+            if changed {
+                sent += 1;
+                bytes += json.len();
+            }
+        }
+        println!("[PERF] notification apps: {updates} refreshes, {count} apps and one more every 25");
+        println!(
+            "[PERF] old  apps: {}; {sent} of {updates} refreshes changed it, {} bytes per change",
+            spread(&mut refresh_ns),
+            bytes / sent.max(1)
+        );
+    }
 }
