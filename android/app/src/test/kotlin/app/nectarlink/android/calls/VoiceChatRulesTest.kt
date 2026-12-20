@@ -32,6 +32,22 @@ class VoiceChatRulesTest {
     }
 
     @Test
+    fun namesAreMadeFitToSendAndTheListIsCapped() {
+        assertEquals("Party Chat", VoiceChatRules.label("Party\nChat\t", "com.example.party"))
+        assertEquals("com.example.party", VoiceChatRules.label(" \n ", "com.example.party"))
+        val long = VoiceChatRules.label("é".repeat(200), "com.example.party")
+        assertTrue(long.toByteArray(Charsets.UTF_8).size <= VoiceChatRules.MAX_NAME_BYTES)
+        assertEquals(128, long.length)
+        val many = VoiceChatRules.chats(
+            (1..20).toList(),
+            packagesOf = { listOf("com.example.app$it") },
+            nameOf = { it },
+            own = "app.nectarlink",
+        )
+        assertEquals(VoiceChatRules.MAX_APPS, many.size)
+    }
+
+    @Test
     fun onlyAnAppSeenInAVoiceChatMayBeTaken() {
         assertTrue(VoiceChatRules.mayTake(10_100, listOf(10_100)))
         assertFalse(VoiceChatRules.mayTake(10_100, listOf(10_102)))
