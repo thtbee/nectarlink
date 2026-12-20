@@ -369,6 +369,11 @@ change things that need a step from you, and its notes say so.
   with the service off (such as LocalSend with no paired PC, or **USB only**) Android dropped them.
   Each one now makes its channel before posting. Thanks to
   [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1569](https://github.com/thtbee/nectarlink/pull/1569)).
+- **The queue count leaves out a file that's already sending.** While a queued file was being
+  sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
+  in the queue panel showed over an empty list. They now count only what is still to go, and
+  **Cancel all** leaves the file that's sending alone; it has its own cancel button in Transfers.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1565](https://github.com/thtbee/nectarlink/pull/1565)).
 
 ## 0.1.7 (2026-12-14)
 
