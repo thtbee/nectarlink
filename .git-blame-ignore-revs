@@ -8,3 +8,274 @@
 
 # refactor(desktop): name the platform layer platform, not win
 635e8219ba19cb95c9a9c0596545adc120343140
+
+# refactor(desktop): split pc_mirror.rs into pc_mirror/
+778e228821f5f074bb1acc4d76f6e1b56a009d95
+# refactor(desktop): split mirror.rs into mirror/
+7a0ef2e3cb9e12fa3e9e3a77073e27298f79ab13
+# refactor(desktop): split pc_audio_stream.rs into pc_audio_stream/
+f3c4a390cb8c88e211b4616ca3ade9746a428ddd
+# style(desktop): rustfmt after pc_audio_stream.rs split
+a81590b08d20c16c73afe6054fde6ac917e14726
+# refactor(desktop): split linux/mp4.rs into linux/mp4/
+b7e5de7020f851f89c0f0f6983e447e9d801e1e0
+# refactor(desktop): split app_helpers.cpp into nine files
+fc2690e56925c0358539f501b140feefe7627b7c
+# refactor(desktop): split storage.rs into storage/
+9316afd827371d21727470e1958c155ce4d028e7
+# style(desktop): rustfmt after storage.rs split
+7df96791947f97a752a984dc811518816128d2ce
+# refactor(desktop): split linux/storage.rs into linux/storage/
+36fd6ec9ecf4385be7f6540d366201c1667c2df3
+# style(desktop): rustfmt after linux/storage.rs split
+b810af9bd0672f1fd145fab3301ef7fc6a12b37d
+# refactor(desktop): split linux/input.rs into linux/input/
+582f27506ae1b1080abd5fc8179d393c9cb1f52b
+# refactor(desktop): split linux/tray.rs into linux/tray/
+137a45107b3b386f1f42fafeefff991643e206b8
+# style(desktop): rustfmt after linux/tray.rs split
+d0952da158f3168c7b0a31232b381e1d66440288
+# refactor(desktop): split mac/storage.rs into mac/storage/
+8db3c326e1c6883d224c4cc66cfc84f18529a0cd
+# style(desktop): rustfmt after mac/storage.rs split
+f23cf68e232e9b13675c3df74ffbcdbfc3f3a3c6
+# refactor(desktop): split linux/clipboard.rs into linux/clipboard/
+f606ab0588d6a637b68c9c165ced72e026366156
+# refactor(core): split store.rs into store/
+c07f03413aa89a379d1be18a9d270ecaa587e086
+# refactor(core): split transfer.rs into transfer/
+92b1b46cecc11081b6eeea8986a4d362e43b9786
+# style(core): rustfmt after transfer.rs split
+940ccde4d08ccbe76e7c55a312cd7c96da4e5ced
+# refactor(core): split localsend.rs into localsend/
+0495c322b94ef81f8627bd339b7d2174c2179ec2
+# style(core): rustfmt after localsend.rs split
+1302c6fa9a7e09c7a97a052af06b1fb869f0f05a
+# refactor(core): split mirror.rs into mirror/
+cb6e991181c0d7332544608d40baeb371a4dc02d
+# style(core): rustfmt after mirror.rs split
+fefe0d0050a1cdaee426bb45153e270e42262f89
+# refactor(core): split storage.rs into storage/
+00b79d68c17fcf43bc7ef9506e37d7d836af809a
+# style(core): rustfmt after storage.rs split
+cba647db8677fc21a957763b9e93bf1e66d1989e
+# refactor(core): split usb.rs into usb/
+783c4b77e42e41c11d234437646ef7c02031ffde
+# style(core): rustfmt after usb.rs split
+caa65d6c06f3d02c1ce270694be12a48025cd63a
+# refactor(core): split session.rs into session/
+3d1e5081ff4b908319500261b94146e5b7a705c1
+# style(core): rustfmt after session.rs split
+07ae54758f06918b14d0a856bd2b4a0af11b6118
+# refactor(core): split web_share.rs into web_share/
+4153a3e7712b4ee3d8a8850b24bbbc5ed38e40c5
+# style(core): rustfmt after web_share.rs split
+160c6482ae7b4dddcb5fe485584a8b846f229ecd
+# refactor(core): split clipboard_history.rs into clipboard_history/
+af38776d04a3ccb6fe7ff168c89ea91f6b7b1767
+# style(core): rustfmt after clipboard_history.rs split
+4c623ee26b47f1c8227a2ea40e73c25b2244c315
+# refactor(core): split deck.rs into deck/
+61efc2ac11a18379a46f3b08e2e3403a3ddb7712
+# style(core): rustfmt after deck.rs split
+15565a26dd518e139c03bd7767f21047e1eb1639
+# refactor(core): split proximity/mod.rs into its sections
+7468baba69a98b7b3dd1df6370975ea466bc8c1f
+# style(core): rustfmt after proximity/mod.rs split
+99a6098bccd35cfa53385b6c4bdc10c1027299ba
+# refactor(core): split features.rs into features/
+caf6704bebcc49e8ceb077ae1713f35025f6d7e9
+# style(core): rustfmt after features.rs split
+b6bcf8f7995739c6b7b2654bd3a0c2b2439a7431
+# refactor(cli): move the process watchers to helpers/watch.rs
+c3bcce9f1bbe5d02eed54caad179df2ee62de49b
+# refactor(cli): split main.rs into modules
+6bfc1a1a20c2434e6c4a77ed1d09c9b66dd0d254
+# style(cli): rustfmt after main.rs split
+159d3d1dee832a62de7966a875ef65cadfbc62c3
+# refactor(desktop): split win/unlock.rs into win/unlock/
+4c09dcbcdcb968021583c02c9c6fb548ecb5b41e
+# style(desktop): rustfmt after win/unlock.rs split
+e901bbe70fe02275f22b109bae5af303ccf339f5
+# refactor(desktop): split win/tray.rs into win/tray/
+73a059f609fd42c875b9e8e47057c380ff0733cb
+# refactor(desktop): split win/clipboard.rs into win/clipboard/
+18696780c998e92f46d619e7f10845bef17a49ff
+# style(desktop): rustfmt after win/clipboard.rs split
+81cf2147f6c795bf076e0a447a9c0c1f027d968f
+# refactor(desktop): split win/media_sessions.rs into win/media_sessions/
+7afe30454bb1fb95e32c001a1ffbb0b0d3f4b806
+# style(desktop): rustfmt after win/media_sessions.rs split
+2196ec961242fb23d2b62bf4576c772a71e01a7f
+# refactor(desktop): split webcam.rs into webcam/
+3daf482664d3161f023a1f2e797b4872d1351ec0
+# style(desktop): rustfmt after webcam.rs split
+cbb81c22556d4314e5a3437e35507a719f542f66
+# refactor(desktop): split mirror_drag.rs into mirror_drag/
+152237db64f12077e67d39f20fafdd672d1a083a
+# style(desktop): rustfmt after mirror_drag.rs split
+e8237348cb4da70ac7d23ce4e74d48d8e0b4baa4
+# refactor(desktop): move main.rs's helpers to bootstrap/
+8a1f836cf68f814bdbf6770f8b0deaf6c4d54c84
+# refactor(desktop): widen the two clipboard helpers photos uses
+4f826e6eec280094eab5336178da4c70cc99d956
+# refactor(desktop): split folder_sync.rs into folder_sync/
+82e9200ae4bec0d6f0e032ad2fdc708d2c5a18c2
+# style(desktop): rustfmt after folder_sync.rs split
+4c72fb313399cc93af336f436a3ef43b2b5edd05
+# refactor(desktop): split messages.rs into messages/
+d05d525e470133953fe90667c0ac413938d1bc4c
+# refactor(desktop): split photos.rs into photos/
+297ad8e9b7ac0ee4e0eff378fc19e8dbab642fa8
+# style(desktop): rustfmt after photos.rs split
+baad1efbde7123a991081cbbfd34a4f008940b79
+# refactor(desktop): split phone_files.rs into phone_files/
+02b00e47ebe17d56e421dde34b6197b0a43d6f7a
+# style(desktop): rustfmt after phone_files.rs split
+57447be5b2970e961d5ef9d4e5ba889dfd2a9fb2
+# refactor(desktop): split updater.rs into updater/
+2500e30d7aef2da7ba5b2e3e371f19ff5a9635f7
+# style(desktop): rustfmt after updater.rs split
+a0f369bfc95bd679734d6b2c82d8e5b2b0d3aa77
+# refactor(desktop): split state.rs into state/
+e83c87bcedc5b929107c5d63cb9a30b093a4e110
+# style(desktop): rustfmt after state.rs split
+442d283e7bd3d75052f17300d6e256ed3482c711
+# refactor(desktop): split command_palette.rs into command_palette/
+a5d8b24a63df5239e8f8c745861ea83479455a64
+# style(desktop): rustfmt after command_palette.rs split
+c4967ff156cdefbca2b9f7367b6c95b3c63fff91
+# refactor(desktop): split local_api.rs into local_api/
+c086b10dc7269f4e5f9857c53af60e7418e38f77
+# style(desktop): rustfmt after local_api.rs split
+273b8aa586bec9e4cd642a052dfd88587b8cd627
+# refactor(desktop): split recordings.rs into recordings/
+287ad2584f44b75bda523f2211d41f280ee34ccc
+# style(desktop): rustfmt after recordings.rs split
+9b23d1a6872606a14788878124776bb0879351d8
+# refactor(desktop): split calls.rs into calls/
+52193fdc6a745fb3e94a61c6bfda789d2e24f806
+# style(desktop): rustfmt after calls.rs split
+2964a36ba41a3995bf5232dba8bd63527261847e
+# refactor(desktop): split hdc.rs into hdc/
+cfc23cb3aace1e3534fd402ccc7feefa89d7d69b
+# style(desktop): rustfmt after hdc.rs split
+9e779e2fa492c8e344a6ff5a289be7f19b7c0891
+# refactor(android): split HomeScreen.kt into ui/home/
+5a82a174fb714efb787f78c12ec80e06277b9635
+# refactor(android): split WalkthroughScreen.kt into ui/walkthrough/
+f89d97ad22e10fed2505ae34e6c5f196cd718ce5
+# refactor(android): split MainActivity.kt into ui/
+0abd93bb2df29c251643bb60065e9dcc9e89ac8d
+# refactor(android): split DeskScreen.kt into ui/desk/
+1efe6a66f383372e7a19451388dcdb8c98a4e4a2
+# refactor(android): split PcMirrorView.kt into ui/remote/
+930666170b135b0f3bfeba043e239640f76c67c3
+# refactor(android): split RemoteScreen.kt into ui/remote/
+b91cd3feee61fd97f0070c25c774bdb041646f17
+# refactor(desktop): move home_layout.rs into nectarlink-desktop-logic
+2c73558d8a7baf90b279bab5ef8b56add6fb5ff9
+# refactor(desktop): move photo_exif.rs into nectarlink-desktop-logic
+f4d4980297b88e94e57cced8f60c903c43c70ef8
+# refactor(desktop): move menu_bar_island.rs into nectarlink-desktop-logic
+79f0fb6f60b260f1a9d932d34e5eae9aa2b6799a
+# refactor(desktop): move fonts.rs into nectarlink-desktop-logic
+25a39b71cc97ced5e7408b4ec8fb9d32d14fe5a2
+# refactor(desktop): move new_settings.rs into nectarlink-desktop-logic
+3d69ae19b3ae440ac58ea557999804bc4f43ceaf
+# refactor(desktop): move version.rs into nectarlink-desktop-logic
+376bde9047294eae014ef9780dcf1222c9c75e07
+# refactor(desktop): move quit_watchdog.rs into nectarlink-desktop-logic
+cbce45e1713756ce71b1e787a4e0126853c350b7
+# refactor(desktop): move icons.rs into nectarlink-desktop-logic
+9c13548590ef1d122ae314901fc2a3ae9ac8843d
+# refactor(desktop): move search.rs into nectarlink-desktop-logic
+5d2ea6d8c1b360c7478c9e223cb28239ff64871a
+# refactor(desktop): move qr.rs into nectarlink-desktop-logic
+a0133d3188e732065ce7cb1f199b967bf41cb41b
+# refactor(desktop): move bridge/rows.rs into nectarlink-desktop-logic
+d9e557acdd7a3c880ca43c445d8e945d01217ee0
+# style(desktop): rustfmt after the rows.rs move
+c3043789dfa69be703502db698a916ee6c2bca06
+# refactor(desktop): split home_layout.rs into home_layout/
+6494a168a604e115e3b697626d10be99894dc6c8
+# refactor(desktop): split MessagesPage.qml into components/
+8e92c6ab2391f62dbe8d63a195c4c74ab3bf2c4e
+# refactor(desktop): split IslandWindow.qml into components/
+c8f817026ed415dd7600354fe09f707f253bf751
+# refactor(desktop): split ShelfWindow.qml into components/
+1706a3a603719f3459fbcc7c8e7073ea724dc359
+# refactor(desktop): split PhotosPage.qml into components/
+3aa0fb19272a9415c487f2682cf9676f5fd698e6
+# refactor(desktop): split MirrorWindow.qml into components/
+d5bffbab5bfc38bd2c2cd448ca15942729090a17
+# refactor(desktop): split DeckPage.qml into components/
+0711574ae4a74489f7db2c0b6f511c6a15251e8e
+# refactor(desktop): split NowPlaying.qml into components/
+7b9e0103db4d202637276c89145b3ff043728fd8
+# refactor(desktop): split WalkthroughPage.qml into components/
+0fafd398876629431e0e0113229ea289a7f28a15
+# refactor(desktop): split PhoneFilesPane.qml into components/
+be1424836de549313440a2f1d713f79dc984b95e
+# refactor(desktop): split MainWindow.qml into components/
+61ca6c37babae1d3fefe05fa32da667cbf55d7c4
+
+# refactor(desktop): split SettingsPage.qml into components/
+7522dd518b928e19d02f0cea7224850aa4df2d23
+# refactor(desktop): split SettingsPage.qml's App sections into components/
+8954e7c22629364b7f2a6f83f95c76efe86d9d54
+# refactor(desktop): split HomePage.qml's shared pieces into components/
+93ea797cf80b443518c89db9133154c896c17d7a
+# refactor(desktop): split HomePage.qml into components/
+23c09dfec8056cd62f1759c49fe997cacb85e23b
+
+# refactor(core): split node.rs's tests into node/tests/
+6e1c87c40468e25da55eab232bba8c333295dbde
+# refactor(core): split node.rs's dial, endpoint, LAN and queue code into node/
+f4d798d7b7e64ab9e8fc9ebcdc528fe7ab0a6a02
+# refactor(core): split node.rs's impl Shared into node/shared/
+c8dca4bf852fc4bd21f85f83165f78b13e4a941c
+# refactor(core): split node.rs's impl Node into node/api/
+3a226aec385ca4db19719d64859d73b883a056ac
+
+# refactor(desktop): move pointer_flow.rs into nectarlink-desktop-logic
+e43e97c2a0ee0dc6535af396dc701ee25fc1930b
+# refactor(desktop): move mac_input.rs into nectarlink-desktop-logic
+604ace6739f95af6c1d64a0f1b67866ef1d0257c
+# refactor(desktop): move link_change.rs into nectarlink-desktop-logic
+13047ce63aecbb2d371205eaa1b026f5a031c926
+# refactor(desktop): move section_status.rs into nectarlink-desktop-logic
+7041e83d75d88c494a1fe89bbf4ea70553e401df
+# refactor(desktop): move switch_worker.rs into nectarlink-desktop-logic
+375ab0ad1851282128f91121922c75c3800a8de5
+# refactor(desktop): move palette.rs into nectarlink-desktop-logic
+7f142b238897e25eb6abc491e0fc5f9d19e5d27e
+# refactor(desktop): split pointer_flow.rs into pointer_flow/
+5cee5d78e4b73c2ee9057bde64604ead35034947
+# style(desktop): rustfmt after pointer_flow.rs split
+bb5140cf8ed8c2a256e15de4d01a8e2cad2231d7
+# refactor(desktop): split settings.rs into settings/
+25d3cfa538b28191fd718c66ad847c6996e165ba
+# style(desktop): rustfmt after settings.rs split
+f83d06566d3895c9dcbde6780c8f046d8ac4118e
+# refactor(protocol): split messages.rs into messages/
+4a8cb2ead1b90813ced7890b0f4be52362a50b1b
+# refactor(ffi): split lib.rs into modules
+759553acc7bd69fa076355b30ce57edd3b096f9a
+# style(ffi): rustfmt after lib.rs split
+82ee1f260bd78d5cc09100e69caacea28fc96576
+# refactor(ffi): split node/mod.rs into node/
+e6eca5458f57cbb954e6892897fd3ca53a46058b
+# refactor(core): split two_devices.rs into two_devices/
+e240ed46d1323a347c23798a5d2c2a7814b7bd42
+# style(core): rustfmt after two_devices.rs split
+e4cf32460c0f434e4aac4860188ebeb7c62c48df
+
+# refactor(desktop): move AppController's helpers and tests into bridge/app/
+3e82f9fb2856f88efd91884ade43d0313a1a369d
+# style(desktop): rustfmt after app.rs split
+7d76fe206f205c965b0b1720c45ebee45c9f2dd1
+# refactor(desktop): move Preferences' helpers and tests into bridge/prefs/
+41ef401866c9d80e47dc63b70d14a07fd7e6f229
+# style(desktop): rustfmt after prefs.rs split
+21da71b8887bba85882c35a4822f62012444c2b3

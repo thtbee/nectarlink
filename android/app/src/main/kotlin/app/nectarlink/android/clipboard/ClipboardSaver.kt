@@ -15,6 +15,7 @@ import androidx.core.content.edit
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.photos.RecentPhotos
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -164,15 +165,12 @@ object ClipboardSaver {
             val resolvedMime = normalizeImageMime(mime, bytes)
             val ext = extensionForMime(resolvedMime)
             val displayName = buildImageFileName(timestampMs, ext)
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                toMediaStorePictures(context, displayName, resolvedMime, bytes).also { savedUri ->
-                    val mediaId = runCatching { ContentUris.parseId(savedUri) }.getOrDefault(-1L)
-                    if (mediaId > 0L) RecentPhotos.ignoreMediaId(mediaId)
-                }
+            val (uri, savedName) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                toMediaStorePictures(context, displayName, resolvedMime, bytes) to displayName
             } else {
                 toAppPictures(context, displayName, bytes)
             }
-            SavedItem(uri = uri, displayName = displayName, mime = resolvedMime, isImage = true)
+            SavedItem(uri = uri, displayName = savedName, mime = resolvedMime, isImage = true)
         }.onFailure {
             Log.w(TAG, "couldn't save clipboard image: ${it.javaClass.name}", it)
         }.getOrNull()
@@ -256,6 +254,8 @@ object ClipboardSaver {
         val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)) {
             "MediaStore insert returned null"
         }
+        val mediaId = runCatching { ContentUris.parseId(uri) }.getOrDefault(-1L)
+        if (mediaId > 0L) RecentPhotos.ignoreMediaId(mediaId)
         try {
             checkNotNull(resolver.openOutputStream(uri)) { "MediaStore output stream was null" }
                 .use { out -> out.write(bytes) }
@@ -273,9 +273,14 @@ object ClipboardSaver {
     }
 
     /** Android 8-9: app external Pictures/Nectarlink, shared through FileProvider. */
-    private fun toAppPictures(context: Context, displayName: String, bytes: ByteArray): Uri {
-        val base = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), PICTURES_SUBFOLDER)
-        base.mkdirs()
+    private fun toAppPictures(context: Context, displayName: String, bytes: ByteArray): Pair<Uri, String> {
+        val picturesRoot = checkNotNull(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)) {
+            "External pictures directory unavailable"
+        }
+        val base = File(picturesRoot, PICTURES_SUBFOLDER)
+        if (!base.exists() && !base.mkdirs() && !base.isDirectory) {
+            throw IOException("Could not create ${base.name}")
+        }
         val baseFile = File(displayName)
         var target = File(base, baseFile.name)
         var n = 2
@@ -284,7 +289,13 @@ object ClipboardSaver {
             target = File(base, "${baseFile.nameWithoutExtension} ($n)$extSuffix")
             n++
         }
-        target.writeBytes(bytes)
-        return FileProvider.getUriForFile(context, "${context.packageName}.files", target)
+        try {
+            target.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", target)
+            return uri to target.name
+        } catch (e: Exception) {
+            runCatching { target.delete() }
+            throw e
+        }
     }
 }

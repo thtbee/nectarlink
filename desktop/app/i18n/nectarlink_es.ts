@@ -2345,7 +2345,7 @@
     <message>
         <location filename="rust_strings.h" line="133"/>
         <source>Pair your phone in this PC&apos;s Bluetooth settings to hear calls on this PC.</source>
-        <translation>Empareja el teléfono en los ajustes de Bluetooth de este PC para oír las llamadas en él.</translation>
+        <translation>Empareja el teléfono en la configuración de Bluetooth de este PC para oír las llamadas en él.</translation>
     </message>
 </context>
 <context>
@@ -5418,7 +5418,7 @@
     <message>
         <location filename="rust_strings.h" line="481"/>
         <source>Use USB debugging is off</source>
-        <translation>La opción «Usar la depuración USB» está desactivada</translation>
+        <translation>La opción Usar la depuración USB está desactivada</translation>
     </message>
     <message>
         <source>To connect over a cable, NectarLink can get Android&apos;s USB tools from Google for you, and the phone needs USB debugging on. Wi-Fi works without them.</source>
@@ -7145,7 +7145,7 @@ Dónde encontrarlo
 - Ajustes › Conexión › API de automatización local.
 
 Qué necesitas
-- Activar la API de automatización local en Ajustes › Conexión y leer el token de acceso de api-token.json.</translation>
+- Activa la API de automatización local en Ajustes › Conexión y lee el token de acceso de api-token.json.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="567"/>
@@ -7487,7 +7487,7 @@ Dónde encontrarlo
 - Ajustes › Atajos y reglas › Reglas de acción desencadenante.
 
 Qué necesitas
-- Añadir y activar una o más reglas allí.</translation>
+- Añade y activa una o más reglas allí.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="578"/>
@@ -7815,7 +7815,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/HdcControl.qml" line="39"/>
         <source>Lets this PC tap and type on %1 through Huawei&apos;s HDC tool. It&apos;s slow (about a fifth of a second per tap) and a drag happens when you let go. Needs USB or wireless debugging on the phone.</source>
-        <translation>Permite que este PC toque y escriba en %1 mediante la herramienta HDC de Huawei. Es lento (alrededor de una quinta parte de segundo por toque) y un arrastre ocurre al soltar. El teléfono necesita la depuración USB o la depuración inalámbrica activada.</translation>
+        <translation>Permite que este PC toque y escriba en %1 mediante la herramienta HDC de Huawei. Es lento (alrededor de una quinta parte de segundo por toque) y los arrastres se hacen al soltar. El teléfono necesita la depuración USB o la depuración inalámbrica activada.</translation>
     </message>
     <message>
         <location filename="../qml/components/HdcControl.qml" line="54"/>
@@ -9985,7 +9985,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/HomePage.qml" line="894"/>
         <source>Choose a video file</source>
-        <translation>Elige un archivo de vídeo</translation>
+        <translation>Elegir un archivo de vídeo</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="897"/>
@@ -10847,7 +10847,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/LockChip.qml" line="39"/>
         <source>Not on a server</source>
-        <translation>No en un servidor</translation>
+        <translation>No disponible en un servidor</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="40"/>
@@ -11149,7 +11149,7 @@ Qué necesitas
     <message>
         <location filename="../qml/MainWindow.qml" line="1472"/>
         <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
-        <translation>%1 quiere ver el video de la cámara web de este PC. Solo puede mirar: sin sonido ni control.</translation>
+        <translation>%1 quiere ver el vídeo de la cámara web de este PC. Solo puede mirar: sin sonido ni control.</translation>
     </message>
     <message>
         <location filename="../qml/MainWindow.qml" line="1473"/>
@@ -12240,7 +12240,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="723"/>
         <source>Phone screen on: it was picked up.</source>
-        <translation>Pantalla del teléfono encendida: alguien tomó el teléfono.</translation>
+        <translation>Pantalla del teléfono encendida: alguien ha cogido el teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="727"/>
@@ -14078,7 +14078,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="58"/>
         <source>Failed</source>
-        <translation>Fallida</translation>
+        <translation>Fallido</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="62"/>
@@ -14088,17 +14088,17 @@ Qué necesitas
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="66"/>
         <source>Waits for Wi-Fi or a cable · %1</source>
-        <translation>Esperando Wi-Fi o un cable · %1</translation>
+        <translation>Espera a una red Wi-Fi o un cable · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="67"/>
         <source>Waits for Wi-Fi or a cable</source>
-        <translation>Esperando Wi-Fi o un cable</translation>
+        <translation>Espera a una red Wi-Fi o un cable</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="72"/>
         <source>Queued %1</source>
-        <translation>En cola %1</translation>
+        <translation>En cola desde %1</translation>
     </message>
     <message>
         <location filename="../qml/components/PendingQueuePanel.qml" line="74"/>
@@ -17967,7 +17967,7 @@ Qué necesitas
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="156"/>
         <source>Not on %1: it&apos;s a server without a screen</source>
-        <translation>No en %1: es un servidor sin pantalla</translation>
+        <translation>No disponible en %1: es un servidor sin pantalla</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="157"/>
@@ -21164,7 +21164,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="500"/>
         <source>Run Deck tile</source>
-        <translation>Ejecutar mosaico del Deck</translation>
+        <translation>Ejecutar mosaico de Deck</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="652"/>
@@ -21237,7 +21237,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="815"/>
         <source>Choose a video file</source>
-        <translation>Elige un archivo de vídeo</translation>
+        <translation>Elegir un archivo de vídeo</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="818"/>
@@ -21526,7 +21526,7 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2681"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2685"/>
         <source>Move a copied item to the top</source>
-        <translation>Subir arriba lo que se copia</translation>
+        <translation>Mover arriba lo que se copia</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2682"/>
@@ -21573,12 +21573,12 @@ Qué necesitas
         <location filename="../qml/pages/SettingsPage.qml" line="2750"/>
         <location filename="../qml/pages/SettingsPage.qml" line="2754"/>
         <source>Paste clip on double-click</source>
-        <translation>Pegar recorte al hacer doble clic</translation>
+        <translation>Pegar elemento al hacer doble clic</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2751"/>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
-        <translation>Al hacer doble clic en un recorte de Shelf, se copia y se pega en la ventana activa y luego se restaura el portapapeles anterior. Desactívalo para solo copiar.</translation>
+        <translation>Al hacer doble clic en un elemento de Shelf, se copia y se pega en la ventana activa y luego se restaura el portapapeles anterior. Desactívalo para solo copiar.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
@@ -22845,7 +22845,7 @@ Qué necesitas
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5241"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
-        <translation>Mantén Island pequeña, sin texto ni botones. Señálala para abrirla. Cuando llega algo nuevo se muestra entera unos segundos.</translation>
+        <translation>Mantén Island pequeña, sin texto ni botones. Pasa el puntero por encima para abrirla. Cuando llega algo nuevo se muestra entera unos segundos.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="5310"/>
@@ -23298,7 +23298,7 @@ Qué necesitas
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1644"/>
         <source>Send clip</source>
-        <translation>Enviar recorte</translation>
+        <translation>Enviar elemento</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2156"/>
@@ -25673,17 +25673,17 @@ Qué necesitas
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="155"/>
         <source>Choose a folder to share</source>
-        <translation>Elige una carpeta para compartir</translation>
+        <translation>Elegir una carpeta para compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="160"/>
         <source>Add a folder to share</source>
-        <translation>Añade una carpeta para compartir</translation>
+        <translation>Añadir una carpeta para compartir</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="187"/>
         <source>A phone or computer on the same network scans the code and opens a page in its browser, with no app needed. It can download the files and folders you pick, copy text you write, and send files back to this PC.</source>
-        <translation>Un teléfono u ordenador de la misma red escanea el código y abre una página en su navegador, sin ninguna app. Puede descargar los archivos y carpetas que elijas, copiar el texto que escribas y enviar archivos a este PC.</translation>
+        <translation>Un teléfono o un ordenador en la misma red escanea el código y abre una página en su navegador, sin necesidad de ninguna aplicación. Puede descargar los archivos y carpetas que elijas, copiar el texto que escribas y enviar archivos a este PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/WebShareSheet.qml" line="240"/>
@@ -25769,7 +25769,7 @@ Qué necesitas
         <location filename="rust_strings.h" line="1150"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
-        <translation>No se pudo iniciar esa fuente de la cámara web.</translation>
+        <translation>No se pudo iniciar ese origen de la cámara web.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1149"/>
@@ -25959,7 +25959,7 @@ Qué necesitas
     <message>
         <location filename="rust_strings.h" line="1187"/>
         <source>Webcam is turned off for this phone.</source>
-        <translation>Cámara web está desactivada para este teléfono.</translation>
+        <translation>La cámara web está desactivada para este teléfono.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1188"/>

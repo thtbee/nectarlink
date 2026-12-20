@@ -1,0 +1,469 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+pub(super) enum Item {
+    Config(WebcamConfig),
+    Packet { keyframe: bool, time_us: u64, data: Vec<u8> },
+    Ended,
+}
+
+pub(super) struct Video {
+    queue: SyncSender<Item>,
+    pub(super) waiting: Arc<AtomicUsize>,
+}
+
+pub(super) struct Sink {
+    pub(super) device: DeviceId,
+    pub(super) video: OnceLock<Video>,
+}
+
+impl Sink {
+    pub(super) fn new(device: DeviceId) -> Self {
+        Self { device, video: OnceLock::new() }
+    }
+
+    fn keyframe_please(&self) {
+        let device = self.device;
+        if let Some(node) = core_host::node() {
+            core_host::spawn(async move { node.webcam_keyframe(device).await });
+        }
+    }
+}
+
+pub(super) struct PhoneScreenSink {
+    pub(super) device: DeviceId,
+    pub(super) video: OnceLock<Video>,
+}
+
+impl PhoneScreenSink {
+    pub(super) fn new(device: DeviceId) -> Self {
+        Self { device, video: OnceLock::new() }
+    }
+
+    fn keyframe_please(&self) {
+        let device = self.device;
+        if let Some(node) = core_host::node() {
+            core_host::spawn(async move { node.mirror_keyframe(device, MIRROR_SCREEN).await });
+        }
+    }
+}
+
+impl Video {
+    pub(super) fn start(device: DeviceId, source: Source) -> Self {
+        let (queue, items) = sync_channel(BACKLOG);
+        let waiting = Arc::new(AtomicUsize::new(0));
+        let counter = waiting.clone();
+        let started = std::thread::Builder::new()
+            .name("webcam-decoder".into())
+            .spawn(move || decode(device, source, &items, &counter));
+        if let Err(e) = started {
+            tracing::error!(error = %e, "can't start the webcam decoder");
+        }
+        Self { queue, waiting }
+    }
+}
+
+impl WebcamSink for Sink {
+    fn config(&self, config: WebcamConfig) {
+        follow_stream(config.width, config.height);
+        UHD.store(config.max_height >= 2160, Ordering::Relaxed);
+        let starting = state(|s| {
+            !matches!(
+                s.phase,
+                Phase::Streaming { source: Source::Camera, device: Some(device), .. } if device == self.device
+            )
+        });
+        if starting {
+            torch_on_start(self.device);
+        }
+        let (screen, local_stop) = state(|s| {
+            s.preferred_phone = Some(self.device);
+            let yielded = yield_to_camera(s);
+            s.phase = Phase::Streaming {
+                source: Source::Camera,
+                device: Some(self.device),
+                width: config.width,
+                height: config.height,
+                fps: config.fps,
+            };
+            sync_mirror_tap(s);
+            yielded
+        });
+        if let Some(sig) = local_stop {
+            sig.stop();
+        }
+        spawn_remote_stop(screen);
+        core_host::host().hub.changed(Changes::WEBCAM);
+        let video = self.video.get_or_init(|| Video::start(self.device, Source::Camera));
+        let _ = video.queue.send(Item::Config(config));
+    }
+
+    fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
+        let Some(video) = self.video.get() else { return };
+        // Count before publishing: the receiver may consume immediately.
+        video.waiting.fetch_add(1, Ordering::AcqRel);
+        match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
+            Ok(()) => {}
+            Err(TrySendError::Disconnected(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+            }
+            Err(TrySendError::Full(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+                self.keyframe_please();
+            }
+        }
+    }
+
+    fn ended(&self) {
+        if let Some(video) = self.video.get() {
+            let _ = video.queue.send(Item::Ended);
+        }
+    }
+}
+
+impl MirrorSink for PhoneScreenSink {
+    fn config(&self, config: MirrorConfig) {
+        let wc = WebcamConfig {
+            codec: config.codec,
+            width: config.width,
+            height: config.height,
+            camera: "back".into(),
+            fps: 30,
+            max_height: 2160,
+            picture: None,
+        };
+        // Only while the webcam still wants this share: a format that comes
+        // in after it stopped, or let a mirror window have it, starts nothing.
+        let wanted = state(|s| {
+            let wanted = s.owns_mirror
+                && matches!(
+                    s.phase,
+                    Phase::Asking { source: Source::PhoneScreen, device: Some(d) }
+                        | Phase::Streaming { source: Source::PhoneScreen, device: Some(d), .. }
+                        if d == self.device
+                );
+            if wanted {
+                s.phase = Phase::Streaming {
+                    source: Source::PhoneScreen,
+                    device: Some(self.device),
+                    width: wc.width,
+                    height: wc.height,
+                    fps: wc.fps,
+                };
+                sync_mirror_tap(s);
+            }
+            wanted
+        });
+        if !wanted {
+            return;
+        }
+        core_host::host().hub.changed(Changes::WEBCAM);
+        let video = self.video.get_or_init(|| Video::start(self.device, Source::PhoneScreen));
+        let _ = video.queue.send(Item::Config(wc));
+    }
+
+    fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
+        let Some(video) = self.video.get() else { return };
+        video.waiting.fetch_add(1, Ordering::AcqRel);
+        match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
+            Ok(()) => {}
+            Err(TrySendError::Disconnected(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+            }
+            Err(TrySendError::Full(_)) => {
+                video.waiting.fetch_sub(1, Ordering::AcqRel);
+                self.keyframe_please();
+            }
+        }
+    }
+
+    fn ended(&self) {
+        if let Some(video) = self.video.get() {
+            let _ = video.queue.send(Item::Ended);
+        }
+    }
+}
+
+pub(super) fn mirror_bgrx_in_place(bgrx: &mut [u8], width: u32, height: u32) {
+    let row_bytes = (width as usize) * 4;
+    for y in 0..height as usize {
+        let row = &mut bgrx[y * row_bytes..(y + 1) * row_bytes];
+        for x in 0..(width as usize) / 2 {
+            let l = x * 4;
+            let r = (width as usize - 1 - x) * 4;
+            for c in 0..4 {
+                row.swap(l + c, r + c);
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+static HEVC_SUPPORTED: OnceLock<bool> = OnceLock::new();
+
+#[cfg(windows)]
+pub fn supports_hevc() -> bool {
+    HEVC_SUPPORTED.get().copied().unwrap_or(false)
+}
+
+#[cfg(windows)]
+pub fn probe_hevc() -> bool {
+    *HEVC_SUPPORTED.get_or_init(|| {
+        let supported = crate::platform::h264::Decoder::supports_hardware("h265");
+        tracing::info!(supported, "HEVC decoder probe");
+        supported
+    })
+}
+
+pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &AtomicUsize) {
+    let mut decoder = match Decoder::new_gpu("h264") {
+        Ok(decoder) => decoder,
+        Err(e) => {
+            tracing::error!(error = %e, "no H.264 decoder for webcam");
+            state(|s| {
+                s.phase = Phase::Ended {
+                    reason: crate::i18n::tr!("Webcam", "This PC can't decode the phone's camera video."),
+                };
+                s.owns_mirror = false;
+                sync_mirror_tap(s);
+            });
+            refresh_idle_frame();
+            core_host::host().hub.changed(Changes::WEBCAM);
+            return;
+        }
+    };
+    tracing::info!(gpu = decoder.gpu_known(), source = source.as_str(), "webcam decoder ready");
+    let keyframe_please = || {
+        if let Some(node) = core_host::node() {
+            core_host::spawn(async move {
+                match source {
+                    Source::PhoneScreen => node.mirror_keyframe(device, MIRROR_SCREEN).await,
+                    _ => node.webcam_keyframe(device).await,
+                }
+            });
+        }
+    };
+    let phone_name = phone_name_for(Some(device));
+    let mut size = (0u32, 0u32);
+    // Where the phone put the picture inside its frame, when it fits it between bars.
+    #[cfg(target_os = "macos")]
+    let mut picture_box: Option<WebcamPicture> = None;
+    let mut need_keyframe = true;
+    let mut local_mapping = mapping();
+    let mut last_mapping_check = Instant::now();
+    let mut scaled_buf = Vec::new();
+    #[cfg(windows)]
+    let mut gpu_publisher = nectarlink_vcam::gpu::GpuPublisher::new();
+    #[cfg(windows)]
+    gpu_publisher.set_channel(camera_channel());
+    #[cfg(windows)]
+    let mut last_channel_check = Instant::now();
+    #[cfg(windows)]
+    let mut shared_transport = false;
+
+    while let Ok(item) = items.recv() {
+        match item {
+            Item::Config(config) => {
+                if decoder.codec() != config.codec {
+                    match Decoder::new_gpu(&config.codec) {
+                        Ok(next) => {
+                            decoder = next;
+                            tracing::info!(codec = %config.codec, gpu = decoder.gpu_known(), "webcam decoder changed");
+                        }
+                        Err(error) => {
+                            tracing::error!(codec = %config.codec, %error, "negotiated webcam decoder unavailable");
+                            break;
+                        }
+                    }
+                }
+                if size != (0, 0) && size != (config.width, config.height) {
+                    decoder.flush();
+                }
+                size = (config.width, config.height);
+                #[cfg(target_os = "macos")]
+                {
+                    picture_box = config.picture;
+                }
+                need_keyframe = true;
+            }
+            Item::Packet { keyframe, time_us, data } => {
+                let behind = waiting.fetch_sub(1, Ordering::AcqRel) > 1;
+                if need_keyframe && !keyframe {
+                    continue;
+                }
+                need_keyframe = false;
+                #[cfg(windows)]
+                let decoded = decoder.decode_frames(&data, time_us);
+                #[cfg(not(windows))]
+                let decoded = decoder.decode(&data, time_us);
+                let pictures = match decoded {
+                    Ok(pictures) => pictures,
+                    Err(e) => {
+                        tracing::debug!(error = %e, "webcam packet didn't decode");
+                        decoder.flush();
+                        need_keyframe = true;
+                        keyframe_please();
+                        continue;
+                    }
+                };
+                if let (Some(picture), false) = (pictures.last(), behind) {
+                    let (w, h) = if size.0 > 0 { size } else { (picture.width, picture.height) };
+                    let (src_w, src_h) = (w.min(picture.width), h.min(picture.height));
+                    if src_w == 0 || src_h == 0 {
+                        continue;
+                    }
+                    let flip = mirror();
+                    let fits_vcam = src_w <= MAX_WIDTH && src_h <= MAX_HEIGHT;
+                    let preview = PREVIEW_ACTIVE.load(Ordering::Relaxed);
+                    #[cfg(not(windows))]
+                    let published = false;
+                    // Follow the camera if it's set up or removed mid-stream.
+                    #[cfg(windows)]
+                    if last_channel_check.elapsed() >= Duration::from_secs(1) {
+                        gpu_publisher.set_channel(camera_channel());
+                        last_channel_check = Instant::now();
+                    }
+                    #[cfg(windows)]
+                    let published = if !flip && fits_vcam {
+                        match picture.gpu_surface() {
+                            Ok(Some((texture, index))) => match gpu_publisher.publish(
+                                &texture,
+                                index,
+                                &picture.sample,
+                                (src_w, src_h),
+                                picture.colors.bt601,
+                                picture.colors.full_range,
+                            ) {
+                                Ok(published) => published,
+                                Err(error) => {
+                                    tracing::warn!(%error,"GPU webcam sharing unavailable; using CPU frames");
+                                    gpu_publisher.disable();
+                                    false
+                                }
+                            },
+                            _ => false,
+                        }
+                    } else {
+                        false
+                    };
+                    #[cfg(windows)]
+                    if shared_transport != published {
+                        tracing::info!(shared_textures = published, "webcam transport changed");
+                        shared_transport = published;
+                    }
+                    if published && !preview {
+                        continue;
+                    }
+                    #[cfg(windows)]
+                    let cpu_picture = match decoder.read_frame(picture) {
+                        Ok(picture) => picture,
+                        Err(error) => {
+                            tracing::warn!(%error,"webcam frame readback failed");
+                            need_keyframe = true;
+                            keyframe_please();
+                            continue;
+                        }
+                    };
+                    #[cfg(windows)]
+                    let picture = &cpu_picture;
+                    let mut bgrx = to_bgrx(picture, w, h);
+                    let (out_w, out_h, out_slice): (u32, u32, &[u8]) = if !fits_vcam {
+                        let (sw, sh) = webcam_sources::scale_bgrx_fit(
+                            &bgrx,
+                            src_w,
+                            src_h,
+                            MAX_WIDTH,
+                            MAX_HEIGHT,
+                            &mut scaled_buf,
+                        );
+                        if sw == 0 || sh == 0 {
+                            continue;
+                        }
+                        if flip {
+                            mirror_bgrx_in_place(&mut scaled_buf, sw, sh);
+                        }
+                        (sw, sh, &scaled_buf)
+                    } else {
+                        if flip {
+                            mirror_bgrx_in_place(&mut bgrx, src_w, src_h);
+                        }
+                        (src_w, src_h, &bgrx)
+                    };
+                    // Look again each second: the camera's own mapping appears
+                    // once an app opens the camera, and a new camera has a new one.
+                    if last_mapping_check.elapsed() >= Duration::from_secs(1) {
+                        local_mapping = mapping();
+                        last_mapping_check = Instant::now();
+                    }
+                    if !published && let Some(ref map) = local_mapping {
+                        // Already flipped in place if `flip` is true, so pass `false` here.
+                        map.write_frame(&phone_name, out_w, out_h, time_us, out_slice, false);
+                    }
+                    #[cfg(target_os = "macos")]
+                    if !published {
+                        // The frame was mirrored whole, so the picture's box moved with it.
+                        // Only the phone's camera is letterboxed by the phone: a
+                        // screen is shown whole, and an older phone's camera gets
+                        // its bars looked for.
+                        let crop = if source != Source::Camera {
+                            vcam::Picture::Whole
+                        } else {
+                            picture_box.filter(|p| fits_vcam && p.fits(out_w, out_h)).map_or(
+                                vcam::Picture::FindBars,
+                                |p| {
+                                    vcam::Picture::Boxed(if flip {
+                                        WebcamPicture { x: out_w - p.x - p.width, ..p }
+                                    } else {
+                                        p
+                                    })
+                                },
+                            )
+                        };
+                        state(|s| {
+                            if let Some(ref handle) = s.vcam_handle {
+                                handle.write_frame(
+                                    &phone_name,
+                                    out_w,
+                                    out_h,
+                                    time_us,
+                                    out_slice,
+                                    false,
+                                    crop,
+                                );
+                            }
+                        });
+                    }
+                    // Publish the CPU fallback before deselecting the previous
+                    // GPU frame so a transport switch cannot expose an idle gap.
+                    #[cfg(windows)]
+                    if !published {
+                        gpu_publisher.idle();
+                    }
+                    if preview {
+                        ffi::video_frame(PREVIEW_STREAM, out_w, out_h, out_slice);
+                    }
+                }
+            }
+            Item::Ended => break,
+        }
+    }
+
+    #[cfg(windows)]
+    drop(gpu_publisher);
+    state(|s| {
+        // A share of the phone's screen handed to a mirror window goes on
+        // with that window's pictures.
+        if matches!(
+            s.phase,
+            Phase::Streaming { source: cur_src, device: Some(d), .. } if cur_src == source && d == device
+        ) && (source != Source::PhoneScreen || s.owns_mirror)
+        {
+            s.phase = Phase::Idle;
+            s.owns_mirror = false;
+            sync_mirror_tap(s);
+        }
+    });
+    refresh_idle_frame();
+    core_host::host().hub.changed(Changes::WEBCAM);
+}

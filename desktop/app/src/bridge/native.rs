@@ -98,6 +98,12 @@ pub mod ffi {
         /// Records the active QML engine so `trim_memory_caches` can run GC and
         /// clear component caches.
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);
+        /// Debug builds only (`dev_qml`): makes `engine` load the app's QML
+        /// from `dir` instead of the compiled module, with the module's
+        /// qmldir written into `gen_dir`. Before the engine's first load.
+        /// False if `dir` has no `App.qml` or `gen_dir` can't be written.
+        #[cfg(debug_assertions)]
+        fn dev_qml_install(engine: Pin<&mut QQmlApplicationEngine>, dir: &str, gen_dir: &str) -> bool;
         /// Starts a native OS drag-and-drop operation for a local file or text.
         fn start_external_drag(file_path: &str, text_fallback: &str) -> bool;
         /// The same for several local files and folders at once, to copy.

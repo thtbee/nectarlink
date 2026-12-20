@@ -133,6 +133,19 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
         self.assertNotIn("core", ran(pr("docs/design/palette.png")))
 
+    def test_desktop_logic_is_core_and_desktop(self):
+        # desktop/logic is tested with the core crates and linked by the app.
+        result = pr("desktop/logic/src/lib.rs")
+        self.assertTrue({"core", "desktop"} <= ran(result))
+        self.assertNotIn("android", ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+
+    def test_the_home_layout_cases_reach_both_apps(self):
+        # The logic crate's Home layout tests and HomeLayoutSharedCasesTest read them.
+        result = pr("docs/design/home-layout-cases.json")
+        self.assertTrue({"core", "android"} <= ran(result))
+        self.assertEqual(result["core_os"], ["ubuntu-latest", "windows-latest"])
+
     def test_the_linux_tray_icon_is_desktop_code(self):
         # linux/tray.rs embeds it with include_str!.
         result = pr("desktop/packaging/linux/nectarlink-symbolic.svg")

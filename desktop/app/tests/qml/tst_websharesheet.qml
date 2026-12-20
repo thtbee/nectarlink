@@ -41,7 +41,7 @@ Item {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
             WebShare.calls = []
             AppController.copied = ""
-            AppController.doctorRuns = 0
+            Diagnostics.doctorRuns = 0
         }
         function cleanup() {
             WebShare.state = JSON.stringify({ state: "idle", problem: "" })
@@ -176,7 +176,7 @@ Item {
             WebShare.state = root.liveState({ keptOut: true })
             verify(shown("webShareKeptOut"))
             click("webShareDoctor")
-            compare(AppController.doctorRuns, 1)
+            compare(Diagnostics.doctorRuns, 1)
             WebShare.state = root.liveState({ state: "ended", ended: "expired", keptOut: true })
             verify(!shown("webShareKeptOut"), "not once the link has ended")
         }

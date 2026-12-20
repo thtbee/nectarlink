@@ -67,9 +67,21 @@ const MODIFIER_RELEASE_WAIT: Duration = Duration::from_millis(500);
 /// Last external window remembered when the Shelf opened or lost focus.
 static SHELF_TARGET: Mutex<Option<(isize, String)>> = Mutex::new(None);
 
-/// Monotonic generation for Shelf paste operations; prevents an older restore
-/// timer from overwriting a newer paste.
+/// Monotonic generation for Shelf paste operations; prevents an older paste or
+/// restore thread from racing or overwriting a newer paste.
 static PASTE_GEN: AtomicU64 = AtomicU64::new(0);
+
+/// Original clipboard snapshot waiting to be restored by the active Shelf paste.
+/// Preserved across rapid back-to-back Shelf pastes so the second paste doesn't
+/// snapshot the first paste's temporary clip as the "original" clipboard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PendingRestore {
+    generation: u64,
+    copied_mark: u64,
+    original: RestorableClip,
+}
+
+static PENDING_RESTORE: Mutex<Option<PendingRestore>> = Mutex::new(None);
 
 /// Known Windows and Linux terminal window classes (matched case-insensitively).
 const TERMINAL_CLASSES: &[&str] = &[
@@ -218,6 +230,57 @@ pub fn should_restore_clipboard(
     pasted && has_previous && generation_matches && sequence_matches
 }
 
+/// Whether an in-flight Shelf paste thread is still the latest paste request.
+#[must_use]
+fn is_current_generation(current_gen: u64, my_gen: u64) -> bool {
+    current_gen == my_gen
+}
+
+/// Whether an in-flight Shelf paste thread should proceed to focus or send its
+/// paste shortcut. Aborts if a newer paste superseded it or if the clipboard
+/// sequence number already moved off `copied_mark` (for example while a second
+/// `copy_clipboard_history` is still writing a new clip before bumping
+/// `PASTE_GEN`).
+#[must_use]
+fn should_send_paste(generation_matches: bool, copied_mark: Option<u64>, current_seq: Option<u64>) -> bool {
+    generation_matches && copied_mark.is_none_or(|mark| current_seq == Some(mark))
+}
+
+fn resolve_previous_clip_from(
+    pending: Option<&PendingRestore>,
+    current_seq: Option<u64>,
+    snapshot: impl FnOnce() -> Option<RestorableClip>,
+) -> Option<RestorableClip> {
+    if let (Some(entry), Some(seq)) = (pending, current_seq)
+        && entry.copied_mark == seq
+    {
+        return Some(entry.original.clone());
+    }
+    snapshot()
+}
+
+/// Returns the original clipboard to restore after a Shelf paste. If a prior
+/// Shelf paste's temporary clip is still on the clipboard (`current_seq`
+/// matches its mark), reuses the preserved original snapshot instead of
+/// snapshotting the temporary clip.
+pub fn resolve_previous_clip(
+    current_seq: Option<u64>,
+    snapshot: impl FnOnce() -> Option<RestorableClip>,
+) -> Option<RestorableClip> {
+    let pending = PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    resolve_previous_clip_from(pending.as_ref(), current_seq, snapshot)
+}
+
+fn set_pending_restore(slot: &mut Option<PendingRestore>, entry: Option<PendingRestore>) {
+    *slot = entry;
+}
+
+fn clear_pending_restore_if_gen(slot: &mut Option<PendingRestore>, my_gen: u64) {
+    if slot.as_ref().is_some_and(|entry| entry.generation == my_gen) {
+        *slot = None;
+    }
+}
+
 /// Records the currently active external window as the Shelf's paste target.
 /// Call right before the Shelf opens (before it takes focus) and whenever a
 /// pinned Shelf loses focus to another window.
@@ -326,15 +389,48 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
         target.is_some(),
     );
     if decision != PasteDecision::Paste {
+        let mut slot = PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner());
+        PASTE_GEN.fetch_add(1, Ordering::AcqRel);
+        set_pending_restore(&mut slot, None);
         return false;
     }
     let Some((hwnd, _title)) = target else { return false };
-    let my_gen = PASTE_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+    let my_gen = {
+        let mut slot = PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner());
+        let next_gen = PASTE_GEN.fetch_add(1, Ordering::AcqRel) + 1;
+        let pending = match (previous.as_ref(), copied_mark) {
+            (Some(prev), Some(mark)) => {
+                Some(PendingRestore { generation: next_gen, copied_mark: mark, original: prev.clone() })
+            }
+            _ => None,
+        };
+        set_pending_restore(&mut slot, pending);
+        next_gen
+    };
+
+    struct ClearPendingOnDrop(u64);
+    impl Drop for ClearPendingOnDrop {
+        fn drop(&mut self) {
+            clear_pending_restore_if_gen(
+                &mut PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner()),
+                self.0,
+            );
+        }
+    }
+
     let spawned = std::thread::Builder::new().name("shelf-paste".into()).spawn(move || {
+        let _clear = ClearPendingOnDrop(my_gen);
         std::thread::sleep(DISMISS_SETTLE);
         #[cfg(windows)]
         {
             let _ = crate::platform::input::wait_for_modifiers_released(MODIFIER_RELEASE_WAIT);
+        }
+        if !should_send_paste(
+            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
+            copied_mark,
+            crate::platform::clipboard::sequence_number(),
+        ) {
+            return;
         }
         if !crate::platform::tray::focus_window(hwnd) {
             return;
@@ -345,6 +441,13 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
         }
         let (class, exe) = crate::platform::tray::target_window_identity(hwnd);
         let shortcut = paste_shortcut_for_target(std::env::consts::OS, class.as_deref(), exe.as_deref());
+        if !should_send_paste(
+            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
+            copied_mark,
+            crate::platform::clipboard::sequence_number(),
+        ) {
+            return;
+        }
         let pasted = send_paste_shortcut(hwnd, shortcut);
 
         let (Some(prev), Some(mark)) = (previous, copied_mark) else {
@@ -354,13 +457,16 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
             return;
         }
         std::thread::sleep(RESTORE_DELAY);
-        let same_gen = PASTE_GEN.load(Ordering::Acquire) == my_gen;
+        let same_gen = is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen);
         let current_seq = crate::platform::clipboard::sequence_number();
         let seq_matches = current_seq == Some(mark);
         if should_restore_clipboard(pasted, true, same_gen, seq_matches) {
             let _ = crate::platform::clipboard::restore_if_unchanged(&prev, mark);
         }
     });
+    if spawned.is_err() {
+        clear_pending_restore_if_gen(&mut PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner()), my_gen);
+    }
     spawned.is_ok()
 }
 
@@ -434,5 +540,49 @@ mod tests {
         assert!(!should_restore_clipboard(true, false, true, true));
         assert!(!should_restore_clipboard(true, true, false, true));
         assert!(!should_restore_clipboard(true, true, true, false));
+    }
+
+    #[test]
+    fn rapid_shelf_paste_preserves_original_clipboard_and_supersedes_older_generation() {
+        let original = RestorableClip { text: "original".into(), html: None, rtf: None };
+        let external = RestorableClip { text: "external".into(), html: None, rtf: None };
+        let pending = PendingRestore { generation: 1, copied_mark: 11, original: original.clone() };
+
+        // While the temporary paste clip (seq 11) is still on the clipboard, a second
+        // paste carries forward the original snapshot instead of reading the temporary clip.
+        let mut snapshotted = false;
+        let carried = resolve_previous_clip_from(Some(&pending), Some(11), || {
+            snapshotted = true;
+            Some(external.clone())
+        });
+        assert_eq!(carried, Some(original.clone()));
+        assert!(!snapshotted);
+
+        // If an external copy changed the clipboard (seq 12 != 11), take a fresh snapshot.
+        let fresh = resolve_previous_clip_from(Some(&pending), Some(12), || {
+            snapshotted = true;
+            Some(external.clone())
+        });
+        assert_eq!(fresh, Some(external));
+        assert!(snapshotted);
+
+        // Double-clicking the live clip while a temporary clip is still pending
+        // restore carries the original clipboard forward without taking a new snapshot.
+        assert_eq!(resolve_previous_clip_from(Some(&pending), Some(11), || None), Some(original.clone()));
+        assert_eq!(resolve_previous_clip_from(Some(&pending), Some(12), || None), None);
+
+        // Generation and sequence checks stop superseded or stale paste threads before
+        // focusing or sending the paste shortcut, and older threads cannot clear a newer slot.
+        assert!(is_current_generation(2, 2));
+        assert!(!is_current_generation(2, 1));
+        assert!(should_send_paste(true, Some(11), Some(11)));
+        assert!(!should_send_paste(true, Some(11), Some(12)));
+        assert!(!should_send_paste(false, Some(11), Some(11)));
+        assert!(should_send_paste(true, None, None));
+        let mut slot = Some(PendingRestore { generation: 2, copied_mark: 12, original });
+        clear_pending_restore_if_gen(&mut slot, 1);
+        assert!(slot.is_some());
+        clear_pending_restore_if_gen(&mut slot, 2);
+        assert!(slot.is_none());
     }
 }

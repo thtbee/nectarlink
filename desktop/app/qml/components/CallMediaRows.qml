@@ -4,7 +4,7 @@ import app.nectarlink
 
 // Settings › Calls: what media playing on this PC does while a phone call
 // rings or goes on (#1090), on Preferences.callMedia ("pause", "lower" or
-// "nothing", CallMedia in settings.rs), and whether a call the phone keeps
+// "nothing", CallMedia in settings/types.rs), and whether a call the phone keeps
 // quiet leaves it alone until it's answered, on
 // Preferences.callMediaSkipQuiet.
 Column {

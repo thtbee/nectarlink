@@ -7,7 +7,7 @@
 //   POST /v1/report/<rid>/reply -> 200 { comment }: the reporter answers on
 //        the issue from the app, with the key whose hash came with the report
 //   POST /v1/ping          -> 204: the daily count (usage.ts)
-//   GET  /stats?key=...    -> the owner's page of daily totals
+//   GET  /stats?key=...    -> the private page of daily totals
 //
 // Nothing about the sender is kept: no address, no account. Report text is
 // held only while a report waits in the queue.

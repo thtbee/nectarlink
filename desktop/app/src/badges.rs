@@ -599,7 +599,7 @@ pub fn publish() {
             devices = %all,
             "badges changed"
         );
-        crate::bridge::app::show_badges(shown.0, shown.1, notifications, &all);
+        crate::bridge::home_discovery::show_badges(shown.0, shown.1, notifications, &all);
     }
 }
 
@@ -837,7 +837,7 @@ mod tests {
         assert_eq!(unseen_missed(&[], 0), 0);
     }
 
-    // The rail reads AppController.deviceBadges: each device's texts and
+    // The rail reads HomeDiscovery.deviceBadges: each device's texts and
     // missed calls together, by device ID, listing only devices with some.
     #[test]
     fn device_badges_keep_the_shape_qml_reads() {

@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+/// Metadata for a single file compared during folder synchronization.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncEntry {
+    pub rel_path: String,
+    pub size: u64,
+    pub modified_ms: i64,
+}
+
+/// Reconciliation action produced by [`plan_two_way_sync`]. Each side's path
+/// is spelled as that side has it: the two can differ in case or accents.
+/// A conflict is a file both sides may have changed. The phone's copy takes
+/// the PC's place, and the PC's is kept as `conflict_rel_path` (or a free name
+/// beside it) unless the two hold the same bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SyncAction {
+    PullToPc { phone_path: String, pc_path: String },
+    PushToPhone { pc_path: String, phone_path: String },
+    ConflictRenamePcAndPull { phone_path: String, pc_path: String, conflict_rel_path: String },
+}
+
+impl SyncAction {
+    pub(super) fn key(&self) -> String {
+        match self {
+            Self::PullToPc { phone_path, .. } | Self::ConflictRenamePcAndPull { phone_path, .. } => {
+                sync_key(phone_path)
+            }
+            Self::PushToPhone { pc_path, .. } => sync_key(pc_path),
+        }
+    }
+}
+
+/// How a file is matched across the two sides. The phone's shared storage
+/// ignores case and how accents are encoded, and Windows ignores case, so
+/// `Rock/Canción.mp3` and `rock/Cancio\u{301}n.mp3` are one file to both.
+pub fn sync_key(rel_path: &str) -> String {
+    rel_path.chars().flat_map(char::to_lowercase).nfc().collect()
+}
+
+/// A synced file as each side had it when they last matched. The two dates
+/// can differ for good: a phone that can't keep a copy's date gives it the
+/// time it was written, and that copy is still the same file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "SavedSynced", into = "SavedSynced")]
+pub struct Synced {
+    pub size: u64,
+    pub phone_ms: i64,
+    pub pc_ms: i64,
+    /// Kept while its name was [shared](ambiguous_keys). The file left under
+    /// that name may be the one never synced, so the record can't speak for it:
+    /// nothing is removed or replaced on its word. Cleared once the copies are
+    /// compared byte for byte, or a copy goes across.
+    pub unverified: bool,
+}
+
+/// How [`Synced`] is kept on disk. Before 0.1.6 one date stood for both sides.
+/// A record not yet [verified](Synced::unverified) carries a fourth field.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum SavedSynced {
+    Unverified(u64, i64, i64, bool),
+    Sides(u64, i64, i64),
+    OneDate(u64, i64),
+}
+
+impl From<SavedSynced> for Synced {
+    fn from(saved: SavedSynced) -> Self {
+        let (size, phone_ms, pc_ms, unverified) = match saved {
+            SavedSynced::Unverified(size, phone_ms, pc_ms, unverified) => (size, phone_ms, pc_ms, unverified),
+            SavedSynced::Sides(size, phone_ms, pc_ms) => (size, phone_ms, pc_ms, false),
+            SavedSynced::OneDate(size, ms) => (size, ms, ms, false),
+        };
+        Self { size, phone_ms, pc_ms, unverified }
+    }
+}
+
+impl From<Synced> for SavedSynced {
+    fn from(s: Synced) -> Self {
+        if s.unverified {
+            Self::Unverified(s.size, s.phone_ms, s.pc_ms, true)
+        } else {
+            Self::Sides(s.size, s.phone_ms, s.pc_ms)
+        }
+    }
+}
+
+impl Synced {
+    pub fn new(size: u64, phone_ms: i64, pc_ms: i64) -> Self {
+        Self { size, phone_ms, pc_ms, unverified: false }
+    }
+
+    pub fn of(phone: &SyncEntry, pc: &SyncEntry) -> Self {
+        Self::new(phone.size, phone.modified_ms, pc.modified_ms)
+    }
+
+    pub(super) fn phone_unchanged(&self, phone: &SyncEntry) -> bool {
+        matches_state(phone, (self.size, self.phone_ms))
+    }
+
+    pub(super) fn pc_unchanged(&self, pc: &SyncEntry) -> bool {
+        matches_state(pc, (self.size, self.pc_ms))
+    }
+}
+
+/// What a rule last synced, by [`sync_key`].
+pub type Baseline = HashMap<String, Synced>;
+
+/// The record for `key` that can be acted on: none while it's
+/// [unverified](Synced::unverified).
+pub(super) fn trusted<'a>(last_synced: &'a Baseline, key: &str) -> Option<&'a Synced> {
+    last_synced.get(key).filter(|s| !s.unverified)
+}
+
+pub(super) fn unverified(last_synced: &Baseline, key: &str) -> bool {
+    last_synced.get(key).is_some_and(|s| s.unverified)
+}
+
+pub(super) type RuleBaselineMap = HashMap<String, Baseline>;
+
+static LAST_SYNCED: OnceLock<Mutex<RuleBaselineMap>> = OnceLock::new();
+
+/// Publish the new folders and forget the old baseline together, before another pass can commit.
+pub fn replace_rules(rules: Vec<FolderSyncRule>, forgotten: &str) {
+    let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
+    settings::set_folder_sync_rules(rules);
+    map.remove(forgotten);
+    backoff().forget_rule(forgotten);
+    save_baselines(&map);
+}
+
+pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {
+    rules.iter().any(|r| {
+        r.id == rule.id
+            && r.phone_id == rule.phone_id
+            && r.phone_folder == rule.phone_folder
+            && r.pc_folder == rule.pc_folder
+    })
+}
+
+pub(super) fn baselines() -> &'static Mutex<RuleBaselineMap> {
+    LAST_SYNCED.get_or_init(|| {
+        let saved: Option<RuleBaselineMap> =
+            std::fs::read(baselines_path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
+        Mutex::new(saved.map(keyed).unwrap_or_default())
+    })
+}
+
+/// Files kept by path before 0.1.6 are looked up by [`sync_key`] now. Two
+/// paths that share a key were two files, and neither one's record can stand
+/// for the other, so both are dropped.
+pub(super) fn keyed(saved: RuleBaselineMap) -> RuleBaselineMap {
+    saved
+        .into_iter()
+        .map(|(rule, files)| {
+            let mut out = Baseline::with_capacity(files.len());
+            let mut shared = HashSet::new();
+            for (path, synced) in files {
+                let key = sync_key(&path);
+                if out.insert(key.clone(), synced).is_some() {
+                    shared.insert(key);
+                }
+            }
+            out.retain(|key, _| !shared.contains(key));
+            (rule, out)
+        })
+        .collect()
+}
+
+fn baselines_path() -> PathBuf {
+    core_host::host().data_dir.join("folder-sync-state.json")
+}
+
+/// Kept across restarts, so a file removed while the app was closed is still
+/// recognised as removed rather than as one that was never synced.
+pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
+    // Keep the map locked from snapshot through rename so saves cannot overtake one another.
+    let bytes = serde_json::to_vec(&**map);
+    let path = baselines_path();
+    let tmp = path.with_extension("json.tmp");
+    let saved = bytes
+        .map_err(std::io::Error::other)
+        .and_then(|bytes| std::fs::write(&tmp, bytes))
+        .and_then(|()| std::fs::rename(&tmp, &path));
+    if let Err(error) = saved {
+        tracing::warn!(%error, "can't save what folder sync last synced");
+    }
+}

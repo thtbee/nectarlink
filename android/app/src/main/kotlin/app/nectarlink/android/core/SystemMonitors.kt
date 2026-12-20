@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.core
 
+import android.Manifest
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.BroadcastReceiver
@@ -8,6 +9,7 @@ import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Path
 import android.graphics.PathMeasure
@@ -540,15 +542,18 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val wifiManager = context.applicationContext.getSystemService(WifiManager::class.java)
     private val telephony = context.getSystemService(TelephonyManager::class.java)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val stateLock = Any()
 
     private var current = SignalSnapshot()
     private var cellBars: UByte? = null
     private var signalCellType: String? = null
     private var overrideNetworkType: Int = 0
     /**
-     * The data network type from the last display info (Android 12+), so a
-     * signal change doesn't ask telephony for it on the main thread: on some
-     * phones that call stalls long enough to stop the app responding (#1528).
+     * Cached data network type from [TelephonyCallback.DisplayInfoListener]
+     * (Android 12+) or [PhoneStateListener.onDataConnectionStateChanged]
+     * (Android 8-11), so we never call blocking `telephony.dataNetworkType`
+     * Binder IPC on the main thread (#1528).
      */
     private var displayNetworkType: Int? = null
     private var wifiBars: UByte? = null
@@ -560,18 +565,15 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
     private val wifiNetworkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             val caps = runCatching { connectivity?.getNetworkCapabilities(network) }.getOrNull()
-            wifiBars = extractWifiBars(capabilities = caps)
-            emitIfChanged()
+            updateWifiBars(extractWifiBars(capabilities = caps))
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            wifiBars = extractWifiBars(capabilities = networkCapabilities)
-            emitIfChanged()
+            updateWifiBars(extractWifiBars(capabilities = networkCapabilities))
         }
 
         override fun onLost(network: Network) {
-            wifiBars = null
-            emitIfChanged()
+            updateWifiBars(null)
         }
     }
 
@@ -581,12 +583,10 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
             when (intent.action) {
                 WifiManager.RSSI_CHANGED_ACTION -> {
                     val rssi = intent.getIntExtra(WifiManager.EXTRA_NEW_RSSI, -127)
-                    wifiBars = rssiToWifiBars(rssi) ?: extractWifiBars()
-                    emitIfChanged()
+                    updateWifiBars(rssiToWifiBars(rssi) ?: extractWifiBars())
                 }
                 WifiManager.NETWORK_STATE_CHANGED_ACTION -> {
-                    wifiBars = extractWifiBars()
-                    emitIfChanged()
+                    updateWifiBars(extractWifiBars())
                 }
             }
         }
@@ -615,30 +615,63 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
         return null
     }
 
+    internal fun updateWifiBars(bars: UByte?) {
+        val next = synchronized(stateLock) {
+            if (!running) return
+            wifiBars = bars
+            snapshotIfChangedLocked()
+        } ?: return
+        onChange(next)
+    }
+
+    internal fun onDisplayInfoUpdate(networkType: Int, overrideType: Int) {
+        val next = synchronized(stateLock) {
+            if (!running) return
+            overrideNetworkType = overrideType
+            displayNetworkType = networkType
+            snapshotIfChangedLocked()
+        } ?: return
+        onChange(next)
+    }
+
+    internal fun onDataConnectionNetworkType(networkType: Int) {
+        val next = synchronized(stateLock) {
+            if (!running) return
+            displayNetworkType = networkType
+            snapshotIfChangedLocked()
+        } ?: return
+        onChange(next)
+    }
+
+    internal fun isDisplayInfoRegisteredForTest(): Boolean =
+        synchronized(stateLock) { displayInfoCallback != null }
+
     private fun updateFromSignalStrength(signalStrength: SignalStrength?) {
         if (signalStrength == null) return
         val level = runCatching { signalStrength.level }.getOrNull()
-        cellBars = level?.coerceIn(0, 4)?.toUByte()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val inferred = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val strengths = runCatching { signalStrength.cellSignalStrengths }.getOrNull().orEmpty()
-            val inferred = when {
+            when {
                 strengths.any { it is CellSignalStrengthNr } -> "5G"
                 strengths.any { it is CellSignalStrengthLte } -> "LTE"
                 strengths.any { it is CellSignalStrengthWcdma || it is CellSignalStrengthTdscdma } -> "3G"
                 strengths.any { it is CellSignalStrengthGsm || it is CellSignalStrengthCdma } -> "2G"
                 else -> null
             }
+        } else {
+            null
+        }
+        synchronized(stateLock) {
+            if (!running) return
+            cellBars = level?.coerceIn(0, 4)?.toUByte()
             if (inferred != null) {
                 signalCellType = inferred
             }
         }
     }
 
-    private fun resolveCellType(): String? {
-        @Suppress("MissingPermission")
-        val dataNetType = displayNetworkType
-            ?: runCatching { telephony?.dataNetworkType ?: TelephonyManager.NETWORK_TYPE_UNKNOWN }
-                .getOrDefault(TelephonyManager.NETWORK_TYPE_UNKNOWN)
+    private fun resolveCellTypeLocked(): String? {
+        val dataNetType = displayNetworkType ?: TelephonyManager.NETWORK_TYPE_UNKNOWN
         val fromManager = networkTypeLabel(dataNetType, overrideNetworkType)
         return when {
             fromManager == "5G" || signalCellType == "5G" -> "5G"
@@ -649,31 +682,46 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
 
     private var running = false
 
-    private fun emitIfChanged() {
+    private fun snapshotIfChangedLocked(): SignalSnapshot? {
+        if (!running) return null
         val next = SignalSnapshot(
             cellBars = cellBars,
-            cellType = resolveCellType(),
+            cellType = resolveCellTypeLocked(),
             wifiBars = wifiBars,
         )
-        if (next != current) {
-            current = next
-            onChange(next)
-        }
+        if (next == current) return null
+        current = next
+        return next
     }
 
+    private fun emitIfChanged() {
+        val next = synchronized(stateLock) { snapshotIfChangedLocked() } ?: return
+        onChange(next)
+    }
+
+    private fun hasPhoneStatePermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+            PackageManager.PERMISSION_GRANTED
+
     fun start() {
-        if (running) return
-        running = true
+        synchronized(stateLock) {
+            if (running) return
+            running = true
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             runCatching { updateFromSignalStrength(telephony?.signalStrength) }
         }
-        wifiBars = extractWifiBars()
+        val initialWifi = extractWifiBars()
+        synchronized(stateLock) {
+            if (!running) return
+            wifiBars = initialWifi
+        }
 
         runCatching {
             val request = NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build()
-            connectivity?.registerNetworkCallback(request, wifiNetworkCallback)
+            connectivity?.registerNetworkCallback(request, wifiNetworkCallback, mainHandler)
         }
         @Suppress("DEPRECATION")
         runCatching {
@@ -685,37 +733,93 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val sigCb = object : TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
-                override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
-                    updateFromSignalStrength(signalStrength)
-                    emitIfChanged()
+            val tm = telephony
+            if (tm != null) {
+                val sigCb = object : TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
+                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
+                        updateFromSignalStrength(signalStrength)
+                        emitIfChanged()
+                    }
                 }
-            }
-            signalCallback = sigCb
-            runCatching { telephony?.registerTelephonyCallback(context.mainExecutor, sigCb) }
+                if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, sigCb) }.isSuccess) {
+                    val stillRunning = synchronized(stateLock) {
+                        if (running) {
+                            signalCallback = sigCb
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (!stillRunning) {
+                        runCatching { tm.unregisterTelephonyCallback(sigCb) }
+                    }
+                }
 
-            val dispCb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
-                override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
-                    overrideNetworkType = telephonyDisplayInfo.overrideNetworkType
-                    displayNetworkType = telephonyDisplayInfo.networkType
-                    emitIfChanged()
+                val dispCb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
+                    override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
+                        onDisplayInfoUpdate(
+                            networkType = telephonyDisplayInfo.networkType,
+                            overrideType = telephonyDisplayInfo.overrideNetworkType,
+                        )
+                    }
+                }
+                if (runCatching { tm.registerTelephonyCallback(context.mainExecutor, dispCb) }.isSuccess) {
+                    val stillRunning = synchronized(stateLock) {
+                        if (running) {
+                            displayInfoCallback = dispCb
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (!stillRunning) {
+                        runCatching { tm.unregisterTelephonyCallback(dispCb) }
+                    }
                 }
             }
-            displayInfoCallback = dispCb
-            runCatching { telephony?.registerTelephonyCallback(context.mainExecutor, dispCb) }
         } else {
-            @Suppress("DEPRECATION")
-            val listener = object : PhoneStateListener() {
-                @Deprecated("Deprecated in Java")
-                override fun onSignalStrengthsChanged(signalStrength: SignalStrength?) {
-                    updateFromSignalStrength(signalStrength)
-                    emitIfChanged()
+            val tm = telephony
+            if (tm != null) {
+                @Suppress("DEPRECATION")
+                val listener = object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength?) {
+                        updateFromSignalStrength(signalStrength)
+                        emitIfChanged()
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onDataConnectionStateChanged(state: Int, networkType: Int) {
+                        onDataConnectionNetworkType(networkType)
+                    }
                 }
-            }
-            phoneStateListener = listener
-            @Suppress("DEPRECATION")
-            runCatching {
-                telephony?.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)
+                @Suppress("DEPRECATION")
+                val registered = run {
+                    val events = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || hasPhoneStatePermission()) {
+                        PhoneStateListener.LISTEN_SIGNAL_STRENGTHS or PhoneStateListener.LISTEN_DATA_CONNECTION_STATE
+                    } else {
+                        PhoneStateListener.LISTEN_SIGNAL_STRENGTHS
+                    }
+                    runCatching { tm.listen(listener, events) }.isSuccess ||
+                        (
+                            events != PhoneStateListener.LISTEN_SIGNAL_STRENGTHS &&
+                                runCatching { tm.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS) }.isSuccess
+                            )
+                }
+                if (registered) {
+                    val stillRunning = synchronized(stateLock) {
+                        if (running) {
+                            phoneStateListener = listener
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (!stillRunning) {
+                        @Suppress("DEPRECATION")
+                        runCatching { tm.listen(listener, PhoneStateListener.LISTEN_NONE) }
+                    }
+                }
             }
         }
 
@@ -723,26 +827,38 @@ class SignalMonitor(private val context: Context, private val onChange: (SignalS
     }
 
     fun stop() {
-        if (!running) return
-        running = false
+        val sigCb: Any?
+        val dispCb: Any?
+        val legacyListener: Any?
+        synchronized(stateLock) {
+            if (!running) return
+            running = false
+            sigCb = signalCallback
+            dispCb = displayInfoCallback
+            legacyListener = phoneStateListener
+            signalCallback = null
+            displayInfoCallback = null
+            phoneStateListener = null
+            cellBars = null
+            signalCellType = null
+            overrideNetworkType = 0
+            displayNetworkType = null
+            wifiBars = null
+        }
         runCatching { connectivity?.unregisterNetworkCallback(wifiNetworkCallback) }
         runCatching { context.unregisterReceiver(wifiReceiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (signalCallback as? TelephonyCallback)?.let { cb ->
+            (sigCb as? TelephonyCallback)?.let { cb ->
                 runCatching { telephony?.unregisterTelephonyCallback(cb) }
             }
-            (displayInfoCallback as? TelephonyCallback)?.let { cb ->
+            (dispCb as? TelephonyCallback)?.let { cb ->
                 runCatching { telephony?.unregisterTelephonyCallback(cb) }
             }
-            signalCallback = null
-            displayInfoCallback = null
-            displayNetworkType = null
         } else {
             @Suppress("DEPRECATION")
-            (phoneStateListener as? PhoneStateListener)?.let { listener ->
+            (legacyListener as? PhoneStateListener)?.let { listener ->
                 runCatching { telephony?.listen(listener, PhoneStateListener.LISTEN_NONE) }
             }
-            phoneStateListener = null
         }
     }
 }

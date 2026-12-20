@@ -1,0 +1,518 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queue_offline_fifo_clipboard_replacement_and_drain_on_reconnect() {
+    use nectarlink_core::{QueueKind, QueueStatus};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let phone_dir = phone.dir;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    assert!(
+        pc.node
+            .send_clipboard_rich_with_options(phone_id, "live".into(), None, None, false, true)
+            .await
+            .is_err()
+    );
+    assert!(
+        pc.node
+            .send_clipboard_image_with_options(phone_id, "image/png".into(), vec![1], false, true)
+            .await
+            .is_err()
+    );
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
+
+    let src = tempfile::tempdir().unwrap();
+    let file_id = pc
+        .node
+        .send_files(phone_id, vec![outgoing(src.path(), "alpha.txt", b"queued-alpha-payload")])
+        .await
+        .unwrap();
+    pc.node.send_clipboard(phone_id, "clip-v1".into()).await.unwrap();
+    pc.node.open_link(phone_id, "https://example.com/queued".into()).await.unwrap();
+    pc.node.send_clipboard(phone_id, "clip-v2".into()).await.unwrap();
+
+    let queued = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(queued.len(), 3, "second clipboard send must replace the waiting first clipboard item");
+    assert_eq!(queued[0].id, file_id);
+    assert_eq!(queued[0].kind, QueueKind::Files);
+    assert_eq!(queued[0].status, QueueStatus::Waiting);
+    assert_eq!(queued[1].kind, QueueKind::Link);
+    assert_eq!(queued[1].status, QueueStatus::Waiting);
+    assert_eq!(queued[2].kind, QueueKind::Clipboard);
+    assert_eq!(queued[2].title, "clip-v2");
+    assert_eq!(queued[2].status, QueueStatus::Waiting);
+    assert!(queued[0].seq < queued[1].seq && queued[1].seq < queued[2].seq);
+
+    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), "clip.write".into(), "link.open".into()],
+        )
+        .await;
+
+    let received = wait_transfer(&mut phone, &file_id, "queued file delivered on reconnect", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"queued-alpha-payload");
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while (phone.platform.clipboard.lock().unwrap().is_empty()
+        || phone.platform.links.lock().unwrap().is_empty()
+        || !pc.node.send_queue(Some(phone_id)).unwrap().is_empty())
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["clip-v2"]);
+    assert_eq!(*phone.platform.links.lock().unwrap(), ["https://example.com/queued"]);
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queue_survives_node_restart_and_delivers_on_reconnect() {
+    use nectarlink_core::QueueStatus;
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let phone_dir = phone.dir;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let src = tempfile::tempdir().unwrap();
+    let file_id = pc
+        .node
+        .send_files(phone_id, vec![outgoing(src.path(), "persisted.txt", b"survives-node-restart")])
+        .await
+        .unwrap();
+    pc.node.send_clipboard(phone_id, "persisted-clip".into()).await.unwrap();
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 2);
+
+    let pc_dir = pc.dir;
+    pc.node.shutdown().await;
+
+    let pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
+    let recovered = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(recovered.len(), 2);
+    assert!(recovered.iter().all(|i| i.status == QueueStatus::Waiting));
+
+    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    phone
+        .node
+        .update_power(PowerLevel::NotApplicable, vec!["media.control".into(), "clip.write".into()])
+        .await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc.node.device_id(), &pc.node.direct_addrs().await);
+
+    let received = wait_transfer(&mut phone, &file_id, "persisted file delivered", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"survives-node-restart");
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while (phone.platform.clipboard.lock().unwrap().is_empty()
+        || !pc.node.send_queue(Some(phone_id)).unwrap().is_empty())
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(*phone.platform.clipboard.lock().unwrap(), ["persisted-clip"]);
+    assert!(pc.node.send_queue(None).unwrap().is_empty());
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queue_source_file_deleted_or_modified_fails_cleanly_and_retry_works() {
+    use nectarlink_core::QueueStatus;
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let phone_dir = phone.dir;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let src = tempfile::tempdir().unwrap();
+    let missing_path = src.path().join("missing.txt");
+    let modified_path = src.path().join("modified.txt");
+    let valid_path = src.path().join("valid.txt");
+    std::fs::write(&missing_path, b"will-be-deleted").unwrap();
+    std::fs::write(&modified_path, b"original-bytes").unwrap();
+    std::fs::write(&valid_path, b"good-bytes").unwrap();
+
+    let missing_id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "missing.txt".into(),
+                folder: None,
+                source: FileSource::Path(missing_path.clone()),
+            }],
+        )
+        .await
+        .unwrap();
+    let modified_id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "modified.txt".into(),
+                folder: None,
+                source: FileSource::Path(modified_path.clone()),
+            }],
+        )
+        .await
+        .unwrap();
+    let valid_id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "valid.txt".into(),
+                folder: None,
+                source: FileSource::Path(valid_path),
+            }],
+        )
+        .await
+        .unwrap();
+
+    // Mutate/remove the first two source files while queued.
+    std::fs::remove_file(&missing_path).unwrap();
+    std::fs::write(&modified_path, b"modified-after-queuing-different-length").unwrap();
+
+    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    let received =
+        wait_transfer(&mut phone, &valid_id, "valid file still delivered past failed items", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"good-bytes");
+
+    eventually("two items queued", || pc.node.send_queue(Some(phone_id)).unwrap().len() == 2).await;
+
+    let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(queue.len(), 2);
+    let missing_item = queue.iter().find(|i| i.id == missing_id).unwrap();
+    assert!(matches!(
+        &missing_item.status,
+        QueueStatus::Failed { error } if error.contains("File was deleted before sending: missing.txt")
+    ));
+    let modified_item = queue.iter().find(|i| i.id == modified_id).unwrap();
+    assert!(matches!(
+        &modified_item.status,
+        QueueStatus::Failed { error } if error.contains("File was modified before sending: modified.txt")
+    ));
+
+    // Clearing finished items removes both failed entries.
+    assert_eq!(pc.node.clear_finished_queue_items(Some(phone_id)).unwrap(), 2);
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
+
+    // Also verify retry_queue_item when a toggle caused a failure while queued:
+    let phone_dir2 = phone.dir;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline 2", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let retry_id = pc
+        .node
+        .send_files(phone_id, vec![outgoing(src.path(), "retry.txt", b"retry-success")])
+        .await
+        .unwrap();
+    pc.node.set_device_toggle(phone_id, "files", false).unwrap();
+
+    let mut phone = start_in(phone_dir2, "Pixel", DeviceKind::Phone).await;
+    wait_online(&mut pc, phone_id).await;
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc
+        .node
+        .send_queue(Some(phone_id))
+        .unwrap()
+        .iter()
+        .any(|i| i.id == retry_id && matches!(i.status, QueueStatus::Failed { .. }))
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    pc.node.set_device_toggle(phone_id, "files", true).unwrap();
+    assert!(pc.node.retry_queue_item(&retry_id).unwrap());
+
+    let retried_paths = wait_transfer(&mut phone, &retry_id, "retried file delivered", saved).await;
+    assert_eq!(std::fs::read(&retried_paths[0]).unwrap(), b"retry-success");
+
+    eventually("the queue drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queue_cancel_waiting_and_mid_transfer_cleans_up_and_unpair_drops_queue() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let src = tempfile::tempdir().unwrap();
+    let fd_src_path = src.path().join("fd_source.bin");
+    std::fs::write(&fd_src_path, b"staged-descriptor-bytes").unwrap();
+    let fd_handle = std::fs::File::open(&fd_src_path).unwrap();
+
+    let staged_id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "staged.bin".into(),
+                folder: None,
+                source: FileSource::File(fd_handle),
+            }],
+        )
+        .await
+        .unwrap();
+
+    let staging_dir = pc.dir.path().join("queue_staging").join(&staged_id);
+    assert!(staging_dir.exists(), "FileSource::File must be staged in queue_staging/<id>");
+
+    assert!(pc.node.cancel_queue_item(&staged_id).unwrap());
+    assert!(pc.node.send_queue(Some(phone_id)).unwrap().is_empty());
+    assert!(!staging_dir.exists(), "cancelling a queued item must delete its staged files");
+
+    // Enqueue 2 items (one staged file + one clipboard clip) and unpair: both are dropped and
+    // QueueDroppedOnUnpair is emitted with dropped_count == 2.
+    let fd_handle2 = std::fs::File::open(&fd_src_path).unwrap();
+    let staged_id2 = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "staged2.bin".into(),
+                folder: None,
+                source: FileSource::File(fd_handle2),
+            }],
+        )
+        .await
+        .unwrap();
+    pc.node.send_clipboard(phone_id, "dropped-on-unpair".into()).await.unwrap();
+    let staging_dir2 = pc.dir.path().join("queue_staging").join(&staged_id2);
+    assert!(staging_dir2.exists());
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 2);
+
+    pc.node.unpair(phone_id).await.unwrap();
+    let dropped_count = wait_for(&mut pc, "QueueDroppedOnUnpair event", |e| match e {
+        NodeEvent::QueueDroppedOnUnpair { peer, dropped_count, .. } if *peer == phone_id => {
+            Some(*dropped_count)
+        }
+        _ => None,
+    })
+    .await;
+    assert_eq!(dropped_count, 2);
+    assert!(pc.node.send_queue(None).unwrap().is_empty());
+    assert!(!staging_dir2.exists(), "unpairing must clean up staged files for dropped queue items");
+
+    pc.node.shutdown().await;
+}
+
+/// Whether the database files hold `needle`, as someone reading the disk would see them.
+fn database_contains(dir: &std::path::Path, needle: &[u8]) -> bool {
+    ["nectarlink.db", "nectarlink.db-wal"].iter().any(|name| {
+        std::fs::read(dir.join(name)).is_ok_and(|bytes| bytes.windows(needle.len()).any(|w| w == needle))
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clearing_removes_queued_clips_and_links_but_not_files() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    let src = tempfile::tempdir().unwrap();
+    let path = src.path().join("keep.txt");
+    std::fs::write(&path, b"keep").unwrap();
+    pc.node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "keep.txt".into(),
+                folder: None,
+                source: FileSource::File(std::fs::File::open(&path).unwrap()),
+            }],
+        )
+        .await
+        .unwrap();
+    pc.node.send_clipboard(phone_id, "a-copied-secret".into()).await.unwrap();
+    pc.node.open_link(phone_id, "https://example.com/a-link".into()).await.unwrap();
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 3);
+
+    // Clearing the clipboard history takes the clip, not the link or the file.
+    pc.node.clear_clipboard_history().unwrap();
+    let kinds: Vec<_> = pc.node.send_queue(Some(phone_id)).unwrap().iter().map(|i| i.title.clone()).collect();
+    assert_eq!(kinds.len(), 2, "{kinds:?}");
+    assert!(!kinds.iter().any(|t| t.contains("a-copied-secret")));
+
+    // Clearing everything takes the link too; the file the user chose to send stays.
+    pc.node.clear_all_local_data().unwrap();
+    let left = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].title, "keep.txt");
+    pc.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_preserves_queue() {
+    use nectarlink_core::{TimelineKind, TimelineQuery};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &["clip.write", "link.open"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    let phone_dir = phone.dir;
+    phone.node.shutdown().await;
+    wait_for(&mut pc, "phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    // Enqueue a staged file, a clipboard item, and a link while phone is offline.
+    let src = tempfile::tempdir().unwrap();
+    let fd_src_path = src.path().join("staged_deliver.txt");
+    std::fs::write(&fd_src_path, b"staged-for-delivery").unwrap();
+    let fd_handle = std::fs::File::open(&fd_src_path).unwrap();
+    let file_id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "staged_deliver.txt".into(),
+                folder: None,
+                source: FileSource::File(fd_handle),
+            }],
+        )
+        .await
+        .unwrap();
+    let staging_dir = pc.dir.path().join("queue_staging").join(&file_id);
+    assert!(staging_dir.exists());
+
+    // Clearing local history and caches leaves a file waiting to send, and its staged copy.
+    pc.node.clear_all_local_data().unwrap();
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 1);
+    assert!(staging_dir.exists(), "clear_all_local_data must not delete queue_staging");
+
+    pc.node.send_clipboard(phone_id, "offline-clip-text".into()).await.unwrap();
+    pc.node.open_link(phone_id, "https://example.com/offline-link".into()).await.unwrap();
+
+    // 1. Timeline must NOT record any Sent/Opened entries while items are still waiting in the queue.
+    let tl_before = pc
+        .node
+        .timeline_page(&TimelineQuery { device: Some(phone_id), limit: 50, ..Default::default() })
+        .unwrap();
+    assert_eq!(
+        tl_before.total, 0,
+        "timeline must not record queued items before they are actually delivered"
+    );
+
+    // 2. Setting a past next_retry_ms on a waiting item for an offline peer must NOT cause a 50ms busy loop.
+    assert!(pc.node.debug_set_queue_retry_ms(&file_id, 1, 1_000).unwrap());
+    // A measuring window: how often the coordinator wakes while the peer is away.
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    let ticks_start = pc.node.queue_coordinator_ticks();
+    tokio::time::sleep(Duration::from_millis(450)).await;
+    let ticks_elapsed = pc.node.queue_coordinator_ticks().saturating_sub(ticks_start);
+    assert!(
+        ticks_elapsed <= 1,
+        "queue coordinator must stay idle while peer is offline, got {ticks_elapsed} ticks in 450ms"
+    );
+
+    // 3. What's waiting to send isn't readable in the database, though the queue shows it.
+    let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert!(queue.iter().any(|i| i.title == "offline-clip-text"));
+    assert!(!database_contains(pc.dir.path(), b"offline-clip-text"), "a queued clip is sealed on disk");
+    assert!(
+        !database_contains(pc.dir.path(), b"example.com/offline-link"),
+        "a queued link is sealed on disk"
+    );
+
+    // 4. Bring phone online: all 3 items are delivered, staged files are deleted, and timeline records all 3.
+    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    phone
+        .node
+        .update_power(
+            PowerLevel::NotApplicable,
+            vec!["media.control".into(), "clip.write".into(), "link.open".into()],
+        )
+        .await;
+
+    let received = wait_transfer(&mut phone, &file_id, "staged file delivered", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"staged-for-delivery");
+
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while (phone.platform.clipboard.lock().unwrap().is_empty()
+        || phone.platform.links.lock().unwrap().is_empty()
+        || !pc.node.send_queue(Some(phone_id)).unwrap().is_empty())
+        && tokio::time::Instant::now() < deadline
+    {
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    // Removed once delivered; on Windows that can take a moment after the send lets go of it.
+    eventually("the staged directory removed", || !staging_dir.exists()).await;
+    assert!(!staging_dir.exists(), "staged directory must be deleted once file delivery completes");
+    let tl_after = pc
+        .node
+        .timeline_page(&TimelineQuery { device: Some(phone_id), limit: 50, ..Default::default() })
+        .unwrap();
+    assert_eq!(tl_after.total, 3, "timeline must record File, Clip, and Link once delivered");
+    assert!(tl_after.entries.iter().any(|e| e.kind == TimelineKind::File && !e.incoming));
+    assert!(tl_after.entries.iter().any(|e| e.kind == TimelineKind::Clip && !e.incoming));
+    assert!(tl_after.entries.iter().any(|e| e.kind == TimelineKind::Link && !e.incoming));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

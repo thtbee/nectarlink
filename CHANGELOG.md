@@ -177,6 +177,39 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Typing with an input method and pasting into app windows work while the phone is locked.**
+  Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
+  app window while the phone was locked because Android blocks clipboard reads behind the lock
+  screen. App windows now write that text through Assist into the focused text box on that
+  window's display first, type single-line plain English pastes as key presses when locked if
+  Assist cannot take them, and log a warning when only clipboard paste is left
+  ([#1586](https://github.com/thtbee/nectarlink/issues/1586)).
+- **A cancelled transfer stays cancelled.** Cancelling a send from the phone to the PC no longer
+  brings it back as a new transfer after the PC or the phone restarts, the same file isn't sent
+  twice when you tap send again while it's still being prepared, and received videos keep their
+  name instead of becoming `Movie (1).mkv.webm`. Thanks to
+  [@vedantkabir21](https://github.com/vedantkabir21) for the report (#1542).
+- **Answers to a problem report you sent keep reaching the app.** The app followed only your five
+  newest reports, so sending more could drop one we were still answering. A report that's being
+  answered now stays followed, up to ten in all, for 30 days after the last answer (#1455).
+- **Nectar Island stays centred after a screen size change.** On Windows, changing the screen
+  resolution while Nectar Island was showing could leave it off-centre until you turned it off and
+  on again. It now checks the screen size again once the change settles and moves back into place.
+  Thanks to [@franmartosr](https://github.com/franmartosr)
+  ([#1572](https://github.com/thtbee/nectarlink/issues/1572)).
+- **The phone's pointer no longer freezes and flies around when crossing over on phones that can't
+  report where it is.** Checking the pointer's position used to run on the same loop as mouse
+  movement, so moves piled up and replayed in a sudden burst, and the PC kept asking again on exit
+  and on every later crossing. The phone now answers those checks in the background, merges waiting
+  moves together while keeping clicks and scrolling in order, and recognises more of Android's
+  pointer layouts for its virtual mouse; the PC remembers that a phone can't report its position
+  until it reconnects. Thanks to [@fiksofficial](https://github.com/fiksofficial)
+  ([#1455](https://github.com/thtbee/nectarlink/issues/1455)).
+- **Paused players stay switchable on Nectar Island.** With **This PC's players too** turned on,
+  pausing one player while another was playing dropped the paused player from the Island's switcher
+  so you could not switch back to it and press Play. Players that were playing now stay in the
+  switcher (playing first, then most recently paused, up to a limit) while their app still has a
+  media session ([#1574](https://github.com/thtbee/nectarlink/issues/1574)).
 - **Agents can copy big phone files to the PC.** `storage.save` now returns a transfer to follow
   instead of waiting, so large files no longer stop at the 60-second action limit.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
