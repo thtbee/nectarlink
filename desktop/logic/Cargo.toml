@@ -10,6 +10,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
+nectarlink-core.workspace = true
 nectarlink-protocol.workspace = true
 # Pinyin for Chinese names, to search and sort them (search.rs): toneless
 # readings only, with every reading of a character.

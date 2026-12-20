@@ -2725,6 +2725,7 @@ dependencies = [
 name = "nectarlink-desktop-logic"
 version = "0.1.7"
 dependencies = [
+ "nectarlink-core",
  "nectarlink-protocol",
  "pinyin",
  "qrcode",
