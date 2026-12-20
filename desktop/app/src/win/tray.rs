@@ -144,6 +144,7 @@ pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
 const WM_REFRESH_ICON: u32 = WM_APP + 7;
+const WM_SYNC_TRAY_VISIBILITY: u32 = WM_APP + 8;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
@@ -197,6 +198,8 @@ thread_local! {
     static ISLAND_HIDDEN: Cell<bool> = const { Cell::new(false) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
+    /// Whether the icon is currently registered in the notification area.
+    static ICON_ADDED: Cell<bool> = const { Cell::new(false) };
     /// What the icon in `ICON` was drawn for, so a redraw that would draw
     /// the same pixels is skipped.
     static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
@@ -325,13 +328,18 @@ impl Tray {
             apply_hotkeys_on_window(hwnd);
             hwnd
         };
-        ICON.with(|i| i.set(create_icon(IconLook::current()).unwrap_or_default()));
-        add_icon(hwnd);
+        if !is_hidden() {
+            ensure_current_icon();
+            add_icon(hwnd);
+        }
         Ok(Tray { hwnd })
     }
 
     pub fn set_tooltip(&self, text: &str) {
         TOOLTIP.with(|t| *t.borrow_mut() = text.to_owned());
+        if !ICON_ADDED.with(Cell::get) {
+            return;
+        }
         let mut data = icon_data(self.hwnd);
         data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
         // SAFETY: data is fully initialized for this window's icon.
@@ -382,7 +390,9 @@ impl Drop for Tray {
             if !hook.is_invalid() {
                 let _ = UnhookWinEvent(hook);
             }
-            let _ = Shell_NotifyIconW(NIM_DELETE, &data);
+            if ICON_ADDED.with(|a| a.replace(false)) {
+                let _ = Shell_NotifyIconW(NIM_DELETE, &data);
+            }
             let _ = DestroyWindow(self.hwnd);
             let icon = ICON.with(|i| i.replace(HICON::default()));
             if !icon.is_invalid() {
@@ -485,11 +495,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         WM_UPDATE_TRAY_MODE => {
-            let mut data = icon_data(hwnd);
-            data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
-            // SAFETY: `data` is initialized for our tray icon.
-            unsafe {
-                let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            if ICON_ADDED.with(Cell::get) {
+                let mut data = icon_data(hwnd);
+                data.uFlags =
+                    if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
+                // SAFETY: `data` is initialized for our tray icon.
+                unsafe {
+                    let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+                }
             }
             if !WHEEL_ENABLED.load(Ordering::Acquire) {
                 WATCH_WHEEL.with(|w| w.set(false));
@@ -575,6 +588,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             refresh_icon();
             LRESULT(0)
         }
+        WM_SYNC_TRAY_VISIBILITY => {
+            sync_visibility(hwnd);
+            LRESULT(0)
+        }
         WM_HOTKEY => {
             record_foreground_window();
             match wparam.0 as i32 {
@@ -628,10 +645,13 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         // Explorer restarted: the tray is new and our icon must be re-added,
-        // at the size the new taskbar asks for.
+        // at the size the new taskbar asks for, unless hidden by preference.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
-            refresh_icon();
-            add_icon(hwnd);
+            ICON_ADDED.with(|a| a.set(false));
+            if !is_hidden() {
+                ensure_current_icon();
+                add_icon(hwnd);
+            }
             LRESULT(0)
         }
         // SAFETY: default handling for everything else.

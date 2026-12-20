@@ -94,7 +94,7 @@ Right-click the pill (or press **`Shift+F10`** or the **`Menu`** key when focuse
 - **Alerts**: **Open** (opens **Notifications**) and **Dismiss**.
 - **Idle / Ready** (when set to **Always**): **Open NectarLink** and **Pause** / **Resume phone notifications**.
 
-While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island** to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
+While Nectar Island is hidden, right-click the tray icon (or open the Command Palette) and pick **Show Nectar Island** to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
 
 #### On a Mac: in the menu bar
 

@@ -458,6 +458,8 @@ static QUIT_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 static CURRENT_DEVICE: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
 /// The main window shows Settings (`current_page`), for what only runs then.
 static SETTINGS_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Nectar Island is currently hidden (for the tray menu and Command Palette).
+static ISLAND_HIDDEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[derive(Debug, Clone)]
 enum ToastAction {
@@ -504,6 +506,18 @@ pub(crate) fn current_device() -> i32 {
 /// Whether the main window shows Settings now (any thread).
 pub(crate) fn settings_page_shown() -> bool {
     SETTINGS_SHOWN.load(Ordering::Relaxed)
+}
+
+/// Whether Nectar Island is currently hidden (any thread).
+pub(crate) fn is_island_hidden() -> bool {
+    ISLAND_HIDDEN.load(Ordering::Acquire)
+}
+
+/// Brings a hidden Nectar Island back (from any thread, e.g. Command Palette).
+pub(crate) fn request_show_island() {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(|object| object.island_show_requested());
+    }
 }
 
 fn controller() -> Option<CxxQtThread<qobject::AppController>> {
@@ -1510,6 +1524,7 @@ impl qobject::AppController {
     }
 
     pub fn set_island_hidden(&self, hidden: bool) {
+        ISLAND_HIDDEN.store(hidden, Ordering::Release);
         if let Some(tray) = self.rust().tray.as_ref() {
             tray.set_island_hidden(hidden);
         }

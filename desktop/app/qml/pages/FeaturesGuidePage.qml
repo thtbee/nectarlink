@@ -576,9 +576,9 @@ Item {
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }
         }
         if (item.prefKey && item.prefKey !== "") {
-            // On a Mac the Island is also on in the menu bar.
+            // On a Mac the Island is also on in the menu bar unless the icon is hidden.
             let on = Boolean(Preferences[item.prefKey])
-                || (item.id === "nectar_island" && Qt.platform.os === "osx" && Preferences.menuBarStatus)
+                || (item.id === "nectar_island" && Qt.platform.os === "osx" && Preferences.menuBarStatus && !Preferences.hideTrayIcon)
             return on
                 ? { label: qsTr("Ready on PC"), tone: "available", visible: true }
                 : { label: qsTr("Off in Settings"), tone: "off", visible: true }

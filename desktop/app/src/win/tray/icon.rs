@@ -30,9 +30,87 @@ pub(super) fn add_icon(hwnd: HWND) {
     unsafe {
         if !Shell_NotifyIconW(NIM_ADD, &data).as_bool() {
             tracing::warn!("can't add the tray icon");
+            ICON_ADDED.with(|a| a.set(false));
             return;
         }
         let _ = Shell_NotifyIconW(NIM_SETVERSION, &data);
+    }
+    ICON_ADDED.with(|a| a.set(true));
+}
+
+pub(super) fn remove_icon(hwnd: HWND) {
+    let data = icon_data(hwnd);
+    // SAFETY: removing our own icon and stopping icon-specific timers.
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_DELETE, &data);
+        let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+        let _ = KillTimer(Some(hwnd), TIMER_MIDDLE_LOOK);
+        let _ = KillTimer(Some(hwnd), TIMER_MOUSE_HOOK);
+    }
+    ICON_ADDED.with(|a| a.set(false));
+    ICON_RECT.with(|r| r.set(RECT::default()));
+    LAST_ANCHOR_PT.with(|p| p.set(None));
+    WATCH_WHEEL.with(|w| w.set(false));
+    WHEEL_ACCUM.with(|a| a.set(0));
+    CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
+    MIDDLE_LOOK.with(|l| l.set(None));
+    maybe_unhook_mouse(hwnd);
+}
+
+/// Whether the user chose to hide NectarLink's system tray icon (#1514).
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Serializes unit tests that mutate the process-wide [`HIDDEN`] flag.
+#[cfg(test)]
+pub(crate) static HIDDEN_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Whether the main tray icon is hidden by preference (#1514).
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
+}
+
+/// Shows or hides the tray icon on the tray thread without tearing down the
+/// hidden message window (which still owns hotkeys, power/session/theme
+/// broadcasts and foreground tracking).
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: posting to the tray window wakes the tray thread, which owns
+        // `ICON`, `ICON_ADDED` and `Shell_NotifyIconW`.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_SYNC_TRAY_VISIBILITY, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// What [`sync_visibility`] does given the preference (`hidden`) and whether
+/// the icon is currently registered with the taskbar (`added`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum VisibilityAction {
+    Add,
+    Remove,
+    Keep,
+}
+
+pub(super) fn visibility_action(hidden: bool, added: bool) -> VisibilityAction {
+    match (hidden, added) {
+        (true, true) => VisibilityAction::Remove,
+        (false, false) => VisibilityAction::Add,
+        _ => VisibilityAction::Keep,
+    }
+}
+
+/// Reconciles the taskbar icon with [`HIDDEN`], adding or removing it on the
+/// GUI thread.
+pub(super) fn sync_visibility(hwnd: HWND) {
+    match visibility_action(is_hidden(), ICON_ADDED.with(Cell::get)) {
+        VisibilityAction::Remove => remove_icon(hwnd),
+        VisibilityAction::Add => {
+            ensure_current_icon();
+            add_icon(hwnd);
+        }
+        VisibilityAction::Keep => {}
     }
 }
 
@@ -94,19 +172,39 @@ fn tray_icon_size() -> usize {
     size.clamp(16, 64) as usize
 }
 
+/// Rebuilds `ICON` if it would look different now or hasn't been created yet,
+/// returning the previous `HICON` for the caller to destroy once unused.
+fn replace_icon_if_needed() -> Option<HICON> {
+    let look = IconLook::current();
+    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+        return None;
+    }
+    Some(ICON.with(|i| i.replace(create_icon(look).unwrap_or_default())))
+}
+
+/// Ensures `ICON` is created and up to date before registering with the taskbar.
+pub(super) fn ensure_current_icon() {
+    if let Some(old) = replace_icon_if_needed()
+        && !old.is_invalid()
+    {
+        // SAFETY: the icon is not currently registered with the taskbar.
+        unsafe {
+            let _ = DestroyIcon(old);
+        }
+    }
+}
+
 /// Redraws the icon if it would look different now: its style changed, the
 /// taskbar went light or dark or into high contrast, or the scale changed.
 pub(super) fn refresh_icon() {
     let raw = TRAY_HWND.load(Ordering::Acquire);
-    if raw == 0 {
+    if raw == 0 || !ICON_ADDED.with(Cell::get) {
         return;
     }
-    let look = IconLook::current();
-    if ICON_LOOK.with(Cell::get) == Some(look) && !ICON.with(Cell::get).is_invalid() {
+    let Some(old) = replace_icon_if_needed() else {
         return;
-    }
+    };
     let hwnd = HWND(raw as *mut _);
-    let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
     let mut data = icon_data(hwnd);
     data.uFlags = NIF_ICON;
     // SAFETY: data is fully initialized for this window's icon; the old icon

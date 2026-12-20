@@ -73,7 +73,11 @@ SettingsSection {
                         width: startupPairRow.colWidth
                         iconPath: StrokeIcons.play
                         title: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Start with Windows") : qsTranslate("SettingsPage", "Start at login")
-                        description: qsTranslate("SettingsPage", "Launch in the tray when you sign in.")
+                        description: Preferences.hideTrayIcon
+                            ? qsTranslate("SettingsPage", "Launch in the background when you sign in.")
+                            : (page.onMac
+                                ? qsTranslate("SettingsPage", "Launch in the menu bar when you sign in.")
+                                : qsTranslate("SettingsPage", "Launch in the tray when you sign in."))
                         Toggle {
                             id: startSwitch
                             label: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Start with Windows") : qsTranslate("SettingsPage", "Start at login")
@@ -121,21 +125,117 @@ SettingsSection {
                 Divider { width: parent.width }
 
                 ListRow {
+                    id: hideTrayRow
+                    // settings:general:hide-tray-icon
+                    objectName: "hide-tray-icon"
                     width: parent.width
-                    iconPath: StrokeIcons.palette
-                    title: qsTranslate("SettingsPage", "Tray icon")
+                    iconPath: StrokeIcons.eyeOff
+                    newKey: "hide-tray-icon"
+                    title: page.onMac
+                        ? qsTranslate("SettingsPage", "Hide menu bar icon")
+                        : qsTranslate("SettingsPage", "Hide tray icon")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "One color turns white or black to match the taskbar.")
-                        : Qt.platform.os === "osx"
-                            ? qsTranslate("SettingsPage", "One color turns white or black to match the menu bar.")
-                            : qsTranslate("SettingsPage", "One color takes the panel's colors where the desktop recolors tray icons, as KDE Plasma does.")
-                    Segmented {
-                        options: [
-                            { value: "colour", label: qsTranslate("SettingsPage", "Color") },
-                            { value: "one", label: qsTranslate("SettingsPage", "One color") }
-                        ]
-                        value: Preferences.trayOneColour ? "one" : "colour"
-                        onPicked: (val) => Preferences.trayOneColour = val === "one"
+                        ? qsTranslate("SettingsPage", "Keep NectarLink out of the system tray. Open NectarLink again from the Start menu or a shortcut to show the window, and use shortcuts or the Command palette for quick actions.")
+                        : page.onMac
+                            ? qsTranslate("SettingsPage", "Keep NectarLink out of the menu bar. The Dock icon stays visible so you can reopen the window or quit, and Nectar Island uses the floating pill.")
+                            : qsTranslate("SettingsPage", "Keep NectarLink out of the system tray. Open NectarLink again from your app launcher to show the window, and use shortcuts or the Command palette for quick actions.")
+                    readonly property string searchKeywords: page.onMac
+                        ? qsTranslate("SettingsPage", "Hide tray icon system tray")
+                        : qsTranslate("SettingsPage", "Hide system tray icon")
+                    Toggle {
+                        id: hideTraySwitch
+                        objectName: "hideTrayIconSwitch"
+                        label: hideTrayRow.title
+                        checked: Preferences.hideTrayIcon
+                        onToggled: (on) => Preferences.hideTrayIcon = on
+                    }
+                }
+
+                Column {
+                    id: trayOptionsBlock
+                    objectName: "trayOptionsBlock"
+                    visible: !Preferences.hideTrayIcon
+                    width: parent.width
+                    spacing: 0
+
+                    Divider { width: parent.width }
+
+                    ListRow {
+                        width: parent.width
+                        iconPath: StrokeIcons.palette
+                        title: qsTranslate("SettingsPage", "Tray icon")
+                        description: Qt.platform.os === "windows"
+                            ? qsTranslate("SettingsPage", "One color turns white or black to match the taskbar.")
+                            : Qt.platform.os === "osx"
+                                ? qsTranslate("SettingsPage", "One color turns white or black to match the menu bar.")
+                                : qsTranslate("SettingsPage", "One color takes the panel's colors where the desktop recolors tray icons, as KDE Plasma does.")
+                        Segmented {
+                            options: [
+                                { value: "colour", label: qsTranslate("SettingsPage", "Color") },
+                                { value: "one", label: qsTranslate("SettingsPage", "One color") }
+                            ]
+                            value: Preferences.trayOneColour ? "one" : "colour"
+                            onPicked: (val) => Preferences.trayOneColour = val === "one"
+                        }
+                    }
+
+                    Column {
+                        readonly property bool platformExcluded: page.onMac
+                        visible: !platformExcluded
+                        width: parent.width
+                        spacing: 0
+
+                        Divider { width: parent.width }
+
+                        TrayClickRows {
+                            width: parent.width
+                            picker: trayActionSheet
+                        }
+
+                        Column {
+                            readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                            visible: !platformExcluded
+                            width: parent.width
+                            spacing: 0
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayHoverRow
+                                width: parent.width
+                                iconPath: StrokeIcons.window
+                                title: qsTranslate("SettingsPage", "Tray hover")
+                                description: qsTranslate("SettingsPage", "Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayHoverRow.width - 32)
+                                    options: [
+                                        { value: "off", label: qsTranslate("SettingsPage", "Off") },
+                                        { value: "flyout", label: qsTranslate("SettingsPage", "Now playing") }
+                                    ]
+                                    value: Preferences.trayHover
+                                    onPicked: (val) => Preferences.trayHover = val
+                                }
+                            }
+
+                            Divider { width: parent.width }
+
+                            ListRow {
+                                id: trayWheelRow
+                                width: parent.width
+                                iconPath: StrokeIcons.volumeUp
+                                title: qsTranslate("SettingsPage", "Tray mouse wheel")
+                                description: qsTranslate("SettingsPage", "Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
+                                Segmented {
+                                    maxWidth: Math.max(180, trayWheelRow.width - 32)
+                                    options: [
+                                        { value: "none", label: qsTranslate("SettingsPage", "Nothing") },
+                                        { value: "volume", label: qsTranslate("SettingsPage", "Volume") }
+                                    ]
+                                    value: Preferences.trayWheel
+                                    onPicked: (val) => Preferences.trayWheel = val
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -144,58 +244,6 @@ SettingsSection {
                     visible: !platformExcluded
                     width: parent.width
                     spacing: 0
-
-                    Divider { width: parent.width }
-
-                    TrayClickRows {
-                        width: parent.width
-                        picker: trayActionSheet
-                    }
-
-                    Column {
-                        readonly property bool platformExcluded: Qt.platform.os !== "windows"
-                        visible: !platformExcluded
-                        width: parent.width
-                        spacing: 0
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            id: trayHoverRow
-                            width: parent.width
-                            iconPath: StrokeIcons.window
-                            title: qsTranslate("SettingsPage", "Tray hover")
-                            description: qsTranslate("SettingsPage", "Rest the pointer on the tray icon to show Now playing. It replaces the icon's tooltip.")
-                            Segmented {
-                                maxWidth: Math.max(180, trayHoverRow.width - 32)
-                                options: [
-                                    { value: "off", label: qsTranslate("SettingsPage", "Off") },
-                                    { value: "flyout", label: qsTranslate("SettingsPage", "Now playing") }
-                                ]
-                                value: Preferences.trayHover
-                                onPicked: (val) => Preferences.trayHover = val
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            id: trayWheelRow
-                            width: parent.width
-                            iconPath: StrokeIcons.volumeUp
-                            title: qsTranslate("SettingsPage", "Tray mouse wheel")
-                            description: qsTranslate("SettingsPage", "Scroll over the tray icon to change the volume of what's playing. The phone comes first when both play.")
-                            Segmented {
-                                maxWidth: Math.max(180, trayWheelRow.width - 32)
-                                options: [
-                                    { value: "none", label: qsTranslate("SettingsPage", "Nothing") },
-                                    { value: "volume", label: qsTranslate("SettingsPage", "Volume") }
-                                ]
-                                value: Preferences.trayWheel
-                                onPicked: (val) => Preferences.trayWheel = val
-                            }
-                        }
-                    }
 
                     Divider { width: parent.width }
 
@@ -215,7 +263,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.island
                     title: qsTranslate("SettingsPage", "Nectar Island")
-                    description: page.onMac
+                    description: page.canUseMenuBarIsland
                         ? qsTranslate("SettingsPage", "Live calls, transfers and media in the menu bar, or as a floating pill.")
                         : qsTranslate("SettingsPage", "Top-screen pill for calls, transfers & media.")
                     Toggle {
@@ -239,7 +287,7 @@ SettingsSection {
                     ListRow {
                         id: islandStyleRow
                         readonly property bool platformExcluded: !page.onMac
-                        visible: !platformExcluded
+                        visible: !platformExcluded && !Preferences.hideTrayIcon
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island style")
                         description: qsTranslate("SettingsPage", "On the menu bar icon, like the Mac's own Live Activities, or as a pill floating below the menu bar.")

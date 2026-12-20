@@ -409,9 +409,36 @@ impl SharedHandler {
 /// The tray icon is one color, which panels that recolor icons (KDE Plasma's)
 /// match to their own (#555). Settings › General › Tray icon.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
+/// Whether the main tray icon is hidden by preference (#1514).
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Serializes unit tests that mutate the process-wide [`HIDDEN`] flag.
+#[cfg(test)]
+pub(crate) static HIDDEN_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// Its name in the icon theme, as the panel looks it up.
 const ONE_COLOUR_ICON: &str = "nectarlink-symbolic";
 const ONE_COLOUR_SVG: &str = include_str!("../../../packaging/linux/nectarlink-symbolic.svg");
+
+/// Whether the main tray icon is hidden by preference (#1514).
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
+}
+
+/// Shows or hides the tray icon (including unregistering its StatusNotifierItem)
+/// without stopping sleep, appearance, or global shortcut listeners.
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    if cfg!(test) {
+        return;
+    }
+    if !hidden
+        && ONE_COLOUR.load(Ordering::Acquire)
+        && let Err(e) = install_one_colour_icon()
+    {
+        tracing::debug!(error = %e, "couldn't add the one-color tray icon to the icon theme");
+    }
+    crate::bridge::native::ffi::linux_tray_set_hidden(hidden);
+}
 
 /// Switches the tray between the color icon and the one-color one.
 pub fn set_one_colour(on: bool) {
@@ -609,6 +636,7 @@ impl Tray {
                 &labels.pause_notifications,
                 &labels.show_island,
                 &labels.quit,
+                is_hidden(),
             );
             if ONE_COLOUR.load(Ordering::Acquire) {
                 set_one_colour(true);

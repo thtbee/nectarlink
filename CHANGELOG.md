@@ -8,6 +8,14 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hide NectarLink's system tray icon.** Turn on **Hide tray icon** (**Hide menu bar icon** on
+  macOS) under **Settings › General** (off by default) to remove NectarLink's icon from the system
+  tray or menu bar right away without a restart, and turn it off to bring the icon back at once.
+  NectarLink keeps running in the background; launch it again from the Start menu, desktop
+  shortcut, app launcher, or macOS Dock (which stays visible while the menu bar icon is hidden) to
+  reopen the window, and use shortcuts or the Command palette for quick actions (including **Show
+  Nectar Island** when the Island is hidden). Thanks to the request in
+  [#1514](https://github.com/thtbee/nectarlink/issues/1514).
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›

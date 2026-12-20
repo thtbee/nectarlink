@@ -141,8 +141,14 @@ struct LinuxTrayState {
     QPointer<QAction> openLinkAction;
     QPointer<QAction> pauseAction;
     QPointer<QAction> showIslandAction;
+    QString iconPath;
+    QString tooltip;
+    bool oneColour = false;
+    QString oneColourName;
+    QString oneColourPath;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+    bool hidden = false;
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;
@@ -239,8 +245,9 @@ void nl_mac_status_item_set_icon(const char *path, bool is_template);
 void nl_mac_status_item_set_tooltip(const char *tooltip);
 }
 
-// Reopens the main window when the Dock icon is clicked while NectarLink
-// lives in the menu bar alone.
+// Reopens the main window when the Dock icon is clicked or the app is
+// launched again while no regular window is open (even when the menu bar
+// icon is hidden).
 class MacDockReopenFilter final : public QObject {
 public:
     using QObject::QObject;
@@ -250,8 +257,10 @@ protected:
     {
         if (event->type() == QEvent::ApplicationActivate) {
             const auto windows = QGuiApplication::topLevelWindows();
+            // Ignore floating Qt::Tool overlays (Nectar Island, Shelf, etc.) so
+            // clicking the Dock icon or Spotlight still reopens the main window.
             const bool anyVisible = std::any_of(windows.begin(), windows.end(), [](const QWindow *w) {
-                return w && w->isVisible();
+                return w && w->isVisible() && w->type() == Qt::Window;
             });
             if (!anyVisible)
                 pushTrayAction("OPEN");

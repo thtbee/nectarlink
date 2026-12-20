@@ -36,6 +36,7 @@ impl qobject::Preferences {
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
+        self.as_mut().set_hide_tray_icon(settings.hide_tray_icon);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
         self.as_mut().set_tray_double_click(QString::from(&settings.tray_double_click));
@@ -307,6 +308,12 @@ impl qobject::Preferences {
     pub(super) fn connect_tray(mut self: Pin<&mut Self>) {
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut().on_close_choice_made_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_tray_icon_changed(|p| {
+                crate::settings::set_hide_tray_icon(p.hide_tray_icon);
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]

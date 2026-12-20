@@ -23,6 +23,8 @@ pub(super) struct PaletteInputs {
     /// A link or place on the clipboard to hand off to the phone.
     pub handoff: Option<HandoffLink>,
     pub notifications_paused: bool,
+    /// Nectar Island is currently hidden and can be brought back early.
+    pub island_hidden: bool,
     /// The primary phone is being typed on with this PC's keyboard.
     pub typing_active: bool,
     /// A phone's camera is this PC's webcam, or is being asked to be.
@@ -76,6 +78,7 @@ fn read_inputs() -> PaletteInputs {
     let shelf_open = crate::bridge::clipboard_overlays::is_shelf_open();
     let handoff = crate::links::handoff_from_clipboard();
     let notifications_paused = crate::notifications::paused();
+    let island_hidden = crate::bridge::app::is_island_hidden();
     let (typing_active, webcam_streaming) = match &primary {
         Some((_, dev_id, _, _)) => (
             crate::mirror::keyboard_device() == Some(*dev_id),
@@ -118,6 +121,7 @@ fn read_inputs() -> PaletteInputs {
         shelf_open,
         handoff,
         notifications_paused,
+        island_hidden,
         typing_active,
         webcam_streaming,
         device_lists,
@@ -156,6 +160,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
         shelf_open,
         handoff,
         notifications_paused,
+        island_hidden,
         typing_active,
         webcam_streaming,
         device_lists,
@@ -169,7 +174,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
         push_primary_quick_actions(&mut out, primary);
     }
     push_shelf_and_continuity_actions(&mut out, &settings, shelf_open);
-    push_pause_and_handoff_actions(&mut out, handoff, notifications_paused);
+    push_pause_and_handoff_actions(&mut out, handoff, notifications_paused, island_hidden);
     if let Some(primary) = &primary {
         push_primary_device_actions(&mut out, primary, typing_active, webcam_streaming);
     }
@@ -296,6 +301,7 @@ fn push_pause_and_handoff_actions(
     out: &mut Vec<PaletteCandidate>,
     handoff: Option<HandoffLink>,
     notifications_paused: bool,
+    island_hidden: bool,
 ) {
     let (link_title, link_sub, link_badge, link_keywords) = match handoff {
         Some(h) => match h.kind {
@@ -354,6 +360,19 @@ fn push_pause_and_handoff_actions(
         keywords: link_keywords,
         base_boost: 78,
     });
+    if island_hidden {
+        out.push(PaletteCandidate {
+            id: "action:show_island".into(),
+            title: tr!("CommandPalette", "Show Nectar Island"),
+            subtitle: tr!("CommandPalette", "Bring back the hidden Nectar Island pill"),
+            category: tr!("CommandPalette", "Actions"),
+            icon: "island".into(),
+            badge: String::new(),
+            shortcut: String::new(),
+            keywords: "show nectar island unhide pill restore".into(),
+            base_boost: 82,
+        });
+    }
 }
 
 /// The primary phone's other actions: mirroring, typing, the webcam, handing

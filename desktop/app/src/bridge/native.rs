@@ -178,7 +178,11 @@ pub mod ffi {
             pause_notifications_label: &str,
             show_island_label: &str,
             quit_label: &str,
+            hidden: bool,
         );
+
+        #[allow(dead_code)]
+        fn linux_tray_set_hidden(hidden: bool);
 
         #[allow(dead_code)]
         fn linux_tray_set_tooltip(tooltip: &str);
