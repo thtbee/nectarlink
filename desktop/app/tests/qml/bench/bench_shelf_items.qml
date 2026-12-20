@@ -3,7 +3,7 @@ import QtQuick
 import QtTest
 
 // H5 measurement for S-MODELS-HOT shelfItems, the QML half; the bridge half
-// is the shelf_items_update_cost Rust test in bridge/clipboard_overlays.rs.
+// is the shelf_items_update_cost Rust test in bridge/shelf_items.rs.
 // Not named tst_*, so scripts/qml-tests.ps1 skips it. Run it alone:
 //
 //   qmltestrunner -platform offscreen -input desktop/app/tests/qml/bench/bench_shelf_items.qml
