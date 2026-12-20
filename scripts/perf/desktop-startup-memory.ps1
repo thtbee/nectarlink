@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 <#
 .SYNOPSIS
     Desktop startup time and memory (H9, H9b): launches the Windows app on a
@@ -87,7 +88,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Rest -and ($Rest -contains '--help' -or $Rest -contains '-help' -or $Rest -contains '/?')) {
-    # The help block above, as written (Get-Help skips it after the SPDX line).
+    # The help block above, as written (Get-Help -Full shows it too).
     $text = Get-Content -Raw $PSCommandPath
     $start = $text.IndexOf('<#') + 2
     $text.Substring($start, $text.IndexOf('#>') - $start).Trim()

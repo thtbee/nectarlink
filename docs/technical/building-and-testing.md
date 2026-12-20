@@ -281,8 +281,8 @@ Pop-Location
 ### Performance Runners (`scripts/perf/`)
 
 These measure from outside the app, need no secrets and write their results to
-a folder you give them. The Python ones take `--help`; for the PowerShell one,
-use `Get-Help .\scripts\perf\desktop-startup-memory.ps1 -Full`. Point `--out`
+a folder you give them. Each one takes `--help` (for the PowerShell one,
+`Get-Help .\scripts\perf\desktop-startup-memory.ps1 -Full` works too). Point `--out`
 (or `-OutDir`) outside the repo. [`scripts/perf/README.md`](../../scripts/perf/README.md) has
 the full procedures; use a test instance and a test phone only.
 
