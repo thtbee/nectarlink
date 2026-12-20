@@ -387,4 +387,16 @@ class DeskLayoutTest {
             DeskLock.action(testPc(locked = null, features = emptyList(), unlockEnabled = false)),
         )
     }
+
+    @Test
+    fun directionHelpersMirrorForRtlWithoutChangingLtr() {
+        assertEquals(360, DeskDirection.customizeSlideOffset(widthPx = 360, rtl = false))
+        assertEquals(-360, DeskDirection.customizeSlideOffset(widthPx = 360, rtl = true))
+
+        assertEquals(0f, DeskDirection.holdFillStartX(totalWidthPx = 120f, fillWidthPx = 0f, rtl = false), 0.001f)
+        assertEquals(0f, DeskDirection.holdFillStartX(totalWidthPx = 120f, fillWidthPx = 30f, rtl = false), 0.001f)
+        assertEquals(120f, DeskDirection.holdFillStartX(totalWidthPx = 120f, fillWidthPx = 0f, rtl = true), 0.001f)
+        assertEquals(90f, DeskDirection.holdFillStartX(totalWidthPx = 120f, fillWidthPx = 30f, rtl = true), 0.001f)
+        assertEquals(0f, DeskDirection.holdFillStartX(totalWidthPx = 120f, fillWidthPx = 120f, rtl = true), 0.001f)
+    }
 }
