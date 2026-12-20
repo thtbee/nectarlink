@@ -85,6 +85,19 @@ class CheckLogPrivacyTest(unittest.TestCase):
         (p,) = check(kept)
         self.assertIn("x.rs:10", p)
 
+    def test_raw_byte_and_c_strings_dont_end_the_tests(self):
+        source = (
+            "#[cfg(test)]\nmod tests {\n"
+            '    fn a() { let c = cr#"a"}"#; let b = br#"}"#; let d = cr"\\"; }\n'
+            '    fn c() { info!("{y}"); }\n'
+            "}\n"
+            'fn d() { warn!("{x}"); }\n'
+        )
+        kept = without_tests(source)
+        self.assertNotIn("info!", kept)
+        (p,) = check(kept)
+        self.assertIn("x.rs:6", p)
+
     def test_two_inline_test_modules_are_both_skipped(self):
         source = (
             '#[cfg(test)]\nmod tests {\n    fn a() { info!("{y}"); }\n}\n'

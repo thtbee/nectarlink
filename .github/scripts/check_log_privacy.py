@@ -35,7 +35,7 @@ VALUE_IN_TEXT = re.compile(r"(?<!\{)\{(?!\{)")
 TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod tests\s*\{")
 # What can hold a brace that isn't one: a raw string (`r#"{"#`), a char
 # literal (`'{'`, `'\''`) as opposed to a lifetime (`'a`).
-RAW_STRING = re.compile(r'(?<![\w])b?r(#*)"')
+RAW_STRING = re.compile(r'(?<![\w])[bc]?r(#*)"')
 # A whole string literal, also one with a `\` line continuation.
 STRING_SPAN = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
 CHAR = re.compile(r"'(?:[^'\\\n]|\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}|.))'")
