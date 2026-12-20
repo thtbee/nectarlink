@@ -226,7 +226,10 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
 /// Does what a click on the tray icon is set to do (#914). The menu is the
 /// tray's own to show, so it never gets here from Windows; elsewhere it does
 /// nothing.
-pub(super) fn run_tray_click(qt: &CxxQtThread<qobject::AppController>, action: crate::settings::TrayClickAction) {
+pub(super) fn run_tray_click(
+    qt: &CxxQtThread<qobject::AppController>,
+    action: crate::settings::TrayClickAction,
+) {
     use crate::settings::TrayClickAction;
     match action {
         TrayClickAction::Open => {

@@ -14,7 +14,12 @@ pub(in crate::bridge) fn set_device_switch(device: &QString, name: &QString, on:
 }
 
 /// [`qobject::AppController::set_device_toggle`], answering on `qt`.
-pub(super) fn write_device_toggle(qt: CxxQtThread<qobject::AppController>, device: &QString, name: &QString, on: bool) {
+pub(super) fn write_device_toggle(
+    qt: CxxQtThread<qobject::AppController>,
+    device: &QString,
+    name: &QString,
+    on: bool,
+) {
     let (Some(id), Some(node)) = (super::parse_device(device), core_host::node()) else { return };
     let name_str = String::from(name);
     // Turned off, control and screen sharing stop now, not after the write.

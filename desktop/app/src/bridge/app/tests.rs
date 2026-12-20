@@ -22,8 +22,7 @@ fn peer_permissions_read_as_json() {
             "canAsk": true,
         })
     );
-    let old =
-        PeerPermissions { power: PowerLevel::Basic, permissions: vec![], allows: None, can_ask: false };
+    let old = PeerPermissions { power: PowerLevel::Basic, permissions: vec![], allows: None, can_ask: false };
     assert_eq!(peer_permissions_json(&old)["allows"], serde_json::Value::Null);
 }
 
@@ -285,8 +284,7 @@ fn list_model_roles(paths: &[&str]) -> (Vec<String>, String) {
         let code = line.split(" //").next().unwrap_or_default();
         roles.extend(code.split('"').skip(1).step_by(2).map(str::to_owned));
     }
-    let user =
-        source.find("const USER_ROLE: i32 = ").expect("USER_ROLE") + "const USER_ROLE: i32 = ".len();
+    let user = source.find("const USER_ROLE: i32 = ").expect("USER_ROLE") + "const USER_ROLE: i32 = ".len();
     let first = source[user..].split(';').next().unwrap_or_default().to_owned();
     (roles, first)
 }
