@@ -53,6 +53,7 @@ Card {
                     size: "sm"
                     variant: "tonal"
                     text: qsTr("On PC")
+                    Accessible.name: qsTr("Move %1 to this PC").arg(chat.modelData.name)
                     onClicked: PhoneCall.moveVoiceChat(chat.modelData.package)
                 }
             }
@@ -61,7 +62,7 @@ Card {
         Button {
             size: "sm"
             variant: "tonal"
-            busy: card.status === "loading"
+            busy: !card.here && card.status === "loading"
             text: card.here ? qsTr("Back to phone")
                 : card.status === "idle" ? qsTr("Find voice chats") : qsTr("Check again")
             onClicked: card.here ? PhoneCall.stopVoiceChat() : PhoneCall.findVoiceChats()
