@@ -295,6 +295,12 @@ class PhoneStorageTest {
         assertEquals(null, PhoneStorage.parseSafEntry("|content://tree/docs"))
         assertEquals(null, PhoneStorage.parseSafEntry("Documents|"))
         assertEquals(null, PhoneStorage.parseSafEntry("NoDelimiter"))
+        // A legacy name that starts with a pipe is recovered, not dropped.
+        assertEquals("|leading" to "content://tree/x", PhoneStorage.parseSafEntry("|leading|content://tree/x"))
+        // The URI scheme matches in any case.
+        assertEquals("Work" to "CONTENT://tree/x", PhoneStorage.parseSafEntry("Work|CONTENT://tree/x"))
+        // Without a content URI, the first pipe splits the entry.
+        assertEquals("Work" to "file:///sdcard/Work", PhoneStorage.parseSafEntry("Work|file:///sdcard/Work"))
 
         val recovered = PhoneStorage.filterPersistedSafEntries(
             rawEntries = setOf("Work|2026|$legacyUri"),

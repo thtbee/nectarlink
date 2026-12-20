@@ -102,6 +102,24 @@ class PhoneStorageSafTest {
     }
 
     @Test
+    fun `two folders that sanitize to the same name get their own names`() {
+        val app = RuntimeEnvironment.getApplication()
+        val pipeUri = Uri.parse("content://com.termux.documents/tree/primary%3AWork%7C2026")
+        val plainUri = Uri.parse("content://com.termux.documents/tree/primary%3AWork2026")
+
+        PhoneStorage.addSafFolder(app, pipeUri)
+        PhoneStorage.addSafFolder(app, plainUri)
+
+        assertEquals(
+            setOf(
+                PhoneStorage.SafFolder("Work2026", pipeUri),
+                PhoneStorage.SafFolder("Work2026 (2)", plainUri),
+            ),
+            PhoneStorage.safFolders(app).toSet(),
+        )
+    }
+
+    @Test
     fun `re-adding a legacy pipe folder migrates it to a single sanitized entry`() {
         val app = RuntimeEnvironment.getApplication()
         val pipeUri = Uri.parse("content://com.termux.documents/tree/primary%3AWork%7C2026")
