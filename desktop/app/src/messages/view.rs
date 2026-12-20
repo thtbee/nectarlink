@@ -60,6 +60,23 @@ pub(super) fn shown_filter<'a>(app_filter: &'a str, hidden: &BTreeSet<String>) -
     }
 }
 
+/// The non-archived conversation rows currently shown, newest first.
+pub fn threads_list() -> Vec<ThreadRow> {
+    let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
+    state(|s| {
+        let local = s.device.map(messages_local::read).unwrap_or_default();
+        build_threads(s, &hidden, &local)
+    })
+}
+
+/// The open conversation's message rows currently shown, newest first.
+pub fn messages_list() -> Vec<MessageRow> {
+    state(|s| {
+        let local = s.device.map(messages_local::read).unwrap_or_default();
+        build_messages(s, &local, &[])
+    })
+}
+
 pub fn view() -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();

@@ -3,15 +3,6 @@
 use super::*;
 
 pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
-    // The phone's picture of a person, else this computer's contact's.
-    let local;
-    let photo = match (photo, t.addresses.as_slice()) {
-        (None, [address]) => {
-            local = crate::local_contacts::find(address).and_then(|f| f.photo);
-            local.as_ref()
-        }
-        _ => photo,
-    };
     json!({
         "id": t.id,
         "title": title_of(t),
@@ -23,7 +14,7 @@ pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
         // the unread are only shown bold. A phone that doesn't tell them apart counts all.
         "fresh": t.fresh.map_or(t.unread, |f| f.min(t.unread)),
         "group": t.addresses.len() > 1,
-        "photo": photo.map(|p| crate::icons::file_url(p)).unwrap_or_default(),
+        "photo": photo_url_for(t, photo),
         "isChat": false,
         "app": "",
         "appName": "SMS",
