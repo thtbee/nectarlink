@@ -9,9 +9,9 @@ use super::*;
 pub struct View {
     pub device: Option<DeviceId>,
     pub status: Status,
-    pub threads: Value,
+    pub threads: Vec<ThreadRow>,
     pub thread: Option<String>,
-    pub messages: Value,
+    pub messages: Vec<MessageRow>,
     pub more: bool,
     pub loading_older: bool,
     pub sending: bool,
@@ -78,6 +78,12 @@ pub fn messages_list() -> Vec<MessageRow> {
 }
 
 pub fn view() -> View {
+    view_with_prev(None, &[])
+}
+
+/// Builds the page view, reusing unchanged one-time codes from
+/// `prev_messages` when `prev_thread` is still the open conversation.
+pub fn view_with_prev(prev_thread: Option<&str>, prev_messages: &[MessageRow]) -> View {
     // Read before taking the Messages lock so the two locks never nest.
     let hidden = core_host::try_host().map(|host| host.hub.read(AppState::hidden_apps)).unwrap_or_default();
     let device = state(|s| s.device);
@@ -90,26 +96,19 @@ pub fn view() -> View {
         let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
         let local = s.device.map(messages_local::read).unwrap_or_default();
-        let mut combined: Vec<(i64, String, Value)> = Vec::new();
+        let threads = build_threads(s, &hidden, &local);
         let mut archived_combined: Vec<(i64, String, Value)> = Vec::new();
         if app_filter.is_empty() || app_filter == "sms" {
             for t in &s.threads {
-                if local.thread_hidden(&t.id, t.date) {
+                if local.thread_hidden(&t.id, t.date) || !local.is_archived(&t.id) {
                     continue;
                 }
-                let archived = local.is_archived(&t.id);
                 let mut json = thread_json(t, s.photos.get(&t.id));
-                // Read here: nothing new to badge. The phone still calls it unread (it is, until
-                // read there or the read state is synced), so it stays bold.
                 if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
                     json["fresh"] = json!(0);
                 }
                 mark_thread(&mut json, &local, &t.id, t.date);
-                if archived {
-                    archived_combined.push((t.date, t.id.clone(), json));
-                } else {
-                    combined.push((t.date, t.id.clone(), json));
-                }
+                archived_combined.push((t.date, t.id.clone(), json));
             }
         }
         if app_filter != "sms" {
@@ -118,22 +117,16 @@ pub fn view() -> View {
             {
                 if (app_filter.is_empty() || ct.app == app_filter)
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
+                    && local.is_archived(&ct.thread_id)
                 {
-                    let archived = local.is_archived(&ct.thread_id);
                     let mut json =
                         chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
                     mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
-                    if archived {
-                        archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));
-                    } else {
-                        combined.push((ct.updated_ms, ct.thread_id.clone(), json));
-                    }
+                    archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));
                 }
             }
         }
-        combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
         archived_combined.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-        let threads = Value::Array(combined.into_iter().map(|(_, _, v)| v).collect());
         let archived_threads = Value::Array(archived_combined.into_iter().map(|(_, _, v)| v).collect());
 
         let mut apps = vec![json!({ "key": "", "label": "All" }), json!({ "key": "sms", "label": "SMS" })];
@@ -161,28 +154,8 @@ pub fn view() -> View {
             ("SMS".into(), true, sms_thread.is_some_and(|t| t.addresses.len() > 1))
         };
 
-        let messages = if current_is_chat {
-            let open = open_id.unwrap_or_default();
-            Value::Array(
-                shown_chat_messages(&s.chat_messages, &local, open)
-                    .into_iter()
-                    .map(|m| chat_message_json(m, s.failed_replies.iter().any(|f| f.id == m.id)))
-                    .collect(),
-            )
-        } else {
-            // In a group, who sent each message (by contact name when known).
-            let thread = s.thread.as_ref().and_then(|id| s.threads.iter().find(|t| &t.id == id));
-            let group = thread.filter(|t| t.addresses.len() > 1);
-            let open = s.thread.as_deref().unwrap_or_default();
-            Value::Array(
-                s.messages
-                    .iter()
-                    .rev()
-                    .filter(|m| !local.message_hidden(open, &m.id, m.date))
-                    .map(|m| message_json(m, &s.pictures, group.map(|t| sender_of(t, &m.address))))
-                    .collect(),
-            )
-        };
+        let reuse_prev = if s.thread.as_deref() == prev_thread { prev_messages } else { &[] };
+        let messages = build_messages(s, &local, reuse_prev);
 
         let (has_attachment, attachment_preview, attachment_name, attachment_size, attachment_error) =
             match &s.staged_attachment {

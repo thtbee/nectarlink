@@ -412,9 +412,7 @@ fn a_deleted_conversation_leaves_the_list_until_a_newer_message() {
         *s = State { device: Some(device), threads: threads.to_vec(), ..State::default() };
     });
     messages_local::update(device, |l| l.delete_thread("2", 102));
-    let ids = |v: &View| -> Vec<String> {
-        v.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
-    };
+    let ids = |v: &View| -> Vec<String> { v.threads.iter().map(|t| t.id.clone()).collect() };
 
     assert_eq!(ids(&view()), ["3", "1"]);
     state(|s| s.threads[1].date = 500);
@@ -531,7 +529,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
     });
 
     let shown = view();
-    assert_eq!(shown.threads.as_array().unwrap().len(), 3);
+    assert_eq!(shown.threads.len(), 3);
     assert!(shown.has_chat_threads);
     assert_eq!(shown.available_apps.as_array().unwrap().len(), 4);
 
@@ -540,8 +538,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
     state(|s| s.app_filter = "org.telegram.messenger".into());
     set_show_chat_apps(false);
     let sms_and_rcs = view();
-    let ids: Vec<&str> =
-        sms_and_rcs.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = sms_and_rcs.threads.iter().map(|t| t.id.as_str()).collect();
     assert_eq!(ids, ["chat:com.google.android.apps.messaging:carol", "1"]);
     assert!(sms_and_rcs.has_chat_threads);
     assert_eq!(sms_and_rcs.thread, None, "an open third-party chat closes when chat apps are turned off");
@@ -562,8 +559,7 @@ fn hiding_chat_apps_keeps_sms_and_rcs_in_view() {
         s.thread = None;
     });
     let sms_only = view();
-    let ids: Vec<&str> =
-        sms_only.threads.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = sms_only.threads.iter().map(|t| t.id.as_str()).collect();
     assert_eq!(ids, ["1"]);
     assert!(!sms_only.has_chat_threads);
     assert_eq!(sms_only.available_apps.as_array().unwrap().len(), 2);
@@ -714,16 +710,17 @@ fn archived_conversations_are_listed_apart() {
     let ids = |list: &Value| -> Vec<String> {
         list.as_array().unwrap().iter().map(|t| t["id"].as_str().unwrap().to_owned()).collect()
     };
+    let row_ids = |rows: &[ThreadRow]| -> Vec<String> { rows.iter().map(|t| t.id.clone()).collect() };
     let v = view();
-    assert_eq!(ids(&v.threads), ["2"]);
+    assert_eq!(row_ids(&v.threads), ["2"]);
     assert_eq!(ids(&v.archived_threads), ["3", "1"], "newest first");
     assert!(v.archived_threads.as_array().unwrap().iter().all(|t| t["archived"] == true));
     assert_eq!(v.archived_threads[0]["unread"], 1);
-    assert_eq!(v.threads[0]["archived"], false);
+    assert!(!v.threads[0].archived);
 
     messages_local::update(device, |l| l.unarchive_thread("3"));
     let v = view();
-    assert_eq!(ids(&v.threads), ["3", "2"]);
+    assert_eq!(row_ids(&v.threads), ["3", "2"]);
     assert_eq!(ids(&v.archived_threads), ["1"]);
 
     messages_local::forget(device);

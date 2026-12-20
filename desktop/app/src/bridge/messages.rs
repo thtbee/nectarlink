@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `Messages`: a phone's conversations and the open one's messages for the
-//! Messages page (JSON arrays QML reads), and what the page asks of them.
+//! `Messages`: state and actions for the Messages page. Conversations and
+//! the open conversation's messages live in the `MessageThreads` and
+//! `MessageItems` list models, updated in place before `thread` changes.
 
 use std::pin::Pin;
 
@@ -24,12 +25,8 @@ pub mod qobject {
         #[qproperty(QString, device)]
         /// "idle", "loading", "ready", "offline", "off", "unsupported" or "failed".
         #[qproperty(QString, status)]
-        /// Conversations, newest first (JSON).
-        #[qproperty(QString, threads)]
         /// The open conversation's ID ("" for none).
         #[qproperty(QString, thread)]
-        /// Its messages, oldest first (JSON).
-        #[qproperty(QString, messages)]
         /// Older messages can be loaded.
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
@@ -225,9 +222,7 @@ pub mod qobject {
 pub struct MessagesRust {
     device: QString,
     status: QString,
-    threads: QString,
     thread: QString,
-    messages: QString,
     more: bool,
     loading_older: bool,
     sending: bool,
@@ -260,8 +255,6 @@ pub struct MessagesRust {
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_status(QString::from("idle"));
-        self.as_mut().set_threads(QString::from("[]"));
-        self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
@@ -277,7 +270,13 @@ fn ids_of(json: &QString) -> Vec<String> {
 
 impl qobject::Messages {
     fn update_view(mut self: Pin<&mut Self>) {
-        let view = messages::view();
+        let (prev_thread, prev_messages) = self
+            .rust()
+            .last
+            .as_ref()
+            .map(|l| (l.thread.as_deref(), l.messages.as_slice()))
+            .unwrap_or((None, &[]));
+        let view = messages::view_with_prev(prev_thread, prev_messages);
         if self.rust().last.as_ref() == Some(&view) {
             return;
         }
@@ -285,15 +284,17 @@ impl qobject::Messages {
         // Compared as values: printing both lists to compare them cost more than the update.
         let differs =
             |f: fn(&messages::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
+        let threads_differ = last.as_ref().is_none_or(|l| l.threads != view.threads);
+        let messages_differ = last.as_ref().is_none_or(|l| l.messages != view.messages);
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
         self.as_mut().set_status(QString::from(view.status.as_str()));
-        if differs(|v| &v.threads) {
-            self.as_mut().set_threads(QString::from(&view.threads.to_string()));
+        if threads_differ {
+            super::message_threads::apply_now(&view.threads);
         }
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
-        if differs(|v| &v.messages) {
-            self.as_mut().set_messages(QString::from(&view.messages.to_string()));
+        if messages_differ {
+            super::message_items::apply_now(&view.messages);
         }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);

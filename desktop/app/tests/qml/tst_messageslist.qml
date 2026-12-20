@@ -60,8 +60,8 @@ Item {
 
         function init() {
             Messages.thread = ""
-            Messages.messages = "[]"
-            Messages.threads = JSON.stringify(root.threadRows(40, 20))
+            MessageItems.setMessages([])
+            MessageThreads.setThreads(root.threadRows(40, 20))
             wait(50)
         }
 
@@ -80,7 +80,7 @@ Item {
             const next = root.threadRows(40, 20)
             next[id.substring(1) * 1].unread = 0
             next[39].date = 2000000
-            Messages.threads = JSON.stringify(next.sort((a, b) => b.date - a.date))
+            MessageThreads.setThreads(next.sort((a, b) => b.date - a.date))
             wait(50)
             compare(list.contentY, y)
             compare(list.count, 40)
@@ -95,13 +95,13 @@ Item {
             wait(30)
             const first = list.itemAtIndex(Math.floor(list.contentY / 72) + 2)
             verify(first)
-            Messages.threads = JSON.stringify(root.threadRows(40, 10))
+            MessageThreads.setThreads(root.threadRows(40, 10))
             wait(50)
             compare(list.itemAtIndex(Math.floor(list.contentY / 72) + 2), first)
         }
 
         function test_a_conversation_opens_at_its_newest_message_and_stays_there() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
@@ -120,12 +120,12 @@ Item {
             const rows = root.messageRows(100, 0)
             rows[99].images = ["file:///nowhere.jpg"]
             rows[98].body = "changed"
-            Messages.messages = JSON.stringify(rows)
+            MessageItems.setMessages(rows)
             wait(50)
             for (let i = 0; i < 6; i++)
                 compare(list.itemAtIndex(i + 0), created[i])
             const more = root.messageRows(101, 0)
-            Messages.messages = JSON.stringify(more)
+            MessageItems.setMessages(more)
             wait(50)
             compare(list.count, 101)
             const latest = list.itemAtIndex(0)
@@ -134,7 +134,7 @@ Item {
         }
 
         function test_older_messages_loaded_do_not_move_what_is_in_view() {
-            Messages.messages = JSON.stringify(root.messageRows(60, 40))
+            MessageItems.setMessages(root.messageRows(60, 40))
             Messages.thread = "t4"
             wait(100)
             const list = root.find(page, "messageList")
@@ -144,7 +144,7 @@ Item {
             verify(probe)
             const before = list.contentItem.mapToItem(root, 0, probe.y).y
             const id = probe.message.id
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             wait(100)
             const after = list.itemAtIndex(list.indexAt(100, list.contentY + 100))
             verify(after)
@@ -161,13 +161,13 @@ Item {
         }
 
         function test_switching_conversations_opens_the_other_at_its_newest() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t1"
             wait(100)
             const list = root.find(page, "messageList")
             list.contentY -= 1500
             wait(30)
-            Messages.messages = JSON.stringify(root.messageRows(80, 1000))
+            MessageItems.setMessages(root.messageRows(80, 1000))
             let inserts = 0
             const inserted = () => inserts++
             list.model.rowsInserted.connect(inserted)
@@ -188,7 +188,7 @@ Item {
 
         // A clicked notification's text is brought into view.
         function test_a_message_brought_into_view_by_a_notification_is_shown() {
-            Messages.messages = JSON.stringify(root.messageRows(100, 0))
+            MessageItems.setMessages(root.messageRows(100, 0))
             Messages.thread = "t3"
             wait(100)
             const list = root.find(page, "messageList")
