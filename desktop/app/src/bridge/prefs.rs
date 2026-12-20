@@ -16,7 +16,14 @@ use crate::{
 
 pub use super::deck::DeckControllerRust;
 
+mod codecs;
+mod folders;
 mod init;
+mod saving;
+
+use codecs::*;
+use folders::*;
+use saving::*;
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -2180,204 +2187,8 @@ impl qobject::Preferences {
     }
 }
 
-/// After the preferences are on disk: the local API and agents follow them.
-fn preferences_saved() {
-    crate::local_api::sync_from_settings();
-    crate::agents::sync_from_settings();
-}
-
-/// The pinned sidebar devices as QML reads them: a JSON list of IDs.
-fn rail_devices_json(devices: &[String]) -> QString {
-    QString::from(&serde_json::to_string(devices).unwrap_or_else(|_| "[]".into()))
-}
-
-/// The sidebar's movable pages as QML reads them: always all movable page keys
-/// in the effective order.
-fn rail_pages_json(pages: &[String]) -> QString {
-    let full = crate::settings::effective_rail_pages(pages);
-    QString::from(&serde_json::to_string(&full).unwrap_or_else(|_| "[]".into()))
-}
-
-/// The excluded clipboard apps as QML reads them:
-/// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
-/// mode never jumps its row.
-fn clipboard_excluded_apps_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> QString {
-    QString::from(&clipboard_entries_json(excluded, history_only, lookup_icons))
-}
-
-fn clipboard_entries_json(excluded: &[String], history_only: &[String], lookup_icons: bool) -> String {
-    let tagged: Vec<(String, &str)> = excluded
-        .iter()
-        .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::Excluded.as_str()))
-        .chain(
-            history_only
-                .iter()
-                .map(|exe| (exe.clone(), crate::settings::ClipboardAppExclusion::HistoryOnly.as_str())),
-        )
-        .collect();
-    #[cfg(windows)]
-    let mut entries = crate::platform::clipboard::describe_excluded_apps(&tagged, lookup_icons);
-    #[cfg(not(windows))]
-    let mut entries: Vec<crate::clipboard::ExcludedAppEntry> = {
-        let _ = lookup_icons;
-        tagged
-            .into_iter()
-            .map(|(exe, mode)| crate::clipboard::ExcludedAppEntry {
-                name: crate::clipboard::display_name_from_exe(&exe),
-                exe,
-                icon: String::new(),
-                mode: mode.to_owned(),
-            })
-            .collect()
-    };
-    entries.sort_by(|a, b| {
-        a.name
-            .to_lowercase()
-            .cmp(&b.name.to_lowercase())
-            .then_with(|| a.exe.to_ascii_lowercase().cmp(&b.exe.to_ascii_lowercase()))
-    });
-    serde_json::to_string(&entries).unwrap_or_else(|_| "[]".into())
-}
-
-/// The pinned sidebar devices that are still paired, so a place counted in
-/// the sidebar (which shows only those) is a place in the list.
-fn paired_rail_devices() -> Vec<String> {
-    let paired: Vec<String> =
-        core_host::host().hub.read(|s| s.devices.iter().map(|d| d.id.to_string()).collect());
-    crate::settings::rail_devices_among(crate::settings::rail_devices(), &paired)
-}
-
-/// Tells the update task whether updates install by themselves: files under
-/// a shared folder, so off the GUI thread, in order with the other switches.
-/// A failure only means the task keeps its last answer (it's logged); the
-/// switch itself has taken effect in the app.
-fn set_machine_auto_in_background(on: bool) {
-    crate::switch_worker::run(move || crate::updater::set_machine_auto(on, true));
-}
-
-/// An ID for a new folder sync or automation rule that no existing rule
-/// has. Counting rules gave a new rule a deleted one's number while another
-/// rule still had it, so removing either removed both.
-fn new_rule_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str>) -> String {
-    let taken: std::collections::HashSet<&str> = taken.collect();
-    let mut n = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
-    loop {
-        let id = format!("{prefix}-{n}");
-        if !taken.contains(id.as_str()) {
-            return id;
-        }
-        n = n.wrapping_add(1);
-    }
-}
-
-/// The folder a picker's `file:` URL (or a plain path) names, with this
-/// system's separators: Qt gives `C:/x`, and a network share keeps its `//`.
-fn folder_from_url(url: &QString) -> Option<PathBuf> {
-    let raw = match QUrl::from(url).to_local_file().map(|p| String::from(&p)).filter(|s| !s.is_empty()) {
-        Some(local) => local,
-        // Not a `file:` URL: a plain path, or a place with no folder on disk
-        // behind it (Windows' Home or Gallery), which isn't one.
-        None => Some(String::from(url)).filter(|text| names_a_path(text))?,
-    };
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    #[cfg(windows)]
-    let trimmed = trimmed.replace('/', "\\");
-    Some(PathBuf::from(trimmed))
-}
-
-/// Whether `text` reads as a path rather than a URL: nothing before a colon
-/// that could be a URL's scheme, or a single letter, a Windows drive
-/// (`D:/Phone`).
-fn names_a_path(text: &str) -> bool {
-    let Some((scheme, _)) = text.trim().split_once(':') else {
-        return true;
-    };
-    let is_scheme = scheme.len() > 1
-        && scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
-    !is_scheme
-}
-
-/// The folder a folder picker chose for `what` ("recordings", "received
-/// files"), when files can be saved in it. Otherwise the user hears why
-/// (#1102): a choice that just doesn't stick looks like a picker that's broken.
-fn local_folder(url: &QString, what: &str) -> Option<PathBuf> {
-    let Some(path) = folder_from_url(url) else {
-        tracing::warn!(what, "the folder picker gave no folder on this PC");
-        crate::bridge::app::show_message(tr!(
-            "Prefs",
-            "That isn't a folder on this PC. Choose a folder on one of its drives."
-        ));
-        return None;
-    };
-    Some(path)
-}
-
-fn folder_unwritable(what: &str) {
-    tracing::warn!(what, "the folder picked can't take files");
-    crate::bridge::app::show_message(tr!(
-        "Prefs",
-        "Files can't be saved in that folder. Choose another one."
-    ));
-}
-
-fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
-    let path = local_folder(url, what)?;
-    if !crate::settings::folder_is_writable(&path) {
-        folder_unwritable(what);
-        return None;
-    }
-    tracing::info!(what, "a new folder was picked");
-    Some(path)
-}
-
 #[cfg(test)]
 mod init_pin;
 
 #[cfg(test)]
-mod tests {
-    use super::new_rule_id;
-
-    #[test]
-    fn only_paths_count_as_folders_without_a_file_url() {
-        use super::names_a_path;
-        assert!(names_a_path(r"D:\Phone"));
-        assert!(names_a_path("D:/plain"));
-        assert!(names_a_path(r"\\server\share"));
-        assert!(names_a_path("/home/me/Music"));
-        assert!(names_a_path("Relative folder"));
-        assert!(names_a_path("/home/me/a:b"), "a colon further on");
-        // Places the Windows picker can show that aren't folders on disk.
-        assert!(!names_a_path("shell:::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}"));
-        assert!(!names_a_path("clsid:{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
-        assert!(!names_a_path("file:"));
-        assert!(!names_a_path("https://example.com/folder"));
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn a_chosen_folder_reads_as_a_windows_path() {
-        use super::folder_from_url;
-        use cxx_qt_lib::QString;
-        let path = |url: &str| folder_from_url(&QString::from(url)).map(|p| p.to_string_lossy().into_owned());
-        assert_eq!(path("file:///C:/Users/me/Phone%20sync").as_deref(), Some(r"C:\Users\me\Phone sync"));
-        assert_eq!(path("file://server/share/photos").as_deref(), Some(r"\\server\share\photos"));
-        assert_eq!(path("D:/plain").as_deref(), Some(r"D:\plain"));
-        assert_eq!(path("  "), None);
-    }
-
-    #[test]
-    fn a_new_rule_never_gets_an_id_in_use() {
-        // The old scheme: rules 1 and 2, rule 1 deleted, the next one became 2 again.
-        let first = new_rule_id("sync", ["sync-2"].into_iter());
-        assert!(first.starts_with("sync-") && first != "sync-2");
-        let second = new_rule_id("sync", ["sync-2", first.as_str()].into_iter());
-        assert_ne!(second, first);
-        assert!(new_rule_id("auto", std::iter::empty()).starts_with("auto-"));
-    }
-}
+mod tests;
