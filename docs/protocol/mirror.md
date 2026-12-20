@@ -55,7 +55,7 @@ t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
 t = "mirror.keyframe"           b = { ? session: uint }
-t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint }
+t = "mirror.resize"             b = { session: uint, width: uint, height: uint, ? zoom: uint, ? dpi: uint }
 t = "mirror.open_notification"  b = { session: uint, key: text }
 t = "mirror.notice"             b = { ? session: uint, code: text }
 t = "mirror.apps"      id = n   b = { ? off: bool, ? all: bool }
@@ -129,9 +129,13 @@ means 0, so PCs and phones that predate sessions work as before.
 - `mirror.keyframe` (PC → phone): the decoder lost its place; send a
   keyframe next. Not answered.
 - `mirror.resize` (PC → phone): resize an app window's display (`session != 0`)
-  to `width × height` pixels, the app drawing at `zoom` percent (50 to 200;
-  100 when missing) of the display's usual density. Not answered; the phone sends a new `config`
-  packet on the video stream once its encoder restarts at the new size.
+  to `width × height` pixels. When `dpi` (72 to 1000) is set, the phone uses
+  it as the display density, scaled down with the pixels if encoder limits cap
+  the size. When `dpi` is omitted (older PCs or Flex mode off), the app draws
+  at `zoom` percent (50 to 200; 100 when missing) of the display's usual
+  density. Older phones ignore `dpi`. Not answered; the phone sends a new
+  `config` packet on the video stream once its encoder restarts at the new
+  size.
 - `mirror.listen.ask` (phone → PC): play my sound. Only to a PC offering
   `mirror.listen.ask`, with the phone's `mirroring` switch on there. The PC
   answers `ok` and starts a sound-only `mirror.start` as if its own user had,
@@ -472,10 +476,11 @@ window of its own, beside whatever the phone's screen shows:
 - `mirror.input` gains `? session: uint`: input for an app window goes to
   its display. App windows take input whenever the phone offers
   `mirror.virtual_display`; the screen still needs `mirror.input`.
-- `mirror.resize` with `session`, `width` and `height` resizes that window's
-  virtual display (clamped to even dimensions within encoder limits, keeping
-  density sensible) and restarts its H.264 encoder, sending a new `config`
-  packet and keyframe so the app re-lays out at the new aspect ratio.
+- `mirror.resize` with `session`, `width`, `height`, and optional `dpi`
+  resizes that window's virtual display (clamped to even dimensions within
+  encoder limits, scaling `dpi` down by the same ratio when capped) and
+  restarts its encoder, sending a new `config` packet and keyframe so the app
+  re-lays out at the new size and density.
 - `notification_key` on `mirror.start` with `app` (at most 256 bytes; only
   to a phone offering `mirror.notification_link`, which others ignore): the
   window opens because its user clicked this notification (Android's

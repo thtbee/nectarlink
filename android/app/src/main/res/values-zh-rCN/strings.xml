@@ -745,6 +745,7 @@
     <string name="settings_localsend_subtitle">与附近的 LocalSend 设备收发文件。默认关闭。接收文件前始终会先询问。</string>
     <string name="localsend_card_title">附近的 LocalSend</string>
     <string name="localsend_card_empty">此 Wi-Fi 网络上尚未发现 LocalSend 设备。</string>
+    <string name="localsend_card_paired_note">已配对的设备通过 NectarLink 发送，不会显示在这里。</string>
     <string name="localsend_nearby_device">附近设备</string>
     <string name="action_accept">接受</string>
     <string name="action_decline">拒绝</string>

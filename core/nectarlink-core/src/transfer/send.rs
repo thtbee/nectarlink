@@ -378,6 +378,145 @@ fn failure_reason_string(failure: &TransferFailure) -> String {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum BluetoothWait {
+    NetworkReady,
+    Disconnected,
+    Cancelled,
+    Shutdown,
+    Expired,
+    Paused,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BluetoothWaitConfig {
+    pub(super) poll_every: Duration,
+    pub(super) expires_at_ms: i64,
+}
+
+async fn token_cancelled(token: Option<&CancellationToken>) {
+    match token {
+        Some(t) => t.cancelled().await,
+        None => std::future::pending().await,
+    }
+}
+
+async fn pause_changed(pause_rx: Option<&mut tokio::sync::watch::Receiver<bool>>) -> bool {
+    match pause_rx {
+        Some(rx) => rx.changed().await.is_ok(),
+        None => std::future::pending().await,
+    }
+}
+
+/// Waits while a peer's active session is on Bluetooth (which carries no file
+/// streams), waking immediately on disconnect, cancel, pause, shutdown, or
+/// queue notifications, and polling at `cfg.poll_every` (capped by
+/// `cfg.expires_at_ms`) for an in-place migration off Bluetooth (#1220).
+///
+/// A closed pause channel is not a cancel: the wait stops watching it and
+/// goes on until one of the other wake-ups.
+///
+/// When the session is already off Bluetooth, returns `NetworkReady` right away
+/// without invoking `stop_early`, so the caller's normal cancel/error cleanup
+/// path always runs on Wi-Fi/cable links.
+pub(super) async fn wait_for_network_path<F, S>(
+    mut session_state: F,
+    cfg: BluetoothWaitConfig,
+    cancel: Option<&CancellationToken>,
+    shutdown: &CancellationToken,
+    notify: &tokio::sync::Notify,
+    mut pause_rx: Option<&mut tokio::sync::watch::Receiver<bool>>,
+    mut stop_early: S,
+) -> BluetoothWait
+where
+    F: FnMut() -> Option<(bool, CancellationToken)>,
+    S: FnMut() -> Option<BluetoothWait>,
+{
+    loop {
+        // Register before inspecting the session so a reconnect, cancel, or
+        // session replacement in between still wakes this task.
+        let notified = notify.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        let Some((on_bluetooth, session_cancel)) = session_state() else {
+            return BluetoothWait::Disconnected;
+        };
+        if !on_bluetooth {
+            return BluetoothWait::NetworkReady;
+        }
+        if shutdown.is_cancelled() {
+            return BluetoothWait::Shutdown;
+        }
+        if cancel.is_some_and(CancellationToken::is_cancelled) {
+            return BluetoothWait::Cancelled;
+        }
+        if let Some(early) = stop_early() {
+            return early;
+        }
+        let sleep_for = if cfg.expires_at_ms > 0 {
+            let now = crate::now_unix_ms();
+            if now >= cfg.expires_at_ms {
+                return BluetoothWait::Expired;
+            }
+            cfg.poll_every.min(Duration::from_millis((cfg.expires_at_ms - now) as u64))
+        } else {
+            cfg.poll_every
+        };
+        tokio::select! {
+            biased;
+            _ = shutdown.cancelled() => return BluetoothWait::Shutdown,
+            _ = token_cancelled(cancel) => return BluetoothWait::Cancelled,
+            changed = pause_changed(pause_rx.as_deref_mut()) => {
+                if changed {
+                    return BluetoothWait::Paused;
+                }
+                // The pause sender is gone without a cancel (the transfer's
+                // control was replaced or removed). Stop watching it, or
+                // every pass would wake at once and spin.
+                pause_rx = None;
+            }
+            _ = session_cancel.cancelled() => {}
+            _ = &mut notified => {}
+            _ = tokio::time::sleep(sleep_for) => {}
+        }
+    }
+}
+
+/// Whether the queued item is already failed or expired (or gone).
+fn queue_item_over(shared: &Shared, id: &str) -> bool {
+    matches!(
+        shared.store.get_queue_item(id),
+        Ok(None)
+            | Ok(Some((
+                crate::QueueItem {
+                    status: crate::QueueStatus::Failed { .. } | crate::QueueStatus::Expired { .. },
+                    ..
+                },
+                ..
+            )))
+    )
+}
+
+/// Marks a queued item expired once its Bluetooth wait ran past the
+/// deadline. The deadline stands in for "now" when the clock reads earlier,
+/// so a clock that steps back can't leave the item waiting. A busy database
+/// is tried again a few times. Does nothing when the item is already over,
+/// so an early stop never expires other items ahead of their deadline.
+async fn expire_after_wait(shared: &Shared, id: &str, expires_at: i64) {
+    if queue_item_over(shared, id) {
+        return;
+    }
+    for _ in 0..20 {
+        match shared.store.expire_stale_queue_items(crate::now_unix_ms().max(expires_at)) {
+            Ok(_) => return,
+            Err(e) => {
+                tracing::debug!(error = %e, "can't expire the queue item yet");
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
+        }
+    }
+}
+
 pub(crate) async fn deliver_queued_files(
     shared: &Arc<Shared>,
     item: &crate::QueueItem,
@@ -422,21 +561,124 @@ pub(crate) async fn deliver_queued_files(
     };
 
     let (cancel, mut pause_rx) = shared.ensure_transfer_control(&item.id, peer, Direction::Outgoing);
-    if cancel.is_cancelled()
-        || shared.is_transfer_cancelled(peer, &item.id)
-        || !shared.store.has_queue_item(&item.id)
-    {
-        let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
-            shared.store.remove_queue_item(&item.id)
-        })
+    // Keep the pause receiver alive before waiting on Bluetooth so Pause
+    // clicked while waiting is retained and honored once Wi-Fi or a cable
+    // returns (#1220).
+    let mut pre_wait_paused = false;
+    loop {
+        if cancel.is_cancelled()
+            || shared.is_transfer_cancelled(peer, &item.id)
+            || !shared.store.has_queue_item(&item.id)
+        {
+            let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
+                shared.store.remove_queue_item(&item.id)
+            })
+            .await;
+            cleanup_staging_id(shared, &item.id);
+            shared.emit(NodeEvent::QueueChanged);
+            let mut t = transfer;
+            t.state = TransferState::Cancelled;
+            shared.emit(NodeEvent::Transfer(t));
+            shared.unregister_transfer(&item.id);
+            return;
+        }
+        let mut pause_closed = false;
+        while *pause_rx.borrow_and_update() {
+            if !pre_wait_paused {
+                pre_wait_paused = true;
+                let mut t = transfer.clone();
+                t.state = TransferState::Paused;
+                shared.emit(NodeEvent::Transfer(t));
+            }
+            tokio::select! {
+                biased;
+                _ = cancel.cancelled() => break,
+                _ = shared.cancel.cancelled() => {
+                    shared.mark_transfer_idle(&item.id);
+                    return;
+                }
+                res = pause_rx.changed() => {
+                    if res.is_err() {
+                        pause_closed = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+            continue;
+        }
+        if pause_closed {
+            shared.unregister_transfer(&item.id);
+            return;
+        }
+        if pre_wait_paused {
+            pre_wait_paused = false;
+            shared.emit(NodeEvent::Transfer(transfer.clone()));
+        }
+        // A Bluetooth link carries no streams: leave the item `Waiting` in the
+        // queue (without hashing or marking `Sending`) until Wi-Fi or a cable
+        // returns (#1220).
+        let pre_wait = wait_for_network_path(
+            || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+            BluetoothWaitConfig {
+                poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
+                expires_at_ms: item.expires_at,
+            },
+            Some(&cancel),
+            &shared.cancel,
+            &shared.queue_notify,
+            Some(&mut pause_rx),
+            || {
+                if shared.is_transfer_cancelled(peer, &item.id) {
+                    return Some(BluetoothWait::Cancelled);
+                }
+                match shared.store.get_queue_item(&item.id) {
+                    Ok(None) => Some(BluetoothWait::Cancelled),
+                    Ok(Some((q, ..)))
+                        if matches!(
+                            q.status,
+                            crate::QueueStatus::Failed { .. } | crate::QueueStatus::Expired { .. }
+                        ) =>
+                    {
+                        Some(BluetoothWait::Expired)
+                    }
+                    _ => None,
+                }
+            },
+        )
         .await;
-        cleanup_staging_id(shared, &item.id);
-        shared.emit(NodeEvent::QueueChanged);
-        let mut t = transfer;
-        t.state = TransferState::Cancelled;
-        shared.emit(NodeEvent::Transfer(t));
-        shared.unregister_transfer(&item.id);
-        return;
+        match pre_wait {
+            BluetoothWait::NetworkReady => break,
+            BluetoothWait::Paused | BluetoothWait::Cancelled => continue,
+            BluetoothWait::Shutdown => {
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            BluetoothWait::Disconnected => {
+                if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                    continue;
+                }
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            BluetoothWait::Expired => {
+                expire_after_wait(shared, &item.id, item.expires_at).await;
+                shared.emit(NodeEvent::QueueChanged);
+                let reason = match shared.store.get_queue_item(&item.id) {
+                    Ok(Some((q, ..))) => match q.status {
+                        crate::QueueStatus::Failed { error } | crate::QueueStatus::Expired { error } => error,
+                        _ => item.kind.expiry_error_message().into(),
+                    },
+                    _ => item.kind.expiry_error_message().into(),
+                };
+                let mut t = transfer;
+                t.state = TransferState::Failed(TransferFailure::Other(reason));
+                shared.emit(NodeEvent::Transfer(t));
+                shared.unregister_transfer(&item.id);
+                return;
+            }
+        }
     }
 
     let specs_to_verify = specs.clone();
@@ -597,6 +839,7 @@ pub(crate) async fn deliver_queued_files(
     const RETRY_BACKOFF_MS: [i64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
 
     let mut store_errors = 0u32;
+    let mut bt_waiting = false;
     let state = loop {
         if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
             break TransferState::Cancelled;
@@ -646,11 +889,6 @@ pub(crate) async fn deliver_queued_files(
         if shutdown.is_cancelled() {
             break TransferState::Failed(TransferFailure::Interrupted);
         }
-        // Resumed: show it now, not once the receiver answers, so a pause
-        // from the receiver before then still reads as a change.
-        if reporter.transfer.state == TransferState::Paused {
-            reporter.set(TransferState::Running);
-        }
 
         let Some(session) = shared.session(&peer) else {
             if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
@@ -665,6 +903,88 @@ pub(crate) async fn deliver_queued_files(
             shared.mark_transfer_idle(&item.id);
             return;
         };
+
+        if session.on_bluetooth() {
+            drop(session);
+            if !bt_waiting || current.status != crate::QueueStatus::Waiting || attempts != 0 {
+                attempts = 0;
+                // Only a stored wait counts; a failed write is tried again
+                // next pass, so the row can't stay 'sending'.
+                bt_waiting = matches!(shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None), Ok(true));
+                shared.emit(NodeEvent::QueueChanged);
+            }
+            if reporter.transfer.state != TransferState::Waiting {
+                reporter.set(TransferState::Waiting);
+            }
+            match wait_for_network_path(
+                || shared.session(&peer).map(|s| (s.on_bluetooth(), s.cancel.clone())),
+                BluetoothWaitConfig {
+                    poll_every: crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY,
+                    expires_at_ms: current.expires_at,
+                },
+                Some(&cancel),
+                &shutdown,
+                &shared.queue_notify,
+                Some(&mut pause_rx),
+                || {
+                    if shared.is_transfer_cancelled(peer, &item.id) {
+                        return Some(BluetoothWait::Cancelled);
+                    }
+                    match shared.store.get_queue_item(&item.id) {
+                        Ok(None) => Some(BluetoothWait::Cancelled),
+                        Ok(Some((q, ..)))
+                            if matches!(
+                                q.status,
+                                crate::QueueStatus::Failed { .. } | crate::QueueStatus::Expired { .. }
+                            ) =>
+                        {
+                            Some(BluetoothWait::Expired)
+                        }
+                        _ => None,
+                    }
+                },
+            )
+            .await
+            {
+                BluetoothWait::NetworkReady => {
+                    bt_waiting = false;
+                    continue;
+                }
+                BluetoothWait::Paused => continue,
+                BluetoothWait::Expired => {
+                    expire_after_wait(shared, &item.id, current.expires_at).await;
+                    shared.emit(NodeEvent::QueueChanged);
+                    if !queue_item_over(shared, &item.id) {
+                        // Still not marked (the row is 'sending' or the
+                        // database is busy): wait a moment before the next pass.
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                    }
+                    continue;
+                }
+                BluetoothWait::Cancelled => break TransferState::Cancelled,
+                BluetoothWait::Shutdown => break TransferState::Failed(TransferFailure::Interrupted),
+                BluetoothWait::Disconnected => {
+                    if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
+                        break TransferState::Cancelled;
+                    }
+                    if !bt_waiting {
+                        // The wait was never stored: put the row back to
+                        // 'waiting' so the reconnect picks it up.
+                        let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
+                        shared.emit(NodeEvent::QueueChanged);
+                    }
+                    shared.mark_transfer_idle(&item.id);
+                    return;
+                }
+            }
+        }
+        bt_waiting = false;
+
+        // Resumed: show it now, not once the receiver answers, so a pause
+        // from the receiver before then still reads as a change.
+        if reporter.transfer.state == TransferState::Paused {
+            reporter.set(TransferState::Running);
+        }
 
         if current.status != crate::QueueStatus::Sending {
             let _ = shared.store.mark_queue_sending(&item.id);
@@ -692,7 +1012,8 @@ pub(crate) async fn deliver_queued_files(
                 if cancel.is_cancelled() || shared.is_transfer_cancelled(peer, &item.id) {
                     break TransferState::Cancelled;
                 }
-                let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
+                let latest_session = shared.session(&peer);
+                let peer_disconnected = !session.is_alive() || latest_session.is_none();
                 if peer_disconnected {
                     let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
                     let _ = shared.store.clear_send_queue_retry_delays(&peer);
@@ -702,6 +1023,10 @@ pub(crate) async fn deliver_queued_files(
                     }
                     shared.mark_transfer_idle(&item.id);
                     return;
+                } else if latest_session.as_ref().is_some_and(|s| s.on_bluetooth()) {
+                    // The link fell back to Bluetooth mid-transfer: don't burn
+                    // retry attempts; let the top of the loop wait for Wi-Fi/cable.
+                    continue;
                 } else {
                     // Only attempts that get nowhere count: on a poor link a big file
                     // can take many, each getting further.

@@ -156,6 +156,12 @@ impl NectarlinkNode {
         self.node.localsend_peers().into_iter().map(Into::into).collect()
     }
 
+    /// How many paired devices answer LocalSend nearby and aren't in
+    /// `localsend_peers`: they send through NectarLink.
+    pub fn localsend_paired_hidden(&self) -> u32 {
+        u32::try_from(self.node.localsend_paired_hidden()).unwrap_or(u32::MAX)
+    }
+
     /// Broadcasts a fresh LocalSend UDP multicast announcement.
     pub fn refresh_localsend(&self) {
         self.node.refresh_localsend();

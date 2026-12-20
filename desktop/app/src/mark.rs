@@ -194,6 +194,53 @@ pub fn render_glyph(size: usize, color: [u8; 3]) -> Vec<u8> {
     out
 }
 
+/// The red of an unread badge.
+const BADGE_RED: [u8; 3] = [0xE5, 0x39, 0x35];
+
+/// Draws the unread dot in the top right corner of straight-alpha RGBA,
+/// `size`×`size`: a red disc over what's there, its edge smoothed. Where an
+/// icon can't show a number (a tray icon is 16 pixels at 100%), the dot says
+/// that something's waiting.
+// Only the Windows and Linux tray icons draw it.
+#[allow(dead_code)]
+pub fn draw_badge_dot(rgba: &mut [u8], size: usize) {
+    let radius = size as f32 * 0.22;
+    let edge = radius + size as f32 * 0.04;
+    fill_disc(rgba, size, (size as f32 - edge, edge), radius);
+}
+
+/// A red disc filling a `size`×`size` icon: the badge on a Windows taskbar
+/// button, which Windows draws over the button's corner.
+#[allow(dead_code)]
+pub fn badge_disc(size: usize) -> Vec<u8> {
+    let mut rgba = vec![0u8; size * size * 4];
+    fill_disc(&mut rgba, size, (size as f32 / 2.0, size as f32 / 2.0), size as f32 * 0.46);
+    rgba
+}
+
+/// Paints a red disc at `centre` (pixels from the top left) over straight-alpha
+/// RGBA, `size`×`size`.
+fn fill_disc(rgba: &mut [u8], size: usize, centre: (f32, f32), radius: f32) {
+    debug_assert_eq!(rgba.len(), size * size * 4);
+    for py in 0..size {
+        for px in 0..size {
+            let (dx, dy) = (px as f32 + 0.5 - centre.0, py as f32 + 0.5 - centre.1);
+            let cover = (radius + 0.5 - (dx * dx + dy * dy).sqrt()).clamp(0.0, 1.0);
+            if cover == 0.0 {
+                continue;
+            }
+            let i = (py * size + px) * 4;
+            let below = f32::from(rgba[i + 3]) / 255.0;
+            let alpha = cover + below * (1.0 - cover);
+            for (channel, red) in rgba[i..i + 3].iter_mut().zip(BADGE_RED) {
+                let mixed = (f32::from(red) * cover + f32::from(*channel) * below * (1.0 - cover)) / alpha;
+                *channel = mixed.round() as u8;
+            }
+            rgba[i + 3] = (alpha * 255.0).round() as u8;
+        }
+    }
+}
+
 /// The one-colour glyph as closed outlines in the 100×100 grid (y down),
 /// tilted and scaled as [`render_glyph`] draws it, for vector uses: the
 /// Linux symbolic icon and the app's own mark (`cargo xtask icons` writes
@@ -546,6 +593,35 @@ mod tests {
     fn pixel(img: &[u8], size: usize, x: usize, y: usize) -> [u8; 4] {
         let i = (y * size + x) * 4;
         [img[i], img[i + 1], img[i + 2], img[i + 3]]
+    }
+
+    #[test]
+    fn the_unread_dot_is_red_in_the_top_right_and_leaves_the_rest() {
+        let size = 32;
+        let mut img = vec![0u8; size * size * 4];
+        draw_badge_dot(&mut img, size);
+        assert_eq!(pixel(&img, size, 25, 6), [0xE5, 0x39, 0x35, 255], "the dot's middle");
+        assert_eq!(pixel(&img, size, 2, 2)[3], 0, "top left");
+        assert_eq!(pixel(&img, size, 16, 28)[3], 0, "bottom");
+    }
+
+    #[test]
+    fn the_taskbar_badge_is_a_red_disc_with_clear_corners() {
+        let size = 16;
+        let img = badge_disc(size);
+        assert_eq!(pixel(&img, size, 8, 8), [0xE5, 0x39, 0x35, 255]);
+        assert_eq!(pixel(&img, size, 0, 0)[3], 0);
+        assert_eq!(pixel(&img, size, 15, 15)[3], 0);
+    }
+
+    #[test]
+    fn the_unread_dot_covers_the_icon_under_it() {
+        let size = 16;
+        let mut img = render(size);
+        let before = pixel(&img, size, 2, 8);
+        draw_badge_dot(&mut img, size);
+        assert_eq!(pixel(&img, size, 2, 8), before, "outside the dot");
+        assert_eq!(pixel(&img, size, 12, 3), [0xE5, 0x39, 0x35, 255]);
     }
 
     #[test]

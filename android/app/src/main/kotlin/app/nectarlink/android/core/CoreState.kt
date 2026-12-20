@@ -306,6 +306,8 @@ data class CoreState(
     val dialingPause: DialingPause? = null,
     /** Nearby LocalSend devices discovered on the LAN. */
     val localsendPeers: List<LocalSendPeer> = emptyList(),
+    /** Paired devices that also answer LocalSend nearby: left out of [localsendPeers], they send through NectarLink. */
+    val localsendPairedHidden: Int = 0,
     /** IDs of paired PCs currently typing on this phone without mirroring. */
     val keyboardFromPc: Set<String> = emptySet(),
     /** Vibrant seed color (`0xRRGGBB`) extracted from currently playing phone or PC media artwork. */

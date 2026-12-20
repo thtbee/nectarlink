@@ -237,11 +237,11 @@ async fn deliver_queued_rpc(
     }
     shared.emit(NodeEvent::QueueChanged);
 
-    let outcome: Result<()> = match payload {
+    let (outcome, do_not_retry): (Result<()>, bool) = match payload {
         crate::QueuePayload::Clipboard { no_history: true, .. }
-        | crate::QueuePayload::ClipboardImage { no_history: true, .. } => Err(Error::Denied),
+        | crate::QueuePayload::ClipboardImage { no_history: true, .. } => (Err(Error::Denied), false),
         crate::QueuePayload::Clipboard { text, html, rtf, skip_history, no_history } => {
-            if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
+            let res = if !shared.toggle_on(&peer, crate::clipboard::TOGGLE) {
                 Err(Error::Denied)
             } else {
                 match Envelope::new(
@@ -281,35 +281,54 @@ async fn deliver_queued_rpc(
                     },
                     Err(e) => Err(e.into()),
                 }
-            }
+            };
+            (res, false)
         }
-        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => match blob {
-            Some(bytes) if !bytes.is_empty() => {
-                crate::clipboard::send_image(shared, session, mime, &bytes, *skip_history, *no_history).await
-            }
-            _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
-        },
+        crate::QueuePayload::ClipboardImage { mime, skip_history, no_history, .. } => (
+            match blob {
+                Some(bytes) if !bytes.is_empty() => {
+                    crate::clipboard::send_image(shared, session, mime, &bytes, *skip_history, *no_history)
+                        .await
+                }
+                _ => Err(Error::Internal("Queued clipboard image payload is missing".into())),
+            },
+            false,
+        ),
         crate::QueuePayload::Link { url, title } => {
             crate::actions::open_link_on_session(shared, session, url.clone(), title.clone()).await
         }
         crate::QueuePayload::TaskNotify { task } => {
-            crate::actions::task_notify_on_session(shared, session, task).await
+            (crate::actions::task_notify_on_session(shared, session, task).await, false)
         }
-        crate::QueuePayload::CameraRequest { request_id, mode } => {
-            crate::continuity_camera::request_on_session(shared, session, request_id.clone(), *mode).await
-        }
+        crate::QueuePayload::CameraRequest { request_id, mode } => (
+            crate::continuity_camera::request_on_session(shared, session, request_id.clone(), *mode).await,
+            false,
+        ),
         crate::QueuePayload::Files { .. }
         | crate::QueuePayload::Folder { .. }
         | crate::QueuePayload::HandoffDocument { .. }
         | crate::QueuePayload::Recording { .. } => {
             // File payloads go through the transfer path; reaching here is a bug, and the
             // item must fail rather than be reported as delivered.
-            Err(Error::Internal("file payload routed to the message path".into()))
+            (Err(Error::Internal("file payload routed to the message path".into())), false)
         }
     };
 
-    match outcome {
-        Ok(()) => {
+    match (outcome, do_not_retry) {
+        (Err(e), _) if !crate::actions::is_transient_send_error(&e) => {
+            let reason = e.to_string();
+            if persist_queue_state(&shared.cancel, &item.id, "mark_failed", || {
+                shared.store.mark_queue_failed(&item.id, &reason)
+            })
+            .await
+            .is_ok()
+            {
+                shared.emit(NodeEvent::QueueChanged);
+            }
+        }
+        // Delivered, or a link whose request already went out before its answer
+        // was lost: remove it from the queue so it never opens a second time.
+        (Ok(()), _) | (Err(_), true) => {
             if persist_queue_state(&shared.cancel, &item.id, "complete", || {
                 shared.store.complete_queue_item(&item.id)
             })
@@ -319,9 +338,9 @@ async fn deliver_queued_rpc(
                 transfer::cleanup_staging_id(shared, &item.id);
                 shared.emit(NodeEvent::QueueChanged);
             } else if !shared.cancel.is_cancelled() {
-                // Delivery already succeeded: keep retrying DB completion in
-                // the background without ever re-delivering, and only clean up
-                // staging once the row is actually removed.
+                // Delivery already succeeded (or a link went out): keep retrying
+                // DB completion in the background without ever re-delivering,
+                // and only clean up staging once the row is actually removed.
                 let weak = Arc::downgrade(shared);
                 let item_id = item.id.clone();
                 let cancel = shared.cancel.clone();
@@ -347,18 +366,7 @@ async fn deliver_queued_rpc(
                 });
             }
         }
-        Err(e) if !crate::actions::is_transient_send_error(&e) => {
-            let reason = e.to_string();
-            if persist_queue_state(&shared.cancel, &item.id, "mark_failed", || {
-                shared.store.mark_queue_failed(&item.id, &reason)
-            })
-            .await
-            .is_ok()
-            {
-                shared.emit(NodeEvent::QueueChanged);
-            }
-        }
-        Err(e) => {
+        (Err(e), false) => {
             let reason = e.to_string();
             let peer_disconnected = !session.is_alive() || shared.session(&peer).is_none();
             if peer_disconnected {

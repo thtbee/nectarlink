@@ -760,6 +760,7 @@
     <string name="settings_localsend_subtitle">Отправляйте и получайте файлы с устройствами LocalSend рядом. Выключено по умолчанию. На входящие файлы всегда спрашивается разрешение.</string>
     <string name="localsend_card_title">LocalSend рядом</string>
     <string name="localsend_card_empty">В этой сети Wi-Fi пока не найдено устройств LocalSend.</string>
+    <string name="localsend_card_paired_note">Сопряжённые устройства отправляют через NectarLink и здесь не показываются.</string>
     <string name="localsend_nearby_device">Устройство рядом</string>
     <string name="action_accept">Принять</string>
     <string name="action_decline">Отклонить</string>
