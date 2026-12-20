@@ -107,7 +107,7 @@ When you send files, folders, clipboard items, links, `Handoff` documents, or `n
    - Links, clipboard items, and task alerts: **24 hours**
    - Files and folders: **7 days**
 6. **Cancelling**: Click **Cancel** next to any single item or **Cancel all** in the `Waiting to send` panel. Cancelling a transfer that is already in progress stops it on both sides and deletes any `.part` staging file on the receiver.
-7. As soon as the target device reconnects, queued items drain automatically in the order they were queued, and the `Waiting to send` panel disappears once the queue is empty. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text.
+7. As soon as the target device reconnects, queued items drain automatically in the order they were queued, and the `Waiting to send` panel disappears once the queue is empty. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text. Links never repeat: a link sent while the device is offline waits in the queue and opens once when it reconnects, while one that already went out before a connection dropped is not sent a second time (send it again if it didn't open).
 
 ### Mounting Phone Storage in Windows File Explorer
 
@@ -169,6 +169,10 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 1. Turn on **LocalSend on local network** in **Settings › Files** on your PC or **Settings › Files and photos › LocalSend** on your phone.
 2. Nearby LocalSend devices on the same Wi-Fi network (UDP multicast `224.0.0.167:53317` and TCP port `53317`) appear automatically in NectarLink's LocalSend list, and your device appears in theirs.
 3. Because LocalSend is an unauthenticated LAN protocol, **every incoming LocalSend transfer requires your explicit approval** (`Accept` or `Decline`) before a single byte is written to disk.
+
+Your paired devices aren't in the LocalSend list, even with LocalSend on at both ends. They already send to each other through NectarLink, which is encrypted end to end and keeps transfers going after a dropped connection, so a second entry for the same device would only get in the way. When a paired device is near and answers LocalSend, the **LocalSend nearby** card on Home says so. Send to it from its own device card instead.
+
+A LocalSend device that stops answering, for example because its LocalSend app was closed, drops off the list. NectarLink checks a device that has been quiet for a minute, and right after a send to it fails. A device that still answers stays listed, however rarely it announces itself.
 
 ### Share by QR Code
 

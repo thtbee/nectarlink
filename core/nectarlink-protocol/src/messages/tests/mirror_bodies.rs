@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: MPL-2.0
+
+#[cfg(test)]
+mod tests {
+    use crate::Envelope;
+    use crate::messages::*;
+    use serde::{Deserialize, Serialize};
+
+    #[test]
+    fn the_phones_sound_volume_is_a_percentage() {
+        assert!(MirrorVolume { level: 0 }.is_valid());
+        assert!(MirrorVolume { level: 100 }.is_valid());
+        assert!(!MirrorVolume { level: 101 }.is_valid());
+        let env = crate::Envelope::new(types::MIRROR_VOLUME, &MirrorVolume { level: 40 }).unwrap();
+        assert_eq!(env.body::<MirrorVolume>().unwrap(), MirrorVolume { level: 40 });
+    }
+
+    #[test]
+    fn sound_only_is_the_phones_sound_and_nothing_else() {
+        let sound = MirrorStart {
+            max_size: 0,
+            fps: 0,
+            bitrate: 0,
+            audio: true,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: true,
+            display: None,
+            app_user: None,
+            window: None,
+            no_prompt: false,
+            notification_key: None,
+            camera: false,
+        };
+        assert!(sound.is_valid());
+        assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
+        assert!(!MirrorStart { session: 2, app: Some("com.example.app".into()), ..sound.clone() }.is_valid());
+        assert!(!MirrorStart { app_user: Some(999), ..sound.clone() }.is_valid());
+        assert!(
+            !MirrorStart { notification_key: Some("0|com.example.app|1|null|1000".into()), ..sound.clone() }
+                .is_valid()
+        );
+        assert!(!MirrorStart { watch: Some("Chrome".into()), ..sound.clone() }.is_valid());
+        assert!(!MirrorStart { screen_off: true, ..sound.clone() }.is_valid(), "nothing about the screen");
+        // It survives the trip, and a request without it is the screen, as before.
+        let env = crate::Envelope::new(types::MIRROR_START, &sound).unwrap();
+        assert!(env.body::<MirrorStart>().unwrap().sound_only);
+        let screen =
+            crate::Envelope::new(types::MIRROR_START, &MirrorStart { sound_only: false, ..sound }).unwrap();
+        assert!(!screen.body::<MirrorStart>().unwrap().sound_only);
+    }
+
+    #[test]
+    fn no_prompt_round_trips_and_older_peers_read_it() {
+        // What a 0.1.6 phone or PC reads and writes: the sound-only request
+        // without `no_prompt` (#1061).
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Older {
+            max_size: u32,
+            fps: u32,
+            bitrate: u32,
+            #[serde(default)]
+            audio: bool,
+            #[serde(default)]
+            session: u32,
+            #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+            sound_only: bool,
+        }
+        let quiet = MirrorStart {
+            max_size: 0,
+            fps: 0,
+            bitrate: 0,
+            audio: true,
+            session: mirror::SCREEN,
+            app: None,
+            stay_awake: false,
+            screen_off: false,
+            watch: None,
+            sound_only: true,
+            display: None,
+            app_user: None,
+            window: None,
+            no_prompt: true,
+            notification_key: None,
+            camera: false,
+        };
+        assert!(quiet.is_valid());
+        // A newer phone reads it as sent.
+        let env = crate::Envelope::new(types::MIRROR_START, &quiet).unwrap();
+        let read: MirrorStart = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(read, quiet);
+        // An older phone reads the same sound-only request, `no_prompt` left aside.
+        let old: Older = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, Older { max_size: 0, fps: 0, bitrate: 0, audio: true, session: 0, sound_only: true });
+        // A newer phone reads an older PC's request: it may still ask.
+        let env = crate::Envelope::new(types::MIRROR_START, &old).unwrap();
+        let read: MirrorStart = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(read.sound_only && !read.no_prompt);
+        assert_eq!(read, MirrorStart { no_prompt: false, ..quiet.clone() });
+        // And a request that may ask leaves it off the wire.
+        let asking = MirrorStart { no_prompt: false, ..quiet };
+        let env = crate::Envelope::new(types::MIRROR_START, &asking).unwrap();
+        assert!(!format!("{:?}", env.body_value().unwrap()).contains("no_prompt"));
+    }
+
+    #[test]
+    fn app_manage_round_trips_and_older_peers_read_it() {
+        let ask = AppManage { pkg: "com.example.chat".into(), action: app_manage::CLEAR_DATA.into() };
+        assert!(ask.is_valid());
+        let env = Envelope::new(types::MIRROR_APP_MANAGE, &ask).unwrap();
+        let back: AppManage = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back, ask);
+
+        // A newer PC's action is still a message: the phone says UNSUPPORTED.
+        let newer = AppManage { pkg: "com.example.chat".into(), action: "clear_cache".into() };
+        assert!(newer.is_valid());
+        assert!(!app_manage::is_action(&newer.action));
+        for action in app_manage::ACTIONS {
+            assert!(app_manage::is_action(action), "{action}");
+            assert!(AppManage { pkg: "com.example.chat".into(), action: action.into() }.is_valid());
+        }
+        let long_pkg = "a.b".repeat(200);
+        for pkg in ["", "chat", "com..chat", "com.example.chat;reboot", "-k com.example", long_pkg.as_str()] {
+            assert!(!AppManage { pkg: pkg.into(), action: app_manage::OFF.into() }.is_valid(), "{pkg}");
+        }
+        let long_action = "x".repeat(33);
+        for action in ["", "Off", "off now", "off;reboot", long_action.as_str()] {
+            assert!(
+                !AppManage { pkg: "com.example.chat".into(), action: action.into() }.is_valid(),
+                "{action}"
+            );
+        }
+
+        // Only opening App info and stopping an app go without the phone's switch.
+        assert!(!app_manage::needs_switch(app_manage::INFO));
+        assert!(!app_manage::needs_switch(app_manage::FORCE_STOP));
+        for action in [app_manage::CLEAR_DATA, app_manage::OFF, app_manage::ON, "clear_cache"] {
+            assert!(app_manage::needs_switch(action), "{action}");
+        }
+
+        // A request without a body (a PC before 0.1.7) asks for no turned-off apps.
+        assert_eq!(Envelope::empty(types::MIRROR_APPS).body::<AppsQuery>().unwrap(), AppsQuery::default());
+        let with_off = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: false }).unwrap();
+        assert!(Envelope::from_cbor(&with_off.to_cbor()).unwrap().body::<AppsQuery>().unwrap().off);
+        // ...and an empty query stays an empty map on the wire.
+        let plain = Envelope::new(types::MIRROR_APPS, &AppsQuery::default()).unwrap();
+        assert_eq!(plain.body_value().unwrap(), Some(ciborium::Value::Map(Vec::new())));
+
+        // `off` travels only when set, and an older answer reads as on.
+        let on = PhoneApp {
+            pkg: "com.example.chat".into(),
+            label: "Chat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: false,
+            removed: false,
+            no_launcher: false,
+        };
+        let turned_off = PhoneApp { off: true, ..on.clone() };
+        let env =
+            Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: vec![on.clone(), turned_off.clone()] })
+                .unwrap();
+        let back: PhoneApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.apps, vec![on.clone(), turned_off]);
+        let mut bytes = Vec::new();
+        ciborium::into_writer(&on, &mut bytes).unwrap();
+        let fields: ciborium::Value = ciborium::from_reader(bytes.as_slice()).unwrap();
+        let keys: Vec<_> = fields.as_map().unwrap().iter().filter_map(|(k, _)| k.as_text()).collect();
+        for field in ["off", "system", "removed", "no_launcher"] {
+            assert!(!keys.contains(&field), "{keys:?}");
+        }
+
+        // Removing and restoring (#762 phase 2) need the switch, and a phone
+        // offering the full list: older phones answer them UNSUPPORTED.
+        for action in app_manage::NEEDS_ALL {
+            assert!(app_manage::is_action(action), "{action}");
+            assert!(app_manage::needs_switch(action), "{action}");
+            assert!(app_manage::needs_all(action), "{action}");
+        }
+        for action in [
+            app_manage::INFO,
+            app_manage::FORCE_STOP,
+            app_manage::CLEAR_DATA,
+            app_manage::OFF,
+            app_manage::ON,
+        ] {
+            assert!(!app_manage::needs_all(action), "{action}");
+        }
+
+        // The refusals are codes a PC can tell apart, not prose.
+        for code in [app_manage::SWITCH_OFF, app_manage::PROTECTED] {
+            let env = Envelope::error(crate::ErrorCode::Other(code.into()), "no");
+            let body: ErrorBody = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(body.code.as_str(), code);
+        }
+    }
+
+    #[test]
+    fn the_full_app_list_is_asked_for_and_marked_without_troubling_older_peers() {
+        // Asking for every app: `all` travels only when set.
+        let all = AppsQuery { all: true, ..AppsQuery::default() };
+        let env = Envelope::new(types::MIRROR_APPS, &all).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<AppsQuery>().unwrap(), all);
+        let off_only = Envelope::new(types::MIRROR_APPS, &AppsQuery { off: true, all: false }).unwrap();
+        let ciborium::Value::Map(fields) = off_only.body_value().unwrap().unwrap() else { panic!("a map") };
+        assert_eq!(fields.len(), 1, "only `off`");
+
+        // An app of the full list, marked, reads back as itself...
+        let removed = PhoneApp {
+            pkg: "com.example.bloat".into(),
+            label: "Bloat".into(),
+            icon: None,
+            user_id: None,
+            profile_kind: None,
+            off: false,
+            system: true,
+            removed: true,
+            no_launcher: true,
+        };
+        let env = Envelope::new(types::MIRROR_APPS, &PhoneApps { apps: vec![removed.clone()] }).unwrap();
+        let back: PhoneApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.apps, vec![removed.clone()]);
+
+        // ...and a PC before it reads the same answer without the marks.
+        #[derive(Deserialize)]
+        struct OlderApp {
+            pkg: String,
+            #[allow(dead_code)]
+            label: String,
+            #[serde(default)]
+            off: bool,
+        }
+        #[derive(Deserialize)]
+        struct OlderApps {
+            apps: Vec<OlderApp>,
+        }
+        let older: OlderApps = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(older.apps[0].pkg, "com.example.bloat");
+        assert!(!older.apps[0].off);
+    }
+
+    #[test]
+    fn opus_sound_is_its_own_format() {
+        let opus = MirrorAudioConfig { codec: mirror::OPUS.into(), rate: mirror::OPUS_RATE, channels: 2 };
+        assert!(opus.is_opus());
+        assert_eq!(MirrorAudioConfig::from_cbor(&opus.to_cbor()).unwrap(), opus);
+        // The microphone and calls check `is_valid`: they never take Opus.
+        assert!(!opus.is_valid());
+        assert!(MirrorAudioConfig { channels: 1, ..opus.clone() }.is_opus());
+        assert!(!MirrorAudioConfig { channels: 3, ..opus.clone() }.is_opus());
+        assert!(!MirrorAudioConfig { channels: 0, ..opus.clone() }.is_opus());
+        // Opus plays at 48 kHz here, whatever its source rate was.
+        assert!(!MirrorAudioConfig { rate: 44_100, ..opus.clone() }.is_opus());
+        let pcm = MirrorAudioConfig { codec: mirror::PCM.into(), rate: 48_000, channels: 2 };
+        assert!(pcm.is_valid());
+        assert!(!pcm.is_opus());
+    }
+
+    #[test]
+    fn mirror_config_display_is_optional_both_ways() {
+        let config =
+            MirrorConfig { codec: "h264".into(), width: 1920, height: 1080, session: 0, display: Some(2) };
+        assert_eq!(MirrorConfig::from_cbor(&config.to_cbor()).unwrap(), config);
+        // An older PC's format names no screen.
+        #[derive(Serialize)]
+        struct Old {
+            codec: String,
+            width: u32,
+            height: u32,
+            session: u32,
+        }
+        let mut old = Vec::new();
+        ciborium::into_writer(&Old { codec: "h264".into(), width: 1280, height: 720, session: 0 }, &mut old)
+            .unwrap();
+        assert_eq!(MirrorConfig::from_cbor(&old).unwrap().display, None);
+        // And leaving it out writes nothing for it, as before.
+        let none = MirrorConfig { display: None, ..config };
+        assert_eq!(none.to_cbor(), {
+            let mut v = Vec::new();
+            ciborium::into_writer(
+                &Old { codec: "h264".into(), width: 1920, height: 1080, session: 0 },
+                &mut v,
+            )
+            .unwrap();
+            v
+        });
+    }
+
+    #[test]
+    fn mirror_stop_reason_is_optional_both_ways() {
+        let stop = MirrorStop { session: 4, reason: Some("Error: Activity class does not exist.".into()) };
+        assert!(stop.is_valid());
+        let env = crate::Envelope::new(types::MIRROR_STOP, &stop).unwrap();
+        let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, stop);
+        // An older device reads only the session.
+        let old: MirrorSession = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, MirrorSession { session: 4 });
+        // And an older device's stop has no reason.
+        let env = crate::Envelope::new(types::MIRROR_STOP, &MirrorSession { session: 2 }).unwrap();
+        let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, MirrorStop { session: 2, reason: None });
+        assert!(!MirrorStop { session: 0, reason: Some("x".repeat(MirrorStop::MAX_REASON + 1)) }.is_valid());
+    }
+
+    #[test]
+    fn mirror_notices_carry_a_short_code() {
+        let notice = MirrorNotice { session: 3, code: mirror::NOTICE_INPUT_BLOCKED.into() };
+        assert!(notice.is_valid());
+        let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+        let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, notice);
+        // The PC's secure desktop (#1110) goes in the same short codes.
+        for code in
+            [mirror::NOTICE_PC_SECURE_SCREEN, mirror::NOTICE_PC_LOCKED, mirror::NOTICE_PC_DESKTOP_BACK]
+        {
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            assert!(notice.is_valid(), "{code}");
+            let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+            let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(decoded, notice);
+        }
+        // The phone's screen lit again on the phone (#1424).
+        for code in [mirror::NOTICE_SCREEN_LIT_HERE, mirror::NOTICE_SCREEN_LIT_ALERT] {
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            assert!(notice.is_valid(), "{code}");
+            let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+            let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+            assert_eq!(decoded, notice);
+        }
+        for code in ["", "Input_Blocked", "input blocked", &"a".repeat(33), "über"] {
+            assert!(!MirrorNotice { session: 0, code: code.into() }.is_valid(), "{code}");
+        }
+    }
+
+    #[test]
+    fn mirror_resize_dpi_is_optional_both_ways() {
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct OlderResize {
+            session: u32,
+            width: u32,
+            height: u32,
+            #[serde(default = "default_zoom")]
+            zoom: u32,
+        }
+        fn default_zoom() -> u32 {
+            100
+        }
+
+        let with_dpi = MirrorResize { session: 3, width: 1800, height: 1200, zoom: 100, dpi: Some(240) };
+        assert!(with_dpi.is_valid());
+        assert!(MirrorResize { dpi: Some(72), ..with_dpi }.is_valid());
+        assert!(MirrorResize { dpi: Some(1000), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(0), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(71), ..with_dpi }.is_valid());
+        assert!(!MirrorResize { dpi: Some(1001), ..with_dpi }.is_valid());
+
+        // Newer phone reads dpi as sent.
+        let env = Envelope::new(types::MIRROR_RESIZE, &with_dpi).unwrap();
+        let decoded: MirrorResize = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(decoded, with_dpi);
+
+        // Older phone ignores dpi and reads size and zoom as before.
+        let old: OlderResize = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(old, OlderResize { session: 3, width: 1800, height: 1200, zoom: 100 });
+
+        // Newer phone reads an older PC's resize with dpi = None.
+        let old_env = Envelope::new(types::MIRROR_RESIZE, &old).unwrap();
+        let from_old: MirrorResize = Envelope::from_cbor(&old_env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(from_old, MirrorResize { dpi: None, ..with_dpi });
+
+        // Omitting dpi writes the exact same bytes as the older message.
+        let without_dpi = MirrorResize { dpi: None, ..with_dpi };
+        assert!(without_dpi.is_valid());
+        let plain_env = Envelope::new(types::MIRROR_RESIZE, &without_dpi).unwrap();
+        assert_eq!(plain_env.to_cbor(), old_env.to_cbor());
+    }
+}

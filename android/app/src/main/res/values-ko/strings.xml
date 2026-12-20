@@ -771,6 +771,7 @@
     <string name="settings_localsend_subtitle">근처 LocalSend 기기와 파일을 주고받습니다. 기본적으로 꺼져 있습니다. 받는 파일은 항상 먼저 확인을 요청합니다.</string>
     <string name="localsend_card_title">근처 LocalSend</string>
     <string name="localsend_card_empty">이 Wi-Fi 네트워크에서 아직 LocalSend 기기를 찾지 못했습니다.</string>
+    <string name="localsend_card_paired_note">페어링된 기기는 NectarLink로 보내므로 여기에 표시되지 않습니다.</string>
     <string name="localsend_nearby_device">근처 기기</string>
     <string name="action_accept">수락</string>
     <string name="action_decline">거절</string>

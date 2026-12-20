@@ -154,7 +154,7 @@ impl NodeConfig {
             port: 0,
             key_protector: None,
             downloads_dir: None,
-            capabilities: vec![nectarlink_protocol::messages::continuity_camera::RECEIVE.into()],
+            capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
             usb_port: None,
             private_clip_lifetime: std::time::Duration::from_secs(60),
@@ -476,8 +476,8 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_open_notification(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _key: &str) {}
 
     /// The PC resized an app window (`session` != 0): resize its display and
-    /// restart its encoder at `width × height` pixels, the app drawing at
-    /// `zoom` percent of the display's usual density.
+    /// restart its encoder at `width x height` pixels, at `dpi` when given or
+    /// `zoom` percent of the display's usual density when absent.
     fn mirror_resize_requested(
         &self,
         _peer: &nectarlink_protocol::DeviceId,
@@ -485,6 +485,7 @@ pub trait Platform: Send + Sync + 'static {
         _width: u32,
         _height: u32,
         _zoom: u32,
+        _dpi: Option<u32>,
     ) {
     }
 

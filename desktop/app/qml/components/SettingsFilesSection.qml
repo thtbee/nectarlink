@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// Settings, Files: both ways, folder sync and sending.
+SettingsSection {
+    required property Item page
+    required property SettingsLogic settingsLogic
+    required property OnDemand receivedFolderPicker
+    required property OnDemand recordingsFolderPicker
+    required property OnDemand folderSyncSheet
+
+    settingsSection: "files"
+    iconPath: page.category("files").icon
+    title: page.sectionTitle("files")
+    subtitle: page.category("files").subtitle
+    groupLabel: page.groupLabelFor("files")
+    onePage: page.onePage
+    shown: page.sectionShown("files")
+    isNew: page.newSections.indexOf("files") >= 0
+    chipKind: page.statusOf("files").kind
+    chipText: page.statusOf("files").text
+    prefetch: page.buildRest
+    onToggled: page.toggleSection("files")
+
+    SettingsBody {
+        FeatureDeviceCards {
+            width: parent.width
+            logic: settingsLogic
+            rows: page.featureRows.files
+            uses: ["storage"]
+            onOpenPermissions: page.showSection("permissions")
+        }
+
+        Card {
+            width: parent.width
+            Column {
+                width: parent.width
+                Txt { text: qsTranslate("SettingsPage", "Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.send
+                    title: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "File Explorer Send to")
+                        : Qt.platform.os === "osx" ? qsTranslate("SettingsPage", "Finder Send to") : qsTranslate("SettingsPage", "File manager Send to")
+                    description: Qt.platform.os === "osx"
+                        ? qsTranslate("SettingsPage", "Not on macOS yet.")
+                        : qsTranslate("SettingsPage", "Send files from right-click menu.")
+                    opacity: Qt.platform.os === "osx" ? 0.5 : 1.0
+                    Toggle {
+                        label: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "File Explorer Send to")
+                            : Qt.platform.os === "osx" ? qsTranslate("SettingsPage", "Finder Send to") : qsTranslate("SettingsPage", "File manager Send to")
+                        enabled: Qt.platform.os !== "osx"
+                        checked: Preferences.sendToMenu
+                        onToggled: (on) => Preferences.sendToMenu = on
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    newKey: "screen-edge-drop"
+                    iconPath: Icons.file
+                    title: qsTranslate("SettingsPage", "Screen-edge file drop")
+                    description: Qt.platform.os === "windows"
+                        ? qsTranslate("SettingsPage", "Slide out a drop pill when you drag files to the screen edge.")
+                        : qsTranslate("SettingsPage", "Windows only.")
+                    opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Screen-edge file drop")
+                        enabled: Qt.platform.os === "windows"
+                        checked: Preferences.screenEdgeDrop
+                        onToggled: (on) => Preferences.screenEdgeDrop = on
+                    }
+                }
+                Divider {
+                    width: parent.width
+                    visible: Qt.platform.os === "windows" && Preferences.screenEdgeDrop
+                }
+                ListRow {
+                    width: parent.width
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded && Preferences.screenEdgeDrop
+                    title: qsTranslate("SettingsPage", "Drop edge")
+                    description: qsTranslate("SettingsPage", "Which screen edge catches dragged files.")
+                    Segmented {
+                        options: [
+                            { value: "left", label: qsTranslate("SettingsPage", "Left edge") },
+                            { value: "right", label: qsTranslate("SettingsPage", "Right edge") }
+                        ]
+                        value: Preferences.screenEdgeDropSide
+                        onPicked: (val) => Preferences.screenEdgeDropSide = val
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    objectName: "receivedFolderRow"
+                    width: parent.width
+                    newKey: "received-folder"
+                    stackBelow: true
+                    iconPath: StrokeIcons.download
+                    title: qsTranslate("SettingsPage", "Save received files in")
+                    description: Preferences.receivedFolderUnavailable
+                        ? qsTranslate("SettingsPage", "The folder you chose isn't available, so files are saved in %1 for now.").arg(Preferences.receivedFolder)
+                        : Preferences.receivedFolder
+                    Row {
+                        spacing: 8
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Preferences.receivedFolderIsDefault
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Reset to default")
+                            onClicked: Preferences.resetReceivedFolder()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Choose folder")
+                            Accessible.name: qsTranslate("SettingsPage", "Choose where received files are saved")
+                            onClicked: receivedFolderPicker.open()
+                        }
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.openExternal
+                    title: qsTranslate("SettingsPage", "Open files shared from the phone")
+                    description: qsTranslate("SettingsPage", "Opens a shared photo or document as soon as it arrives.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Open files shared from the phone")
+                        checked: Preferences.openSharedFiles
+                        onToggled: (on) => Preferences.openSharedFiles = on
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.copy
+                    title: qsTranslate("SettingsPage", "Copy received files")
+                    description: qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Copy received files")
+                        checked: Preferences.clipboardAutoCopyReceivedFiles
+                        onToggled: (on) => Preferences.clipboardAutoCopyReceivedFiles = on
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.globe
+                    title: qsTranslate("SettingsPage", "LocalSend on local network")
+                    description: qsTranslate("SettingsPage", "Share with nearby LocalSend devices without pairing.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "LocalSend on local network")
+                        checked: HomeDiscovery.localsendEnabled
+                        onToggled: (on) => HomeDiscovery.toggleLocalsend(on)
+                    }
+                }
+            }
+        }
+
+        Card {
+            width: parent.width
+            Column {
+                width: parent.width
+                Txt { text: qsTranslate("SettingsPage", "Phone storage on this PC"); role: "label"; muted: true; bottomPadding: 4 }
+                ListRow {
+                    width: parent.width
+                    stackBelow: true
+                    iconPath: StrokeIcons.mic
+                    title: qsTranslate("SettingsPage", "Voice recordings")
+                    description: Preferences.recordingsFolder
+                    Row {
+                        spacing: 8
+                        Segmented {
+                            anchors.verticalCenter: parent.verticalCenter
+                            options: [
+                                { value: "m4a", label: "M4A" },
+                                { value: "mp3", label: "MP3" },
+                                { value: "wav", label: "WAV" },
+                                { value: "flac", label: "FLAC" }
+                            ]
+                            value: Preferences.recordingsFormat
+                            onPicked: (value) => Preferences.recordingsFormat = value
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Preferences.recordingsFolderIsDefault
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Reset")
+                            onClicked: Preferences.resetRecordingsFolder()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Choose folder")
+                            onClicked: recordingsFolderPicker.open()
+                        }
+                    }
+                }
+            }
+        }
+
+        Card {
+            width: parent.width
+            Column {
+                width: parent.width
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.folder
+                    title: qsTranslate("SettingsPage", "Synced folders")
+                    description: qsTranslate("SettingsPage", "One-way or two-way folder sync between phone and PC.")
+                    Row {
+                        spacing: 8
+                        Button {
+                            variant: "text"
+                            size: "sm"
+                            iconPath: Icons.refresh
+                            text: qsTranslate("SettingsPage", "Sync now")
+                            onClicked: Preferences.syncFoldersNow()
+                        }
+                        Button {
+                            variant: "tonal"
+                            size: "sm"
+                            iconPath: Icons.plus
+                            text: qsTranslate("SettingsPage", "Add folder")
+                            // For the phone selected in the app: a rule needs one.
+                            readonly property string phoneId: DeviceList.count > 0
+                                ? DeviceList.deviceIdAt(Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1)) || ""
+                                : ""
+                            enabled: phoneId.length > 0
+                                onClicked: folderSyncSheet.load().openFor(phoneId)
+                        }
+                    }
+                }
+                Repeater {
+                    model: page.folderSyncRuleCount
+                    delegate: Column {
+                        id: syncRuleDelegate
+                        required property int index
+                        readonly property var rule: page.folderSyncRules[index] || ({})
+                        width: parent.width
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "syncRuleRow:" + syncRuleDelegate.rule.id
+                            width: parent.width
+                            iconPath: StrokeIcons.folder
+                            title: syncRuleDelegate.rule.phoneFolder + (syncRuleDelegate.rule.mode === "two_way" ? " ⇄ " : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? " ← " : " → ") + syncRuleDelegate.rule.pcFolder
+                            readonly property string baseDescription: syncRuleDelegate.rule.mode === "two_way" && syncRuleDelegate.rule.removeDeleted ? qsTranslate("SettingsPage", "Two-way sync · conflict copies kept · deletions go across")
+                                : syncRuleDelegate.rule.mode === "two_way" ? qsTranslate("SettingsPage", "Two-way sync · conflict copies kept")
+                                : syncRuleDelegate.rule.mode === "one_way_pc_to_phone" ? qsTranslate("SettingsPage", "One-way · PC to phone")
+                                : syncRuleDelegate.rule.removeDeleted ? qsTranslate("SettingsPage", "One-way · phone to PC · removes files deleted on the phone")
+                                : qsTranslate("SettingsPage", "One-way · phone to PC")
+                            readonly property int ignoreCount: (syncRuleDelegate.rule.ignorePatterns || []).filter(p => String(p).trim().length > 0 && !String(p).trim().startsWith("#")).length
+                            readonly property bool includesDotfiles: Boolean(syncRuleDelegate.rule.includeDotfiles)
+                            description: baseDescription
+                                + (ignoreCount > 0 ? " · " + qsTranslate("SettingsPage", "%1 ignore pattern(s)").arg(ignoreCount) : "")
+                                + (includesDotfiles ? " · " + qsTranslate("SettingsPage", "dotfiles included") : "")
+                            Row {
+                                spacing: 8
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: Icons.edit
+                                    text: qsTranslate("SettingsPage", "Edit")
+                                        onClicked: folderSyncSheet.load().openToEdit(syncRuleDelegate.rule)
+                                }
+                                Button {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: Icons.trash
+                                    text: qsTranslate("SettingsPage", "Remove")
+                                    onClicked: Preferences.removeFolderSyncRule(syncRuleDelegate.rule.id)
+                                }
+                                Toggle {
+                                    objectName: "syncRuleToggle:" + syncRuleDelegate.rule.id
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: syncRuleDelegate.rule.phoneFolder
+                                    checked: Boolean(syncRuleDelegate.rule.enabled)
+                                    onToggled: (on) => Preferences.setFolderSyncRuleEnabled(syncRuleDelegate.rule.id, on)
+                                }
+                            }
+                        }
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.history
+                    title: qsTranslate("SettingsPage", "Check synced folders every")
+                    description: qsTranslate("SettingsPage", "How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.")
+                    Segmented {
+                        objectName: "folderSyncIntervalSegmented"
+                        options: [
+                            { value: "15", label: qsTranslate("SettingsPage", "15 s") },
+                            { value: "30", label: qsTranslate("SettingsPage", "30 s") },
+                            { value: "60", label: qsTranslate("SettingsPage", "1 min") },
+                            { value: "300", label: qsTranslate("SettingsPage", "5 min") },
+                            { value: "900", label: qsTranslate("SettingsPage", "15 min") }
+                        ]
+                        value: String(Preferences.folderSyncIntervalSecs)
+                        onPicked: (secs) => Preferences.folderSyncIntervalSecs = Number(secs)
+                    }
+                }
+            }
+        }
+
+        Card {
+            width: parent.width
+            ListRow {
+                width: parent.width
+                iconPath: StrokeIcons.wifi
+                title: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
+                description: qsTranslate("SettingsPage", "Folder sync and photo backup wait while the phone is away, so they don't use its mobile data.")
+                Toggle {
+                    label: qsTranslate("SettingsPage", "Sync on Wi-Fi only")
+                    checked: Preferences.syncWifiOnly
+                    onToggled: (on) => Preferences.syncWifiOnly = on
+                }
+            }
+        }
+
+        Card {
+            width: parent.width
+            Column {
+                width: parent.width
+                Txt { text: qsTranslate("SettingsPage", "This PC's folders on your phones"); role: "label"; muted: true; bottomPadding: 4 }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.folder
+                    title: qsTranslate("SettingsPage", "Your PC in your pocket")
+                    description: qsTranslate("SettingsPage", "Share Downloads, Documents, Desktop & Pictures.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Your PC in your pocket")
+                        checked: Preferences.sharePcStorage
+                        onToggled: (on) => Preferences.sharePcStorage = on
+                    }
+                }
+            }
+        }
+    }
+}

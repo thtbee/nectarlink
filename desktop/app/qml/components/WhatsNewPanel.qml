@@ -47,8 +47,8 @@ ModalLayer {
     }
 
     function open() {
-        try { notes = JSON.parse(AppController.whatsNew()) } catch (e) {}
-        AppController.markWhatsNewSeen()
+        try { notes = JSON.parse(Updater.whatsNew()) } catch (e) {}
+        Updater.markWhatsNewSeen()
         rows = buildRows(notes)
         list.positionViewAtBeginning()
         opened = true

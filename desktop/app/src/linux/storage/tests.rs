@@ -1,0 +1,653 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+
+#[test]
+fn phone_failures_map_to_distinct_errnos() {
+    use nectarlink_core::Error;
+    assert_eq!(storage_errno(&Error::Offline), -libc::ENOTCONN);
+    assert_eq!(storage_errno(&Error::Denied), -libc::EACCES);
+    assert_eq!(storage_errno(&Error::NotFound), -libc::ENOENT);
+    assert_eq!(storage_errno(&Error::Timeout), -libc::ETIMEDOUT);
+    assert_eq!(storage_errno(&Error::Internal("x".into())), -libc::EIO);
+    let io = Error::Io(std::io::Error::from_raw_os_error(libc::ENOSPC));
+    assert_eq!(storage_errno(&io), -libc::ENOSPC);
+}
+
+#[test]
+fn gtk_bookmark_formatting_upsert_and_removal_preserve_unrelated_entries() {
+    let mount = Path::new("/home/alice/Nectarlink/Pixel 9 Pro");
+    let line = format_gtk_bookmark_line(mount, "Pixel 9 Pro");
+    assert_eq!(line, "file:///home/alice/Nectarlink/Pixel%209%20Pro Pixel 9 Pro (NectarLink)");
+
+    let initial = "file:///home/alice/Documents Documents\nfile:///home/alice/Downloads Downloads\n";
+    let with_phone = upsert_gtk_bookmarks_content(initial, mount, "Pixel 9 Pro");
+    assert!(with_phone.contains("file:///home/alice/Documents Documents\n"));
+    assert!(with_phone.contains("file:///home/alice/Downloads Downloads\n"));
+    assert!(with_phone.contains(&line));
+
+    // Upserting again with updated label replaces in-place without duplicating.
+    let updated_phone = upsert_gtk_bookmarks_content(&with_phone, mount, "Pixel 9 Pro Renamed");
+    assert_eq!(
+        updated_phone
+            .lines()
+            .filter(|l| l.starts_with("file:///home/alice/Nectarlink/Pixel%209%20Pro"))
+            .count(),
+        1
+    );
+    assert!(updated_phone.contains("Pixel 9 Pro Renamed (NectarLink)"));
+
+    let cleaned = remove_gtk_bookmarks_content(&updated_phone, mount);
+    assert_eq!(cleaned, initial);
+}
+
+#[test]
+fn xbel_bookmark_upsert_and_removal_preserve_user_places() {
+    let mount = Path::new("/home/alice/Nectarlink/Pixel 9 Pro");
+    let initial = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE xbel>\n<xbel xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\">\n <bookmark href=\"file:///home/alice/Downloads\"><title>Downloads</title></bookmark>\n</xbel>\n";
+    let with_phone = upsert_xbel_bookmarks_content(initial, mount, "Pixel 9 Pro");
+    assert!(with_phone.contains("href=\"file:///home/alice/Downloads\""));
+    assert!(with_phone.contains("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\""));
+    assert!(with_phone.contains("<bookmark:icon name=\"smartphone\"/>"));
+
+    // Upsert is idempotent.
+    let again = upsert_xbel_bookmarks_content(&with_phone, mount, "Pixel 9 Pro");
+    assert_eq!(again.matches("href=\"file:///home/alice/Nectarlink/Pixel%209%20Pro\"").count(), 1);
+
+    let cleaned = remove_xbel_bookmarks_content(&again, mount);
+    assert!(cleaned.contains("href=\"file:///home/alice/Downloads\""));
+    assert!(!cleaned.contains("Pixel%209%20Pro"));
+}
+
+#[test]
+fn packs_fuse_dirents_with_8_byte_alignment_and_offset_slicing() {
+    let entries = vec![
+        (1u64, DT_DIR, ".".to_string()),
+        (1u64, DT_DIR, "..".to_string()),
+        (2u64, DT_DIR, "DCIM".to_string()),
+        (3u64, DT_REG, "photo.jpg".to_string()),
+    ];
+    let all = pack_fuse_dirents(&entries, 0, 4096);
+    // "." (24+1 -> 32) + ".." (24+2 -> 32) + "DCIM" (24+4 -> 32) + "photo.jpg" (24+9 -> 40) = 136 bytes.
+    assert_eq!(all.len(), 136);
+    assert_eq!(all.len() % 8, 0);
+
+    // Starting from offset 2 skips "." and "..".
+    let from_two = pack_fuse_dirents(&entries, 2, 4096);
+    assert_eq!(from_two.len(), 72);
+
+    // Verify FUSE ABI struct sizes match `<linux/fuse.h>`.
+    assert_eq!(std::mem::size_of::<FuseInHeader>(), 40);
+    assert_eq!(std::mem::size_of::<FuseOutHeader>(), 16);
+    assert_eq!(std::mem::size_of::<FuseAttr>(), 88);
+    assert_eq!(std::mem::size_of::<FuseEntryOut>(), 128);
+    assert_eq!(std::mem::size_of::<FuseAttrOut>(), 104);
+}
+
+#[test]
+fn finds_a_mount_left_by_an_earlier_run() {
+    let mounts = "sysfs /sys sysfs rw 0 0\n\
+                      nectarlink /home/bee/Nectarlink/Pixel\\0409 fuse.nectarlink rw,nosuid,nodev 0 0\n\
+                      portal /run/user/1000/doc fuse.portal rw 0 0\n";
+    assert!(is_listed_mount(mounts, Path::new("/home/bee/Nectarlink/Pixel 9")));
+    assert!(!is_listed_mount(mounts, Path::new("/home/bee/Nectarlink/Galaxy")));
+    assert!(!is_listed_mount(mounts, Path::new("/run/user/1000/doc")), "only NectarLink's own mounts");
+}
+
+fn test_spool_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("nl-spool-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn a_spool_reads_back_writes_and_resizes_without_holding_the_file_in_memory() {
+    let dir = test_spool_dir("rw");
+    let mut spool = Spool::create(&dir).unwrap();
+    spool.write_at(0, b"hello").unwrap();
+    spool.write_at(10, b"world").unwrap();
+    assert_eq!(spool.len, 15);
+    assert_eq!(spool.read_at(3, 4).unwrap(), b"lo\0\0");
+    assert_eq!(spool.read_at(13, 100).unwrap(), b"ld", "stops at the end");
+    assert!(spool.read_at(99, 10).unwrap().is_empty(), "past the end");
+    spool.set_len(2).unwrap();
+    assert_eq!(spool.read_at(0, 100).unwrap(), b"he");
+    // Far past any PC's memory, and it costs nothing until written.
+    spool.set_len(1 << 40).unwrap();
+    assert_eq!(spool.read_at((1 << 40) - 1, 8).unwrap(), [0]);
+    let path = spool.path.clone();
+    assert!(path.exists());
+    drop(spool);
+    assert!(!path.exists(), "dropped with its handle");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
+    OpenFileHandle {
+        nodeid,
+        rel_path: rel_path.to_owned(),
+        dirty: false,
+        spool: None,
+        read_cache_offset: 0,
+        read_cache_data: Vec::new(),
+    }
+}
+
+fn file_meta() -> InodeMeta {
+    InodeMeta { is_dir: false, size: 1, modified_ms: 0 }
+}
+
+fn test_state() -> FuseState {
+    FuseState::new(DeviceId([1; 32]))
+}
+
+#[test]
+fn renaming_a_folder_moves_what_is_inside_it() {
+    let mut state = test_state();
+    let folder = state.intern_path("DCIM", file_meta());
+    let inside = state.intern_path("DCIM/Camera/a.jpg", file_meta());
+    let lookalike = state.intern_path("DCIM2/b.jpg", file_meta());
+    state.handles.insert(1, handle(inside, "DCIM/Camera/a.jpg"));
+
+    state.rename_path("DCIM", "Pictures");
+
+    assert_eq!(state.ino_to_path[&folder], "Pictures");
+    assert_eq!(state.ino_to_path[&inside], "Pictures/Camera/a.jpg");
+    assert_eq!(state.path_to_ino["Pictures/Camera/a.jpg"], inside);
+    assert_eq!(state.handles[&1].rel_path, "Pictures/Camera/a.jpg");
+    assert_eq!(state.ino_to_path[&lookalike], "DCIM2/b.jpg", "only that folder");
+    assert!(!state.path_to_ino.contains_key("DCIM"));
+}
+
+#[test]
+fn renaming_over_a_file_forgets_the_old_file() {
+    let mut state = test_state();
+    let moved = state.intern_path("new.tmp", file_meta());
+    let replaced = state.intern_path("note.txt", file_meta());
+
+    state.rename_path("new.tmp", "note.txt");
+
+    assert_eq!(state.path_to_ino["note.txt"], moved);
+    assert!(!state.ino_to_path.contains_key(&replaced));
+}
+
+#[test]
+fn unsaved_writes_decide_the_reported_size() {
+    let dir = test_spool_dir("len");
+    let mut state = test_state();
+    let ino = state.intern_path("a.bin", file_meta());
+    assert_eq!(state.unsaved_len(ino), None);
+    let mut spool = Spool::create(&dir).unwrap();
+    spool.write_at(0, &[0; 9]).unwrap();
+    let mut open = handle(ino, "a.bin");
+    open.spool = Some(spool);
+    open.dirty = true;
+    state.handles.insert(1, open);
+    assert_eq!(state.unsaved_len(ino), Some(9));
+    state.handles.get_mut(&1).unwrap().dirty = false;
+    assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
+    state.handles.clear();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn sanitizes_device_folder_names() {
+    assert_eq!(sanitize_folder_name("Pixel 9 Pro"), "Pixel 9 Pro");
+    assert!(!sanitize_folder_name("../bad/name").contains('/'));
+}
+
+#[test]
+fn maintains_gtk_bookmarks_idempotently_and_preserves_user_entries() {
+    let mount = Path::new("/home/alice/Nectarlink/Galaxy S24");
+    let existing = "file:///home/alice/Music Music\n";
+    let once = upsert_gtk_bookmarks_content(existing, mount, "Galaxy S24");
+    let twice = upsert_gtk_bookmarks_content(&once, mount, "Galaxy S24");
+    assert_eq!(once, twice);
+    assert_eq!(remove_gtk_bookmarks_content(&twice, mount), existing);
+}
+
+#[test]
+fn parse_cstr_rejects_dot_names_and_paths() {
+    assert_eq!(parse_cstr(b"..\0"), None);
+    assert_eq!(parse_cstr(b".\0"), None);
+    assert_eq!(parse_cstr(b"sub/dir\0"), None);
+    assert_eq!(parse_cstr(b"photo.jpg\0"), Some("photo.jpg"));
+}
+
+#[test]
+fn scm_rights_sets_cloexec_and_rejects_truncated_control_messages() {
+    let mut sv = [0i32; 2];
+    // SAFETY: creating a connected Unix stream socket pair for the test.
+    assert_eq!(
+        unsafe {
+            libc::socketpair(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0, sv.as_mut_ptr())
+        },
+        0
+    );
+    // SAFETY: both socket fds were just created by `socketpair`.
+    let recv_sock = unsafe { OwnedFd::from_raw_fd(sv[0]) };
+    let send_sock = unsafe { OwnedFd::from_raw_fd(sv[1]) };
+
+    let send_fds = |fds: &[i32]| {
+        let mut byte = *b"x";
+        let mut iov = libc::iovec { iov_base: byte.as_mut_ptr().cast(), iov_len: byte.len() };
+        let mut cmsg_storage = CmsgAligned { buf: [0u8; 64] };
+        let payload_len = std::mem::size_of_val(fds) as u32;
+        // SAFETY: `CMSG_SPACE` is a pure size calculation macro.
+        let cmsg_space = unsafe { libc::CMSG_SPACE(payload_len) as usize };
+        assert!(cmsg_space <= 64);
+
+        // SAFETY: zero-initializing `msghdr` and populating pointers to live stack buffers.
+        let mut msg: libc::msghdr = unsafe { std::mem::zeroed() };
+        msg.msg_iov = &raw mut iov;
+        msg.msg_iovlen = 1;
+        // SAFETY: accessing the aligned byte buffer for `msg_control`.
+        msg.msg_control = unsafe { cmsg_storage.buf.as_mut_ptr().cast() };
+        msg.msg_controllen = cmsg_space as _;
+
+        // SAFETY: writing a single `SCM_RIGHTS` control message within `cmsg_storage`.
+        unsafe {
+            let cmsg = libc::CMSG_FIRSTHDR(&msg);
+            assert!(!cmsg.is_null());
+            (*cmsg).cmsg_level = libc::SOL_SOCKET;
+            (*cmsg).cmsg_type = libc::SCM_RIGHTS;
+            (*cmsg).cmsg_len = libc::CMSG_LEN(payload_len) as _;
+            std::ptr::copy_nonoverlapping(
+                fds.as_ptr().cast::<u8>(),
+                libc::CMSG_DATA(cmsg),
+                payload_len as usize,
+            );
+            assert!(libc::sendmsg(send_sock.as_raw_fd(), &msg, 0) >= 0);
+        }
+    };
+
+    // Single fd is received with FD_CLOEXEC set.
+    send_fds(&[send_sock.as_raw_fd()]);
+    let got = recv_fd_via_scm_rights(recv_sock.as_raw_fd()).expect("single fd");
+    // SAFETY: querying flags on a valid owned file descriptor.
+    let fd_flags = unsafe { libc::fcntl(got.as_raw_fd(), libc::F_GETFD) };
+    assert!(fd_flags >= 0);
+    assert_ne!(fd_flags & libc::FD_CLOEXEC, 0);
+
+    // Sending more fds than fit in a 1-fd control buffer sets MSG_CTRUNC and is rejected.
+    let raw = send_sock.as_raw_fd();
+    send_fds(&[raw, raw, raw]);
+    assert!(recv_fd_via_scm_rights(recv_sock.as_raw_fd()).is_none());
+}
+
+/// `handle_fuse_request` as the kernel drives it, one request at a time, with
+/// each reply read back from the other end of a socket pair. No phone is
+/// connected (there is no core in a unit test), so a request that has to ask
+/// the phone gets ENOTCONN; everything before that is answered here.
+mod fuse_requests {
+    use super::*;
+    use std::os::unix::net::UnixDatagram;
+
+    /// A reply: its error (0 or a negative errno) and its payload.
+    #[derive(Debug, PartialEq)]
+    struct Reply {
+        error: i32,
+        payload: Vec<u8>,
+    }
+
+    impl Reply {
+        fn ok(payload: &[u8]) -> Self {
+            Self { error: 0, payload: payload.to_vec() }
+        }
+
+        fn err(errno: i32) -> Self {
+            Self { error: -errno, payload: Vec::new() }
+        }
+
+        fn read<T: Copy>(&self) -> T {
+            assert_eq!(self.error, 0, "{self:?}");
+            assert_eq!(self.payload.len(), std::mem::size_of::<T>(), "{self:?}");
+            read_struct(&self.payload).unwrap()
+        }
+    }
+
+    struct Kernel {
+        state: Arc<Mutex<FuseState>>,
+        ours: UnixDatagram,
+        theirs: UnixDatagram,
+        unique: u64,
+        spools: PathBuf,
+    }
+
+    impl Kernel {
+        /// A mount with the folder `DCIM` (inode 2) holding `DCIM/a.jpg`
+        /// (inode 3, 5 bytes, modified at 1.5 s).
+        fn new(name: &str) -> Self {
+            let mut state = test_state();
+            assert_eq!(state.intern_path("DCIM", InodeMeta { is_dir: true, size: 4096, modified_ms: 0 }), 2);
+            assert_eq!(
+                state.intern_path("DCIM/a.jpg", InodeMeta { is_dir: false, size: 5, modified_ms: 1500 }),
+                3
+            );
+            let (ours, theirs) = UnixDatagram::pair().unwrap();
+            theirs.set_nonblocking(true).unwrap();
+            Self {
+                state: Arc::new(Mutex::new(state)),
+                ours,
+                theirs,
+                unique: 0,
+                spools: test_spool_dir(&format!("fuse-{name}")),
+            }
+        }
+
+        /// Sends one request: whether the loop goes on, and the reply if one came.
+        fn send(&mut self, opcode: u32, nodeid: u64, body: &[u8]) -> (bool, Option<Reply>) {
+            self.unique += 1;
+            let hdr = FuseInHeader {
+                len: (std::mem::size_of::<FuseInHeader>() + body.len()) as u32,
+                opcode,
+                unique: self.unique,
+                nodeid,
+                uid: 0,
+                gid: 0,
+                pid: 0,
+                padding: 0,
+            };
+            let go_on = handle_fuse_request(self.ours.as_raw_fd(), &self.state, hdr, body);
+            let mut buf = vec![0; MAX_FUSE_MSG_LEN];
+            let reply = match self.theirs.recv(&mut buf) {
+                Ok(n) => {
+                    let out: FuseOutHeader = read_struct(&buf[..n]).unwrap();
+                    assert_eq!(out.len as usize, n);
+                    assert_eq!(out.unique, self.unique);
+                    Some(Reply {
+                        error: out.error,
+                        payload: buf[std::mem::size_of::<FuseOutHeader>()..n].to_vec(),
+                    })
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => None,
+                Err(e) => panic!("{e}"),
+            };
+            if let Ok(n) = self.theirs.recv(&mut buf) {
+                panic!("a second reply to one request: {n} bytes");
+            }
+            (go_on, reply)
+        }
+
+        /// Sends one request that must be answered, and the loop go on.
+        fn call(&mut self, opcode: u32, nodeid: u64, body: &[u8]) -> Reply {
+            let (go_on, reply) = self.send(opcode, nodeid, body);
+            assert!(go_on);
+            reply.expect("a reply")
+        }
+
+        /// Opens `nodeid` as handle `fh` with a spool holding `contents`.
+        fn open_with_spool(&mut self, fh: u64, nodeid: u64, rel_path: &str, contents: &[u8], dirty: bool) {
+            let mut spool = Spool::create(&self.spools).unwrap();
+            spool.write_at(0, contents).unwrap();
+            let mut h = handle(nodeid, rel_path);
+            h.spool = Some(spool);
+            h.dirty = dirty;
+            lock(&self.state).handles.insert(fh, h);
+        }
+
+        fn handle_dirty(&self, fh: u64) -> Option<bool> {
+            lock(&self.state).handles.get(&fh).map(|h| h.dirty)
+        }
+
+        fn spool_len(&self, fh: u64) -> Option<u64> {
+            lock(&self.state).handles.get(&fh).and_then(|h| h.spool.as_ref()).map(|s| s.len)
+        }
+    }
+
+    impl Drop for Kernel {
+        fn drop(&mut self) {
+            lock(&self.state).handles.clear();
+            let _ = fs::remove_dir_all(&self.spools);
+        }
+    }
+
+    fn with_name<T: Copy>(head: &T, name: &[u8]) -> Vec<u8> {
+        [as_bytes(head), name].concat()
+    }
+
+    fn read_in(fh: u64, offset: u64, size: u32) -> FuseReadIn {
+        FuseReadIn { fh, offset, size, read_flags: 0, lock_owner: 0, flags: 0, padding: 0 }
+    }
+
+    fn setattr_in(valid: u32, size: u64) -> FuseSetAttrIn {
+        FuseSetAttrIn {
+            valid,
+            padding: 0,
+            fh: 0,
+            size,
+            lock_owner: 0,
+            atime: 0,
+            mtime: 0,
+            ctime: 0,
+            atimensec: 0,
+            mtimensec: 0,
+            ctimensec: 0,
+            mode: 0,
+            unused4: 0,
+            uid: 0,
+            gid: 0,
+            unused5: 0,
+        }
+    }
+
+    #[test]
+    fn init_statfs_and_the_requests_answered_at_once() {
+        let mut k = Kernel::new("session");
+        let init = FuseInitIn { major: 7, minor: 31, max_readahead: 4096, flags: 0xffff_ffff };
+        let out: FuseInitOut = k.call(FUSE_INIT, 0, as_bytes(&init)).read();
+        assert_eq!((out.major, out.minor), (FUSE_KERNEL_VERSION, FUSE_KERNEL_MINOR_VERSION));
+        assert_eq!(out.max_readahead, 128 * 1024);
+        assert_eq!(out.flags, FUSE_ASYNC_READ | FUSE_BIG_WRITES | FUSE_ATOMIC_O_TRUNC);
+        assert_eq!((out.max_background, out.congestion_threshold), (16, 12));
+        assert_eq!((out.max_write, out.time_gran), (128 * 1024, 1_000_000_000));
+        // An older kernel keeps its own minor version and a larger readahead.
+        let init = FuseInitIn { major: 7, minor: 19, max_readahead: 1 << 20, flags: FUSE_ASYNC_READ };
+        let out: FuseInitOut = k.call(FUSE_INIT, 0, as_bytes(&init)).read();
+        assert_eq!((out.minor, out.max_readahead, out.flags), (19, 1 << 20, FUSE_ASYNC_READ));
+        assert_eq!(k.call(FUSE_INIT, 0, &[0; 4]), Reply::err(libc::EINVAL));
+
+        let statfs: FuseKStatfs = k.call(FUSE_STATFS, FUSE_ROOT_ID, &[]).read();
+        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (16 << 20, 8 << 20, 8 << 20));
+        assert_eq!((statfs.files, statfs.ffree), (1_000_000, 900_000));
+        assert_eq!((statfs.bsize, statfs.namelen, statfs.frsize), (4096, 255, 4096));
+
+        for opcode in [FUSE_ACCESS, FUSE_FSYNCDIR, FUSE_RELEASEDIR] {
+            assert_eq!(k.call(opcode, 2, &[]), Reply::ok(&[]), "{opcode}");
+        }
+        // FORGET gets no reply; an unknown request gets ENOSYS.
+        assert_eq!(k.send(FUSE_FORGET, 3, &[0; 8]), (true, None));
+        assert_eq!(k.send(FUSE_BATCH_FORGET, 0, &[0; 8]), (true, None));
+        assert_eq!(k.call(9_999, 0, &[]), Reply::err(libc::ENOSYS));
+        // DESTROY is answered, and ends the loop.
+        assert_eq!(k.send(FUSE_DESTROY, 0, &[]), (false, Some(Reply::ok(&[]))));
+    }
+
+    #[test]
+    fn lookup_getattr_and_setattr() {
+        let mut k = Kernel::new("attrs");
+        assert_eq!(k.call(FUSE_LOOKUP, FUSE_ROOT_ID, b"..\0"), Reply::err(libc::ENOENT));
+        assert_eq!(k.call(FUSE_LOOKUP, 77, b"a.jpg\0"), Reply::err(libc::ENOENT));
+        // Looking in a known folder asks the phone.
+        assert_eq!(k.call(FUSE_LOOKUP, 2, b"a.jpg\0"), Reply::err(libc::ENOTCONN));
+
+        let root: FuseAttrOut = k.call(FUSE_GETATTR, FUSE_ROOT_ID, &[]).read();
+        assert_eq!((root.attr_valid, root.attr.ino, root.attr.size), (2, FUSE_ROOT_ID, 4096));
+        assert_eq!((root.attr.mode, root.attr.nlink), (libc::S_IFDIR | 0o755, 2));
+        // SAFETY: always safe.
+        let (uid, gid) = unsafe { (libc::geteuid(), libc::getegid()) };
+        assert_eq!((root.attr.uid, root.attr.gid, root.attr.blksize), (uid, gid, 4096));
+        assert_eq!(k.call(FUSE_GETATTR, 77, &[]), Reply::err(libc::ENOENT));
+        // The phone can't be asked: what was last known.
+        let file: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
+        assert_eq!((file.attr.ino, file.attr.size, file.attr.blocks), (3, 5, 1));
+        assert_eq!((file.attr.mode, file.attr.nlink), (libc::S_IFREG | 0o644, 1));
+        assert_eq!((file.attr.mtime, file.attr.mtimensec, file.attr.ctime), (1, 500_000_000, 1));
+
+        assert_eq!(k.call(FUSE_SETATTR, 3, &[0; 8]), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_SETATTR, 77, as_bytes(&setattr_in(0, 0))), Reply::err(libc::ENOENT));
+        let same: FuseAttrOut = k.call(FUSE_SETATTR, 3, as_bytes(&setattr_in(0, 0))).read();
+        assert_eq!(same.attr.size, 5);
+        // A size change on an open file resizes its spool and marks it unsaved.
+        k.open_with_spool(9, 3, "DCIM/a.jpg", b"hello", false);
+        let cut: FuseAttrOut = k.call(FUSE_SETATTR, 3, as_bytes(&setattr_in(FATTR_SIZE, 3))).read();
+        assert_eq!(cut.attr.size, 3);
+        assert_eq!((k.spool_len(9), k.handle_dirty(9)), (Some(3), Some(true)));
+        let after: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
+        assert_eq!(after.attr.size, 3);
+    }
+
+    #[test]
+    fn opendir_readdir_open_and_their_handles() {
+        let mut k = Kernel::new("open");
+        assert_eq!(k.call(FUSE_OPENDIR, 77, &[]), Reply::err(libc::ENOENT));
+        let dir: FuseOpenOut = k.call(FUSE_OPENDIR, 2, &[]).read();
+        assert_eq!((dir.fh, dir.open_flags), (1, 0));
+        let dir: FuseOpenOut = k.call(FUSE_OPENDIR, FUSE_ROOT_ID, &[]).read();
+        assert_eq!(dir.fh, 2);
+        // A folder handle is a number only: nothing is kept for it.
+        assert!(lock(&k.state).handles.is_empty());
+
+        assert_eq!(k.call(FUSE_READDIR, 2, &[0; 8]), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_READDIR, 77, as_bytes(&read_in(1, 0, 4096))), Reply::err(libc::ENOENT));
+        assert_eq!(k.call(FUSE_READDIR, 2, as_bytes(&read_in(1, 0, 4096))), Reply::err(libc::ENOTCONN));
+
+        let open = FuseOpenIn { flags: libc::O_RDONLY as u32, unused: 0 };
+        assert_eq!(k.call(FUSE_OPEN, 3, &[0; 4]), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_OPEN, 77, as_bytes(&open)), Reply::err(libc::ENOENT));
+        let file: FuseOpenOut = k.call(FUSE_OPEN, 3, as_bytes(&open)).read();
+        assert_eq!((file.fh, file.open_flags), (3, 0));
+        let state = lock(&k.state);
+        let h = &state.handles[&3];
+        assert_eq!((h.nodeid, h.rel_path.as_str(), h.dirty), (3, "DCIM/a.jpg", false));
+        assert!(h.spool.is_none() && h.read_cache_data.is_empty());
+    }
+
+    #[test]
+    fn read_from_a_spool_the_cache_or_the_phone() {
+        let mut k = Kernel::new("read");
+        assert_eq!(k.call(FUSE_READ, 3, &[0; 8]), Reply::err(libc::EINVAL));
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello world", true);
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(5, 6, 100))), Reply::ok(b"world"));
+        // Read before: kept from the last read.
+        let mut cached = handle(3, "DCIM/a.jpg");
+        cached.read_cache_offset = 10;
+        cached.read_cache_data = b"0123456789".to_vec();
+        lock(&k.state).handles.insert(6, cached);
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(6, 12, 4))), Reply::ok(b"2345"));
+        // Not all of it cached: the phone is asked.
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(6, 18, 4))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(6, 4, 4))), Reply::err(libc::ENOTCONN));
+        // No such handle: the inode's path, else nothing.
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(40, 0, 4))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.call(FUSE_READ, 77, as_bytes(&read_in(40, 0, 4))), Reply::err(libc::ENOENT));
+    }
+
+    #[test]
+    fn write_flush_and_release() {
+        let mut k = Kernel::new("write");
+        let write_in = |fh, offset, size| FuseWriteIn {
+            fh,
+            offset,
+            size,
+            write_flags: 0,
+            lock_owner: 0,
+            flags: 0,
+            padding: 0,
+        };
+        assert_eq!(k.call(FUSE_WRITE, 3, &[0; 8]), Reply::err(libc::EINVAL));
+        // Fewer bytes than it says.
+        assert_eq!(k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 0, 4), b"abc")), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_WRITE, 3, &with_name(&write_in(40, 0, 3), b"abc")), Reply::err(libc::EBADF));
+
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", false);
+        let out: FuseWriteOut = k.call(FUSE_WRITE, 3, &with_name(&write_in(5, 4, 3), b"abc")).read();
+        assert_eq!(out.size, 3);
+        assert_eq!((k.spool_len(5), k.handle_dirty(5)), (Some(7), Some(true)));
+        let attr: FuseAttrOut = k.call(FUSE_GETATTR, 3, &[]).read();
+        assert_eq!(attr.attr.size, 7);
+
+        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
+        let fsync = |fh| FuseFsyncIn { fh, fsync_flags: 0, padding: 0 };
+        assert_eq!(k.call(FUSE_FLUSH, 3, &[0; 4]), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_FSYNC, 3, &[0; 4]), Reply::err(libc::EINVAL));
+        // Unsaved: the upload fails, and the writes stay unsaved.
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(5))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.handle_dirty(5), Some(true));
+        assert_eq!(k.call(FUSE_FSYNC, 3, as_bytes(&fsync(5))), Reply::err(libc::ENOTCONN));
+        assert_eq!(k.handle_dirty(5), Some(true));
+        // Nothing unsaved, or no such handle: nothing to do.
+        k.open_with_spool(6, 3, "DCIM/a.jpg", b"x", false);
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(6))), Reply::ok(&[]));
+        assert_eq!(k.call(FUSE_FLUSH, 3, as_bytes(&flush(40))), Reply::ok(&[]));
+        // A file deleted while open: its writes are dropped, not uploaded.
+        k.open_with_spool(7, 88, "DCIM/gone.jpg", b"x", true);
+        assert_eq!(k.call(FUSE_FLUSH, 88, as_bytes(&flush(7))), Reply::ok(&[]));
+        assert_eq!(k.handle_dirty(7), Some(false));
+
+        let release = |fh| FuseReleaseIn { fh, flags: 0, release_flags: 0, lock_owner: 0 };
+        assert_eq!(k.call(FUSE_RELEASE, 3, &[0; 8]), Reply::err(libc::EINVAL));
+        // Closed: it is answered even when its last upload fails, and forgotten.
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release(5))), Reply::ok(&[]));
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release(6))), Reply::ok(&[]));
+        assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release(40))), Reply::ok(&[]));
+        let state = lock(&k.state);
+        assert_eq!(state.handles.keys().copied().collect::<Vec<_>>(), [7]);
+    }
+
+    #[test]
+    fn create_mknod_mkdir_unlink_rmdir_and_rename_up_to_the_phone() {
+        let mut k = Kernel::new("names");
+        let create = FuseCreateIn { flags: 0, mode: 0o644, umask: 0, padding: 0 };
+        let mknod = FuseMknodIn { mode: 0o644, rdev: 0, umask: 0, padding: 0 };
+        assert_eq!(k.call(FUSE_CREATE, 2, as_bytes(&create)), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_CREATE, 2, &with_name(&create, b"..\0")), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_CREATE, 77, &with_name(&create, b"b.txt\0")), Reply::err(libc::ENOENT));
+        assert_eq!(k.call(FUSE_MKNOD, 2, as_bytes(&mknod)), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_MKNOD, 77, &with_name(&mknod, b"b.txt\0")), Reply::err(libc::ENOENT));
+
+        let mkdir = FuseMkdirIn { mode: 0o755, umask: 0 };
+        assert_eq!(k.call(FUSE_MKDIR, 2, as_bytes(&mkdir)), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_MKDIR, 2, &with_name(&mkdir, b"a/b\0")), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_MKDIR, 77, &with_name(&mkdir, b"New\0")), Reply::err(libc::ENOENT));
+        assert_eq!(k.call(FUSE_MKDIR, 2, &with_name(&mkdir, b"New\0")), Reply::err(libc::ENOTCONN));
+
+        for opcode in [FUSE_UNLINK, FUSE_RMDIR] {
+            assert_eq!(k.call(opcode, 2, b"\0"), Reply::err(libc::EINVAL), "{opcode}");
+            assert_eq!(k.call(opcode, 77, b"a.jpg\0"), Reply::err(libc::ENOENT), "{opcode}");
+            assert_eq!(k.call(opcode, 2, b"a.jpg\0"), Reply::err(libc::ENOTCONN), "{opcode}");
+        }
+        // Nothing was forgotten without the phone saying so.
+        assert_eq!(lock(&k.state).path_to_ino.get("DCIM/a.jpg"), Some(&3));
+
+        let rename = FuseRenameIn { newdir: FUSE_ROOT_ID };
+        let rename2 = |flags| FuseRename2In { newdir: FUSE_ROOT_ID, flags, padding: 0 };
+        assert_eq!(k.call(FUSE_RENAME, 2, &[0; 4]), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_RENAME2, 2, as_bytes(&rename)), Reply::err(libc::EINVAL));
+        // RENAME_EXCHANGE and RENAME_WHITEOUT: not something the phone can do.
+        assert_eq!(
+            k.call(FUSE_RENAME2, 2, &with_name(&rename2(2), b"a.jpg\0b.jpg\0")),
+            Reply::err(libc::EINVAL)
+        );
+        assert_eq!(
+            k.call(FUSE_RENAME2, 2, &with_name(&rename2(4), b"a.jpg\0b.jpg\0")),
+            Reply::err(libc::EINVAL)
+        );
+        assert_eq!(k.call(FUSE_RENAME, 2, as_bytes(&rename)), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_RENAME, 2, &with_name(&rename, b"a.jpg\0")), Reply::err(libc::EINVAL));
+        assert_eq!(k.call(FUSE_RENAME, 77, &with_name(&rename, b"a.jpg\0b.jpg\0")), Reply::err(libc::ENOENT));
+        let to_nowhere = FuseRenameIn { newdir: 77 };
+        assert_eq!(
+            k.call(FUSE_RENAME, 2, &with_name(&to_nowhere, b"a.jpg\0b.jpg\0")),
+            Reply::err(libc::ENOENT)
+        );
+        // NOREPLACE looks for the new name first; a plain rename goes to the phone.
+        let noreplace = with_name(&rename2(RENAME_NOREPLACE), b"a.jpg\0b.jpg\0");
+        assert_eq!(k.call(FUSE_RENAME2, 2, &noreplace), Reply::err(libc::ENOTCONN));
+        assert_eq!(
+            k.call(FUSE_RENAME, 2, &with_name(&rename, b"a.jpg\0b.jpg\0")),
+            Reply::err(libc::ENOTCONN)
+        );
+        assert_eq!(lock(&k.state).ino_to_path.get(&3).map(String::as_str), Some("DCIM/a.jpg"));
+    }
+}

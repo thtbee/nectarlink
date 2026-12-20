@@ -1,0 +1,515 @@
+// SPDX-License-Identifier: MPL-2.0
+//! The files service (docs/protocol/files.md): sending files to a paired
+//! device on a stream of their own, receiving them, progress, cancelling,
+//! and resuming after a dropped connection.
+
+use std::{
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+use bytes::Bytes;
+use iroh::endpoint::{ReadError, RecvStream, SendStream, VarInt, WriteError};
+pub use nectarlink_protocol::messages::{RecordingMarker, files::RECORDER};
+use nectarlink_protocol::{
+    DeviceId, Envelope, ErrorCode,
+    messages::{
+        ErrorBody, FileEntry, FilesAccept, FilesControl, FilesOffer, StreamHeader, clip, files,
+        is_valid_file_name, is_valid_folder, mirror, types,
+    },
+    read_frame, write_frame,
+};
+use tokio_util::sync::CancellationToken;
+
+use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
+
+/// The device toggle that allows files for a device.
+pub(crate) const TOGGLE: &str = "files";
+/// The device toggle that allows voice recordings for a device.
+pub(crate) const RECORDINGS_TOGGLE: &str = "recordings";
+
+/// How long a sender keeps trying to reach the device before giving up.
+const RETRY_FOR: Duration = Duration::from_secs(10 * 60);
+/// Waiting for the other side's answer or confirmation.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// Progress events, at most this often per transfer.
+const PROGRESS_EVERY: Duration = Duration::from_millis(200);
+/// Queue progress updates and `QueueChanged` events, at most this often per transfer.
+const QUEUE_PROGRESS_EVERY: Duration = Duration::from_millis(1000);
+/// Partly received files are kept this long for resuming.
+const KEEP_PARTIAL: Duration = Duration::from_secs(60 * 60);
+/// The sender reads ahead in blocks of this size, this many at a time, so
+/// the disk is read while the network sends.
+const BLOCK: usize = 1024 * 1024;
+const READ_AHEAD: usize = 8;
+/// The receiver writes the disk in pieces this large (QUIC delivers a few
+/// kilobytes at a time).
+const WRITE_BUFFER: usize = 4 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Outgoing,
+    Incoming,
+}
+
+/// Why a transfer didn't complete.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TransferFailure {
+    /// The other device has files turned off for this one.
+    Denied,
+    /// The other device couldn't be reached for a while.
+    Unreachable,
+    /// The receiving device ran out of space.
+    NoSpace,
+    /// Stopped by this device shutting down; partly received files are kept,
+    /// so it can still resume.
+    Interrupted,
+    /// Received bytes did not match the sender's BLAKE3 digest.
+    Integrity,
+    /// Anything else; for logs, never holds file names.
+    Other(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TransferState {
+    /// An incoming transfer waiting for the user to accept or decline
+    /// (e.g. from a nearby LocalSend device).
+    Requested,
+    /// Waiting for the other device: to connect (sending), or to continue
+    /// after the connection dropped (receiving; the sender resumes it).
+    Waiting,
+    Running,
+    /// Manually paused by either side; partial files are kept on the receiver
+    /// until resumed or cancelled.
+    Paused,
+    /// Received files are where `saved` says: one path per item, each
+    /// file and each sent folder (as [`Transfer::names`] lists them).
+    Done {
+        saved: Vec<PathBuf>,
+    },
+    Failed(TransferFailure),
+    Cancelled,
+}
+
+impl TransferState {
+    pub fn is_finished(&self) -> bool {
+        matches!(self, TransferState::Done { .. } | TransferState::Failed(_) | TransferState::Cancelled)
+    }
+}
+
+/// A transfer as the UI shows it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Transfer {
+    pub id: String,
+    pub device: DeviceId,
+    pub direction: Direction,
+    /// What was sent, as the user picked it: file and folder names, in order.
+    pub names: Vec<String>,
+    /// How many files that is (a folder's files included).
+    pub files: usize,
+    /// Bytes in total and done so far.
+    pub total: u64,
+    pub done: u64,
+    pub state: TransferState,
+    /// True when this transfer is a voice recording (`docs/protocol/recorder.md`).
+    pub recording: bool,
+    /// Timestamped markers placed during the recording.
+    pub markers: Vec<RecordingMarker>,
+    /// True when the sender handed off a single document that should open with
+    /// the default app once it arrives (`docs/protocol/files.md`).
+    pub open_on_arrival: bool,
+    /// Whether the recipient was asked to show its share chooser.
+    pub share_on_arrival: bool,
+}
+
+/// Never prints file names (protocol v0 §11).
+impl std::fmt::Debug for Transfer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Transfer")
+            .field("id", &self.id)
+            .field("direction", &self.direction)
+            .field("items", &self.names.len())
+            .field("files", &self.files)
+            .field("done", &self.done)
+            .field("total", &self.total)
+            .field("state", &self.state)
+            .field("recording", &self.recording)
+            .field("markers", &self.markers.len())
+            .field("open_on_arrival", &self.open_on_arrival)
+            .field("share_on_arrival", &self.share_on_arrival)
+            .finish()
+    }
+}
+
+/// A file to send.
+#[derive(Debug)]
+pub struct OutgoingFile {
+    /// The name the other device sees (no path).
+    pub name: String,
+    /// The folder it's in, when sending a folder: `/`-separated names,
+    /// starting with the sent folder's own.
+    pub folder: Option<String>,
+    pub source: FileSource,
+}
+
+/// The files to send for paths the user picked: files as they are, and
+/// folders with everything in them (empty folders and links aside).
+pub fn outgoing_paths(paths: &[PathBuf]) -> Result<Vec<OutgoingFile>> {
+    let mut out = Vec::new();
+    for path in paths {
+        let meta = std::fs::symlink_metadata(path)?;
+        if meta.is_dir() {
+            let name =
+                path.file_name().map_or_else(|| "Folder".into(), |n| safe_file_name(&n.to_string_lossy()));
+            add_folder(path, &name, 1, &mut out)?;
+        } else if meta.is_file() {
+            let name =
+                path.file_name().map_or_else(|| "file".into(), |n| safe_file_name(&n.to_string_lossy()));
+            out.push(OutgoingFile { name, folder: None, source: FileSource::Path(path.clone()) });
+        }
+        if out.len() > files::MAX_FILES {
+            return Err(Error::TooLarge);
+        }
+    }
+    Ok(out)
+}
+
+fn add_folder(dir: &Path, folder: &str, depth: usize, out: &mut Vec<OutgoingFile>) -> Result<()> {
+    if depth > files::MAX_FOLDER_DEPTH || folder.len() > files::MAX_FOLDER_BYTES {
+        return Err(Error::TooLarge);
+    }
+    let mut entries: Vec<_> = std::fs::read_dir(dir)?.collect::<std::io::Result<_>>()?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    for entry in entries {
+        // Not followed: links (and junctions) could lead anywhere.
+        let kind = entry.file_type()?;
+        let name = safe_file_name(&entry.file_name().to_string_lossy());
+        if kind.is_dir() {
+            add_folder(&entry.path(), &format!("{folder}/{name}"), depth + 1, out)?;
+        } else if kind.is_file() {
+            out.push(OutgoingFile {
+                name,
+                folder: Some(folder.to_owned()),
+                source: FileSource::Path(entry.path()),
+            });
+            if out.len() > files::MAX_FILES {
+                return Err(Error::TooLarge);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// What a transfer's files are, as the user picked them: each file outside
+/// a folder, and each folder once.
+fn items(entries: &[FileEntry]) -> Vec<String> {
+    let mut items: Vec<String> = Vec::new();
+    let mut last_folder: Option<&str> = None;
+    for entry in entries {
+        match entry.folder.as_deref().map(|f| f.split('/').next().unwrap_or(f)) {
+            Some(top) if last_folder == Some(top) => {}
+            Some(top) => {
+                items.push(top.to_owned());
+                last_folder = Some(top);
+            }
+            None => {
+                items.push(entry.name.clone());
+                last_folder = None;
+            }
+        }
+    }
+    items
+}
+
+/// A name Windows can store: no reserved device names (`CON`, `COM1`…),
+/// characters it rejects (including `:`, which would make the name a drive
+/// prefix or an alternate data stream), or trailing dots and spaces.
+pub fn storable_name(name: &str) -> String {
+    let mut clean: String = name
+        .chars()
+        .map(|c| if matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') { '_' } else { c })
+        .collect();
+    while clean.ends_with(['.', ' ']) {
+        clean.pop();
+    }
+    let stem = clean.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit());
+    if reserved {
+        clean.insert(0, '_');
+    }
+    if clean.is_empty() { "file".into() } else { clean }
+}
+
+#[derive(Debug)]
+pub enum FileSource {
+    Path(PathBuf),
+    /// An open file (e.g. a descriptor the Android app got for a shared
+    /// item). Must be seekable for resuming.
+    File(std::fs::File),
+    /// A platform content reference (e.g. an Android `content://` URI with a
+    /// persisted read permission), opened on demand via [`crate::Platform::open_uri`]
+    /// at send time without copying into `queue_staging`.
+    Uri(String),
+}
+
+/// A file name the spec allows, from whatever the sender has.
+pub fn safe_file_name(name: &str) -> String {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    let mut clean: String =
+        base.chars().map(|c| if c.is_control() { '_' } else { c }).collect::<String>().trim().to_owned();
+    while clean.len() > files::MAX_NAME_BYTES {
+        clean.pop();
+    }
+    if is_valid_file_name(&clean) { clean } else { "file".into() }
+}
+
+/// Taken by everything that saves into the user's folders (transfers,
+/// LocalSend, Continuity Camera, agents' copies) while it picks a free name
+/// and puts its file there. One at a time: two saving `photo.jpg` together
+/// would both find the same name free, and the second would replace the first.
+pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
+    static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    SAVING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Moves the finished file `from` into `dir` as `name`, or `name (2)` and so
+/// on when that's taken, the way received files are saved: under a name any
+/// system can store, one save at a time, and marked as from elsewhere.
+/// Returns where it went.
+pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
+    let _saving = saving();
+    std::fs::create_dir_all(dir)?;
+    let to = unique_path(dir, &storable_name(&safe_file_name(name)));
+    move_file(from, &to)?;
+    mark_from_elsewhere(&to);
+    Ok(to)
+}
+
+enum EntryState {
+    Free,
+    Occupied,
+    /// Non-`NotFound` I/O error (e.g. `PermissionDenied`, `ENOTDIR`,
+    /// `ENAMETOOLONG`): stop probing instead of treating the path as free or
+    /// spinning through thousands of failing syscalls.
+    Error,
+}
+
+fn probe_entry(path: &Path) -> EntryState {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => EntryState::Occupied,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => EntryState::Free,
+        Err(_) => EntryState::Error,
+    }
+}
+
+/// `dir/name`, or `dir/name (2).ext` and so on if that's taken (including by a
+/// dangling symlink).
+pub(crate) fn unique_path(dir: &Path, name: &str) -> PathBuf {
+    let first = dir.join(name);
+    if matches!(probe_entry(&first), EntryState::Free) {
+        return first;
+    }
+    let (stem, ext) = match name.rfind('.') {
+        Some(dot) if dot > 0 => (&name[..dot], &name[dot..]),
+        _ => (name, ""),
+    };
+    for n in 2..=10_000 {
+        let candidate = dir.join(format!("{stem} ({n}){ext}"));
+        match probe_entry(&candidate) {
+            EntryState::Free => return candidate,
+            EntryState::Occupied => continue,
+            EntryState::Error => break,
+        }
+    }
+    dir.join(format!("{stem} ({}){ext}", new_id()))
+}
+
+pub(crate) fn new_id() -> String {
+    const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    (0..24).map(|_| ALPHABET[rand::random_range(0..ALPHABET.len())] as char).collect()
+}
+
+pub(crate) fn cleanup_staging_id(shared: &Shared, id: &str) {
+    let dir = shared.queue_staging_dir().join(id);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Publishes a transfer's progress, at most every [`PROGRESS_EVERY`].
+struct Reporter {
+    shared: Arc<Shared>,
+    transfer: Transfer,
+    last: Instant,
+    last_queue: Instant,
+    cumulative_sizes: Vec<u64>,
+    update_queue: bool,
+}
+
+impl Reporter {
+    fn new(shared: Arc<Shared>, transfer: Transfer) -> Reporter {
+        let now = Instant::now();
+        Reporter {
+            shared,
+            transfer,
+            last: now,
+            last_queue: now,
+            cumulative_sizes: Vec::new(),
+            update_queue: false,
+        }
+    }
+
+    fn with_queue(shared: Arc<Shared>, transfer: Transfer, file_sizes: &[u64]) -> Reporter {
+        let cumulative_sizes = file_sizes
+            .iter()
+            .scan(0u64, |acc, &s| {
+                *acc = acc.saturating_add(s);
+                Some(*acc)
+            })
+            .collect();
+        let now = Instant::now();
+        Reporter { shared, transfer, last: now, last_queue: now, cumulative_sizes, update_queue: true }
+    }
+
+    fn files_completed(&self, done: u64) -> u32 {
+        u32::try_from(self.cumulative_sizes.iter().filter(|&&end| done >= end).count()).unwrap_or(u32::MAX)
+    }
+
+    fn set(&mut self, state: TransferState) {
+        self.transfer.state = state;
+        self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
+        self.last = Instant::now();
+    }
+
+    fn progress(&mut self, done: u64) {
+        let advanced = done > self.transfer.done;
+        self.transfer.done = done;
+        if advanced && self.last.elapsed() >= PROGRESS_EVERY {
+            if self.update_queue && self.last_queue.elapsed() >= QUEUE_PROGRESS_EVERY {
+                let files_done = self.files_completed(done);
+                let _ = self.shared.store.update_queue_progress(&self.transfer.id, done, files_done);
+                self.shared.emit(NodeEvent::QueueChanged);
+                self.last_queue = Instant::now();
+            }
+            self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
+            self.last = Instant::now();
+        }
+    }
+}
+
+static PHOTO_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<(DeviceId, String), Instant>>> =
+    std::sync::Mutex::new(None);
+
+/// Marks an incoming transfer `(peer, transfer_id)` as a requested photo
+/// transfer (`photos.get`). An entry already recorded for it (the transfer
+/// finished before this) becomes a photo. The mark goes in first, as
+/// [`mark_quiet_transfer`]'s does, so a transfer finishing meanwhile sees one
+/// or the other.
+pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: &str) {
+    let now = Instant::now();
+    {
+        let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(std::collections::HashMap::new);
+        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.insert((peer, transfer_id.to_owned()), now);
+    }
+    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
+        // It had finished already, so nothing will take the mark.
+        take_photo_transfer(peer, transfer_id);
+        shared.emit(NodeEvent::TimelineChanged);
+    }
+}
+
+/// After a finished transfer was recorded as a file: makes it a photo if its
+/// `photos.get` mark came in after the kind was chosen but before the entry
+/// was there for [`mark_photo_transfer`] to change.
+pub(crate) fn catch_late_photo_mark(shared: &Shared, peer: DeviceId, transfer_id: &str) {
+    if take_photo_transfer(peer, transfer_id)
+        && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
+    {
+        shared.emit(NodeEvent::TimelineChanged);
+    }
+}
+
+static QUIET_TRANSFERS: std::sync::Mutex<Option<std::collections::HashMap<(DeviceId, String), Instant>>> =
+    std::sync::Mutex::new(None);
+
+/// Marks an incoming transfer `(peer, transfer_id)` as quiet: it's saved like
+/// any other, but leaves nothing in the Timeline (a photo backup's downloads).
+/// An entry already recorded for it (the transfer finished before this) is removed.
+pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: &str) {
+    let now = Instant::now();
+    {
+        let mut guard = QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
+        let map = guard.get_or_insert_with(std::collections::HashMap::new);
+        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.insert((peer, transfer_id.to_owned()), now);
+    }
+    if shared.store.delete_timeline_by_ref(transfer_id).unwrap_or(false) {
+        // It had finished already, so nothing will take the mark.
+        take_quiet_transfer(peer, transfer_id);
+        shared.emit(NodeEvent::TimelineChanged);
+    }
+}
+
+/// Whether a transfer that just finished was quiet, forgetting it. A failed
+/// one stays marked: it resumes under the same ID.
+pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
+    let now = Instant::now();
+    QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
+        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.remove(&(peer, transfer_id.to_owned())).is_some()
+    })
+}
+
+pub(crate) fn take_photo_transfer(peer: DeviceId, transfer_id: &str) -> bool {
+    let now = Instant::now();
+    PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
+        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.remove(&(peer, transfer_id.to_owned())).is_some()
+    })
+}
+
+pub(crate) fn transfer_timeline_title(names: &[String]) -> String {
+    match names.len() {
+        0 => "Files".into(),
+        1 => names[0].clone(),
+        n => format!("{} (+{} more)", names[0], n - 1),
+    }
+}
+
+fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[RecordingMarker]) -> String {
+    if recording {
+        return match markers.len() {
+            0 => "Voice recording".into(),
+            1 => "Voice recording · 1 marker".into(),
+            n => format!("Voice recording · {n} markers"),
+        };
+    }
+    let has_folder = entries.iter().any(|e| e.folder.is_some());
+    if has_folder {
+        match entries.len() {
+            1 => "Folder · 1 file".into(),
+            n => format!("Folder · {n} files"),
+        }
+    } else {
+        match entries.len() {
+            1 => "File".into(),
+            n => format!("{n} files"),
+        }
+    }
+}
+
+mod recv;
+mod send;
+mod staging;
+
+pub(crate) use recv::*;
+pub(crate) use send::*;
+pub use staging::*;
+
+#[cfg(test)]
+mod tests;

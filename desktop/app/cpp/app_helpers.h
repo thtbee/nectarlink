@@ -81,6 +81,12 @@ void trim_memory_caches();
 // component caches when windows are unloaded.
 void register_qml_engine(QQmlEngine *engine);
 void register_qml_app_engine(QQmlApplicationEngine &engine);
+// Debug builds only (`NECTARLINK_DEV_QML`, defined in app_helpers.cpp):
+// makes `engine` load the app's QML from `dir`, a copy or checkout of
+// desktop/app/qml, instead of the compiled module, and writes the module's
+// qmldir for it into `gen_dir`. Before the engine's first load. False if
+// `dir` has no App.qml or `gen_dir` can't be written.
+bool dev_qml_install(QQmlApplicationEngine &engine, rust::Str dir, rust::Str gen_dir);
 
 // Starts an OS-level drag-and-drop operation for a local file or text fallback
 // so items dragged out of the Shelf can be dropped into Explorer or any app.

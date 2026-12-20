@@ -57,25 +57,28 @@ or for application and CLI files:
 When introducing a new cross-device capability or extending an existing wire message:
 
 1. **Specification First (`docs/protocol/`)**: Document the capability ID, stream framing, CBOR message schemas, and error handling in [`docs/protocol/`](../protocol/v0.md) and register the capability in [`docs/protocol/capabilities.md`](../protocol/capabilities.md).
-2. **Protocol Constants & Types (`core/nectarlink-protocol`)**:
-   - Add the capability's name next to its message types in `src/messages.rs`, and list it in [`docs/protocol/capabilities.md`](../protocol/capabilities.md).
-   - Define the serde-serializable structs in `src/messages.rs` using `#[serde(default)]` / `#[serde(skip_serializing_if = "Option::is_none")]` so wire changes remain backward-compatible.
-3. **Authorization Mapping (`core/nectarlink-core/src/features.rs`)**:
-   - Gate it on an existing or new toggle in `DEVICE_TOGGLES` (`Shared::toggle_on` in the handler), and add it to the matrix in `compute`.
-   - Decide whether the feature is default-on or high-sensitivity opt-in (`default_enabled: false`), and whether it must be restricted over `ConnectionPath::Relay` (**Connect over mobile data** / `away_mode`).
-4. **Core & FFI Plumbing (`core/nectarlink-core`, `core/nectarlink-ffi`)**:
-   - Implement the handler in `nectarlink-core` and enforce `self.capabilities.is_allowed(&peer, cap::...)` on both inbound and outbound paths.
-   - If Android needs the API, expose it in `core/nectarlink-ffi/src/lib.rs` and run `android\gradlew.bat generateUniffiBindings` (or `cargo run -p nectarlink-ffi --bin uniffi-bindgen`).
-5. **Two-Device Integration Test (`core/nectarlink-core/tests/two_devices.rs`)**:
-   - Add an end-to-end test spinning up two in-process `Node` instances over QUIC to verify capability negotiation, happy-path execution, and toggle denial behavior.
+2. **The Capability List (`docs/protocol/capabilities.json`)**:
+   - Add the ID to [`docs/protocol/capabilities.json`](../protocol/capabilities.json), the one list of capability IDs, with which kinds of device send it (`sent_by`), which features need it (`needed_by`) and the Android permission it comes with, if any. Keep the IDs sorted.
+   - Run `cargo xtask capabilities` to write its constants into `core/nectarlink-protocol/src/capabilities.rs` and the Android app's `CapabilityIds.kt`; don't edit either by hand. It also holds the list against the IDs each app is pinned to announce, so add the ID to the pinned lists of the apps that send it (`core/nectarlink-core/src/features/tests.rs`, `desktop/app/src/core_host.rs`, `CapabilityListPinTest.kt`, `core/nectarlink-cli/src/daemon/mod.rs`). CI runs `cargo xtask capabilities --check`, which fails when the generated files are out of date (see [The capability list](architecture.md#the-capability-list)).
+3. **Protocol Types (`core/nectarlink-protocol`)**:
+   - Add the capability's name next to its message types in the service's file in `src/messages/` (`file_bodies.rs`, `sms_bodies.rs` and so on; a new service gets its own `<name>_bodies.rs`, declared and re-exported in `src/messages/mod.rs`), as the other services do.
+   - Define the serde-serializable structs in that file using `#[serde(default)]` / `#[serde(skip_serializing_if = "Option::is_none")]` so wire changes remain backward-compatible.
+4. **Authorization Mapping (`core/nectarlink-core/src/features/`)**:
+   - Add the feature to `FEATURES` in `features/registry.rs`, naming the capability through its constant (`cap::...`), and gate it on an existing or new toggle in `DEVICE_TOGGLES` (`features/mod.rs`; `Shared::toggle_on` in the handler).
+   - Decide whether the toggle is on by default or a high-sensitivity opt-in (its default in `DEVICE_TOGGLES`), and whether the feature must be restricted over `ConnectionPath::Relay` (**Connect over mobile data** / `away_mode`).
+5. **Core & FFI Plumbing (`core/nectarlink-core`, `core/nectarlink-ffi`)**:
+   - Implement the handler in `nectarlink-core` and check the device's toggle (`Shared::toggle_on`) on both inbound and outbound paths.
+   - If Android needs the API, expose it on `NectarlinkNode` in `core/nectarlink-ffi/src/node/` (the file for its area, records in `src/records/`) and run `android\gradlew.bat generateUniffiBindings` (or `cargo run -p nectarlink-ffi --bin uniffi-bindgen`).
+6. **Two-Device Integration Test (`core/nectarlink-core/tests/two_devices/`)**:
+   - Add an end-to-end test, in the area's file (`files.rs`, `clipboard.rs` and so on; the shared setup is in `harness.rs`), spinning up two in-process `Node` instances over QUIC to verify capability negotiation, happy-path execution, and toggle denial behavior.
 
-## Database Migrations (`core/nectarlink-core/src/store.rs`)
+## Database Migrations (`core/nectarlink-core/src/store/`)
 
 If a change alters the SQLite schema:
 
-1. Increment `SCHEMA_VERSION` in `core/nectarlink-core/src/store.rs`.
-2. Add an idempotent migration step in `Store::migrate` (using `ALTER TABLE` or `CREATE TABLE IF NOT EXISTS`) so existing user databases upgrade without data loss.
-3. Add a unit test in `store.rs` verifying both fresh database creation and migration from the previous version.
+1. Append a migration to `MIGRATIONS` in `core/nectarlink-core/src/store/schema.rs` (using `ALTER TABLE` or `CREATE TABLE IF NOT EXISTS`) so existing user databases upgrade without data loss. Its place in the list is the new schema version (`PRAGMA user_version`); never change one that has shipped.
+2. Add a test in `store/tests/schema.rs` verifying both fresh database creation and migration from the previous version.
+3. List the new version in [`storage-and-retention.md`](storage-and-retention.md).
 
 ## Pre-Submission Checklist
 
@@ -91,4 +94,5 @@ Verify that:
 - `cargo test --workspace` passes all unit and integration tests.
 - `scripts/check-headers.ps1` reports `OK`.
 - `cargo xtask tokens --check` confirms generated design token files are in sync.
+- `cargo xtask capabilities --check` confirms the capability constants match `docs/protocol/capabilities.json` and the apps' pinned lists.
 - `android/gradlew.bat compileGithubDebugKotlin` succeeds when Android or FFI code is touched.
