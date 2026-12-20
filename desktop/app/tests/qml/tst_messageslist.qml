@@ -59,9 +59,13 @@ Item {
         when: windowShown
 
         function init() {
+            const field = root.find(page, "threadSearch")
+            if (field)
+                field.text = ""
+            MessageThreads.search = ""
             Messages.thread = ""
             Messages.messages = "[]"
-            Messages.threads = JSON.stringify(root.threadRows(40, 20))
+            MessageThreads.setThreads(root.threadRows(40, 20))
             wait(50)
         }
 
@@ -75,18 +79,20 @@ Item {
             const y = list.contentY
             const row = list.itemAtIndex(Math.floor(y / 72) + 3)
             verify(row, "a row in view")
-            const id = row.thread.id
+            const id = row.threadId
             // What the phone's reading does to the list: that one is read, and a newer text moves another to the top.
             const next = root.threadRows(40, 20)
             next[id.substring(1) * 1].unread = 0
             next[39].date = 2000000
-            Messages.threads = JSON.stringify(next.sort((a, b) => b.date - a.date))
+            MessageThreads.setThreads(next.sort((a, b) => b.date - a.date))
             wait(50)
             compare(list.contentY, y)
             compare(list.count, 40)
             // The row that was read is the same item, only changed.
             const same = list.itemAtIndex(Math.floor(y / 72) + 4)
             verify(same)
+            compare(same, row)
+            compare(same.unread, 0)
         }
 
         function test_a_selected_conversation_and_the_rows_are_not_built_again() {
@@ -95,7 +101,7 @@ Item {
             wait(30)
             const first = list.itemAtIndex(Math.floor(list.contentY / 72) + 2)
             verify(first)
-            Messages.threads = JSON.stringify(root.threadRows(40, 10))
+            MessageThreads.setThreads(root.threadRows(40, 10))
             wait(50)
             compare(list.itemAtIndex(Math.floor(list.contentY / 72) + 2), first)
         }
@@ -208,13 +214,30 @@ Item {
             const field = root.find(page, "threadSearch")
             verify(field)
             field.text = "  PERSON 7 "
-            compare(page.shownThreads.length, 1)
-            compare(page.shownThreads[0].title, "Person 7")
+            compare(MessageThreads.count, 1)
+            compare(MessageThreads.get(0).title, "Person 7")
             compare(AppController.lastTextMatch.query, "PERSON 7")
             verify(AppController.lastTextMatch.names.startsWith("Person "))
             verify(AppController.lastTextMatch.plain.indexOf("hello ") > 0)
             field.text = ""
-            compare(page.shownThreads.length, 40)
+            compare(MessageThreads.count, 40)
+        }
+
+        // Filtering the list to something else keeps the open conversation open,
+        // and clearing search restores every row.
+        function test_search_hiding_open_conversation_keeps_it_open() {
+            Messages.thread = "t2"
+            wait(50)
+            verify(page.openThread !== null)
+            compare(page.openThread.id, "t2")
+            const field = root.find(page, "threadSearch")
+            field.text = "Person 9"
+            compare(MessageThreads.count, 1)
+            compare(MessageThreads.totalCount, 40)
+            verify(page.openThread !== null, "openThread still resolves from MessageThreads.thread()")
+            compare(page.openThread.id, "t2")
+            field.text = ""
+            compare(MessageThreads.count, 40)
         }
     }
 }

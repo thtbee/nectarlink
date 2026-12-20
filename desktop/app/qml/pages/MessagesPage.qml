@@ -94,7 +94,6 @@ Item {
         return out
     }
 
-    readonly property var threads: { try { return JSON.parse(Messages.threads) } catch (e) { return [] } }
     readonly property var messages: { try { return JSON.parse(Messages.messages) } catch (e) { return [] } }
     readonly property var contacts: { try { return JSON.parse(PhoneCall.contacts) } catch (e) { return [] } }
     readonly property var availableApps: { try { return JSON.parse(Messages.availableApps) } catch (e) { return [] } }
@@ -105,7 +104,9 @@ Item {
             || t.markedUnread === true || (Preferences.markReadOnPhone && t.unread > 0)
     }
     // Mark all as read covers the archived conversations too: they count in the badges.
-    readonly property bool hasUnreadThreads: threads.some(readChanges) || archivedThreads.some(readChanges)
+    readonly property bool hasUnreadThreads: MessageThreads.hasFreshOrMarkedUnread
+        || (Preferences.markReadOnPhone && MessageThreads.hasPhoneUnread)
+        || archivedThreads.some(readChanges)
     readonly property string activeAppLabel: {
         if (Messages.appFilter === "sms") return qsTr("SMS")
         for (let i = 0; i < availableApps.length; i++) {
@@ -123,11 +124,11 @@ Item {
         return out
     }
     property bool archivedExpanded: false
-    readonly property var openThread: threads.find(t => t.id === Messages.thread) || archivedThreads.find(t => t.id === Messages.thread) || null
+    readonly property var openThread: (MessageThreads.revision >= 0 ? MessageThreads.thread(Messages.thread) : null)
+        || archivedThreads.find(t => t.id === Messages.thread) || null
     readonly property bool ready: Messages.status === "ready"
-    // The lists follow the phone's by changing only what differs, so a list
-    // keeps its place (and the pictures its bubbles loaded) when one is read again.
-    SyncModel { id: threadModel }
+    // Archived conversations and messages still follow their JSON via SyncModel
+    // until converted; active conversations come directly from MessageThreads.
     SyncModel { id: archivedModel }
     SyncModel { id: messageModel }
     // What is selected: conversations in the list, or messages in the open one.
@@ -146,7 +147,7 @@ Item {
     // The conversations that can be seen, in the order they show: the archived ones first, while
     // their section is open. Select all, Shift + click and the selection follow it.
     readonly property var threadOrder: (archivedExpanded ? shownArchivedThreads.map(t => t.id) : [])
-        .concat(shownThreads.map(t => t.id))
+        .concat(MessageThreads.revision >= 0 ? MessageThreads.ids() : [])
     readonly property var selectedThreads: threadSel.inOrder(threadOrder)
     // How many of those are archived: the selection bar offers Archive or Unarchive by it.
     readonly property int selectedArchived: selectedThreads.filter(id => archivedIds[id] === true).length
@@ -168,7 +169,6 @@ Item {
         }
         return out
     }
-    onShownThreadsChanged: threadModel.sync(shownThreads)
     onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
     // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
     onThreadOrderChanged: threadSel.prune(threadOrder)
@@ -179,10 +179,11 @@ Item {
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
     readonly property string query: search.text.trim()
-    readonly property var shownThreads: query.length === 0 ? threads
-        : threads.filter(t => AppController.textMatches(query,
-            t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
-            t.title + " " + (t.lastSender || "")))
+    Binding {
+        target: MessageThreads
+        property: "search"
+        value: page.query
+    }
     readonly property var shownArchivedThreads: query.length === 0 ? archivedThreads
         : archivedThreads.filter(t => AppController.textMatches(query,
             t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
@@ -342,8 +343,9 @@ Item {
     property string menuKind: ""
     property var menuTargets: []
     function threadById(id) {
-        for (let i = 0; i < threads.length; i++)
-            if (threads[i].id === id) return threads[i]
+        const found = MessageThreads.thread(id)
+        if (found)
+            return found
         for (let i = 0; i < archivedThreads.length; i++)
             if (archivedThreads[i].id === id) return archivedThreads[i]
         return null
@@ -379,10 +381,10 @@ Item {
         })
         return out
     }
-    function openThreadMenu(source, x, y, thread) {
-        const inSelection = threadSel.has(thread.id)
+    function openThreadMenu(source, x, y, threadId) {
+        const inSelection = threadSel.has(threadId)
         menuKind = "thread"
-        menuTargets = inSelection ? threadSel.inOrder(threadOrder) : [thread.id]
+        menuTargets = inSelection ? threadSel.inOrder(threadOrder) : [threadId]
         menu.openAt(source, x, y, threadEntries(menuTargets, inSelection))
     }
     function messageEntries(ids, selecting) {
@@ -592,7 +594,6 @@ Item {
         && Window.window.visibility !== Window.Minimized
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
-        threadModel.sync(shownThreads)
         archivedModel.sync(shownArchivedThreads)
         messageModel.sync(messageRows)
         load()
@@ -742,14 +743,14 @@ Item {
 
     Spinner {
         anchors.centerIn: parent
-        visible: Messages.status === "loading" && page.threads.length === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
+        visible: Messages.status === "loading" && MessageThreads.totalCount === 0 && page.archivedThreads.length === 0 && !Messages.hasChatThreads
     }
 
     // ---- Conversations ----
     Item {
         id: list
         anchors.left: parent.left
-        visible: page.threads.length > 0 || page.archivedThreads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
+        visible: MessageThreads.totalCount > 0 || page.archivedThreads.length > 0 || Messages.hasChatThreads || (page.ready && page.deviceId.length > 0)
         width: Math.min(340, Math.max(260, page.width * 0.34))
         height: parent.height
 
@@ -1099,8 +1100,20 @@ Item {
                     page: delegateRefs.pageItem
                     threadSel: delegateRefs.threadSelection
                     required property string json
+                    readonly property var rowData: JSON.parse(json)
                     width: archivedList.width
-                    thread: JSON.parse(json)
+                    threadId: rowData.id || ""
+                    title: rowData.title || ""
+                    snippet: rowData.snippet || ""
+                    date: rowData.date || 0
+                    unread: rowData.unread || 0
+                    fresh: rowData.fresh === undefined ? (rowData.unread || 0) : rowData.fresh
+                    group: !!rowData.group
+                    photo: rowData.photo || ""
+                    isChat: !!rowData.isChat
+                    appName: rowData.appName || ""
+                    appIcon: rowData.appIcon || ""
+                    lastSender: rowData.lastSender || ""
                 }
             }
             ScrollRail { flick: archivedList }
@@ -1131,18 +1144,16 @@ Item {
             clip: true
             cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
-            model: threadModel
+            model: MessageThreads
             delegate: ThreadRow {
                 page: delegateRefs.pageItem
                 threadSel: delegateRefs.threadSelection
-                required property string json
                 width: threadList.width
-                thread: JSON.parse(json)
             }
             Txt {
                 objectName: "emptyThreads"
                 anchors.centerIn: parent
-                visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0 && page.shownArchivedThreads.length === 0
+                visible: (page.ready || Messages.hasChatThreads) && MessageThreads.count === 0 && page.shownArchivedThreads.length === 0
                 role: "body"
                 muted: true
                 text: page.query.length > 0 ? qsTr("No conversations match.") : qsTr("No conversations yet.")

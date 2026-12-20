@@ -24,8 +24,6 @@ pub mod qobject {
         #[qproperty(QString, device)]
         /// "idle", "loading", "ready", "offline", "off", "unsupported" or "failed".
         #[qproperty(QString, status)]
-        /// Conversations, newest first (JSON).
-        #[qproperty(QString, threads)]
         /// The open conversation's ID ("" for none).
         #[qproperty(QString, thread)]
         /// Its messages, oldest first (JSON).
@@ -225,7 +223,6 @@ pub mod qobject {
 pub struct MessagesRust {
     device: QString,
     status: QString,
-    threads: QString,
     thread: QString,
     messages: QString,
     more: bool,
@@ -260,7 +257,6 @@ pub struct MessagesRust {
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_status(QString::from("idle"));
-        self.as_mut().set_threads(QString::from("[]"));
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
@@ -288,9 +284,7 @@ impl qobject::Messages {
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
         self.as_mut().set_status(QString::from(view.status.as_str()));
         if last.as_ref().is_none_or(|l| l.threads != view.threads) {
-            let json =
-                serde_json::Value::Array(view.threads.iter().map(messages::ThreadRow::to_json).collect());
-            self.as_mut().set_threads(QString::from(&json.to_string()));
+            super::message_threads::apply_now(view.threads.clone());
         }
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.

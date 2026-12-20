@@ -7,7 +7,6 @@ import QtQuick
 QtObject {
     property string device: ""
     property string status: "ready"
-    property string threads: "[]"
     property string thread: ""
     property string messages: "[]"
     property bool more: false
