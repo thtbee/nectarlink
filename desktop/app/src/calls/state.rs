@@ -113,6 +113,8 @@ pub fn on_event(event: &NodeEvent) {
         // A phone that's gone can't be answered (or hung up) from here.
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
             stop_ringing(*device);
+            // A picked voice chat can't go on without the phone either.
+            crate::call_audio::gone(*device);
             finish(*device);
             note_call_ended(*device);
             if Some(*device) == page_device {
@@ -133,6 +135,7 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::DeviceRemoved(device) => {
             stop_ringing(*device);
+            crate::call_audio::gone(*device);
             finish(*device);
             note_call_ended(*device);
             forget_page_data(*device);

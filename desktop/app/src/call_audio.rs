@@ -106,6 +106,16 @@ pub fn call_over(device: DeviceId) {
     }
 }
 
+/// `device` went offline or was removed: nothing of it sounds here any more,
+/// a picked voice chat included, and its voice chats as last asked are stale.
+pub fn gone(device: DeviceId) {
+    end(device);
+    let mut chats = CHATS.lock().unwrap_or_else(|e| e.into_inner());
+    if chats.as_ref().is_some_and(|(d, _)| *d == device) {
+        *chats = None;
+    }
+}
+
 /// Moves `device`'s call in progress here.
 pub fn start(device: DeviceId) {
     let Some(call) = crate::calls::active(device) else { return };
@@ -125,6 +135,9 @@ enum Chats {
     Failed,
 }
 
+/// Counts the asks for the list, so a slow answer to an older one is dropped.
+static CHATS_ASKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn set_chats(device: DeviceId, chats: Chats) {
     *CHATS.lock().unwrap_or_else(|e| e.into_inner()) = Some((device, chats));
     core_host::host().hub.changed(Changes::CALLS);
@@ -132,13 +145,19 @@ fn set_chats(device: DeviceId, chats: Chats) {
 
 /// Asks `device` which apps are in a voice chat.
 pub fn find_chats(device: DeviceId) {
+    use std::sync::atomic::Ordering;
     let Some(node) = core_host::node() else { return };
     if !offers(device, "calls.audio_app") {
         return;
     }
+    let asked = CHATS_ASKED.fetch_add(1, Ordering::Relaxed) + 1;
     set_chats(device, Chats::Loading);
     core_host::spawn(async move {
-        match node.call_audio_apps(device).await {
+        let found = node.call_audio_apps(device).await;
+        if CHATS_ASKED.load(Ordering::Relaxed) != asked {
+            return;
+        }
+        match found {
             Ok(found) => set_chats(device, Chats::Ready(found.apps)),
             Err(e) => {
                 tracing::info!(error = %e, "can't list the phone's voice chats");
@@ -186,8 +205,19 @@ fn begin(device: DeviceId, source: Source) {
     // A call's sound comes first: the test in Settings ends.
     crate::call_audio_test::stop();
     let app = !matches!(source, Source::Call(_));
-    state(|s| s.source = Some(source.clone()));
-    set_phase(Phase::Starting(device));
+    // Taken in one go, so two asks at once can't both start.
+    let claimed = state(|s| {
+        if s.phase != Phase::Off {
+            return false;
+        }
+        s.source = Some(source.clone());
+        s.phase = Phase::Starting(device);
+        true
+    });
+    if !claimed {
+        return;
+    }
+    core_host::host().hub.changed(Changes::CALLS);
     core_host::spawn(async move {
         // Ask for the microphone before the call's sound moves here: macOS asks the first time
         // and waits, and the other party would hear nothing meanwhile.
@@ -494,11 +524,6 @@ pub fn lost(device: DeviceId) {
             "The call's sound went back to the phone because the phone stopped sending it. Some phones don't let apps keep a call's sound."
         ));
     }
-}
-
-fn set_phase(phase: Phase) {
-    state(|s| s.phase = phase);
-    core_host::host().hub.changed(Changes::CALLS);
 }
 
 /// Where the other party plays: only while this PC asked `peer` for the call.
