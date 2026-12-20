@@ -59,7 +59,7 @@ mod local_api;
 mod local_contacts;
 mod logging;
 #[cfg(target_os = "macos")]
-mod mac_input;
+pub(crate) use nectarlink_desktop_logic::mac_input;
 mod magnifier;
 mod mark;
 mod media;
