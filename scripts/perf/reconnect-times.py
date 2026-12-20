@@ -46,7 +46,9 @@ from pathlib import Path
 TIMESTAMP = re.compile(
     r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d(?:\.\d+)?)\s?(Z|[+-]\d\d:?\d\d)?"
 )
-DEFAULT_END = r"nectarlink_core::node: connected(?![A-Za-z])"
+# The line's target is the module that writes it: `nectarlink_core::node`
+# before the node.rs split, `nectarlink_core::node::shared::sessions` since.
+DEFAULT_END = r"nectarlink_core::node(?:::[a-z0-9_]+)*: connected(?![A-Za-z])"
 DEFAULT_DROP = r"(?<![A-Za-z])disconnected(?![A-Za-z])|closing [\w -]*session|heartbeat timed out"
 
 

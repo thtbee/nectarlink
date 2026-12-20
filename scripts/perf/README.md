@@ -221,7 +221,9 @@ packets each way per hour from the keepalive alone.
 
 ## Reconnect time (H13)
 
-The end point is the core's `connected` log line (`nectarlink_core::node: connected peer=...`).
+The end point is the core's `connected` log line
+(`nectarlink_core::node::shared::sessions: connected peer=...`; logs from before the node.rs split
+say `nectarlink_core::node: connected`, and the default `--end-pattern` matches both).
 The core writes it once the peer has authenticated (the Hello exchange), before any request
 travels over the new session. The start point is a marker you drop at the moment of the event,
 with the PC's clock:
