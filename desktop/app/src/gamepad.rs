@@ -35,7 +35,6 @@ const MAX_PADS: usize = 4;
 enum Cmd {
     Set { peer: DeviceId, pad: PadState, reply: Option<Sender<Result<(), String>>> },
     Off { peer: DeviceId },
-    StopAll,
 }
 
 fn worker() -> &'static Sender<Cmd> {
@@ -76,11 +75,6 @@ pub fn off(peer: DeviceId) {
     let _ = worker().send(Cmd::Off { peer });
 }
 
-/// Unplugs every controller (remote input turned off, or the app is closing).
-pub fn stop_all() {
-    let _ = worker().send(Cmd::StopAll);
-}
-
 struct Slot {
     device: backend::Pad,
     pad: PadState,
@@ -104,7 +98,6 @@ fn run(rx: &Receiver<Cmd>) {
             Ok(Cmd::Off { peer }) => {
                 pads.remove(&peer);
             }
-            Ok(Cmd::StopAll) => pads.clear(),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }

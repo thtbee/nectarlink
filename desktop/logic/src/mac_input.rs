@@ -410,6 +410,14 @@ impl InputState {
         os_pos
     }
 
+    /// Clears a single held button bit, returning `true` if that button was held.
+    pub fn take_held_button(&mut self, button: MouseButton) -> bool {
+        let bit = button_bit(button);
+        let was_held = self.held_buttons & bit != 0;
+        self.held_buttons &= !bit;
+        was_held
+    }
+
     /// Clears all held buttons and transient state, returning the buttons that
     /// were held and need release events.
     pub fn take_held_and_reset(&mut self) -> Vec<MouseButton> {
@@ -741,6 +749,10 @@ mod tests {
         assert_eq!(motion_event_type(s.held_buttons()), (EVENT_RIGHT_MOUSE_DRAGGED, MOUSE_BUTTON_RIGHT));
 
         assert_eq!(s.mouse_down(MouseButton::Middle, (10.0, 20.0), t0), 1);
+        assert!(s.take_held_button(MouseButton::Right));
+        assert!(!s.take_held_button(MouseButton::Right));
+        assert_eq!(motion_event_type(s.held_buttons()), (EVENT_OTHER_MOUSE_DRAGGED, MOUSE_BUTTON_CENTER));
+        assert_eq!(s.mouse_down(MouseButton::Right, (10.0, 20.0), t0), 1);
         let released = s.take_held_and_reset();
         assert_eq!(released, vec![MouseButton::Middle, MouseButton::Right]);
         assert_eq!(s.held_buttons(), 0);

@@ -427,7 +427,24 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
+/// Releases a single mouse button and clears its tracked held flag.
+pub fn release_button(button: MouseButton) {
+    {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = s.take_held_button(button);
+    }
+    if !can_inject() {
+        return;
+    }
+    let Some(pos) = current_cursor_location() else {
+        return;
+    };
+    let (event_type, cg_btn) = button_event_type(button, false);
+    post_mouse_event(event_type, cg_btn, pos, Some(1), None);
+}
+
 /// Releases any mouse buttons still held down by remote input.
+#[allow(dead_code)]
 pub fn release_held_buttons() {
     let held = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
