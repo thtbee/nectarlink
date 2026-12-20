@@ -99,6 +99,11 @@ const MAX_PEERS_PER_SOURCE: usize = 8;
 /// if it answers and drops off the list if it doesn't. Time alone never drops
 /// one, so a peer that is quiet but still reachable stays listed.
 const PEER_STALE: Duration = Duration::from_secs(60);
+/// The longest a listed peer gets to answer that check. A LocalSend server
+/// answers in well under a second; one that takes the connection and says
+/// nothing (a port left open by an app that is gone) would otherwise hold the
+/// check for the 6 s TLS timeout plus the 30 s read timeout of the HTTP try.
+const PEER_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 /// Longest alias, model and device type kept for a peer, in characters.
 const MAX_PEER_TEXT: usize = 128;
 /// How often LocalSend broadcasts a UDP multicast announcement while active
