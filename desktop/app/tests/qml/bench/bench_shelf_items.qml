@@ -136,8 +136,8 @@ TestCase {
     function benchmark_parse_new() {
         // The devices part alone, as ShelfWindow derives from it.
         const devices = bench.devicesNow.slice()
-        devices[bench.tick % bench.devices] = Object.assign({}, devices[bench.tick % bench.devices],
-                                                            { online: (bench.tick % 2) === 0 })
+        const index = bench.tick % bench.devices
+        devices[index] = Object.assign({}, devices[index], { online: !devices[index].online })
         bench.tick++
         const sorted = devices.slice()
         sorted.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0))
@@ -165,7 +165,8 @@ TestCase {
     function benchmark_files_old() {
         // A device went offline: the whole object again, the files' rows made again.
         const data = JSON.parse(bench.payload)
-        data.devices[bench.tick % bench.devices].online = (bench.tick % 2) === 0
+        const device = data.devices[bench.tick % bench.devices]
+        device.online = !device.online
         bench.tick++
         oldFiles.model = data.recentFiles
         compare(oldFiles.count, 5)

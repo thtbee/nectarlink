@@ -117,15 +117,18 @@ TestCase {
     function benchmark_delegates_old() {
         // A pin, as before: the whole history again, every row made again.
         const history = JSON.parse(bench.payload)
-        history[bench.tick % bench.clips].pinned = (bench.tick % 2) === 0
+        const row = history[bench.tick % bench.clips]
+        row.pinned = !row.pinned
         bench.tick++
         oldRepeater.model = history
         compare(oldRepeater.count, bench.clips)
     }
 
     function benchmark_delegates_new() {
-        // A pin, now: one row changes.
-        rows.setProperty(bench.tick % bench.clips, "pinned", (bench.tick % 2) === 0)
+        // A pin, now: one row changes. It flips that row's own value, so every
+        // call is a real change (a set to the same value would run no bindings).
+        const index = bench.tick % bench.clips
+        rows.setProperty(index, "pinned", !rows.get(index).pinned)
         bench.tick++
         compare(newRepeater.count, bench.clips)
     }
