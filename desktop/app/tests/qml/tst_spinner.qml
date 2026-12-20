@@ -34,8 +34,8 @@ Item {
         when: windowShown
 
         function cleanup() {
-            AppController.reduceMotion = true
-            AppController.linkTestBusy = false
+            Appearance.reduceMotion = true
+            Diagnostics.linkTestBusy = false
             idleButton.busy = false
             doctor.close()
         }
@@ -47,14 +47,14 @@ Item {
         }
 
         function test_the_ring_turns() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             const r = ring(spinner)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "rotation moves while it runs")
         }
 
         function test_a_busy_buttons_ring_turns() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             const r = ring(busyButton)
             verify(r.visible)
             const start = r.rotation
@@ -62,18 +62,18 @@ Item {
         }
 
         function test_the_doctors_test_button_spins_while_measuring() {
-            AppController.reduceMotion = false
+            Appearance.reduceMotion = false
             doctor.open()
             const button = findChild(doctor, "testConnection")
             verify(button)
             compare(findChild(button, "spinnerRing"), null, "no ring before a test")
-            AppController.linkTestBusy = true
+            Diagnostics.linkTestBusy = true
             tryVerify(() => findChild(button, "spinnerRing") !== null)
             const r = ring(button)
             verify(r.visible)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "the ring turns while the test runs")
-            AppController.linkTestBusy = false
+            Diagnostics.linkTestBusy = false
             tryVerify(() => findChild(button, "spinnerRing") === null, 2000, "and goes when it's done")
         }
 
@@ -90,7 +90,7 @@ Item {
         }
 
         function test_reduced_motion_pulses_instead_of_turning() {
-            AppController.reduceMotion = true
+            Appearance.reduceMotion = true
             const r = ring(spinner)
             const start = r.rotation
             tryVerify(() => r.opacity < 0.9, 2000, "it pulses")

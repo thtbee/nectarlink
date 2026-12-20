@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+fn incoming_part_dir(data_dir: &std::path::Path, peer: DeviceId, offer_id: &str) -> std::path::PathBuf {
+    let [preferred, fallback] = incoming_staging_roots(data_dir);
+    let peer_str = peer.to_string();
+    let cand = preferred.join(&peer_str).join(offer_id);
+    if cand.exists() {
+        cand
+    } else {
+        let fb = fallback.join(&peer_str).join(offer_id);
+        if fb.exists() { fb } else { cand }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn transfers_resume_after_the_receiver_restarts() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+    let big = data(96 * 1024 * 1024, 3);
+    let id = pc.node.send_files(phone_id, vec![outgoing(src.path(), "big.bin", &big)]).await.unwrap();
+
+    // The phone goes away part way through.
+    let before = wait_transfer(&mut phone, &id, "receiving", |t| (t.done > 0).then_some(t.done)).await;
+    phone.node.shutdown().await;
+    let TestDevice { node, dir, .. } = phone;
+    drop(node);
+    let part_path = incoming_part_dir(dir.path(), pc_id, &id).join("0.part");
+    let interrupted = std::fs::metadata(&part_path).unwrap().len();
+    assert!(interrupted >= before && interrupted < big.len() as u64, "{interrupted} of {}", big.len());
+    wait_transfer(&mut pc, &id, "waiting for the phone", |t| {
+        (t.state == TransferState::Waiting).then_some(())
+    })
+    .await;
+
+    // Back again: the transfer continues where it stopped.
+    let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
+    let resumed_at =
+        wait_transfer(&mut phone, &id, "resumed", |t| (t.state == TransferState::Running).then_some(t.done))
+            .await;
+    assert!(resumed_at >= interrupted, "resumed at {resumed_at}, had {interrupted}");
+    let received = wait_transfer(&mut phone, &id, "received", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), big);
+    wait_transfer(&mut pc, &id, "sent", saved).await;
+    let _ = pc_id;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn transfer_blake3_integrity_verified_and_mismatch_keeps_partial() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+
+    // 1. A transfer whose bytes are altered on the sender after the offer hash is computed
+    //    must fail with TransferFailure::Integrity on both sides and keep the .part file.
+    let payload = data(48 * 1024 * 1024, 42);
+    let src_path = src.path().join("corrupt_me.bin");
+    std::fs::write(&src_path, &payload).unwrap();
+
+    let id = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "corrupt_me.bin".into(),
+                folder: None,
+                source: FileSource::Path(src_path.clone()),
+            }],
+        )
+        .await
+        .unwrap();
+
+    // Paused as soon as it runs: the offer and its hash are sent by then, and
+    // waiting for the first progress report lets an optimized build finish
+    // all 48 MB before it comes.
+    wait_transfer(&mut pc, &id, "sending before pause", |t| {
+        (t.state == TransferState::Running).then_some(())
+    })
+    .await;
+    pc.node.pause_transfer(&id);
+    wait_transfer(&mut pc, &id, "sender paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    wait_transfer(&mut phone, &id, "receiver paused", |t| (t.state == TransferState::Paused).then_some(()))
+        .await;
+
+    // Flip the last byte of the source file while paused so the remaining stream bytes
+    // no longer match the BLAKE3 digest in the offer.
+    let mut corrupted = payload.clone();
+    let last = corrupted.len() - 1;
+    corrupted[last] ^= 0xFF;
+    std::fs::write(&src_path, &corrupted).unwrap();
+
+    pc.node.resume_transfer(&id);
+
+    let phone_state = wait_transfer(&mut phone, &id, "receiver integrity failure", |t| {
+        t.state.is_finished().then(|| t.state.clone())
+    })
+    .await;
+    let pc_state = wait_transfer(&mut pc, &id, "sender integrity failure", |t| {
+        t.state.is_finished().then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!(phone_state, TransferState::Failed(TransferFailure::Integrity));
+    assert_eq!(pc_state, TransferState::Failed(TransferFailure::Integrity));
+
+    // The partial file is kept in staging (<save_to>/.nectarlink-incoming or fallback) and NOT moved to received/.
+    let part_path = incoming_part_dir(phone.dir.path(), pc_id, &id).join("0.part");
+    assert!(part_path.exists(), "partial .part file must be kept on integrity failure");
+    assert!(!phone.dir.path().join("received").join("corrupt_me.bin").exists());
+
+    // 2. Restore the valid bytes and send again: normal BLAKE3 verification succeeds.
+    std::fs::write(&src_path, &payload).unwrap();
+    let id2 = pc
+        .node
+        .send_files(
+            phone_id,
+            vec![OutgoingFile {
+                name: "corrupt_me.bin".into(),
+                folder: None,
+                source: FileSource::Path(src_path),
+            }],
+        )
+        .await
+        .unwrap();
+    let received = wait_transfer(&mut phone, &id2, "valid transfer received", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), payload);
+    wait_transfer(&mut pc, &id2, "valid transfer sent", saved).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn transfer_manual_pause_and_resume_both_sides() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+
+    let big = data(64 * 1024 * 1024, 77);
+    let id = pc.node.send_files(phone_id, vec![outgoing(src.path(), "movie.bin", &big)]).await.unwrap();
+
+    // 1. Pause from the sender (PC) as soon as it runs: an optimized build can
+    //    send all 64 MB before the first progress report.
+    wait_transfer(&mut phone, &id, "receiving initial", |t| {
+        (t.state == TransferState::Running).then_some(())
+    })
+    .await;
+    pc.node.pause_transfer(&id);
+
+    wait_transfer(&mut pc, &id, "pc paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    wait_transfer(&mut phone, &id, "phone paused", |t| (t.state == TransferState::Paused).then_some(()))
+        .await;
+
+    let part_path = incoming_part_dir(phone.dir.path(), pc_id, &id).join("0.part");
+    assert!(part_path.exists(), "partial file kept while paused");
+
+    // 2. Resume from the sender (PC), then pause from the receiver (phone), then resume from the receiver.
+    pc.node.resume_transfer(&id);
+    wait_transfer(&mut phone, &id, "phone running after sender resume", |t| {
+        (t.state == TransferState::Running).then_some(())
+    })
+    .await;
+
+    phone.node.pause_transfer(&id);
+    wait_transfer(&mut phone, &id, "phone paused by receiver", |t| {
+        (t.state == TransferState::Paused).then_some(())
+    })
+    .await;
+    wait_transfer(&mut pc, &id, "pc paused by receiver", |t| {
+        (t.state == TransferState::Paused).then_some(())
+    })
+    .await;
+
+    phone.node.resume_transfer(&id);
+    let received = wait_transfer(&mut phone, &id, "received after receiver resume", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), big);
+    wait_transfer(&mut pc, &id, "sent after receiver resume", saved).await;
+
+    // 3. Pause a transfer and cancel it while paused from the receiver: partial files are cleaned up
+    //    and both sides transition to Cancelled.
+    let id2 =
+        pc.node.send_files(phone_id, vec![outgoing(src.path(), "cancel_paused.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &id2, "receiving second", |t| {
+        (t.state == TransferState::Running).then_some(())
+    })
+    .await;
+    phone.node.pause_transfer(&id2);
+    wait_transfer(&mut phone, &id2, "phone paused second", |t| {
+        (t.state == TransferState::Paused).then_some(())
+    })
+    .await;
+    wait_transfer(&mut pc, &id2, "pc paused second", |t| (t.state == TransferState::Paused).then_some(()))
+        .await;
+
+    phone.node.cancel_transfer(&id2);
+    let phone_end = wait_transfer(&mut phone, &id2, "phone cancelled from pause", |t| {
+        t.state.is_finished().then(|| t.state.clone())
+    })
+    .await;
+    let pc_end = wait_transfer(&mut pc, &id2, "pc cancelled from pause", |t| {
+        t.state.is_finished().then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!((phone_end, pc_end), (TransferState::Cancelled, TransferState::Cancelled));
+    for root in incoming_staging_roots(phone.dir.path()) {
+        let part_dir2 = root.join(pc_id.to_string()).join(&id2);
+        assert!(!part_dir2.exists(), "cancelled paused transfer removes incoming directory");
+    }
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// The receiver's resume travels on the control stream and its pause as the
+/// transfer stream's reset, so the resume can reach the sender first. The
+/// sender then mustn't stay paused once the reset comes in.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_resume_that_overtakes_its_pause_still_resumes() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+
+    let big = data(64 * 1024 * 1024, 91);
+    let id = pc.node.send_files(phone_id, vec![outgoing(src.path(), "overtaken.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &id, "receiving", |t| (t.state == TransferState::Running).then_some(())).await;
+
+    // In arrival order at the PC: the resume, then the pause.
+    phone.node.resume_transfer(&id);
+    // Apart, so the two reach the PC in that order.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    phone.node.pause_transfer(&id);
+
+    let received = wait_transfer(&mut phone, &id, "received despite the late pause", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), big);
+    wait_transfer(&mut pc, &id, "sent despite the late pause", saved).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A sender that's gone (#1055): the receiver's row still ends on Cancel,
+/// whether it stopped paused (and a resume went unanswered) or waiting.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_incoming_row_ends_on_cancel_once_the_sender_is_gone() {
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let src = tempfile::tempdir().unwrap();
+    let big = data(64 * 1024 * 1024, 93);
+
+    // Paused by the sender, which then goes away.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let paused = pc.node.send_files(phone_id, vec![outgoing(src.path(), "paused.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &paused, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.pause_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    pc.node.shutdown().await;
+    drop(pc);
+    phone.node.resume_transfer(&paused);
+    // The resume goes out to a sender that is gone and gets no answer.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    phone.node.cancel_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "cancelled from pause", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+    let part_dirs: Vec<_> = incoming_staging_roots(phone.dir.path())
+        .into_iter()
+        .map(|root| root.join(pc_id.to_string()).join(&paused))
+        .collect();
+    for _ in 0..100 {
+        if part_dirs.iter().all(|d| !d.exists()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(part_dirs.iter().all(|d| !d.exists()), "what arrived is removed");
+
+    // The sender goes away mid-transfer: the receiver waits for it.
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let waiting =
+        pc.node.send_files(phone_id, vec![outgoing(src.path(), "waiting.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &waiting, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.shutdown().await;
+    drop(pc);
+    let stopped = wait_transfer(&mut phone, &waiting, "stopped", |t| {
+        (t.state != TransferState::Running).then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!(stopped, TransferState::Waiting);
+    phone.node.cancel_transfer(&waiting);
+    wait_transfer(&mut phone, &waiting, "cancelled while waiting", |t| {
+        (t.state == TransferState::Cancelled).then_some(())
+    })
+    .await;
+
+    phone.node.shutdown().await;
+}

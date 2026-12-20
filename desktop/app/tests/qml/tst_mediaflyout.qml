@@ -66,12 +66,12 @@ Item {
                 MediaList.lastCommands = []
                 MediaList.canOpenApp = false
                 MediaList.revision++
-                AppController.mediaFlyoutOpen = true
-                AppController.mediaFlyoutHover = false
-                AppController.mediaFlyoutNoActivate = false
-                AppController.closeFlyoutCalls = 0
-                AppController.lastCloseFromFocusLoss = false
-                AppController.activateFlyoutCalls = 0
+                ClipboardOverlays.mediaFlyoutOpen = true
+                ClipboardOverlays.mediaFlyoutHover = false
+                ClipboardOverlays.mediaFlyoutNoActivate = false
+                ClipboardOverlays.closeFlyoutCalls = 0
+                ClipboardOverlays.lastCloseFromFocusLoss = false
+                ClipboardOverlays.activateFlyoutCalls = 0
                 flyout.dismissed = false
                 flyout.noActivate = false
                 flyout.selection.preferredMediaSource = ""
@@ -115,26 +115,26 @@ Item {
 
             function test_a_hover_flyout_is_promoted_by_a_click_but_never_by_closing() {
                 flyout.noActivate = true
-                AppController.mediaFlyoutHover = true
-                AppController.mediaFlyoutNoActivate = true
+                ClipboardOverlays.mediaFlyoutHover = true
+                ClipboardOverlays.mediaFlyoutNoActivate = true
 
                 // The hover timeout closes it: it stays unactivated on the way out.
                 flyout.dismiss(false)
-                compare(AppController.closeFlyoutCalls, 1)
-                compare(AppController.mediaFlyoutNoActivate, false)
+                compare(ClipboardOverlays.closeFlyoutCalls, 1)
+                compare(ClipboardOverlays.mediaFlyoutNoActivate, false)
                 compare(flyout.noActivate, true, "closing doesn't take focus")
 
                 // Once dismissed, no-activate going off doesn't promote it, even
                 // before the app has closed it.
-                AppController.mediaFlyoutOpen = true
-                AppController.mediaFlyoutNoActivate = true
-                AppController.mediaFlyoutNoActivate = false
+                ClipboardOverlays.mediaFlyoutOpen = true
+                ClipboardOverlays.mediaFlyoutNoActivate = true
+                ClipboardOverlays.mediaFlyoutNoActivate = false
                 compare(flyout.noActivate, true)
 
                 // While open, a click on the tray icon does promote it.
                 flyout.dismissed = false
-                AppController.mediaFlyoutNoActivate = true
-                AppController.mediaFlyoutNoActivate = false
+                ClipboardOverlays.mediaFlyoutNoActivate = true
+                ClipboardOverlays.mediaFlyoutNoActivate = false
                 compare(flyout.noActivate, false, "promoted")
             }
 
@@ -197,8 +197,8 @@ Item {
 
                 compare(closedSpy.count, 1)
                 compare(closedSpy.signalArguments[0][0], false)
-                compare(AppController.closeFlyoutCalls, 1)
-                compare(AppController.mediaFlyoutOpen, false)
+                compare(ClipboardOverlays.closeFlyoutCalls, 1)
+                compare(ClipboardOverlays.mediaFlyoutOpen, false)
             }
 
             function test_open_source_app_sends_command_and_closes_flyout() {
@@ -215,7 +215,7 @@ Item {
                 compare(MediaList.lastCommands[0].player, "Spotify.exe")
                 compare(MediaList.lastCommands[0].action, "open_app")
                 compare(closedSpy.count, 1)
-                compare(AppController.mediaFlyoutOpen, false)
+                compare(ClipboardOverlays.mediaFlyoutOpen, false)
             }
         }
     }

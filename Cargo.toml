@@ -10,6 +10,7 @@ members = [
     "core/nectarlink-actions",
     "core/nectarlink-mcp",
     "desktop/app",
+    "desktop/logic",
     "desktop/credprov",
     "desktop/pam-unlock",
     "desktop/shellmenu",
@@ -40,6 +41,7 @@ nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version =
 nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7" }
 nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
+nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
 nectarlink-vcam = { path = "desktop/vcam", version = "0.1.7" }
 
 anyhow = "1"

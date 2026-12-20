@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import app.nectarlink
+
+// Settings, Sound and media: media controls, phone sound and the microphone.
+SettingsSection {
+    required property Item page
+    required property SettingsLogic settingsLogic
+    required property OnDemand micOutputSheet
+    required property Timer ringPreview
+    required property OnDemand ringSoundPicker
+
+    settingsSection: "sound"
+    iconPath: page.category("sound").icon
+    title: page.sectionTitle("sound")
+    subtitle: page.category("sound").subtitle
+    groupLabel: page.groupLabelFor("sound")
+    onePage: page.onePage
+    shown: page.sectionShown("sound")
+    isNew: page.newSections.indexOf("sound") >= 0
+    chipKind: page.statusOf("sound").kind
+    chipText: page.statusOf("sound").text
+    prefetch: page.buildRest
+    onToggled: page.toggleSection("sound")
+
+    SettingsBody {
+        FeatureDeviceCards {
+            width: parent.width
+            logic: settingsLogic
+            kinds: ["phone", "tablet"]
+            rows: page.featureRows.sound
+            uses: ["microphone"]
+            onOpenPermissions: page.showSection("permissions")
+        }
+
+        Card {
+            width: parent.width
+            Column {
+                width: parent.width
+                // The right-hand time on Home's Now playing card (#658).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.play
+                    title: qsTranslate("SettingsPage", "Now playing time")
+                    newKey: "media-time"
+                    description: qsTranslate("SettingsPage", "What the time on the right of Now playing on Home shows. Clicking it there switches too.")
+                    Segmented {
+                        options: [
+                            { value: "remaining", label: qsTranslate("SettingsPage", "Remaining") },
+                            { value: "total", label: qsTranslate("SettingsPage", "Total") },
+                            { value: "both", label: qsTranslate("SettingsPage", "Both") }
+                        ]
+                        value: ["total", "both"].indexOf(Preferences.mediaTime) >= 0 ? Preferences.mediaTime : "remaining"
+                        onPicked: (v) => Preferences.mediaTime = v
+                    }
+                }
+                Divider { width: parent.width }
+                // Play in NectarLink pauses the other players (#867).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.pause
+                    title: qsTranslate("SettingsPage", "Play one at a time")
+                    newKey: "play-one-at-a-time"
+                    description: qsTranslate("SettingsPage", "Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Play one at a time")
+                        checked: Preferences.exclusivePlayback
+                        onToggled: (on) => Preferences.exclusivePlayback = on
+                    }
+                }
+                Divider { width: parent.width }
+                // Now playing in the app's colours, not the artwork's (#909).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.colorSwatch
+                    title: qsTranslate("SettingsPage", "Plain Now playing")
+                    newKey: "media-solid-colour"
+                    description: qsTranslate("SettingsPage", "Now playing on Home and in the tray flyout uses the app's colors instead of the artwork's.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Plain Now playing")
+                        checked: Preferences.mediaSolidColour
+                        onToggled: (on) => Preferences.mediaSolidColour = on
+                    }
+                }
+                Divider { width: parent.width; visible: !page.onMac }
+                // The order of this PC's player buttons in Now playing (#910).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.listBullets
+                    readonly property bool platformExcluded: page.onMac
+                    visible: !platformExcluded
+                    title: qsTranslate("SettingsPage", "Player order")
+                    newKey: "media-player-order"
+                    description: qsTranslate("SettingsPage", "The order of this PC's player buttons in Now playing. With Custom, drag a button there to move it.")
+                    Segmented {
+                        options: [
+                            { value: "auto", label: qsTranslate("SettingsPage", "Automatic") },
+                            { value: "alphabetical", label: qsTranslate("SettingsPage", "A to Z") },
+                            { value: "custom", label: qsTranslate("SettingsPage", "Custom") }
+                        ]
+                        value: ["alphabetical", "custom"].indexOf(Preferences.mediaPlayerOrder) >= 0 ? Preferences.mediaPlayerOrder : "auto"
+                        onPicked: (v) => Preferences.mediaPlayerOrder = v
+                    }
+                }
+                Divider { width: parent.width }
+                // Default controls shown in Now playing (#1106).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.music
+                    title: qsTranslate("SettingsPage", "Now playing layout")
+                    description: qsTranslate("SettingsPage", "Which controls Now playing opens with on Home and in the tray flyout.")
+                    Segmented {
+                        options: [
+                            { value: "compact", label: qsTranslate("SettingsPage", "Compact") },
+                            { value: "controls", label: qsTranslate("SettingsPage", "Controls") },
+                            { value: "full", label: qsTranslate("SettingsPage", "Full") }
+                        ]
+                        value: ["controls", "full"].indexOf(Preferences.mediaLayout) >= 0 ? Preferences.mediaLayout : "compact"
+                        onPicked: (v) => Preferences.mediaLayout = v
+                    }
+                }
+                Divider { width: parent.width }
+                // Active player position in the all-players list (#1109).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.listBullets
+                    title: qsTranslate("SettingsPage", "Active player at bottom")
+                    description: qsTranslate("SettingsPage", "In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Active player at bottom")
+                        checked: Preferences.mediaActiveAtBottom
+                        onToggled: (on) => Preferences.mediaActiveAtBottom = on
+                    }
+                }
+                Divider { width: parent.width }
+                // Optional Open app button in Now playing's header (#1105).
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.openExternal
+                    title: qsTranslate("SettingsPage", "Show Open app button")
+                    description: qsTranslate("SettingsPage", "Keep the open-app button in Now playing's header. Clicking the cover or title still opens the app.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Show Open app button")
+                        checked: Preferences.mediaShowOpenApp
+                        onToggled: (on) => Preferences.mediaShowOpenApp = on
+                    }
+                }
+                // What's playing as the Discord status (#925), with its own divider.
+                DiscordPresenceRow { width: parent.width }
+                Divider { width: parent.width }
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.speaker
+                    title: qsTranslate("SettingsPage", "Stream PC audio to phone")
+                    description: qsTranslate("SettingsPage", "Listen to PC audio through your phone.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Stream PC audio to phone")
+                        checked: Preferences.streamPcAudioToPhone
+                        onToggled: (on) => Preferences.streamPcAudioToPhone = on
+                    }
+                }
+                Divider { width: parent.width; visible: muteWhilePlayedRow.visible }
+                // This PC goes quiet while a phone plays its sound (#1082). On
+                // Linux only Play on phone and Sound on phone mute it; a Mac, nothing yet.
+                ListRow {
+                    id: muteWhilePlayedRow
+                    width: parent.width
+                    readonly property bool platformExcluded: page.onMac
+                    visible: !platformExcluded
+                    iconPath: StrokeIcons.soundOff
+                    title: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
+                    description: Qt.platform.os === "windows"
+                        ? qsTranslate("SettingsPage", "With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                        : qsTranslate("SettingsPage", "With Play on phone or Sound on phone. The phone still gets the sound, and this PC's speakers come back when it stops.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
+                        checked: Preferences.muteWhileWatched
+                        onToggled: (on) => Preferences.muteWhileWatched = on
+                    }
+                }
+                Divider { width: parent.width }
+                // #321: more buffer survives a busy Wi-Fi, less is closer to live.
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.speaker
+                    title: qsTranslate("SettingsPage", "Phone sound buffer")
+                    description: qsTranslate("SettingsPage", "If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.")
+                    Segmented {
+                        options: [
+                            { value: 40, label: qsTranslate("SettingsPage", "Low") },
+                            { value: 100, label: qsTranslate("SettingsPage", "Medium") },
+                            { value: 200, label: qsTranslate("SettingsPage", "High") }
+                        ]
+                        value: Preferences.phoneSoundBufferMs
+                        onPicked: (val) => Preferences.phoneSoundBufferMs = val
+                    }
+                }
+
+                Divider { width: parent.width }
+
+                // Phone as microphone: its sound plays into an output; a
+                // virtual audio cable's other end is a microphone apps can pick.
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.mic
+                    title: qsTranslate("SettingsPage", "Phone as microphone")
+                    // Live into speakers: still say why apps don't see it (#1215).
+                    description: PhoneMic.phase === "live"
+                        ? (PhoneMic.cable
+                            ? qsTranslate("SettingsPage", "Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
+                            : qsTranslate("SettingsPage", "Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName))
+                        : PhoneMic.phase === "asking"
+                            ? qsTranslate("SettingsPage", "Tap Start on %1.").arg(PhoneMic.deviceName)
+                            : PhoneMic.cable
+                                ? qsTranslate("SettingsPage", "Plays into %1, so apps can pick its other end as a microphone.").arg(PhoneMic.outputName)
+                                : qsTranslate("SettingsPage", "Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.outputName)
+                    Row {
+                        spacing: 8
+                        Button {
+                            variant: "outline"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Output")
+                            onClicked: {
+                                PhoneMic.refresh()
+                                micOutputSheet.open()
+                            }
+                        }
+                        Button {
+                            size: "sm"
+                            variant: PhoneMic.phase === "off" ? "fill" : "tonal"
+                            enabled: PhoneMic.phase !== "off" || PhoneMic.device !== ""
+                            text: PhoneMic.phase === "off" ? qsTranslate("SettingsPage", "Start") : qsTranslate("SettingsPage", "Stop")
+                            onClicked: PhoneMic.phase === "off" ? PhoneMic.start(PhoneMic.device) : PhoneMic.stop()
+                        }
+                    }
+                }
+
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.speaker
+                    title: qsTranslate("SettingsPage", "Microphone volume")
+                    description: qsTranslate("SettingsPage", "%1%").arg(PhoneMic.gain)
+                    ValueSlider {
+                        width: 200
+                        from: PhoneMic.minGain
+                        to: PhoneMic.maxGain
+                        step: 10
+                        value: PhoneMic.gain
+                        label: qsTranslate("SettingsPage", "Microphone volume")
+                        valueText: qsTranslate("SettingsPage", "%1%").arg(PhoneMic.gain)
+                        onMoved: (v) => PhoneMic.setLoudness(v)
+                    }
+                }
+                Divider { width: parent.width }
+                // What plays when a phone rings this PC to find it.
+                ListRow {
+                    width: parent.width
+                    stackBelow: true
+                    iconPath: StrokeIcons.ring
+                    title: qsTranslate("SettingsPage", "Ring sound")
+                    newKey: "ring-sound"
+                    description: Preferences.ringSoundName.length === 0
+                        ? qsTranslate("SettingsPage", "The default sound plays when a phone rings this PC.")
+                        : Preferences.ringSoundMissing
+                        ? qsTranslate("SettingsPage", "Can't find %1, so the default sound plays.").arg(Preferences.ringSoundName)
+                        : qsTranslate("SettingsPage", "Plays %1 when a phone rings this PC.").arg(Preferences.ringSoundName)
+                    Row {
+                        spacing: 8
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "text"
+                            size: "sm"
+                            iconPath: ringPreview.running ? Icons.stopSquare : Icons.play
+                            text: ringPreview.running ? qsTranslate("SettingsPage", "Stop") : qsTranslate("SettingsPage", "Play")
+                            Accessible.name: ringPreview.running ? qsTranslate("SettingsPage", "Stop the ring sound") : qsTranslate("SettingsPage", "Play the ring sound")
+                            onClicked: {
+                                if (ringPreview.running) {
+                                    page.stopRingPreview()
+                                } else {
+                                    Preferences.previewRingSound()
+                                    ringPreview.start()
+                                }
+                            }
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: Preferences.ringSoundName.length > 0
+                            variant: "text"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Use default")
+                            onClicked: {
+                                page.stopRingPreview()
+                                Preferences.resetRingSound()
+                            }
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "tonal"
+                            size: "sm"
+                            text: qsTranslate("SettingsPage", "Choose file")
+                            onClicked: ringSoundPicker.open()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

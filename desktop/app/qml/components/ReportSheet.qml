@@ -190,7 +190,7 @@ Sheet {
                     text: qsTr("Check the connection first")
                     onClicked: {
                         sheet.close()
-                        AppController.runDoctor()
+                        Diagnostics.runDoctor()
                     }
                 }
                 Button {

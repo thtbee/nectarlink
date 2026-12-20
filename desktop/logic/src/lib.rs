@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The desktop app's logic that needs no Qt, so its tests build and run
+//! without linking Qt.
+
+pub mod fonts;
+pub mod home_layout;
+pub mod icons;
+pub mod link_change;
+pub mod mac_input;
+pub mod menu_bar_island;
+pub mod new_settings;
+pub mod palette;
+pub mod photo_exif;
+pub mod pointer_flow;
+pub mod qr;
+pub mod quit_watchdog;
+pub mod rows;
+pub mod search;
+pub mod section_status;
+pub mod switch_worker;
+pub mod version;
