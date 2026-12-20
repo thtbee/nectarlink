@@ -80,7 +80,7 @@ mod notification_store;
 mod notifications;
 mod obs;
 mod otp;
-mod palette;
+pub(crate) use nectarlink_desktop_logic::palette;
 mod paste;
 mod pc_audio_stream;
 mod pc_battery;

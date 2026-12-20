@@ -9,6 +9,7 @@ pub mod link_change;
 pub mod mac_input;
 pub mod menu_bar_island;
 pub mod new_settings;
+pub mod palette;
 pub mod photo_exif;
 pub mod pointer_flow;
 pub mod qr;
