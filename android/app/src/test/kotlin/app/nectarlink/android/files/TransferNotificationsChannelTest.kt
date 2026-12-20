@@ -193,6 +193,12 @@ class TransferNotificationsChannelTest {
             ),
         )
         assertFalse(LinkNotifications.showClipImageTooLarge(noNm, 25))
+        // LinkNotifications.show reads the link through the native core first,
+        // which unit tests can't load, so it isn't called here.
+
+        // WatchOffers.show may still open the Watch screen; it must not crash or post.
+        WatchOffers.show(noNm, "pc-1", "Work PC", "mpv", "Demo Video")
+        assertTrue(shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.isEmpty())
 
         PcMedia.createChannel(noNm)
         val scope = CoroutineScope(Job())
