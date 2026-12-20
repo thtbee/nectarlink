@@ -55,18 +55,18 @@ One row per horizon of the refactor's performance program (H1 to H15, and H9b). 
 |---|---|---|---|
 | H1 | File transfer throughput | `+10%` throughput or `-15%` CPU per GiB | not attempted (`P-XFER`) |
 | H2 | Reconnect, scripted fault cycles | Replaced by H13 | not attempted (replaced by H13) |
-| H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | pending (`P-DECODER`) |
+| H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | met on the fake codec (5,000 to 65 idle wake-ups); phone check pending (`P-DECODER`) |
 | H4 | Mirror packet allocations | `>= 25%` fewer bytes per frame or `-10%` CPU, only past the `5%` profile gate | not attempted (`P-MIRROR-POOL`) |
-| H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | pending (`P-NOTIF`, clipboard history list model) |
+| H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | met: `P-NOTIF` kept (3.5x faster), clipboard history 4.16 MB to 16.5 KB per update |
 | H6 | Android Home recompositions | `>= 50%` fewer unrelated recompositions | pending |
-| H7 | Copies of a copied image | No performance claim | n/a (`P-CLIP` kept as a refactor; `P-CLIP-CORE` not attempted) |
+| H7 | Copies of a copied image | No performance claim | n/a (`P-CLIP` kept as a refactor; `P-CLIP-CORE` dropped) |
 | H8 | Settings writes | One writer thread, one startup read, `-50%` burst writes | pending |
 | H9 | Startup, idle, dev loop (guard) | The budgets above; warm logic tests `< 5 s` | pending |
 | H9b | Desktop memory after every page | `-15%` working set | dropped (`P-MEM`: `-9%` to `-10%`) |
 | H10 | Build time, sizes, CI | `-10%` slowest path or `-3%` size | pending |
 | H11 | `two_devices` time and flakes | `>= 25%` faster, no flakes | pending |
 | H12 | Phone battery, connected idle | Measure only | measure only |
-| H13 | Reconnect after real events | `-30%` median, or fix any case over `10 s` | pending (`P-RECON`) |
+| H13 | Reconnect after real events | `-30%` median, or fix any case over `10 s` | met over loopback (776 ms to 16 ms median); real-network check pending (`P-RECON`) |
 | H14 | Crash and hang classes | Fix the top 3 in touched code | pending |
 | H15 | Flaky CI and CI time | Fix or delete each flaky test | pending |
 
