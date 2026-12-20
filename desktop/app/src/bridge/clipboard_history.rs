@@ -238,8 +238,10 @@ fn changed_roles(old: &Row, new: &Row) -> QList<i32> {
 }
 
 impl cxx_qt::Initialize for qobject::ClipboardHistory {
-    fn initialize(self: Pin<&mut Self>) {
-        // Subscribing runs a first refresh.
+    fn initialize(mut self: Pin<&mut Self>) {
+        // The Shelf and Home's clipboard sheet show the history in their
+        // first frame.
+        self.as_mut().refresh();
         super::subscribe(self.qt_thread(), Changes::CLIPBOARD, Self::refresh);
     }
 }
