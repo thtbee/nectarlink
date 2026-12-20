@@ -201,6 +201,11 @@ change things that need a step from you, and its notes say so.
   message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
   Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1609](https://github.com/thtbee/nectarlink/issues/1609)).
+- **One paired device disconnecting no longer interrupts another device's remote control.**
+  When a second phone or PC disconnected, stopped screen sharing, or turned off remote input,
+  it could drop another device's active mouse drag, Alt+Tab switcher, laser pointer, or
+  gamepad on the PC. Each device's held buttons and remote controls are now released
+  independently across remote input, PC screen sharing, and shared mouse control.
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens

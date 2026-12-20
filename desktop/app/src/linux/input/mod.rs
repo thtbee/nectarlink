@@ -338,6 +338,7 @@ impl InputState {
         *slot = matches!(action, ButtonAction::Down);
     }
 
+    #[allow(dead_code)]
     fn take_held_and_reset(&mut self) -> (bool, bool, bool) {
         let held = (self.held_left, self.held_right, self.held_middle);
         self.held_left = false;

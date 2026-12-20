@@ -361,9 +361,28 @@ pub fn desktop_ready() -> bool {
     if desktop.observe(shown) == Some(Change::Gone) {
         release_held_buttons();
         close_switcher();
+        crate::remote::clear_held_ownership();
     }
     LAST_LOOK.record(LastLook::now(), shown);
     !shown
+}
+
+/// Releases a single mouse button and clears its tracked held flag.
+pub fn release_button(button: MouseButton) {
+    {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        match button {
+            MouseButton::Left => s.held_left = false,
+            MouseButton::Right => s.held_right = false,
+            MouseButton::Middle => s.held_middle = false,
+        }
+    }
+    let up_flag = match button {
+        MouseButton::Left => MOUSEEVENTF_LEFTUP,
+        MouseButton::Right => MOUSEEVENTF_RIGHTUP,
+        MouseButton::Middle => MOUSEEVENTF_MIDDLEUP,
+    };
+    send_inputs(&[mouse_input(0, 0, 0, up_flag)]);
 }
 
 /// Releases any mouse buttons still held down by remote input.

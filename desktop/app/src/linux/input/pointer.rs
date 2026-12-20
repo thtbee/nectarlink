@@ -199,12 +199,36 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
+/// Releases a single held mouse button using the same teardown rules as
+/// [`release_held_buttons`]: releases Gamescope's `UINPUT_POINTER` if active,
+/// never opens a Wayland portal consent prompt, and avoids XTest on Wayland.
+pub fn release_button(button: MouseButton) {
+    {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        match button {
+            MouseButton::Left => s.held_left = false,
+            MouseButton::Right => s.held_right = false,
+            MouseButton::Middle => s.held_middle = false,
+        }
+    }
+    release_buttons_os(
+        button == MouseButton::Left,
+        button == MouseButton::Right,
+        button == MouseButton::Middle,
+    );
+}
+
 /// Releases any mouse buttons still held down by remote input.
+#[allow(dead_code)]
 pub fn release_held_buttons() {
     let (left, right, middle) = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         s.take_held_and_reset()
     };
+    release_buttons_os(left, right, middle);
+}
+
+fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
     }
