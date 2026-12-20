@@ -118,10 +118,20 @@ pub fn cancel_queue_item(id: &str) {
     cancel(id_owned);
 }
 
-/// Cancels all active (`Waiting` / `Sending`) queued items for `device` (or all paired devices when `None`).
+/// Cancels the queued items still to go for `device` (or every device when
+/// `None`): the ones the queue panel lists. An item already sending with its
+/// own row in Transfers is left alone; that row has its own cancel button.
 pub fn cancel_all_queued(device: Option<DeviceId>) {
-    if let Some(node) = core_host::node() {
-        let _ = node.cancel_all_queue_items(device);
+    let Some(node) = core_host::node() else { return };
+    let ids: Vec<String> = core_host::host().hub.read(|s| {
+        s.send_queue
+            .iter()
+            .filter(|i| device.is_none_or(|d| i.peer == d) && counts_as_waiting(s, i))
+            .map(|i| i.id.clone())
+            .collect()
+    });
+    for id in ids {
+        let _ = node.cancel_queue_item(&id);
     }
 }
 
@@ -252,6 +262,25 @@ pub fn send_queue_snapshot() -> (String, i32, bool) {
     core_host::host().hub.read(build_send_queue_snapshot)
 }
 
+/// Whether a queued item already has its own row in Transfers: it is being
+/// sent and the transfer shows its progress there. Home and the queue panel
+/// leave such items out of the queue.
+pub(crate) fn has_live_row(s: &crate::state::AppState, item: &nectarlink_core::QueueItem) -> bool {
+    matches!(item.status, nectarlink_core::QueueStatus::Sending)
+        && s.transfers.iter().any(|t| t.transfer.id == item.id)
+}
+
+/// Whether a queued item counts as still to go: waiting, or being sent
+/// without its own row in Transfers. The queue panel, the sync badge and
+/// the tray all count with this.
+pub(crate) fn counts_as_waiting(s: &crate::state::AppState, item: &nectarlink_core::QueueItem) -> bool {
+    match item.status {
+        nectarlink_core::QueueStatus::Waiting => true,
+        nectarlink_core::QueueStatus::Sending => !has_live_row(s, item),
+        _ => false,
+    }
+}
+
 fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) {
     use nectarlink_core::{QueueKind, QueueStatus};
 
@@ -260,20 +289,15 @@ fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) 
     let mut arr = Vec::with_capacity(s.send_queue.len());
 
     for item in &s.send_queue {
-        // A sending item whose transfer has its own row in Transfers;
-        // Home shows that row and leaves this one out of the queue.
+        // The JSON flag stays true for any item with a transfer row, so
+        // the panel's own filter keeps matching it.
         let live = s.transfers.iter().any(|t| t.transfer.id == item.id);
+        if counts_as_waiting(s, item) {
+            waiting_count = waiting_count.saturating_add(1);
+        }
         let (status_str, reason) = match &item.status {
-            QueueStatus::Waiting => {
-                waiting_count = waiting_count.saturating_add(1);
-                ("waiting", "")
-            }
-            QueueStatus::Sending => {
-                if !live {
-                    waiting_count = waiting_count.saturating_add(1);
-                }
-                ("sending", "")
-            }
+            QueueStatus::Waiting => ("waiting", ""),
+            QueueStatus::Sending => ("sending", ""),
             QueueStatus::Failed { error } => {
                 has_failed_or_expired = true;
                 ("failed", error.as_str())
@@ -675,6 +699,8 @@ mod tests {
         let (_, waiting, has_failed) = build_send_queue_snapshot(&s);
         assert_eq!(waiting, 2);
         assert!(has_failed);
+        // The tray counts with the same rule.
+        assert_eq!(s.send_queue.iter().filter(|i| counts_as_waiting(&s, i)).count(), 2);
     }
 
     /// One queued item as send_queue_snapshot writes it, without the hub:
