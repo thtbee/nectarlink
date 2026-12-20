@@ -125,3 +125,194 @@ fn prepare_outgoing_queues_uri_by_reference_and_enforces_copy_budget() {
         other => panic!("expected QueueFull(BytesLimit), got {other:?}"),
     }
 }
+
+#[tokio::test]
+async fn wait_for_network_path_waits_on_bluetooth_until_network_returns() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let on_bt = Arc::new(AtomicBool::new(true));
+    let polls = Arc::new(AtomicUsize::new(0));
+    let session_cancel = CancellationToken::new();
+    let shutdown = CancellationToken::new();
+    let notify = tokio::sync::Notify::new();
+
+    let on_bt_bg = on_bt.clone();
+    let migrator = tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(35)).await;
+        on_bt_bg.store(false, Ordering::SeqCst);
+    });
+
+    let outcome = wait_for_network_path(
+        || {
+            polls.fetch_add(1, Ordering::SeqCst);
+            Some((on_bt.load(Ordering::SeqCst), session_cancel.clone()))
+        },
+        BluetoothWaitConfig { poll_every: Duration::from_millis(10), expires_at_ms: 0 },
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    migrator.await.unwrap();
+    assert_eq!(outcome, BluetoothWait::NetworkReady);
+    assert!(polls.load(Ordering::SeqCst) >= 2, "must poll across Bluetooth wait until migration");
+}
+
+#[tokio::test]
+async fn wait_for_network_path_exits_on_cancel_disconnect_pause_expiry_and_shutdown() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let shutdown = CancellationToken::new();
+    let notify = Arc::new(tokio::sync::Notify::new());
+    let slow = BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: 0 };
+
+    // Immediate ready when already off Bluetooth without invoking stop_early
+    // (preserves normal Wi-Fi cancel-cleanup path).
+    let ready = wait_for_network_path(
+        || Some((false, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || Some(BluetoothWait::Cancelled),
+    )
+    .await;
+    assert_eq!(ready, BluetoothWait::NetworkReady);
+
+    // Wakes immediately on session disconnect.
+    let connected = Arc::new(AtomicBool::new(true));
+    let session_cancel = CancellationToken::new();
+    let connected_bg = connected.clone();
+    let sc_bg = session_cancel.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        connected_bg.store(false, Ordering::SeqCst);
+        sc_bg.cancel();
+    });
+    let disconnected = wait_for_network_path(
+        || connected.load(Ordering::SeqCst).then(|| (true, session_cancel.clone())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(disconnected, BluetoothWait::Disconnected);
+
+    // Wakes immediately on cancel token while waiting on Bluetooth.
+    let cancel_mid = CancellationToken::new();
+    let cancel_bg = cancel_mid.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        cancel_bg.cancel();
+    });
+    let token_cancelled_res = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        Some(&cancel_mid),
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(token_cancelled_res, BluetoothWait::Cancelled);
+
+    // Wakes immediately on queue notification when item is cancelled externally.
+    let cancelled_flag = Arc::new(AtomicBool::new(false));
+    let flag_bg = cancelled_flag.clone();
+    let notify_bg = notify.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        flag_bg.store(true, Ordering::SeqCst);
+        notify_bg.notify_waiters();
+    });
+    let cancelled = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || cancelled_flag.load(Ordering::SeqCst).then_some(BluetoothWait::Cancelled),
+    )
+    .await;
+    assert_eq!(cancelled, BluetoothWait::Cancelled);
+
+    // Wakes immediately on pause watch change. A dropped pause sender is not a
+    // cancel: the wait stops watching it and keeps going without spinning.
+    let (pause_tx, mut pause_rx) = tokio::sync::watch::channel(false);
+    let cancel = CancellationToken::new();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        let _ = pause_tx.send(true);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        drop(pause_tx);
+    });
+    let paused = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        Some(&cancel),
+        &shutdown,
+        &notify,
+        Some(&mut pause_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(paused, BluetoothWait::Paused);
+    let polls = std::sync::atomic::AtomicUsize::new(0);
+    let after_drop =
+        BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: crate::now_unix_ms() + 80 };
+    let dropped_pause = wait_for_network_path(
+        || {
+            polls.fetch_add(1, Ordering::SeqCst);
+            Some((true, CancellationToken::new()))
+        },
+        after_drop,
+        Some(&cancel),
+        &shutdown,
+        &notify,
+        Some(&mut pause_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(dropped_pause, BluetoothWait::Expired);
+    assert!(!cancel.is_cancelled());
+    assert!(polls.load(Ordering::SeqCst) < 10, "a closed pause channel must not wake the wait over and over");
+
+    // Expires promptly at `expires_at_ms` even when `poll_every` is much longer.
+    let soon_expiry =
+        BluetoothWaitConfig { poll_every: Duration::from_secs(60), expires_at_ms: crate::now_unix_ms() + 25 };
+    let expired = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        soon_expiry,
+        None,
+        &shutdown,
+        &notify,
+        None,
+        || None,
+    )
+    .await;
+    assert_eq!(expired, BluetoothWait::Expired);
+
+    // Shutdown wins over a pending pause change.
+    let (prio_tx, mut prio_rx) = tokio::sync::watch::channel(false);
+    let _ = prio_tx.send(true);
+    shutdown.cancel();
+    let stopped = wait_for_network_path(
+        || Some((true, CancellationToken::new())),
+        slow,
+        None,
+        &shutdown,
+        &notify,
+        Some(&mut prio_rx),
+        || None,
+    )
+    .await;
+    assert_eq!(stopped, BluetoothWait::Shutdown);
+}

@@ -774,6 +774,7 @@
     <string name="settings_localsend_subtitle">Dateien mit LocalSend-Geräten in der Nähe senden und empfangen. Standardmäßig aus. Bei eingehenden Dateien wird immer zuerst gefragt.</string>
     <string name="localsend_card_title">LocalSend in der Nähe</string>
     <string name="localsend_card_empty">Noch keine LocalSend-Geräte in diesem WLAN gefunden.</string>
+    <string name="localsend_card_paired_note">Deine gekoppelten Geräte senden über NectarLink und werden hier nicht aufgeführt.</string>
     <string name="localsend_nearby_device">Gerät in der Nähe</string>
     <string name="action_accept">Annehmen</string>
     <string name="action_decline">Ablehnen</string>

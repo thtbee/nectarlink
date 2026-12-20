@@ -56,6 +56,9 @@ NSString *gFull = @"";
 NSString *gShort = @"";
 NSString *gLiveTooltip = @"";
 CGFloat gCap = 110;
+// What's waiting, beside the idle icon and on the Dock icon: "3", "99+", or
+// nothing.
+NSString *gBadge = @"";
 // The global click watch while the card is open.
 id gClickMonitor = nil;
 
@@ -174,7 +177,7 @@ void applyLook()
     button.image = image;
     gItem.length = NSVariableStatusItemLength;
 
-    NSString *title = gGlyph == GlyphApp ? @"" : gFull;
+    NSString *title = gGlyph == GlyphApp ? gBadge : gFull;
     button.title = title;
     button.imagePosition = title.length > 0 ? NSImageLeading : NSImageOnly;
     if (title.length > 0 && button.intrinsicContentSize.width > gCap) {
@@ -358,6 +361,24 @@ void nl_mac_status_item_set_live(
             gShort = shortText;
             gLiveTooltip = tip;
             gCap = cap > 0 ? cap : 110;
+            if (gItem)
+                applyLook();
+        });
+    }
+}
+
+// What's waiting on the phones: `label` is the count's text, empty for none.
+// It's on the Dock icon, and beside the menu bar icon while nothing is live.
+void nl_mac_set_badge(const char *label)
+{
+    @autoreleasepool {
+        NSString *badge = text(label);
+        // Always queued, even on the main thread: updates come from any thread
+        // in the order app_badge.rs gives them, and one run inline would
+        // overtake one still queued, leaving the older count on the icons.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            gBadge = badge;
+            NSApp.dockTile.badgeLabel = badge.length > 0 ? badge : nil;
             if (gItem)
                 applyLook();
         });

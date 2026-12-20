@@ -124,6 +124,12 @@ change things that need a step from you, and its notes say so.
   images. Turn on **Save copied images automatically** in **Settings › Clipboard** to save them
   without tapping. Thanks to [@jcfun](https://github.com/jcfun) for the idea
   ([#1361](https://github.com/thtbee/nectarlink/issues/1361)).
+- **See what's waiting on the app's icon.** The count of texts you haven't read here and missed
+  calls you haven't looked at, for every paired phone, now shows on the Dock icon and beside the
+  menu bar icon on a Mac, as a number on the launcher entry (where the dock supports it, as GNOME's
+  Dash to Dock and KDE Plasma do) and a dot on the tray icon on Linux, and as a dot on the taskbar
+  button and the tray icon on Windows. It's on by default; **Settings › Notifications › Badge on
+  the app icon** turns it off. Thanks to [@farfromrefug](https://github.com/farfromrefug).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to
@@ -177,6 +183,10 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Messages shows which SIM a text goes out on by name.** With two SIMs, the button next to the
+  message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
+  Thanks to [@jed84](https://github.com/jed84) for the report
+  ([#1609](https://github.com/thtbee/nectarlink/issues/1609)).
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens
@@ -201,7 +211,10 @@ change things that need a step from you, and its notes say so.
   0 up to 100%. It now asks Android's audio recorder for fixed full-scale submix capture instead,
   leaving the phone's own volume where you set it
   ([#1550](https://github.com/thtbee/nectarlink/issues/1550)).
-
+- **LocalSend nearby explains missing paired devices and drops devices that are gone.** Paired
+  devices aren't listed there, since they send through NectarLink, and the card now says so while
+  one is near. A LocalSend device that stops answering, such as one whose LocalSend app was
+  closed, now drops off the list instead of staying and failing with "Can't reach".
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
@@ -395,6 +408,21 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Phone notifications for transfers, links and PC media show even before NectarLink's service
+  starts.** Their notification channels were made only when the connection service started, so
+  with the service off (such as LocalSend with no paired PC, or **USB only**) Android dropped them.
+  Each one now makes its channel before posting. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1569](https://github.com/thtbee/nectarlink/pull/1569)).
+- **Files queued over Bluetooth wait for Wi-Fi or a cable instead of failing.** Bluetooth carries
+  no files, so a file sent while the phone was only reachable over Bluetooth used up its tries and
+  failed. It now stays waiting in the queue, without starting, and goes as soon as Wi-Fi or a
+  cable is back. Pausing or cancelling it while it waits works as usual. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1566](https://github.com/thtbee/nectarlink/pull/1566)).
+- **Phone folders whose name has a `|` in it stay listed.** A folder picked under **Selected folders
+  only** whose name had a `|` (common with Termux and some cloud apps) could vanish from the list, lose its
+  access, or be removed along with another folder. Such names are now saved without the `|`, and
+  folders saved by older versions load as before and keep their access. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1570](https://github.com/thtbee/nectarlink/pull/1570)).
 - **The queue count leaves out a file that's already sending.** While a queued file was being
   sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
   in the queue panel showed over an empty list. They now count only what is still to go, and
