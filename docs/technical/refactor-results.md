@@ -213,6 +213,8 @@ First-parent commits on `main` in the 30 days before the base. The median over t
 | `android/.../mirror/MirrorService.kt` | 1,048 | 1,048 | Kotlin class body |
 | `android/.../ui/home/HomeCards.kt` | 1,285 | 1,285 | cohesive |
 | `android/.../camera/ContinuityCameraActivity.kt` | 1,038 | 1,038 | cohesive |
+| `desktop/app/src/bridge/prefs.rs` | 2,194 | 3,365 | the cxx-qt bridge (~750 lines) and the `Preferences` invokables (~1,150) must stay in the bridge file; helpers and tests moved to `bridge/prefs/` |
+| `android/.../ui/remote/PcMirrorView.kt` | 1,566 | 3,787 | the route's effects stay together in `PcMirrorView` (~1,430 lines): their `remember` keys depend on `attempt`, and moving them would reorder effects; the surface, gestures, overlay and keys row moved out |
 | `android/.../core/SystemMonitors.kt` | 1,143 | 1,027 | cohesive |
 | `android/.../ui/settings/SettingsKit.kt` | 1,008 | 1,008 | cohesive |
 | `core/nectarlink-core/src/unlock.rs` | 1,277 | 1,277 | sensitive |
