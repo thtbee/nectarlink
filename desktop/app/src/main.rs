@@ -58,8 +58,7 @@ mod links;
 mod local_api;
 mod local_contacts;
 mod logging;
-#[cfg(any(target_os = "macos", test))]
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg(target_os = "macos")]
 mod mac_input;
 mod magnifier;
 mod mark;
