@@ -304,6 +304,7 @@ internal fun LazyListScope.homeCardsList(
                 )
                 HomeCardIds.LOCAL_SEND -> LocalSendCardBody(
                     peers = ui.localSend.peers,
+                    pairedHidden = ui.localSend.pairedHidden,
                     onSendFiles = onSendFiles,
                 )
                 HomeCardIds.CLIPBOARD -> ClipboardCardBody(
