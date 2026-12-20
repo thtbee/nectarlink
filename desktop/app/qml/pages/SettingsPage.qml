@@ -1115,8 +1115,12 @@ Item {
             // ================================================================
             // YOUR DEVICES: Devices
             // ================================================================
-            SettingsSection {
+            SettingsDevicesSection {
                 id: devicesSection
+                page: page
+                settingsLogic: settingsLogic
+                unpairSheet: unpairSheet
+                hotspotSheet: hotspotSheet
                 settingsSection: "devices"
                 iconPath: page.category("devices").icon
                 title: page.sectionTitle("devices")
@@ -1385,7 +1389,9 @@ Item {
             // ================================================================
             // YOUR DEVICES: Permissions
             // ================================================================
-            SettingsSection {
+            SettingsPermissionsSection {
+                page: page
+                settingsLogic: settingsLogic
                 settingsSection: "permissions"
                 iconPath: page.category("permissions").icon
                 title: page.sectionTitle("permissions")
@@ -1409,7 +1415,8 @@ Item {
             // YOUR DEVICES: Install on a phone (over USB), loaded only while
             // shown, so its checks for phones run only then.
             // ================================================================
-            SettingsSection {
+            SettingsInstallPhoneSection {
+                page: page
                 settingsSection: "install_phone"
                 iconPath: page.category("install_phone").icon
                 title: page.sectionTitle("install_phone")
@@ -1434,7 +1441,11 @@ Item {
             // ================================================================
             // FEATURES: Calls
             // ================================================================
-            SettingsSection {
+            SettingsCallsSection {
+                page: page
+                settingsLogic: settingsLogic
+                callMicSheet: callMicSheet
+                callAudioTestSheet: callAudioTestSheet
                 settingsSection: "calls"
                 iconPath: page.category("calls").icon
                 title: page.sectionTitle("calls")
@@ -1543,7 +1554,11 @@ Item {
             // ================================================================
             // FEATURES: Messages
             // ================================================================
-            SettingsSection {
+            SettingsMessagesSection {
+                page: page
+                settingsLogic: settingsLogic
+                textsBackupSaver: textsBackupSaver
+                clearOneSheet: clearOneSheet
                 settingsSection: "messages"
                 iconPath: page.category("messages").icon
                 title: page.sectionTitle("messages")
@@ -1703,7 +1718,9 @@ Item {
             // ================================================================
             // FEATURES: Notifications
             // ================================================================
-            SettingsSection {
+            SettingsNotificationsSection {
+                page: page
+                settingsLogic: settingsLogic
                 settingsSection: "notifications"
                 iconPath: page.category("notifications").icon
                 title: page.sectionTitle("notifications")
@@ -2024,7 +2041,10 @@ Item {
             // ================================================================
             // FEATURES: Photos
             // ================================================================
-            SettingsSection {
+            SettingsPhotosSection {
+                page: page
+                settingsLogic: settingsLogic
+                photoBackupFolderPicker: photoBackupFolderPicker
                 settingsSection: "photos"
                 iconPath: page.category("photos").icon
                 title: page.sectionTitle("photos")
@@ -2149,7 +2169,12 @@ Item {
             // ================================================================
             // FEATURES: Files
             // ================================================================
-            SettingsSection {
+            SettingsFilesSection {
+                page: page
+                settingsLogic: settingsLogic
+                receivedFolderPicker: receivedFolderPicker
+                recordingsFolderPicker: recordingsFolderPicker
+                folderSyncSheet: folderSyncSheet
                 settingsSection: "files"
                 iconPath: page.category("files").icon
                 title: page.sectionTitle("files")
@@ -2489,7 +2514,10 @@ Item {
             // ================================================================
             // FEATURES: Clipboard
             // ================================================================
-            SettingsSection {
+            SettingsClipboardSection {
+                page: page
+                settingsLogic: settingsLogic
+                clipboardExcludedAppsSheet: clipboardExcludedAppsSheet
                 settingsSection: "clipboard"
                 iconPath: page.category("clipboard").icon
                 title: page.sectionTitle("clipboard")
@@ -2896,7 +2924,10 @@ Item {
             // ================================================================
             // FEATURES: Screen
             // ================================================================
-            SettingsSection {
+            SettingsScreenSection {
+                page: page
+                settingsLogic: settingsLogic
+                screenExtra: screenExtra
                 settingsSection: "screen"
                 iconPath: page.category("screen").icon
                 title: page.sectionTitle("screen")
@@ -3101,7 +3132,11 @@ Item {
             // ================================================================
             // FEATURES: Camera
             // ================================================================
-            SettingsSection {
+            SettingsCameraSection {
+                page: page
+                settingsLogic: settingsLogic
+                webcamVideoPicker: webcamVideoPicker
+                contentFlickable: contentFlickable
                 settingsSection: "camera"
                 iconPath: page.category("camera").icon
                 title: page.sectionTitle("camera")
@@ -3535,7 +3570,12 @@ Item {
             // ================================================================
             // FEATURES: Sound and media
             // ================================================================
-            SettingsSection {
+            SettingsSoundSection {
+                page: page
+                settingsLogic: settingsLogic
+                micOutputSheet: micOutputSheet
+                ringPreview: ringPreview
+                ringSoundPicker: ringSoundPicker
                 settingsSection: "sound"
                 iconPath: page.category("sound").icon
                 title: page.sectionTitle("sound")
@@ -3836,7 +3876,10 @@ Item {
             // ================================================================
             // FEATURES: Control
             // ================================================================
-            SettingsSection {
+            SettingsControlSection {
+                page: page
+                settingsLogic: settingsLogic
+                controlExtra: controlExtra
                 settingsSection: "control"
                 iconPath: page.category("control").icon
                 title: page.sectionTitle("control")
@@ -4044,7 +4087,10 @@ Item {
             // ================================================================
             // FEATURES: Lock, unlock and wake
             // ================================================================
-            SettingsSection {
+            SettingsLockWakeSection {
+                page: page
+                settingsLogic: settingsLogic
+                lockExtra: lockExtra
                 settingsSection: "lock_wake"
                 iconPath: page.category("lock_wake").icon
                 title: page.sectionTitle("lock_wake")
