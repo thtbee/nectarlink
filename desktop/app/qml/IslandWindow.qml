@@ -49,6 +49,8 @@ Window {
     }
     function scheduleWorkAreaRefresh() {
         refreshWorkArea()
+        // A monitor, scale or bar change moves the area the Island sits in.
+        placeOnHyprland()
         if (islandReady && anchoredPosition)
             workAreaSettleTimer.restart()
     }
@@ -1364,8 +1366,8 @@ Window {
         onTriggered: islandWin.keptForMinutes = false
     }
     // Hyprland tiles a window that no layer-shell places, so the app floats,
-    // pins and places the Island there, and again each time it grows or
-    // shrinks with what it shows, so it stays centered on its edge.
+    // pins and places the Island there, and again each time its size setting,
+    // edge, position or the monitor changes, so it stays centered on its edge.
     readonly property bool placedByHyprland: onWayland && AppController.onHyprland && !layerShellActive
         && !AppController.layerShellSupported
     // The size it is meant to have: the window itself takes whatever size Hyprland tiles it at
@@ -1379,9 +1381,12 @@ Window {
     Timer {
         id: hyprlandPlace
         interval: 30
-        onTriggered: AppController.placeIslandOnHyprland(islandWin.title, islandWin.wantedWidth,
-                                                         islandWin.wantedHeight, Preferences.nectarIslandEdge,
-                                                         Preferences.nectarIslandPosition)
+        onTriggered: {
+            if (!islandWin.visible)
+                return
+            AppController.placeIslandOnHyprland(islandWin.title, islandWin.wantedWidth, islandWin.wantedHeight,
+                                                Preferences.nectarIslandEdge, Preferences.nectarIslandPosition)
+        }
     }
     onWantedWidthChanged: placeOnHyprland()
     onWantedHeightChanged: placeOnHyprland()
@@ -1404,6 +1409,7 @@ Window {
         if (!visible) {
             islandMenu.close()
             keepTimer.stop()
+            hyprlandPlace.stop()
             keptForMinutes = false
             dropInAnim.stop()
             dropSlide.y = 0
@@ -2030,6 +2036,7 @@ Window {
             DragHandler {
                 target: null
                 enabled: Qt.platform.pluginName === "wayland" && !islandWin.layerShellActive
+                    && !islandWin.placedByHyprland
                 onActiveChanged: if (active) islandWin.startSystemMove()
             }
 

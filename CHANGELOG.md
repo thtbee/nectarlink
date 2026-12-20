@@ -174,7 +174,8 @@ change things that need a step from you, and its notes say so.
 - **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
   Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
   border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
-  decoration and keep it centered flush with the top of the screen, at every **Island size**.
+  decoration and keep it at the edge and position set in Settings (top center by default), at
+  every **Island size**. Thanks to [@silentone12725](https://github.com/silentone12725).
 - **Typing with an input method and pasting into app windows work while the phone is locked.**
   Words from the PC's input method (such as Chinese) and pasted text could silently fail in an
   app window while the phone was locked because Android blocks clipboard reads behind the lock
