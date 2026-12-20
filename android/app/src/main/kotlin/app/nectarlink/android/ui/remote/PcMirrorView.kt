@@ -18,20 +18,11 @@ import android.view.Surface
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,25 +43,18 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -86,17 +70,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -108,19 +89,15 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -144,7 +121,6 @@ import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
 import app.nectarlink.core.PenSample
-import app.nectarlink.core.PenTool
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -259,7 +235,6 @@ internal fun PcMirrorView(
     // hover ring: read only while drawing, so a moving pen redraws the ring
     // without recomposing the viewer.
     val penMarkState: MutableState<PenSample?> = remember(pcId) { mutableStateOf(null) }
-    var penMark by penMarkState
     val penHoveringState: MutableState<Boolean> = remember(pcId) { mutableStateOf(false) }
     var penHovering by penHoveringState
     // The one-time hint, the first time the pen comes near a PC that takes it.
@@ -486,7 +461,6 @@ internal fun PcMirrorView(
     val lastTouchPosState: MutableState<PointerPos?> = remember(attempt) { mutableStateOf(null) }
     var lastTouchPos by lastTouchPosState
     val mouseHoldingState: MutableState<Boolean> = remember(attempt) { mutableStateOf(false) }
-    var mouseHolding by mouseHoldingState
     val showMouseHintState: MutableState<Boolean> = remember { mutableStateOf(false) }
     var showMouseHint by showMouseHintState
 
@@ -520,7 +494,7 @@ internal fun PcMirrorView(
     LaunchedEffect(secureScreen != null) {
         if (secureScreen != null) {
             pressRef.press?.release()
-            mouseHolding = false
+            mouseHoldingState.value = false
         }
     }
 
@@ -530,7 +504,7 @@ internal fun PcMirrorView(
                 showMouseHint = true
             }
         } else {
-            mouseHolding = false
+            mouseHoldingState.value = false
             showMouseHint = false
         }
     }
@@ -1049,10 +1023,8 @@ internal fun PcMirrorView(
         if (!appZoomEnabled) zoom = PcZoom()
         bumpOverlay()
     }
-    val appZoomLabel = stringResource(R.string.pc_mirror_zoom)
     val fullScreenLabel = stringResource(R.string.pc_mirror_fullscreen)
     val exitFullScreenLabel = stringResource(R.string.pc_mirror_exit_fullscreen)
-    val showControlsLabel = stringResource(R.string.pc_mirror_show_controls)
     val hideControlsLabel = stringResource(R.string.pc_mirror_hide_controls)
     val modeLabel = stringResource(
         if (mouseActive) R.string.pc_mirror_mode_mouse else R.string.pc_mirror_mode_touch,
@@ -1060,7 +1032,6 @@ internal fun PcMirrorView(
     val modeDescription = stringResource(
         if (mouseActive) R.string.pc_mirror_mode_mouse_desc else R.string.pc_mirror_mode_touch_desc,
     )
-    val mouseHintText = stringResource(R.string.pc_mirror_mouse_hint)
     val leftClickLabel = stringResource(R.string.pc_mirror_left_click)
     val rightClickLabel = stringResource(R.string.pc_mirror_right_click)
     val taskViewLabel = stringResource(R.string.pc_mirror_task_view)
@@ -1377,107 +1348,31 @@ internal fun PcMirrorView(
 
                 // A switch keeps its own card up instead.
                 if ((!hasRenderedFrame && !swipe.awaitingFrame) || captureFailed || secureScreen != null) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .widthIn(max = 360.dp)
-                            .padding(horizontal = 16.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                    ) {
-                        if (captureFailed) {
-                            Text(
-                                text = stringResource(
-                                    if (chooseAfterFailure != null) R.string.pc_mirror_source_unavailable
-                                    else R.string.pc_mirror_capture_failed,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            if (chooseAfterFailure != null) {
-                                TextButton(onClick = {
-                                    if (isFullScreen) exitFullScreen(fromManualCollapse = true)
-                                    chooseAfterFailure()
-                                }) {
-                                    Text(stringResource(R.string.pc_mirror_choose_source))
-                                }
-                            } else {
-                                TextButton(onClick = { requestTick++ }) {
-                                    Text(stringResource(R.string.action_try_again))
-                                }
-                            }
-                        } else if (secureScreen != null) {
-                            Text(
-                                text = stringResource(
-                                    if (secureScreen.locked) R.string.pc_mirror_pc_locked
-                                    else R.string.pc_mirror_secure_screen,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        } else {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(28.dp),
-                                strokeWidth = 2.5.dp,
-                            )
-                            Text(
-                                text = stringResource(R.string.pc_mirror_connecting, pcName),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
+                    PcMirrorStatusCard(
+                        pcName = pcName,
+                        captureFailed = captureFailed,
+                        secureScreen = secureScreen,
+                        chooseAfterFailure = chooseAfterFailure,
+                        isFullScreen = isFullScreen,
+                        onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
+                        onTryAgain = { requestTick++ },
+                    )
                 }
 
                         // Mouse mode pointer ring: marks where the next click lands, independent of stream lag.
                         if (mouseActive && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val vp = PcMirrorMath.computeVideoViewport(size.width, size.height, aspect)
-                                val (cx, cy) = MouseModeMath.pointerInContainer(pointerPos, vp, zoom)
-                                val center = Offset(cx, cy)
-                                val radius = 12.dp.toPx()
-                                if (mouseHolding) {
-                                    drawCircle(
-                                        color = Color.White.copy(alpha = 0.22f),
-                                        radius = radius,
-                                        center = center,
-                                    )
-                                }
-                                drawCircle(
-                                    color = Color.Black.copy(alpha = 0.72f),
-                                    radius = radius,
-                                    center = center,
-                                    style = Stroke(width = 4.dp.toPx()),
-                                )
-                                drawCircle(
-                                    color = Color.White,
-                                    radius = radius,
-                                    center = center,
-                                    style = Stroke(width = 2.dp.toPx()),
-                                )
-                            }
+                            MouseRing(viewState, aspect)
                         }
 
                         // The pen's hover ring: where the tip lands, before the PC's
                         // cursor comes back in the video. Gone while it touches.
                         if (penTaken) {
-                            val ringShown = penHovering && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging
-                            val ringAlpha by animateFloatAsState(
-                                targetValue = if (ringShown) 1f else 0f,
-                                // It shows at once, and fades as the tip touches or the pen goes.
-                                animationSpec = tween(if (ringShown || reducedMotion) 0 else PenMath.RING_FADE_MS),
-                                label = "penRing",
+                            PenRing(
+                                state = viewState,
+                                shown = penHovering && hasRenderedFrame && !swipe.awaitingFrame && !swipe.dragging,
+                                reducedMotion = reducedMotion,
+                                aspect = aspect,
                             )
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val mark = penMark ?: return@Canvas
-                                val vp = PcMirrorMath.computeVideoViewport(size.width, size.height, aspect)
-                                val (cx, cy) = MouseModeMath.pointerInContainer(PointerPos(mark.x, mark.y), vp, zoom)
-                                drawPenRing(Offset(cx, cy), eraser = mark.tool == PenTool.ERASER, alpha = ringAlpha)
-                            }
                         }
 
                         // Which screen shows, at the top of the picture.
@@ -1512,181 +1407,45 @@ internal fun PcMirrorView(
                         )
                     }
 
-                    // One-time hint the first time the user enters Mouse mode.
-                    if (mouseActive) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = showMouseHint,
-                            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
-                            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                        ) {
-                            Text(
-                                text = mouseHintText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(16.dp))
-                                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                                    .semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        }
-                    }
-
-                    // Keep the full-screen exit and hidden actions reachable even with empty panels.
-                    val cornerInsets = if (isFullScreen) {
-                        Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
-                    } else {
-                        Modifier
-                    }
-                    val showCornerControls = if (isFullScreen) customFullscreen && !controlsHidden else !captureFailed
-                    if (controlsEnabled && showCornerControls) {
-                        Row(
-                            modifier = Modifier.align(if (isFullScreen) Alignment.TopEnd else Alignment.BottomEnd)
-                                .then(cornerInsets).padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (hiddenActions.isNotEmpty()) HiddenScreenControls(hiddenActions)
-                            if (isFullScreen) {
-                                IconButton(
-                                    onClick = {
-                                        controlsHidden = true
-                                        autoHiddenControls = false
-                                    },
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        containerColor = Color.Black.copy(alpha = 0.58f),
-                                        contentColor = Color.White,
-                                    ),
-                                    modifier = Modifier.size(38.dp).semantics {
-                                        contentDescription = hideControlsLabel
-                                    },
-                                ) {
-                                    Icon(
-                                        painter = painterResource(NectarIcons.VisibilityOff),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(NectarIconSize.Md),
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = {
-                                    if (isFullScreen) exitFullScreen(fromManualCollapse = true)
-                                    else enterFullScreen(fromButton = true)
-                                },
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    containerColor = Color.Black.copy(alpha = 0.58f),
-                                    contentColor = Color.White,
-                                ),
-                                modifier = Modifier.size(38.dp).semantics {
-                                    contentDescription = if (isFullScreen) exitFullScreenLabel else fullScreenLabel
-                                },
-                            ) {
-                                ExpandCollapseIcon(isFullScreen)
-                            }
-                        }
-                    }
-
-                    // Faint top-edge handle when full-screen controls were hidden for immersion (#1308).
-                    if (isFullScreen && controlsEnabled && !captureFailed && controlsHidden) {
-                        OverlayHandle(
-                            description = showControlsLabel,
-                            onClick = {
-                                controlsHidden = false
-                                autoHiddenControls = false
-                                revealedControlsAtMs = SystemClock.uptimeMillis()
-                                bumpOverlay()
-                            },
-                            modifier = Modifier.align(Alignment.TopCenter).palmGuard(pen) { currentPenTaken },
-                        )
-                    }
-
-                    // Slim overlay row in full screen when margins are too narrow for rails.
-                    // Both the handle and the row live at the top edge so they never cover the PC taskbar.
-                    if (showOverlayControls) {
-                        if (!overlayVisible && !touchExplorationEnabled) {
-                            OverlayHandle(
-                                description = showControlsLabel,
-                                onClick = { bumpOverlay() },
-                                modifier = Modifier.align(Alignment.TopCenter).palmGuard(pen) { currentPenTaken },
-                            )
-                        }
-                        // Leave room for the fixed corner buttons on a customized screen.
-                        val endPadding = when {
-                            !customFullscreen -> 16.dp
-                            hiddenActions.isEmpty() -> 54.dp
-                            else -> 96.dp
-                        }
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = overlayVisible,
-                            enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
-                            exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .then(if (customFullscreen) cornerInsets else Modifier)
-                                .padding(start = 16.dp, end = endPadding, top = 10.dp, bottom = 10.dp),
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = Color(0xCC14161B),
-                                contentColor = Color.White,
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    for (id in overlayActions) key(id) {
-                                        val button = buttons.getValue(id)
-                                        OverlayKey(button, showIcon = id is ScreenAction.Deck) {
-                                            bumpOverlay()
-                                            button.onClick()
-                                        }
-                                    }
-                                    if (!customFullscreen) {
-                                        IconButton(
-                                            onClick = {
-                                                controlsHidden = true
-                                                autoHiddenControls = false
-                                                overlayVisible = false
-                                            },
-                                            colors = IconButtonDefaults.iconButtonColors(
-                                                containerColor = Color.White.copy(alpha = 0.12f),
-                                                contentColor = Color.White,
-                                            ),
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .semantics { contentDescription = hideControlsLabel },
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(NectarIcons.VisibilityOff),
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(NectarIconSize.Sm),
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { exitFullScreen(fromManualCollapse = true) },
-                                            colors = IconButtonDefaults.iconButtonColors(
-                                                containerColor = Color.White.copy(alpha = 0.12f),
-                                                contentColor = Color.White,
-                                            ),
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .semantics { contentDescription = exitFullScreenLabel },
-                                        ) {
-                                            ExpandCollapseIcon(isFullScreen = true)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    PcMirrorControlsOverlay(
+                        state = viewState,
+                        mouseActive = mouseActive,
+                        reducedMotion = reducedMotion,
+                        isFullScreen = isFullScreen,
+                        controlsEnabled = controlsEnabled,
+                        captureFailed = captureFailed,
+                        customFullscreen = customFullscreen,
+                        controlsHidden = controlsHidden,
+                        hiddenActions = hiddenActions,
+                        showOverlayControls = showOverlayControls,
+                        overlayVisible = overlayVisible,
+                        touchExplorationEnabled = touchExplorationEnabled,
+                        overlayActions = overlayActions,
+                        buttons = buttons,
+                        safeDrawing = safeDrawing,
+                        fullScreenLabel = fullScreenLabel,
+                        exitFullScreenLabel = exitFullScreenLabel,
+                        hideControlsLabel = hideControlsLabel,
+                        penTaken = { currentPenTaken },
+                        onBumpOverlay = { bumpOverlay() },
+                        onHideControls = {
+                            controlsHidden = true
+                            autoHiddenControls = false
+                        },
+                        onHideOverlay = {
+                            controlsHidden = true
+                            autoHiddenControls = false
+                            overlayVisible = false
+                        },
+                        onRevealControls = {
+                            controlsHidden = false
+                            autoHiddenControls = false
+                            revealedControlsAtMs = SystemClock.uptimeMillis()
+                            bumpOverlay()
+                        },
+                        onEnterFullScreen = { enterFullScreen(fromButton = true) },
+                        onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
+                    )
                 }
 
                 // Keyboard input bar: sits below the weight(1f) video container inside the center
@@ -1934,56 +1693,24 @@ internal fun PcMirrorView(
         }
 
         if (appFullScreen) {
-            val floating = !appHasSideControls
-            androidx.compose.animation.AnimatedVisibility(
-                visible = appHasSideControls || overlayVisible || captureFailed,
-                enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180)),
-                exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(220)),
-                modifier = Modifier.align(AbsoluteAlignment.CenterRight)
-                    .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Right + WindowInsetsSides.Vertical)),
-            ) {
-                FullScreenRail(
-                    width = if (floating) COMPACT_APP_RAIL_WIDTH else appRailWidth,
-                    tiles = if (captureFailed) 1 else if (camera) 2 else 3,
-                    modifier = Modifier.palmGuard(pen) { currentPenTaken },
-                ) { height ->
-                    if (!captureFailed) {
-                        RailTile(
-                            height,
-                            selected = appZoomEnabled,
-                            description = appZoomLabel,
-                            emphasizeSelection = true,
-                            floating = floating,
-                            onClick = ::toggleAppZoom,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                ZoomInIcon()
-                                Text(
-                                    appZoomLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
-                                )
-                            }
-                        }
-                        if (!camera) {
-                            RailButton(qualityButton, height, floating = floating) {
-                                bumpOverlay()
-                                onStreamQuality()
-                            }
-                        }
-                    }
-                    RailTile(
-                        height,
-                        selected = false,
-                        description = exitFullScreenLabel,
-                        floating = floating,
-                        onClick = { exitFullScreen(fromManualCollapse = true) },
-                    ) {
-                        ExpandCollapseIcon(isFullScreen = true)
-                    }
-                }
-            }
+            AppFullScreenControls(
+                appHasSideControls = appHasSideControls,
+                overlayVisible = overlayVisible,
+                captureFailed = captureFailed,
+                camera = camera,
+                reducedMotion = reducedMotion,
+                appRailWidth = appRailWidth,
+                appZoomEnabled = appZoomEnabled,
+                qualityButton = qualityButton,
+                exitFullScreenLabel = exitFullScreenLabel,
+                safeDrawing = safeDrawing,
+                pen = pen,
+                penTaken = { currentPenTaken },
+                onToggleAppZoom = { toggleAppZoom() },
+                onBumpOverlay = { bumpOverlay() },
+                onStreamQuality = onStreamQuality,
+                onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
+            )
         }
 
         // At the bottom of the screen like a snackbar, never over the small picture.
