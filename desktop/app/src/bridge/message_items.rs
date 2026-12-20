@@ -518,6 +518,70 @@ impl qobject::MessageItems {
 }
 
 #[cfg(test)]
+pub(crate) struct BenchState {
+    rows: Vec<Row>,
+}
+
+#[cfg(test)]
+impl BenchState {
+    pub(crate) fn new(messages: &[MessageRow]) -> Self {
+        Self { rows: rows_from(messages, &[]) }
+    }
+
+    /// Runs `rows_from`, `diff` and `changed_roles` (without emitting Qt
+    /// signals), returning `(edits, utf16_units_sent)`.
+    pub(crate) fn apply(&mut self, messages: &[MessageRow]) -> (usize, usize) {
+        let new = rows_from(messages, &self.rows);
+        let edits = diff(&self.rows, &new, |r| r.id.clone());
+        let mut units = 0usize;
+        for edit in &edits {
+            match *edit {
+                Edit::Remove(r) => {
+                    self.rows.remove(r);
+                }
+                Edit::Insert(r) => {
+                    let row = new[r].clone();
+                    units += row_utf16_units(&row);
+                    self.rows.insert(r, row);
+                }
+                Edit::Change(r) => {
+                    let roles = changed_roles(&self.rows[r], &new[r]);
+                    for i in 0..roles.len() {
+                        if let Some(id) = roles.get(i)
+                            && let Some(name) = ROLES.get((*id - USER_ROLE) as usize)
+                        {
+                            units += role_utf16_units(&new[r], name);
+                        }
+                    }
+                    self.rows[r] = new[r].clone();
+                }
+            }
+        }
+        (edits.len(), units)
+    }
+}
+
+#[cfg(test)]
+fn role_utf16_units(row: &Row, role: &str) -> usize {
+    match role {
+        "messageId" => row.id_q.len() as usize,
+        "body" => row.body.len() as usize,
+        "status" => row.status.len() as usize,
+        "images" => row.images.len() as usize,
+        "audios" => row.audios.len() as usize,
+        "sender" => row.sender.len() as usize,
+        "code" => row.code.len() as usize,
+        "prevSender" => row.prev_sender.len() as usize,
+        _ => 4,
+    }
+}
+
+#[cfg(test)]
+fn row_utf16_units(row: &Row) -> usize {
+    ROLES.iter().map(|role| role_utf16_units(row, role)).sum()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::bridge::bench::Lcg;

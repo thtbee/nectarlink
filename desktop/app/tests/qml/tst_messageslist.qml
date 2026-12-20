@@ -216,5 +216,101 @@ Item {
             field.text = ""
             compare(page.shownThreads.length, 40)
         }
+
+        function test_search_switches_model_and_returns_to_message_threads() {
+            const list = root.find(page, "threadList")
+            const field = root.find(page, "threadSearch")
+            const empty = root.find(page, "emptyThreads")
+            verify(list && field && empty)
+            compare(list.model, MessageThreads)
+            compare(list.count, 40)
+
+            field.text = "PERSON 7"
+            wait(50)
+            verify(list.model !== MessageThreads)
+            compare(list.count, 1)
+            verify(!empty.visible)
+
+            field.text = "no-such-person-xyz"
+            wait(50)
+            compare(list.count, 0)
+            verify(empty.visible)
+
+            field.text = ""
+            wait(50)
+            compare(list.model, MessageThreads)
+            compare(list.count, 40)
+            verify(!empty.visible)
+        }
+
+        function test_unread_badge_state_tracks_model_properties() {
+            const btn = root.find(page, "markAllReadButton")
+            verify(btn)
+            const read = root.threadRows(5, 5)
+            MessageThreads.setThreads(read)
+            compare(MessageThreads.hasUnread, false)
+            compare(MessageThreads.hasFreshOrMarked, false)
+            verify(!btn.enabled)
+
+            // Unread on the phone only (fresh === 0): enabled only when read state syncs.
+            read[2].unread = 3
+            read[2].fresh = 0
+            MessageThreads.setThreads(read)
+            compare(MessageThreads.hasUnread, true)
+            compare(MessageThreads.hasFreshOrMarked, false)
+            Preferences.markReadOnPhone = false
+            verify(!btn.enabled)
+            Preferences.markReadOnPhone = true
+            verify(btn.enabled)
+            Preferences.markReadOnPhone = false
+
+            // Fresh badge enables Mark all as read without syncing.
+            read[2].fresh = 1
+            MessageThreads.setThreads(read)
+            compare(MessageThreads.hasFreshOrMarked, true)
+            verify(btn.enabled)
+        }
+
+        function test_text_of_returns_oldest_first_and_skips_empty_bodies() {
+            const rows = [
+                { id: "m1", body: "first", date: 1000, outgoing: false, status: "", images: [], audios: [], attachments: 0, sender: null, code: null },
+                { id: "m2", body: "", date: 2000, outgoing: false, status: "", images: [], audios: [], attachments: 0, sender: null, code: null },
+                { id: "m3", body: "third", date: 3000, outgoing: true, status: "", images: [], audios: [], attachments: 0, sender: null, code: null }
+            ]
+            MessageItems.setMessages(rows)
+            compare(page.textOf(["m3", "m2", "m1"]), "first\nthird")
+            compare(page.messageOrder.join(","), "m1,m2,m3")
+            compare(MessageItems.indexOfId("m3"), 0)
+            compare(MessageItems.indexOfId("m1"), 2)
+        }
+
+        function test_older_message_load_updates_prev_metadata_in_place() {
+            const noon = new Date(2026, 5, 10, 12, 0, 0).getTime()
+            const latest = [
+                { id: "m2", body: "later today", date: noon, outgoing: false, status: "", images: [], audios: [], attachments: 0, sender: "Alice", code: null }
+            ]
+            MessageItems.setMessages(latest)
+            Messages.thread = "t9"
+            wait(50)
+            const list = root.find(page, "messageList")
+            const bubble = list.itemAtIndex(0)
+            verify(bubble)
+            compare(bubble.message.id, "m2")
+            compare(bubble.message.hasPrev, false)
+            compare(bubble.newDay, true)
+
+            const withOlder = [
+                { id: "m1", body: "earlier today", date: noon - 60000, outgoing: false, status: "", images: [], audios: [], attachments: 0, sender: "Alice", code: null },
+                latest[0]
+            ]
+            MessageItems.setMessages(withOlder)
+            wait(50)
+            compare(list.count, 2)
+            compare(list.itemAtIndex(0), bubble, "existing bubble delegate is reused")
+            compare(bubble.message.hasPrev, true)
+            compare(bubble.message.prevSender, "Alice")
+            compare(bubble.newDay, false)
+            compare(bubble.showSender, false)
+        }
     }
 }

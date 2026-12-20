@@ -489,6 +489,73 @@ impl qobject::MessageThreads {
 }
 
 #[cfg(test)]
+pub(crate) struct BenchState {
+    rows: Vec<Row>,
+}
+
+#[cfg(test)]
+impl BenchState {
+    pub(crate) fn new(threads: &[ThreadRow]) -> Self {
+        Self { rows: rows_from(threads, &[]) }
+    }
+
+    /// Runs `rows_from`, `diff` and `changed_roles` (without emitting Qt
+    /// signals), returning `(edits, utf16_units_sent)`.
+    pub(crate) fn apply(&mut self, threads: &[ThreadRow]) -> (usize, usize) {
+        let new = rows_from(threads, &self.rows);
+        let edits = diff(&self.rows, &new, |r| r.id.clone());
+        let mut units = 0usize;
+        for edit in &edits {
+            match *edit {
+                Edit::Remove(r) => {
+                    self.rows.remove(r);
+                }
+                Edit::Insert(r) => {
+                    let row = new[r].clone();
+                    units += row_utf16_units(&row);
+                    self.rows.insert(r, row);
+                }
+                Edit::Change(r) => {
+                    let roles = changed_roles(&self.rows[r], &new[r]);
+                    for i in 0..roles.len() {
+                        if let Some(id) = roles.get(i)
+                            && let Some(name) = ROLES.get((*id - USER_ROLE) as usize)
+                        {
+                            units += role_utf16_units(&new[r], name);
+                        }
+                    }
+                    self.rows[r] = new[r].clone();
+                }
+            }
+        }
+        let _has_unread = self.rows.iter().any(|r| r.unread > 0);
+        let _has_fresh_or_marked = self.rows.iter().any(|r| r.fresh > 0 || r.marked_unread);
+        (edits.len(), units)
+    }
+}
+
+#[cfg(test)]
+fn role_utf16_units(row: &Row, role: &str) -> usize {
+    match role {
+        "threadId" => row.id_q.len() as usize,
+        "title" => row.title.len() as usize,
+        "addresses" => row.addresses.len() as usize,
+        "snippet" => row.snippet.len() as usize,
+        "photo" => row.photo.len() as usize,
+        "app" => row.app.len() as usize,
+        "appName" => row.app_name.len() as usize,
+        "appIcon" => row.app_icon.len() as usize,
+        "lastSender" => row.last_sender.len() as usize,
+        _ => 4,
+    }
+}
+
+#[cfg(test)]
+fn row_utf16_units(row: &Row) -> usize {
+    ROLES.iter().map(|role| role_utf16_units(row, role)).sum()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::bridge::bench::Lcg;
