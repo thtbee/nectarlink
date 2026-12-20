@@ -516,3 +516,104 @@ async fn queue_offline_no_busy_loop_timeline_only_on_delivery_and_clear_history_
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// A link that picked a live session whose connection ends before the request
+/// is written certainly never went out, so it still waits in the send queue
+/// and opens once when the peer comes back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_whose_session_ends_before_it_goes_out_queues_and_opens_once() {
+    use nectarlink_core::{QueueKind, QueueStatus};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let url = "https://example.com/unsent".to_owned();
+
+    let mut hold = pc.node.hold_at("open_link.send");
+    let open = tokio::spawn({
+        let (node, url) = (pc.node.clone(), url.clone());
+        async move { node.open_link(phone_id, url).await }
+    });
+    with_timeout("open_link to pick its session", hold.reached()).await;
+
+    // The session ends before `open_link` writes the request.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(phone.platform.links.lock().unwrap().is_empty(), "nothing went out on the old session");
+
+    hold.release();
+    with_timeout("open_link queued", open).await.unwrap().expect("an unsent link is queued");
+    let queued = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(queued.len(), 1);
+    assert_eq!(queued[0].kind, QueueKind::Link);
+    assert_eq!(queued[0].status, QueueStatus::Waiting);
+
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    eventually("the queued link drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    assert_eq!(*phone.platform.links.lock().unwrap(), [url]);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A link queued while offline is delivered on reconnect at most once: if its
+/// request went out and the phone opened it before the session dropped, the
+/// send queue removes it rather than sending it again on the next session.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_queued_link_whose_answer_is_lost_opens_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let url = "https://example.com/queued-once".to_owned();
+
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    pc.node.open_link(phone_id, url.clone()).await.expect("queued while offline");
+    assert_eq!(pc.node.send_queue(Some(phone_id)).unwrap().len(), 1);
+
+    let mut hold = pc.node.hold_at("reply:ok");
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    with_timeout("the phone's answer to the queued link", hold.reached()).await;
+    assert_eq!(
+        *phone.platform.links.lock().unwrap(),
+        std::slice::from_ref(&url),
+        "the phone opened the queued link before it answered"
+    );
+
+    // Drop the session while the answer is held so the reply is lost.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline after queued send", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    drop(hold);
+
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    eventually("the send queue empty", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    with_timeout("a link on the new session", pc.node.open_link(phone_id, "https://example.com/after".into()))
+        .await
+        .expect("opened");
+    let opened = phone.platform.links.lock().unwrap().clone();
+    assert_eq!(
+        opened.iter().filter(|u| **u == url).count(),
+        1,
+        "the queued link opened again on the new session; opened: {opened:?}"
+    );
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
