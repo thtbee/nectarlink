@@ -78,7 +78,7 @@ When pairing via mDNS discovery or manual IP without scanning a QR code, both de
 Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 1. During the QUIC + TLS 1.3 handshake, `iroh` cryptographically verifies that the remote peer holds the private key for its claimed `EndpointId` (`DeviceId`).
-2. Immediately upon connection acceptance (`node.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
+2. Immediately upon connection acceptance (`SessionProtocol::accept` in `node/mod.rs`), the node looks up the remote `DeviceId` in the SQLite `peers` table (`store.is_paired(&peer_id)`).
 3. If the `DeviceId` is not present in `peers`, the connection is immediately terminated with application close code `CLOSE_UNPAIRED` (`1`) before any control stream or capability handler is invoked.
 
 ## Authorization and the `CapabilityMatrix`
@@ -121,7 +121,7 @@ Even when a capability toggle is enabled, sensitive operations require interacti
 
 ## File System and Path Traversal Protections
 
-- **Incoming Transfers (`core/nectarlink-core/src/transfer/`)**: `is_valid_file_name` and `is_valid_folder` (`nectarlink-protocol`'s `messages.rs`) reject separators in names, control characters, `.` and `..`. `safe_file_name` keeps only the last path component, and `storable_name` removes what Windows treats specially (`<>:"|?*`, trailing dots and spaces, reserved device names), segment by segment, so writes stay inside the download folder.
+- **Incoming Transfers (`core/nectarlink-core/src/transfer/`)**: `is_valid_file_name` and `is_valid_folder` (`nectarlink-protocol`'s `messages/file_bodies.rs`) reject separators in names, control characters, `.` and `..`. `safe_file_name` keeps only the last path component, and `storable_name` removes what Windows treats specially (`<>:"|?*`, trailing dots and spaces, reserved device names), segment by segment, so writes stay inside the download folder.
 - **Storage Browser (`android/app/.../storage/PhoneStorage.kt`)**: Resolves every requested path canonically and checks it's inside the storage root and outside the blocked folders, so symlinks can't escape. `/data`, `Android/data`, `Android/obb` and NectarLink's own folders are never exposed.
 
 ## Automatic Updates and Release Verification

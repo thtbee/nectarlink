@@ -2,7 +2,7 @@
 """Reconnect times (H13): from an event (a Wi-Fi change, the PC waking, the
 phone leaving Doze, a USB cable plugged back) to the first "connected" line
 in the app's log, which the core writes once the peer is authenticated (the
-Hello exchange, `node.rs`), before any other request goes over the session.
+Hello exchange, `register_session` in `node/shared/sessions.rs`), before any other request goes over the session.
 
 Two steps, on the PC whose log is read:
 

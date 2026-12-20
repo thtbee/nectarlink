@@ -61,16 +61,16 @@ When introducing a new cross-device capability or extending an existing wire mes
    - Add the ID to [`docs/protocol/capabilities.json`](../protocol/capabilities.json), the one list of capability IDs, with which kinds of device send it (`sent_by`), which features need it (`needed_by`) and the Android permission it comes with, if any. Keep the IDs sorted.
    - Run `cargo xtask capabilities` to write its constants into `core/nectarlink-protocol/src/capabilities.rs` and the Android app's `CapabilityIds.kt`; don't edit either by hand. It also holds the list against the IDs each app is pinned to announce, so add the ID to the pinned lists of the apps that send it (`core/nectarlink-core/src/features/tests.rs`, `desktop/app/src/core_host.rs`, `CapabilityListPinTest.kt`, `core/nectarlink-cli/src/daemon/mod.rs`). CI runs `cargo xtask capabilities --check`, which fails when the generated files are out of date (see [The capability list](architecture.md#the-capability-list)).
 3. **Protocol Types (`core/nectarlink-protocol`)**:
-   - Add the capability's name next to its message types in `src/messages.rs`, as the other services do.
-   - Define the serde-serializable structs in `src/messages.rs` using `#[serde(default)]` / `#[serde(skip_serializing_if = "Option::is_none")]` so wire changes remain backward-compatible.
+   - Add the capability's name next to its message types in the service's file in `src/messages/` (`file_bodies.rs`, `sms_bodies.rs` and so on; a new service gets its own `<name>_bodies.rs`, declared and re-exported in `src/messages/mod.rs`), as the other services do.
+   - Define the serde-serializable structs in that file using `#[serde(default)]` / `#[serde(skip_serializing_if = "Option::is_none")]` so wire changes remain backward-compatible.
 4. **Authorization Mapping (`core/nectarlink-core/src/features/`)**:
    - Add the feature to `FEATURES` in `features/registry.rs`, naming the capability through its constant (`cap::...`), and gate it on an existing or new toggle in `DEVICE_TOGGLES` (`features/mod.rs`; `Shared::toggle_on` in the handler).
    - Decide whether the toggle is on by default or a high-sensitivity opt-in (its default in `DEVICE_TOGGLES`), and whether the feature must be restricted over `ConnectionPath::Relay` (**Connect over mobile data** / `away_mode`).
 5. **Core & FFI Plumbing (`core/nectarlink-core`, `core/nectarlink-ffi`)**:
    - Implement the handler in `nectarlink-core` and check the device's toggle (`Shared::toggle_on`) on both inbound and outbound paths.
-   - If Android needs the API, expose it in `core/nectarlink-ffi/src/lib.rs` and run `android\gradlew.bat generateUniffiBindings` (or `cargo run -p nectarlink-ffi --bin uniffi-bindgen`).
-6. **Two-Device Integration Test (`core/nectarlink-core/tests/two_devices.rs`)**:
-   - Add an end-to-end test spinning up two in-process `Node` instances over QUIC to verify capability negotiation, happy-path execution, and toggle denial behavior.
+   - If Android needs the API, expose it on `NectarlinkNode` in `core/nectarlink-ffi/src/node/` (the file for its area, records in `src/records/`) and run `android\gradlew.bat generateUniffiBindings` (or `cargo run -p nectarlink-ffi --bin uniffi-bindgen`).
+6. **Two-Device Integration Test (`core/nectarlink-core/tests/two_devices/`)**:
+   - Add an end-to-end test, in the area's file (`files.rs`, `clipboard.rs` and so on; the shared setup is in `harness.rs`), spinning up two in-process `Node` instances over QUIC to verify capability negotiation, happy-path execution, and toggle denial behavior.
 
 ## Database Migrations (`core/nectarlink-core/src/store/`)
 

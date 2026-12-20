@@ -96,7 +96,7 @@ When the user closes the window to the system tray (`trim_working_set` in `deskt
 
 To keep tray idle CPU at **`0.00%`**:
 
-- **Send Queue Coordinator (`core/nectarlink-core/src/node.rs`)**: Uses `tokio::sync::Notify` (`queue_notify`) plus calculated `tokio::time::sleep_until` deadlines (`Store::next_queue_wake_ms`); when no items are waiting, the task parks indefinitely on `std::future::pending()`.
+- **Send Queue Coordinator (`core/nectarlink-core/src/node/queue.rs`)**: Uses `tokio::sync::Notify` (`queue_notify`) plus calculated `tokio::time::sleep_until` deadlines (`Store::next_queue_wake_ms`); when no items are waiting, the task parks indefinitely on `std::future::pending()`.
 - **ADB USB Watcher (`core/nectarlink-adb` & `core/nectarlink-core/src/usb/`)**: Maintains a single long-lived TCP connection to `127.0.0.1:5037` using the event-driven `host:track-devices` stream instead of spawning `adb.exe` on a timer.
 - **QML Animations**: Indeterminate spinners and pulse animations in QML bind `running` to item visibility and active window state so Qt's scene graph ticks `0` frames per second when minimized or on another tab.
 

@@ -78,7 +78,7 @@ In addition to SQLite conversation threads, the desktop app maintains fast JSON-
 
 ## Persistent Bidirectional Send Queue (`send_queue`)
 
-Implemented across `core/nectarlink-core/src/store/queue.rs`, `core/nectarlink-core/src/node.rs`, and `core/nectarlink-core/src/transfer/`.
+Implemented across `core/nectarlink-core/src/store/queue.rs`, `core/nectarlink-core/src/node/queue.rs`, and `core/nectarlink-core/src/transfer/`.
 
 Whenever a user sends files, folders, links, clipboard payloads, voice recordings, handoff documents, task alerts, or camera requests while the target device is offline (or when the connection drops mid-operation), NectarLink enqueues the action into `send_queue` and delivers it automatically when a session is established.
 
@@ -131,7 +131,7 @@ Whenever a user sends files, folders, links, clipboard payloads, voice recording
 5. **Ephemeral File Descriptor Staging (`stage_file_for_queue`)**: On Android, files shared from `content://` URIs may be backed by transient `ContentResolver` file descriptors that close when the share activity finishes. `Node` copies transient inputs into `<data_dir>/queue_staging/<queue_id>/<idx>_<sanitized_name>` (`staged: true`) and deletes the staging directory (`cleanup_staging_id`) as soon as the item completes, is canceled, or is pruned.
 6. **Crash Recovery and Zero-Polling Coordinator**:
    - On startup, `Store::reset_interrupted_sending` resets any item left in `'sending'` state by a previous process crash back to `'waiting'` (`next_retry_ms = 0`).
-   - The background queue coordinator (`node.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).
+   - The background queue coordinator (`node/queue.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).
 
 ### Sealed Queue Content (`QueueSeal`)
 

@@ -33,14 +33,14 @@ pub(crate) mod wake;
 pub(crate) const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// How often the round-trip time shown for a peer is brought up to date.
-/// A link that dropped is QUIC's to notice too (`IDLE_TIMEOUT` in node.rs).
+/// A link that dropped is QUIC's to notice too (`IDLE_TIMEOUT` in node/mod.rs).
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 /// How often each side looks for a sign of life from the other. Packets that
 /// arrived since the last look, QUIC's keepalives included, are one, so a
 /// healthy link sends no pings of its own: those only added packets to what
 /// QUIC already sends. A window with nothing is probed with a ping, as
 /// before. It must be clearly longer than QUIC's keep-alive interval
-/// (`KEEP_ALIVE_INTERVAL` in node.rs): a keepalive comes a little after 5 s,
+/// (`KEEP_ALIVE_INTERVAL` in node/mod.rs): a keepalive comes a little after 5 s,
 /// and a window of exactly 5 s sometimes caught none and pinged for nothing.
 /// A peer that's gone is found in about 11.5 to 18.5 s (one silent window,
 /// then the 3 s ping and its 1.5 s retry), as before.

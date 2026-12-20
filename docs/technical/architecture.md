@@ -56,8 +56,8 @@ NectarLink is built around a shared Rust core library (`nectarlink-core`) that i
 
 Pure wire-protocol crate with no runtime IO or platform dependencies beyond `tokio::io::{AsyncRead, AsyncWrite}` for stream framing.
 
-- **Envelope and Framing (`src/frame.rs`, `src/messages.rs`)**: Implements unsigned LEB128 length-prefixed CBOR `Envelope` encoding (`ciborium`), with a 1 MiB frame ceiling (`MAX_FRAME_LEN = 1,048,576` bytes).
-- **Capabilities (`src/capabilities.rs`, `src/messages.rs`)**: Each service's capability names (`files.transfer`, `sms.read`, `mirror.capture` and so on) still sit with its message types. `src/capabilities.rs` has one constant for every ID, generated from [`docs/protocol/capabilities.json`](../protocol/capabilities.json); see [The capability list](#the-capability-list) below. [`docs/protocol/capabilities.md`](../protocol/capabilities.md) says what each one does.
+- **Envelope and Framing (`src/frame.rs`, `src/envelope.rs`, `src/messages/`)**: Implements unsigned LEB128 length-prefixed CBOR `Envelope` encoding (`ciborium`), with a 1 MiB frame ceiling (`MAX_FRAME_LEN = 1,048,576` bytes).
+- **Capabilities (`src/capabilities.rs`, `src/messages/`)**: Each service's capability names (`files.transfer`, `sms.read`, `mirror.capture` and so on) still sit with its message types, in that service's file in `src/messages/` (`file_bodies.rs`, `sms_bodies.rs`, `mirror_bodies.rs` and so on). `src/capabilities.rs` has one constant for every ID, generated from [`docs/protocol/capabilities.json`](../protocol/capabilities.json); see [The capability list](#the-capability-list) below. [`docs/protocol/capabilities.md`](../protocol/capabilities.md) says what each one does.
 - **Pairing Primitives (`src/pairing.rs`)**: Defines the `nectarlink://pair` URI parser/serializer, `ALPN_PAIR` (`"nectarlink-pair/0"`), `ALPN_SESSION` (`"nectarlink/0"`), QR HMAC proof calculation, and 6-digit Short Authentication String (SAS) derivation.
 - **Video Packetizer (`src/video.rs`)**: Encodes and decodes real-time video packets (`VideoKind::Config`, `VideoKind::Frame`, `VideoKind::Keyframe`) with microsecond timestamps and an 8 MiB packet limit (`MAX_VIDEO_PACKET`).
 
@@ -65,7 +65,7 @@ Pure wire-protocol crate with no runtime IO or platform dependencies beyond `tok
 
 The central networking, USB/ADB transport, persistence, and feature runtime.
 
-- **Node and Session Engine (`src/node.rs`, `src/session.rs` and `src/session/`)**: Manages the `iroh::Endpoint`, accepts incoming `ALPN_PAIR` and `ALPN_SESSION` connections, runs the `hello` / `hello.update` capability handshake, maintains per-peer connection state, and multiplexes control messages, bulk streams, and QUIC datagrams.
+- **Node and Session Engine (`src/node/`, `src/session.rs` and `src/session/`)**: Manages the `iroh::Endpoint`, accepts incoming `ALPN_PAIR` and `ALPN_SESSION` connections, runs the `hello` / `hello.update` capability handshake, maintains per-peer connection state, and multiplexes control messages, bulk streams, and QUIC datagrams.
 - **Zero-Shell-Out ADB & USB Tunnel (`core/nectarlink-adb`, `src/usb/`)**: Speaks the ADB host protocol directly over TCP (`127.0.0.1:5037`, or the port in `ANDROID_ADB_SERVER_PORT`) to track attached USB Android devices via `host:track-devices` without spawning `adb.exe` subprocesses per poll, configures port forwards (`host-serial:<serial>:forward:tcp:0;tcp:53319`), and opens a TCP-carried UDP tunnel (`NLQU` header) so `iroh` QUIC datagrams traverse the USB cable with full TLS 1.3 encryption and congestion control. When nothing answers on the port (a phone set to USB only stops while idle), the PC wakes the app with `am broadcast` to its `UsbWakeReceiver`, and starts its service with `am start-foreground-service` once a phone that says `usb_only` in its hello is connected; both components ask for `android.permission.DUMP`, which keeps ordinary apps out, though a user can grant it to an app, so they only start things. Before it opens a tunnel to a phone it isn't paired with, the PC checks with `dumpsys package` that the app owns the `AdbProbeProvider` authority, asks the provider through `content query` to keep a one-time nonce for this PC, and repeats the nonce in its hello; the provider answers only the shell or root, by the caller's UID, and names the phone. A listener the provider doesn't name gets a tunnel but no pairing without pairing mode, from either side. The phone pairs without pairing mode only over a tunnel whose hello carried a nonce kept for the PC it names, since any app on the phone can reach the loopback port (protocol §9.3).
 - **Persistence (`src/store/`)**: Embedded SQLite database (`nectarlink.db`, schema version 13, 10 tables; the migrations are in `store/schema.rs`) storing paired devices, per-device capability toggles, key-value settings, unified timeline entries, `MessagingStyle` chat threads/messages, the persistent FIFO send queue (`send_queue`), PC unlock vault/pending-forget records (`unlock_vault`, `unlock_forget_pending`), and the transfer IDs either side cancelled (`cancelled_transfers`).
 - **Resumable Transfers (`src/transfer/`)**: Implements `files.v0` multi-file transfers with BLAKE3 integrity verification (`blake3`), `.part` byte-offset resume, pause/resume/cancel semantics, and automatic queueing when a peer is offline or mid-disconnect.
@@ -78,8 +78,12 @@ The largest files are directories now. Each keeps its old module path, so `crate
 
 ```text
 core/nectarlink-core/src/
-  node.rs                 the Node; each reconnect step is decided by a pure
-                          function (dial_step, from a DialView) and tested alone
+  node/                   mod.rs (Shared, the constants, the protocol handlers),
+                          api/ (impl Node, one file per area), shared/ (impl
+                          Shared by area), dial.rs (the reconnect loop; each
+                          step is decided by a pure function, dial_step from a
+                          DialView, and tested alone), endpoint.rs, lan.rs
+                          (mDNS), queue.rs (send queue coordinator), tests/
   session.rs              one live session to a peer
   session/                handshake.rs (hello), dispatch.rs (reading and routing
                           messages), streams.rs (control and media streams),
@@ -219,7 +223,7 @@ The Android application written in Kotlin with Jetpack Compose (`applicationId =
 
 ## Discovery and Transport Architecture
 
-NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per device. Every paired connection is classified into one of three `ConnectionPath` variants (`core/nectarlink-core/src/node.rs`):
+NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per device. Every paired connection is classified into one of these `ConnectionPath` variants (`core/nectarlink-core/src/events.rs`; `Session::path` in `session.rs` picks one):
 
 | Path | Discovery Mechanism | Transport Path | Latency & Bandwidth Profile |
 |---|---|---|---|
@@ -230,7 +234,7 @@ NectarLink uses `iroh` (`1.3`) to run a single QUIC + TLS 1.3 endpoint per devic
 
 ### QUIC Transport Parameters
 
-Configured in `core/nectarlink-core/src/node.rs`:
+Configured in `core/nectarlink-core/src/node/endpoint.rs` (the two timeouts are constants in `node/mod.rs`, the windows come from `TransportTuning` in `config.rs`):
 
 - `KEEP_ALIVE_INTERVAL`: `5 s` (`Duration::from_secs(5)`)
 - `IDLE_TIMEOUT`: `15 s` (`Duration::from_secs(15)`, matching iroh's per-path limits so an offline device shows within ~15 s without preventing phones from sleeping)

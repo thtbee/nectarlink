@@ -5,7 +5,7 @@ import app.nectarlink
 // Settings › General: what each click on the tray icon does (#914). Left-click,
 // double-click, middle-click and middle double-click each pick an action, on
 // Preferences' trayLeftClick, trayDoubleClick, trayMiddleClick and
-// trayMiddleDoubleClick (TrayClickAction in settings.rs), from a
+// trayMiddleDoubleClick (TrayClickAction in settings/tray.rs), from a
 // TrayActionSheet over the page. Right-click keeps the menu. The menu as a
 // click's action is offered on Windows only: on Linux the panel shows the menu
 // itself. With `media` set, the same rows and actions are the media tray

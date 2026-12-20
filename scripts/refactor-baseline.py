@@ -27,6 +27,7 @@ import sys
 A = "android/app/src/main/kotlin/app/nectarlink/android/"
 
 # (path, lines at 9f4facbbb per the spec, how, step). From SPEC §3.1.
+# These are the pre-split paths, read from the base commit; most are folders now.
 TARGETS = [
     ("core/nectarlink-core/tests/two_devices.rs", 14690, "move (window)", "M-TWODEV"),
     ("core/nectarlink-protocol/src/messages.rs", 10984, "move (window)", "M-PROTO"),
