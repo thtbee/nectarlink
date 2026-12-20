@@ -364,6 +364,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Files queued over Bluetooth wait for Wi-Fi or a cable instead of failing.** Bluetooth carries
+  no files, so a file sent while the phone was only reachable over Bluetooth used up its tries and
+  failed. It now stays waiting in the queue, without starting, and goes as soon as Wi-Fi or a
+  cable is back. Pausing or cancelling it while it waits works as usual. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1566](https://github.com/thtbee/nectarlink/pull/1566)).
 
 ## 0.1.7 (2026-12-14)
 
