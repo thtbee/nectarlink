@@ -55,7 +55,7 @@ One row per horizon of the refactor's performance program (H1 to H15, and H9b). 
 |---|---|---|---|
 | H1 | File transfer throughput | `+10%` throughput or `-15%` CPU per GiB | not attempted (`P-XFER`) |
 | H2 | Reconnect, scripted fault cycles | Replaced by H13 | not attempted (replaced by H13) |
-| H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | met on the fake codec (5,000 to 65 idle wake-ups); phone check pending (`P-DECODER`) |
+| H3 | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups | met on the fake codec (5,000 to 66 idle wake-ups, the final frame still 8 ms after it was ready); phone check pending (`P-DECODER`) |
 | H4 | Mirror packet allocations | `>= 25%` fewer bytes per frame or `-10%` CPU, only past the `5%` profile gate | not attempted (`P-MIRROR-POOL`) |
 | H5 | Lists sent to QML, Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change | met: `P-NOTIF` kept (3.5x faster), clipboard history 4.16 MB to 16.5 KB per update |
 | H6 | Android Home recompositions | `>= 50%` fewer unrelated recompositions | pending |
