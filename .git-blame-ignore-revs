@@ -228,3 +228,12 @@ be1424836de549313440a2f1d713f79dc984b95e
 93ea797cf80b443518c89db9133154c896c17d7a
 # refactor(desktop): split HomePage.qml into components/
 23c09dfec8056cd62f1759c49fe997cacb85e23b
+
+# refactor(core): split node.rs's tests into node/tests/
+6e1c87c40468e25da55eab232bba8c333295dbde
+# refactor(core): split node.rs's dial, endpoint, LAN and queue code into node/
+f4d798d7b7e64ab9e8fc9ebcdc528fe7ab0a6a02
+# refactor(core): split node.rs's impl Shared into node/shared/
+c8dca4bf852fc4bd21f85f83165f78b13e4a941c
+# refactor(core): split node.rs's impl Node into node/api/
+3a226aec385ca4db19719d64859d73b883a056ac
