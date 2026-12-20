@@ -24,8 +24,6 @@ pub mod qobject {
         #[qproperty(QString, device)]
         /// "idle", "loading", "ready", "offline", "off", "unsupported" or "failed".
         #[qproperty(QString, status)]
-        /// Conversations, newest first (JSON).
-        #[qproperty(QString, threads)]
         /// The open conversation's ID ("" for none).
         #[qproperty(QString, thread)]
         /// Its messages, oldest first (JSON).
@@ -225,7 +223,6 @@ pub mod qobject {
 pub struct MessagesRust {
     device: QString,
     status: QString,
-    threads: QString,
     thread: QString,
     messages: QString,
     more: bool,
@@ -253,14 +250,16 @@ pub struct MessagesRust {
     sim: QString,
     focus_message: QString,
     can_group: bool,
-    /// What was last shown, to skip refreshes that change nothing.
-    last: Option<messages::View>,
+    /// What was last shown for the remaining JSON properties, to skip refreshes that change nothing.
+    last_messages: Option<Vec<messages::MessageItem>>,
+    last_archived: Option<Vec<messages::ThreadItem>>,
+    last_available_apps: Option<serde_json::Value>,
+    last_sims: Option<serde_json::Value>,
 }
 
 impl cxx_qt::Initialize for qobject::Messages {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_status(QString::from("idle"));
-        self.as_mut().set_threads(QString::from("[]"));
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
@@ -278,23 +277,15 @@ fn ids_of(json: &QString) -> Vec<String> {
 impl qobject::Messages {
     fn update_view(mut self: Pin<&mut Self>) {
         let view = messages::view();
-        if self.rust().last.as_ref() == Some(&view) {
-            return;
-        }
-        let last = self.rust().last.clone();
-        // Compared as typed values: printing both lists to compare them cost more than the update.
-        let value_differs =
-            |f: fn(&messages::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
+        super::message_threads::apply_now(view.threads);
         self.as_mut().set_device(QString::from(&view.device.map(|d| d.to_string()).unwrap_or_default()));
         self.as_mut().set_status(QString::from(view.status.as_str()));
-        if last.as_ref().is_none_or(|l| l.threads != view.threads) {
-            self.as_mut().set_threads(QString::from(&messages::thread_items_json(&view.threads).to_string()));
-        }
         // The messages before the conversation they belong to: the page resets its list
         // when the conversation changes, and must find the new conversation's messages.
-        if last.as_ref().is_none_or(|l| l.messages != view.messages) {
+        if self.rust().last_messages.as_ref() != Some(&view.messages) {
             self.as_mut()
                 .set_messages(QString::from(&messages::message_items_json(&view.messages).to_string()));
+            self.as_mut().rust_mut().last_messages = Some(view.messages);
         }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
@@ -306,13 +297,15 @@ impl qobject::Messages {
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
         self.as_mut().set_unread_syncs(view.unread_syncs);
-        if last.as_ref().is_none_or(|l| l.archived_threads != view.archived_threads) {
+        if self.rust().last_archived.as_ref() != Some(&view.archived_threads) {
             self.as_mut().set_archived_threads(QString::from(
                 &messages::thread_items_json(&view.archived_threads).to_string(),
             ));
+            self.as_mut().rust_mut().last_archived = Some(view.archived_threads);
         }
-        if value_differs(|v| &v.available_apps) {
+        if self.rust().last_available_apps.as_ref() != Some(&view.available_apps) {
             self.as_mut().set_available_apps(QString::from(&view.available_apps.to_string()));
+            self.as_mut().rust_mut().last_available_apps = Some(view.available_apps);
         }
         self.as_mut().set_has_chat_threads(view.has_chat_threads);
         self.as_mut().set_current_is_chat(view.current_is_chat);
@@ -324,13 +317,13 @@ impl qobject::Messages {
         self.as_mut().set_attachment_name(QString::from(&view.attachment_name));
         self.as_mut().set_attachment_size(QString::from(&view.attachment_size));
         self.as_mut().set_attachment_error(QString::from(&view.attachment_error));
-        if value_differs(|v| &v.sims) {
+        if self.rust().last_sims.as_ref() != Some(&view.sims) {
             self.as_mut().set_sims(QString::from(&view.sims.to_string()));
+            self.as_mut().rust_mut().last_sims = Some(view.sims);
         }
         self.as_mut().set_sim(QString::from(&view.sim));
         self.as_mut().set_focus_message(QString::from(&view.focus_message));
         self.as_mut().set_can_group(view.can_group);
-        self.as_mut().rust_mut().last = Some(view);
     }
 
     pub fn choose_sim(&self, sim: &QString) {

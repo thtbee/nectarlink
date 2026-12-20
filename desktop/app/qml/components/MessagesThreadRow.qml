@@ -6,35 +6,45 @@ import app.nectarlink
 Item {
     required property Item page
     required property Selection threadSel
+    required property string threadId
+    required property string title
+    required property string snippet
+    required property real date
+    required property int unread
+    required property int fresh
+    required property bool group
+    required property string photo
+    required property bool isChat
+    required property string appName
+    required property string appIcon
+    required property string lastSender
 
     id: row
-    property var thread
-    readonly property bool selected: thread.id === Messages.thread
+    readonly property bool selected: row.threadId === Messages.thread
     // Chosen among others to delete, mark unread...
-    readonly property bool picked: threadSel.has(thread.id)
-    readonly property bool isChat: !!thread.isChat
+    readonly property bool picked: threadSel.has(row.threadId)
     // Only the phone's own SMS app can mark texts read, so the one being
     // read here would otherwise keep its unread look.
-    readonly property int unread: selected ? 0 : thread.unread
+    readonly property int shownUnread: selected ? 0 : row.unread
     // The new ones, which the phone has a notification for: the badge counts those, and
     // the others (left or marked unread) are only bold.
-    readonly property int fresh: selected ? 0 : thread.fresh === undefined ? thread.unread : thread.fresh
+    readonly property int shownFresh: selected ? 0 : row.fresh
     height: 72
     activeFocusOnTab: true
     Accessible.role: Accessible.ListItem
-    Accessible.name: thread.title + (isChat && thread.appName ? " (" + thread.appName + ")" : "") + ". " + thread.snippet
+    Accessible.name: row.title + (row.isChat && row.appName ? " (" + row.appName + ")" : "") + ". " + row.snippet
     Accessible.onPressAction: open()
     function open() {
         page.composing = false
         page.composeRecipients = []
-        Messages.openThread(thread.id)
+        Messages.openThread(row.threadId)
     }
     // A click: Ctrl (Cmd) toggles it, Shift selects up to it, and while
     // selecting any click does; otherwise it opens.
     function activate(modifiers) {
         const ctrl = (modifiers & Qt.ControlModifier) !== 0
         const shift = (modifiers & Qt.ShiftModifier) !== 0
-        if (!threadSel.click(thread.id, page.threadOrder, ctrl, shift))
+        if (!threadSel.click(row.threadId, page.threadOrder, ctrl, shift))
             open()
     }
     Keys.onPressed: (event) => {
@@ -65,20 +75,20 @@ Item {
         RoundedImage {
             anchors.fill: parent
             radius: width / 2
-            visible: row.thread.photo.length > 0 && status === Image.Ready
-            source: row.thread.photo
+            visible: row.photo.length > 0 && status === Image.Ready
+            source: row.photo
             sourceSize: Qt.size(80, 80)
             fillMode: Image.PreserveAspectCrop
         }
         Avatar {
             anchors.fill: parent
-            visible: row.thread.photo.length === 0
+            visible: row.photo.length === 0
             // A contact's initial; a number (no letter to show) or a group gets an icon.
-            readonly property bool named: !/^[\d+(#*]/.test(row.thread.title)
-            name: row.thread.group || !named ? "" : row.thread.title
-            iconPath: row.thread.group ? Icons.messages : named ? "" : Icons.person
-            hue: named && !row.thread.group ? page.hueOf(row.thread.title) : -1
-            emphasized: row.unread > 0
+            readonly property bool named: !/^[\d+(#*]/.test(row.title)
+            name: row.group || !named ? "" : row.title
+            iconPath: row.group ? Icons.messages : named ? "" : Icons.person
+            hue: named && !row.group ? page.hueOf(row.title) : -1
+            emphasized: row.shownUnread > 0
         }
         Rectangle {
             anchors.right: parent.right
@@ -87,14 +97,14 @@ Item {
             anchors.bottomMargin: -2
             width: 18; height: 18
             radius: 9
-            visible: row.isChat && !!row.thread.appIcon && row.thread.appIcon.length > 0 && appBadgeImg.status === Image.Ready
+            visible: row.isChat && row.appIcon.length > 0 && appBadgeImg.status === Image.Ready
             color: Theme.surface
             RoundedImage {
                 id: appBadgeImg
                 anchors.centerIn: parent
                 width: 14; height: 14
                 radius: 7
-                source: row.thread.appIcon || ""
+                source: row.appIcon
                 sourceSize: Qt.size(28, 28)
                 fillMode: Image.PreserveAspectCrop
             }
@@ -133,9 +143,9 @@ Item {
                 id: name
                 anchors.left: parent.left
                 width: Math.min(implicitWidth, parent.width - when.width - (appTag.visible ? appTag.width + 12 : 8))
-                text: row.thread.title
+                text: row.title
                 role: "body"
-                weight: row.unread > 0 ? 700 : 500
+                weight: row.shownUnread > 0 ? 700 : 500
                 elide: Text.ElideRight
             }
             Rectangle {
@@ -143,7 +153,7 @@ Item {
                 anchors.left: name.right
                 anchors.leftMargin: 6
                 anchors.verticalCenter: name.verticalCenter
-                visible: row.isChat && !!row.thread.appName && row.thread.appName.length > 0
+                visible: row.isChat && row.appName.length > 0
                 height: 18
                 width: appTagTxt.implicitWidth + 12
                 radius: 9
@@ -154,44 +164,44 @@ Item {
                     role: "label"
                     size: 10
                     muted: true
-                    text: row.thread.appName || ""
+                    text: row.appName
                 }
             }
             Txt {
                 id: when
                 anchors.right: parent.right
                 anchors.baseline: name.baseline
-                text: page.shortTime(row.thread.date)
+                text: page.shortTime(row.date)
                 role: "bodySmall"
-                color: row.unread > 0 ? Theme.primary : Theme.surfaceContentVariant
+                color: row.shownUnread > 0 ? Theme.primary : Theme.surfaceContentVariant
             }
         }
         Item {
             width: parent.width
-            height: snippet.height
+            height: snippetText.height
             Txt {
-                id: snippet
+                id: snippetText
                 anchors.left: parent.left
                 anchors.right: badge.visible ? badge.left : parent.right
                 anchors.rightMargin: 8
                 text: {
-                    const s = row.thread.snippet || ""
-                    const sender = row.thread.lastSender || ""
-                    if (row.isChat && row.thread.group && sender.length > 0 && s.indexOf(sender + ":") !== 0)
+                    const s = row.snippet || ""
+                    const sender = row.lastSender || ""
+                    if (row.isChat && row.group && sender.length > 0 && s.indexOf(sender + ":") !== 0)
                         return sender + ": " + s
                     return s
                 }
                 role: "bodySmall"
-                muted: row.unread === 0
-                weight: row.unread > 0 ? 650 : 400
+                muted: row.shownUnread === 0
+                weight: row.shownUnread > 0 ? 650 : 400
                 maximumLineCount: 1
                 elide: Text.ElideRight
             }
             Rectangle {
                 id: badge
                 anchors.right: parent.right
-                anchors.verticalCenter: snippet.verticalCenter
-                visible: row.fresh > 0
+                anchors.verticalCenter: snippetText.verticalCenter
+                visible: row.shownFresh > 0
                 width: Math.max(20, count.implicitWidth + 10)
                 height: 20
                 radius: 10
@@ -199,7 +209,7 @@ Item {
                 Txt {
                     id: count
                     anchors.centerIn: parent
-                    text: row.fresh
+                    text: row.shownFresh
                     role: "label"
                     size: 11
                     color: Theme.primaryContent
@@ -214,13 +224,13 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton)
-                page.openThreadMenu(row, mouse.x, mouse.y, row.thread)
+                page.openThreadMenu(row, mouse.x, mouse.y, row.threadId)
             else
                 row.activate(mouse.modifiers)
         }
         onPressAndHold: (mouse) => {
             if (mouse.source !== Qt.MouseEventNotSynthesized)
-                page.openThreadMenu(row, mouse.x, mouse.y, row.thread)
+                page.openThreadMenu(row, mouse.x, mouse.y, row.threadId)
         }
     }
 }

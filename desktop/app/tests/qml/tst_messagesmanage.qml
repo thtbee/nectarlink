@@ -111,7 +111,7 @@ Item {
             Messages.availableApps = "[]"
             Messages.archivedThreads = "[]"
             page.archivedExpanded = false
-            Messages.threads = JSON.stringify(root.threadRows(10))
+            MessageThreads.setThreads(root.threadRows(10))
             wait(50)
             page.closeChat()
             keyClick(Qt.Key_Escape)
@@ -294,7 +294,7 @@ Item {
         function test_archive_and_mark_read_from_thread_menu() {
             const rows = root.threadRows(3)
             rows[0].unread = 2
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             // Unread conversation offers Mark as read.
             click(row(0), Qt.RightButton)
@@ -438,7 +438,7 @@ Item {
         function test_the_open_conversation_offers_mark_as_unread() {
             const rows = root.threadRows(3)
             rows[1].unread = 2
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             Messages.messages = JSON.stringify(root.messageRows(3))
             Messages.thread = "t1"
             wait(80)
@@ -457,7 +457,7 @@ Item {
             compare(menu.entries.map(e => e.key).join(), "select,unread,archive,delete", "nothing unread")
             menu.close()
             rows[0].unread = 1
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             click(row(0), Qt.RightButton)
             verify(menu.opened)
@@ -669,7 +669,7 @@ Item {
         function test_a_menu_entry_over_a_conversations_photo_does_not_open_it() {
             const rows = root.threadRows(10)
             rows[2].photo = "file:///cache/photo.jpg"
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             const r = row(2)
             mouseClick(r, 28, r.height / 2, Qt.RightButton)
@@ -707,7 +707,7 @@ Item {
 
             const rows = root.threadRows(3)
             rows[1].unread = 3
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             verify(btn.enabled)
             compare(btn.label, "Mark all as read")
@@ -738,7 +738,7 @@ Item {
             // state, Mark all as read can't change it.
             rows[1].unread = 3
             rows[1].fresh = 0
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             verify(!btn.enabled)
             Preferences.markReadOnPhone = true
@@ -746,13 +746,13 @@ Item {
             Preferences.markReadOnPhone = false
             // Marked unread here: Mark all as read clears it.
             rows[1].markedUnread = true
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             verify(btn.enabled)
             // A badge.
             rows[1].markedUnread = false
             rows[1].fresh = 2
-            Messages.threads = JSON.stringify(rows)
+            MessageThreads.setThreads(rows)
             wait(50)
             verify(btn.enabled)
         }

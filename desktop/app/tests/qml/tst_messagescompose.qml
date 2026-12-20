@@ -34,7 +34,7 @@ Item {
 
         function init() {
             Messages.status = "ready"
-            Messages.threads = "[]"
+            MessageThreads.setThreads([])
             Messages.thread = ""
             Messages.messages = "[]"
             Messages.composeTo = ""
@@ -223,7 +223,7 @@ Item {
         }
 
         function test_replying_to_a_group_needs_group_texts_on_the_phone() {
-            Messages.threads = JSON.stringify([{
+            MessageThreads.setThreads([{
                 id: "g1", title: "Alice, Bob", addresses: "+15550100, +15550101", snippet: "hi",
                 date: 1000000, unread: 0, group: true, photo: "", isChat: false, app: "",
                 appName: "SMS", appIcon: "", canReply: true, lastSender: "", active: true
@@ -237,7 +237,7 @@ Item {
             Messages.canGroup = false
             verify(bodyField.readOnly)
             Messages.thread = ""
-            Messages.threads = "[]"
+            MessageThreads.setThreads([])
         }
     }
 }

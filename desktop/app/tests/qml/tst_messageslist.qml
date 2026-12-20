@@ -61,7 +61,7 @@ Item {
         function init() {
             Messages.thread = ""
             Messages.messages = "[]"
-            Messages.threads = JSON.stringify(root.threadRows(40, 20))
+            MessageThreads.setThreads(root.threadRows(40, 20))
             wait(50)
         }
 
@@ -75,12 +75,12 @@ Item {
             const y = list.contentY
             const row = list.itemAtIndex(Math.floor(y / 72) + 3)
             verify(row, "a row in view")
-            const id = row.thread.id
+            const id = row.threadId
             // What the phone's reading does to the list: that one is read, and a newer text moves another to the top.
             const next = root.threadRows(40, 20)
             next[id.substring(1) * 1].unread = 0
             next[39].date = 2000000
-            Messages.threads = JSON.stringify(next.sort((a, b) => b.date - a.date))
+            MessageThreads.setThreads(next.sort((a, b) => b.date - a.date))
             wait(50)
             compare(list.contentY, y)
             compare(list.count, 40)
@@ -95,7 +95,7 @@ Item {
             wait(30)
             const first = list.itemAtIndex(Math.floor(list.contentY / 72) + 2)
             verify(first)
-            Messages.threads = JSON.stringify(root.threadRows(40, 10))
+            MessageThreads.setThreads(root.threadRows(40, 10))
             wait(50)
             compare(list.itemAtIndex(Math.floor(list.contentY / 72) + 2), first)
         }
@@ -214,7 +214,7 @@ Item {
             verify(AppController.lastTextMatch.names.startsWith("Person "))
             verify(AppController.lastTextMatch.plain.indexOf("hello ") > 0)
             field.text = ""
-            compare(page.shownThreads.length, 40)
+            compare(root.find(page, "threadList").count, 40)
         }
     }
 }
