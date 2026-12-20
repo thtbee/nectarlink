@@ -142,9 +142,9 @@ pub use nectarlink_protocol::{
         NotificationChatMessage, NotificationConversation, NotificationLive, PcAudioSet, PcRadioSet,
         PcWakeInfo, PhoneApp, PhoneToggleSet, PhoneToggleValue, PhoneToggles, PhotoAlbum, PhotoItem,
         PhotoNew as Photo, PhotoThumb, PointerAt, PointerEdge, PointerMove, PointerScreen, PowerLevel,
-        ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread, StorageChanged,
-        StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead, StorageReadMeta,
-        StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
+        ScreenCorners, ScreenRect, ScreenShape, SmsAttachment, SmsMessage, SmsPart, SmsThread,
+        StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
+        StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageWriteAccept, StorageWriteDone,
         StorageWriteOffer, TaskNotify, TouchAction, WatchFile, WebcamConfig, WebcamPicture, WebcamStart,
         app_key, app_manage,
         calls::{
