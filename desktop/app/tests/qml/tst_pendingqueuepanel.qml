@@ -190,13 +190,30 @@ Item {
                     live: false, overBluetooth: false
                 }
             ])
+            // The global flag stays stale (false): the panel must go by its own rows.
             TransferList.sendQueue = JSON.stringify(liveAndFailed)
-            TransferList.hasFailedOrExpiredQueue = true
             waitForRendering(panel)
             compare(panel.waitingCount, 0)
             compare(panel.hasFailedOrExpired, true)
             verify(footer.visible)
             verify(footer.height > 0)
+            verify(clearBtn.visible)
+            verify(!cancelAllBtn.visible)
+
+            // An expired item counts the same as a failed one.
+            const liveAndExpired = liveOnly.concat([
+                {
+                    id: "f-expired", deviceId: "d1", deviceName: "Pixel 9", kind: "files",
+                    icon: "file", title: "old.txt", status: "expired", reason: "Expired",
+                    totalBytes: 256, progress: 0, createdAt: 1765000060000,
+                    live: false, overBluetooth: false
+                }
+            ])
+            TransferList.sendQueue = JSON.stringify(liveAndExpired)
+            waitForRendering(panel)
+            compare(panel.waitingCount, 0)
+            compare(panel.hasFailedOrExpired, true)
+            verify(footer.visible)
             verify(clearBtn.visible)
             verify(!cancelAllBtn.visible)
         }
