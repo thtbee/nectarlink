@@ -190,8 +190,14 @@ The desktop app's logic that needs no Qt, in a crate of its own so its tests bui
 - `search.rs`: folding search text, and pinyin for Chinese names.
 - `photo_exif.rs`: lossless JPEG rotation through the EXIF orientation tag.
 - `fonts.rs`, `icons.rs`, `menu_bar_island.rs`, `new_settings.rs`, `qr.rs`, `quit_watchdog.rs` and `version.rs`.
+- `pointer_flow/` (`motion.rs`, `watch.rs`, `zone.rs`): the PC's mouse crossing the screen edge onto a phone beside it.
+- `mac_input.rs`: the pure part of macOS input injection: key codes, modifiers, clicks, scrolling and text chunks.
+- `link_change.rs`: what a core `LinkChanged` means to the app.
+- `section_status.rs`: the Settings section chips for a switch a paired device can't use yet, or uses with a limit.
+- `switch_worker.rs`: one background thread for the slow part of flipping a switch, so the GUI thread never waits on the disk.
+- `palette.rs`: the colour extraction and Bloom scheme, re-exported from `nectarlink_core::palette`.
 
-The app takes each module under its old name (`pub(crate) use nectarlink_desktop_logic::search;` in `main.rs`), so `crate::search::...` still works inside the app. Being Qt-free doesn't mean free of I/O: `photo_exif.rs` and `icons.rs` write files, and `quit_watchdog.rs` starts a thread.
+The app takes each module under its old name (`pub(crate) use nectarlink_desktop_logic::search;` in `main.rs`), so `crate::search::...` still works inside the app. Being Qt-free doesn't mean free of I/O: `photo_exif.rs` and `icons.rs` write files, and `quit_watchdog.rs` and `switch_worker.rs` start threads.
 
 ### 7. `desktop/vcam` (`nectarlink-vcam`)
 
