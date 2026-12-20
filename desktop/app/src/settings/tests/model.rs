@@ -147,6 +147,7 @@ fn round_trips_and_defaults() {
         comb_motion: false,
         close_to_tray: false,
         close_choice_made: true,
+        hide_tray_icon: true,
         tray_one_colour: true,
         tray_icon_default_applied: true,
         tray_left_click: "flyout".into(),

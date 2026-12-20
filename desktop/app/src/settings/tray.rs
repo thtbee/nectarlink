@@ -283,6 +283,17 @@ tray_action!(
     [Off = "off", Flyout = "flyout"]
 );
 
+/// Whether the main tray icon (menu bar icon on macOS) is hidden.
+pub fn hide_tray_icon() -> bool {
+    read_runtime(|s| s.hide_tray_icon)
+}
+
+/// Hides or shows the main tray icon; the icon follows at once without a restart.
+pub fn set_hide_tray_icon(hidden: bool) {
+    change_runtime(|s| s.hide_tray_icon = hidden);
+    crate::platform::tray::set_hidden(hidden);
+}
+
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;
     crate::platform::tray::set_wheel_enabled(on);

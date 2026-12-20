@@ -183,6 +183,9 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_set_tooltip(tooltip: &str);
 
+        #[allow(dead_code)]
+        fn linux_tray_set_hidden(hidden: bool);
+
         /// The theme icon `icon_name` when `one_colour` (the color one,
         /// `icon_path`, if the theme doesn't have it), else the color one.
         #[allow(dead_code)]

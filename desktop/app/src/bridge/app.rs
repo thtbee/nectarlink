@@ -2211,7 +2211,7 @@ impl qobject::AppController {
 
     pub fn set_dock_visible(&self, visible: bool) {
         #[cfg(target_os = "macos")]
-        crate::bridge::native::ffi::mac_set_dock_visible(visible);
+        crate::bridge::native::ffi::mac_set_dock_visible(visible || crate::settings::hide_tray_icon());
         #[cfg(not(target_os = "macos"))]
         let _ = visible;
     }

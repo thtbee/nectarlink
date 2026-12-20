@@ -406,6 +406,26 @@ impl SharedHandler {
     }
 }
 
+/// Whether the main tray icon is hidden (#1514). Global shortcuts, sleep and
+/// appearance listeners stay running while it's hidden.
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Hides or shows the main tray icon (destroying or recreating the Qt
+/// `QSystemTrayIcon` so StatusNotifierItem desktops unregister and re-register
+/// it immediately).
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    if cfg!(test) {
+        return;
+    }
+    crate::bridge::native::ffi::linux_tray_set_hidden(hidden);
+}
+
+#[allow(dead_code)]
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
+}
+
 /// The tray icon is one color, which panels that recolor icons (KDE Plasma's)
 /// match to their own (#555). Settings › General › Tray icon.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
@@ -521,8 +541,12 @@ pub fn is_fullscreen_app_active() -> bool {
     false
 }
 
+pub(super) fn should_query_anchor(hidden: bool) -> bool {
+    !hidden
+}
+
 pub fn tray_anchor() -> Option<TrayAnchor> {
-    if cfg!(test) {
+    if cfg!(test) || !should_query_anchor(HIDDEN.load(Ordering::Acquire)) {
         return None;
     }
     let vals = crate::bridge::native::ffi::linux_tray_anchor();
@@ -595,6 +619,7 @@ impl Tray {
             // 0. Qt QSystemTrayIcon + QMenu on the main GUI thread.
             let icon_path_str =
                 icon_path.as_deref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+            crate::bridge::native::ffi::linux_tray_set_hidden(HIDDEN.load(Ordering::Acquire));
             crate::bridge::native::ffi::linux_tray_setup(
                 &icon_path_str,
                 tooltip,

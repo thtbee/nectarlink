@@ -572,8 +572,16 @@ Item {
     }
 
     // Whether the desktop shows a tray icon: without one (stock GNOME),
-    // closing the window can only quit (#814). Checked again on each visit.
+    // closing the window can only quit (#814). Checked again on each visit
+    // and whenever Hide tray icon changes.
     property bool trayAvailable: AppController.hasTray()
+
+    Connections {
+        target: Preferences
+        function onHideTrayIconChanged() {
+            Qt.callLater(() => { page.trayAvailable = AppController.hasTray() })
+        }
+    }
 
     onActiveChanged: {
         if (!active && onePage)

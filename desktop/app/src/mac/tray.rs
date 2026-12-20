@@ -95,6 +95,10 @@ fn write_tray_icon_png() -> Option<PathBuf> {
     Some(path)
 }
 
+/// Whether the menu bar icon is hidden (#1514). The menu and Dock reopen
+/// filter stay alive while it's hidden.
+static HIDDEN: AtomicBool = AtomicBool::new(false);
+
 /// Whether the menu bar icon is the one-color glyph, which macOS draws white
 /// or black to match the menu bar, rather than the coloured tile.
 static ONE_COLOUR: AtomicBool = AtomicBool::new(false);
@@ -147,6 +151,23 @@ pub fn set_one_colour(on: bool) {
     apply_icon();
 }
 
+/// Hides or shows the menu bar icon (#1514) at once without a restart.
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    if cfg!(test) {
+        return;
+    }
+    ffi::linux_tray_set_hidden(hidden);
+    if !hidden {
+        apply_icon();
+    }
+}
+
+#[allow(dead_code)]
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
+}
+
 fn parse_tray_action(action: &str) -> Option<TrayEvent> {
     match action {
         "OPEN" => Some(TrayEvent::Open),
@@ -175,6 +196,7 @@ impl Tray {
         let icon_file = write_tray_icon_png();
         *lock(&COLOUR_FILE) = icon_file.clone();
         let icon_path = icon_file.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        ffi::linux_tray_set_hidden(HIDDEN.load(Ordering::Acquire));
         ffi::linux_tray_setup(
             &icon_path,
             tooltip,
@@ -309,8 +331,15 @@ pub fn is_fullscreen_app_active() -> bool {
 /// Where the menu bar item is, its screen, and that screen below the menu
 /// bar, in points from the top left of the main screen (what Qt places
 /// windows by, so `dpr` is 1).
+fn should_query_anchor(hidden: bool) -> bool {
+    !hidden
+}
+
 #[allow(unsafe_code)]
 pub fn tray_anchor() -> Option<TrayAnchor> {
+    if !should_query_anchor(HIDDEN.load(Ordering::Acquire)) {
+        return None;
+    }
     let mut v = [0f64; 12];
     // SAFETY: room for the 12 values the call writes.
     if !unsafe { super::nl_mac_status_item_anchor(v.as_mut_ptr()) } {
@@ -347,10 +376,17 @@ pub fn show_live(look: &crate::menu_bar_island::Look, tooltip: &str) {
 /// Whether the menu bar item can be seen: shown, the menu bar on screen (not
 /// behind a full-screen app, nor set to hide), and not behind the camera
 /// housing. False without the native item.
+fn is_visible_item(hidden: bool, native_in_sight: bool) -> bool {
+    !hidden && native_in_sight
+}
+
 #[allow(unsafe_code)]
 pub fn item_in_sight() -> bool {
+    if HIDDEN.load(Ordering::Acquire) {
+        return false;
+    }
     // SAFETY: reads a flag; no arguments.
-    unsafe { super::nl_mac_status_item_in_sight() }
+    is_visible_item(false, unsafe { super::nl_mac_status_item_in_sight() })
 }
 
 /// The Island's card is open under the item, or closed: the item stays
@@ -414,5 +450,15 @@ mod tests {
         assert_eq!(anchor.monitor, (0, 0, 1512, 982));
         assert_eq!(anchor.work, (0, 37, 1512, 945));
         assert_eq!(anchor.dpr, 1.0);
+    }
+
+    #[test]
+    fn hidden_menu_bar_item_is_out_of_sight_and_has_no_anchor() {
+        assert!(should_query_anchor(false));
+        assert!(!should_query_anchor(true));
+        assert!(is_visible_item(false, true));
+        assert!(!is_visible_item(false, false));
+        assert!(!is_visible_item(true, true));
+        assert!(!is_visible_item(true, false));
     }
 }

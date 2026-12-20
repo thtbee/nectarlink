@@ -329,6 +329,9 @@ pub struct Settings {
     /// true there; only a new install starts without it.
     #[serde(default = "default_true", alias = "close_choice_made")]
     pub close_choice_made: bool,
+    /// Hide the main icon in the system tray (the menu bar on macOS). Off by default.
+    #[serde(default, alias = "hide_tray_icon")]
+    pub hide_tray_icon: bool,
     /// The tray icon in one colour, white or black to match the taskbar
     /// (#479) or the menu bar, instead of the coloured tile. On by default
     /// on macOS.
@@ -978,6 +981,7 @@ impl Default for Settings {
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
+            hide_tray_icon: false,
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
             tray_left_click: default_tray_left_click(),

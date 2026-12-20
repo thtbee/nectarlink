@@ -99,17 +99,24 @@ pub fn live_mirrors(
 }
 
 /// Whether a closed main window can keep NectarLink running in the tray (the
-/// menu bar on macOS). Windows and macOS always have one; on Linux it's up to
-/// the desktop, and without one closing the window quits.
+/// menu bar on macOS). Always false when the user hid the tray icon; otherwise
+/// Windows and macOS always have one, and on Linux it's up to the desktop.
+/// Without one, closing the window quits.
+pub(crate) fn has_tray_with(hidden: bool, desktop_has_tray: impl FnOnce() -> bool) -> bool {
+    !hidden && desktop_has_tray()
+}
+
 pub fn has_tray() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        crate::platform::tray::is_tray_available()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        true
-    }
+    has_tray_with(crate::settings::hide_tray_icon(), || {
+        #[cfg(target_os = "linux")]
+        {
+            crate::platform::tray::is_tray_available()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            true
+        }
+    })
 }
 
 /// Everything live right now. `update_busy` comes from the controller, which
@@ -243,5 +250,13 @@ mod tests {
             json,
             r#"[{"kind":"sending","device":"Pixel 9","files":2},{"kind":"callAudio"},{"kind":"sharingScreen","device":"Pixel 9"},{"kind":"update"}]"#
         );
+    }
+
+    #[test]
+    fn has_tray_is_false_when_tray_icon_is_hidden() {
+        assert!(has_tray_with(false, || true));
+        assert!(!has_tray_with(false, || false));
+        assert!(!has_tray_with(true, || true));
+        assert!(!has_tray_with(true, || false));
     }
 }

@@ -243,3 +243,9 @@ fn x11_hotkey_mapping_covers_modifiers_and_virtual_keys() {
     update_hotkeys("Ctrl+Alt+C", "Ctrl+Alt+D", "Ctrl+Alt+Space", "Ctrl+Alt+S");
     assert!(HOTKEY_GENERATION.load(Ordering::Acquire) > before);
 }
+
+#[test]
+fn hidden_tray_suppresses_anchor_lookup() {
+    assert!(should_query_anchor(false));
+    assert!(!should_query_anchor(true));
+}

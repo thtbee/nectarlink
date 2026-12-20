@@ -599,6 +599,7 @@ QtObject {
         chatNotesAskedDays = days
         return chatNotesToDelete
     }
+    property bool hideTrayIcon: false
     property bool trayOneColour: false
     property string typeOtpHotkey: ""
     property bool typeOtpHotkeyOn: false

@@ -201,3 +201,29 @@ fn a_double_click_from_before_914_keeps_what_it_did() {
         .unwrap();
     assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
 }
+
+#[test]
+fn hide_tray_icon_is_off_by_default_and_round_trips() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(!Settings::default().hide_tray_icon);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert!(!Settings::load(dir.path()).hide_tray_icon, "a file without the field keeps the icon");
+
+    fs::write(dir.path().join(FILE_NAME), r#"{ "hide_tray_icon": true }"#).unwrap();
+    assert!(Settings::load(dir.path()).hide_tray_icon, "snake_case alias reads cleanly");
+
+    let settings = Settings { hide_tray_icon: true, ..Settings::default() };
+    settings.save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(text.contains("\"hideTrayIcon\": true"), "{text}");
+    assert!(Settings::load(dir.path()).hide_tray_icon);
+
+    let _store = ScopedStore::new();
+    assert!(!hide_tray_icon());
+    set_hide_tray_icon(true);
+    assert!(hide_tray_icon());
+    assert!(crate::platform::tray::is_hidden());
+    set_hide_tray_icon(false);
+    assert!(!hide_tray_icon());
+    assert!(!crate::platform::tray::is_hidden());
+}

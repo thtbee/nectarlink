@@ -50,3 +50,11 @@ fn a_punctuation_key_follows_the_keyboard_layout_when_it_can() {
     assert_eq!(vk_from_scan(0xBF, 0x0137), 0xBF, "Shift+7 types / on a German keyboard");
     assert_eq!(vk_from_scan(0xDB, 0x0638), 0xDB, "AltGr+8");
 }
+
+#[test]
+fn hidden_tray_suppresses_adding_the_icon() {
+    assert!(should_add_icon(false, false));
+    assert!(!should_add_icon(false, true), "already added");
+    assert!(!should_add_icon(true, false), "hidden");
+    assert!(!should_add_icon(true, true), "hidden and already added");
+}

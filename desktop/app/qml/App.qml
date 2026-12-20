@@ -377,10 +377,12 @@ QtObject {
         app.syncCameraWindow()
         app.syncEdgeDropWindow()
         app.syncIslandWindow()
-        if (!startMinimized) {
+        const isSendTo = Qt.application.arguments.indexOf("--send-to") >= 0
+        if (!startMinimized || (Preferences.hideTrayIcon && !isSendTo)) {
             showMain()
         } else {
-            AppController.setDockVisible(false)
+            if (!Preferences.hideTrayIcon)
+                AppController.setDockVisible(false)
             trayTrimTimer.restart()
         }
     }

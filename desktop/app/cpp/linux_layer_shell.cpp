@@ -267,6 +267,104 @@ void readLinuxDoubleClickTime()
 }
 #endif
 
+#if defined(__linux__) || defined(__APPLE__)
+static QIcon buildLinuxTrayIcon(const LinuxTrayState &st)
+{
+#if defined(__linux__)
+    // A theme icon goes to the panel by name, so a panel that recolors
+    // icons (KDE Plasma) matches it to its own colors (#555).
+    QIcon icon = st.oneColour && !st.oneColourName.isEmpty() ? QIcon::fromTheme(st.oneColourName) : QIcon();
+    if (icon.isNull())
+        icon = appIcon();
+    if (icon.isNull() && !st.iconPath.isEmpty())
+        icon = QIcon(st.iconPath);
+    return icon;
+#else
+    QIcon icon;
+    if (st.oneColour && !st.oneColourPath.isEmpty()) {
+        // A black glyph at 2x, as a mask: the menu bar draws it white or
+        // black to match itself (a template image).
+        QPixmap glyph(st.oneColourPath);
+        if (!glyph.isNull()) {
+            glyph.setDevicePixelRatio(2.0);
+            icon = QIcon(glyph);
+            icon.setIsMask(true);
+        }
+    }
+    if (icon.isNull())
+        icon = appIcon();
+    if (icon.isNull() && !st.iconPath.isEmpty())
+        icon = QIcon(st.iconPath);
+    return icon;
+#endif
+}
+
+static void destroyTrayIcon(LinuxTrayState &st)
+{
+#ifdef __APPLE__
+    // The native item goes before the menu it shows.
+    if (st.nativeItem) {
+        nl_mac_status_item_destroy();
+        st.nativeItem = false;
+    }
+#endif
+    if (st.icon) {
+        st.icon->hide();
+        delete st.icon.data();
+    }
+}
+
+static void syncTrayVisibility(LinuxTrayState &st)
+{
+    if (st.hidden) {
+        destroyTrayIcon(st);
+        return;
+    }
+    if (!st.menu)
+        return;
+#ifdef __APPLE__
+    if (st.nativeItem || st.icon)
+        return;
+    // The native menu bar item with this menu; Qt's tray icon only when it can't be made.
+    if (nl_mac_status_item_create(static_cast<void *>(st.menu.data()->toNSMenu()))) {
+        st.nativeItem = true;
+        nl_mac_status_item_set_tooltip(st.tooltip.toUtf8().constData());
+        const bool isTemplate = st.oneColour && !st.oneColourPath.isEmpty();
+        const QString iconFile = isTemplate ? st.oneColourPath : st.iconPath;
+        if (!iconFile.isEmpty())
+            nl_mac_status_item_set_icon(iconFile.toUtf8().constData(), isTemplate);
+        return;
+    }
+#endif
+    if (st.icon)
+        return;
+#ifdef __linux__
+    readLinuxDoubleClickTime();
+#endif
+    auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
+    tray->setIcon(buildLinuxTrayIcon(st));
+    tray->setToolTip(st.tooltip);
+    tray->setContextMenu(st.menu.data());
+    QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
+#ifdef __linux__
+        // The tray thread decides what each click does (tray_clicks.rs).
+        readLinuxDoubleClickTime();
+        if (reason == QSystemTrayIcon::Trigger)
+            pushTrayAction("LEFT_CLICK");
+        else if (reason == QSystemTrayIcon::DoubleClick)
+            pushTrayAction("DOUBLE_CLICK");
+        else if (reason == QSystemTrayIcon::MiddleClick)
+            pushTrayAction("MIDDLE_CLICK");
+#else
+        if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
+            pushTrayAction("OPEN");
+#endif
+    });
+    tray->show();
+    st.icon = tray;
+}
+#endif
+
 void linux_tray_setup(
     rust::Str icon_path,
     rust::Str tooltip,
@@ -301,17 +399,7 @@ void linux_tray_setup(
         if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
             return;
         auto &st = linuxTray();
-#ifdef __APPLE__
-        // The native item goes before the menu it shows.
-        if (st.nativeItem) {
-            nl_mac_status_item_destroy();
-            st.nativeItem = false;
-        }
-#endif
-        if (st.icon) {
-            st.icon->hide();
-            delete st.icon.data();
-        }
+        destroyTrayIcon(st);
         if (st.menu) {
             delete st.menu.data();
         }
@@ -365,55 +453,21 @@ void linux_tray_setup(
         st.openLinkAction = openLink;
         st.pauseAction = pause;
         st.showIslandAction = showIsland;
+        st.iconPath = iconPath;
+        st.tooltip = tooltipStr;
 
 #ifdef __APPLE__
-        // The native menu bar item with this menu; Qt's tray icon only when it can't be made.
-        if (nl_mac_status_item_create(static_cast<void *>(menu->toNSMenu()))) {
-            st.nativeItem = true;
-            nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
-            if (!iconPath.isEmpty())
-                nl_mac_status_item_set_icon(iconPath.toUtf8().constData(), false);
-            if (auto *app = QCoreApplication::instance())
-                app->installEventFilter(new MacDockReopenFilter(menu));
-            return;
-        }
-#endif
-
-#ifdef __linux__
-        readLinuxDoubleClickTime();
-#endif
-        auto *tray = new QSystemTrayIcon(QCoreApplication::instance());
-        QIcon icon = appIcon();
-        if (icon.isNull() && !iconPath.isEmpty())
-            icon = QIcon(iconPath);
-        tray->setIcon(icon);
-        tray->setToolTip(tooltipStr);
-        tray->setContextMenu(menu);
-        QObject::connect(tray, &QSystemTrayIcon::activated, tray, [](QSystemTrayIcon::ActivationReason reason) {
-#ifdef __linux__
-            // The tray thread decides what each click does (tray_clicks.rs).
-            readLinuxDoubleClickTime();
-            if (reason == QSystemTrayIcon::Trigger)
-                pushTrayAction("LEFT_CLICK");
-            else if (reason == QSystemTrayIcon::DoubleClick)
-                pushTrayAction("DOUBLE_CLICK");
-            else if (reason == QSystemTrayIcon::MiddleClick)
-                pushTrayAction("MIDDLE_CLICK");
-#else
-            if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick)
-                pushTrayAction("OPEN");
-#endif
-        });
-        tray->show();
-
-#ifdef __APPLE__
-        // Reopen the main window when the user clicks the Dock icon while hidden in the tray.
+        // Reopen the main window when the user clicks the Dock icon while hidden
+        // in the tray or running without a menu bar icon. Parented to the menu
+        // so it survives hiding and re-showing the status item.
         if (auto *app = QCoreApplication::instance()) {
-            app->installEventFilter(new MacDockReopenFilter(tray));
+            app->installEventFilter(new MacDockReopenFilter(menu));
         }
 #endif
 
-        st.icon = tray;
+        // Destroying and recreating QSystemTrayIcon cleanly unregisters and
+        // re-registers the StatusNotifierItem on Linux desktops.
+        syncTrayVisibility(st);
     });
 #else
     (void)icon_path;
@@ -450,17 +504,34 @@ void linux_tray_set_tooltip(rust::Str tooltip)
 #if defined(__linux__) || defined(__APPLE__)
     const QString tooltipStr = QString::fromUtf8(tooltip.data(), static_cast<qsizetype>(tooltip.size()));
     runOnQtMainThread([tooltipStr]() {
+        auto &st = linuxTray();
+        st.tooltip = tooltipStr;
 #ifdef __APPLE__
-        if (linuxTray().nativeItem) {
+        if (st.nativeItem) {
             nl_mac_status_item_set_tooltip(tooltipStr.toUtf8().constData());
             return;
         }
 #endif
-        if (auto *icon = linuxTray().icon.data())
+        if (auto *icon = st.icon.data())
             icon->setToolTip(tooltipStr);
     });
 #else
     (void)tooltip;
+#endif
+}
+
+void linux_tray_set_hidden(bool hidden)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([hidden]() {
+        auto &st = linuxTray();
+        if (st.hidden == hidden)
+            return;
+        st.hidden = hidden;
+        syncTrayVisibility(st);
+    });
+#else
+    (void)hidden;
 #endif
 }
 
@@ -470,47 +541,36 @@ void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str i
     const QString name = QString::fromUtf8(icon_name.data(), static_cast<qsizetype>(icon_name.size()));
     const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     runOnQtMainThread([one_colour, name, path]() {
-        auto *tray = linuxTray().icon.data();
+        auto &st = linuxTray();
+        st.oneColour = one_colour;
+        st.oneColourName = name;
+        if (!path.isEmpty())
+            st.iconPath = path;
+        auto *tray = st.icon.data();
         if (!tray)
             return;
-        // A theme icon goes to the panel by name, so a panel that recolors
-        // icons (KDE Plasma) matches it to its own colors (#555).
-        QIcon icon = one_colour ? QIcon::fromTheme(name) : QIcon();
-        if (icon.isNull())
-            icon = appIcon();
-        if (icon.isNull() && !path.isEmpty())
-            icon = QIcon(path);
-        tray->setIcon(icon);
+        tray->setIcon(buildLinuxTrayIcon(st));
     });
 #elif defined(__APPLE__)
     (void)icon_name;
     const QString path = QString::fromUtf8(icon_path.data(), static_cast<qsizetype>(icon_path.size()));
     runOnQtMainThread([one_colour, path]() {
-        if (linuxTray().nativeItem) {
+        auto &st = linuxTray();
+        st.oneColour = one_colour;
+        if (one_colour && !path.isEmpty())
+            st.oneColourPath = path;
+        else if (!one_colour && !path.isEmpty())
+            st.iconPath = path;
+        if (st.nativeItem) {
             // A template image when it's the one-colour glyph.
             if (!path.isEmpty())
                 nl_mac_status_item_set_icon(path.toUtf8().constData(), one_colour);
             return;
         }
-        auto *tray = linuxTray().icon.data();
+        auto *tray = st.icon.data();
         if (!tray)
             return;
-        QIcon icon;
-        if (one_colour && !path.isEmpty()) {
-            // A black glyph at 2x, as a mask: the menu bar draws it white or
-            // black to match itself (a template image).
-            QPixmap glyph(path);
-            if (!glyph.isNull()) {
-                glyph.setDevicePixelRatio(2.0);
-                icon = QIcon(glyph);
-                icon.setIsMask(true);
-            }
-        }
-        if (icon.isNull())
-            icon = appIcon();
-        if (icon.isNull() && !path.isEmpty())
-            icon = QIcon(path);
-        tray->setIcon(icon);
+        tray->setIcon(buildLinuxTrayIcon(st));
     });
 #else
     (void)one_colour;
@@ -560,17 +620,7 @@ void linux_tray_teardown()
     st.cv.notify_all();
     runOnQtMainThread([]() {
         auto &s = linuxTray();
-#ifdef __APPLE__
-        // Before the menu it shows.
-        if (s.nativeItem) {
-            nl_mac_status_item_destroy();
-            s.nativeItem = false;
-        }
-#endif
-        if (s.icon) {
-            s.icon->hide();
-            delete s.icon.data();
-        }
+        destroyTrayIcon(s);
         if (s.menu) {
             delete s.menu.data();
         }

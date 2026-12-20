@@ -144,6 +144,7 @@ pub(super) const WM_TRAY_WHEEL: u32 = WM_APP + 4;
 pub(super) const WM_FLYOUT_DISMISS: u32 = WM_APP + 5;
 pub(super) const WM_SHELF_DISMISS: u32 = WM_APP + 6;
 const WM_REFRESH_ICON: u32 = WM_APP + 7;
+const WM_UPDATE_TRAY_VISIBILITY: u32 = WM_APP + 8;
 const WM_PASTE_MSG: u32 = 0x0302;
 const TIMER_MOUSE_HOOK: usize = 1;
 /// A click waiting to see if it's the start of a double-click.
@@ -184,6 +185,10 @@ static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
 static SESSION_NOTIFY_REGISTERED: AtomicBool = AtomicBool::new(false);
 static HOVER_FLYOUT: AtomicBool = AtomicBool::new(false);
 static WHEEL_ENABLED: AtomicBool = AtomicBool::new(false);
+/// Whether the notification-area icon is hidden (#1514). The hidden window
+/// stays alive so global hotkeys, power/session/appearance broadcasts and
+/// foreground tracking keep working.
+static HIDDEN: AtomicBool = AtomicBool::new(false);
 static LAST_EXTERNAL_FOREGROUND: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
@@ -200,6 +205,8 @@ thread_local! {
     /// What the icon in `ICON` was drawn for, so a redraw that would draw
     /// the same pixels is skipped.
     static ICON_LOOK: Cell<Option<IconLook>> = const { Cell::new(None) };
+    /// Whether `Shell_NotifyIconW(NIM_ADD, ...)` currently has our icon in the tray.
+    static ICON_ADDED: Cell<bool> = const { Cell::new(false) };
     static FG_HOOK: Cell<HWINEVENTHOOK> = Cell::new(HWINEVENTHOOK::default());
     static WATCH_WHEEL: Cell<bool> = const { Cell::new(false) };
     static WATCH_FLYOUT_OUTSIDE: Cell<bool> = const { Cell::new(false) };
@@ -219,6 +226,26 @@ thread_local! {
 /// unlocked (the lock watch then rarely needs to look by itself).
 pub fn has_session_notifications() -> bool {
     SESSION_NOTIFY_REGISTERED.load(Ordering::Acquire)
+}
+
+/// Hides or shows the notification-area icon at once without tearing down the
+/// hidden window (global hotkeys, power/session/appearance broadcasts and
+/// foreground tracking keep running).
+pub fn set_hidden(hidden: bool) {
+    HIDDEN.store(hidden, Ordering::Release);
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: posting to the tray window wakes the tray thread, which owns
+        // `Shell_NotifyIconW` and the mouse hook.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_TRAY_VISIBILITY, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+#[allow(dead_code)]
+pub fn is_hidden() -> bool {
+    HIDDEN.load(Ordering::Acquire)
 }
 
 mod clicks;
@@ -332,6 +359,9 @@ impl Tray {
 
     pub fn set_tooltip(&self, text: &str) {
         TOOLTIP.with(|t| *t.borrow_mut() = text.to_owned());
+        if !ICON_ADDED.with(Cell::get) {
+            return;
+        }
         let mut data = icon_data(self.hwnd);
         data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
         // SAFETY: data is fully initialized for this window's icon.
@@ -365,7 +395,6 @@ impl Drop for Tray {
         tray_hook::stop();
         CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
         MIDDLE_LOOK.with(|l| l.set(None));
-        let data = icon_data(self.hwnd);
         // SAFETY: removing our own icon, hotkeys, event hook, timer, and destroying our own window/icon.
         unsafe {
             if had_session {
@@ -382,7 +411,7 @@ impl Drop for Tray {
             if !hook.is_invalid() {
                 let _ = UnhookWinEvent(hook);
             }
-            let _ = Shell_NotifyIconW(NIM_DELETE, &data);
+            remove_icon(self.hwnd);
             let _ = DestroyWindow(self.hwnd);
             let icon = ICON.with(|i| i.replace(HICON::default()));
             if !icon.is_invalid() {
@@ -485,11 +514,14 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             LRESULT(0)
         }
         WM_UPDATE_TRAY_MODE => {
-            let mut data = icon_data(hwnd);
-            data.uFlags = if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
-            // SAFETY: `data` is initialized for our tray icon.
-            unsafe {
-                let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+            if ICON_ADDED.with(Cell::get) {
+                let mut data = icon_data(hwnd);
+                data.uFlags =
+                    if HOVER_FLYOUT.load(Ordering::Acquire) { NIF_TIP } else { NIF_TIP | NIF_SHOWTIP };
+                // SAFETY: `data` is initialized for our tray icon.
+                unsafe {
+                    let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+                }
             }
             if !WHEEL_ENABLED.load(Ordering::Acquire) {
                 WATCH_WHEEL.with(|w| w.set(false));
@@ -497,6 +529,26 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 // SAFETY: `hwnd` is our tray window.
                 let _ = unsafe { KillTimer(Some(hwnd), TIMER_MOUSE_HOOK) };
                 maybe_unhook_mouse(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_UPDATE_TRAY_VISIBILITY => {
+            if HIDDEN.load(Ordering::Acquire) {
+                remove_icon(hwnd);
+                WATCH_WHEEL.with(|w| w.set(false));
+                WHEEL_ACCUM.with(|a| a.set(0));
+                CLICKS.with(|c| *c.borrow_mut() = tray_clicks::Dispatcher::default());
+                MIDDLE_LOOK.with(|l| l.set(None));
+                // SAFETY: `hwnd` is our tray window.
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_MOUSE_HOOK);
+                    let _ = KillTimer(Some(hwnd), TIMER_CLICK);
+                    let _ = KillTimer(Some(hwnd), TIMER_MIDDLE_LOOK);
+                }
+                maybe_unhook_mouse(hwnd);
+            } else {
+                refresh_icon();
+                add_icon(hwnd);
             }
             LRESULT(0)
         }
@@ -630,6 +682,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         // Explorer restarted: the tray is new and our icon must be re-added,
         // at the size the new taskbar asks for.
         m if m != 0 && m == TASKBAR_CREATED.with(Cell::get) => {
+            ICON_ADDED.with(|c| c.set(false));
             refresh_icon();
             add_icon(hwnd);
             LRESULT(0)

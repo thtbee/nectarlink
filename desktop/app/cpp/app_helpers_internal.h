@@ -143,6 +143,12 @@ struct LinuxTrayState {
     QPointer<QAction> showIslandAction;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+    bool hidden = false;
+    bool oneColour = false;
+    QString iconPath;
+    QString tooltip;
+    QString oneColourName;
+    QString oneColourPath;
 #ifdef __APPLE__
     // The menu bar item is the native one (mac_status_item.mm), not `icon`.
     bool nativeItem = false;

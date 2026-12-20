@@ -31,6 +31,9 @@ pub(super) fn refresh_icon_rect(hwnd: HWND, fallback_pt: Option<POINT>) -> Optio
 /// Returns the tray icon's screen rectangle, its monitor rectangle, its work
 /// area, and its scale factor in physical pixels.
 pub fn tray_anchor() -> Option<TrayAnchor> {
+    if HIDDEN.load(Ordering::Acquire) {
+        return None;
+    }
     let raw = TRAY_HWND.load(Ordering::Acquire);
     let hwnd = HWND(raw as *mut _);
     let rect = if raw != 0 { refresh_icon_rect(hwnd, None)? } else { return None };

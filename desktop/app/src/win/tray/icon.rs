@@ -24,7 +24,14 @@ pub(super) fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
     data
 }
 
+pub(super) fn should_add_icon(hidden: bool, already_added: bool) -> bool {
+    !hidden && !already_added
+}
+
 pub(super) fn add_icon(hwnd: HWND) {
+    if !should_add_icon(HIDDEN.load(Ordering::Acquire), ICON_ADDED.with(Cell::get)) {
+        return;
+    }
     let data = icon_data(hwnd);
     // SAFETY: data is fully initialized for this window's icon.
     unsafe {
@@ -33,6 +40,19 @@ pub(super) fn add_icon(hwnd: HWND) {
             return;
         }
         let _ = Shell_NotifyIconW(NIM_SETVERSION, &data);
+    }
+    ICON_ADDED.with(|c| c.set(true));
+}
+
+pub(super) fn remove_icon(hwnd: HWND) {
+    if !ICON_ADDED.with(Cell::get) {
+        return;
+    }
+    ICON_ADDED.with(|c| c.set(false));
+    let data = icon_data(hwnd);
+    // SAFETY: data is fully initialized for this window's icon.
+    unsafe {
+        let _ = Shell_NotifyIconW(NIM_DELETE, &data);
     }
 }
 
@@ -107,12 +127,17 @@ pub(super) fn refresh_icon() {
     }
     let hwnd = HWND(raw as *mut _);
     let old = ICON.with(|i| i.replace(create_icon(look).unwrap_or_default()));
-    let mut data = icon_data(hwnd);
-    data.uFlags = NIF_ICON;
-    // SAFETY: data is fully initialized for this window's icon; the old icon
-    // is ours and no longer shown once the new one is in.
+    if ICON_ADDED.with(Cell::get) {
+        let mut data = icon_data(hwnd);
+        data.uFlags = NIF_ICON;
+        // SAFETY: data is fully initialized for this window's icon; the old icon
+        // is ours and no longer shown once the new one is in.
+        unsafe {
+            let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
+        }
+    }
+    // SAFETY: the old icon is ours and no longer shown.
     unsafe {
-        let _ = Shell_NotifyIconW(NIM_MODIFY, &data);
         if !old.is_invalid() {
             let _ = DestroyIcon(old);
         }
