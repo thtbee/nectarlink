@@ -43,11 +43,10 @@ internal fun LazyListScope.homeCardsList(
     layout: HomeLayout,
     autoHiddenIds: Set<String>,
     ui: HomeUiState,
-    /** Transfers and the send queue: read only inside their rows and header buttons. */
+    /** Transfers, the send queue and what plays: read only inside their rows, header buttons and card. */
     live: HomeLiveState,
     editing: Boolean,
     reducedMotion: Boolean,
-    mediaEntries: List<MediaEntry>,
     soundPcs: List<PcSound>,
     soundOnPcId: String?,
     soundOnPcName: String?,
@@ -248,7 +247,8 @@ internal fun LazyListScope.homeCardsList(
                 )
                 HomeCardIds.NOW_PLAYING -> NowPlayingCardContent(
                     size = entry.size,
-                    entries = mediaEntries,
+                    // Read here, so a player playing on recomposes this card and nothing else.
+                    entries = live.nowPlaying.entries,
                     pcs = soundPcs,
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,

@@ -6,16 +6,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.PcFolder
 import app.nectarlink.android.core.QueueItemUi
+import app.nectarlink.android.media.PcMedia
+import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.mirror.MirrorSession
 import app.nectarlink.android.recorder.RecorderSession
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamSession
 import app.nectarlink.core.ClipboardHistoryEntry
+import app.nectarlink.core.DeckState
 import app.nectarlink.core.LocalSendPeer
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
@@ -30,8 +34,8 @@ import app.nectarlink.services.client.NectarlinkServiceContract
 // Home reads no CoreState. HomeRoute maps the core's state to these slices with the pure
 // selectors below and collects each through distinctUntilChanged, so a change Home
 // doesn't show reaches no Home composable. What changes many times a second (transfer
-// progress, a queued file's bytes, the recording clock) is kept out of [HomeUiState] and
-// read through [HomeLiveState] only by the card that shows it.
+// progress, a queued file's bytes, the recording clock, what plays and where it is) is kept
+// out of [HomeUiState] and read through [HomeLiveState] only by the card that shows it.
 
 /** The paired devices, and the names Home shows for any device. */
 @Immutable
@@ -209,6 +213,26 @@ fun homeSendQueueSlice(state: CoreState): HomeSendQueueSlice = HomeSendQueueSlic
     showPeerChip = state.devices.size > 1,
 )
 
+/**
+ * The Now playing card: every PC's players and this phone's, in the order it shows them
+ * ([mediaEntries]). Changes as a player plays on, so only that card reads it.
+ */
+@Immutable
+internal data class HomeNowPlayingSlice(
+    val entries: List<MediaEntry> = emptyList(),
+)
+
+/** Selects the Now playing card's slice. Pure: equal players and deck states give equal slices. */
+internal fun homeNowPlayingSlice(
+    pc: List<PcMedia.Player>,
+    phone: PhoneMedia.Players,
+    deckStates: Map<String, DeckState?>,
+): HomeNowPlayingSlice = HomeNowPlayingSlice(mediaEntries(pc, phone, deckStates))
+
+/** Each paired device's deck state, which the Now playing card shows a PC's volume and output from. */
+internal fun homeDeckStates(state: CoreState): Map<String, DeckState?> =
+    state.devices.associate { it.id to it.deckState }
+
 /** Sending, and running or waiting: what a queued file's row follows. */
 internal fun Transfer.isActiveOutgoing(): Boolean =
     direction == TransferDirection.OUTGOING &&
@@ -228,15 +252,20 @@ private fun homeNames(state: CoreState): Map<String, String> {
  * it, so a change recomposes that card and nothing else.
  */
 @Stable
-class HomeLiveState(
+class HomeLiveState internal constructor(
     transfers: State<HomeTransfersSlice>,
     sendQueue: State<HomeSendQueueSlice>,
     recorder: State<RecorderSession>,
+    nowPlaying: State<HomeNowPlayingSlice>,
 ) {
     val transfers: HomeTransfersSlice by transfers
     val sendQueue: HomeSendQueueSlice by sendQueue
     /** The recording, as often as its clock changes (once a second). */
     val recorder: RecorderSession by recorder
+    /** What plays, with each player's position: read only by the Now playing card. */
+    internal val nowPlaying: HomeNowPlayingSlice by nowPlaying
+    /** Whether anything plays (the card's auto-hide): changes only when that does, not as players play on. */
+    val hasMedia: Boolean by derivedStateOf { this.nowPlaying.entries.isNotEmpty() }
 }
 
 /** What streams from this phone now. The recorder's clock is in [HomeLiveState.recorder]. */

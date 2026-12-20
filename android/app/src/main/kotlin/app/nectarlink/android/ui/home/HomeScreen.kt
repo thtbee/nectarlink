@@ -81,8 +81,8 @@ private class GuideItems(
  * makes this phone ring, a banner to stop it comes first.
  *
  * What it shows comes in [ui] (selected from the core's state, changing at a human pace)
- * and [live] (transfer and send progress and the recording clock, read only by the cards
- * that show them); what it does goes through [actions] (HomeContract.kt).
+ * and [live] (transfer and send progress, the recording clock and what plays, read only by
+ * the cards that show them); what it does goes through [actions] (HomeContract.kt).
  */
 @Composable
 fun HomeScreen(
@@ -154,15 +154,8 @@ fun HomeScreen(
     }
 
     val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
-    val emptyPcPlayers = remember { kotlinx.coroutines.flow.MutableStateFlow<List<app.nectarlink.android.media.PcMedia.Player>>(emptyList()) }
-    val emptyPhonePlayers = remember {
-        kotlinx.coroutines.flow.MutableStateFlow(app.nectarlink.android.media.PhoneMedia.Players(emptyList(), 0L))
-    }
-    val pcPlayers by (core?.pcMedia?.all ?: emptyPcPlayers).collectAsStateWithLifecycle()
-    val phonePlayers by (core?.phoneMedia?.players ?: emptyPhonePlayers).collectAsStateWithLifecycle()
-    val mediaEntries = remember(pcPlayers, phonePlayers, devices) {
-        mediaEntries(pcPlayers, phonePlayers, devices.associate { it.id to it.deckState })
-    }
+    // Whether anything plays, not what or where: the players themselves are the Now playing card's.
+    val hasMedia = live.hasMedia
     val soundOnPcId = if (mirrorSession.active && mirrorSession.soundOnly) mirrorSession.pcId else null
     val soundOnPcName = soundOnPcId?.let { ui.devices.nameOf(it) }
     val soundPcs = remember(deviceCards, soundOnPcId) {
@@ -310,9 +303,9 @@ fun HomeScreen(
     // Home moves when one comes or goes (#1197). The list gets that much more room at its end.
     val pendingClips = ui.queue.pendingClips
     val clipsPending = pendingClips.isNotEmpty() && !editState.editing
-    val autoHidden = remember(activeLayout, mediaEntries.isNotEmpty(), ui.localSend.enabled,
+    val autoHidden = remember(activeLayout, hasMedia, ui.localSend.enabled,
         ui.clipboard.enabled, ui.queue.cardCount, ui.transferCount) {
-        activeLayout?.let { computeAutoHiddenIds(it, ui, hasMedia = mediaEntries.isNotEmpty()) }.orEmpty()
+        activeLayout?.let { computeAutoHiddenIds(it, ui, hasMedia = hasMedia) }.orEmpty()
     }
     var clipNoticeHeight by remember { mutableStateOf(0.dp) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -439,7 +432,6 @@ fun HomeScreen(
                     live = live,
                     editing = editState.editing,
                     reducedMotion = reducedMotion,
-                    mediaEntries = mediaEntries,
                     soundPcs = soundPcs,
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,

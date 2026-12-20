@@ -27,6 +27,7 @@ import app.nectarlink.android.ui.home.HomeFileActions
 import app.nectarlink.android.ui.home.HomeHostActions
 import app.nectarlink.android.ui.home.HomeLiveState
 import app.nectarlink.android.ui.home.HomeNoticeActions
+import app.nectarlink.android.ui.home.HomeNowPlayingSlice
 import app.nectarlink.android.ui.home.HomeNotices
 import app.nectarlink.android.ui.home.HomeOpenActions
 import app.nectarlink.android.ui.home.HomeScreen
@@ -37,6 +38,8 @@ import app.nectarlink.android.ui.home.HomeSlots
 import app.nectarlink.android.ui.home.HomeTimelineActions
 import app.nectarlink.android.ui.home.HomeTransferActions
 import app.nectarlink.android.ui.home.HomeTransfersSlice
+import app.nectarlink.android.ui.home.homeDeckStates
+import app.nectarlink.android.ui.home.homeNowPlayingSlice
 import app.nectarlink.android.ui.home.homeSendQueueSlice
 import app.nectarlink.android.ui.home.homeTransfersSlice
 import app.nectarlink.android.ui.home.homeUiState
@@ -47,6 +50,7 @@ import app.nectarlink.android.update.UpdateCard
 import app.nectarlink.android.webcam.WebcamService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -55,8 +59,8 @@ import kotlinx.coroutines.withContext
 /**
  * The Home tab. Home doesn't take the core's whole state: each slice it shows is selected
  * from [Core.state] here and collected through distinctUntilChanged, so a change Home
- * doesn't show recomposes nothing on it, and a transfer's progress recomposes only the
- * rows that show it ([HomeLiveState]).
+ * doesn't show recomposes nothing on it, and a transfer's progress, or a player playing
+ * on, recomposes only the rows or card that show it ([HomeLiveState]).
  */
 @Composable
 internal fun HomeRoute(
@@ -90,7 +94,11 @@ internal fun HomeRoute(
     val recorderInitial = remember { RecorderService.currentSession() }
     val recorder: State<RecorderSession> = recorderFlow.collectAsStateWithLifecycle(recorderInitial)
     val recorderActive by remember { derivedStateOf { recorder.value.active } }
-    val live = remember(transfers, sendQueue, recorder) { HomeLiveState(transfers, sendQueue, recorder) }
+    // What plays moves on as it plays: only the Now playing card reads it.
+    val nowPlaying: State<HomeNowPlayingSlice> = core.collectNowPlaying()
+    val live = remember(transfers, sendQueue, recorder, nowPlaying) {
+        HomeLiveState(transfers, sendQueue, recorder, nowPlaying)
+    }
 
     val mirrorSession by MirrorService.session.collectAsStateWithLifecycle()
     val webcamSession by WebcamService.session.collectAsStateWithLifecycle()
@@ -161,6 +169,27 @@ internal fun HomeRoute(
 private fun <T> Core.collectSlice(select: (CoreState) -> T): State<T> {
     val flow: Flow<T> = remember(this) { state.map(select).distinctUntilChanged() }
     val initial = remember(this) { select(state.value) }
+    return flow.collectAsStateWithLifecycle(initial)
+}
+
+/**
+ * What the PCs and this phone play, with the deck state each PC's page shows, changing only
+ * when the Now playing card would. Its first value is read from the flows as they are now.
+ */
+@SuppressLint("StateFlowValueCalledInComposition")
+@Composable
+private fun Core.collectNowPlaying(): State<HomeNowPlayingSlice> {
+    val flow: Flow<HomeNowPlayingSlice> = remember(this) {
+        combine(
+            pcMedia.all,
+            phoneMedia.players,
+            state.map(::homeDeckStates).distinctUntilChanged(),
+        ) { pc, phone, deckStates -> homeNowPlayingSlice(pc, phone, deckStates) }
+            .distinctUntilChanged()
+    }
+    val initial = remember(this) {
+        homeNowPlayingSlice(pcMedia.all.value, phoneMedia.players.value, homeDeckStates(state.value))
+    }
     return flow.collectAsStateWithLifecycle(initial)
 }
 
