@@ -330,6 +330,21 @@ fn items_of(rows: &[Row]) -> QList<QVariant> {
 mod tests {
     use super::*;
 
+    // The Shelf and Home's clipboard sheet show the history in their first
+    // frame, as AppController's clipboardHistory, set in its initialize, was:
+    // ClipboardHistory loads it as QML makes it, not in a queued refresh.
+    #[test]
+    fn clipboard_history_starts_with_the_history() {
+        let body = crate::bridge::pins::fn_body(
+            &crate::bridge::pins::sources(&["src/bridge/clipboard_history.rs"]),
+            "impl cxx_qt::Initialize for qobject::ClipboardHistory",
+            "initialize",
+        );
+        let load = body.find("self.as_mut().refresh();").unwrap_or_else(|| panic!("not loaded:\n{body}"));
+        let subscribe = body.find("super::subscribe(").unwrap();
+        assert!(load < subscribe, "{body}");
+    }
+
     fn entry(id: &str, kind: ClipboardItemKind, text: &str, pinned: bool) -> ClipboardHistoryEntry {
         ClipboardHistoryEntry {
             id: id.into(),
