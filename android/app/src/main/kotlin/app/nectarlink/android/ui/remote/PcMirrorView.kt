@@ -31,14 +31,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculateCentroidSize
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,16 +93,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -134,7 +120,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -158,12 +143,10 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.DeckTile
 import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.PcDisplay
-import app.nectarlink.core.PenContact
 import app.nectarlink.core.PenSample
 import app.nectarlink.core.PenTool
 import app.nectarlink.core.TouchPhase
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -175,12 +158,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-/**
- * How long a touch waits before pressing on the PC, so a second finger landing
- * (to zoom or scroll) doesn't click first. Moving sooner presses at once.
- */
-private const val PRESS_HOLD_MS = 90L
 
 private fun isSystemAutoRotateOn(context: Context): Boolean =
     runCatching {
@@ -267,7 +244,8 @@ internal fun PcMirrorView(
         typed = TextFieldValue("")
     }
     // Pinch zoom belongs to the selected source.
-    var zoom by remember(pcId, viewOnly, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
+    val zoomState: MutableState<PcZoom> = remember(pcId, viewOnly, sourceSelectionTick, inlineWindow) { mutableStateOf(PcZoom()) }
+    var zoom by zoomState
     // The stylus as the PC's pen tablet, on a PC that takes it, unless this
     // phone's Settings make it a finger; fingers stay gestures.
     val stylusPrefs by remember(context) { PcPenPrefs.prefs(context) }.collectAsStateWithLifecycle()
@@ -275,19 +253,23 @@ internal fun PcMirrorView(
     val penTaken = pcInfo.takesPen && controlsEnabled && stylusPrefs.useAsPen
     val currentPenTaken by rememberUpdatedState(penTaken)
     val pen = remember(pcId) { PenTracker() }
-    var penNear by remember(pcId) { mutableStateOf(false) }
+    val penNearState: MutableState<Boolean> = remember(pcId) { mutableStateOf(false) }
+    var penNear by penNearState
     // The newest sample while the pen is near, kept once it goes, for the
     // hover ring: read only while drawing, so a moving pen redraws the ring
     // without recomposing the viewer.
-    var penMark by remember(pcId) { mutableStateOf<PenSample?>(null) }
-    var penHovering by remember(pcId) { mutableStateOf(false) }
+    val penMarkState: MutableState<PenSample?> = remember(pcId) { mutableStateOf(null) }
+    var penMark by penMarkState
+    val penHoveringState: MutableState<Boolean> = remember(pcId) { mutableStateOf(false) }
+    var penHovering by penHoveringState
     // The one-time hint, the first time the pen comes near a PC that takes it.
     var showPenHint by remember { mutableStateOf(false) }
     LaunchedEffect(penNear, penTaken) {
         if (penNear && penTaken && PcPenPrefs.takePenHint(context)) showPenHint = true
     }
     // Low latency from the moment the pen comes near until a while after it goes.
-    var penInUse by remember(pcId) { mutableStateOf(false) }
+    val penInUseState: MutableState<Boolean> = remember(pcId) { mutableStateOf(false) }
+    var penInUse by penInUseState
     LaunchedEffect(penNear) {
         if (!penNear) delay(PenMath.LOW_LATENCY_LINGER_MS)
         penInUse = penNear
@@ -499,10 +481,14 @@ internal fun PcMirrorView(
     val pressRef = remember { PressRef() }
     // Mouse mode pointer (0..1 on the PC screen) and last Touch tap on this screen.
     // Reset to centre on a new viewing session or screen switch.
-    var pointerPos by remember(attempt) { mutableStateOf(PointerPos()) }
-    var lastTouchPos by remember(attempt) { mutableStateOf<PointerPos?>(null) }
-    var mouseHolding by remember(attempt) { mutableStateOf(false) }
-    var showMouseHint by remember { mutableStateOf(false) }
+    val pointerPosState: MutableState<PointerPos> = remember(attempt) { mutableStateOf(PointerPos()) }
+    var pointerPos by pointerPosState
+    val lastTouchPosState: MutableState<PointerPos?> = remember(attempt) { mutableStateOf(null) }
+    var lastTouchPos by lastTouchPosState
+    val mouseHoldingState: MutableState<Boolean> = remember(attempt) { mutableStateOf(false) }
+    var mouseHolding by mouseHoldingState
+    val showMouseHintState: MutableState<Boolean> = remember { mutableStateOf(false) }
+    var showMouseHint by showMouseHintState
 
     fun toggleControlMode() {
         val next = if (controlMode == PcControlMode.Mouse) PcControlMode.Touch else PcControlMode.Mouse
@@ -1216,6 +1202,37 @@ internal fun PcMirrorView(
         emptyList()
     }
 
+    // What the gestures and the overlay share with the view: a new holder with any new state.
+    val viewState: PcMirrorViewState = remember(
+        swipe,
+        pressRef,
+        pen,
+        zoomState,
+        pointerPosState,
+        lastTouchPosState,
+        mouseHoldingState,
+        showMouseHintState,
+        penNearState,
+        penMarkState,
+        penHoveringState,
+        penInUseState,
+    ) {
+        PcMirrorViewState(
+            swipe = swipe,
+            pressRef = pressRef,
+            pen = pen,
+            zoomState = zoomState,
+            pointerPosState = pointerPosState,
+            lastTouchPosState = lastTouchPosState,
+            mouseHoldingState = mouseHoldingState,
+            showMouseHintState = showMouseHintState,
+            penNearState = penNearState,
+            penMarkState = penMarkState,
+            penHoveringState = penHoveringState,
+            penInUseState = penInUseState,
+        )
+    }
+
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
@@ -1273,365 +1290,39 @@ internal fun PcMirrorView(
                         modifier = Modifier
                             .fillMaxSize()
                             .semantics { contentDescription = viewportDescription }
-                            .pointerInput(appFullScreen, appHasSideControls) {
-                                if (appFullScreen && !appHasSideControls) {
-                                    detectTapGestures { bumpOverlay() }
-                                }
-                            }
-                            .then(if (penTaken) Modifier.pointerHoverIcon(HIDDEN_PEN_POINTER) else Modifier)
-                            .pointerInput(pcId, penTaken) {
-                                if (!penTaken) return@pointerInput
-                                penInput(
-                                    pen = pen,
-                                    aspect = { currentAspect },
-                                    zoom = { zoom },
-                                    canSend = { currentCanSendInput },
-                                    adjust = { PenMath.withPrefs(it, currentStylusPrefs) },
-                                    send = { core.sendPcMirrorPen(pcId, it) },
-                                    onNear = { penNear = it },
-                                    onSample = { sample ->
-                                        if (sample != null) penMark = sample
-                                        penHovering = sample?.contact == PenContact.HOVER
-                                    },
-                                )
-                            }
-                            .pointerInput(pcId, attempt, viewOnly, watch, mouseActive, mouseSensitivity, appZoomEnabled) {
-                                if (viewOnly != null) {
-                                    if (appZoomEnabled) {
-                                        detectTransformGestures { centroid, pan, factor, _ ->
-                                            if (currentCanZoom) {
-                                                val viewport = PcMirrorMath.computeVideoViewport(
-                                                    size.width.toFloat(), size.height.toFloat(), currentAspect,
-                                                )
-                                                zoom = PcMirrorMath.pinch(
-                                                    zoom, viewport, centroid.x, centroid.y, factor, pan.x, pan.y,
-                                                )
-                                            }
-                                        }
-                                    }
-                                    return@pointerInput
-                                }
-                                if (watch != null) {
-                                    // Watching: nothing goes to the PC.
-                                    detectTapGestures(onTap = { onTap() })
-                                    return@pointerInput
-                                }
-                                if (mouseActive) {
-                                    mouseGestures(
-                                        pcId = pcId,
-                                        core = core,
-                                        sensitivity = mouseSensitivity,
-                                        aspect = { currentAspect },
-                                        getZoom = { zoom },
-                                        setZoom = { zoom = it },
-                                        getPointer = { pointerPos },
-                                        setPointer = { pointerPos = it },
-                                        onHoldingChange = { mouseHolding = it },
-                                        onHoldHaptic = {
-                                            view.performHapticFeedback(
-                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                                    HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
-                                                } else {
-                                                    HapticFeedbackConstants.CLOCK_TICK
-                                                },
-                                            )
-                                        },
-                                        onDismissHint = { showMouseHint = false },
-                                        onStatus = onStatus,
-                                        inputBlocked = { !currentCanSendInput },
-                                        swipe = swipe,
-                                        pressRef = pressRef,
-                                        pen = pen,
-                                        penTaken = { currentPenTaken },
-                                        penSession = { currentPenTaken && penInUse },
-                                    )
-                                    return@pointerInput
-                                }
-                                val tapSlop = viewConfiguration.touchSlop
-                                val scrollStepPx = 16.dp.toPx().coerceAtLeast(1f)
-                                val tapTimeoutMs = 280L
-                                val doubleTapWindowMs = 300L
-                                var lastTapUpTimeMs = 0L
-                                var lastTapPos = Offset.Zero
-
-                                awaitEachGesture {
-                                    val cw = size.width.toFloat().coerceAtLeast(1f)
-                                    val ch = size.height.toFloat().coerceAtLeast(1f)
-                                    val viewport = PcMirrorMath.computeVideoViewport(cw, ch, currentAspect)
-
-                                    // The PC's point under a finger, through the zoom.
-                                    fun pcPoint(at: Offset): Pair<Float, Float>? {
-                                        val (x, y) = PcMirrorMath.unzoom(at.x, at.y, viewport, zoom)
-                                        return PcMirrorMath.mapTouchToNormalized(x, y, viewport, clampOutside = true)
-                                    }
-
-                                    val first = awaitFirstDown(requireUnconsumed = false)
-                                    if (pen.ownsTouch(first, currentPenTaken, SystemClock.uptimeMillis())) {
-                                        return@awaitEachGesture
-                                    }
-                                    val downTime = System.currentTimeMillis()
-                                    val downPos = first.position
-                                    // A touch on the black bars beside the picture doesn't click its edge.
-                                    val initialMapped = if (currentCanSendInput && viewport.contains(downPos.x, downPos.y)) {
-                                        pcPoint(downPos)
-                                    } else null
-                                    val touchStartedInVideo = initialMapped != null
-                                    var lastX = initialMapped?.first ?: 0.5f
-                                    var lastY = initialMapped?.second ?: 0.5f
-                                    if (touchStartedInVideo) {
-                                        lastTouchPos = PointerPos(lastX, lastY)
-                                    }
-                                    var twoFingerGesture = false
-                                    var didTwoFingerScroll = false
-                                    var didPinch = false
-                                    var maxPointers = 1
-                                    var totalMoved = 0f
-                                    var scrollAccumX = 0f
-                                    var scrollAccumY = 0f
-                                    // Two fingers: undecided until they spread or close (zoom) or
-                                    // move together (scroll) past the touch slop.
-                                    var twoFingerKind = TwoFingerKind.Undecided
-                                    val twoFingerStart = TwoFingerStart()
-                                    // Three fingers landing together: sideways switches the PC's
-                                    // screen, anything else does nothing on the PC.
-                                    var threeFinger: ThreeFingerKind? = null
-                                    var thirdFingerLate = false
-                                    var oneFingerDrag = false
-                                    var penTookOver = false
-                                    var swipeMoved = Offset.Zero
-                                    var swipeBegun = false
-                                    val swipeVelocity = VelocityTracker()
-
-                                    // The press waits a moment, so a second finger landing to zoom or
-                                    // scroll never clicks the PC first. Moving or holding sends it.
-                                    // While a switch waits for the new screen, nothing goes to the PC.
-                                    val press = PcPress(
-                                        switching = { !currentCanSendInput },
-                                        onDown = {
-                                            core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.DOWN, lastX, lastY))
-                                        },
-                                        onUp = {
-                                            core.sendPcMirrorInput(pcId, MirrorInputEvent.Touch(TouchPhase.UP, lastX, lastY))
-                                        },
-                                    )
-                                    pressRef.press = press
-                                    fun sendDown() {
-                                        if (touchStartedInVideo) press.press()
-                                    }
-
-                                    try {
-                                        while (true) {
-                                            val holding = touchStartedInVideo && !press.down && !twoFingerGesture && press.live()
-                                            val event = if (holding) {
-                                                val waited = System.currentTimeMillis() - downTime
-                                                withTimeoutOrNull((PRESS_HOLD_MS - waited).coerceAtLeast(1L)) { awaitPointerEvent() }
-                                            } else {
-                                                awaitPointerEvent()
-                                            }
-                                            if (event == null) {
-                                                sendDown()
-                                                continue
-                                            }
-                                            if (pen.blocksFingers(SystemClock.uptimeMillis())) {
-                                                // The pen came near: this touch was the palm under it.
-                                                penTookOver = true
-                                                break
-                                            }
-                                            val changes = event.changes
-                                            var pressedCount = 0
-                                            var primaryChange: PointerInputChange? = null
-                                            for (i in 0 until changes.size) {
-                                                val c = changes[i]
-                                                if (c.pressed) {
-                                                    if (primaryChange == null) primaryChange = c
-                                                    pressedCount++
-                                                }
-                                            }
-                                            if (pressedCount > maxPointers) {
-                                                maxPointers = pressedCount
-                                            }
-                                            if (threeFinger == null && !thirdFingerLate && pressedCount >= 3) {
-                                                val sinceFirst = changes[0].uptimeMillis - first.uptimeMillis
-                                                val counts = ScreenSwipeMath.thirdFingerCounts(
-                                                    elapsedMs = sinceFirst,
-                                                    twoFingerUndecided = twoFingerKind == TwoFingerKind.Undecided,
-                                                    dragStarted = oneFingerDrag,
-                                                )
-                                                if (counts) {
-                                                    threeFinger = ThreeFingerKind.Undecided
-                                                    if (!twoFingerGesture) {
-                                                        twoFingerGesture = true
-                                                        // A press held on the PC lets go first.
-                                                        press.release()
-                                                    }
-                                                } else {
-                                                    thirdFingerLate = true
-                                                }
-                                            }
-                                            if (threeFinger != null) {
-                                                // Nothing goes to the PC. Sideways moves the pages when
-                                                // the PC has another screen to show.
-                                                if (pressedCount == 0) {
-                                                    if (swipeBegun) swipe.end(swipeVelocity.calculateVelocity().x)
-                                                    break
-                                                }
-                                                val step = event.sharedMove()
-                                                swipeMoved += step
-                                                swipeVelocity.addPosition(changes[0].uptimeMillis, swipeMoved)
-                                                if (threeFinger == ThreeFingerKind.Undecided) {
-                                                    threeFinger = ScreenSwipeMath.lock(swipeMoved.x, swipeMoved.y, tapSlop)
-                                                    if (threeFinger == ThreeFingerKind.Sideways) {
-                                                        swipeBegun = swipe.begin()
-                                                        // The pages catch up with the fingers.
-                                                        if (swipeBegun) swipe.drag(swipeMoved.x)
-                                                    }
-                                                } else if (swipeBegun) {
-                                                    swipe.drag(step.x)
-                                                }
-                                                for (i in 0 until changes.size) {
-                                                    changes[i].consume()
-                                                }
-                                                continue
-                                            }
-                                            if (pressedCount == 0 || primaryChange == null) {
-                                                if (!twoFingerGesture) {
-                                                    sendDown()
-                                                    press.release()
-                                                }
-                                                break
-                                            }
-                                            if (pressedCount >= 2) {
-                                                if (!twoFingerGesture) {
-                                                    twoFingerGesture = true
-                                                    // Only a press already sent (a drag) needs letting go.
-                                                    press.release()
-                                                }
-                                                if (twoFingerKind == TwoFingerKind.Undecided) {
-                                                    val spread = event.calculateCentroidSize()
-                                                    val centroid = event.calculateCentroid()
-                                                    // Drawing zoomed in, two fingers move the view, not the canvas.
-                                                    twoFingerKind = twoFingerStart.kind(
-                                                        steadyFingers = event.steadyFingers(),
-                                                        spread = spread,
-                                                        centroidX = centroid.x,
-                                                        centroidY = centroid.y,
-                                                        slop = tapSlop,
-                                                        viewOnly = zoom.zoomed && currentPenTaken && penInUse,
-                                                    )
-                                                }
-                                                when (twoFingerKind) {
-                                                    TwoFingerKind.Zoom -> {
-                                                        val centroid = event.calculateCentroid()
-                                                        val pan = event.calculatePan()
-                                                        // The new screen opens whole, not zoomed behind its card.
-                                                        if (centroid.isSpecified && !swipe.awaitingFrame) {
-                                                            didPinch = true
-                                                            zoom = PcMirrorMath.pinch(
-                                                                zoom = zoom,
-                                                                viewport = viewport,
-                                                                focusX = centroid.x - pan.x,
-                                                                focusY = centroid.y - pan.y,
-                                                                factor = event.calculateZoom(),
-                                                                panX = pan.x,
-                                                                panY = pan.y,
-                                                            )
-                                                        }
-                                                    }
-                                                    TwoFingerKind.Scroll -> {
-                                                        val prev = primaryChange.previousPosition
-                                                        val cur = primaryChange.position
-                                                        val d = primaryChange.positionChange()
-                                                        totalMoved += hypot(d.x, d.y)
-                                                        scrollAccumY += (prev.y - cur.y) / scrollStepPx
-                                                        scrollAccumX += (cur.x - prev.x) / scrollStepPx
-                                                        if (abs(scrollAccumX) > 0.05f || abs(scrollAccumY) > 0.05f) {
-                                                            didTwoFingerScroll = true
-                                                            val sendDx = scrollAccumX.coerceIn(-10f, 10f)
-                                                            val sendDy = scrollAccumY.coerceIn(-10f, 10f)
-                                                            scrollAccumX = 0f
-                                                            scrollAccumY = 0f
-                                                            if (press.live()) {
-                                                                core.sendPcMirrorInput(
-                                                                    pcId,
-                                                                    MirrorInputEvent.Scroll(lastX, lastY, sendDx, sendDy),
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                    TwoFingerKind.Undecided -> Unit
-                                                }
-                                                for (i in 0 until changes.size) {
-                                                    changes[i].consume()
-                                                }
-                                            } else if (!twoFingerGesture && touchStartedInVideo) {
-                                                val cur = primaryChange.position
-                                                val d = primaryChange.positionChange()
-                                                totalMoved += hypot(d.x, d.y)
-                                                // A drag starts where the finger went down.
-                                                if (totalMoved > tapSlop) {
-                                                    sendDown()
-                                                    oneFingerDrag = true
-                                                }
-                                                val mapped = if (press.held && press.live()) pcPoint(cur) else null
-                                                if (mapped != null) {
-                                                    val (nx, ny) = mapped
-                                                    if (abs(nx - lastX) > 0.002f || abs(ny - lastY) > 0.002f) {
-                                                        lastX = nx
-                                                        lastY = ny
-                                                        lastTouchPos = PointerPos(lastX, lastY)
-                                                        core.sendPcMirrorInput(
-                                                            pcId,
-                                                            MirrorInputEvent.Touch(TouchPhase.MOVE, lastX, lastY),
-                                                        )
-                                                    }
-                                                }
-                                                for (i in 0 until changes.size) {
-                                                    changes[i].consume()
-                                                }
-                                            }
-                                        }
-                                    } finally {
-                                        // The gesture stopped short (the view went, or its mode changed).
-                                        press.release()
-                                        if (swipeBegun) swipe.abandon()
-                                        if (pressRef.press === press) pressRef.press = null
-                                    }
-                                    if (penTookOver) return@awaitEachGesture
-
-                                    val upTime = System.currentTimeMillis()
-                                    val elapsed = upTime - downTime
-                                    if (twoFingerGesture && maxPointers == 2 && !didTwoFingerScroll && !didPinch &&
-                                        elapsed <= tapTimeoutMs && touchStartedInVideo
-                                    ) {
-                                        // A quick tap with two fingers, not three, right-clicks where it lands.
-                                        if (press.live()) {
-                                            core.sendPcMirrorInput(
-                                                pcId,
-                                                MirrorInputEvent.Touch(TouchPhase.MOVE, lastX, lastY),
-                                            )
-                                            core.remoteButton(pcId, "right", "click")
-                                        }
-                                        lastTapUpTimeMs = 0L
-                                    } else if (maxPointers == 1 && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-                                        val isDoubleTap =
-                                            (upTime - lastTapUpTimeMs) <= doubleTapWindowMs &&
-                                                hypot(downPos.x - lastTapPos.x, downPos.y - lastTapPos.y) <= tapSlop * 3f
-                                        if (isDoubleTap && zoom.zoomed) {
-                                            // Zoomed in, a double tap shows the whole screen again.
-                                            lastTapUpTimeMs = 0L
-                                            zoom = PcZoom()
-                                        } else if (isDoubleTap && !currentIsFullScreen) {
-                                            lastTapUpTimeMs = 0L
-                                            enterFullScreen(fromButton = true)
+                            .pcMirrorPointerGestures(
+                                state = viewState,
+                                pcId = pcId,
+                                core = core,
+                                attempt = attempt,
+                                viewOnly = viewOnly,
+                                watch = watch,
+                                mouseActive = mouseActive,
+                                mouseSensitivity = mouseSensitivity,
+                                appZoomEnabled = appZoomEnabled,
+                                appFullScreen = appFullScreen,
+                                appHasSideControls = appHasSideControls,
+                                penTaken = penTaken,
+                                aspect = { currentAspect },
+                                canZoom = { currentCanZoom },
+                                canSendInput = { currentCanSendInput },
+                                penTakenNow = { currentPenTaken },
+                                adjustPen = { PenMath.withPrefs(it, currentStylusPrefs) },
+                                isFullScreen = { currentIsFullScreen },
+                                onBumpOverlay = { bumpOverlay() },
+                                onTap = onTap,
+                                onStatus = onStatus,
+                                onHoldHaptic = {
+                                    view.performHapticFeedback(
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                            HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
                                         } else {
-                                            lastTapUpTimeMs = upTime
-                                            lastTapPos = downPos
-                                        }
-                                    } else {
-                                        lastTapUpTimeMs = 0L
-                                    }
-                                }
-                            },
+                                            HapticFeedbackConstants.CLOCK_TICK
+                                        },
+                                    )
+                                },
+                                onDoubleTapFullScreen = { enterFullScreen(fromButton = true) },
+                            ),
                     ) {
                 val pageCorner = if (isFullScreen) 0.dp else 12.dp
                 val snap = swipe.snapshot
