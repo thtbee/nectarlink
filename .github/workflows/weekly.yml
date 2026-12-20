@@ -3,6 +3,8 @@
 # internet, and the scale and transfer benchmarks (the perf-tests feature).
 # Once a week and by hand, so a relay change or a slowdown shows up within
 # days. Nothing waits on it: no other workflow or required check uses it.
+# It also compares the latest release's and Nightly's binary sizes with the
+# ones before them, and warns about any that grew by more than 2%.
 # The tests that need a PC's sound, screen, GPU or other hardware stay manual.
 name: Weekly relay tests and benchmarks
 
@@ -101,3 +103,21 @@ jobs:
             chaos::ten_thousand_mixed_events_arrive_once_and_memory_stays_flat 2>&1 | tee "$RUNNER_TEMP/soak.log"
           grep -q "test result: ok. 1 passed" "$RUNNER_TEMP/soak.log" ||
             { echo "::error::the soak test didn't run"; exit 1; }
+
+  release-sizes:
+    name: Release binary sizes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The sizes GitHub lists for the assets: nothing is downloaded. A table
+      # per channel goes to the job summary, and a warning for each binary
+      # that grew by more than 2%.
+      - name: Compare with the release and Nightly before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 .github/scripts/release_sizes.py "$RUNNER_TEMP/releases.json"
