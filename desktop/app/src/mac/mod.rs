@@ -6,6 +6,7 @@ pub mod audio;
 pub mod audio_in;
 pub mod audio_out;
 pub mod autostart;
+pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
 pub mod browser;
@@ -299,6 +300,9 @@ unsafe extern "C" {
     pub(crate) fn nl_mac_status_item_in_sight() -> bool;
     /// `mac_status_item.mm`: the Island's card is open under the item.
     pub(crate) fn nl_mac_status_item_set_panel_open(open: bool);
+    /// `mac_status_item.mm`: the badge on the Dock icon and beside the menu
+    /// bar item's icon (`label`, empty for none).
+    pub(crate) fn nl_mac_set_badge(label: *const std::ffi::c_char);
 }
 
 /// The primary display's work area, the screen minus the menu bar and the
