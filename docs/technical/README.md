@@ -11,7 +11,7 @@ For end-user setup and feature guides, see [docs/guide/README.md](../guide/READM
 | [Architecture](architecture.md) | Crate layout, runtime topology, discovery and transport (`Lan`, `Usb`, `Relay`), Android elevated helper, Windows Media Foundation virtual camera, and perceptual OKLab color engine |
 | [Security Model](security-model.md) | Ed25519 device identity, OS key protection (Windows DPAPI tied to user account and Android Keystore AES-256-GCM), QR and 6-digit pairing protocols, `CapabilityMatrix`, consent gates, update checks, and localhost HTTP API isolation |
 | [Protocol Overview](protocol-overview.md) | `nectarlink/0` wire framing (LEB128 + CBOR), QUIC stream taxonomy, control handshake, resumable BLAKE3 file transfers, real-time media framing, and index of the 18 specification files in [`docs/protocol/`](../protocol/v0.md) |
-| [Storage and Retention](storage-and-retention.md) | SQLite schema v8 (`core/nectarlink-core/src/store.rs`), timeline and `MessagingStyle` conversation caches, persistent FIFO send queue (`send_queue`), and `KeyProtector`-encrypted clipboard history |
+| [Storage and Retention](storage-and-retention.md) | SQLite schema (`core/nectarlink-core/src/store/`), timeline and `MessagingStyle` conversation caches, persistent FIFO send queue (`send_queue`), and `KeyProtector`-encrypted clipboard history |
 | [Performance Budgets](performance-budgets.md) | Startup, memory, CPU, transport, and latency targets from [`docs/PERFORMANCE.md`](../PERFORMANCE.md), measured benchmarks, and key root-cause engineering optimizations |
 | [Building and Testing](building-and-testing.md) | Pinned toolchains (`Rust 1.97+`, `Qt 6.12`, `Android compileSdk 37.1 / minSdk 26`, `JDK 17+`), `cargo xtask` automation, PowerShell verification scripts, and test suites |
 | [Measuring Smoothness](measuring-smoothness.md) | The desktop app's frame log, Qt's render timings, PresentMon and the QML profiler, on a test instance with its own `--data-dir` |
@@ -35,6 +35,7 @@ nectarlink/
 │   └── nectarlink-cli/         Headless CLI (`nectarlink`) for pairing, file transfer, notify-when, and testing
 ├── desktop/
 │   ├── app/                    Desktop app (Rust + cxx-qt 0.10 bridges + Qt 6.12 QML)
+│   ├── logic/                  The desktop app's logic that needs no Qt (nectarlink-desktop-logic), tested without linking Qt
 │   ├── vcam/                   Windows Media Foundation virtual camera COM DLL (nectarlink_vcam.dll)
 │   ├── credprov/               Windows credential provider DLL for unlocking with a phone
 │   ├── pam-unlock/             Linux-PAM verifier and enrollment tool for phone unlock

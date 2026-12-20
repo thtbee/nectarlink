@@ -37,8 +37,10 @@ secrets, and writes its results under a folder you give it.
 cargo test --release -p nectarlink-core --features perf-tests --test perf_benches -- --ignored --nocapture --test-threads 1
 ```
 
-Both tests take a few seconds and use fixed seeds. Every result is one line,
-`[PERF] bench=<name> key=value ...`, so `Select-String '\[PERF\]'` or `grep` picks them out.
+The three tests (`mirror_receive_allocations`, `contended_store_workload` and
+`clipboard_receive_growth`) take a few seconds, and the two random workloads use fixed seeds.
+Every result is one line, `[PERF] bench=<name> key=value ...`, so `Select-String '\[PERF\]'`
+or `grep` picks them out.
 
 **`bench=mirror_rx`**, one line per stream profile and read size. The profiles are 1080p60
 (8 Mbit/s), 1080p120 (12 Mbit/s), both with a keyframe every 2 s, and 10 ms PCM sound. The read
@@ -64,8 +66,14 @@ timeline rows. The output gives the phase's wall time and calls per second, then
 the median, p95 (from 100 calls up) and worst latency. If calls per second stay flat as threads
 are added while p95 grows, the calls are queuing on the store's one connection.
 Time spent waiting for the lock versus holding it comes from the Core lane's lock probe inside
-`store.rs` (same `perf-tests` feature), not from here. Core-only numbers are never reported as
+`store/mod.rs` (same `perf-tests` feature), not from here. Core-only numbers are never reported as
 app results.
+
+**`bench=clip_rx`**: receiving a clipboard image of up to 32 MiB in 64 KiB, 16 KiB and 1,200-byte
+reads, as `take_image` does. `case=read` gives the whole read's allocations, reallocations and
+time; `case=growth` the buffer's growth steps alone and its final capacity; `case=stalled` what
+the receiver holds for a sender that declares 32 MiB and stops part way (`P-CLIP-CORE` in
+[`docs/PERFORMANCE.md`](../../docs/PERFORMANCE.md)).
 
 ## Chaos and soak runs (W5)
 
