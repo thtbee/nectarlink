@@ -260,7 +260,7 @@ the packets of the [webcam stream](webcam.md) §3, a `config` packet
 
 A PC takes a `downlink` stream only while it asked that phone for the
 call's sound; a phone takes an `uplink` stream only while it offers
-`call.audio`. Any other format, or a stream nobody asked for, is reset
+`call.audio` or `call.audio.app`. Any other format, or a stream nobody asked for, is reset
 with code `14`, as is a stream that stops.
 
 While the sound is on the PC, the phone shows an ongoing notification
