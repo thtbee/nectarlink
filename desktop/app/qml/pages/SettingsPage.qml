@@ -1247,7 +1247,10 @@ Item {
             // ================================================================
             // APP: Appearance
             // ================================================================
-            SettingsSection {
+            SettingsAppearanceSection {
+                page: page
+                fontSheet: fontSheet
+                railPagesSheet: railPagesSheet
                 settingsSection: "appearance"
                 iconPath: page.category("appearance").icon
                 lightIcon: true
@@ -1886,7 +1889,10 @@ Item {
             // ================================================================
             // APP: General
             // ================================================================
-            SettingsSection {
+            SettingsGeneralSection {
+                page: page
+                languageSheet: languageSheet
+                trayActionSheet: trayActionSheet
                 settingsSection: "general"
                 iconPath: page.category("general").icon
                 title: page.sectionTitle("general")
@@ -2421,7 +2427,8 @@ Item {
             // ================================================================
             // APP: Shortcuts and rules
             // ================================================================
-            SettingsSection {
+            SettingsShortcutsSection {
+                page: page
                 settingsSection: "shortcuts"
                 iconPath: page.category("shortcuts").icon
                 title: page.sectionTitle("shortcuts")
@@ -2908,7 +2915,8 @@ Item {
             // ================================================================
             // APP: AI agents
             // ================================================================
-            SettingsSection {
+            SettingsAgentsSection {
+                page: page
                 settingsSection: "agents"
                 iconPath: page.category("agents").icon
                 title: page.sectionTitle("agents")
@@ -2928,7 +2936,10 @@ Item {
             // ================================================================
             // APP: Storage and privacy
             // ================================================================
-            SettingsSection {
+            SettingsStorageSection {
+                page: page
+                clearOneSheet: clearOneSheet
+                clearEverythingSheet: clearEverythingSheet
                 settingsSection: "storage"
                 iconPath: page.category("storage").icon
                 title: page.sectionTitle("storage")
@@ -3327,7 +3338,11 @@ Item {
             // ================================================================
             // APP: Connection
             // ================================================================
-            SettingsSection {
+            SettingsConnectionSection {
+                page: page
+                networkInterfaceSheet: networkInterfaceSheet
+                relaySheet: relaySheet
+                logSheet: logSheet
                 settingsSection: "connection"
                 iconPath: page.category("connection").icon
                 title: page.sectionTitle("connection")
@@ -3577,7 +3592,8 @@ Item {
             // ================================================================
             // APP: Updates (#558)
             // ================================================================
-            SettingsSection {
+            SettingsUpdatesSection {
+                page: page
                 settingsSection: "updates"
                 iconPath: page.category("updates").icon
                 title: page.sectionTitle("updates")
@@ -3712,7 +3728,8 @@ Item {
             // ================================================================
             // APP: Help and about, with Report a problem first
             // ================================================================
-            SettingsSection {
+            SettingsHelpSection {
+                page: page
                 settingsSection: "help"
                 iconPath: page.category("help").icon
                 title: page.sectionTitle("help")
