@@ -240,16 +240,22 @@ thread_local! {
 /// before QML makes the model (making it loads the items), or while it's
 /// refreshing, it's [`refresh`]'s queued one.
 pub(super) fn refresh_now() {
-    let live = LIVE.with(Cell::get);
-    if live.is_null() || REFRESHING.with(Cell::get) {
+    let Some(live) = refresh_in_place() else {
         refresh();
         return;
-    }
+    };
     // SAFETY: LIVE is set only on the thread that made the object, while
     // the object lives, so it points at a live ShelfItems on this thread.
     // No refresh of it is running (REFRESHING), so nothing else holds it
     // mutably here.
     unsafe { Pin::new_unchecked(&mut *live) }.refresh();
+}
+
+/// The ShelfItems [`refresh_now`] can refresh in place on this thread: the
+/// one QML made here, unless it's refreshing now. `None` queues it instead.
+fn refresh_in_place() -> Option<*mut qobject::ShelfItems> {
+    let live = LIVE.with(Cell::get);
+    (!live.is_null() && !REFRESHING.with(Cell::get)).then_some(live)
 }
 
 impl cxx_qt::Initialize for qobject::ShelfItems {
@@ -759,6 +765,44 @@ mod tests {
     // a drop right after it opens finds ShelfItems.deviceId. Picking its
     // device and its refresh button show the change at once too, as the
     // shelfItems JSON did; other changes stay queued.
+    /// refresh_now refreshes in place only on the thread QML made the
+    /// object on, and never inside a refresh that is running (QML reacting
+    /// to a change it shows): there it, and before QML makes the object
+    /// at all, falls back to the queued refresh. The in-place refresh itself
+    /// needs an object QML made, so the pointer here is never followed.
+    #[test]
+    fn refresh_now_runs_in_place_only_on_the_live_object_outside_a_refresh() {
+        // Unit tests make no ShelfItems: no Qt thread to queue on.
+        assert!(SHELF_ITEMS.get().is_none_or(|cell| cell.lock().unwrap().is_none()));
+
+        // Before QML makes it: queued, and with no Qt thread nothing is.
+        assert!(refresh_in_place().is_none());
+        refresh_now();
+        assert!(!SCHEDULED.load(Ordering::Acquire), "nothing queued without a Qt thread");
+
+        let live = std::ptr::NonNull::<qobject::ShelfItems>::dangling().as_ptr();
+        LIVE.with(|cell| cell.set(live));
+        assert_eq!(refresh_in_place(), Some(live), "the live object, outside a refresh");
+
+        REFRESHING.with(|r| r.set(true));
+        assert!(refresh_in_place().is_none(), "queued while a refresh is running");
+        // Takes the queued path, so the dangling pointer is never followed.
+        refresh_now();
+        assert!(!SCHEDULED.load(Ordering::Acquire));
+        REFRESHING.with(|r| r.set(false));
+        assert_eq!(refresh_in_place(), Some(live));
+
+        // Its drop clears it: queued again.
+        LIVE.with(|cell| cell.set(std::ptr::null_mut()));
+        assert!(refresh_in_place().is_none());
+
+        // Another thread never sees this one's object.
+        LIVE.with(|cell| cell.set(live));
+        let elsewhere = std::thread::spawn(|| refresh_in_place().is_none()).join().unwrap();
+        assert!(elsewhere, "off the Qt thread it's queued");
+        LIVE.with(|cell| cell.set(std::ptr::null_mut()));
+    }
+
     #[test]
     fn opening_the_shelf_fills_its_items_before_the_window_reads_them() {
         let overlays = "src/bridge/clipboard_overlays.rs";
