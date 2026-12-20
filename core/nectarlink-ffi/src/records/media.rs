@@ -1,0 +1,666 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use nectarlink_core as core;
+
+/// Why a phone lit its own screen, turned off while mirroring, on the phone
+/// (#1424): what the PC showing it is told (`mirror.notice`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ScreenLit {
+    /// Someone touched the phone or pressed a volume key, or it went to
+    /// sleep while dark (its power button, say).
+    PickedUp,
+    /// A call rang or an alarm went off.
+    Alert,
+}
+
+/// A button on a notification.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NotificationAction {
+    pub id: String,
+    pub title: String,
+    /// Takes text (an inline reply).
+    pub reply: bool,
+}
+
+/// One segment in an Android 16 `Notification.ProgressStyle` progress bar.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LiveSegment {
+    pub length: u32,
+    #[uniffi(default = None)]
+    pub color: Option<u32>,
+}
+
+/// One milestone point on an Android 16 `Notification.ProgressStyle` progress bar.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LivePoint {
+    pub position: u32,
+    #[uniffi(default = None)]
+    pub color: Option<u32>,
+}
+
+/// Live Update and ongoing progress/timer metadata attached to a [`Notification`].
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NotificationLive {
+    #[uniffi(default = 1)]
+    pub v: u32,
+    #[uniffi(default = None)]
+    pub progress: Option<u32>,
+    #[uniffi(default = None)]
+    pub max: Option<u32>,
+    #[uniffi(default = false)]
+    pub indeterminate: bool,
+    #[uniffi(default = None)]
+    pub chip: Option<String>,
+    #[uniffi(default = [])]
+    pub segments: Vec<LiveSegment>,
+    #[uniffi(default = [])]
+    pub points: Vec<LivePoint>,
+    #[uniffi(default = false)]
+    pub chronometer: bool,
+    #[uniffi(default = false)]
+    pub countdown: bool,
+}
+
+impl std::fmt::Debug for NotificationLive {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotificationLive")
+            .field("v", &self.v)
+            .field("progress", &self.progress)
+            .field("max", &self.max)
+            .field("indeterminate", &self.indeterminate)
+            .field("chronometer", &self.chronometer)
+            .field("countdown", &self.countdown)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Ongoing or completed task notification sent by a paired PC (`task.notify`).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct TaskNotify {
+    pub id: String,
+    pub title: String,
+    pub active: bool,
+    pub elapsed_ms: u64,
+    #[uniffi(default = None)]
+    pub exit_code: Option<i32>,
+}
+
+impl std::fmt::Debug for TaskNotify {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TaskNotify")
+            .field("id", &self.id)
+            .field("active", &self.active)
+            .field("elapsed_ms", &self.elapsed_ms)
+            .field("exit_code", &self.exit_code)
+            .finish_non_exhaustive()
+    }
+}
+
+/// One chat message inside a `MessagingStyle` notification conversation.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NotificationChatMessage {
+    /// Sender display name (`None` for the user's own messages or 1:1 chats
+    /// where the conversation title is the sender).
+    #[uniffi(default = None)]
+    pub sender: Option<String>,
+    pub text: String,
+    /// Unix milliseconds.
+    pub time: i64,
+    /// True when sent by the phone user.
+    #[uniffi(default = false)]
+    pub self_sent: bool,
+    /// Optional sender avatar (JPEG/PNG, at most 16 KiB).
+    #[uniffi(default = None)]
+    pub avatar: Option<Vec<u8>>,
+}
+
+/// Never prints message text or sender names (protocol v0 §11).
+impl std::fmt::Debug for NotificationChatMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotificationChatMessage")
+            .field("time", &self.time)
+            .field("self_sent", &self.self_sent)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Structured `MessagingStyle` conversation metadata carried on a notification.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NotificationConversation {
+    /// Schema version (`1`).
+    #[uniffi(default = 1)]
+    pub v: u32,
+    /// Conversation or sender display title.
+    pub title: String,
+    /// True for group conversations (`MessagingStyle.isGroupConversation`).
+    #[uniffi(default = false)]
+    pub group: bool,
+    /// Optional conversation/sender avatar (JPEG/PNG, at most 16 KiB).
+    #[uniffi(default = None)]
+    pub avatar: Option<Vec<u8>>,
+    /// Chronological messages in the notification (oldest first).
+    pub messages: Vec<NotificationChatMessage>,
+}
+
+/// Never prints conversation title or messages (protocol v0 §11).
+impl std::fmt::Debug for NotificationConversation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotificationConversation")
+            .field("v", &self.v)
+            .field("group", &self.group)
+            .field("messages_len", &self.messages.len())
+            .finish_non_exhaustive()
+    }
+}
+
+/// A notification, as mirrored between devices
+/// (docs/protocol/notifications.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Notification {
+    /// This device's ID for it (Android: the StatusBarNotification key).
+    pub key: String,
+    /// Package name.
+    pub app: String,
+    pub app_name: String,
+    pub title: Option<String>,
+    pub text: Option<String>,
+    pub sub: Option<String>,
+    /// Unix milliseconds.
+    pub when: i64,
+    pub actions: Vec<NotificationAction>,
+    /// Arrived without sound or pop-up.
+    pub silent: bool,
+    /// The app icon as PNG; pass it every time, the core sends it once per
+    /// device and connection.
+    pub icon: Option<Vec<u8>>,
+    /// A picture it shows (a photo in a message, a big picture): JPEG, at
+    /// most 160 KiB.
+    pub image: Option<Vec<u8>>,
+    /// Live Update / ongoing progress or timer metadata, when present.
+    #[uniffi(default = None)]
+    pub live: Option<NotificationLive>,
+    /// Structured `MessagingStyle` conversation metadata, when present.
+    #[uniffi(default = None)]
+    pub conversation: Option<NotificationConversation>,
+    /// Can't be dismissed (ongoing or no-clear), so a PC's Clear all leaves
+    /// it. Defaults to false for existing positional callers.
+    #[uniffi(default = false)]
+    pub ongoing: bool,
+    /// This post was accompanied by a notification sound on the sender.
+    #[uniffi(default = false)]
+    pub sounded: bool,
+}
+
+/// Something playing (or paused) on a device (docs/protocol/media.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MediaPlayer {
+    /// Stable while the player exists (Android: the app's package name).
+    pub id: String,
+    /// User-visible app name.
+    pub app: String,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub playing: bool,
+    /// Milliseconds.
+    pub duration: Option<u64>,
+    /// Milliseconds, now; it moves on in real time while `playing`.
+    pub position: Option<u64>,
+    pub actions: Vec<MediaAction>,
+    /// Identifies the artwork: the same key, the same picture.
+    pub art_key: Option<String>,
+    /// JPEG or PNG. Pass it every time; the core sends it once per device
+    /// and connection. Arrives the same way: keep it by `art_key`.
+    pub art: Option<Vec<u8>>,
+}
+
+/// Never prints what's playing (protocol v0 §11).
+impl std::fmt::Debug for MediaPlayer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MediaPlayer").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MediaAction {
+    Play,
+    Pause,
+    Next,
+    Previous,
+    Seek,
+}
+
+impl From<MediaAction> for core::MediaAction {
+    fn from(a: MediaAction) -> Self {
+        match a {
+            MediaAction::Play => core::MediaAction::Play,
+            MediaAction::Pause => core::MediaAction::Pause,
+            MediaAction::Next => core::MediaAction::Next,
+            MediaAction::Previous => core::MediaAction::Previous,
+            MediaAction::Seek => core::MediaAction::Seek,
+        }
+    }
+}
+
+impl From<core::MediaAction> for MediaAction {
+    fn from(a: core::MediaAction) -> Self {
+        match a {
+            core::MediaAction::Play => MediaAction::Play,
+            core::MediaAction::Pause => MediaAction::Pause,
+            core::MediaAction::Next => MediaAction::Next,
+            core::MediaAction::Previous => MediaAction::Previous,
+            core::MediaAction::Seek => MediaAction::Seek,
+        }
+    }
+}
+
+impl From<MediaPlayer> for core::MediaPlayer {
+    fn from(p: MediaPlayer) -> Self {
+        core::MediaPlayer {
+            id: p.id,
+            app: p.app,
+            title: p.title,
+            artist: p.artist,
+            album: p.album,
+            playing: p.playing,
+            duration: p.duration,
+            position: p.position,
+            actions: p.actions.into_iter().map(|a| core::MediaAction::from(a).as_str().to_owned()).collect(),
+            art_key: p.art_key,
+            art: p.art,
+        }
+    }
+}
+
+impl From<core::MediaPlayer> for MediaPlayer {
+    fn from(p: core::MediaPlayer) -> Self {
+        MediaPlayer {
+            id: p.id,
+            app: p.app,
+            title: p.title,
+            artist: p.artist,
+            album: p.album,
+            playing: p.playing,
+            duration: p.duration,
+            position: p.position,
+            actions: p.actions.iter().filter_map(|a| core::MediaAction::parse(a)).map(Into::into).collect(),
+            art_key: p.art_key,
+            art: p.art,
+        }
+    }
+}
+
+/// Never prints content (protocol v0 §11).
+impl std::fmt::Debug for Notification {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Notification").field("app", &self.app).finish_non_exhaustive()
+    }
+}
+
+/// An active audio output device on a paired PC (`docs/protocol/deck.md`).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AudioOutputDevice {
+    pub id: String,
+    pub name: String,
+    pub is_default: bool,
+}
+
+impl std::fmt::Debug for AudioOutputDevice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AudioOutputDevice").field("is_default", &self.is_default).finish_non_exhaustive()
+    }
+}
+
+impl From<core::AudioOutputDevice> for AudioOutputDevice {
+    fn from(d: core::AudioOutputDevice) -> Self {
+        AudioOutputDevice { id: d.id, name: d.name, is_default: d.is_default }
+    }
+}
+
+/// What a mirroring video packet holds (docs/protocol/mirror.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum VideoPacketKind {
+    /// The stream's format, from `mirror_config`.
+    Config,
+    Frame,
+    Keyframe,
+}
+
+/// The PC's mouse, keyboard, or gamepad on the mirrored screen. Positions are
+/// fractions of the screen (0 to 1).
+#[derive(Clone, PartialEq, uniffi::Enum)]
+pub enum MirrorInputEvent {
+    Touch {
+        action: TouchPhase,
+        x: f32,
+        y: f32,
+        /// Which finger (#739): 0 unless several are down at once, which only
+        /// a phone offering `mirror.touch.multi` is sent.
+        #[uniffi(default = 0)]
+        pointer: u8,
+    },
+    /// The mouse wheel, in notches (positive: down / right).
+    Scroll {
+        x: f32,
+        y: f32,
+        dx: f32,
+        dy: f32,
+    },
+    /// "back", "home", "recents", "enter", "backspace", "delete", "left",
+    /// "right", "up", "down", "tab" or "notifications".
+    Key {
+        key: String,
+    },
+    Text {
+        text: String,
+    },
+    /// Gamepad controller state (XInput-style buttons bitmask, stick axes, and triggers).
+    Gamepad {
+        buttons: u16,
+        lx: i16,
+        ly: i16,
+        rx: i16,
+        ry: i16,
+        lt: u8,
+        rt: u8,
+    },
+}
+
+pub type MirrorInput = MirrorInputEvent;
+
+/// Never prints typed text (protocol v0 §11).
+impl std::fmt::Debug for MirrorInputEvent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MirrorInputEvent::Text { text } => write!(f, "Text({} bytes)", text.len()),
+            MirrorInputEvent::Touch { action, .. } => write!(f, "Touch({action:?})"),
+            MirrorInputEvent::Scroll { .. } => f.write_str("Scroll"),
+            MirrorInputEvent::Key { key } => write!(f, "Key({key})"),
+            MirrorInputEvent::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum TouchPhase {
+    Down,
+    Move,
+    Up,
+}
+
+impl From<core::MirrorInput> for MirrorInputEvent {
+    fn from(input: core::MirrorInput) -> Self {
+        match input {
+            core::MirrorInput::Touch { action, x, y, pointer } => MirrorInputEvent::Touch {
+                action: match action {
+                    core::TouchAction::Down => TouchPhase::Down,
+                    core::TouchAction::Move => TouchPhase::Move,
+                    core::TouchAction::Up => TouchPhase::Up,
+                },
+                x,
+                y,
+                pointer,
+            },
+            core::MirrorInput::Scroll { x, y, dx, dy } => MirrorInputEvent::Scroll { x, y, dx, dy },
+            core::MirrorInput::Key { key } => MirrorInputEvent::Key { key },
+            core::MirrorInput::Text { text } => MirrorInputEvent::Text { text },
+            core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
+                MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+        }
+    }
+}
+
+/// Where a pen is (docs/protocol/mirror.md §4.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PenContact {
+    /// Out of the screen's range.
+    Away,
+    /// Over the screen, not touching it.
+    Hover,
+    /// The tip is on the screen.
+    Touch,
+}
+
+/// Which end of the pen is at the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PenTool {
+    Pen,
+    Eraser,
+}
+
+/// A stylus at one moment, for a PC that takes it as its pen tablet
+/// (`mirror.pen`, docs/protocol/mirror.md §4.2).
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct PenSample {
+    /// Where the tip is, as fractions of the PC's screen shown (0 to 1).
+    pub x: f32,
+    pub y: f32,
+    pub contact: PenContact,
+    pub tool: PenTool,
+    /// How hard the tip presses, 0 to 1; 0 unless it touches.
+    pub pressure: f32,
+    /// How far the pen leans, in degrees from upright (-90 to 90): positive
+    /// when its top leans to the right, and towards the user.
+    pub tilt_x: f32,
+    pub tilt_y: f32,
+    /// Side buttons held: 1 the one nearest the tip, 2 the other.
+    pub buttons: u8,
+    /// When the phone measured it, in microseconds of a steady clock (on
+    /// Android, `MotionEvent`'s event time): the PC plays strokes back at
+    /// this pace, whatever the network does to it.
+    pub time_us: u64,
+}
+
+impl From<PenSample> for core::PenSample {
+    fn from(sample: PenSample) -> Self {
+        core::PenSample {
+            x: sample.x,
+            y: sample.y,
+            contact: match sample.contact {
+                PenContact::Away => core::PenContact::Away,
+                PenContact::Hover => core::PenContact::Hover,
+                PenContact::Touch => core::PenContact::Touch,
+            },
+            tool: match sample.tool {
+                PenTool::Pen => core::PenTool::Pen,
+                PenTool::Eraser => core::PenTool::Eraser,
+            },
+            pressure: sample.pressure,
+            tilt_x: sample.tilt_x,
+            tilt_y: sample.tilt_y,
+            time_us: sample.time_us,
+            buttons: sample.buttons,
+        }
+    }
+}
+
+impl From<MirrorInputEvent> for core::MirrorInput {
+    fn from(input: MirrorInputEvent) -> Self {
+        match input {
+            MirrorInputEvent::Touch { action, x, y, pointer } => core::MirrorInput::Touch {
+                action: match action {
+                    TouchPhase::Down => core::TouchAction::Down,
+                    TouchPhase::Move => core::TouchAction::Move,
+                    TouchPhase::Up => core::TouchAction::Up,
+                },
+                x,
+                y,
+                pointer,
+            },
+            MirrorInputEvent::Scroll { x, y, dx, dy } => core::MirrorInput::Scroll { x, y, dx, dy },
+            MirrorInputEvent::Key { key } => core::MirrorInput::Key { key },
+            MirrorInputEvent::Text { text } => core::MirrorInput::Text { text },
+            MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
+                core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+        }
+    }
+}
+
+/// What became of a video (or sound) packet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MirrorSendResult {
+    Queued,
+    /// Sound dropped: the network is behind (the next packet may go).
+    Dropped,
+    /// The network is behind: request a keyframe from the encoder (frames
+    /// are dropped until one comes).
+    NeedKeyframe,
+    /// The PC stopped watching: stop sharing the screen.
+    Closed,
+}
+
+/// Why the phone ended a stream ([`MirrorStream::end_because`]), for the log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MirrorEndReason {
+    /// Nothing more is known.
+    Stopped,
+    /// The phone's user stopped it.
+    StoppedHere,
+    /// The PC asked to stop.
+    StoppedByViewer,
+    /// Paused for a banking app.
+    BankingPause,
+    /// The screen capture or the Elevated helper ended by itself.
+    CaptureEnded,
+    /// The screen capture or the Elevated helper failed.
+    CaptureFailed,
+    /// The Elevated helper sent something that can't be right.
+    BadPacket,
+    /// A new session for the same PC took its place.
+    Replaced,
+}
+
+impl From<MirrorEndReason> for core::MirrorEndReason {
+    fn from(reason: MirrorEndReason) -> Self {
+        match reason {
+            MirrorEndReason::Stopped => core::MirrorEndReason::Stopped,
+            MirrorEndReason::StoppedHere => core::MirrorEndReason::StoppedHere,
+            MirrorEndReason::StoppedByViewer => core::MirrorEndReason::StoppedByViewer,
+            MirrorEndReason::BankingPause => core::MirrorEndReason::BankingPause,
+            MirrorEndReason::CaptureEnded => core::MirrorEndReason::CaptureEnded,
+            MirrorEndReason::CaptureFailed => core::MirrorEndReason::CaptureFailed,
+            MirrorEndReason::BadPacket => core::MirrorEndReason::BadPacket,
+            MirrorEndReason::Replaced => core::MirrorEndReason::Replaced,
+        }
+    }
+}
+
+/// What a PC asked to mirror, and how (docs/protocol/mirror.md).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MirrorOptions {
+    /// The longer side, in pixels, at most.
+    pub max_size: u32,
+    pub fps: u32,
+    pub bitrate: u32,
+    /// The sound too (the screen only).
+    pub audio: bool,
+    /// 0 for the screen; another for an app window.
+    pub session: u32,
+    /// The app (package name) to show in a window of its own.
+    pub app: Option<String>,
+    /// Keep the phone awake while mirroring (`session == 0`).
+    pub stay_awake: bool,
+    /// Turn the phone's physical screen off while mirroring (`session == 0`, Elevated).
+    pub screen_off: bool,
+    /// Only the sound, no picture: the PC plays it without a window.
+    pub sound_only: bool,
+    /// Secondary Android user profile that runs `app` (`None` for the main user `0`).
+    pub app_user: Option<u32>,
+    /// With `sound_only`: go without the sound rather than show Android's
+    /// screen-capture prompt for it (the PC's app windows, #1061).
+    pub no_prompt: bool,
+    /// The notification (its `StatusBarNotification.key`) whose click on the
+    /// PC opened `app`: its screen opens in the window once the app is there.
+    pub notification_key: Option<String>,
+}
+
+/// What a PC asked the phone's camera to stream (`docs/protocol/webcam.md`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct WebcamOptions {
+    /// `"back"` or `"front"`.
+    pub camera: String,
+    pub width: u32,
+    pub height: u32,
+    pub fps: u32,
+    pub bitrate: u32,
+}
+
+/// This phone's home-screen wallpaper for a PC's Home
+/// (docs/protocol/wallpaper.md): a small JPEG, or none and why.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneWallpaper {
+    /// At the screen's shape, within 360 by 780 pixels, and 80 KiB at most
+    /// (a bigger one isn't sent).
+    pub jpeg: Option<Vec<u8>>,
+    /// Without a picture: `"live"` (a live wallpaper), `"access"` (needs All
+    /// files access, or the photos permission before Android 13), `"store"`
+    /// (this build can't read it) or `"none"`. Empty with a picture.
+    pub why: String,
+}
+
+// The picture's bytes stay out of logs: only whether there is one and its size.
+impl std::fmt::Debug for PhoneWallpaper {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneWallpaper")
+            .field("jpeg_len", &self.jpeg.as_ref().map(Vec::len))
+            .field("why", &self.why)
+            .finish()
+    }
+}
+
+/// A photo or screenshot that just appeared on this phone
+/// (docs/protocol/photos.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Photo {
+    /// This app's ID for it (a PC asks for it by this ID).
+    pub id: String,
+    pub name: String,
+    pub size: u64,
+    /// When it was taken, in Unix seconds.
+    pub taken: i64,
+    pub screenshot: bool,
+    /// A JPEG preview of at most 96 KB, at most 512 pixels a side.
+    pub thumb: Vec<u8>,
+}
+
+/// Never prints the name or picture (protocol v0 §11).
+impl std::fmt::Debug for Photo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Photo").field("id", &self.id).finish_non_exhaustive()
+    }
+}
+
+/// An album (folder) in this phone's gallery (docs/protocol/photos.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhotoAlbum {
+    pub id: String,
+    pub name: String,
+    pub count: u32,
+    /// Newest item's ID in the album, for its cover thumbnail.
+    pub cover: Option<String>,
+}
+
+/// A photo or video in this phone's gallery (docs/protocol/photos.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhotoItem {
+    pub id: String,
+    pub name: String,
+    /// Unix milliseconds.
+    pub date: i64,
+    pub size: u64,
+    pub width: u32,
+    pub height: u32,
+    /// Video duration in milliseconds; `None` for still photos.
+    pub duration: Option<u32>,
+    pub album: Option<String>,
+}
+
+/// A JPEG thumbnail for a gallery item (docs/protocol/photos.md).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhotoThumb {
+    pub id: String,
+    /// JPEG of at most 32 KiB, ~256 px on the longer side.
+    pub data: Vec<u8>,
+}

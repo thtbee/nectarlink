@@ -1,0 +1,554 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+impl Shared {
+    /// Where staged files for the persistent outgoing send queue live until delivered or cancelled.
+    pub fn queue_staging_dir(&self) -> std::path::PathBuf {
+        self.data_dir.join("queue_staging")
+    }
+
+    pub fn register_transfer(&self, id: &str, cancel: CancellationToken) {
+        let (paused, _) = tokio::sync::watch::channel(false);
+        lock(&self.transfers).insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer: DeviceId([0; 32]),
+                direction: transfer::Direction::Incoming,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+                local_only: false,
+            },
+        );
+    }
+
+    /// Waits for this incoming transfer's turn: one that's still running from
+    /// the same `peer` (its connection just dropped, and it may still be writing)
+    /// is told to stop, and this returns once it has. Two receivers on one part
+    /// file would scramble it. Keyed by `(peer, id)` so another paired device
+    /// cannot cancel this peer's turn. The turn lasts as long as the returned guard.
+    pub(crate) async fn incoming_turn(self: &Arc<Self>, peer: DeviceId, id: &str) -> transfer::IncomingTurn {
+        let key = (peer, id.to_owned());
+        let (lock, stop) = {
+            let mut turns = lock(&self.incoming_turns);
+            let entry = turns
+                .entry(key.clone())
+                .or_insert_with(|| (Arc::new(tokio::sync::Mutex::new(())), CancellationToken::new()));
+            entry.1.cancel();
+            entry.1 = CancellationToken::new();
+            (entry.0.clone(), entry.1.clone())
+        };
+        let held = lock.lock_owned().await;
+        transfer::IncomingTurn { shared: self.clone(), key, stop, held: Some(held) }
+    }
+
+    /// Returns `true` when `id` is already tracked in `transfers` for a
+    /// different peer (including the LocalSend `DeviceId([0; 32])` sentinel),
+    /// so a second peer reusing the same `offer_id` cannot clobber or cancel
+    /// the owner's transfer.
+    pub(crate) fn is_transfer_owned_by_other_peer(&self, id: &str, peer: DeviceId) -> bool {
+        lock(&self.transfers).get(id).is_some_and(|ctrl| ctrl.peer != peer)
+    }
+
+    /// Returns whether `(peer, id)` was cancelled by either side.
+    pub(crate) fn is_transfer_cancelled(&self, peer: DeviceId, id: &str) -> bool {
+        if peer == DeviceId([0; 32]) || id.is_empty() {
+            return false;
+        }
+        lock(&self.cancelled_transfers).contains(&(peer, id.to_owned()))
+    }
+
+    /// Records `(peer, id)` as cancelled in memory and SQLite so restarts and
+    /// reconnects never revive it.
+    pub(crate) fn record_transfer_cancelled(&self, peer: DeviceId, id: &str, notify_peer: bool) {
+        if peer == DeviceId([0; 32]) || id.is_empty() {
+            return;
+        }
+        lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
+        let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), notify_peer);
+    }
+
+    pub(crate) fn clear_transfer_cancel_notification(&self, peer: DeviceId, id: &str) {
+        if peer == DeviceId([0; 32]) || id.is_empty() {
+            return;
+        }
+        let _ = self.store.clear_cancel_notification(&peer, id);
+    }
+
+    pub(in crate::node) async fn send_pending_transfer_cancels(&self, session: &Session) {
+        let pending = self.store.pending_cancel_notifications(&session.peer).unwrap_or_default();
+        self.deliver_transfer_cancels(session, pending).await;
+    }
+
+    /// Tells the session's peer that the transfers `ids` were cancelled, and
+    /// stops owing it that only once it has read them. `files.cancel` has no
+    /// reply (nor in older versions), so a ping sent after them on the same
+    /// ordered control stream confirms it: its answer means they were handled.
+    /// A session that ends first leaves them owed, for the next one.
+    pub(crate) async fn deliver_transfer_cancels(&self, session: &Session, ids: Vec<String>) {
+        let mut sent = Vec::new();
+        for id in ids {
+            if let Ok(env) = Envelope::new(
+                types::FILES_CANCEL,
+                &nectarlink_protocol::messages::FilesControl { id: id.clone() },
+            ) && session.send(env).await.is_ok()
+            {
+                sent.push(id);
+            }
+        }
+        if sent.is_empty() {
+            return;
+        }
+        let Ok(ping) = Envelope::new(types::PING, &nectarlink_protocol::messages::Ping { ts: 0 }) else {
+            return;
+        };
+        if session.request(ping, CANCEL_CONFIRM_TIMEOUT).await.is_ok() {
+            for id in sent {
+                self.clear_transfer_cancel_notification(session.peer, &id);
+            }
+        }
+    }
+
+    /// [`deliver_transfer_cancels`](Self::deliver_transfer_cancels) for one
+    /// transfer, on its own task, if `peer` is connected.
+    pub(crate) fn notify_transfer_cancelled(self: &Arc<Self>, peer: DeviceId, id: String) {
+        let Some(session) = self.session(&peer) else { return };
+        let shared = self.clone();
+        self.runtime.spawn(async move { shared.deliver_transfer_cancels(&session, vec![id]).await });
+    }
+
+    fn emit_cancelled_queued_file_transfer(&self, q_item: &crate::QueueItem, payload: &crate::QueuePayload) {
+        let is_file_item = matches!(
+            payload,
+            crate::QueuePayload::Files { .. }
+                | crate::QueuePayload::Folder { .. }
+                | crate::QueuePayload::HandoffDocument { .. }
+                | crate::QueuePayload::Recording { .. }
+        );
+        if !is_file_item {
+            return;
+        }
+        let (recording, markers, open_on_arrival) = match payload {
+            crate::QueuePayload::Recording { markers, .. } => (true, markers.clone(), false),
+            crate::QueuePayload::HandoffDocument { .. } => (false, Vec::new(), true),
+            _ => (false, Vec::new(), false),
+        };
+        let mut names: Vec<String> = Vec::new();
+        let mut last_folder: Option<String> = None;
+        for spec in &q_item.files {
+            match spec.folder.as_deref().map(|f| f.split('/').next().unwrap_or(f)) {
+                Some(top) if last_folder.as_deref() == Some(top) => {}
+                Some(top) => {
+                    names.push(top.to_owned());
+                    last_folder = Some(top.to_owned());
+                }
+                None => {
+                    names.push(spec.name.clone());
+                    last_folder = None;
+                }
+            }
+        }
+        self.emit(NodeEvent::Transfer(transfer::Transfer {
+            id: q_item.id.clone(),
+            device: q_item.peer,
+            direction: transfer::Direction::Outgoing,
+            names,
+            files: q_item.files_total as usize,
+            total: q_item.bytes_total,
+            done: q_item.bytes_done,
+            state: transfer::TransferState::Cancelled,
+            recording,
+            markers,
+            open_on_arrival,
+            share_on_arrival: payload.share_on_arrival(),
+        }));
+    }
+
+    /// Registers an incoming transfer control entry for `(id, peer)`, returning
+    /// an error if `id` is already owned by another peer or already cancelled.
+    pub(crate) fn try_register_incoming_transfer(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        cancel: CancellationToken,
+    ) -> std::result::Result<tokio::sync::watch::Receiver<bool>, IncomingRegisterError> {
+        let mut map = lock(&self.transfers);
+        if map.get(id).is_some_and(|ctrl| ctrl.peer != peer) {
+            return Err(IncomingRegisterError::IdInUse);
+        }
+        if peer != DeviceId([0; 32]) && lock(&self.cancelled_transfers).contains(&(peer, id.to_owned())) {
+            return Err(IncomingRegisterError::Cancelled);
+        }
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        map.insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer,
+                direction: transfer::Direction::Incoming,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+                local_only: false,
+            },
+        );
+        Ok(rx)
+    }
+
+    pub(crate) fn register_transfer_control(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        direction: transfer::Direction,
+        cancel: CancellationToken,
+    ) -> tokio::sync::watch::Receiver<bool> {
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        let running = direction == transfer::Direction::Incoming;
+        lock(&self.transfers).insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer,
+                direction,
+                paused_transfer: None,
+                running,
+                last: None,
+                early_resume: None,
+                local_only: false,
+            },
+        );
+        rx
+    }
+
+    pub(crate) fn register_local_transfer_control(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        direction: transfer::Direction,
+        cancel: CancellationToken,
+    ) -> tokio::sync::watch::Receiver<bool> {
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        lock(&self.transfers).insert(
+            id.to_owned(),
+            TransferControl {
+                cancel,
+                paused,
+                peer,
+                direction,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+                local_only: true,
+            },
+        );
+        rx
+    }
+
+    pub(crate) fn ensure_transfer_control(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        direction: transfer::Direction,
+    ) -> (CancellationToken, tokio::sync::watch::Receiver<bool>) {
+        let mut map = lock(&self.transfers);
+        if peer != DeviceId([0; 32]) && lock(&self.cancelled_transfers).contains(&(peer, id.to_owned())) {
+            if let Some(ctrl) = map.remove(id) {
+                ctrl.cancel.cancel();
+            }
+            let cancel = CancellationToken::new();
+            cancel.cancel();
+            let (_paused, rx) = tokio::sync::watch::channel(false);
+            return (cancel, rx);
+        }
+        if let Some(ctrl) = map.get_mut(id) {
+            ctrl.running = true;
+            return (ctrl.cancel.clone(), ctrl.paused.subscribe());
+        }
+        let cancel = CancellationToken::new();
+        let (paused, rx) = tokio::sync::watch::channel(false);
+        map.insert(
+            id.to_owned(),
+            TransferControl {
+                cancel: cancel.clone(),
+                paused,
+                peer,
+                direction,
+                paused_transfer: None,
+                running: true,
+                last: None,
+                early_resume: None,
+                local_only: false,
+            },
+        );
+        (cancel, rx)
+    }
+
+    pub(crate) fn mark_transfer_idle(&self, id: &str) {
+        if let Some(ctrl) = lock(&self.transfers).get_mut(id) {
+            ctrl.running = false;
+        }
+    }
+
+    /// A send attempt ended paused, by this side or the receiver: stays
+    /// paused and returns true, unless the receiver already resumed it
+    /// ([`TransferControl::early_resume`]), when sending goes on.
+    pub(crate) fn transfer_paused_by_attempt(&self, id: &str) -> bool {
+        let mut transfers = lock(&self.transfers);
+        let Some(ctrl) = transfers.get_mut(id) else { return true };
+        if *ctrl.paused.borrow() {
+            return true;
+        }
+        if ctrl.early_resume.take().is_some_and(|at| at.elapsed() < EARLY_RESUME_WINDOW) {
+            return false;
+        }
+        let _ = ctrl.paused.send(true);
+        true
+    }
+
+    /// An incoming receive attempt ended paused or waiting, as `transfer`
+    /// shows: the record stays, no longer running, so Resume and Cancel still
+    /// act on it. Returns false when it was cancelled meanwhile; the record is
+    /// gone then and the caller reports the cancel, as nobody else will.
+    pub(crate) fn incoming_attempt_ended(
+        &self,
+        id: &str,
+        peer: DeviceId,
+        transfer: &transfer::Transfer,
+        cancel: &CancellationToken,
+    ) -> bool {
+        let mut map = lock(&self.transfers);
+        if cancel.is_cancelled() {
+            if map.get(id).is_some_and(|ctrl| ctrl.peer == peer) {
+                map.remove(id);
+            }
+            return false;
+        }
+        if let Some(ctrl) = map.get_mut(id)
+            && ctrl.peer == peer
+        {
+            ctrl.running = false;
+            ctrl.last = Some(transfer.clone());
+            if transfer.state == transfer::TransferState::Paused {
+                let _ = ctrl.paused.send(true);
+                ctrl.paused_transfer = Some(transfer.clone());
+            }
+        }
+        true
+    }
+
+    /// The row to end for an incoming transfer this device has no record of
+    /// (or no longer runs), from what was last shown for it.
+    fn unfinished_incoming(&self, id: &str) -> Option<transfer::Transfer> {
+        lock(&self.latest).unfinished_incoming(id)
+    }
+
+    pub(crate) fn resume_transfer_from_peer(&self, id: &str, peer: DeviceId) {
+        let mut map = lock(&self.transfers);
+        if peer != DeviceId([0; 32]) && lock(&self.cancelled_transfers).contains(&(peer, id.to_owned())) {
+            return;
+        }
+        if let Some(ctrl) = map.get_mut(id)
+            && (ctrl.peer == peer || ctrl.peer == DeviceId([0; 32]))
+        {
+            if !*ctrl.paused.borrow() && ctrl.direction == transfer::Direction::Outgoing {
+                ctrl.early_resume = Some(std::time::Instant::now());
+            }
+            let _ = ctrl.paused.send(false);
+            // An incoming one keeps what it showed until data arrives again.
+            if ctrl.direction == transfer::Direction::Outgoing {
+                ctrl.paused_transfer = None;
+            }
+        }
+    }
+
+    pub(crate) async fn cancel_transfer_from_peer(&self, id: &str, peer: DeviceId) {
+        let (found_active_incoming, paused, was_running_outgoing) = {
+            let mut map = lock(&self.transfers);
+            if peer != DeviceId([0; 32]) && !id.is_empty() {
+                lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
+            }
+            if let Some(ctrl) = map.get_mut(id)
+                && (ctrl.peer == peer || ctrl.peer == DeviceId([0; 32]))
+            {
+                ctrl.cancel.cancel();
+                let mut paused = ctrl.paused_transfer.take();
+                let running = ctrl.running;
+                let direction = ctrl.direction;
+                // An incoming one whose receive has returned: nothing else
+                // will report the cancel.
+                let ended_incoming = direction == transfer::Direction::Incoming && !running;
+                if ended_incoming {
+                    paused = paused.or_else(|| ctrl.last.take());
+                }
+                let ended_outgoing = direction == transfer::Direction::Outgoing && !running;
+                if paused.is_some() || ended_incoming || ended_outgoing {
+                    map.remove(id);
+                }
+                let active_incoming =
+                    direction == transfer::Direction::Incoming && paused.is_none() && !ended_incoming;
+                (active_incoming, paused, direction == transfer::Direction::Outgoing && running)
+            } else {
+                (false, None, false)
+            }
+        };
+        if peer != DeviceId([0; 32]) && !id.is_empty() {
+            let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), false);
+        }
+        // Remove any queued outgoing transfer belonging to `peer` so a cancel
+        // arriving while the item is Waiting, idle after disconnect, or after
+        // restart never lets it start or resume again.
+        if let Ok(Some((q_item, payload))) = self.store.remove_queue_item_for_peer(id, &peer) {
+            transfer::cleanup_staging_id(self, id);
+            self.emit(NodeEvent::QueueChanged);
+            self.queue_notify.notify_waiters();
+            if !was_running_outgoing {
+                self.emit_cancelled_queued_file_transfer(&q_item, &payload);
+            }
+        }
+        // Still shown as unfinished with no record (#1055): end the row too.
+        let paused = if found_active_incoming {
+            paused
+        } else {
+            paused.or_else(|| self.unfinished_incoming(id).filter(|t| t.device == peer))
+        };
+        if !found_active_incoming {
+            self.remove_incoming_staging_for(peer, id).await;
+        }
+        if let Some(mut t) = paused {
+            t.state = transfer::TransferState::Cancelled;
+            self.emit(NodeEvent::Transfer(t));
+        }
+    }
+
+    pub(crate) fn cancel_queue_or_transfer(self: &Arc<Self>, id: &str) -> Result<bool> {
+        self.localsend.resolve_transfer_approval(id, false);
+        // The live transfer is cancelled first, so a database error can't
+        // leave it running.
+        let target = {
+            let mut map = lock(&self.transfers);
+            if let Some(ctrl) = map.get_mut(id) {
+                ctrl.cancel.cancel();
+                if ctrl.local_only {
+                    return Ok(true);
+                }
+                let peer = ctrl.peer;
+                let direction = ctrl.direction;
+                if peer != DeviceId([0; 32]) && !id.is_empty() {
+                    lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
+                }
+                let mut paused = ctrl.paused_transfer.take();
+                let running = ctrl.running;
+                // An incoming one whose receive has returned (paused or
+                // waiting): nothing else will report the cancel (#1055).
+                if direction == transfer::Direction::Incoming && !running {
+                    paused = paused.or_else(|| ctrl.last.take());
+                }
+                if paused.is_some() || !running {
+                    map.remove(id);
+                }
+                Some((peer, direction, paused, running))
+            } else {
+                // No record but still shown as unfinished: end the row.
+                drop(map);
+                let unfinished = self.unfinished_incoming(id);
+                if let Some(ref t) = unfinished
+                    && t.device != DeviceId([0; 32])
+                    && !id.is_empty()
+                {
+                    lock(&self.cancelled_transfers).insert((t.device, id.to_owned()));
+                }
+                unfinished.map(|t| (t.device, t.direction, Some(t), false))
+            }
+        };
+        // Persisted before the queue row goes, so a send of the same file
+        // racing this cancel can't be folded into the dying row.
+        if let Some(&(peer, ..)) = target.as_ref()
+            && peer != DeviceId([0; 32])
+            && !id.is_empty()
+        {
+            let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
+        }
+        let removed_queue = match self.store.remove_queue_item(id) {
+            Ok(removed) => removed,
+            // Only an error when there was nothing live to cancel either.
+            Err(e) if target.is_none() => return Err(e),
+            Err(e) => {
+                tracing::warn!(error = %e, %id, "can't remove a cancelled send from the queue");
+                None
+            }
+        };
+
+        // Clips, links and the like aren't file transfers: the peer has
+        // nothing to cancel and there's nothing to remember.
+        let queued_file_peer = removed_queue
+            .as_ref()
+            .filter(|(q, payload)| {
+                payload.kind().is_file_based() && q.peer != DeviceId([0; 32]) && !id.is_empty()
+            })
+            .map(|(q, _)| q.peer);
+        if let Some((ref q_item, ref payload)) = removed_queue {
+            if target.is_none()
+                && let Some(peer) = queued_file_peer
+            {
+                lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
+                let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
+            }
+            transfer::cleanup_staging_id(self, id);
+            self.emit(NodeEvent::QueueChanged);
+            self.queue_notify.notify_waiters();
+            let was_running = target.as_ref().is_some_and(|(_, _, _, running)| *running);
+            if !was_running {
+                self.emit_cancelled_queued_file_transfer(q_item, payload);
+            }
+        }
+
+        if let Some((peer, direction, paused, _running)) = target {
+            let was_paused = paused.is_some();
+            if let Some(mut t) = paused {
+                t.state = transfer::TransferState::Cancelled;
+                self.emit(NodeEvent::Transfer(t));
+            }
+            if peer != DeviceId([0; 32]) {
+                let shared = self.clone();
+                let id_owned = id.to_owned();
+                self.runtime.spawn(async move {
+                    if was_paused && direction == transfer::Direction::Incoming {
+                        shared.remove_incoming_staging_for(peer, &id_owned).await;
+                    }
+                    if let Some(session) = shared.session(&peer) {
+                        shared.deliver_transfer_cancels(&session, vec![id_owned]).await;
+                    }
+                });
+            }
+            return Ok(true);
+        }
+
+        if removed_queue.is_some() {
+            if let Some(peer) = queued_file_peer {
+                self.notify_transfer_cancelled(peer, id.to_owned());
+            }
+            return Ok(true);
+        }
+
+        Ok(false)
+    }
+
+    pub fn unregister_transfer(&self, id: &str) {
+        lock(&self.transfers).remove(id);
+    }
+
+    pub(crate) fn unregister_incoming_transfer(&self, id: &str, peer: DeviceId) {
+        let mut map = lock(&self.transfers);
+        if map.get(id).is_some_and(|ctrl| ctrl.peer == peer) {
+            map.remove(id);
+        }
+    }
+}

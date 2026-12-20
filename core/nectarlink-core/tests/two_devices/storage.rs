@@ -1,0 +1,531 @@
+// SPDX-License-Identifier: MPL-2.0
+
+use super::*;
+
+/// A phone browses a PC's shared folders: the toggles named `storage` (on
+/// the PC: browse that phone; on the phone: let that PC browse it) don't
+/// stand in the way, whichever way they are set.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_browses_a_pcs_shared_folders() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT, STORAGE_READ]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let shared = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(shared.path().join("Downloads")).unwrap();
+    std::fs::write(shared.path().join("Downloads/report.pdf"), b"pdf").unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    for (pc_toggle, phone_toggle) in [(None, None), (Some(false), Some(false)), (Some(true), Some(true))] {
+        if let Some(on) = pc_toggle {
+            pc.node.set_device_toggle(phone_id, "storage", on).unwrap();
+        }
+        if let Some(on) = phone_toggle {
+            phone.node.set_device_toggle(pc_id, "storage", on).unwrap();
+        }
+        let root = with_timeout("list the PC", phone.node.storage_list(pc_id, "")).await.unwrap();
+        assert_eq!(root.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["Downloads"], "{pc_toggle:?}");
+        let files =
+            with_timeout("list Downloads", phone.node.storage_list(pc_id, "Downloads")).await.unwrap();
+        assert_eq!(files.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["report.pdf"]);
+    }
+
+    // A PC that doesn't share its folders says no.
+    *pc.platform.storage.lock().unwrap() = None;
+    assert!(phone.node.storage_list(pc_id, "").await.is_err());
+}
+
+/// A folder whose entries don't fit one answer comes back whole, page by
+/// page (a camera folder of thousands of photos, say).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_too_big_for_one_answer_is_listed_whole() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT, STORAGE_READ]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let shared = tempfile::tempdir().unwrap();
+    let camera = shared.path().join("Camera");
+    std::fs::create_dir_all(&camera).unwrap();
+    // Long names, so a few thousand entries pass one frame (1 MiB).
+    let count = 8_000;
+    for i in 0..count {
+        std::fs::write(camera.join(format!("{i:05}-{}.jpg", "x".repeat(140))), b"").unwrap();
+    }
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+
+    let listed = with_timeout("list a big folder", phone.node.storage_list(pc_id, "Camera")).await.unwrap();
+    assert_eq!(listed.len(), count, "every entry, across pages");
+    let mut names: Vec<_> = listed.iter().map(|e| e.name.clone()).collect();
+    names.dedup();
+    assert_eq!(names.len(), count, "no entry twice");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pc_storage_changes_are_not_hidden_by_the_pc_browser_toggle() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // On a PC this toggle means "browse that phone here", not "share this PC's
+    // folders" (#862): it stays off while the phone browses the PC.
+    assert!(pc.node.device_toggles(phone_id).unwrap().contains(&("storage", false)));
+    with_timeout("list PC root", phone.node.storage_list(pc_id, "")).await.unwrap();
+    with_timeout("make a PC folder", phone.node.storage_mkdir(pc_id, "Projects")).await.unwrap();
+
+    let changed = wait_for(&mut phone, "PC storage changed on root", |e| match e {
+        NodeEvent::StorageChanged { device, path } if *device == pc_id => Some(path.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(changed, "");
+    assert!(storage_root.path().join("Projects").is_dir());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_security() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+
+    let storage_root = tempfile::tempdir().unwrap();
+    let trash_root = tempfile::tempdir().unwrap();
+    let outside_root = tempfile::tempdir().unwrap();
+    std::fs::write(outside_root.path().join("outside.txt"), b"do not expose").unwrap();
+
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::create_dir_all(storage_root.path().join("DCIM")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    std::fs::write(storage_root.path().join("DCIM/photo.jpg"), b"fake-jpeg-bytes").unwrap();
+
+    // Create a directory link inside storage_root pointing to outside_root to verify symlink/junction rejection.
+    #[cfg(windows)]
+    {
+        let link = storage_root.path().join("escape_link");
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(outside_root.path())
+            .output();
+    }
+    #[cfg(unix)]
+    {
+        let _ = std::os::unix::fs::symlink(outside_root.path(), storage_root.path().join("escape_link"));
+    }
+
+    *phone.platform.storage.lock().unwrap() =
+        Some(FolderStorage::new(storage_root.path()).with_trash_dir(trash_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+
+    // `storage` toggle is OFF by default on the phone.
+    let toggles = phone.node.device_toggles(pc_id).unwrap();
+    assert!(toggles.contains(&("storage", false)));
+
+    // Requests while `storage` is off are denied and emit `StorageRequested` once on the phone.
+    assert!(matches!(pc.node.storage_list(phone_id, "").await, Err(Error::Denied)));
+    wait_for(&mut phone, "storage requested prompt", |e| match e {
+        NodeEvent::StorageRequested { device } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    assert!(matches!(
+        pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None).await,
+        Err(Error::Denied)
+    ));
+    assert!(matches!(pc.node.storage_mkdir(phone_id, "NewFolder").await, Err(Error::Denied)));
+
+    // Enable `storage` on the phone for this PC.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    // Root listing returns DCIM and Documents (sorted), and omits `escape_link` pointing outside root.
+    let root_entries = with_timeout("list root", pc.node.storage_list(phone_id, "")).await.unwrap();
+    let names: Vec<&str> = root_entries.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, vec!["DCIM", "Documents"]);
+    assert!(root_entries.iter().all(|e| e.is_dir));
+    assert!(phone.node.storage_open_folders().contains(&String::new()));
+
+    // Listing `Documents` returns `readme.txt` with its size.
+    let doc_entries =
+        with_timeout("list Documents", pc.node.storage_list(phone_id, "Documents")).await.unwrap();
+    assert_eq!(doc_entries.len(), 1);
+    assert_eq!(doc_entries[0].name, "readme.txt");
+    assert_eq!(doc_entries[0].size, 16);
+    assert!(!doc_entries[0].is_dir);
+
+    // Full read and ranged read (`offset` + `length`).
+    let (meta_full, bytes_full) =
+        with_timeout("read full", pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None))
+            .await
+            .unwrap();
+    assert_eq!(meta_full.size, 16);
+    assert_eq!(meta_full.length, 16);
+    assert_eq!(bytes_full, b"0123456789abcdef");
+
+    let (meta_range, bytes_range) =
+        with_timeout("read range", pc.node.storage_read(phone_id, "Documents/readme.txt", 6, Some(5)))
+            .await
+            .unwrap();
+    assert_eq!(meta_range.size, 16);
+    assert_eq!(meta_range.length, 5);
+    assert_eq!(bytes_range, b"6789a");
+
+    let (meta_eof, bytes_eof) =
+        with_timeout("read past eof", pc.node.storage_read(phone_id, "Documents/readme.txt", 100, Some(10)))
+            .await
+            .unwrap();
+    assert_eq!(meta_eof.size, 16);
+    assert_eq!(meta_eof.length, 0);
+    assert!(bytes_eof.is_empty());
+
+    // `mkdir` creates a directory and triggers `storage.changed` for watched parent `""`.
+    with_timeout("mkdir Projects", pc.node.storage_mkdir(phone_id, "Projects")).await.unwrap();
+    assert!(storage_root.path().join("Projects").is_dir());
+    let changed_dir = wait_for(&mut pc, "storage changed on root", |e| match e {
+        NodeEvent::StorageChanged { device, path } if *device == phone_id => Some(path.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(changed_dir, "");
+
+    // `write` with interruption and resume using the same upload ID.
+    let upload_src = tempfile::tempdir().unwrap();
+    let payload = data(250 * 1024, 9);
+    let local_file = upload_src.path().join("upload.bin");
+    std::fs::write(&local_file, &payload).unwrap();
+
+    // First attempt stops after 100 KiB.
+    let interrupted = pc
+        .node
+        .storage_write_with_id(
+            phone_id,
+            "Documents/upload.bin",
+            &local_file,
+            Some("resume-upload-01".into()),
+            Some(100 * 1024),
+        )
+        .await;
+    assert!(interrupted.is_err());
+    assert!(!storage_root.path().join("Documents/upload.bin").exists());
+
+    // Wait briefly for the phone to flush the partial staging file, then resume with the same ID.
+    // A real race: a second write of the same file is refused while the first
+    // still holds its staging file, and nothing marks when it lets go.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let done = with_timeout(
+        "resumed write",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/upload.bin",
+            &local_file,
+            Some("resume-upload-01".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(done.size, payload.len() as u64);
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/upload.bin")).unwrap(), payload);
+    // The answer carries the date the file has now, and says so.
+    let kept =
+        std::fs::metadata(storage_root.path().join("Documents/upload.bin")).unwrap().modified().unwrap();
+    assert!(done.actual);
+    assert_eq!(done.modified, kept.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64);
+
+    // If a partial upload is interrupted and the source file's content changes (same size and ID),
+    // the second upload does not splice the stale prefix into the new content.
+    let payload_v1 = data(200 * 1024, 11);
+    let payload_v2 = data(200 * 1024, 22);
+    let changed_file = upload_src.path().join("changed.bin");
+    std::fs::write(&changed_file, &payload_v1).unwrap();
+    let _ = pc
+        .node
+        .storage_write_with_id(
+            phone_id,
+            "Documents/changed.bin",
+            &changed_file,
+            Some("resume-upload-changed".into()),
+            Some(80 * 1024),
+        )
+        .await;
+    // So the rewritten file gets a later modification time than the first offer.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    std::fs::write(&changed_file, &payload_v2).unwrap();
+    with_timeout(
+        "write after content change",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/changed.bin",
+            &changed_file,
+            Some("resume-upload-changed".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/changed.bin")).unwrap(), payload_v2);
+    pc.node.storage_delete(phone_id, "Documents/changed.bin", true).await.unwrap();
+
+    // `rename` moves the uploaded file into `Projects/renamed.bin`.
+    with_timeout(
+        "rename file",
+        pc.node.storage_rename(phone_id, "Documents/upload.bin", "Projects/renamed.bin", false),
+    )
+    .await
+    .unwrap();
+    assert!(!storage_root.path().join("Documents/upload.bin").exists());
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/renamed.bin")).unwrap(), payload);
+
+    // A safe save's last step (#948): renamed over the file only when asked.
+    std::fs::write(storage_root.path().join("Projects/db.kdbx"), b"old").unwrap();
+    std::fs::write(storage_root.path().join("Projects/db.kdbx.tmp"), b"new").unwrap();
+    assert!(
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", false).await.is_err()
+    );
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"old");
+    with_timeout(
+        "replacing rename",
+        pc.node.storage_rename(phone_id, "Projects/db.kdbx.tmp", "Projects/db.kdbx", true),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/db.kdbx")).unwrap(), b"new");
+    assert!(!storage_root.path().join("Projects/db.kdbx.tmp").exists());
+
+    // `delete`: media file moves to trash even with `confirmed = false`; non-media requires `confirmed = true`.
+    with_timeout("trash photo", pc.node.storage_delete(phone_id, "DCIM/photo.jpg", false)).await.unwrap();
+    assert!(!storage_root.path().join("DCIM/photo.jpg").exists());
+    assert_eq!(std::fs::read(trash_root.path().join("photo.jpg")).unwrap(), b"fake-jpeg-bytes");
+
+    assert!(matches!(
+        pc.node.storage_delete(phone_id, "Projects/renamed.bin", false).await,
+        Err(Error::Denied)
+    ));
+    with_timeout("confirmed delete", pc.node.storage_delete(phone_id, "Projects/renamed.bin", true))
+        .await
+        .unwrap();
+    assert!(!storage_root.path().join("Projects/renamed.bin").exists());
+
+    // Path traversal, absolute paths, `/data`, and symlinks/junctions outside root are refused.
+    for bad in ["..", "../outside.txt", "Documents/../../outside.txt", "/etc/passwd", "/data/data"] {
+        assert!(pc.node.storage_list(phone_id, bad).await.is_err(), "list {bad}");
+        assert!(pc.node.storage_read(phone_id, bad, 0, None).await.is_err(), "read {bad}");
+        assert!(pc.node.storage_mkdir(phone_id, bad).await.is_err(), "mkdir {bad}");
+        assert!(pc.node.storage_delete(phone_id, bad, true).await.is_err(), "delete {bad}");
+    }
+    if storage_root.path().join("escape_link").exists() {
+        assert!(matches!(
+            pc.node.storage_list(phone_id, "escape_link").await,
+            Err(Error::Denied | Error::NotFound)
+        ));
+        assert!(matches!(
+            pc.node.storage_read(phone_id, "escape_link/outside.txt", 0, None).await,
+            Err(Error::Denied | Error::NotFound)
+        ));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
+    use nectarlink_core::{
+        STORAGE_MAX_THUMB_BYTES, STORAGE_MOUNT, STORAGE_READ, STORAGE_THUMB, StorageError,
+    };
+
+    // 1. An older phone that offers `storage.read` without `storage.thumb` is never asked.
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut old_phone = device_with("OldPhone", DeviceKind::Phone, &[STORAGE_READ]).await;
+    pair_qr(&mut pc, &mut old_phone).await;
+    let (pc_id, old_id) = (pc.node.device_id(), old_phone.node.device_id());
+    old_phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    assert!(
+        matches!(pc.node.storage_thumb(old_id, "DCIM/IMG_1.jpg").await, Err(Error::Unsupported)),
+        "older phone without storage.thumb capability is not queried"
+    );
+    assert!(
+        old_phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "no RPC should have reached the older phone"
+    );
+
+    // 2. A newer phone with `storage.read` + `storage.thumb` enforces the `storage` toggle and round-trips JPEGs.
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_THUMB]).await;
+    let sample_jpeg = tiny_jpeg(b'S');
+    // Small in bytes, 6000x6000 in its header.
+    let huge_jpeg = vec![
+        0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x17, 0x70, 0x17, 0x70, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9,
+    ];
+    {
+        let mut thumbs = phone.platform.storage_thumbs.lock().unwrap();
+        thumbs.insert("DCIM/IMG_1.jpg".into(), Ok(sample_jpeg.clone()));
+        thumbs.insert("DCIM/huge.jpg".into(), Ok(huge_jpeg));
+        thumbs.insert("Documents/notes.txt".into(), Err(StorageError::Unsupported));
+        thumbs.insert("DCIM/too_big.jpg".into(), Ok(vec![0xAA; STORAGE_MAX_THUMB_BYTES + 1]));
+    }
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+
+    // `storage` toggle is OFF by default on the phone -> Denied.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
+    assert!(
+        phone.platform.storage_thumb_calls.lock().unwrap().is_empty(),
+        "platform hook is not invoked while storage toggle is off"
+    );
+
+    // Turning `storage` on allows thumbnail requests.
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    let got = with_timeout("storage thumb", pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg")).await.unwrap();
+    assert_eq!(got, sample_jpeg);
+
+    // Non-media files report Unsupported; missing files report NotFound; oversized replies are rejected as NotFound.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "Documents/notes.txt").await, Err(Error::Unsupported)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/missing.jpg").await, Err(Error::NotFound)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/too_big.jpg").await, Err(Error::NotFound)));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/huge.jpg").await, Err(Error::Protocol(_))));
+
+    // Invalid paths fail client-side validation before hitting the wire.
+    assert!(matches!(pc.node.storage_thumb(phone_id, "../escape.jpg").await, Err(Error::Protocol(_))));
+    assert!(matches!(pc.node.storage_thumb(phone_id, "").await, Err(Error::Protocol(_))));
+
+    // Turning the PC's own `storage` toggle off denies locally without sending.
+    pc.node.set_device_toggle(phone_id, "storage", false).unwrap();
+    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_ask_allow_once_when_proximity_is_unknown() {
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Read and write streams are storage access too: while the phone can't
+    // tell, the owner's "Allow once" covers them just like a folder listing.
+    phone.platform.proximity_allow.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (_, bytes) = with_timeout(
+        "read after allow once",
+        pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None),
+    )
+    .await
+    .unwrap();
+    assert_eq!(bytes, b"0123456789abcdef");
+
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    with_timeout(
+        "write after allow once",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("allow-once-write".into()),
+            None,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read(storage_root.path().join("Documents/uploaded.bin")).unwrap(), b"uploaded");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().as_slice(),
+        &["storage".to_owned()],
+        "the first approval covers this time away"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let storage_root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(storage_root.path().join("Documents")).unwrap();
+    std::fs::write(storage_root.path().join("Documents/readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(storage_root.path()));
+
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    phone
+        .node
+        .set_proximity_settings(pc_id, ProximitySettings { control: true, ..Default::default() })
+        .unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", |v| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    })
+    .await;
+
+    // Reads in a burst while the owner takes a moment to say Not now: one
+    // question on the phone, and its answer settles all of them.
+    phone.platform.proximity_answer_ms.store(1000, SeqCst);
+    let read = || pc.node.storage_read(phone_id, "Documents/readme.txt", 0, None);
+    let (first, second, third) =
+        with_timeout("reads while asking", async { tokio::join!(read(), read(), read()) }).await;
+    for refused in [&first, &second, &third] {
+        assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    }
+    assert_eq!(phone.platform.proximity_asks.lock().unwrap().as_slice(), &["storage".to_owned()]);
+
+    // Right after Not now, the phone asks nothing: not for a read, a write
+    // or a listing, even though the owner would allow it now.
+    phone.platform.proximity_allow.store(true, SeqCst);
+    let refused = with_timeout("read after not now", read()).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    let upload = storage_root.path().join("local.bin");
+    std::fs::write(&upload, b"uploaded").unwrap();
+    let refused = with_timeout(
+        "write after not now",
+        pc.node.storage_write_with_id(
+            phone_id,
+            "Documents/uploaded.bin",
+            &upload,
+            Some("quiet-write".into()),
+            None,
+        ),
+    )
+    .await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert!(!storage_root.path().join("Documents/uploaded.bin").exists());
+    let refused = with_timeout("listing after not now", pc.node.storage_list(phone_id, "Documents")).await;
+    assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    assert_eq!(
+        phone.platform.proximity_asks.lock().unwrap().len(),
+        1,
+        "no new question within the quiet time"
+    );
+}

@@ -1,0 +1,25 @@
+[package]
+name = "nectarlink-desktop-logic"
+description = "NectarLink desktop app logic that needs no Qt, tested on its own"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+nectarlink-core.workspace = true
+nectarlink-protocol.workspace = true
+# Pinyin for Chinese names, to search and sort them (search.rs): toneless
+# readings only, with every reading of a character.
+pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
+qrcode.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
