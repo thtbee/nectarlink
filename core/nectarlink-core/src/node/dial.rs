@@ -286,6 +286,15 @@ impl DialSignals {
     }
 }
 
+/// The backoff a pass of the reconnect loop starts with. A Reconnect turned
+/// on that no pass has answered yet starts it over at [`BACKOFF_MIN`]: one
+/// that lands during the USB grace ([`DialStep::AwaitUsbDial`]), or just as
+/// a backoff sleep runs out, is only seen here, and dropping it would leave
+/// the next dial on the old, doubled backoff.
+pub(super) fn backoff_at_pass_start(signals: &DialSignals, backoff: Duration) -> Duration {
+    if signals.take_reconnect_on() { BACKOFF_MIN } else { backoff }
+}
+
 /// Keeps one paired device connected: waits while a session is alive,
 /// otherwise dials with exponential backoff. Woken early by LAN discovery.
 pub(super) async fn maintain(
@@ -306,12 +315,13 @@ pub(super) async fn maintain(
         if cancel.is_cancelled() {
             return;
         }
-        // A Reconnect turned on before this pass is answered by it: the pass
-        // waits on the session that came up, dials (which clears it again,
-        // for one turned on since), or idles with the backoff reset anyway.
+        // A Reconnect turned on before this pass is answered by it, with the
+        // backoff started over: the pass waits on the session that came up,
+        // dials (which clears it again, for one turned on since), gives the
+        // PC its USB grace first, or idles with the backoff reset anyway.
         // Taken before looking for a session, so one turned on after the
         // session is found still ends the wait once it closes.
-        signals.take_reconnect_on();
+        backoff = backoff_at_pass_start(&signals, backoff);
         if let Some(session) = node.session(&peer) {
             lan_timeouts = 0;
             waited_for_usb = false;

@@ -270,6 +270,29 @@ async fn reconnect_turned_on_ends_the_wait_before_a_redial_inside_the_cooldown()
     assert_eq!(wait_before_redial(far, &signals, &mut last_wake_reset, &cancel).await, RedialWait::Cancelled);
 }
 
+/// A Reconnect the loop only sees at the top of a pass (it landed during
+/// the USB grace, which ignores what woke it) starts the backoff over, as it
+/// does everywhere else. It used to be taken there and dropped, so the dial
+/// after the grace failed onto the old, doubled backoff.
+#[test]
+fn reconnect_turned_on_before_a_pass_starts_its_backoff_over() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let signals = dial_signals();
+    let doubled = Duration::from_secs(64);
+
+    // Nothing pending: the backoff carries on.
+    assert_eq!(backoff_at_pass_start(&signals, doubled), doubled);
+    assert!(!signals.own_change.load(Relaxed));
+
+    signals.reconnect_on.store(true, Relaxed);
+    assert_eq!(backoff_at_pass_start(&signals, doubled), BACKOFF_MIN);
+    assert!(!signals.reconnect_on.load(Relaxed), "the Reconnect is spent");
+    assert!(signals.own_change.load(Relaxed), "and marks a change on this device");
+
+    // Spent: the next pass keeps whatever backoff it has.
+    assert_eq!(backoff_at_pass_start(&signals, doubled), doubled);
+}
+
 #[tokio::test]
 async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_turned_off() {
     use std::sync::atomic::Ordering::Relaxed;
