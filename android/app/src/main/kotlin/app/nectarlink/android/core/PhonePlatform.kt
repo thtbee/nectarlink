@@ -354,8 +354,8 @@ internal class PhonePlatform(
         appWindows.openNotification(pcId, session, key)
     }
 
-    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) {
-        if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt())
+    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt, dpi: UInt?) {
+        if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt(), dpi?.toInt())
     }
 
     // The PC's mouse over the edge of its screen (#107): a pointer of the

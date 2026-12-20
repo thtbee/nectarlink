@@ -627,10 +627,16 @@ pub struct MirrorResize {
     /// (100 from PCs that don't say; phones from before this ignore it).
     #[serde(default = "MirrorResize::usual_zoom")]
     pub zoom: u32,
+    /// Display density in dots per inch, matched to the PC's display scaling
+    /// and zoom. Omitted by older PCs and when Flex mode is off; the phone
+    /// then uses its own density scaled by `zoom`. Older phones ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dpi: Option<u32>,
 }
 
 impl MirrorResize {
     pub const ZOOM: std::ops::RangeInclusive<u32> = 50..=200;
+    pub const DPI: std::ops::RangeInclusive<u32> = 72..=1000;
 
     fn usual_zoom() -> u32 {
         100
@@ -641,6 +647,7 @@ impl MirrorResize {
             && (64..=4096).contains(&self.width)
             && (64..=4096).contains(&self.height)
             && Self::ZOOM.contains(&self.zoom)
+            && self.dpi.is_none_or(|d| Self::DPI.contains(&d))
     }
 }
 

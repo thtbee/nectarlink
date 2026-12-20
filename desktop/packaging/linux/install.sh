@@ -315,12 +315,25 @@ download() {
 }
 
 install_tarball_dependencies() {
+    # Qt's X11 plugin also needs xcb-util-cursor and its friends: without them
+    # it can't load, and the app stops with "no Qt platform plugin" (#1595).
+    missing="Some libraries didn't install; NectarLink may not start until they do."
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
+            xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxkbcommon-x11 libsm libice \
             fuse3 openh264 libpulse libxtst wl-clipboard xclip xdg-utils polkit curl \
-            || note "Some libraries didn't install; NectarLink may not start until they do."
+            || note "$missing"
+    elif has apt-get; then
+        admin apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xkb1 libsm6 libice6 || note "$missing"
+    elif has dnf; then
+        admin dnf install -y xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil \
+            libxkbcommon-x11 libSM libICE || note "$missing"
+    elif has zypper; then
+        admin zypper --non-interactive install libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-render-util0 libSM6 libICE6 || note "$missing"
     else
-        say "Make sure OpenGL, X11 or Wayland, fontconfig, freetype and D-Bus libraries are installed."
+        say "Make sure OpenGL, X11 or Wayland, fontconfig, freetype, D-Bus and xcb-util-cursor are installed."
     fi
 }
 

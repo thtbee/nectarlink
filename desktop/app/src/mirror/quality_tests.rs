@@ -20,6 +20,31 @@ fn zoom_moves_in_steps_and_stops_at_what_the_phone_takes() {
 }
 
 #[test]
+fn app_window_resize_uses_pc_scaling_and_zoom() {
+    assert_eq!(resize_target(1200, 800, 1.0, 100, 1920), (1200, 800, 160));
+    assert_eq!(resize_target(1200, 800, 1.25, 100, 1920), (1500, 1000, 200));
+    assert_eq!(resize_target(1200, 800, 1.5, 100, 1920), (1800, 1200, 240));
+    assert_eq!(resize_target(1200, 800, 1.5, 120, 1920), (1800, 1200, 288));
+    assert_eq!(resize_target(1200, 800, 1.5, 50, 1920), (1800, 1200, 120));
+    assert_eq!(resize_target(1200, 800, 1.0, 50, 1920), (1200, 800, 80));
+}
+
+#[test]
+fn app_window_resize_caps_pixels_and_keeps_density_proportional() {
+    // 1200x800 logical at 200% wants 2400x1600; cap at 1920 (0.8x) scales 320 dpi to 256.
+    assert_eq!(resize_target(1200, 800, 2.0, 100, 1920), (1920, 1280, 256));
+    // 2000x1200 logical at 150% wants 3000x1800; cap at 1920 (0.64x) scales 240 dpi to 154.
+    assert_eq!(resize_target(2000, 1200, 1.5, 100, 1920), (1920, 1152, 154));
+    // Density clamps to protocol bounds (72..=1000) and invalid scales fall back to 1.0.
+    assert_eq!(resize_target(3000, 2000, 1.0, 50, 1920), (1920, 1280, 72));
+    assert_eq!(resize_target(400, 600, 4.0, 200, 4096), (1600, 2400, 1000));
+    assert_eq!(resize_target(1200, 800, 0.0, 100, 1920), (1200, 800, 160));
+    assert_eq!(resize_target(1200, 800, f64::NAN, 100, 1920), (1200, 800, 160));
+    // Odd physical pixels stay even for hardware encoders.
+    assert_eq!(resize_target(401, 601, 1.0, 100, 1920), (400, 600, 160));
+}
+
+#[test]
 fn app_windows_apply_smoother_and_keep_android_size_limits() {
     let smoother = app_options(Quality::Smoother, false);
     assert_eq!((smoother.max_size, smoother.bitrate, smoother.fps), (1280, 4_000_000, 60));

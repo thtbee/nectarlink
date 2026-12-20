@@ -229,6 +229,12 @@ Window {
     // An app window whose display follows its size (see Mirror.setFlexible);
     // otherwise the display keeps the phone's resolution and the window its shape.
     readonly property bool flexible: info.app === true && info.flexible !== false
+    // Display scaling for the monitor holding this window.
+    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+    onDprChanged: {
+        if (flexible && sized && readyForResize && phase === "showing" && !fullscreenGeometry)
+            resizeTimer.restart()
+    }
     // Light and dark swapped in the picture, for apps with no dark mode.
     readonly property bool dark: info.dark === true
     // A flexible window between its size changing and the phone's picture
@@ -241,6 +247,12 @@ Window {
             && Math.abs((frame.width / frame.height) / (picWidth / picHeight) - 1) < 0.03
     }
 
+    function sendResize() {
+        if (!flexible || !sized || fullscreenGeometry || phase !== "showing")
+            return
+        Mirror.resize(mirrorKey, Math.max(0, Math.round(picWidth)), Math.max(0, Math.round(picHeight)), dpr)
+    }
+
     // The window has the size it's staying at: remember it, and tell the phone.
     function sizeSettled() {
         resizeTimer.stop()
@@ -248,7 +260,7 @@ Window {
             return
         Mirror.saveGeometry(mirrorKey, x, y, width, height)
         if (phase === "showing")
-            Mirror.resize(mirrorKey, picWidth, picHeight)
+            sendResize()
         if (!resizing)
             return
         if (frameFitsWindow() || phase !== "showing")
@@ -326,7 +338,7 @@ Window {
     // flexible sends one of the size its display already has.
     function applyZoom() {
         if (flexible && !fullscreenGeometry)
-            Mirror.resize(mirrorKey, picWidth, picHeight)
+            Mirror.resize(mirrorKey, Math.max(0, Math.round(picWidth)), Math.max(0, Math.round(picHeight)), dpr)
         else if (frame.width > 0)
             Mirror.zoomDisplay(mirrorKey, frame.width, frame.height)
     }
@@ -489,7 +501,10 @@ Window {
                 placeOnScreen(info.savedX, info.savedY, w, h)
             }
             sized = true
-            Qt.callLater(() => { win.readyForResize = true })
+            Qt.callLater(() => {
+                win.readyForResize = true
+                win.sendResize()
+            })
             return
         }
         // Mid-resize, a picture of the old shape is not the app turning; one
@@ -557,7 +572,10 @@ Window {
             sized = true
             if (info.app)
                 Mirror.saveGeometry(mirrorKey, x, y, width, height)
-            Qt.callLater(() => { win.readyForResize = true })
+            Qt.callLater(() => {
+                win.readyForResize = true
+                win.sendResize()
+            })
         }
     }
     width: 420

@@ -848,13 +848,6 @@ pub fn on_event(event: &NodeEvent) {
                         }
                     });
                 }
-                let saved = state(|s| {
-                    let pkg = s.windows.get(&window).and_then(|w| w.pkg.as_deref())?;
-                    s.saved.geometry.get(&format!("{device}/{pkg}")).copied()
-                });
-                if let Some(geom) = saved {
-                    resize(window, geom.width, geom.height);
-                }
             }
         }
         // Closed here: nothing to say. Stopped on the phone: say so.

@@ -15,6 +15,7 @@ import android.view.Surface
 import app.nectarlink.android.mirror.EncoderSize
 import java.io.DataOutputStream
 import java.io.OutputStream
+import kotlin.math.roundToInt
 
 /**
  * An app in a window of its own (Elevated): a virtual display of its own,
@@ -74,9 +75,10 @@ class AppDisplay(
     /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
     fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
         val fullScreen = pkg == "-"
-        // The size last asked for, and the one the encoder took for it.
+        // The size and density last asked for, and the ones the encoder took.
         var askedW = width
         var askedH = height
+        var askedDpi = dpi
         var curW = width
         var curH = height
         var curDpi = dpi
@@ -91,6 +93,9 @@ class AppDisplay(
             surface = first.surface
             curW = first.width
             curH = first.height
+            if (!fullScreen) {
+                curDpi = encoderScaledDpi(askedW, askedH, curW, curH, askedDpi)
+            }
             size = Triple(curW, curH, curDpi)
             var appDisplayPublic = true
             var appDisplayReqFlags = 0
@@ -135,13 +140,16 @@ class AppDisplay(
                 if (!running) break
                 val (newW, newH, newDpi) = nextSize ?: continue
                 nextSize = null
-                if (newW == askedW && newH == askedH && newDpi == curDpi) continue
+                if (newW == askedW && newH == askedH && newDpi == askedDpi) continue
                 if (newW == askedW && newH == askedH) {
-                    // Only the density (the PC's zoom): the picture's size
-                    // stays, so the encoder does too, and nothing restarts.
-                    made.resize(curW, curH, newDpi)
-                    if (forceDensity(fullScreen, displayId, newDpi)) densityForced = true
-                    curDpi = newDpi
+                    // Only the density changed: the picture's size stays, so
+                    // the encoder does too, and nothing restarts.
+                    val effectiveDpi = encoderScaledDpi(askedW, askedH, curW, curH, newDpi)
+                    askedDpi = newDpi
+                    if (effectiveDpi == curDpi) continue
+                    made.resize(curW, curH, effectiveDpi)
+                    if (forceDensity(fullScreen, displayId, effectiveDpi)) densityForced = true
+                    curDpi = effectiveDpi
                     size = Triple(curW, curH, curDpi)
                     continue
                 }
@@ -155,15 +163,21 @@ class AppDisplay(
                 codec = next.codec
                 surface = next.surface
                 codecForKeyframes = next.codec
-                made.resize(next.width, next.height, newDpi)
+                val effectiveDpi = encoderScaledDpi(newW, newH, next.width, next.height, newDpi)
+                made.resize(next.width, next.height, effectiveDpi)
                 made.surface = next.surface
+                val densityChanged = shouldForceDensityOnResize(curDpi, effectiveDpi)
                 askedW = newW
                 askedH = newH
+                askedDpi = newDpi
                 curW = next.width
                 curH = next.height
-                curDpi = newDpi
+                curDpi = effectiveDpi
                 size = Triple(curW, curH, curDpi)
                 writeConfig(data, curW, curH, displayId, next.codecName)
+                if (densityChanged && forceDensity(fullScreen, displayId, effectiveDpi)) {
+                    densityForced = true
+                }
             }
             endReason?.let { reason ->
                 runCatching {
@@ -721,6 +735,35 @@ class AppDisplay(
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000
+        private const val MIN_DPI = 72
+        private const val MAX_DPI = 1000
+
+        /**
+         * Whether a size+density resize also forces the display's density: only
+         * when the effective density changed, so size-only drags skip the
+         * window manager check.
+         */
+        internal fun shouldForceDensityOnResize(previousDpi: Int, nextDpi: Int): Boolean =
+            nextDpi != previousDpi
+
+        /**
+         * Scales [dpi] down by the same ratio if the hardware encoder shrinks
+         * [askedWidth] x [askedHeight] to [actualWidth] x [actualHeight].
+         */
+        internal fun encoderScaledDpi(
+            askedWidth: Int,
+            askedHeight: Int,
+            actualWidth: Int,
+            actualHeight: Int,
+            dpi: Int,
+        ): Int {
+            val askedLong = maxOf(askedWidth, askedHeight)
+            val actualLong = maxOf(actualWidth, actualHeight)
+            if (askedLong <= 0 || actualLong <= 0 || actualLong >= askedLong) {
+                return dpi.coerceIn(MIN_DPI, MAX_DPI)
+            }
+            return (dpi * actualLong.toDouble() / askedLong).roundToInt().coerceIn(MIN_DPI, MAX_DPI)
+        }
 
         /**
          * Whether a window's density may be forced on [display]: only an app

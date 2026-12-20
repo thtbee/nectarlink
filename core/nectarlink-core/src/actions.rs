@@ -404,20 +404,33 @@ pub(crate) async fn open_link_on_session(
     session: &Session,
     url: String,
     title_override: Option<String>,
-) -> Result<()> {
+) -> (Result<()>, bool) {
     if !valid_link(&url) {
-        return Err(Error::Internal("not a web or map link".into()));
+        return (Err(Error::Internal("not a web or map link".into())), false);
     }
-    if !shared.offers(&session.peer, LINKS)? {
-        return Err(Error::Unsupported);
+    match shared.offers(&session.peer, LINKS) {
+        Ok(true) => {}
+        Ok(false) => return (Err(Error::Unsupported), false),
+        Err(e) => return (Err(e), false),
     }
     let media_title = title_override.or_else(|| {
         let is_video = crate::handoff::extract_handoff_link(&url)
             .is_some_and(|h| h.kind == crate::handoff::HandoffKind::VideoLink);
         if is_video { shared.players.active_title() } else { None }
     });
-    let env = Envelope::new(types::LINK_OPEN, &LinkOpen { url: url.clone(), title: media_title.clone() })?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    let link = LinkOpen { url: url.clone(), title: media_title.clone() };
+    let env = match Envelope::new(types::LINK_OPEN, &link) {
+        Ok(env) => env,
+        Err(e) => return (Err(e.into()), false),
+    };
+    let (reply, sent) = session.request_tracked(env, crate::session::REQUEST_TIMEOUT).await;
+    let reply = match reply {
+        Ok(env) => env,
+        Err(e) => return (Err(e), sent),
+    };
+    if let Err(e) = reply.expect(types::OK) {
+        return (Err(e.into()), sent);
+    }
     let (title, detail) = crate::handoff::timeline_link_title_and_detail(&url, media_title.as_deref());
     let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
         kind: crate::TimelineKind::Link,
@@ -432,7 +445,7 @@ pub(crate) async fn open_link_on_session(
         duration_secs: 0,
         ref_id: None,
     });
-    Ok(())
+    (Ok(()), true)
 }
 
 pub(crate) async fn open_link(shared: &Arc<Shared>, peer: DeviceId, url: String) -> Result<()> {
@@ -452,10 +465,30 @@ pub(crate) async fn open_link(shared: &Arc<Shared>, peer: DeviceId, url: String)
     if !shared.store.has_active_messages_for_peer(&peer).unwrap_or(false)
         && let Some(session) = shared.session(&peer)
     {
+        #[cfg(feature = "test-support")]
+        shared.holds.pass("open_link.send").await;
         match open_link_on_session(shared, &session, url.clone(), media_title.clone()).await {
-            Ok(()) => return Ok(()),
-            Err(e) if !is_transient_send_error(&e) => return Err(e),
-            Err(_) => {}
+            (Ok(()), _) => return Ok(()),
+            // Once the request went out it may already have opened on the peer
+            // even though its answer was lost: fail instead of queueing a
+            // second try.
+            (Err(e), true) => return Err(e),
+            (Err(e), false) if !is_transient_send_error(&e) => return Err(e),
+            (Err(_), false) => {
+                // Never went out on `session`. If a newer session already
+                // replaced it (the same guard `Node::request` uses), try once
+                // on the new one before falling back to the send queue.
+                if let Some(next) = shared.session(&peer)
+                    && !Arc::ptr_eq(&next, &session)
+                {
+                    match open_link_on_session(shared, &next, url.clone(), media_title.clone()).await {
+                        (Ok(()), _) => return Ok(()),
+                        (Err(e), true) => return Err(e),
+                        (Err(e), false) if !is_transient_send_error(&e) => return Err(e),
+                        (Err(_), false) => {}
+                    }
+                }
+            }
         }
     }
 
