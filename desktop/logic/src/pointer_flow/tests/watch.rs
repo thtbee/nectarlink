@@ -137,10 +137,7 @@ fn instant_crossing_needs_deliberate_speed_or_tiny_dwell() {
     let mut watch = EdgeWatch::new(Side::Right);
     assert!(!watch.moved(2530, 600, 1000, SCREEN, SCREEN, whole, 0));
     assert!(!watch.moved(2559, 500, 1016, SCREEN, SCREEN, whole, 0));
-    assert!(
-        !watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0),
-        "too brief without horizontal approach"
-    );
+    assert!(!watch.moved(2559, 500, 1024, SCREEN, SCREEN, whole, 0), "too brief without horizontal approach");
 
     // Slow creep up to the edge: doesn't cross on 2 quick ticks, but a brief deliberate push crosses.
     let mut watch = EdgeWatch::new(Side::Right);
