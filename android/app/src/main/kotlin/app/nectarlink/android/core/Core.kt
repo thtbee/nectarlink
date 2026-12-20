@@ -117,6 +117,28 @@ import kotlinx.coroutines.withContext
 @androidx.compose.runtime.Stable
 class Core(context: Context, private val scope: CoroutineScope) : EventListener {
     private val context = context.applicationContext.also { PhoneClipboard.init(it) }
+
+    /** What the collaborators (timeline, transfers, clipboard, pairing, PC mirror) reach Core through. */
+    private val host: CoreHost = object : CoreHost {
+        override val context: Context get() = this@Core.context
+        override val scope: CoroutineScope get() = this@Core.scope
+        override val runScope: CoroutineScope? get() = this@Core.runScope
+        override val state: StateFlow<CoreState> get() = _state
+        override fun updateState(transform: (CoreState) -> CoreState) {
+            _state.update(transform)
+        }
+        override val node: NectarlinkNode? get() = this@Core.node
+        override suspend fun awaitStart() {
+            startJob?.join()
+        }
+        override fun message(text: String) {
+            _messages.tryEmit(text)
+        }
+        override fun describe(e: NectarlinkException): String = this@Core.describe(e)
+        override fun command(block: suspend (NectarlinkNode) -> Unit) {
+            this@Core.command(block)
+        }
+    }
     private val ringer = Ringer(this.context)
     private val pcNotificationPoster = PcNotificationPoster(this.context)
     private val pcSpeakerPlayer = PcSpeakerPlayer().also {
@@ -326,8 +348,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val _queuedNotices = MutableSharedFlow<OfflineQueuedNotice>(extraBufferCapacity = 8)
     private val _clipSuggestions = MutableSharedFlow<ClipSuggestionNotice>(extraBufferCapacity = 4)
     private val _reportLogs = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    private val _timelineRevision = MutableStateFlow(0)
-    private val _chatUnsupported = MutableStateFlow<Set<String>>(emptySet())
     private val copyingClipboardHistory = ThreadLocal<Boolean>()
     private val pendingClipboardImage = java.util.concurrent.atomic.AtomicReference<PendingClipboardImage?>(null)
     @Volatile private var node: NectarlinkNode? = null
@@ -669,7 +689,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             val initialQueue = initialRawQueue?.map { it.toUi() }.orEmpty()
             updateLocalSendMulticast(lsEnabled)
-            pruneOldTempCaches()
+            timeline.pruneOldTempCaches()
             _state.update {
                 it.withDevices(
                     devices,
@@ -712,7 +732,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             proximityMonitor = app.nectarlink.android.proximity.ProximityMonitor(context, started).also {
                 it.start(currentRunScope)
             }
-            refreshDataRetention()
+            timeline.refreshDataRetention()
             currentRunScope.launch(Dispatchers.IO) {
                 // A rename in Android's settings reaches the PCs right away,
                 // not at the next start (#87).
@@ -1325,7 +1345,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     wakeTimers.remove(event.id)?.cancel()
                     taskTimers.remove(event.id)?.cancel()
                     // Maybe updated while away: it may take notes now.
-                    _chatUnsupported.update { it - event.id }
+                    timeline.chatMayWork(event.id)
                     retryWaitingRecordings(event.id)
                     // A clip that failed while it was away goes again (#1197).
                     settleQueuedClips(event.id, mayResend = true)
@@ -1361,7 +1381,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
-                _chatUnsupported.update { it - event.id }
+                timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
@@ -1386,7 +1406,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
             is Event.ClipboardReceived -> launchEvent("ClipboardReceived", Dispatchers.IO) { onClipboardReceived(event.id) }
             is Event.ClipboardHistoryChanged -> clipboardHistoryReload.request()
-            is Event.TimelineChanged -> timelineReload.request()
+            is Event.TimelineChanged -> timeline.requestReload()
             // Also on the timeline (TimelineChanged follows); a notification unless its chat is open.
             is Event.ChatReceived -> app.nectarlink.android.chat.ChatNotifications.show(
                 context,
@@ -1490,12 +1510,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         val done = transfer.status as? TransferStatus.Done ?: return
         if (transfer.direction != TransferDirection.INCOMING) {
-            scope.launch(Dispatchers.IO) { refreshDataRetention() }
+            scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
             return
         }
         // Out of the app's cache, into Downloads, then tell the user.
         scope.launch(Dispatchers.IO) {
-            if (transfer.shareOnArrival) pruneOldTempCaches()
+            if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
             val published = done.saved.flatMap {
                 ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
             }
@@ -1520,9 +1540,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     published.first().uri.toString(),
                     transfer.total,
                 )
-                refreshTimeline()
+                timeline.refresh()
             } else {
-                refreshDataRetention()
+                timeline.refreshDataRetention()
             }
             TransferNotifications.received(context, transfer, published, pc)
         }
@@ -3384,9 +3404,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Reloads for a burst of clips, one at a time (#1217). */
     private val clipboardHistoryReload = Coalesced(scope, Dispatchers.IO) {
         refreshClipboardHistory()
-        refreshTimeline()
+        timeline.refresh()
     }
-    private val timelineReload = Coalesced(scope, Dispatchers.IO) { refreshTimeline() }
 
     private fun refreshClipboardHistory() {
         val currentNode = node ?: return
@@ -3397,7 +3416,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             emptyList()
         }
         _state.update { it.copy(clipboardHistoryEnabled = enabled, clipboardHistory = items) }
-        refreshDataRetention()
+        timeline.refreshDataRetention()
     }
 
     fun setClipboardHistoryEnabled(enabled: Boolean) {
@@ -3477,21 +3496,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Timeline ----
 
-    private fun refreshTimeline() {
-        val currentNode = node ?: return
-        val retention = runCatching { currentNode.timelineRetention() }.getOrNull()
-        val page = runCatching { currentNode.timelinePage(null, null, null, 0u, 100u) }.getOrNull()
-        _state.update {
-            it.copy(
-                timeline = page?.items ?: it.timeline,
-                timelineTotal = page?.total ?: it.timelineTotal,
-                timelineHasMore = page?.hasMore ?: it.timelineHasMore,
-                timelineRetentionDays = retention?.maxDays ?: it.timelineRetentionDays,
-            )
-        }
-        _timelineRevision.update { it + 1 }
-        refreshDataRetention()
-    }
+    /** The timeline, its chats and the local data the phone keeps. */
+    private val timeline: CoreTimeline = CoreTimeline(
+        host,
+        refreshClipboardHistory = { refreshClipboardHistory() },
+        refreshSendQueue = { refreshSendQueue() },
+    )
 
     suspend fun queryTimelinePage(
         kind: TimelineKind?,
@@ -3499,18 +3509,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         search: String?,
         offset: UInt,
         limit: UInt = 100u,
-    ): TimelinePage? = withContext(Dispatchers.IO) {
-        startJob?.join()
-        runCatching { node?.timelinePage(kind, deviceId, search, offset, limit) }.getOrNull()
-    }
+    ): TimelinePage? = timeline.queryPage(kind, deviceId, search, offset, limit)
 
     // ---- Chat (#698) ----
 
     /** Changes each time the timeline was read again after a change: what's on it may differ. */
-    val timelineRevision: StateFlow<Int> = _timelineRevision.asStateFlow()
+    val timelineRevision: StateFlow<Int> = timeline.revision
 
     /** Devices whose app turned a note down as unknown, until they connect again. */
-    val chatUnsupported: StateFlow<Set<String>> = _chatUnsupported.asStateFlow()
+    val chatUnsupported: StateFlow<Set<String>> = timeline.chatUnsupported
 
     /**
      * Whether [deviceId]'s app takes notes, from what it offered when it last
@@ -3525,215 +3532,33 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * and whether there are more.
      */
     suspend fun chatEntries(deviceId: String, limit: Int): Pair<List<TimelineEntry>, Boolean>? =
-        withContext(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@withContext null
-            val reads = app.nectarlink.android.ui.chat.CHAT_KINDS.map { kind ->
-                newestEntries(currentNode, kind, deviceId, limit) ?: return@withContext null
-            }
-            app.nectarlink.android.ui.chat.newestOf(reads, limit)
-        }
-
-    /** The newest [limit] entries of one kind for [deviceId] (newest first), and whether there are more. */
-    private fun newestEntries(
-        node: NectarlinkNode,
-        kind: TimelineKind,
-        deviceId: String,
-        limit: Int,
-    ): Pair<List<TimelineEntry>, Boolean>? {
-        val items = ArrayList<TimelineEntry>()
-        var hasMore = true
-        while (hasMore && items.size < limit) {
-            val pageSize = minOf(CHAT_PAGE, limit - items.size).toUInt()
-            val page = runCatching {
-                node.timelinePage(kind, deviceId, null, items.size.toUInt(), pageSize)
-            }.getOrNull() ?: return null
-            items += page.items
-            hasMore = page.hasMore && page.items.isNotEmpty()
-        }
-        return items to hasMore
-    }
+        timeline.chatEntries(deviceId, limit)
 
     /** Sends a note to [deviceId]; false (with a message, or the composer saying why) if it wasn't. */
-    suspend fun sendChat(deviceId: String, text: String): Boolean = withContext(Dispatchers.IO) {
-        startJob?.join()
-        val currentNode = node ?: return@withContext false
-        try {
-            currentNode.sendChat(deviceId, text)
-            true
-        } catch (e: NectarlinkException) {
-            onChatFailed(deviceId, e)
-            false
-        }
-    }
+    suspend fun sendChat(deviceId: String, text: String): Boolean = timeline.sendChat(deviceId, text)
 
     /** Changes a note this phone sent [deviceId]; false (with a message) if it couldn't. */
-    suspend fun editChat(deviceId: String, noteId: String, text: String): Boolean = withContext(Dispatchers.IO) {
-        startJob?.join()
-        val currentNode = node ?: return@withContext false
-        try {
-            currentNode.editChat(deviceId, noteId, text)
-            true
-        } catch (e: NectarlinkException) {
-            onChatFailed(deviceId, e)
-            false
-        }
-    }
+    suspend fun editChat(deviceId: String, noteId: String, text: String): Boolean =
+        timeline.editChat(deviceId, noteId, text)
 
     /** Deletes a note in the chat with [deviceId], here and there. */
-    fun deleteChat(deviceId: String, noteId: String) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            try {
-                currentNode.deleteChat(deviceId, noteId)
-            } catch (e: NectarlinkException) {
-                // Already gone: the chat shows that once it reads the timeline again.
-                if (e !is NectarlinkException.NotFound) _messages.tryEmit(describe(e))
-            }
-        }
-    }
+    fun deleteChat(deviceId: String, noteId: String) = timeline.deleteChat(deviceId, noteId)
 
-    private fun onChatFailed(deviceId: String, e: NectarlinkException) {
-        when (e) {
-            // The composer says so from now on.
-            is NectarlinkException.Unsupported -> _chatUnsupported.update { it + deviceId }
-            is NectarlinkException.Offline -> _messages.tryEmit(
-                context.getString(R.string.chat_not_connected, _state.value.nameOf(deviceId).orEmpty()),
-            )
-            else -> _messages.tryEmit(describe(e))
-        }
-    }
+    fun setTimelineRetentionDays(days: UInt) = timeline.setRetentionDays(days)
 
-    fun setTimelineRetentionDays(days: UInt) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.setTimelineRetention(days, 5_000u) }
-            refreshTimeline()
-        }
-    }
+    fun deleteTimelineEntry(id: Long) = timeline.deleteEntry(id)
 
-    fun deleteTimelineEntry(id: Long) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.deleteTimelineEntry(id) }
-            refreshTimeline()
-        }
-    }
-
-    fun clearTimeline() {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { node?.clearTimeline() }.onFailure {
-                Log.w(TAG, "couldn't clear the Timeline", it)
-                _messages.tryEmit(context.getString(R.string.data_clear_failed))
-            }
-            refreshTimeline()
-        }
-    }
+    fun clearTimeline() = timeline.clear()
 
     // ---- Data retention & Clear everything ----
 
-    private fun pruneOldTempCaches() {
-        val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
-        ReceivedFiles.pruneShareCache(context, cutoff)
-        listOf("continuity_camera", "clipboard").forEach { dirName ->
-            java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                if (file.isFile && file.lastModified() in 1 until cutoff) {
-                    runCatching { file.delete() }
-                }
-            }
-        }
-    }
+    fun clearMessageCache() = timeline.clearMessageCache()
 
-    private fun refreshDataRetention() {
-        val counts = runCatching { node?.dataRetentionCounts() }.getOrNull()
-        val photoFiles = listOf("continuity_camera", "clipboard").sumOf { dirName ->
-            java.io.File(context.cacheDir, dirName).listFiles()?.count { it.isFile } ?: 0
-        }
-        val mmsFiles = java.io.File(context.cacheDir, "mms")
-            .listFiles()
-            ?.count { it.isFile && it.name.endsWith(".mms", ignoreCase = true) } ?: 0
-        _state.update {
-            it.copy(
-                receivedFileRecords = counts?.receivedFileRecords?.toInt() ?: it.receivedFileRecords,
-                cachedPhotoFiles = photoFiles,
-                cachedMmsFiles = mmsFiles,
-            )
-        }
-    }
+    fun clearPhotoThumbnailsCache() = timeline.clearPhotoThumbnailsCache()
 
-    fun clearMessageCache() {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            java.io.File(context.cacheDir, "mms").listFiles()?.forEach { file ->
-                if (file.isFile && file.name.endsWith(".mms", ignoreCase = true)) {
-                    runCatching { file.delete() }
-                }
-            }
-            runCatching { node?.clearMessageCache() }.onFailure {
-                Log.w(TAG, "couldn't clear the message cache", it)
-                _messages.tryEmit(context.getString(R.string.data_clear_failed))
-            }
-            refreshDataRetention()
-        }
-    }
+    fun clearReceivedFileHistory() = timeline.clearReceivedFileHistory()
 
-    fun clearPhotoThumbnailsCache() {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            ClipboardNotifications.dismiss(context)
-            listOf("continuity_camera", "clipboard", "clipboard_save_tmp").forEach { dirName ->
-                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                    runCatching { file.deleteRecursively() }
-                }
-            }
-            refreshDataRetention()
-        }
-    }
-
-    fun clearReceivedFileHistory() {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            listOf("received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
-                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
-                    runCatching { file.deleteRecursively() }
-                }
-            }
-            _state.update { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
-            runCatching { node?.clearReceivedFileHistory() }.onFailure {
-                Log.w(TAG, "couldn't clear the received file history", it)
-                _messages.tryEmit(context.getString(R.string.data_clear_failed))
-            }
-            refreshTimeline()
-            refreshDataRetention()
-        }
-    }
-
-    fun clearEverything() {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val failed = runCatching { node?.clearAllLocalData() }
-                .onFailure { Log.w(TAG, "couldn't clear local data", it) }
-                .isFailure
-            ClipboardNotifications.dismiss(context)
-            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
-                java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
-                    if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
-                    runCatching { file.deleteRecursively() }
-                }
-            }
-            _state.update { s -> s.copy(transfers = s.transfers.filterNot { it.isFinished() }) }
-            refreshClipboardHistory()
-            refreshTimeline()
-            refreshSendQueue()
-            refreshDataRetention()
-            _messages.tryEmit(
-                context.getString(if (failed) R.string.data_clear_failed else R.string.data_cleared_everything_toast),
-            )
-        }
-    }
+    fun clearEverything() = timeline.clearEverything()
 
     fun resendTimelineEntry(entry: TimelineEntry) {
         scope.launch(Dispatchers.IO) {
@@ -4109,7 +3934,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** One at a time, so a quick open and close can't land out of order. */
-    private val discoveryPace = Dispatchers.IO.limitedParallelism(1)
+    private val discoveryPace: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     fun resetPairing() {
         _state.update { it.copy(pairing = PairingState.Idle) }
@@ -5040,8 +4865,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val TASKS_AWAY_MS = 30 * 60_000L
         /** How long a PC that just connected has before a failed clip is sent to it again (#1197). */
         const val CLIP_RESEND_SETTLE_MS = 2_000L
-        /** The most entries the core gives in one page (`MAX_TIMELINE_PAGE_LIMIT`). */
-        const val CHAT_PAGE = 250
         /** How often, at most, waking the screen checks the connections. */
         const val RECONNECT_CHECK_EVERY_MS = 30_000L
         /** What a device that takes notes offers (`chat.messages` in the protocol). */
