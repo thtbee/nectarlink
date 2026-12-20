@@ -396,6 +396,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Phone folders whose name has a `|` in it stay listed.** A folder picked under **Selected folders
+  only** whose name had a `|` (common with Termux and some cloud apps) could vanish from the list, lose its
+  access, or be removed along with another folder. Such names are now saved without the `|`, and
+  folders saved by older versions load as before and keep their access. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1570](https://github.com/thtbee/nectarlink/pull/1570)).
 - **The queue count leaves out a file that's already sending.** While a queued file was being
   sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
   in the queue panel showed over an empty list. They now count only what is still to go, and
