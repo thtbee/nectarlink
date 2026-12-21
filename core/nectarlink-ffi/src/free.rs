@@ -40,8 +40,8 @@ pub fn log_bluetooth_link_state(state: String) {
 /// else in them is left out.
 #[uniffi::export]
 pub fn log_input_not_sent(pc_id: String, kind: String, reason: String, count: u64) {
-    let peer: String = pc_id.chars().take(8).filter(char::is_ascii_alphanumeric).collect();
-    tracing::info!(peer = %peer, kind = %log_word(&kind), reason = %log_word(&reason), count, "input for a device was not sent");
+    let Ok(peer) = parse_id(&pc_id) else { return };
+    tracing::info!(peer = %peer.short(), kind = %log_word(&kind), reason = %log_word(&reason), count, "input for a device was not sent");
 }
 
 /// A fixed word from the app for a log field: lowercase letters, digits and
