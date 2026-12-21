@@ -189,6 +189,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **NectarLink uses less memory on Linux.** Closing the window to the tray now gives memory back to
+  the system, about 200 MB on a typical desktop, and Settings no longer builds every section at
+  startup, about 85 MB less with the window open until you first open it.
 - **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
   Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
   border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
