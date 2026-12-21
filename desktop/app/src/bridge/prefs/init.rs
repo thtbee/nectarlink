@@ -679,20 +679,29 @@ impl qobject::Preferences {
             .release();
         self.as_mut()
             .on_battery_full_threshold_changed(|p| {
-                let val = p.battery_full_threshold.clamp(50, 100) as u8;
+                let val = crate::settings::within(
+                    p.battery_full_threshold,
+                    &crate::settings::BATTERY_FULL_THRESHOLDS,
+                );
                 crate::settings::set_battery_full_threshold(val);
                 p.save();
             })
             .release();
         self.as_mut()
             .on_phone_sound_buffer_ms_changed(|p| {
-                crate::settings::set_phone_sound_buffer_ms(p.phone_sound_buffer_ms.clamp(20, 500) as u16);
+                crate::settings::set_phone_sound_buffer_ms(crate::settings::within(
+                    p.phone_sound_buffer_ms,
+                    &crate::settings::PHONE_SOUND_BUFFERS_MS,
+                ));
                 p.save();
             })
             .release();
         self.as_mut()
             .on_battery_low_threshold_changed(|p| {
-                crate::settings::set_battery_low_threshold(p.battery_low_threshold.clamp(5, 50) as u8);
+                crate::settings::set_battery_low_threshold(crate::settings::within(
+                    p.battery_low_threshold,
+                    &crate::settings::BATTERY_LOW_THRESHOLDS,
+                ));
                 p.save();
             })
             .release();

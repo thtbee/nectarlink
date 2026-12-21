@@ -2,7 +2,8 @@
 
 use super::*;
 use crate::settings::transfer::{
-    EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip, export, import, is_excluded, is_exported,
+    CHECKED_KEYS, COUPLED_KEYS, EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip, bloom_seeds, export,
+    import, is_excluded, is_exported,
 };
 
 fn file(settings: serde_json::Value) -> String {
@@ -14,6 +15,7 @@ fn file(settings: serde_json::Value) -> String {
 /// empty, all of them looking like this PC's own.
 fn with_everything() -> Settings {
     Settings {
+        seed: "phone:abc".into(),
         media_player_custom_order: vec!["spotify".into()],
         keep_screen_off: vec!["abc".into()],
         device_nicknames: std::collections::HashMap::from([("abc".into(), "Work phone".into())]),
@@ -78,6 +80,7 @@ fn excluded_keys_are_never_exported() {
     assert_eq!(value["app"], "NectarLink");
     assert_eq!(value["version"], "0.1.8");
     let settings = value["settings"].as_object().unwrap();
+    assert_eq!(settings["seed"], "phone", "a phone's colours, not this PC's phone's");
     for (key, _) in EXCLUDED_KEYS {
         assert!(!settings.contains_key(*key), "{key} is exported");
     }
@@ -257,4 +260,138 @@ fn the_lists_say_which_keys_are_which() {
     assert!(is_exported("theme") && !is_excluded("theme"));
     assert!(is_excluded("obsPassword") && !is_exported("obsPassword"));
     assert!(!is_exported("nonsense") && !is_excluded("nonsense"));
+}
+
+/// The clipboard lists of a PC that keeps `excluded` out of everything and
+/// `history_only` out of history.
+fn with_lists(excluded: &[&str], history_only: &[&str]) -> Settings {
+    Settings {
+        clipboard_excluded_apps: excluded.iter().map(|app| (*app).to_owned()).collect(),
+        clipboard_history_excluded_apps: history_only.iter().map(|app| (*app).to_owned()).collect(),
+        ..Settings::default()
+    }
+    .sanitized()
+}
+
+// The two clipboard lists are kept in step: a file moving an app from one
+// to the other moves it here, and a file that can't do both does neither,
+// so an app never falls out of both.
+#[test]
+fn clipboard_lists_import_together_or_not_at_all() {
+    assert_eq!(COUPLED_KEYS, [["clipboardExcludedApps", "clipboardHistoryExcludedApps"]]);
+    // From fully kept out to kept out of history only, and back.
+    let text = export(&with_lists(&[], &["Notes.exe"]), "0.1.8");
+    let imported = import(&text, &with_lists(&["Notes.exe"], &[])).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(imported.settings.clipboard_excluded_apps.is_empty());
+    assert_eq!(imported.settings.clipboard_history_excluded_apps, ["Notes.exe"]);
+    let text = export(&with_lists(&["Notes.exe"], &[]), "0.1.8");
+    let imported = import(&text, &with_lists(&[], &["Notes.exe"])).unwrap();
+    assert_eq!(imported.settings.clipboard_excluded_apps, ["Notes.exe"]);
+    assert!(imported.settings.clipboard_history_excluded_apps.is_empty());
+
+    // One the settings wouldn't keep as given leaves both lists as they were.
+    let current = with_lists(&["Notes.exe"], &["Signal.exe"]);
+    for history_only in [serde_json::json!(["Notes.exe", "notes.exe"]), serde_json::json!("Notes.exe")] {
+        let imported = import(
+            &file(serde_json::json!({
+                "clipboardExcludedApps": null,
+                "clipboardHistoryExcludedApps": history_only,
+                "uiScale": 125,
+            })),
+            &current,
+        )
+        .unwrap();
+        assert_eq!(imported.applied, ["uiScale"]);
+        assert_eq!(
+            imported.skipped,
+            [
+                ("clipboardExcludedApps".to_owned(), Skip::Invalid),
+                ("clipboardHistoryExcludedApps".to_owned(), Skip::Invalid),
+            ]
+        );
+        assert_eq!(imported.settings.clipboard_excluded_apps, ["Notes.exe"]);
+        assert_eq!(imported.settings.clipboard_history_excluded_apps, ["Signal.exe"]);
+    }
+    // With only one list, the app stays kept out of everything here.
+    let imported =
+        import(&file(serde_json::json!({ "clipboardHistoryExcludedApps": ["Notes.exe"] })), &current)
+            .unwrap();
+    assert_eq!(imported.skipped, [("clipboardHistoryExcludedApps".to_owned(), Skip::Invalid)]);
+    assert_eq!(imported.settings.clipboard_excluded_apps, ["Notes.exe"]);
+}
+
+/// For every kind of value with limits: a key, a value it doesn't take, and
+/// one it does that isn't its default.
+fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)> {
+    use serde_json::json;
+    vec![
+        // Numbers the app brings into its range.
+        ("batteryFullThreshold", json!(30), json!(80)),
+        ("batteryLowThreshold", json!(60), json!(20)),
+        ("phoneMicGain", json!(1000), json!(200)),
+        ("phoneSoundBufferMs", json!(5), json!(200)),
+        ("phoneSoundVolume", json!(150), json!(50)),
+        ("obsPort", json!(0), json!(4460)),
+        // Choices from a list.
+        ("chatRetentionDays", json!(2), json!(7)),
+        ("mirrorFps", json!(45), json!(90)),
+        ("notificationHistoryDays", json!(5), json!(7)),
+        ("timelineRetentionDays", json!(2), json!(365)),
+        ("webcamHeight", json!(480), json!(1080)),
+        ("uiScale", json!(99), json!(125)),
+        ("pcScreenFps", json!(45), json!(60)),
+        ("folderSyncIntervalSecs", json!(7), json!(60)),
+        // Names from a list, as strings or kinds.
+        ("language", json!("xx"), json!("de")),
+        ("mediaTime", json!("elapsed"), json!("both")),
+        ("mirrorQuality", json!("ultra"), json!("sharper")),
+        ("nectarIslandLook", json!("light"), json!("theme")),
+        ("nectarIslandPosition", json!("top"), json!("left")),
+        ("updateChannel", json!("beta"), json!("nightly")),
+        ("seed", json!("neon"), json!("ocean")),
+        ("seed", json!("phone:abc"), json!("phone")),
+        ("theme", json!("neon"), json!("hive")),
+        ("colorMode", json!("sepia"), json!("dark")),
+        ("mirrorToolbarLayout", json!("floating"), json!("side")),
+        ("fluentBackdrop", json!("glassy"), json!("acrylic")),
+        ("nectarIslandShow", json!("never"), json!("always")),
+        // Shortcuts.
+        ("commandPaletteHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Shift+P")),
+        ("continuityPhotoHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Shift+1")),
+        ("continuityScanHotkey", json!("Ctrl++"), json!("")),
+        ("shelfHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+`")),
+        ("typeOtpHotkey", json!("Ctrl+Alt+Nope"), json!("none")),
+    ]
+}
+
+// A value the settings would keep as given but the app would change, ignore
+// or fall back from is skipped before anything applies: history kept for 5
+// days, say, would become a day and delete the rest.
+#[test]
+fn values_the_app_would_change_are_skipped() {
+    let shortcuts_checked = cfg!(any(windows, target_os = "linux"));
+    let current = Settings::default();
+    for (key, bad, good) in limited_values() {
+        let imported = import(&file(serde_json::json!({ key: good })), &current).unwrap();
+        assert_eq!(imported.applied, [key], "{key}: {good} is taken");
+        if !(key.ends_with("Hotkey") && !shortcuts_checked) {
+            let imported = import(&file(serde_json::json!({ key: bad })), &current).unwrap();
+            assert_eq!(imported.skipped, [(key.to_owned(), Skip::Invalid)], "{key}: {bad} is skipped");
+            assert_eq!(imported.settings, current, "{key}: {bad} changes nothing");
+        }
+    }
+    // Every key the app holds to limits of its own is tried.
+    let tried: Vec<&str> = limited_values().into_iter().map(|(key, _, _)| key).collect();
+    for key in CHECKED_KEYS {
+        assert!(tried.contains(key), "{key} has no value it doesn't take");
+        assert!(is_exported(key), "{key} isn't exported");
+    }
+}
+
+#[test]
+fn the_preset_seeds_are_the_themes() {
+    let seeds = bloom_seeds();
+    assert!(seeds.iter().any(|seed| seed == "honey"), "{seeds:?}");
+    assert!(seeds.len() >= 5, "{seeds:?}");
 }

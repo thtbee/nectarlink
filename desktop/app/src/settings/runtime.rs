@@ -363,12 +363,27 @@ pub fn set_away_mode(on: bool) {
     }
 }
 
+/// The charge a full-battery alert can be set to, in percent.
+pub const BATTERY_FULL_THRESHOLDS: std::ops::RangeInclusive<u8> = 50..=100;
+/// The charge a low-battery alert can be set to, in percent.
+pub const BATTERY_LOW_THRESHOLDS: std::ops::RangeInclusive<u8> = 5..=50;
+/// How much of a phone's sound the PC can hold before playing it.
+pub const PHONE_SOUND_BUFFERS_MS: std::ops::RangeInclusive<u16> = 20..=500;
+/// How loud a phone's sound can play here, in percent of what it sends.
+pub const PHONE_SOUND_VOLUMES: std::ops::RangeInclusive<u8> = 0..=100;
+
+/// `value`, a number from Settings, brought into `range`.
+pub fn within<T: Copy + Into<i32> + TryFrom<i32>>(value: i32, range: &std::ops::RangeInclusive<T>) -> T {
+    let (start, end) = (*range.start(), *range.end());
+    T::try_from(value.clamp(start.into(), end.into())).unwrap_or(start)
+}
+
 pub fn battery_full_threshold() -> u8 {
     read_runtime(|s| s.battery_full_threshold)
 }
 
 pub fn set_battery_full_threshold(threshold: u8) {
-    let clamped = threshold.clamp(50, 100);
+    let clamped = threshold.clamp(*BATTERY_FULL_THRESHOLDS.start(), *BATTERY_FULL_THRESHOLDS.end());
     change_runtime(|s| s.battery_full_threshold = clamped);
 }
 
@@ -378,7 +393,7 @@ pub fn phone_sound_buffer_ms() -> u32 {
 }
 
 pub fn set_phone_sound_buffer_ms(ms: u16) {
-    let ms = ms.clamp(20, 500);
+    let ms = ms.clamp(*PHONE_SOUND_BUFFERS_MS.start(), *PHONE_SOUND_BUFFERS_MS.end());
     change_runtime(|s| s.phone_sound_buffer_ms = ms);
 }
 
@@ -397,7 +412,7 @@ pub fn phone_sound_volume() -> u8 {
 }
 
 pub fn set_phone_sound_volume(level: u8) {
-    let level = level.min(100);
+    let level = level.min(*PHONE_SOUND_VOLUMES.end());
     change_runtime(|s| s.phone_sound_volume = level);
 }
 
@@ -418,7 +433,7 @@ pub fn battery_low_threshold() -> u8 {
 }
 
 pub fn set_battery_low_threshold(threshold: u8) {
-    let clamped = threshold.clamp(5, 50);
+    let clamped = threshold.clamp(*BATTERY_LOW_THRESHOLDS.start(), *BATTERY_LOW_THRESHOLDS.end());
     change_runtime(|s| s.battery_low_threshold = clamped);
 }
 

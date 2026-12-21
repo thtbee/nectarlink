@@ -195,6 +195,18 @@ pub fn normalize_webcam_source(src: &str) -> String {
 /// The sizes Settings offers, in percent.
 pub const UI_SCALES: [u16; 4] = [100, 110, 125, 150];
 
+/// How many days the Timeline keeps, as Settings offers them (0: no limit).
+pub const TIMELINE_RETENTION_DAY_CHOICES: [u32; 4] = [30, 90, 365, 0];
+/// How many days chat notes keep, as Settings offers them (0: no limit of
+/// their own).
+pub const CHAT_RETENTION_DAY_CHOICES: [u32; 4] = [0, 1, 7, 30];
+/// What a playing track's time shows: what's left, its length, or both.
+pub const MEDIA_TIMES: [&str; 3] = ["remaining", "total", "both"];
+/// Where Nectar Island sits along its edge of the screen.
+pub const ISLAND_POSITIONS: [&str; 3] = ["left", "center", "right"];
+/// Nectar Island's look: always dark, or like the app.
+pub const ISLAND_LOOKS: [&str; 2] = ["dark", "theme"];
+
 fn default_ui_scale() -> u16 {
     100
 }

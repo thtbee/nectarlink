@@ -393,7 +393,10 @@ impl qobject::MediaList {
     }
 
     pub fn set_phone_sound_volume(&self, level: i32, done: bool) {
-        crate::phone_sound::set_volume(level.clamp(0, 100) as u8, done);
+        crate::phone_sound::set_volume(
+            crate::settings::within(level, &crate::settings::PHONE_SOUND_VOLUMES),
+            done,
+        );
     }
 
     pub fn first_for(&self, device: &QString) -> i32 {

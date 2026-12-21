@@ -2111,9 +2111,18 @@ impl qobject::Preferences {
             update_channel: String::from(&p.update_channel),
             battery_alerts: p.battery_alerts,
             disconnect_alerts: p.disconnect_alerts,
-            battery_full_threshold: p.battery_full_threshold.clamp(50, 100) as u8,
-            battery_low_threshold: p.battery_low_threshold.clamp(5, 50) as u8,
-            phone_sound_buffer_ms: p.phone_sound_buffer_ms.clamp(20, 500) as u16,
+            battery_full_threshold: crate::settings::within(
+                p.battery_full_threshold,
+                &crate::settings::BATTERY_FULL_THRESHOLDS,
+            ),
+            battery_low_threshold: crate::settings::within(
+                p.battery_low_threshold,
+                &crate::settings::BATTERY_LOW_THRESHOLDS,
+            ),
+            phone_sound_buffer_ms: crate::settings::within(
+                p.phone_sound_buffer_ms,
+                &crate::settings::PHONE_SOUND_BUFFERS_MS,
+            ),
             phone_sound_volume: crate::settings::phone_sound_volume(),
             ui_scale: u16::try_from(p.ui_scale).unwrap_or(100),
             text_size: u16::try_from(p.text_size).unwrap_or(100),

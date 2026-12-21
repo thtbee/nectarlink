@@ -13,8 +13,10 @@
 //!
 //! Importing checks the file as a whole (JSON, `format`, a `settings`
 //! object) and then each key: unknown and excluded keys are skipped, and so
-//! is a value of the wrong type or one the settings wouldn't keep as given.
-//! What's left is applied over the current settings; nothing else changes.
+//! is a value of the wrong type, one the settings wouldn't keep as given, or
+//! one the app would change or ignore ([`CHECKED_KEYS`]). Keys the settings
+//! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. What's
+//! left is applied over the current settings; nothing else changes.
 
 use serde_json::{Map, Value};
 
@@ -243,6 +245,129 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("whatsNewDismissed", "state"),
 ];
 
+/// Keys the settings keep in step with each other. A file sets all of them
+/// or none: with only one, an app could end up on neither clipboard list.
+pub const COUPLED_KEYS: &[&[&str]] = &[&["clipboardExcludedApps", "clipboardHistoryExcludedApps"]];
+
+/// Keys whose values the settings keep as they are but the app takes only
+/// within its own limits, falling back or bringing them in range otherwise.
+/// Each is checked here with the app's own limits ([`app_takes`]), so a file
+/// can't set one the app would then use differently.
+pub const CHECKED_KEYS: &[&str] = &[
+    "batteryFullThreshold",
+    "batteryLowThreshold",
+    "chatRetentionDays",
+    "commandPaletteHotkey",
+    "continuityPhotoHotkey",
+    "continuityScanHotkey",
+    "language",
+    "mediaTime",
+    "mirrorFps",
+    "mirrorQuality",
+    "nectarIslandLook",
+    "nectarIslandPosition",
+    "notificationHistoryDays",
+    "obsPort",
+    "phoneMicGain",
+    "phoneSoundBufferMs",
+    "phoneSoundVolume",
+    "seed",
+    "shelfHotkey",
+    "timelineRetentionDays",
+    "typeOtpHotkey",
+    "updateChannel",
+    "webcamHeight",
+];
+
+/// Whether the app takes `key` of `settings` as it is.
+fn app_takes(key: &str, settings: &Settings) -> bool {
+    let s = settings;
+    match key {
+        "batteryFullThreshold" => super::BATTERY_FULL_THRESHOLDS.contains(&s.battery_full_threshold),
+        "batteryLowThreshold" => super::BATTERY_LOW_THRESHOLDS.contains(&s.battery_low_threshold),
+        "chatRetentionDays" => super::CHAT_RETENTION_DAY_CHOICES.contains(&s.chat_retention_days),
+        "commandPaletteHotkey" => hotkey_works(&s.command_palette_hotkey),
+        "continuityPhotoHotkey" => hotkey_works(&s.continuity_photo_hotkey),
+        "continuityScanHotkey" => hotkey_works(&s.continuity_scan_hotkey),
+        "language" => crate::i18n::is_known(&s.language),
+        "mediaTime" => super::MEDIA_TIMES.contains(&s.media_time.as_str()),
+        "mirrorFps" => super::sane_mirror_fps(s.mirror_fps) == s.mirror_fps,
+        "mirrorQuality" => {
+            s.mirror_quality.is_empty()
+                || crate::mirror::Quality::parse(&s.mirror_quality).name() == s.mirror_quality
+        }
+        "nectarIslandLook" => super::ISLAND_LOOKS.contains(&s.nectar_island_look.as_str()),
+        "nectarIslandPosition" => super::ISLAND_POSITIONS.contains(&s.nectar_island_position.as_str()),
+        "notificationHistoryDays" => crate::state::HISTORY_DAY_CHOICES.contains(&s.notification_history_days),
+        "obsPort" => s.obs_port != 0,
+        "phoneMicGain" => {
+            (crate::phone_mic::MIN_GAIN..=crate::phone_mic::MAX_GAIN).contains(&s.phone_mic_gain)
+        }
+        "phoneSoundBufferMs" => super::PHONE_SOUND_BUFFERS_MS.contains(&s.phone_sound_buffer_ms),
+        "phoneSoundVolume" => super::PHONE_SOUND_VOLUMES.contains(&s.phone_sound_volume),
+        "seed" => seed_is_known(&s.seed),
+        "shelfHotkey" => hotkey_works(&s.shelf_hotkey),
+        "timelineRetentionDays" => super::TIMELINE_RETENTION_DAY_CHOICES.contains(&s.timeline_retention_days),
+        "typeOtpHotkey" => hotkey_works(&s.type_otp_hotkey),
+        "updateChannel" => {
+            s.update_channel.is_empty()
+                || crate::version::Channel::parse(&s.update_channel)
+                    .is_some_and(|c| c.as_str() == s.update_channel)
+        }
+        "webcamHeight" => crate::webcam::normalize_height(s.webcam_height) == s.webcam_height,
+        _ => true,
+    }
+}
+
+/// Whether a global shortcut is off (empty or `none`) or one this PC's
+/// shortcuts take.
+fn hotkey_works(spec: &str) -> bool {
+    let spec = spec.trim();
+    if spec.is_empty() || spec.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        crate::platform::tray::parse_hotkey(spec).is_some()
+    }
+    // A Mac has no global shortcuts to check one with.
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        true
+    }
+}
+
+/// Whether the theme knows `seed`: the wallpaper's or the playing art's
+/// colours, a phone's, or one of Bloom's presets.
+fn seed_is_known(seed: &str) -> bool {
+    matches!(seed, "wallpaper" | "artwork" | "phone") || bloom_seeds().iter().any(|preset| preset == seed)
+}
+
+/// Bloom's preset seeds, from the tokens the theme uses.
+pub(crate) fn bloom_seeds() -> &'static [String] {
+    static SEEDS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    SEEDS.get_or_init(|| {
+        const TOKENS: &str = include_str!("../../qml/Tokens.qml");
+        let data = TOKENS
+            .find("readonly property var data: (")
+            .and_then(|at| TOKENS.get(at + "readonly property var data: (".len()..TOKENS.rfind(')')?));
+        let tokens: Value = data.and_then(|data| serde_json::from_str(data).ok()).unwrap_or_default();
+        tokens["themes"]["bloom"]["seeds"]
+            .as_object()
+            .map(|seeds| seeds.keys().cloned().collect())
+            .unwrap_or_default()
+    })
+}
+
+/// `value` of `key` as a file holds it: a phone's colours are any phone's,
+/// since the phone they name is this PC's.
+fn portable(key: &str, value: Value) -> Value {
+    match value {
+        Value::String(seed) if key == "seed" && seed.starts_with("phone:") => Value::String("phone".into()),
+        other => other,
+    }
+}
+
 /// Whether `key` is one a settings file holds.
 pub fn is_exported(key: &str) -> bool {
     EXPORTED_KEYS.contains(&key)
@@ -260,7 +385,7 @@ pub fn export(settings: &Settings, version: &str) -> String {
     let saved = settings_object(settings);
     let mut out = Map::new();
     for key in EXPORTED_KEYS {
-        out.insert((*key).to_owned(), saved.get(*key).cloned().unwrap_or(Value::Null));
+        out.insert((*key).to_owned(), portable(key, saved.get(*key).cloned().unwrap_or(Value::Null)));
     }
     let file = serde_json::json!({
         "format": FORMAT,
@@ -353,8 +478,7 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
 
     let base = settings_object(current);
     let mut skipped: Vec<(String, Skip)> = Vec::new();
-    // Each key alone over the current settings first: its type, and the
-    // value it'd be kept as.
+    // Each key alone over the current settings first: its type.
     let mut candidates: Vec<(&String, &Value)> = Vec::new();
     for (key, value) in incoming {
         if is_excluded(key) {
@@ -367,15 +491,17 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         }
         let mut trial = base.clone();
         set_key(&mut trial, key, value);
-        match read_settings(&trial) {
-            Some(read) if kept_as_given(value, settings_object(&read).get(key)) => {
-                candidates.push((key, value));
-            }
-            _ => skipped.push((key.clone(), Skip::Invalid)),
+        if read_settings(&trial).is_some() {
+            candidates.push((key, value));
+        } else {
+            skipped.push((key.clone(), Skip::Invalid));
         }
     }
-    // Then together, since some settings are kept in step with others: a
-    // key the rest leaves different is skipped too, until they agree.
+    // Then all of them together, as they'd be kept, since some settings are
+    // kept in step with others and the file's values replace the current
+    // ones: each must be kept as given and taken by the app as it is. One
+    // that isn't is skipped, with the keys coupled to it, until the rest
+    // agree.
     let (settings, applied) = loop {
         let mut merged = base.clone();
         for (key, value) in &candidates {
@@ -388,8 +514,25 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
             break (current.clone(), Vec::new());
         };
         let kept = settings_object(&read);
+        let mut wrong: Vec<&str> = candidates
+            .iter()
+            .filter(|(key, value)| {
+                !kept_as_given(value, kept.get(key.as_str()))
+                    || (CHECKED_KEYS.contains(&key.as_str()) && !app_takes(key, &read))
+            })
+            .map(|(key, _)| key.as_str())
+            .collect();
+        // A coupled key skipped already, for its type, counts too.
+        for group in COUPLED_KEYS {
+            let refused = group.iter().any(|key| {
+                wrong.contains(key) || skipped.iter().any(|(k, why)| k == key && *why == Skip::Invalid)
+            });
+            if refused {
+                wrong.extend(group.iter().copied());
+            }
+        }
         let (fine, off): (Vec<_>, Vec<_>) =
-            candidates.iter().partition(|(key, value)| kept_as_given(value, kept.get(key.as_str())));
+            candidates.iter().partition(|(key, _)| !wrong.contains(&key.as_str()));
         if off.is_empty() {
             break (read, candidates);
         }
