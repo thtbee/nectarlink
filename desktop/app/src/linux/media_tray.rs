@@ -14,14 +14,17 @@
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
+        mpsc::Sender,
     },
     thread::JoinHandle,
     time::Instant,
 };
 
+use super::media_sni::{self, Content};
 use crate::{
+    i18n::tr,
     media_tray::{Event, Glyph, MenuCommand, View, glyph},
     tray_clicks::{Actions, Click, Dispatcher},
 };
@@ -91,6 +94,226 @@ fn parse_action(line: &str) -> Option<Event> {
     }
 }
 
+/// What the Qt icon shows, for where the item can't go (`linux_media_tray_show`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct QtIcon {
+    icon_name: &'static str,
+    icon_path: String,
+}
+
+/// What the icon should show, as the Qt thread works it out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Shown {
+    content: Content,
+    qt: QtIcon,
+}
+
+/// What the icon thread is told.
+#[derive(Debug)]
+enum Message {
+    Show(Box<Shown>),
+    Hide,
+    /// The tray watcher's owner now; `None` when there is none.
+    Watcher(Option<String>),
+}
+
+/// The two icons the media icon can be: an item of its own where the desktop
+/// has a tray watcher (`media_sni`), and Qt's for where it doesn't.
+trait Icons {
+    /// Puts the item on the bus and registers it; false where it couldn't.
+    fn start_item(&mut self, content: &Content) -> bool;
+    fn update_item(&mut self, content: &Content);
+    /// Registers the item with a new watcher.
+    fn register_item(&mut self);
+    fn stop_item(&mut self);
+    fn show_qt(&mut self, shown: &Shown);
+    fn hide_qt(&mut self);
+}
+
+/// Which icon shows, given what should and the watcher. All of it runs on the
+/// icon thread, one message at a time, so the two icons never show together
+/// and hiding then showing again can't leave two items.
+#[derive(Debug, Default)]
+struct Plan<I> {
+    icons: I,
+    /// What should show; `None` while the icon is hidden.
+    wanted: Option<Shown>,
+    /// Who has the tray watcher's name.
+    watcher: Option<String>,
+    /// The item is on the bus.
+    item: bool,
+    /// Qt's icon shows.
+    qt: bool,
+    /// The item couldn't start with this watcher: Qt's icon stands in until a new one comes.
+    failed: bool,
+}
+
+impl<I: Icons> Plan<I> {
+    fn handle(&mut self, message: Message) {
+        match message {
+            Message::Show(shown) => self.show(*shown),
+            Message::Hide => self.hide(),
+            Message::Watcher(owner) => self.watcher(owner),
+        }
+    }
+
+    fn show(&mut self, shown: Shown) {
+        if self.wanted.as_ref() == Some(&shown) {
+            return;
+        }
+        if self.item {
+            self.icons.update_item(&shown.content);
+        } else if self.watcher.is_some() && !self.failed && self.icons.start_item(&shown.content) {
+            self.item = true;
+            // The item takes over from Qt's icon.
+            if self.qt {
+                self.icons.hide_qt();
+                self.qt = false;
+            }
+        } else {
+            self.failed |= self.watcher.is_some();
+            self.icons.show_qt(&shown);
+            self.qt = true;
+        }
+        self.wanted = Some(shown);
+    }
+
+    fn hide(&mut self) {
+        self.wanted = None;
+        if self.item {
+            self.icons.stop_item();
+            self.item = false;
+        }
+        if self.qt {
+            self.icons.hide_qt();
+            self.qt = false;
+        }
+    }
+
+    fn watcher(&mut self, owner: Option<String>) {
+        if owner == self.watcher {
+            return;
+        }
+        self.watcher = owner;
+        self.failed = false;
+        // With the watcher gone (a panel restarting), the item stays on the
+        // bus for the next one.
+        if self.watcher.is_none() {
+            return;
+        }
+        if self.item {
+            // A panel that restarts forgets the icons it had.
+            self.icons.register_item();
+        } else if let Some(shown) = self.wanted.take() {
+            // A panel came after the icon: the item takes over from Qt's.
+            self.show(shown);
+        }
+    }
+}
+
+/// The real icons: the item on the session bus, and Qt's through the bridge.
+#[derive(Default)]
+struct Live {
+    bus: Option<media_sni::Bus>,
+    item: Option<media_sni::MediaItem>,
+}
+
+impl Icons for Live {
+    fn start_item(&mut self, content: &Content) -> bool {
+        let Some(bus) = self.bus.as_ref() else { return false };
+        let action: media_sni::Action = Arc::new(crate::bridge::native::ffi::linux_media_tray_push_action);
+        self.item = media_sni::MediaItem::start(bus, content.clone(), action);
+        self.item.is_some()
+    }
+
+    fn update_item(&mut self, content: &Content) {
+        if let Some(item) = self.item.as_ref() {
+            item.update(content.clone());
+        }
+    }
+
+    fn register_item(&mut self) {
+        if let Some(item) = self.item.as_ref()
+            && item.register()
+        {
+            tracing::debug!("registered the media tray item with a new watcher");
+        }
+    }
+
+    fn stop_item(&mut self) {
+        // Dropping it takes it off the bus.
+        self.item = None;
+    }
+
+    fn show_qt(&mut self, shown: &Shown) {
+        let menu = &shown.content.menu;
+        crate::bridge::native::ffi::linux_media_tray_show(
+            shown.qt.icon_name,
+            &shown.qt.icon_path,
+            &shown.content.tooltip,
+            &menu.previous.label,
+            menu.previous.enabled,
+            &menu.play_pause.label,
+            menu.play_pause.enabled,
+            &menu.next.label,
+            menu.next.enabled,
+            &menu.open.label,
+        );
+    }
+
+    fn hide_qt(&mut self) {
+        crate::bridge::native::ffi::linux_media_tray_hide();
+    }
+}
+
+/// The icon thread, started with the first icon and kept for the app's life:
+/// one for every `MediaTray`, so one that's dropped and one made just after
+/// take turns. It connects to the session bus once and follows the tray
+/// watcher from there, so showing the icon never waits on the bus, nor asks
+/// it again on each change. `None` where it couldn't start.
+fn icon_thread() -> Option<&'static Sender<Message>> {
+    static THREAD: OnceLock<Option<Sender<Message>>> = OnceLock::new();
+    THREAD
+        .get_or_init(|| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let watcher = tx.clone();
+            std::thread::Builder::new()
+                .name("media-tray-icon".into())
+                .spawn(move || {
+                    let bus = media_sni::Bus::session();
+                    let mut plan = Plan { icons: Live { bus: bus.clone(), item: None }, ..Plan::default() };
+                    // Who has the watcher now comes before anything else is shown,
+                    // so the icon starts as the right one.
+                    if let Some(bus) = bus {
+                        let (first_tx, first_rx) = std::sync::mpsc::channel();
+                        let first = Mutex::new(Some(first_tx));
+                        let followed = bus.follow_watcher(move |owner| {
+                            match first.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                                Some(first) => {
+                                    let _ = first.send(owner);
+                                }
+                                None => {
+                                    let _ = watcher.send(Message::Watcher(owner));
+                                }
+                            }
+                        });
+                        if followed.is_some()
+                            && let Ok(owner) = first_rx.recv()
+                        {
+                            plan.watcher(owner);
+                        }
+                    }
+                    for message in rx {
+                        plan.handle(message);
+                    }
+                })
+                .map_err(|e| tracing::debug!(error = %e, "no media tray icon thread"))
+                .ok()
+                .map(|_| tx)
+        })
+        .as_ref()
+}
+
 /// The media tray icon. Removed when dropped.
 #[derive(Debug)]
 pub struct MediaTray {
@@ -99,9 +322,6 @@ pub struct MediaTray {
     shown: Mutex<Option<View>>,
     stop: Arc<AtomicBool>,
     thread: Mutex<Option<JoinHandle<()>>>,
-    /// The icon as an item of its own, where the desktop has a tray watcher
-    /// (`media_sni`); Qt's icon is for where it doesn't.
-    item: Mutex<Option<super::media_sni::MediaItem>>,
 }
 
 impl MediaTray {
@@ -142,84 +362,56 @@ impl MediaTray {
                 }
             })?)
         };
-        Ok(MediaTray {
-            icons,
-            shown: Mutex::new(None),
-            stop,
-            thread: Mutex::new(thread),
-            item: Mutex::new(None),
-        })
+        Ok(MediaTray { icons, shown: Mutex::new(None), stop, thread: Mutex::new(thread) })
     }
 
-    /// Shows `view`: adds, updates or removes the icon.
+    /// Shows `view`: adds, updates or removes the icon. Call on the Qt
+    /// thread; the icon thread does the rest.
     pub fn show(&self, view: &View) {
         let mut shown = self.shown.lock().unwrap_or_else(|e| e.into_inner());
         if shown.as_ref() == Some(view) {
             return;
         }
-        let was_visible = shown.as_ref().is_some_and(|v| v.visible);
         *shown = Some(view.clone());
         if cfg!(test) {
             return;
         }
-        let mut item = self.item.lock().unwrap_or_else(|e| e.into_inner());
-        if !view.visible {
-            *item = None;
-            if was_visible {
-                crate::bridge::native::ffi::linux_media_tray_hide();
+        let message =
+            if view.visible { Message::Show(Box::new(self.shown_for(view))) } else { Message::Hide };
+        match icon_thread() {
+            Some(thread) => {
+                let _ = thread.send(message);
             }
-            return;
+            // Without the thread, Qt's icon does: it doesn't wait on the bus.
+            None => match message {
+                Message::Show(shown) => Live::default().show_qt(&shown),
+                _ => crate::bridge::native::ffi::linux_media_tray_hide(),
+            },
         }
-        if let Some(item) = item.as_ref() {
-            item.update(self.content(view));
-            return;
-        }
-        if super::media_sni::available() {
-            let action: super::media_sni::Action =
-                Arc::new(crate::bridge::native::ffi::linux_media_tray_push_action);
-            if let Some(started) = super::media_sni::MediaItem::start(self.content(view), action) {
-                // Its own item takes over from Qt's icon.
-                crate::bridge::native::ffi::linux_media_tray_hide();
-                *item = Some(started);
-                return;
-            }
-        }
-        let path = self
-            .icons
-            .iter()
-            .find(|(g, _)| *g == view.glyph)
-            .and_then(|(_, p)| p.as_ref())
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let menu = &view.menu;
-        crate::bridge::native::ffi::linux_media_tray_show(
-            icon_name(view.glyph),
-            &path,
-            &view.tooltip,
-            &menu.previous.label,
-            menu.previous.enabled,
-            &menu.play_pause.label,
-            menu.play_pause.enabled,
-            &menu.next.label,
-            menu.next.enabled,
-            &menu.open.label,
-        );
     }
-}
 
-impl MediaTray {
-    /// What the item shows for `view`.
-    fn content(&self, view: &View) -> super::media_sni::Content {
-        let installed = self.icons.iter().find(|(g, _)| *g == view.glyph).is_some_and(|(_, p)| p.is_some());
-        super::media_sni::Content {
-            icon_name: if installed { icon_name(view.glyph).to_owned() } else { "nectarlink".to_owned() },
+    /// What the icon shows for `view`, read on the Qt thread: the words in
+    /// the app's language, the menu in its direction.
+    fn shown_for(&self, view: &View) -> Shown {
+        let path = self.icons.iter().find(|(g, _)| *g == view.glyph).and_then(|(_, p)| p.as_ref());
+        let content = Content {
+            // A panel that can't find the glyph by name may find the app's icon.
+            icon_name: (if path.is_some() { icon_name(view.glyph) } else { "nectarlink" }).to_owned(),
             icon_theme_path: dirs::data_dir()
                 .filter(|p| p.is_absolute())
                 .map(|p| p.join("icons").to_string_lossy().into_owned())
                 .unwrap_or_default(),
+            glyph: view.glyph,
+            title: tr!("MediaTray", "NectarLink media"),
             tooltip: view.tooltip.clone(),
-            menu: Some(view.menu.clone()),
-        }
+            right_to_left: crate::bridge::native::ffi::app_layout_right_to_left(),
+            menu: view.menu.clone(),
+        };
+        let qt = QtIcon {
+            icon_name: icon_name(view.glyph),
+            icon_path: path.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        };
+        Shown { content, qt }
     }
 }
 
@@ -227,6 +419,10 @@ impl Drop for MediaTray {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
         if !cfg!(test) {
+            if let Some(thread) = icon_thread() {
+                let _ = thread.send(Message::Hide);
+            }
+            // Also wakes the action thread, to join it sooner.
             crate::bridge::native::ffi::linux_media_tray_hide();
         }
         if let Some(handle) = self.thread.lock().unwrap_or_else(|e| e.into_inner()).take() {
@@ -276,5 +472,121 @@ mod tests {
         tray.show(&view);
         assert_eq!(tray.shown.lock().unwrap().as_ref(), Some(&view));
         drop(tray);
+    }
+
+    /// Records what the plan asked of the icons.
+    #[derive(Debug, Default)]
+    struct Fake {
+        calls: Vec<String>,
+        /// Whether the bus takes the item.
+        refuse: bool,
+    }
+
+    impl Icons for Fake {
+        fn start_item(&mut self, content: &Content) -> bool {
+            self.calls.push(format!("start {}", content.tooltip));
+            !self.refuse
+        }
+        fn update_item(&mut self, content: &Content) {
+            self.calls.push(format!("update {}", content.tooltip));
+        }
+        fn register_item(&mut self) {
+            self.calls.push("register".into());
+        }
+        fn stop_item(&mut self) {
+            self.calls.push("stop".into());
+        }
+        fn show_qt(&mut self, shown: &Shown) {
+            self.calls.push(format!("qt {}", shown.content.tooltip));
+        }
+        fn hide_qt(&mut self) {
+            self.calls.push("hide qt".into());
+        }
+    }
+
+    fn shown(tooltip: &str) -> Message {
+        let view = crate::media_tray::view(None, true, true);
+        Message::Show(Box::new(Shown {
+            content: Content {
+                icon_name: icon_name(view.glyph).into(),
+                icon_theme_path: String::new(),
+                glyph: view.glyph,
+                title: "NectarLink media".into(),
+                tooltip: tooltip.into(),
+                right_to_left: false,
+                menu: view.menu,
+            },
+            qt: QtIcon { icon_name: icon_name(view.glyph), icon_path: String::new() },
+        }))
+    }
+
+    fn watcher(owner: &str) -> Message {
+        Message::Watcher(Some(owner.into()))
+    }
+
+    fn run(plan: &mut Plan<Fake>, messages: impl IntoIterator<Item = Message>) -> Vec<String> {
+        for message in messages {
+            plan.handle(message);
+        }
+        std::mem::take(&mut plan.icons.calls)
+    }
+
+    #[test]
+    fn with_a_watcher_the_item_shows_and_updates_without_asking_the_bus_again() {
+        let mut plan = Plan::<Fake>::default();
+        let calls = run(&mut plan, [watcher(":1.5"), shown("a"), shown("b"), shown("b")]);
+        assert_eq!(calls, ["start a", "update b"]);
+    }
+
+    #[test]
+    fn without_a_watcher_qts_icon_shows() {
+        let mut plan = Plan::<Fake>::default();
+        let calls = run(&mut plan, [Message::Watcher(None), shown("a"), shown("b"), Message::Hide]);
+        assert_eq!(calls, ["qt a", "qt b", "hide qt"]);
+    }
+
+    #[test]
+    fn a_panel_that_comes_later_takes_the_icon_from_qt() {
+        let mut plan = Plan::<Fake>::default();
+        let calls = run(&mut plan, [shown("a"), watcher(":1.5"), shown("b")]);
+        assert_eq!(calls, ["qt a", "start a", "hide qt", "update b"]);
+    }
+
+    #[test]
+    fn a_restarted_panel_gets_the_item_again() {
+        let mut plan = Plan::<Fake>::default();
+        let calls = run(
+            &mut plan,
+            [
+                watcher(":1.5"),
+                shown("a"),
+                Message::Watcher(None),
+                watcher(":1.9"),
+                // The same owner told twice registers once.
+                watcher(":1.9"),
+            ],
+        );
+        assert_eq!(calls, ["start a", "register"]);
+        // A watcher that changes hands without a gap between counts too.
+        assert_eq!(run(&mut plan, [watcher(":1.12")]), ["register"]);
+    }
+
+    #[test]
+    fn hiding_then_showing_takes_the_item_off_before_the_next() {
+        let mut plan = Plan::<Fake>::default();
+        let calls = run(&mut plan, [watcher(":1.5"), shown("a"), Message::Hide, shown("a"), Message::Hide]);
+        assert_eq!(calls, ["start a", "stop", "start a", "stop"]);
+        // Hidden, a new panel has nothing to show.
+        assert!(run(&mut plan, [watcher(":1.6")]).is_empty());
+    }
+
+    #[test]
+    fn an_item_the_bus_refuses_leaves_qts_icon_until_a_new_watcher() {
+        let mut plan = Plan { icons: Fake { refuse: true, ..Fake::default() }, ..Plan::default() };
+        let calls = run(&mut plan, [watcher(":1.5"), shown("a"), shown("b")]);
+        // It isn't tried again on each change.
+        assert_eq!(calls, ["start a", "qt a", "qt b"]);
+        plan.icons.refuse = false;
+        assert_eq!(run(&mut plan, [watcher(":1.6")]), ["start b", "hide qt"]);
     }
 }

@@ -108,6 +108,8 @@ rust::Vec<rust::String> system_ui_languages();
 // `text` in the installed language (Qt's translate), for the strings the app
 // builds in Rust; `text` itself when there is no translation.
 rust::String translate(rust::Str context, rust::Str text);
+// Whether the app lays out right to left, as its language reads.
+bool app_layout_right_to_left();
 
 // Decodes image bytes (PNG, JPEG, WebP, BMP, etc.) into width, height and ARGB32 bytes.
 rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
