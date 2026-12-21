@@ -675,6 +675,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("MediaTray", "%1 on this PC"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "%1 on your phone"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "A player"), // desktop/app/src/media_tray.rs
+    QT_TRANSLATE_NOOP("MediaTray", "NectarLink media"), // desktop/app/src/linux/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "Next"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "Nothing playing"), // desktop/app/src/media_tray.rs
     QT_TRANSLATE_NOOP("MediaTray", "Open Now playing"), // desktop/app/src/media_tray.rs

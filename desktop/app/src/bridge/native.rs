@@ -125,6 +125,10 @@ pub mod ffi {
 
         /// `text` in the installed language (`QCoreApplication::translate`).
         fn translate(context: &str, text: &str) -> String;
+        /// Whether the app lays out right to left, as its language reads
+        /// (`QGuiApplication::layoutDirection`).
+        #[allow(dead_code)]
+        fn app_layout_right_to_left() -> bool;
 
         /// Decodes image bytes into a byte vector: 4-byte width (LE), 4-byte height (LE), followed by ARGB32 bytes.
         #[allow(dead_code)]
@@ -244,6 +248,11 @@ pub mod ffi {
         /// `timeout_ms` without one).
         #[allow(dead_code)]
         fn linux_media_tray_wait_action(timeout_ms: u32) -> String;
+
+        /// Queues a click or menu pick for `linux_media_tray_wait_action`, from
+        /// the media tray item that isn't Qt's (`linux/media_sni.rs`).
+        #[allow(dead_code)]
+        fn linux_media_tray_push_action(action: &str);
 
         #[allow(dead_code)]
         fn linux_work_area(x: &mut i32, y: &mut i32, w: &mut i32, h: &mut i32) -> bool;
