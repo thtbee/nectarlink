@@ -128,16 +128,20 @@ pub(crate) struct Systemd {
 }
 
 /// Asks the user manager, through `is_active`, which of the targets are up.
+/// A target still starting counts as up: under uwsm or niri-session the app
+/// can start before `graphical-session.target` has finished, and the next
+/// start would otherwise pick the other way.
 pub(crate) fn systemd_info(is_active: impl Fn(&str) -> Option<String>) -> Systemd {
     let state = |target: &str| is_active(target).map(|s| s.trim().to_owned());
+    let up = |s: Option<&str>| matches!(s, Some("active" | "activating"));
     let graphical = state("graphical-session.target");
     let available = graphical
         .as_deref()
         .is_some_and(|s| matches!(s, "active" | "inactive" | "activating" | "deactivating" | "failed"));
     Systemd {
         available,
-        graphical_target: graphical.as_deref() == Some("active"),
-        xdg_target: available && state("xdg-desktop-autostart.target").as_deref() == Some("active"),
+        graphical_target: up(graphical.as_deref()),
+        xdg_target: available && up(state("xdg-desktop-autostart.target").as_deref()),
     }
 }
 
@@ -164,34 +168,69 @@ pub(crate) fn choose(session: &Session, systemd: Systemd, config_file_found: boo
 }
 
 // ── quoting ──────────────────────────────────────────────────────────────────
+//
+// Each of these gives None for a word it can't carry. A line break or any
+// other control character would end the line early, and what follows could
+// add lines of its own or a fake end marker.
+
+fn has_control(arg: &str) -> bool {
+    arg.chars().any(char::is_control)
+}
 
 /// One word for a POSIX shell: as it is when it is plain, else in single quotes.
-pub(crate) fn sh_quote(arg: &str) -> String {
+pub(crate) fn sh_quote(arg: &str) -> Option<String> {
+    if has_control(arg) {
+        return None;
+    }
     let plain = !arg.is_empty()
         && arg.chars().all(|c| {
             c.is_ascii_alphanumeric()
                 || matches!(c, '_' | '@' | '%' | '+' | '=' | ':' | ',' | '.' | '/' | '-')
         });
-    if plain { arg.to_owned() } else { format!("'{}'", arg.replace('\'', r"'\''")) }
+    Some(if plain { arg.to_owned() } else { format!("'{}'", arg.replace('\'', r"'\''")) })
 }
 
-fn sh_line(args: &[String]) -> String {
-    args.iter().map(|a| sh_quote(a)).collect::<Vec<_>>().join(" ")
+fn sh_line(args: &[String]) -> Option<String> {
+    args.iter().map(|a| sh_quote(a)).collect::<Option<Vec<_>>>().map(|words| words.join(" "))
 }
 
-fn kdl_string(arg: &str) -> String {
-    format!("\"{}\"", arg.replace('\\', "\\\\").replace('"', "\\\""))
+/// One word on a window manager's `exec` line, which the window manager reads
+/// before a shell does. Hyprland ends the line at `#` and expands `$`; sway
+/// and i3 expand `$` even inside quotes and split commands at `;` and `,`.
+/// They have no escape for all of these, so a word holding any of them, or a
+/// quote or backslash their parsers may take for their own, isn't written.
+fn wm_word(arg: &str) -> Option<String> {
+    if arg.contains(['$', '#', ';', ',', '\'', '"', '\\', '`']) {
+        return None;
+    }
+    sh_quote(arg)
+}
+
+fn wm_line(args: &[String]) -> Option<String> {
+    args.iter().map(|a| wm_word(a)).collect::<Option<Vec<_>>>().map(|words| words.join(" "))
+}
+
+fn kdl_string(arg: &str) -> Option<String> {
+    if has_control(arg) {
+        return None;
+    }
+    Some(format!("\"{}\"", arg.replace('\\', "\\\\").replace('"', "\\\"")))
 }
 
 /// One word in a unit's `ExecStart=`: quoted when it needs it, with `%` and
 /// `$` doubled because systemd expands both.
-pub(crate) fn systemd_arg(arg: &str) -> String {
+pub(crate) fn systemd_arg(arg: &str) -> Option<String> {
+    if has_control(arg) {
+        return None;
+    }
     let escaped = arg.replace('%', "%%").replace('$', "$$");
-    if escaped.is_empty() || escaped.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '\\')) {
+    let needs_quotes = escaped.is_empty()
+        || escaped.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '\\' | ';'));
+    Some(if needs_quotes {
         format!("\"{}\"", escaped.replace('\\', "\\\\").replace('"', "\\\""))
     } else {
         escaped
-    }
+    })
 }
 
 // ── systemd user unit ────────────────────────────────────────────────────────
@@ -202,9 +241,16 @@ pub(crate) fn unit_path(config_dir: &Path) -> PathBuf {
     config_dir.join("systemd").join("user").join(UNIT_NAME)
 }
 
-pub(crate) fn unit_text(args: &[String]) -> String {
-    let exec = args.iter().map(|a| systemd_arg(a)).collect::<Vec<_>>().join(" ");
-    format!(
+/// The link `systemctl enable` makes. It is taken out by hand too, for when
+/// `systemctl` isn't there to do it.
+pub(crate) fn wants_path(config_dir: &Path) -> PathBuf {
+    config_dir.join("systemd").join("user").join("graphical-session.target.wants").join(UNIT_NAME)
+}
+
+/// The unit, or None when a word of `args` can't go in one.
+pub(crate) fn unit_text(args: &[String]) -> Option<String> {
+    let exec = args.iter().map(|a| systemd_arg(a)).collect::<Option<Vec<_>>>()?.join(" ");
+    Some(format!(
         "[Unit]\n\
          Description=NectarLink at login\n\
          After=graphical-session.target\n\
@@ -219,10 +265,20 @@ pub(crate) fn unit_text(args: &[String]) -> String {
          \n\
          [Install]\n\
          WantedBy=graphical-session.target\n"
-    )
+    ))
 }
 
 // ── compositor config blocks ─────────────────────────────────────────────────
+
+/// Where the block goes in a config file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// At the end, after a blank line: a config the compositor reads whole.
+    End,
+    /// Right after the `#!` line, or at the top: a script, which may `exec`
+    /// or `wait` before its end.
+    Top,
+}
 
 /// How to start a program from one compositor's config.
 pub(crate) struct Profile {
@@ -230,9 +286,14 @@ pub(crate) struct Profile {
     /// Relative to the config directory, or to the home folder when it starts with `~/`. The first one that exists is used.
     pub files: &'static [&'static str],
     pub comment: &'static str,
-    pub line: fn(&[String]) -> String,
+    /// The launch line, or None when a word of the command can't be written in this config.
+    pub line: fn(&[String]) -> Option<String>,
     /// Files whose presence means the config is not the live one: leave it alone.
     pub refuse_if_present: &'static [&'static str],
+    pub place: Place,
+    /// The file is run as a program, in whatever language its `#!` line
+    /// names, so only one run by a POSIX shell can take a shell line.
+    pub needs_shell: bool,
 }
 
 pub(crate) const PROFILES: &[Profile] = &[
@@ -240,53 +301,69 @@ pub(crate) const PROFILES: &[Profile] = &[
         id: "hyprland",
         files: &["hypr/hyprland.conf"],
         comment: "#",
-        line: |a| format!("exec-once = {}", sh_line(a)),
+        line: |a| Some(format!("exec-once = {}", wm_line(a)?)),
         // A Lua config next to the conf may be the live one: don't guess.
         refuse_if_present: &["hypr/hyprland.lua"],
+        place: Place::End,
+        needs_shell: false,
     },
     Profile {
         id: "sway",
         files: &["sway/config", "~/.sway/config"],
         comment: "#",
-        line: |a| format!("exec {}", sh_line(a)),
+        line: |a| Some(format!("exec {}", wm_line(a)?)),
         refuse_if_present: &[],
+        place: Place::End,
+        needs_shell: false,
     },
     Profile {
         id: "i3",
         files: &["i3/config", "~/.i3/config"],
         comment: "#",
-        line: |a| format!("exec --no-startup-id {}", sh_line(a)),
+        line: |a| Some(format!("exec --no-startup-id {}", wm_line(a)?)),
         refuse_if_present: &[],
+        place: Place::End,
+        needs_shell: false,
     },
     Profile {
         id: "niri",
         files: &["niri/config.kdl"],
         comment: "//",
         line: |a| {
-            format!("spawn-at-startup {}", a.iter().map(|x| kdl_string(x)).collect::<Vec<_>>().join(" "))
+            let words = a.iter().map(|x| kdl_string(x)).collect::<Option<Vec<_>>>()?;
+            Some(format!("spawn-at-startup {}", words.join(" ")))
         },
         refuse_if_present: &[],
+        place: Place::End,
+        needs_shell: false,
     },
     Profile {
         id: "labwc",
         files: &["labwc/autostart"],
         comment: "#",
-        line: |a| format!("{} &", sh_line(a)),
+        // labwc runs it with `sh`, whatever its first line says.
+        line: |a| Some(format!("{} &", sh_line(a)?)),
         refuse_if_present: &[],
+        place: Place::Top,
+        needs_shell: false,
     },
     Profile {
         id: "bspwm",
         files: &["bspwm/bspwmrc"],
         comment: "#",
-        line: |a| format!("{} &", sh_line(a)),
+        line: |a| Some(format!("{} &", sh_line(a)?)),
         refuse_if_present: &[],
+        place: Place::Top,
+        needs_shell: true,
     },
     Profile {
         id: "river",
         files: &["river/init"],
         comment: "#",
-        line: |a| format!("riverctl spawn {}", sh_quote(&sh_line(a))),
+        line: |a| Some(format!("riverctl spawn {}", sh_quote(&sh_line(a)?)?)),
         refuse_if_present: &[],
+        place: Place::Top,
+        needs_shell: true,
     },
 ];
 
@@ -294,9 +371,40 @@ pub(crate) fn profile_for(session: &Session) -> Option<&'static Profile> {
     PROFILES.iter().find(|p| p.id == session.id)
 }
 
+/// Shells a `#!` line may name that run `cmd &` as POSIX sh does.
+const SHELLS: &[&str] = &["sh", "bash", "dash", "ash", "ksh", "mksh", "zsh", "yash"];
+
+/// Whether `script`'s `#!` line names a POSIX shell, directly or through `env`.
+pub(crate) fn runs_in_a_shell(script: &str) -> bool {
+    let Some(line) = script.lines().next().and_then(|l| l.strip_prefix("#!")) else {
+        return false;
+    };
+    let base = |w: &str| w.rsplit('/').next().unwrap_or(w).to_owned();
+    let mut words = line.split_whitespace();
+    let Some(mut program) = words.next().map(base) else {
+        return false;
+    };
+    if program == "env" {
+        // `#!/usr/bin/env sh`, `#!/usr/bin/env -S bash -e`.
+        let Some(next) = words.find(|w| !w.starts_with('-') && !w.contains('=')) else {
+            return false;
+        };
+        program = base(next);
+    }
+    SHELLS.contains(&program.as_str())
+}
+
+/// Whether the block can go in `text`, the profile's config file.
+pub(crate) fn can_hold_block(text: &str, profile: &Profile) -> bool {
+    !profile.needs_shell || runs_in_a_shell(text)
+}
+
 const BEGIN: &str =
     "NectarLink at login (managed by NectarLink: Settings > General; turning it off removes it)";
 const END: &str = "NectarLink at login";
+
+/// Text every marker holds, for a quick look before reading a file closely.
+pub(crate) const MARK: &str = END;
 
 fn begin_marker(profile: &Profile) -> String {
     format!("{} >>> {BEGIN} >>>", profile.comment)
@@ -306,23 +414,42 @@ fn end_marker(profile: &Profile) -> String {
     format!("{} <<< {END} <<<", profile.comment)
 }
 
-/// The line range (first, last) of the block in `text`, when there is one.
-fn block_lines(text: &str, profile: &Profile) -> Option<(usize, usize)> {
-    let (begin, end) = (begin_marker(profile), end_marker(profile));
-    let lines: Vec<&str> = text.lines().collect();
-    let first = lines.iter().position(|l| l.trim() == begin)?;
-    let last = first + lines[first..].iter().position(|l| l.trim() == end)?;
-    Some((first, last))
+/// What a config file holds of ours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Block {
+    None,
+    /// The lines of the begin and end markers.
+    At(usize, usize),
+    /// A marker without its partner, an end before its begin, or more than
+    /// one block. What lies between could be the user's, so the file is left
+    /// alone.
+    Broken,
 }
 
-pub(crate) fn has_block(text: &str, profile: &Profile) -> bool {
-    block_lines(text, profile).is_some()
+pub(crate) fn find_block(text: &str, profile: &Profile) -> Block {
+    let (begin, end) = (begin_marker(profile), end_marker(profile));
+    let (mut begins, mut ends) = (Vec::new(), Vec::new());
+    for (i, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line == begin {
+            begins.push(i);
+        } else if line == end {
+            ends.push(i);
+        }
+    }
+    match (begins.as_slice(), ends.as_slice()) {
+        ([], []) => Block::None,
+        ([first], [last]) if first < last => Block::At(*first, *last),
+        _ => Block::Broken,
+    }
 }
 
 /// The block's launch line, when there is a block.
 #[cfg(test)]
 pub(crate) fn read_block(text: &str, profile: &Profile) -> Option<String> {
-    let (first, last) = block_lines(text, profile)?;
+    let Block::At(first, last) = find_block(text, profile) else {
+        return None;
+    };
     text.lines()
         .skip(first + 1)
         .take(last - first - 1)
@@ -331,10 +458,13 @@ pub(crate) fn read_block(text: &str, profile: &Profile) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// `text` without the block, and without the blank line put before it.
-pub(crate) fn remove_block(text: &str, profile: &Profile) -> String {
-    let Some((first, last)) = block_lines(text, profile) else {
-        return text.to_owned();
+/// `text` without the block, and without the blank line put before it, or
+/// None when its markers are broken.
+pub(crate) fn remove_block(text: &str, profile: &Profile) -> Option<String> {
+    let (first, last) = match find_block(text, profile) {
+        Block::None => return Some(text.to_owned()),
+        Block::Broken => return None,
+        Block::At(first, last) => (first, last),
     };
     let lines: Vec<&str> = text.lines().collect();
     let from = if first > 0 && lines[first - 1].trim().is_empty() { first - 1 } else { first };
@@ -344,15 +474,28 @@ pub(crate) fn remove_block(text: &str, profile: &Profile) -> String {
     if !out.is_empty() {
         out.push('\n');
     }
-    out
+    Some(out)
 }
 
-/// `text` with the block in place of any earlier one, appended after a blank line.
-pub(crate) fn put_block(text: &str, profile: &Profile, args: &[String]) -> String {
-    let base = remove_block(text, profile);
-    let base = base.trim_end();
-    let block = format!("{}\n{}\n{}\n", begin_marker(profile), (profile.line)(args), end_marker(profile));
-    if base.is_empty() { block } else { format!("{base}\n\n{block}") }
+/// `text` with a block holding `line` in place of any earlier one, or None
+/// when its markers are broken.
+pub(crate) fn put_block(text: &str, profile: &Profile, line: &str) -> Option<String> {
+    let base = remove_block(text, profile)?;
+    let block = format!("{}\n{line}\n{}\n", begin_marker(profile), end_marker(profile));
+    Some(match profile.place {
+        Place::Top => {
+            let (head, rest) = match base.split_once('\n') {
+                Some((first, rest)) if first.starts_with("#!") => (format!("{first}\n"), rest),
+                None if base.starts_with("#!") => (format!("{base}\n"), ""),
+                _ => (String::new(), base.as_str()),
+            };
+            format!("{head}{block}{rest}")
+        }
+        Place::End => {
+            let base = base.trim_end();
+            if base.is_empty() { block } else { format!("{base}\n\n{block}") }
+        }
+    })
 }
 
 #[cfg(test)]
@@ -365,6 +508,14 @@ mod tests {
 
     fn args() -> Vec<String> {
         vec!["/usr/bin/nectarlink-desktop".to_owned(), "--minimized".to_owned()]
+    }
+
+    fn profile(id: &str) -> &'static Profile {
+        PROFILES.iter().find(|p| p.id == id).unwrap()
+    }
+
+    fn line(id: &str, args: &[String]) -> Option<String> {
+        (profile(id).line)(args)
     }
 
     #[test]
@@ -409,6 +560,18 @@ mod tests {
     }
 
     #[test]
+    fn a_target_still_starting_counts_as_up() {
+        let starting = systemd_info(|_| Some("activating\n".to_owned()));
+        assert_eq!(starting, Systemd { available: true, graphical_target: true, xdg_target: true });
+        let graphical_only = systemd_info(|t: &str| {
+            Some(if t == "graphical-session.target" { "activating" } else { "inactive" }.to_owned())
+        });
+        assert_eq!(graphical_only, Systemd { available: true, graphical_target: true, xdg_target: false });
+        let stopping = systemd_info(|_| Some("deactivating\n".to_owned()));
+        assert_eq!(stopping, Systemd { available: true, graphical_target: false, xdg_target: false });
+    }
+
+    #[test]
     fn chooses_a_way_per_session() {
         let desktop = Session { id: "kde".to_owned(), kind: Kind::Desktop };
         let hypr = Session { id: "hyprland".to_owned(), kind: Kind::Compositor };
@@ -425,16 +588,53 @@ mod tests {
 
     #[test]
     fn quotes_words_for_shells_systemd_and_kdl() {
-        assert_eq!(sh_quote("/usr/bin/nectarlink-desktop"), "/usr/bin/nectarlink-desktop");
-        assert_eq!(sh_quote("/home/a b/it's"), r"'/home/a b/it'\''s'");
-        assert_eq!(systemd_arg("/opt/a b/nectarlink"), "\"/opt/a b/nectarlink\"");
-        assert_eq!(systemd_arg("100%$"), "100%%$$");
-        assert_eq!(kdl_string(r#"a"b\"#), r#""a\"b\\""#);
+        assert_eq!(sh_quote("/usr/bin/nectarlink-desktop").as_deref(), Some("/usr/bin/nectarlink-desktop"));
+        assert_eq!(sh_quote("/home/a b/it's").as_deref(), Some(r"'/home/a b/it'\''s'"));
+        assert_eq!(systemd_arg("/opt/a b/nectarlink").as_deref(), Some("\"/opt/a b/nectarlink\""));
+        assert_eq!(systemd_arg("100%$").as_deref(), Some("100%%$$"));
+        assert_eq!(systemd_arg("a;b").as_deref(), Some("\"a;b\""));
+        assert_eq!(kdl_string(r#"a"b\"#).as_deref(), Some(r#""a\"b\\""#));
+    }
+
+    #[test]
+    fn a_word_with_a_line_break_or_control_character_is_refused() {
+        for word in ["/opt/a\nb", "/opt/a\rb", "/opt/a\tb", "/opt/a\u{1b}b", "/opt/a\u{85}b"] {
+            assert_eq!(sh_quote(word), None, "{word:?}");
+            assert_eq!(kdl_string(word), None, "{word:?}");
+            assert_eq!(systemd_arg(word), None, "{word:?}");
+            let args = vec![word.to_owned(), "--minimized".to_owned()];
+            assert_eq!(unit_text(&args), None, "{word:?}");
+            for p in PROFILES {
+                assert_eq!((p.line)(&args), None, "{} {word:?}", p.id);
+            }
+        }
+        // A fake end marker after a line break can't get in either.
+        let sneaky = vec![format!("/opt/x\n# <<< {END} <<<\nrm -rf ~"), "--minimized".to_owned()];
+        assert!(PROFILES.iter().all(|p| (p.line)(&sneaky).is_none()));
+    }
+
+    #[test]
+    fn window_manager_lines_refuse_what_their_parsers_would_change() {
+        for word in
+            ["/opt/$HOME/nl", "/opt/#1/nl", "/opt/a;b/nl", "/opt/a,b/nl", "/opt/it's/nl", "/opt/a\\b/nl"]
+        {
+            let args = vec![word.to_owned(), "--minimized".to_owned()];
+            for id in ["hyprland", "sway", "i3"] {
+                assert_eq!(line(id, &args), None, "{id} {word:?}");
+            }
+            // Shell scripts and KDL carry them quoted.
+            for id in ["niri", "labwc", "bspwm", "river"] {
+                assert!(line(id, &args).is_some(), "{id} {word:?}");
+            }
+        }
+        let spaced = vec!["/opt/my apps/nl".to_owned()];
+        assert_eq!(line("sway", &spaced).as_deref(), Some("exec '/opt/my apps/nl'"));
+        assert_eq!(line("labwc", &["/opt/$x/nl".to_owned()]).as_deref(), Some("'/opt/$x/nl' &"));
     }
 
     #[test]
     fn the_unit_starts_minimized_with_the_graphical_session() {
-        let text = unit_text(&args());
+        let text = unit_text(&args()).unwrap();
         assert!(text.contains("ExecStart=/usr/bin/nectarlink-desktop --minimized\n"));
         assert!(text.contains("WantedBy=graphical-session.target"));
         assert!(text.contains("PartOf=graphical-session.target"));
@@ -442,7 +642,7 @@ mod tests {
 
     #[test]
     fn renders_each_compositors_line() {
-        let line = |id: &str| (PROFILES.iter().find(|p| p.id == id).unwrap().line)(&args());
+        let line = |id: &str| line(id, &args()).unwrap();
         assert_eq!(line("hyprland"), "exec-once = /usr/bin/nectarlink-desktop --minimized");
         assert_eq!(line("sway"), "exec /usr/bin/nectarlink-desktop --minimized");
         assert_eq!(line("i3"), "exec --no-startup-id /usr/bin/nectarlink-desktop --minimized");
@@ -453,39 +653,91 @@ mod tests {
 
     #[test]
     fn puts_reads_and_removes_the_block() {
-        let profile = profile_for(&Session { id: "sway".to_owned(), kind: Kind::Compositor }).unwrap();
+        let profile = profile("sway");
         let config = "set $mod Mod4\nbindsym $mod+Return exec foot\n";
+        let launch = line("sway", &args()).unwrap();
 
-        let on = put_block(config, profile, &args());
-        assert!(has_block(&on, profile));
+        let on = put_block(config, profile, &launch).unwrap();
+        assert_eq!(find_block(&on, profile), Block::At(3, 5));
         assert_eq!(read_block(&on, profile).as_deref(), Some("exec /usr/bin/nectarlink-desktop --minimized"));
         assert!(on.starts_with(config));
 
         // Putting it again replaces the block instead of adding a second.
-        let again = put_block(&on, profile, &["/opt/nectarlink".to_owned()]);
+        let again = put_block(&on, profile, "exec /opt/nectarlink").unwrap();
         assert_eq!(again.matches("NectarLink at login").count(), 2);
         assert_eq!(read_block(&again, profile).as_deref(), Some("exec /opt/nectarlink"));
 
         // Removing gives back what was there before.
-        assert_eq!(remove_block(&on, profile), config);
-        assert_eq!(remove_block(config, profile), config);
-        assert!(!has_block(&remove_block(&again, profile), profile));
+        assert_eq!(remove_block(&on, profile).as_deref(), Some(config));
+        assert_eq!(remove_block(config, profile).as_deref(), Some(config));
+        assert_eq!(find_block(&remove_block(&again, profile).unwrap(), profile), Block::None);
     }
 
     #[test]
     fn a_block_goes_into_an_empty_config_and_keeps_text_after_it() {
-        let profile = profile_for(&Session { id: "niri".to_owned(), kind: Kind::Compositor }).unwrap();
-        let empty = put_block("", profile, &args());
+        let profile = profile("niri");
+        let empty = put_block("", profile, "spawn-at-startup \"x\"").unwrap();
         assert!(empty.starts_with("// >>> NectarLink at login"));
         let tail = format!("{empty}\nbinds {{}}\n");
-        assert_eq!(remove_block(&tail, profile), "\nbinds {}\n");
+        assert_eq!(remove_block(&tail, profile).as_deref(), Some("\nbinds {}\n"));
     }
 
     #[test]
-    fn an_unfinished_block_is_left_alone() {
-        let profile = profile_for(&Session { id: "sway".to_owned(), kind: Kind::Compositor }).unwrap();
-        let text = format!("{}\nexec x\n", begin_marker(profile));
-        assert!(!has_block(&text, profile));
-        assert_eq!(remove_block(&text, profile), text);
+    fn a_file_with_broken_markers_is_left_alone() {
+        let profile = profile("sway");
+        let (begin, end) = (begin_marker(profile), end_marker(profile));
+        let broken = [
+            // The end line deleted: everything after the begin could be the user's.
+            format!("{begin}\nexec x\nbindsym $mod+q kill\n"),
+            // Only an end.
+            format!("bindsym $mod+q kill\n{end}\n"),
+            // The wrong way round.
+            format!("{end}\nbindsym $mod+q kill\n{begin}\n"),
+            // Two blocks, or a begin left over above a whole block.
+            format!("{begin}\nexec x\n{end}\n{begin}\nexec y\n{end}\n"),
+            format!("{begin}\nbindsym $mod+q kill\n{begin}\nexec x\n{end}\n"),
+        ];
+        for text in &broken {
+            assert_eq!(find_block(text, profile), Block::Broken, "{text}");
+            assert_eq!(remove_block(text, profile), None, "{text}");
+            assert_eq!(put_block(text, profile, "exec z"), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_script_gets_the_block_after_its_first_line() {
+        let profile = profile("river");
+        let init = "#!/bin/sh\nriverctl map normal Super Q close\nexec rivertile -view-padding 6\n";
+        let on = put_block(init, profile, "riverctl spawn 'nl'").unwrap();
+        assert!(on.starts_with(&format!("#!/bin/sh\n{}\nriverctl spawn 'nl'\n", begin_marker(profile))));
+        assert!(on.ends_with("exec rivertile -view-padding 6\n"));
+        assert_eq!(remove_block(&on, profile).as_deref(), Some(init));
+        // Without a `#!` line it goes at the top.
+        let labwc = profile_for(&Session { id: "labwc".to_owned(), kind: Kind::Compositor }).unwrap();
+        let on = put_block("swaybg -c '#113344' &\n", labwc, "nl &").unwrap();
+        assert!(on.starts_with(&begin_marker(labwc)));
+        assert_eq!(remove_block(&on, labwc).as_deref(), Some("swaybg -c '#113344' &\n"));
+    }
+
+    #[test]
+    fn only_a_script_run_by_a_posix_shell_takes_a_shell_line() {
+        for ok in ["#!/bin/sh\n", "#!/usr/bin/env bash\n", "#! /bin/dash -e\n", "#!/usr/bin/env -S zsh -f\n"]
+        {
+            assert!(runs_in_a_shell(ok), "{ok}");
+        }
+        for not in [
+            "#!/usr/bin/env fish\n",
+            "#!/usr/bin/python3\n",
+            "#!/usr/bin/env nu\n",
+            "riverctl x\n",
+            "",
+            "#!\n",
+        ] {
+            assert!(!runs_in_a_shell(not), "{not}");
+        }
+        assert!(!can_hold_block("#!/usr/bin/env fish\n", profile("bspwm")));
+        assert!(can_hold_block("#!/bin/sh\n", profile("bspwm")));
+        // labwc runs its autostart with sh whatever it says.
+        assert!(can_hold_block("", profile("labwc")));
     }
 }

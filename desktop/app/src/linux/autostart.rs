@@ -2,9 +2,11 @@
 //! XDG autostart management (`~/.config/autostart/nectarlink.desktop`) on Linux.
 
 use std::{
-    fs, io,
+    fs,
+    io::{self, Write as _},
+    os::unix::fs::PermissionsExt as _,
     path::{Path, PathBuf},
-    process::Command,
+    time::Duration,
 };
 
 use super::autostart_session::{self as session, Mechanism};
@@ -157,29 +159,49 @@ fn set_in(config_dir: &Path, enabled: bool, exe: &Path) -> io::Result<()> {
 /// Runs `systemctl --user` with `args`: whether it succeeded, and what it printed.
 type Systemctl<'a> = &'a dyn Fn(&[&str]) -> io::Result<(bool, String)>;
 
+/// How long one `systemctl --user` call may take: a user manager that hangs
+/// mustn't hold up the app's start.
+const SYSTEMCTL_TIMEOUT: Duration = Duration::from_secs(3);
+
 fn systemctl(args: &[&str]) -> io::Result<(bool, String)> {
-    let out = Command::new("systemctl").arg("--user").args(args).output()?;
+    let all: Vec<&str> = std::iter::once("--user").chain(args.iter().copied()).collect();
+    let out = super::run_cmd_timeout("systemctl", &all, SYSTEMCTL_TIMEOUT).ok_or_else(|| {
+        io::Error::new(io::ErrorKind::TimedOut, "systemctl --user didn't start or didn't answer in time")
+    })?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }
 
 /// Writes `text` to `path` through a temporary file next to it, and whether
 /// that changed the file. A symlinked file (dotfiles kept in a repository) is
-/// written through the link, so the repository's copy changes with it.
+/// written through the link, so the repository's copy changes with it. The
+/// file keeps its permissions (a private config stays private, a script
+/// stays runnable), and one the user can't write is refused rather than
+/// replaced.
 fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    if fs::read_to_string(&target).is_ok_and(|old| old == text) {
-        return Ok(false);
+    let old = match fs::metadata(&target) {
+        Ok(meta) => Some(meta),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    if old.is_some() {
+        if fs::read(&target).is_ok_and(|bytes| bytes == text.as_bytes()) {
+            return Ok(false);
+        }
+        // Renaming over it would get past its permissions: ask for them the
+        // way an editor writing it in place would.
+        fs::OpenOptions::new().write(true).open(&target)?;
     }
-    if let Some(parent) = target.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    let tmp = target.with_extension("nectarlink-tmp");
-    fs::write(&tmp, text)?;
-    // The file keeps its permissions: a private config stays private.
-    if let Ok(meta) = fs::metadata(&target) {
-        let _ = fs::set_permissions(&tmp, meta.permissions());
-    }
-    fs::rename(&tmp, &target)?;
+    let parent = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    fs::create_dir_all(parent)?;
+    // A new name each time, readable only by the user until it has the
+    // file's own permissions.
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    tmp.write_all(text.as_bytes())?;
+    tmp.as_file().sync_all()?;
+    let mode = old.map_or(0o644, |meta| meta.permissions().mode() & 0o7777);
+    fs::set_permissions(tmp.path(), fs::Permissions::from_mode(mode))?;
+    tmp.persist(&target).map_err(|e| e.error)?;
     Ok(true)
 }
 
@@ -190,17 +212,78 @@ fn remove_file(path: &Path) -> io::Result<()> {
     }
 }
 
+/// Where a profile's file `f` is: under the config directory, or the home
+/// folder when it starts with `~/`.
+fn config_path(f: &str, config_dir: &Path, home: &Path) -> PathBuf {
+    match f.strip_prefix("~/") {
+        Some(rest) => home.join(rest),
+        None => config_dir.join(f),
+    }
+}
+
 /// The compositor's config that may be edited: the first of its files that
 /// exists, unless another file says it isn't the live one.
 fn config_file(profile: &session::Profile, config_dir: &Path, home: &Path) -> Option<PathBuf> {
-    let at = |f: &str| match f.strip_prefix("~/") {
-        Some(rest) => home.join(rest),
-        None => config_dir.join(f),
-    };
+    let at = |f: &str| config_path(f, config_dir, home);
     if profile.refuse_if_present.iter().any(|f| at(f).exists()) {
         return None;
     }
     profile.files.iter().map(|f| at(f)).find(|p| p.is_file())
+}
+
+fn broken_block(file: &Path) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!(
+            "{}: the NectarLink at login block has a marker line missing or repeated, so it's left as it is; fix or remove those lines by hand",
+            file.display()
+        ),
+    )
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
+}
+
+/// Takes the block out of every compositor config there is, not only the
+/// session's own: one left from another session would start the app twice, or
+/// after it was turned off. `keep` is the file in use. Goes on past a file it
+/// can't change, and gives the first error.
+fn remove_blocks(config_dir: &Path, home: &Path, keep: Option<&Path>) -> io::Result<()> {
+    let mut result = Ok(());
+    for profile in session::PROFILES {
+        for f in profile.files {
+            let file = config_path(f, config_dir, home);
+            if !file.is_file() || keep.is_some_and(|keep| same_file(keep, &file)) {
+                continue;
+            }
+            let outcome = (|| -> io::Result<()> {
+                let bytes = fs::read(&file)?;
+                let mark = session::MARK.as_bytes();
+                if !bytes.windows(mark.len()).any(|w| w == mark) {
+                    return Ok(());
+                }
+                let text =
+                    String::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                let without = session::remove_block(&text, profile).ok_or_else(|| broken_block(&file))?;
+                write_if_changed(&file, &without).map(drop)
+            })();
+            if let Err(e) = outcome
+                && result.is_ok()
+            {
+                result = Err(e);
+            }
+        }
+    }
+    result
+}
+
+/// Logs a failed clean-up of a way no longer in use. Starting at login works
+/// without it, so it isn't an error for the switch.
+fn tidy(result: io::Result<()>) {
+    if let Err(e) = result {
+        tracing::warn!(error = %e, "can't remove an earlier way of starting at login");
+    }
 }
 
 /// Starts the app at login (or stops doing so) in the way the session runs
@@ -213,43 +296,51 @@ fn set_for_session(
     var: impl Fn(&str) -> Option<String>,
     run: Systemctl,
 ) -> io::Result<()> {
-    let session = session::detect(var);
-    let profile = session::profile_for(&session);
-    let config = profile.and_then(|p| config_file(p, config_dir, home));
     let unit = session::unit_path(config_dir);
+    let wants = session::wants_path(config_dir);
 
     let remove_xdg = || set_in(config_dir, false, launcher);
     let remove_unit = || -> io::Result<()> {
-        if unit.exists() {
-            let _ = run(&["disable", session::UNIT_NAME]);
-            remove_file(&unit)?;
-            let _ = run(&["daemon-reload"]);
+        let there = |p: &Path| p.symlink_metadata().is_ok();
+        if !there(&unit) && !there(&wants) {
+            return Ok(());
         }
-        Ok(())
-    };
-    let remove_block = || -> io::Result<()> {
-        let (Some(profile), Some(file)) = (profile, &config) else { return Ok(()) };
-        let text = fs::read_to_string(file)?;
-        if session::has_block(&text, profile) {
-            write_if_changed(file, &session::remove_block(&text, profile))?;
-        }
+        let _ = run(&["disable", session::UNIT_NAME]);
+        remove_file(&wants)?;
+        remove_file(&unit)?;
+        let _ = run(&["daemon-reload"]);
         Ok(())
     };
 
     if !enabled {
-        remove_xdg()?;
-        remove_unit()?;
-        return remove_block();
+        // Every way, whichever session added it; each is tried even when one fails.
+        let results = [remove_xdg(), remove_unit(), remove_blocks(config_dir, home, None)];
+        return results.into_iter().collect();
     }
 
-    let args = vec![launcher.to_string_lossy().into_owned(), "--minimized".to_owned()];
-    let systemd = session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out));
+    let session = session::detect(var);
+    // A path that isn't UTF-8 can't be written into a unit or a config line.
+    let args = launcher.to_str().map(|l| vec![l.to_owned(), "--minimized".to_owned()]);
+    // The compositor's config, when the block can go in it: the file, what
+    // it holds, and the line to put there.
+    let config = session::profile_for(&session).and_then(|profile| {
+        let line = (profile.line)(args.as_deref()?)?;
+        let file = config_file(profile, config_dir, home)?;
+        let text = fs::read_to_string(&file).ok()?;
+        session::can_hold_block(&text, profile).then_some((profile, file, text, line))
+    });
+    // A full desktop runs the XDG entry: no need to ask systemd.
+    let systemd = if session.kind == session::Kind::Desktop {
+        session::Systemd::default()
+    } else {
+        session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out))
+    };
     let (mechanism, unreliable) = session::choose(&session, systemd, config.is_some());
     match mechanism {
         Mechanism::Xdg => {
             set_in(config_dir, true, launcher)?;
-            remove_unit()?;
-            remove_block()?;
+            tidy(remove_unit());
+            tidy(remove_blocks(config_dir, home, None));
             if unreliable {
                 tracing::warn!(
                     session = %session.id,
@@ -258,7 +349,13 @@ fn set_for_session(
             }
         }
         Mechanism::Systemd => {
-            if write_if_changed(&unit, &session::unit_text(&args))? {
+            let text = args.as_deref().and_then(session::unit_text).ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "the app's path can't be written into a systemd unit",
+                )
+            })?;
+            if write_if_changed(&unit, &text)? {
                 let _ = run(&["daemon-reload"]);
             }
             if run(&["is-enabled", session::UNIT_NAME]).map_or(true, |(_, out)| out.trim() != "enabled") {
@@ -267,16 +364,18 @@ fn set_for_session(
                     return Err(io::Error::other("systemctl couldn't enable the autostart unit"));
                 }
             }
-            remove_xdg()?;
-            remove_block()?;
+            tidy(remove_xdg());
+            tidy(remove_blocks(config_dir, home, None));
         }
         Mechanism::Config => {
-            if let (Some(profile), Some(file)) = (profile, &config) {
-                let text = fs::read_to_string(file)?;
-                write_if_changed(file, &session::put_block(&text, profile, &args))?;
-            }
-            remove_xdg()?;
-            remove_unit()?;
+            let Some((profile, file, text, line)) = config else {
+                return Err(io::Error::other("no compositor config to start the app from"));
+            };
+            let with = session::put_block(&text, profile, &line).ok_or_else(|| broken_block(&file))?;
+            write_if_changed(&file, &with)?;
+            tidy(remove_xdg());
+            tidy(remove_unit());
+            tidy(remove_blocks(config_dir, home, Some(&file)));
         }
     }
     Ok(())
@@ -597,6 +696,166 @@ mod tests {
         set_for_session(dir.path(), dir.path(), false, Path::new(EXE), hyprland, &|a| manager.run(a))
             .unwrap();
         assert!(manager.calls.borrow().is_empty());
+    }
+
+    fn named(id: &'static str) -> impl Fn(&str) -> Option<String> {
+        move |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| id.to_owned())
+    }
+
+    #[test]
+    fn a_full_desktop_never_asks_systemd() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        for desktop in ["GNOME", "KDE", "XFCE"] {
+            set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named(desktop), &|a| {
+                manager.run(a)
+            })
+            .unwrap();
+        }
+        assert!(manager.calls.borrow().is_empty(), "{:?}", manager.calls.borrow());
+        assert!(is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn a_script_keeps_its_mode_when_edited() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let rc = dir.path().join("bspwm/bspwmrc");
+        put(&rc, "#!/bin/sh\nbspc monitor -d I II III\n");
+        fs::set_permissions(&rc, fs::Permissions::from_mode(0o755)).unwrap();
+        let manager = FakeManager::new(false, false);
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("bspwm"), &|a| manager.run(a))
+            .unwrap();
+        let text = fs::read_to_string(&rc).unwrap();
+        assert!(text.starts_with("#!/bin/sh\n# >>> NectarLink at login"), "{text}");
+        assert!(text.contains("\n/usr/bin/nectarlink-desktop --minimized &\n"));
+        assert_eq!(fs::metadata(&rc).unwrap().permissions().mode() & 0o7777, 0o755);
+        // Nothing else is left in the folder: the temporary file was renamed into place.
+        assert_eq!(fs::read_dir(rc.parent().unwrap()).unwrap().count(), 1);
+
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("bspwm"), &|a| manager.run(a))
+            .unwrap();
+        assert_eq!(fs::read_to_string(&rc).unwrap(), "#!/bin/sh\nbspc monitor -d I II III\n");
+        assert_eq!(fs::metadata(&rc).unwrap().permissions().mode() & 0o7777, 0o755);
+    }
+
+    #[test]
+    fn a_file_the_user_cant_write_is_refused() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("config");
+        fs::write(&file, "x\n").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().write(true).open(&file).is_ok() {
+            return; // Running as root, who can write it anyway.
+        }
+        assert!(write_if_changed(&file, "y\n").is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "x\n");
+        assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o444);
+    }
+
+    #[test]
+    fn a_script_in_another_language_falls_back_to_the_xdg_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let init = dir.path().join("river/init");
+        let fish = "#!/usr/bin/env fish\nriverctl map normal Super Q close\n";
+        put(&init, fish);
+        let manager = FakeManager::new(false, false);
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("river"), &|a| manager.run(a))
+            .unwrap();
+        assert_eq!(fs::read_to_string(&init).unwrap(), fish);
+        assert!(is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn a_path_a_window_manager_would_change_falls_back_to_the_xdg_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("hypr/hyprland.conf");
+        put(&conf, "monitor=,preferred,auto,1\n");
+        let manager = FakeManager::new(false, false);
+
+        let odd = Path::new("/opt/$HOME #1/nectarlink-desktop");
+        set_for_session(dir.path(), dir.path(), true, odd, hyprland, &|a| manager.run(a)).unwrap();
+        assert_eq!(fs::read_to_string(&conf).unwrap(), "monitor=,preferred,auto,1\n");
+        assert!(is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn a_path_with_a_line_break_is_refused_for_the_unit() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        let sneaky = Path::new("/opt/x\nExecStartPre=/bin/false\n/nectarlink-desktop");
+        let result = set_for_session(dir.path(), dir.path(), true, sneaky, hyprland, &|a| manager.run(a));
+        assert!(result.is_err());
+        assert!(!session::unit_path(dir.path()).exists());
+    }
+
+    #[test]
+    fn broken_markers_leave_the_file_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("sway/config");
+        let manager = FakeManager::new(false, false);
+        put(&conf, "set $mod Mod4\n");
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("sway"), &|a| manager.run(a))
+            .unwrap();
+        // The user deletes the end line and adds their own config below.
+        let edited = fs::read_to_string(&conf).unwrap().replace("# <<< NectarLink at login <<<\n", "")
+            + "bindsym $mod+q kill\n";
+        fs::write(&conf, &edited).unwrap();
+
+        let on =
+            set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("sway"), &|a| manager.run(a));
+        assert!(on.is_err());
+        assert_eq!(fs::read_to_string(&conf).unwrap(), edited);
+
+        // Turning it off still removes the other ways, then says the file was left.
+        set_in(dir.path(), true, Path::new(EXE)).unwrap();
+        let off = set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("sway"), &|a| {
+            manager.run(a)
+        });
+        assert!(off.is_err());
+        assert!(!is_enabled_in(dir.path()));
+        assert_eq!(fs::read_to_string(&conf).unwrap(), edited);
+    }
+
+    #[test]
+    fn every_session_s_block_is_cleaned_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let (sway, i3) = (dir.path().join("sway/config"), dir.path().join("i3/config"));
+        put(&sway, "set $mod Mod4\n");
+        put(&i3, "set $mod Mod1\n");
+        let manager = FakeManager::new(false, false);
+
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("sway"), &|a| manager.run(a))
+            .unwrap();
+        assert!(fs::read_to_string(&sway).unwrap().contains("NectarLink at login"));
+        // The same account in i3: its block goes in, sway's comes out.
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("i3"), &|a| manager.run(a))
+            .unwrap();
+        assert_eq!(fs::read_to_string(&sway).unwrap(), "set $mod Mod4\n");
+        assert!(
+            fs::read_to_string(&i3).unwrap().contains("exec --no-startup-id /usr/bin/nectarlink-desktop")
+        );
+        // Turned off from KDE: i3's goes too.
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("KDE"), &|a| manager.run(a))
+            .unwrap();
+        assert_eq!(fs::read_to_string(&i3).unwrap(), "set $mod Mod1\n");
+    }
+
+    #[test]
+    fn the_unit_s_link_goes_even_without_systemctl() {
+        let dir = tempfile::tempdir().unwrap();
+        let (unit, wants) = (session::unit_path(dir.path()), session::wants_path(dir.path()));
+        put(&unit, "[Unit]\n");
+        fs::create_dir_all(wants.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&unit, &wants).unwrap();
+        let missing = |_: &[&str]| -> io::Result<(bool, String)> { Err(io::ErrorKind::NotFound.into()) };
+
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("sway"), &missing).unwrap();
+        assert!(wants.symlink_metadata().is_err());
+        assert!(!unit.exists());
     }
 
     #[test]
