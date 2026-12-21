@@ -123,8 +123,8 @@ trait Icons {
     /// Puts the item on the bus and registers it; false where it couldn't.
     fn start_item(&mut self, content: &Content) -> bool;
     fn update_item(&mut self, content: &Content);
-    /// Registers the item with a new watcher.
-    fn register_item(&mut self);
+    /// Registers the item with a new watcher; false where the watcher didn't take it.
+    fn register_item(&mut self) -> bool;
     fn stop_item(&mut self);
     fn show_qt(&mut self, shown: &Shown);
     fn hide_qt(&mut self);
@@ -146,7 +146,16 @@ struct Plan<I> {
     qt: bool,
     /// The item couldn't start with this watcher: Qt's icon stands in until a new one comes.
     failed: bool,
+    /// Failed tries to register the item with this watcher, retried every
+    /// [`REGISTER_RETRY`]; 0 while it's registered.
+    unregistered: u32,
 }
+
+/// How often a registration the watcher refused is tried again: a panel that
+/// just took the watcher's name may not answer yet.
+const REGISTER_RETRY: std::time::Duration = std::time::Duration::from_millis(1500);
+/// Tries before Qt's icon stands in for the item with this watcher.
+const REGISTER_TRIES: u32 = 5;
 
 impl<I: Icons> Plan<I> {
     fn handle(&mut self, message: Message) {
@@ -178,8 +187,41 @@ impl<I: Icons> Plan<I> {
         self.wanted = Some(shown);
     }
 
+    /// Whether a registration is waiting to be tried again.
+    fn retrying(&self) -> bool {
+        self.item && self.unregistered > 0
+    }
+
+    fn register(&mut self) {
+        if self.icons.register_item() {
+            self.unregistered = 0;
+            return;
+        }
+        self.unregistered += 1;
+        if self.unregistered < REGISTER_TRIES {
+            return;
+        }
+        // The watcher keeps refusing it: Qt's icon stands in until a new one comes.
+        self.unregistered = 0;
+        self.icons.stop_item();
+        self.item = false;
+        self.failed = true;
+        if let Some(shown) = self.wanted.as_ref() {
+            self.icons.show_qt(shown);
+            self.qt = true;
+        }
+    }
+
+    /// Tries a refused registration again.
+    fn retry(&mut self) {
+        if self.retrying() && self.watcher.is_some() {
+            self.register();
+        }
+    }
+
     fn hide(&mut self) {
         self.wanted = None;
+        self.unregistered = 0;
         if self.item {
             self.icons.stop_item();
             self.item = false;
@@ -196,6 +238,7 @@ impl<I: Icons> Plan<I> {
         }
         self.watcher = owner;
         self.failed = false;
+        self.unregistered = 0;
         // With the watcher gone (a panel restarting), the item stays on the
         // bus for the next one.
         if self.watcher.is_none() {
@@ -203,7 +246,7 @@ impl<I: Icons> Plan<I> {
         }
         if self.item {
             // A panel that restarts forgets the icons it had.
-            self.icons.register_item();
+            self.register();
         } else if let Some(shown) = self.wanted.take() {
             // A panel came after the icon: the item takes over from Qt's.
             self.show(shown);
@@ -232,12 +275,12 @@ impl Icons for Live {
         }
     }
 
-    fn register_item(&mut self) {
-        if let Some(item) = self.item.as_ref()
-            && item.register()
-        {
+    fn register_item(&mut self) -> bool {
+        let registered = self.item.as_ref().is_some_and(|item| item.register());
+        if registered {
             tracing::debug!("registered the media tray item with a new watcher");
         }
+        registered
     }
 
     fn stop_item(&mut self) {
@@ -303,7 +346,22 @@ fn icon_thread() -> Option<&'static Sender<Message>> {
                             plan.watcher(owner);
                         }
                     }
-                    for message in rx {
+                    loop {
+                        let message = if plan.retrying() {
+                            match rx.recv_timeout(REGISTER_RETRY) {
+                                Ok(message) => message,
+                                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                                    plan.retry();
+                                    continue;
+                                }
+                                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                            }
+                        } else {
+                            match rx.recv() {
+                                Ok(message) => message,
+                                Err(_) => break,
+                            }
+                        };
                         plan.handle(message);
                     }
                 })
@@ -480,6 +538,8 @@ mod tests {
         calls: Vec<String>,
         /// Whether the bus takes the item.
         refuse: bool,
+        /// Registrations the watcher refuses before it takes one.
+        refuse_registers: u32,
     }
 
     impl Icons for Fake {
@@ -490,8 +550,13 @@ mod tests {
         fn update_item(&mut self, content: &Content) {
             self.calls.push(format!("update {}", content.tooltip));
         }
-        fn register_item(&mut self) {
+        fn register_item(&mut self) -> bool {
             self.calls.push("register".into());
+            if self.refuse_registers > 0 {
+                self.refuse_registers -= 1;
+                return false;
+            }
+            true
         }
         fn stop_item(&mut self) {
             self.calls.push("stop".into());
@@ -550,6 +615,42 @@ mod tests {
         let mut plan = Plan::<Fake>::default();
         let calls = run(&mut plan, [shown("a"), watcher(":1.5"), shown("b")]);
         assert_eq!(calls, ["qt a", "start a", "hide qt", "update b"]);
+    }
+
+    #[test]
+    fn a_registration_the_new_watcher_refuses_is_tried_again() {
+        let mut plan = Plan::<Fake>::default();
+        run(&mut plan, [watcher(":1.5"), shown("a"), Message::Watcher(None)]);
+        // A panel that just took the name doesn't answer yet.
+        plan.icons.refuse_registers = 2;
+        assert_eq!(run(&mut plan, [watcher(":1.9")]), ["register"]);
+        assert!(plan.retrying());
+        plan.retry();
+        assert!(plan.retrying());
+        plan.retry();
+        assert!(!plan.retrying(), "the third try is taken");
+        assert_eq!(std::mem::take(&mut plan.icons.calls), ["register", "register"]);
+        // Nothing left to retry.
+        plan.retry();
+        assert!(plan.icons.calls.is_empty());
+    }
+
+    #[test]
+    fn a_watcher_that_keeps_refusing_the_item_gets_qts_icon() {
+        let mut plan = Plan::<Fake>::default();
+        run(&mut plan, [watcher(":1.5"), shown("a"), Message::Watcher(None)]);
+        plan.icons.refuse_registers = u32::MAX;
+        run(&mut plan, [watcher(":1.9")]);
+        for _ in 1..REGISTER_TRIES {
+            plan.retry();
+        }
+        let calls = std::mem::take(&mut plan.icons.calls);
+        assert_eq!(calls[calls.len() - 2..], ["stop", "qt a"]);
+        assert!(!plan.retrying());
+        // Updates go to Qt's icon until a new watcher comes.
+        assert_eq!(run(&mut plan, [shown("b")]), ["qt b"]);
+        plan.icons.refuse_registers = 0;
+        assert_eq!(run(&mut plan, [watcher(":1.12"), shown("c")]), ["start b", "hide qt", "update c"]);
     }
 
     #[test]
