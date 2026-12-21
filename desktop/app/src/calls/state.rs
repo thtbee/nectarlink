@@ -74,6 +74,36 @@ pub fn can_dial(device: DeviceId) -> bool {
     })
 }
 
+/// Packages whose notifications are about a phone call: the phone's dialer,
+/// its in-call screen and the telephony services (missed, ringing and ongoing
+/// calls).
+const DIALER_APPS: &[&str] = &["com.android.server.telecom", "com.android.phone"];
+
+/// Whether `app` (a package) is the phone's dialer or its in-call screen,
+/// whichever vendor's.
+pub fn is_dialer_app(app: &str) -> bool {
+    DIALER_APPS.contains(&app) || app.contains("dialer") || app.contains("incallui")
+}
+
+/// Whether `device`'s call log can be shown here.
+pub fn log_available(device: DeviceId) -> bool {
+    core_host::host()
+        .hub
+        .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
+}
+
+/// Opens the Calls page on `device` for a call's notification (a call that
+/// is ringing, in progress or missed is at the top of its log). False when
+/// the phone's call log can't be shown here.
+pub fn open_from_notification(device: DeviceId) -> bool {
+    if !log_available(device) {
+        return false;
+    }
+    open_device(device);
+    crate::bridge::app::show_calls(device);
+    true
+}
+
 pub(super) fn key(device: DeviceId, call: &str) -> String {
     format!("{device} {call}")
 }

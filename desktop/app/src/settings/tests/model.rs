@@ -170,6 +170,7 @@ fn round_trips_and_defaults() {
         offline_clipboard_retry: "1h".into(),
         suggest_clipboard_actions: false,
         auto_copy_otp: true,
+        open_notifications_in_app: true,
         app_icon_badge: false,
         clear_copied_otp: false,
         mark_read_on_phone: true,

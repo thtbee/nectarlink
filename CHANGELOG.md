@@ -14,6 +14,12 @@ change things that need a step from you, and its notes say so.
   back, and it goes back by itself when the app leaves the chat. Needs Elevated on Android 13 or
   newer. Thanks to [@EQQX0](https://github.com/EQQX0)
   ([#1434](https://github.com/thtbee/nectarlink/pull/1434)).
+- **Open a text or call from the notification list in NectarLink.** Turn on **Settings ›
+  Notifications › Open texts and calls here**, and clicking a text in **Notifications** or on
+  **Home** opens its conversation in **Messages**, and a call opens the **Calls** page, instead of
+  the phone's app in a window. Anything else still opens the phone's app. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug)
+  ([#1512](https://github.com/thtbee/nectarlink/pull/1512)).
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
@@ -408,6 +414,11 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Copying a file from the phone's storage notices when the file changed.** If a copy was
+  interrupted and the file was edited on the phone without changing its size, the copy resumed and
+  mixed old and new parts. It now checks the file's modified time too and stops with "file changed
+  while copying". Unpairing a phone while a copy runs no longer leaves its row behind. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1567](https://github.com/thtbee/nectarlink/pull/1567)).
 - **Phone notifications for transfers, links and PC media show even before NectarLink's service
   starts.** Their notification channels were made only when the connection service started, so
   with the service off (such as LocalSend with no paired PC, or **USB only**) Android dropped them.
