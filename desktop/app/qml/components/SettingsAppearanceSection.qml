@@ -151,6 +151,34 @@ SettingsSection {
                         onPicked: (value) => Preferences.textRendering = value
                     }
                 }
+                Divider { width: parent.width }
+                // #1605: System follows the desktop; On and Off decide here.
+                ListRow {
+                    id: reduceMotionRow
+                    // settings:appearance:reduce-motion
+                    objectName: "reduce-motion"
+                    width: parent.width
+                    iconPath: Icons.sparkle
+                    lightIcon: true
+                    title: qsTranslate("SettingsPage", "Reduce motion")
+                    newKey: "reduce-motion"
+                    description: Qt.platform.os === "windows"
+                        ? qsTranslate("SettingsPage", "Fewer animations. System follows Animation effects in Windows.")
+                        : (page.onMac
+                            ? qsTranslate("SettingsPage", "Fewer animations. System follows Reduce motion in macOS.")
+                            : qsTranslate("SettingsPage", "Fewer animations. System follows your desktop's animation setting."))
+                    readonly property string searchKeywords: qsTranslate("SettingsPage", "animations motion")
+                    Segmented {
+                        objectName: "reduceMotionChoice"
+                        options: [
+                            { value: "system", label: qsTranslate("SettingsPage", "System") },
+                            { value: "on", label: qsTranslate("SettingsPage", "On") },
+                            { value: "off", label: qsTranslate("SettingsPage", "Off") }
+                        ]
+                        value: Preferences.reduceMotion
+                        onPicked: (value) => Preferences.reduceMotion = value
+                    }
+                }
                 // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
                 Divider { width: parent.width; visible: !Theme.graphite && !Theme.hive && !Theme.fluent }
                 ListRow {
@@ -438,9 +466,11 @@ SettingsSection {
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Animated comb")
                     description: Appearance.reduceMotion
-                        ? (Qt.platform.os === "windows"
-                            ? qsTranslate("SettingsPage", "Still while animations are off in Windows.")
-                            : qsTranslate("SettingsPage", "Still while animations are off in system settings."))
+                        ? (Preferences.reduceMotion === "on"
+                            ? qsTranslate("SettingsPage", "Still while Reduce motion is on.")
+                            : (Qt.platform.os === "windows"
+                                ? qsTranslate("SettingsPage", "Still while animations are off in Windows.")
+                                : qsTranslate("SettingsPage", "Still while animations are off in system settings.")))
                         : (Appearance.powerSaver
                             ? qsTranslate("SettingsPage", "Still while energy saver is on.")
                             : qsTranslate("SettingsPage", "The honeycomb breathes and pulses."))

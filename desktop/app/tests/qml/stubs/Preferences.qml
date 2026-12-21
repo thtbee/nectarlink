@@ -25,6 +25,7 @@ QtObject {
     property int textSize: 100
     property string fontFamily: ""
     property string textRendering: "auto"
+    property string reduceMotion: "system"
     property string phonePicture: "theme"
     property bool defaultNativeText: false
     property string systemFont: "Stub System Font"

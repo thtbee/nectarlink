@@ -150,6 +150,7 @@ impl qobject::Preferences {
             crate::fonts::family_of(&settings.font_family, crate::bridge::native::ffi::font_family_installed);
         self.as_mut().set_font_family(QString::from(&font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
+        self.as_mut().set_reduce_motion(QString::from(&settings.reduce_motion));
         self.as_mut().set_phone_picture(QString::from(&settings.phone_picture));
         crate::phone_picture::set_mode(&settings.phone_picture);
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
@@ -725,6 +726,12 @@ impl qobject::Preferences {
                     &String::from(&p.ui_language),
                     &String::from(&p.theme),
                 );
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_reduce_motion_changed(|p| {
+                crate::settings::set_reduce_motion_choice(&String::from(&p.reduce_motion));
                 p.save();
             })
             .release();

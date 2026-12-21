@@ -18629,6 +18629,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="53"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="174"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="41"/>
         <source>System</source>
         <translation>Systemowy</translation>
@@ -18654,78 +18655,78 @@ Wymagania
         <translation type="vanished">Powiększa tekst i pozostałe elementy interfejsu. Zmiana zostanie zastosowana po ponownym uruchomieniu NectarLink.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="191"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
         <source>Color</source>
         <translation>Kolor</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="216"/>
         <source>Wallpaper</source>
         <translation>Tapeta</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="264"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="292"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="273"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="491"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="517"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="521"/>
         <source>Pure black (AMOLED)</source>
         <translation>Czysta czerń (AMOLED)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="300"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="331"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="328"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="359"/>
         <source>Media artwork</source>
         <translation>Grafika multimediów</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="439"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="467"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="478"/>
         <source>Animated comb</source>
         <translation>Animowany plaster miodu</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="473"/>
         <source>Still while animations are off in system settings.</source>
         <translation>Bez ruchu, gdy animacje są wyłączone w ustawieniach systemu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="442"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="472"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Bez ruchu, gdy animacje są wyłączone w Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="475"/>
         <source>Still while energy saver is on.</source>
         <translation>Bez ruchu, gdy oszczędzanie energii jest włączone.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="476"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>Plaster miodu oddycha i pulsuje.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="518"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>Głęboka czerń #000000 na powierzchniach interfejsu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="524"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="531"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="554"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
         <source>Mica backdrop</source>
         <translation>Tło Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="526"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="556"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>Nadaj oknu odcień tapety pulpitu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="527"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="557"/>
         <source>Only on Windows 11.</source>
         <translation>Tylko w Windows 11.</translation>
     </message>
@@ -19075,7 +19076,8 @@ Wymagania
         <translation>Przesuń mysz za tę krawędź ekranu, aby używać jej na tym telefonie i tam pisać. Przesuń ją z powrotem lub naciśnij Ctrl+Alt+Esc, aby wrócić. Wymaga trybu Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="454"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="210"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
@@ -22049,117 +22051,152 @@ Wymagania
         <translation>Gładki</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="413"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <source>Reduce motion</source>
+        <translation>Ogranicz ruch</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="166"/>
+        <source>Fewer animations. System follows Animation effects in Windows.</source>
+        <translation>Mniej animacji. Systemowy idzie za ustawieniem Efekty animacji w Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="168"/>
+        <source>Fewer animations. System follows Reduce motion in macOS.</source>
+        <translation>Mniej animacji. Systemowy idzie za ustawieniem Ogranicz ruch w macOS.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="169"/>
+        <source>Fewer animations. System follows your desktop&apos;s animation setting.</source>
+        <translation>Mniej animacji. Systemowy idzie za ustawieniem animacji pulpitu.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="170"/>
+        <source>animations motion</source>
+        <translation>animacje ruch</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="175"/>
+        <source>On</source>
+        <translation>Wł.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="441"/>
         <source>Backdrop</source>
         <translation>Tło</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="415"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>Więcej koloru tapety, jak w aplikacjach z kartami.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>Rozmywa to, co jest za oknem.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="419"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="447"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>Jednolite kolory, bez odcienia tapety.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>Z odcieniem tapety, jak we własnych aplikacjach Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="423"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="451"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="424"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="452"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="425"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="453"/>
         <source>Acrylic</source>
         <translation>Akryl</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="558"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="470"/>
+        <source>Still while Reduce motion is on.</source>
+        <translation>Bez ruchu, gdy Ogranicz ruch jest włączone.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
         <source>Settings layout</source>
         <translation>Układ Ustawień</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="591"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>Pasek boczny pokazuje jedną sekcję naraz. Jedna strona pokazuje wszystkie sekcje, a każda otwiera się w swoim miejscu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="562"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="592"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>Pasek boczny pokazuje jedną sekcję naraz. Jedna strona pokazuje wszystkie sekcje, a każda otwiera się w swoim miejscu. Wąskie okno zawsze pokazuje jedną stronę.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="566"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
         <source>Sidebar</source>
         <translation>Pasek boczny</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="567"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="597"/>
         <source>One page</source>
         <translation>Jedna strona</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="585"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="615"/>
         <source>Home layout</source>
         <translation>Układ ekranu głównego</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="587"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="617"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>Przywrócono domyślny ekran główny na wszystkich telefonach.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="618"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>Ekran główny każdego telefonu zachowuje ułożone przez Ciebie karty. Dostosujesz go na ekranie głównym.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="595"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="625"/>
         <source>Undo</source>
         <translation>Cofnij</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="626"/>
         <source>Undo resetting Home</source>
         <translation>Cofnij resetowanie ekranu głównego</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="606"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="636"/>
         <source>Reset Home on all devices</source>
         <translation>Resetuj ekran główny na wszystkich urządzeniach</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="621"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="651"/>
         <source>Sidebar pages</source>
         <translation>Strony na pasku bocznym</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="622"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
         <translation>Przeciągnij przyciski stron na pasku bocznym, aby zmienić ich kolejność, lub ułóż je tutaj.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
         <source>Reorder pages</source>
         <translation>Zmień kolejność stron</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="637"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Reset order</source>
         <translation>Przywróć kolejność</translation>
     </message>

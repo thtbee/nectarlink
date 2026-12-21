@@ -18463,6 +18463,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="53"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="174"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="41"/>
         <source>System</source>
         <translation>システム</translation>
@@ -18484,78 +18485,78 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>シャープは文字を画面のピクセルに合わせます。スムーズは文字の形をそのまま保ちます。自動では、Fluent と、Windows で拡大率 150% 未満の中国語と日本語にシャープを使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="191"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
         <source>Color</source>
         <translation>色</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="216"/>
         <source>Wallpaper</source>
         <translation>壁紙</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="264"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="292"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="273"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="491"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="517"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="521"/>
         <source>Pure black (AMOLED)</source>
         <translation>純黒（AMOLED）</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="300"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="331"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="328"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="359"/>
         <source>Media artwork</source>
         <translation>メディアのアートワーク</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="439"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="467"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="478"/>
         <source>Animated comb</source>
         <translation>蜂の巣のアニメーション</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="473"/>
         <source>Still while animations are off in system settings.</source>
         <translation>システム設定でアニメーションがオフの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="442"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="472"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Windowsでアニメーションがオフの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="475"/>
         <source>Still while energy saver is on.</source>
         <translation>省エネ機能がオンの間は静止します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="476"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>蜂の巣が呼吸し、脈動します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="518"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>真っ黒（#000000）のダーク表示。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="524"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="531"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="554"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
         <source>Mica backdrop</source>
         <translation>Micaの背景</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="526"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="556"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>デスクトップの壁紙でウィンドウを着色。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="527"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="557"/>
         <source>Only on Windows 11.</source>
         <translation>Windows 11のみ。</translation>
     </message>
@@ -18923,7 +18924,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>設定した画面端を越えてマウスを移動すると、このスマートフォン上でカーソル操作や文字入力ができます。戻すにはマウスを元の画面に戻すか、Ctrl+Alt+Esc を押します。Elevated が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="454"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="210"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
@@ -22416,97 +22418,132 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スムーズ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="413"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <source>Reduce motion</source>
+        <translation>動きを減らす</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="166"/>
+        <source>Fewer animations. System follows Animation effects in Windows.</source>
+        <translation>アニメーションを減らします。「システム」は Windows のアニメーション効果に従います。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="168"/>
+        <source>Fewer animations. System follows Reduce motion in macOS.</source>
+        <translation>アニメーションを減らします。「システム」は macOS の「視差効果を減らす」に従います。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="169"/>
+        <source>Fewer animations. System follows your desktop&apos;s animation setting.</source>
+        <translation>アニメーションを減らします。「システム」はデスクトップのアニメーション設定に従います。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="170"/>
+        <source>animations motion</source>
+        <translation>アニメーション 動き</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="175"/>
+        <source>On</source>
+        <translation>オン</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="441"/>
         <source>Backdrop</source>
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="415"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>タブ付きのアプリのように、壁紙の色を多めに使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>ウィンドウの後ろをぼかします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="419"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="447"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>壁紙の色を使わない単色です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>Windows 標準のアプリのように、壁紙の色をうっすら反映します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="423"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="451"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="424"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="452"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="425"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="453"/>
         <source>Acrylic</source>
         <translation>アクリル</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="558"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="470"/>
+        <source>Still while Reduce motion is on.</source>
+        <translation>「動きを減らす」がオンの間は静止します。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
         <source>Settings layout</source>
         <translation>設定のレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="591"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>サイドバーは一度に 1 つのセクションを表示します。1 ページではすべてのセクションが並び、それぞれその場で開きます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="562"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="592"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>サイドバーは一度に 1 つのセクションを表示します。1 ページではすべてのセクションが並び、それぞれその場で開きます。幅の狭いウィンドウでは常に 1 ページで表示します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="566"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
         <source>Sidebar</source>
         <translation>サイドバー</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="567"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="597"/>
         <source>One page</source>
         <translation>1 ページ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="585"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="615"/>
         <source>Home layout</source>
         <translation>ホームのレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="587"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="617"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>すべてのスマートフォンのホームをデフォルトに戻しました。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="618"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>各スマートフォンのホームには、並べたカードがそのまま残ります。ホームからカスタマイズできます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="595"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="625"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="626"/>
         <source>Undo resetting Home</source>
         <translation>ホームのリセットを元に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="606"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="636"/>
         <source>Reset Home on all devices</source>
         <translation>すべてのデバイスのホームをリセット</translation>
     </message>
@@ -22875,22 +22912,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCは Bluetooth 信号を送れないため、スマートフォンは同じネットワークにいるかどうかしか確認できません。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="621"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="651"/>
         <source>Sidebar pages</source>
         <translation>サイドバーのページ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="622"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
         <translation>サイドバーのページボタンをドラッグして並べ替えるか、ここで順番を設定します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
         <source>Reorder pages</source>
         <translation>ページを並べ替え</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="637"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Reset order</source>
         <translation>並び順をリセット</translation>
     </message>

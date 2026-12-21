@@ -8,6 +8,7 @@ pub mod icons;
 pub mod link_change;
 pub mod mac_input;
 pub mod menu_bar_island;
+pub mod motion;
 pub mod new_settings;
 pub mod palette;
 pub mod photo_exif;

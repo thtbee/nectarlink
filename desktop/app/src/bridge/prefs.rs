@@ -217,6 +217,8 @@ pub mod qobject {
         #[qproperty(QString, font_family, cxx_name = "fontFamily")]
         /// How text is drawn (#785): "auto", "sharp" or "smooth".
         #[qproperty(QString, text_rendering, cxx_name = "textRendering")]
+        /// Reduce motion (#1605): "system" follows the desktop, "on" or "off".
+        #[qproperty(QString, reduce_motion, cxx_name = "reduceMotion")]
         /// What the phone picture on Home shows: "theme", "wallpaper" (each
         /// phone's own) or "custom" (see PhonePicture).
         #[qproperty(QString, phone_picture, cxx_name = "phonePicture")]
@@ -881,6 +883,7 @@ pub struct PreferencesRust {
     text_size: i32,
     font_family: QString,
     text_rendering: QString,
+    reduce_motion: QString,
     phone_picture: QString,
     default_native_text: bool,
     system_font: QString,
@@ -2065,6 +2068,7 @@ impl qobject::Preferences {
             text_size: u16::try_from(p.text_size).unwrap_or(100),
             font_family: crate::settings::normalize_font_family(&String::from(&p.font_family)),
             text_rendering: crate::settings::normalize_text_rendering(&String::from(&p.text_rendering)),
+            reduce_motion: crate::motion::normalize(&String::from(&p.reduce_motion)).into(),
             phone_picture: crate::settings::normalize_phone_picture(&String::from(&p.phone_picture)),
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),

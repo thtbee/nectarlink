@@ -6,8 +6,15 @@ use super::*;
 /// signal (`namespace`, `key`) affects desktop appearance (`"color-scheme"`,
 /// `"contrast"`, or `"accent-color"`).
 pub fn is_portal_appearance_setting(namespace: &str, key: &str) -> bool {
-    namespace.trim() == "org.freedesktop.appearance"
-        && matches!(key.trim(), "color-scheme" | "contrast" | "accent-color")
+    match (namespace.trim(), key.trim()) {
+        ("org.freedesktop.appearance", key) => {
+            matches!(key, "color-scheme" | "contrast" | "accent-color" | "reduced-motion")
+        }
+        // Animations turned off on GNOME, or KDE's animation speed (#1605).
+        ("org.gnome.desktop.interface", "enable-animations") => true,
+        ("org.kde.kdeglobals.KDE", "AnimationDurationFactor") => true,
+        _ => false,
+    }
 }
 
 pub(super) fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {

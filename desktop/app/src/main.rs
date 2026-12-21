@@ -73,6 +73,7 @@ mod media_tray;
 #[cfg(target_os = "macos")]
 pub(crate) use nectarlink_desktop_logic::menu_bar_island;
 mod messages;
+pub(crate) use nectarlink_desktop_logic::motion;
 mod messages_local;
 mod mirror;
 mod mirror_drag;

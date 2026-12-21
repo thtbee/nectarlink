@@ -18449,6 +18449,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="53"/>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="174"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="41"/>
         <source>System</source>
         <translation>Система</translation>
@@ -18470,78 +18471,78 @@ What it needs
         <translation>Чіткий вирівнює літери за пікселями екрана. Плавний зберігає їхню точну форму. Автоматично використовує Чіткий у Fluent, а також для китайської та японської у Windows за масштабу нижче 150%.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="191"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
         <source>Color</source>
         <translation>Колір</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="216"/>
         <source>Wallpaper</source>
         <translation>Шпалери</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="264"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="292"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="273"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="491"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="517"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="521"/>
         <source>Pure black (AMOLED)</source>
         <translation>Чисто чорний (AMOLED)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="300"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="331"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="328"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="359"/>
         <source>Media artwork</source>
         <translation>Обкладинка медіа</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="439"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="467"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="478"/>
         <source>Animated comb</source>
         <translation>Анімовані стільники</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="473"/>
         <source>Still while animations are off in system settings.</source>
         <translation>Нерухомі, поки анімації вимкнено в системних налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="442"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="472"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Нерухомі, поки анімації вимкнено у Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="475"/>
         <source>Still while energy saver is on.</source>
         <translation>Нерухомі, поки ввімкнено енергозбереження.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="476"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>Стільники дихають і пульсують.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="518"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>Чисто чорні поверхні #000000.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="524"/>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="531"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="554"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
         <source>Mica backdrop</source>
         <translation>Тло Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="526"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="556"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>Підфарбовувати вікно шпалерами робочого столу.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="527"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="557"/>
         <source>Only on Windows 11.</source>
         <translation>Лише у Windows 11.</translation>
     </message>
@@ -18901,7 +18902,8 @@ What it needs
         <translation>Виведіть мишу за цей край екрана, щоб користуватися нею на телефоні й друкувати там. Поверніть її назад або натисніть Ctrl+Alt+Esc, щоб повернутися. Потрібен Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="454"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="210"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
@@ -21145,117 +21147,152 @@ What it needs
         <translation>Плавний</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="413"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <source>Reduce motion</source>
+        <translation>Зменшення руху</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="166"/>
+        <source>Fewer animations. System follows Animation effects in Windows.</source>
+        <translation>Менше анімації. «Система» стежить за параметром «Ефекти анімації» у Windows.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="168"/>
+        <source>Fewer animations. System follows Reduce motion in macOS.</source>
+        <translation>Менше анімації. «Система» стежить за параметром «Зменшення руху» в macOS.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="169"/>
+        <source>Fewer animations. System follows your desktop&apos;s animation setting.</source>
+        <translation>Менше анімації. «Система» стежить за налаштуванням анімації вашої стільниці.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="170"/>
+        <source>animations motion</source>
+        <translation>анімація рух</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="175"/>
+        <source>On</source>
+        <translation>Увімк.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="441"/>
         <source>Backdrop</source>
         <translation>Фон</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="415"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>Більше кольору шпалер, як у застосунках із вкладками.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>Розмиває те, що за вікном.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="419"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="447"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>Суцільні кольори, без відтінку шпалер.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>З відтінком ваших шпалер, як у застосунках Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="423"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="451"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="424"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="452"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="425"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="453"/>
         <source>Acrylic</source>
         <translation>Акрил</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="558"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="470"/>
+        <source>Still while Reduce motion is on.</source>
+        <translation>Нерухомі, поки ввімкнено «Зменшення руху».</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
         <source>Settings layout</source>
         <translation>Вигляд налаштувань</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="591"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>Бічна панель показує один розділ за раз. Одна сторінка показує всі розділи, і кожен розгортається на своєму місці.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="562"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="592"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>Бічна панель показує один розділ за раз. Одна сторінка показує всі розділи, і кожен розгортається на своєму місці. Вузьке вікно завжди показує одну сторінку.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="566"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
         <source>Sidebar</source>
         <translation>Бічна панель</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="567"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="597"/>
         <source>One page</source>
         <translation>Одна сторінка</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="585"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="615"/>
         <source>Home layout</source>
         <translation>Макет головної</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="587"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="617"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>Головну кожного телефона повернуто до типової.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="618"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>Головна кожного телефона зберігає картки, які ви впорядкували. Налаштувати її можна на головній.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="595"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="625"/>
         <source>Undo</source>
         <translation>Скасувати</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="626"/>
         <source>Undo resetting Home</source>
         <translation>Скасувати скидання головної</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="606"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="636"/>
         <source>Reset Home on all devices</source>
         <translation>Скинути головну на всіх пристроях</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="621"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="651"/>
         <source>Sidebar pages</source>
         <translation>Сторінки на бічній панелі</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="622"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
         <translation>Перетягуйте кнопки сторінок на бічній панелі або впорядкуйте їх тут.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
         <source>Reorder pages</source>
         <translation>Змінити порядок сторінок</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="637"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>
         <source>Reset order</source>
         <translation>Скинути порядок</translation>
     </message>

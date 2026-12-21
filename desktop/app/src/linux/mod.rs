@@ -606,10 +606,16 @@ pub fn system_dark() -> bool {
     parse_system_dark_sources(gtk_theme.as_deref(), gsettings.as_deref(), kdeglobals.as_deref())
 }
 
-/// Whether desktop animations are turned off.
+/// Whether desktop animations are turned off, or on KDE turned off or
+/// slowed down (#1605).
 pub fn reduce_motion() -> bool {
     // XDG Desktop Portal `reduced-motion`: 1 = reduced motion enabled.
     if read_portal_appearance_u32("reduced-motion") == Some(1) {
+        return true;
+    }
+    if let Some(kdeglobals) = dirs::config_dir().and_then(|c| fs::read_to_string(c.join("kdeglobals")).ok())
+        && crate::motion::kde_reduces_motion(&kdeglobals)
+    {
         return true;
     }
     if let Ok(output) =

@@ -765,9 +765,30 @@ pub fn set_window_geometry(
     });
 }
 
+/// The Reduce motion choice (#1605): "system", "on" or "off".
+pub fn reduce_motion_choice() -> String {
+    read_runtime(|s| s.reduce_motion.clone())
+}
+
+/// Sets the Reduce motion choice; the app's motion follows at once.
+pub fn set_reduce_motion_choice(choice: &str) {
+    let choice = crate::motion::normalize(choice);
+    let changed = change_runtime(|s| std::mem::replace(&mut s.reduce_motion, choice.into()) != choice);
+    if changed {
+        crate::bridge::appearance::motion_changed();
+    }
+}
+
+/// Whether NectarLink reduces its motion now: the choice in Settings, or
+/// with "system" the desktop's own setting.
+pub fn reduce_motion() -> bool {
+    crate::motion::reduced(&reduce_motion_choice(), crate::platform::reduce_motion)
+}
+
 impl Settings {
     pub fn apply_runtime(&self) {
         crate::local_contacts::configure(self.local_contacts_system);
+        set_reduce_motion_choice(&self.reduce_motion);
         set_hide_tray_icon(self.hide_tray_icon);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::platform::tray::set_one_colour(self.tray_one_colour);
