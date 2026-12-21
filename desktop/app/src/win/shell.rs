@@ -80,8 +80,9 @@ pub fn open_maps(address: &str) -> Result<(), String> {
     open_url(&nectarlink_core::maps_web_url(trimmed))
 }
 
-/// Returns `true` if `scheme` has an installed classic command handler or an
-/// active `UserChoice` `ProgId` under `HKEY_CLASSES_ROOT`.
+/// Returns `true` if `scheme` has an installed classic command handler or the
+/// user's chosen `ProgId` (`UserChoiceLatest` or `UserChoice`) is registered
+/// under `HKEY_CLASSES_ROOT`.
 pub fn is_url_scheme_registered(scheme: &str) -> bool {
     let scheme = scheme.trim();
     if scheme.is_empty() || scheme.contains('\\') {
@@ -93,16 +94,18 @@ pub fn is_url_scheme_registered(scheme: &str) -> bool {
     {
         return true;
     }
-    // 2. Modern AppX/MSIX handler: UserChoice ProgId exists and is registered in HKCR.
-    let assoc_path =
-        format!(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\UserChoice");
-    if let Some(prog_id) = read_reg_sz(HKEY_CURRENT_USER, &assoc_path, "ProgId")
-        && !prog_id.is_empty()
-        && key_exists(HKEY_CLASSES_ROOT, &prog_id)
-    {
-        return true;
-    }
-    false
+    // 2. The user's chosen handler: its ProgId is registered in HKCR. Newer
+    // Windows 11 builds keep the choice under UserChoiceLatest\ProgId and may
+    // leave an old one in UserChoice, so both are read.
+    let assoc = format!(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}");
+    [
+        format!(r"{assoc}\UserChoiceLatest\ProgId"),
+        format!(r"{assoc}\UserChoiceLatest"),
+        format!(r"{assoc}\UserChoice"),
+    ]
+    .iter()
+    .filter_map(|path| read_reg_sz(HKEY_CURRENT_USER, path, "ProgId"))
+    .any(|prog_id| !prog_id.is_empty() && key_exists(HKEY_CLASSES_ROOT, &prog_id))
 }
 
 fn key_exists(root: HKEY, subkey: &str) -> bool {
