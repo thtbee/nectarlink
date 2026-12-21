@@ -384,6 +384,7 @@ change things that need a step from you, and its notes say so.
   back to the target, which works where ColorOS refuses the temporary brightness it used before.
   Thanks to [@CeChang256](https://github.com/CeChang256)
   ([#1501](https://github.com/thtbee/nectarlink/pull/1501),
+  [#1629](https://github.com/thtbee/nectarlink/pull/1629),
   [#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **Folder sync updates files on the phone again.** On some phones a file the PC changed never
   reached the phone, and sync kept retrying it with "can't put the copy in place". The phone now
