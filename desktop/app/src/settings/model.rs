@@ -416,6 +416,10 @@ pub struct Settings {
     /// conversation in Messages or the Calls page, not the phone's app in a
     /// mirror window (off by default).
     pub open_notifications_in_app: bool,
+    /// The count of unread texts and missed calls on the app's icons: the Dock,
+    /// the taskbar and the tray.
+    #[serde(default = "default_true")]
+    pub app_icon_badge: bool,
     /// Take an automatically copied one-time code off the clipboard after 45
     /// seconds, if it's still there (Discussion #744).
     #[serde(default = "default_true")]
@@ -1006,6 +1010,7 @@ impl Default for Settings {
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
             open_notifications_in_app: false,
+            app_icon_badge: true,
             clear_copied_otp: true,
             mark_read_on_phone: false,
             show_chat_apps_in_messages: true,

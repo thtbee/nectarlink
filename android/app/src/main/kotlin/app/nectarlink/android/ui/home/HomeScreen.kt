@@ -560,7 +560,11 @@ fun HomeScreen(
                                         )
                                     }
                                 }
-                                LocalSendCardBody(peers = ui.localSend.peers, onSendFiles = actions.files.onSendFiles)
+                                LocalSendCardBody(
+                                    peers = ui.localSend.peers,
+                                    pairedHidden = ui.localSend.pairedHidden,
+                                    onSendFiles = actions.files.onSendFiles,
+                                )
                             }
                         }
                     }

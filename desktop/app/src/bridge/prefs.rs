@@ -102,6 +102,8 @@ pub mod qobject {
         #[qproperty(bool, auto_copy_otp)]
         /// Open a text or call notification clicked in the app's list in Messages or Calls.
         #[qproperty(bool, open_notifications_in_app, cxx_name = "openNotificationsInApp")]
+        /// Show the count of unread texts and missed calls on the app's icons.
+        #[qproperty(bool, app_icon_badge, cxx_name = "appIconBadge")]
         /// Take an automatically copied code off the clipboard after 45 seconds.
         #[qproperty(bool, clear_copied_otp, cxx_name = "clearCopiedOtp")]
         /// Mark a text conversation read on the phone when it's read here.
@@ -811,6 +813,7 @@ pub struct PreferencesRust {
     suggest_clipboard_actions: bool,
     auto_copy_otp: bool,
     open_notifications_in_app: bool,
+    app_icon_badge: bool,
     clear_copied_otp: bool,
     mark_read_on_phone: bool,
     show_chat_apps_in_messages: bool,
@@ -1991,6 +1994,7 @@ impl qobject::Preferences {
             suggest_clipboard_actions: p.suggest_clipboard_actions,
             auto_copy_otp: p.auto_copy_otp,
             open_notifications_in_app: p.open_notifications_in_app,
+            app_icon_badge: p.app_icon_badge,
             clear_copied_otp: p.clear_copied_otp,
             mark_read_on_phone: p.mark_read_on_phone,
             show_chat_apps_in_messages: p.show_chat_apps_in_messages,

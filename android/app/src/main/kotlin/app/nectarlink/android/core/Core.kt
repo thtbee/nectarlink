@@ -667,6 +667,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }
+            val lsPairedHidden = if (lsEnabled) {
+                runCatching { started.localsendPairedHidden().toInt() }.getOrDefault(0)
+            } else {
+                0
+            }
             val epochBeforeRead = OutgoingFiles.currentGrantEpoch()
             val initialRawQueue = runCatching { started.sendQueue(null) }.getOrNull()
             if (initialRawQueue != null) {
@@ -698,6 +703,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     usbOnly = initialUsbOnly,
                     bluetoothLink = app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context),
                     localsendPeers = lsPeers,
+                    localsendPairedHidden = lsPairedHidden,
                     proximitySettings = proximitySettings,
                     proximity = proximityViews,
                 )
@@ -2224,8 +2230,15 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         } else {
             emptyList()
         }
+        val pairedHidden = if (enabled) {
+            runCatching { currentNode.localsendPairedHidden().toInt() }.getOrDefault(0)
+        } else {
+            0
+        }
         updateLocalSendMulticast(enabled)
-        _state.update { it.copy(localsendEnabled = enabled, localsendPeers = peers) }
+        _state.update {
+            it.copy(localsendEnabled = enabled, localsendPeers = peers, localsendPairedHidden = pairedHidden)
+        }
     }
 
     // ---- Clipboard ----

@@ -16,6 +16,7 @@ const ALWAYS_SAVED_KEYS: [&str; 161] = [
     "agentAccessEnabled",
     "agentReadOnly",
     "amoled",
+    "appIconBadge",
     "autoClipboard",
     "autoCopyOtp",
     "autoUpdate",

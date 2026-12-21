@@ -11,6 +11,7 @@ QtObject {
     property bool enterSends: false
     property bool markReadOnPhone: false
     property bool openNotificationsInApp: false
+    property bool appIconBadge: true
     property bool showChatAppsInMessages: true
     property bool starPromptDone: false
     property bool starPromptUpdated: false
