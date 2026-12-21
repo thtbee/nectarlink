@@ -104,6 +104,30 @@ Item {
                      profiles: [{ file: "game.json", name: "Game", app: "" }] }
         }
 
+        // Keep on top only adds the hint (#1613). Windows takes the title bar,
+        // its buttons and the place to drag from off a window whose flags are
+        // anything but a bare Qt.Window unless they are named, so they are.
+        function test_keep_on_top_keeps_the_title_bar() {
+            const framed = Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint
+                | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint
+            compare(mirror.flags, framed)
+            verify(!mirror.staysOnTop)
+            try {
+                button("Keep on top").clicked()
+                verify(mirror.staysOnTop)
+                compare(mirror.flags, framed | Qt.WindowStaysOnTopHint)
+                verify(!(mirror.flags & Qt.FramelessWindowHint))
+                verify(!(mirror.flags & Qt.CustomizeWindowHint))
+                verify(button("Don't keep on top") !== null)
+                button("Don't keep on top").clicked()
+                verify(!mirror.staysOnTop)
+                compare(mirror.flags, framed)
+            } finally {
+                if (mirror.staysOnTop)
+                    mirror.toggleStayOnTop()
+            }
+        }
+
         function test_keys_button_needs_a_phone_that_holds_several_fingers() {
             verify(!button("Key mapping").visible)
             withKeyMapping(null, () => {

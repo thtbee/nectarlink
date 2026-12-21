@@ -115,7 +115,13 @@ Window {
     color: "black"
     minimumWidth: 240
     minimumHeight: 240
-    flags: Qt.Window
+    // The title bar and its buttons are named, not left to the default:
+    // Windows gives a window them only when its flags are Qt.Window and
+    // nothing else, so keep on top alone took them away, and with them
+    // the only place to drag the window from (#1613).
+    readonly property int framedFlags: Qt.Window | Qt.WindowTitleHint | Qt.WindowSystemMenuHint
+        | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint
+    flags: framedFlags
 
     readonly property bool fullscreen: visibility === Window.FullScreen
     readonly property bool fullscreenGeometry: fullscreen || fullscreenRestoreTimer.running
@@ -626,8 +632,8 @@ Window {
 
     function toggleStayOnTop() {
         win.flags = win.staysOnTop
-            ? Qt.Window
-            : Qt.WindowStaysOnTopHint | Qt.Window
+            ? win.framedFlags
+            : win.framedFlags | Qt.WindowStaysOnTopHint
     }
 
     onClosing: {
