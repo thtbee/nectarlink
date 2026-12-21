@@ -890,10 +890,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcMirror.forgetRequests()
                     // Drain any pending operations so they don't replay on the next run.
                     while (notificationOps.tryReceive().isSuccess) {}
-                    // A touchpad move still waiting goes with them (#1631).
-                    synchronized(pendingMoveLock) { pendingMovePcId.takeIf { pendingMoveQueued } }
-                        ?.let { InputDrops.note(it, InputDrops.CONTROL, "dropped_at_stop") }
                     while (remoteOps.tryReceive().isSuccess) {}
+                    // What waited for them goes too, or nothing after it is ever sent (#1631).
+                    pendingMove.take()?.let { InputDrops.note(it.pcId, InputDrops.CONTROL, "dropped_at_stop") }
+                    pendingPad.set(null)
                 }
                 startJob = null
                 runJob = null
@@ -3010,46 +3010,21 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    private val pendingMoveLock = Any()
-    private var pendingMovePcId: String? = null
-    private var pendingMoveDx: Float = 0f
-    private var pendingMoveDy: Float = 0f
-    private var pendingMoveQueued: Boolean = false
+    private val pendingMove = PendingMove()
 
     /** Moves a PC's cursor by `(dx, dy)` logical pixels over QUIC datagrams, coalescing rapid 120Hz touch samples. */
     fun remoteMove(id: String, dx: Float, dy: Float) {
-        val shouldQueue = synchronized(pendingMoveLock) {
-            if (pendingMovePcId != null && pendingMovePcId != id) {
-                pendingMoveDx = 0f
-                pendingMoveDy = 0f
-            }
-            pendingMovePcId = id
-            pendingMoveDx += dx
-            pendingMoveDy += dy
-            if (!pendingMoveQueued) {
-                pendingMoveQueued = true
-                true
-            } else {
-                false
+        if (!pendingMove.add(id, dx, dy)) return
+        val queued = enqueueRemoteOp { node ->
+            val move = pendingMove.take() ?: return@enqueueRemoteOp
+            if (move.dx != 0f || move.dy != 0f) {
+                runCatching { node.remoteMove(move.pcId, move.dx, move.dy) }
+                    .onFailure { InputDrops.failed(move.pcId, InputDrops.CONTROL, it) }
             }
         }
-        if (shouldQueue) {
-            val queued = enqueueRemoteOp { node ->
-                val (targetId, totalDx, totalDy) = synchronized(pendingMoveLock) {
-                    val t = pendingMovePcId
-                    val x = pendingMoveDx
-                    val y = pendingMoveDy
-                    pendingMoveDx = 0f
-                    pendingMoveDy = 0f
-                    pendingMoveQueued = false
-                    Triple(t, x, y)
-                }
-                if (targetId != null && (totalDx != 0f || totalDy != 0f)) {
-                    runCatching { node.remoteMove(targetId, totalDx, totalDy) }
-                        .onFailure { InputDrops.failed(targetId, InputDrops.CONTROL, it) }
-                }
-            }
-            if (!queued) InputDrops.note(id, InputDrops.CONTROL, "not_running")
+        if (!queued) {
+            pendingMove.take()
+            InputDrops.note(id, InputDrops.CONTROL, "not_running")
         }
     }
 
@@ -3136,10 +3111,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             return
         }
         if (pendingPad.getAndSet(id to pad) != null) return
-        enqueueRemoteOp { node ->
+        val queued = enqueueRemoteOp { node ->
             val (targetId, latest) = pendingPad.getAndSet(null) ?: return@enqueueRemoteOp
             runCatching { sendPad(node, targetId, latest, reliable = false) }
         }
+        if (!queued) pendingPad.set(null)
     }
 
     /** Unplugs this phone's controller from a PC. */
