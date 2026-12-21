@@ -171,30 +171,44 @@ pub fn playing_now() -> Option<Vec<String>> {
 /// Tracks which PC media sessions were actively playing when a phone call
 /// started and were paused by NectarLink, so only those sessions are resumed
 /// when the call ends.
+///
+/// A session the user starts again during the call is left alone at its end:
+/// it counts as started again once a look at the sessions begun after the
+/// pause saw it paused and then playing (#1618). A look begun before the
+/// pause, or one that still sees it playing because the player hasn't paused
+/// yet (a browser tab can take a while), says nothing about the user, and
+/// once dropped the session stayed paused after the call.
 #[derive(Debug, Default)]
 pub(crate) struct PausedForCall {
-    pub(super) sessions: HashSet<String>,
+    /// Each paused session, and whether it has been seen paused since.
+    pub(super) sessions: HashMap<String, bool>,
     paused_at: Option<Instant>,
 }
 
 impl PausedForCall {
+    /// `id` was paused; `now` is when its pause was done.
     pub fn record_paused(&mut self, id: String, now: Instant) {
-        self.sessions.insert(id);
+        self.sessions.insert(id, false);
         self.paused_at = Some(now);
     }
 
-    /// If a session we paused was manually resumed by the user during the call
-    /// (after the initial pause settled), drop it so a subsequent manual pause
-    /// during the call won't be overridden when the call ends.
-    pub fn observe_playing(&mut self, id: &str, now: Instant) {
-        if self.paused_at.is_some_and(|t| now.duration_since(t) >= Duration::from_millis(600)) {
-            self.sessions.remove(id);
+    /// A look at the sessions begun at `looked_at` saw `id` playing or not.
+    pub fn observe(&mut self, id: &str, playing: bool, looked_at: Instant) {
+        if self.paused_at.is_none_or(|paused| looked_at < paused) {
+            return;
+        }
+        match self.sessions.get_mut(id) {
+            Some(seen_paused) if !playing => *seen_paused = true,
+            Some(true) => {
+                self.sessions.remove(id);
+            }
+            _ => {}
         }
     }
 
     pub fn take_to_resume(&mut self) -> HashSet<String> {
         self.paused_at = None;
-        std::mem::take(&mut self.sessions)
+        std::mem::take(&mut self.sessions).into_keys().collect()
     }
 }
 
@@ -225,7 +239,6 @@ fn pause_playing(remember: bool, discard_previous: bool) {
         paused_for_call(PausedForCall::take_to_resume);
     }
     let Ok(sessions) = manager.GetSessions() else { return };
-    let now = Instant::now();
     for session in sessions {
         let Ok(id_h) = session.SourceAppUserModelId() else { continue };
         let raw_aumid = id_h.to_string_lossy();
@@ -242,7 +255,7 @@ fn pause_playing(remember: bool, discard_previous: bool) {
         let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
         if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) && remember {
             tracing::debug!(session = %id, "temporarily paused PC media");
-            paused_for_call(|p| p.record_paused(id, now));
+            paused_for_call(|p| p.record_paused(id, Instant::now()));
         }
     }
 }

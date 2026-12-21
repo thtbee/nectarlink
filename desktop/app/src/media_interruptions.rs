@@ -116,20 +116,38 @@ impl Effects {
         }
     }
 
+    /// What going from `before` to these effects does, in order.
+    fn steps(self, before: Self) -> Vec<Step> {
+        [
+            (self.paused && !before.paused, Step::Pause),
+            (self.lowered && !before.lowered, Step::Lower),
+            (!self.paused && before.paused, Step::Resume),
+            (!self.lowered && before.lowered, Step::Restore),
+        ]
+        .into_iter()
+        .filter_map(|(due, step)| due.then_some(step))
+        .collect()
+    }
+
     fn apply(self, before: Self) {
-        if self.paused && !before.paused {
-            media_sessions::pause_for_call_now();
-        }
-        if self.lowered && !before.lowered {
-            call_volume::lower();
-        }
-        if !self.paused && before.paused {
-            media_sessions::resume_after_call_now();
-        }
-        if !self.lowered && before.lowered {
-            call_volume::restore();
+        for step in self.steps(before) {
+            match step {
+                Step::Pause => media_sessions::pause_for_call_now(),
+                Step::Lower => call_volume::lower(),
+                Step::Resume => media_sessions::resume_after_call_now(),
+                Step::Restore => call_volume::restore(),
+            }
         }
     }
+}
+
+/// One thing done to this PC's media.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Step {
+    Pause,
+    Lower,
+    Resume,
+    Restore,
 }
 
 #[derive(Default)]
@@ -154,6 +172,11 @@ impl Interruptions {
         if let Some(media) = media {
             effects.add(media);
         }
+    }
+
+    /// No call rings or goes on any more.
+    fn calls_ended(&mut self) {
+        self.call = None;
     }
 
     fn notification(&mut self, media: CallMedia, now: Instant) {
@@ -189,7 +212,7 @@ fn run(receiver: Receiver<Event>) {
         match event {
             Ok(Event::Notification(media)) => state.notification(media, now),
             Ok(Event::CallOngoing(media)) => state.call_ongoing(media),
-            Ok(Event::CallsEnded) => state.call = None,
+            Ok(Event::CallsEnded) => state.calls_ended(),
             Ok(Event::CallSoundHere) => {
                 if let Some(call) = &mut state.call
                     && call.lowered
@@ -271,7 +294,7 @@ mod tests {
         state.expire(now + SOUND_WINDOW);
         assert_eq!(state.effects(), lowered);
         assert!(state.notification.is_none());
-        state.call = None;
+        state.calls_ended();
         assert_eq!(state.effects(), Effects::default());
     }
 
@@ -302,10 +325,109 @@ mod tests {
         state.call_ongoing(Some(CallMedia::Pause));
         state.expire(now + SOUND_WINDOW);
         assert!(state.effects().paused);
-        state.call = None;
+        state.calls_ended();
         state.notification(CallMedia::Pause, now);
         assert!(state.effects().paused);
         state.expire(now + SOUND_WINDOW);
         assert_eq!(state.effects(), Effects::default());
+    }
+
+    // ---- Calls from start to end (#1618) ----
+
+    use nectarlink_core::DeviceId;
+
+    use crate::calls::OngoingCalls;
+
+    const PIXEL: DeviceId = DeviceId([1; 32]);
+    const TABLET: DeviceId = DeviceId([2; 32]);
+
+    /// A call update as `calls::changed` passes it on: the phone, its state,
+    /// and whether it rings quietly on the phone (and quiet calls are skipped).
+    type Update = (DeviceId, &'static str, bool);
+
+    /// Runs `updates` the way `calls::note_call_ongoing`, `calls::note_call_ended`
+    /// and the worker do, and gives what was done to the media.
+    fn drive(media: CallMedia, updates: &[Update]) -> Vec<Step> {
+        let mut calls = OngoingCalls::default();
+        let mut state = Interruptions::default();
+        let mut steps = Vec::new();
+        for &(device, update, quiet_ringing) in updates {
+            let before = state.effects();
+            match update {
+                "ringing" | "active" => state.call_ongoing(calls.ongoing(device, media, true, quiet_ringing)),
+                "ended" => {
+                    if calls.ended(device) {
+                        state.calls_ended();
+                    }
+                }
+                other => panic!("no call state {other}"),
+            }
+            steps.extend(state.effects().steps(before));
+        }
+        steps
+    }
+
+    const ANSWERED: &[Update] = &[
+        (PIXEL, "ringing", false),
+        (PIXEL, "ringing", false),
+        (PIXEL, "active", false),
+        (PIXEL, "ended", false),
+    ];
+    const DECLINED_OR_MISSED: &[Update] = &[(PIXEL, "ringing", false), (PIXEL, "ended", false)];
+    const OUTGOING: &[Update] = &[(PIXEL, "active", false), (PIXEL, "ended", false)];
+
+    #[test]
+    fn media_paused_for_a_call_plays_again_when_it_ends() {
+        for updates in [ANSWERED, DECLINED_OR_MISSED, OUTGOING] {
+            assert_eq!(drive(CallMedia::Pause, updates), [Step::Pause, Step::Resume], "{updates:?}");
+        }
+    }
+
+    #[test]
+    fn a_volume_lowered_for_a_call_comes_back_when_it_ends() {
+        for updates in [ANSWERED, DECLINED_OR_MISSED, OUTGOING] {
+            assert_eq!(drive(CallMedia::Lower, updates), [Step::Lower, Step::Restore], "{updates:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_leaves_media_alone() {
+        for updates in [ANSWERED, DECLINED_OR_MISSED, OUTGOING] {
+            assert!(drive(CallMedia::Nothing, updates).is_empty(), "{updates:?}");
+        }
+    }
+
+    #[test]
+    fn a_quiet_call_pauses_only_once_answered_and_plays_again_after() {
+        let answered = [
+            (PIXEL, "ringing", true),
+            (PIXEL, "ringing", true),
+            (PIXEL, "active", false),
+            (PIXEL, "ended", false),
+        ];
+        assert_eq!(drive(CallMedia::Pause, &answered), [Step::Pause, Step::Resume]);
+        let missed = [(PIXEL, "ringing", true), (PIXEL, "ended", false)];
+        assert!(drive(CallMedia::Pause, &missed).is_empty());
+    }
+
+    #[test]
+    fn media_plays_again_only_when_every_phones_call_ended() {
+        let updates = [
+            (PIXEL, "ringing", false),
+            (TABLET, "ringing", false),
+            (PIXEL, "ended", false),
+            (TABLET, "active", false),
+            (TABLET, "ended", false),
+        ];
+        assert_eq!(drive(CallMedia::Pause, &updates), [Step::Pause, Step::Resume]);
+        // An end from a phone with no call (sent again, or the link dropped after it) changes nothing.
+        let again = [(PIXEL, "ringing", false), (PIXEL, "ended", false), (PIXEL, "ended", false)];
+        assert_eq!(drive(CallMedia::Pause, &again), [Step::Pause, Step::Resume]);
+    }
+
+    #[test]
+    fn a_second_call_after_the_first_pauses_and_resumes_again() {
+        let updates = [ANSWERED, OUTGOING].concat();
+        assert_eq!(drive(CallMedia::Pause, &updates), [Step::Pause, Step::Resume, Step::Pause, Step::Resume]);
     }
 }

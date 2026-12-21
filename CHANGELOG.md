@@ -497,6 +497,12 @@ change things that need a step from you, and its notes say so.
   conversations whose names, numbers, title, app, sender or last message contain it, and a number
   is found however it is spaced. Thanks to [@army113](https://github.com/army113)
   ([#1617](https://github.com/thtbee/nectarlink/issues/1617)).
+- **PC media plays again after a call more reliably.** With **Media during calls** set to
+  **Pause** on Windows, media paused for a call could stay paused when the call ended, when the
+  player was still seen playing for a moment after it was told to pause, as a browser tab can be.
+  Only a player you start again yourself during the call is now left alone. Thanks to
+  [@franmartosr](https://github.com/franmartosr)
+  ([#1618](https://github.com/thtbee/nectarlink/issues/1618)).
 
 ## 0.1.7 (2026-12-14)
 

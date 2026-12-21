@@ -195,18 +195,46 @@ fn paused_for_call_resumes_only_what_we_paused_and_drops_user_resumed() {
     state.record_paused("Spotify.exe".into(), t0);
     state.record_paused("vlc.exe".into(), t0);
 
-    // Immediate settle notification right after pause does not drop the session.
-    state.observe_playing("Spotify.exe", t0 + Duration::from_millis(100));
-    assert!(state.sessions.contains("Spotify.exe"));
-
-    // User manually resumes Spotify during the call (after settle window).
-    state.observe_playing("Spotify.exe", t0 + Duration::from_secs(2));
-    assert!(!state.sessions.contains("Spotify.exe"));
+    // Seen paused after the pause, then playing: the user started it again.
+    state.observe("Spotify.exe", false, t0 + Duration::from_millis(100));
+    assert!(state.sessions.contains_key("Spotify.exe"));
+    state.observe("Spotify.exe", true, t0 + Duration::from_secs(2));
+    assert!(!state.sessions.contains_key("Spotify.exe"));
 
     // When the call ends, only VLC is resumed, and only once.
     let resumed = state.take_to_resume();
     assert_eq!(resumed, HashSet::from(["vlc.exe".to_owned()]));
     assert!(state.take_to_resume().is_empty());
+}
+
+#[test]
+fn a_player_still_seen_playing_after_its_pause_is_resumed_when_the_call_ends() {
+    // #1618: a look at the sessions begun before the pause, or a browser
+    // that takes a while to pause, saw it playing well after the pause.
+    let mut state = PausedForCall::default();
+    let t0 = Instant::now();
+    state.record_paused("Chrome".into(), t0);
+    state.observe("Chrome", true, t0 - Duration::from_millis(50));
+    state.observe("Chrome", true, t0 + Duration::from_secs(1));
+    state.observe("Chrome", true, t0 + Duration::from_secs(3));
+    assert!(state.sessions.contains_key("Chrome"));
+    // A look begun before the pause that saw it paused says nothing either.
+    state.observe("Chrome", false, t0 - Duration::from_millis(10));
+    state.observe("Chrome", true, t0 + Duration::from_secs(4));
+    assert_eq!(state.take_to_resume(), HashSet::from(["Chrome".to_owned()]));
+}
+
+#[test]
+fn other_players_and_looks_with_nothing_paused_change_nothing() {
+    let mut state = PausedForCall::default();
+    let t0 = Instant::now();
+    state.observe("Spotify.exe", false, t0);
+    state.observe("Spotify.exe", true, t0);
+    assert!(state.take_to_resume().is_empty());
+    state.record_paused("Spotify.exe".into(), t0);
+    state.observe("vlc.exe", false, t0);
+    state.observe("vlc.exe", true, t0 + Duration::from_secs(1));
+    assert_eq!(state.take_to_resume(), HashSet::from(["Spotify.exe".to_owned()]));
 }
 
 #[test]

@@ -21,10 +21,38 @@ pub(super) fn call_media() -> CallMedia {
 
 /// Phones that currently have a ringing or active call, for media
 /// auto-pause/resume, and whether PC media was seen to for that call.
-static ONGOING_CALLS: Mutex<Option<HashMap<DeviceId, bool>>> = Mutex::new(None);
+static ONGOING_CALLS: Mutex<Option<OngoingCalls>> = Mutex::new(None);
 
-fn ongoing_calls<T>(f: impl FnOnce(&mut HashMap<DeviceId, bool>) -> T) -> T {
+fn ongoing_calls<T>(f: impl FnOnce(&mut OngoingCalls) -> T) -> T {
     f(ONGOING_CALLS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+/// The phones with a call ringing or going on, and whether PC media was seen
+/// to for each one's call.
+#[derive(Default)]
+pub(crate) struct OngoingCalls(HashMap<DeviceId, bool>);
+
+impl OngoingCalls {
+    /// `device`'s call rings or goes on: what to do with PC media now, if
+    /// anything (see [`media_for_call`]).
+    pub(crate) fn ongoing(
+        &mut self,
+        device: DeviceId,
+        media: CallMedia,
+        skip_quiet: bool,
+        quiet_ringing: bool,
+    ) -> Option<CallMedia> {
+        let handled = self.0.entry(device).or_insert(false);
+        let (now, handled_after) = media_for_call(*handled, media, skip_quiet, quiet_ringing);
+        *handled = handled_after;
+        now
+    }
+
+    /// `device`'s call ended, or the phone went: whether that was the last
+    /// call, so what the calls did to PC media is undone.
+    pub(crate) fn ended(&mut self, device: DeviceId) -> bool {
+        self.0.remove(&device).is_some() && self.0.is_empty()
+    }
 }
 
 pub(super) fn note_call_ongoing(device: DeviceId, call: &CallState) {
@@ -36,9 +64,7 @@ pub(super) fn note_call_ongoing(device: DeviceId, call: &CallState) {
         && call.incoming
         && phone_keeps_quiet(device, call);
     ongoing_calls(|c| {
-        let handled = c.entry(device).or_insert(false);
-        let (now, handled_after) = media_for_call(*handled, media, skip_quiet, quiet_ringing);
-        *handled = handled_after;
+        let now = c.ongoing(device, media, skip_quiet, quiet_ringing);
         crate::media_interruptions::call_ongoing(now);
     });
 }
@@ -49,7 +75,7 @@ pub(super) fn note_call_ongoing(device: DeviceId, call: &CallState) {
 /// user started again during the call. A call the phone keeps quiet
 /// (`quiet_ringing`) leaves the media alone while it rings, unless asked
 /// otherwise, and is seen to once it's answered.
-pub(super) fn media_for_call(
+pub(crate) fn media_for_call(
     handled: bool,
     media: CallMedia,
     skip_quiet: bool,
@@ -88,7 +114,7 @@ pub fn call_sound_here() {
 
 pub(super) fn note_call_ended(device: DeviceId) {
     let all_done = ongoing_calls(|c| {
-        let all_done = c.remove(&device).is_some() && c.is_empty();
+        let all_done = c.ended(device);
         if all_done {
             crate::media_interruptions::calls_ended();
         }

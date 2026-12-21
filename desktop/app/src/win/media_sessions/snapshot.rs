@@ -37,6 +37,7 @@ pub(super) fn snapshot(
     current: Option<&GlobalSystemMediaTransportControlsSession>,
     art: &mut ArtCache,
 ) -> Vec<MediaPlayer> {
+    let looked_at = Instant::now();
     let mut players: Vec<(bool, MediaPlayer)> = live
         .iter()
         .filter_map(|(session, aumid)| {
@@ -58,11 +59,8 @@ pub(super) fn snapshot(
             set.retain(|id| players.iter().any(|(_, p)| &p.id == id));
         }
     }
-    let now = Instant::now();
     for (_, p) in &players {
-        if p.playing {
-            paused_for_call(|s| s.observe_playing(&p.id, now));
-        }
+        paused_for_call(|s| s.observe(&p.id, p.playing, looked_at));
     }
     sort_snapshot(&mut players);
     players.into_iter().map(|(_, p)| p).collect()
