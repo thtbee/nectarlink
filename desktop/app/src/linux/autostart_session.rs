@@ -167,6 +167,20 @@ pub(crate) fn choose(session: &Session, systemd: Systemd, config_file_found: boo
     (Mechanism::Xdg, true)
 }
 
+/// Whether, before the user has used the switch, an installed copy starts at
+/// login here through the XDG entry. That entry is the app's own file. A unit
+/// or a block in the compositor's config is the user's to ask for, so where
+/// only one of those would start the app the default is off.
+pub(crate) fn xdg_by_default(session: &Session, systemd: Systemd) -> bool {
+    match choose(session, systemd, false) {
+        (Mechanism::Xdg, false) => true,
+        // Nothing known runs the entry. A compositor doesn't; a session
+        // nothing is known about may, as before.
+        (Mechanism::Xdg, true) => session.kind == Kind::Unknown,
+        _ => false,
+    }
+}
+
 // ── quoting ──────────────────────────────────────────────────────────────────
 //
 // Each of these gives None for a word it can't carry. A line break or any
@@ -604,6 +618,24 @@ mod tests {
         assert_eq!(choose(&hypr, none, true), (Mechanism::Config, false));
         // Nothing known to run an entry: the XDG one stays, marked as a guess.
         assert_eq!(choose(&hypr, none, false), (Mechanism::Xdg, true));
+    }
+
+    #[test]
+    fn by_default_only_the_xdg_entry_starts_the_app() {
+        let desktop = Session { id: "kde".to_owned(), kind: Kind::Desktop };
+        let hypr = Session { id: "hyprland".to_owned(), kind: Kind::Compositor };
+        let unknown = Session { id: "weston".to_owned(), kind: Kind::Unknown };
+        let graphical = Systemd { available: true, graphical_target: true, xdg_target: false };
+        let with_xdg = Systemd { xdg_target: true, ..graphical };
+        let none = Systemd::default();
+        assert!(xdg_by_default(&desktop, none));
+        assert!(xdg_by_default(&hypr, with_xdg));
+        // Only a unit or a config block would start it: off until asked for.
+        assert!(!xdg_by_default(&hypr, graphical));
+        assert!(!xdg_by_default(&hypr, none));
+        assert!(!xdg_by_default(&unknown, graphical));
+        // A session nothing is known about keeps the entry, as before.
+        assert!(xdg_by_default(&unknown, none));
     }
 
     #[test]

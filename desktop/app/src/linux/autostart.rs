@@ -289,6 +289,17 @@ fn remove_blocks(config_dir: &Path, home: &Path) -> io::Result<()> {
     })
 }
 
+/// Points the XDG entry, when there is one, at `launcher`.
+fn follow_xdg(config_dir: &Path, launcher: &Path) -> io::Result<()> {
+    let path = autostart_file_path_in(config_dir);
+    let Ok(entry) = fs::read_to_string(&path) else { return Ok(()) };
+    let exec = format!("Exec={}", command(launcher));
+    if entry.lines().any(|l| l.trim() == exec) {
+        return Ok(());
+    }
+    set_in(config_dir, true, launcher)
+}
+
 /// Points the ways other sessions start the app at `launcher`, when the app
 /// has moved since they were written (a new AppImage, another install).
 /// Only what is already there changes: nothing is added, and nothing moves
@@ -302,15 +313,7 @@ fn follow_the_app(
     mechanism: Mechanism,
     run: Systemctl,
 ) -> io::Result<()> {
-    let xdg = || -> io::Result<()> {
-        let path = autostart_file_path_in(config_dir);
-        let Ok(entry) = fs::read_to_string(&path) else { return Ok(()) };
-        let exec = format!("Exec={}", command(launcher));
-        if mechanism == Mechanism::Xdg || entry.lines().any(|l| l.trim() == exec) {
-            return Ok(());
-        }
-        set_in(config_dir, true, launcher)
-    };
+    let xdg = || if mechanism == Mechanism::Xdg { Ok(()) } else { follow_xdg(config_dir, launcher) };
     let unit = || -> io::Result<()> {
         let path = session::unit_path(config_dir);
         if mechanism == Mechanism::Systemd || !path.is_file() {
@@ -385,7 +388,7 @@ fn set_for_session(
         return results.into_iter().collect();
     }
 
-    let session = session::detect(var);
+    let (session, systemd) = probe(var, run);
     // A path that isn't UTF-8 can't be written into a unit or a config line.
     let args = launcher.to_str().map(|l| vec![l.to_owned(), "--minimized".to_owned()]);
     // The compositor's config, when the block can go in it: the file, what
@@ -396,12 +399,6 @@ fn set_for_session(
         let text = fs::read_to_string(&file).ok()?;
         session::can_hold_block(&text, profile).then_some((profile, file, text, line))
     });
-    // A full desktop runs the XDG entry: no need to ask systemd.
-    let systemd = if session.kind == session::Kind::Desktop {
-        session::Systemd::default()
-    } else {
-        session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out))
-    };
     let (mechanism, unreliable) = session::choose(&session, systemd, config.is_some());
     let mut in_use = None;
     match mechanism {
@@ -444,6 +441,67 @@ fn set_for_session(
     Ok(())
 }
 
+/// What kind of session this is, and which of systemd's targets are up. A
+/// full desktop runs the XDG entry: no need to ask systemd.
+fn probe(var: impl Fn(&str) -> Option<String>, run: Systemctl) -> (session::Session, session::Systemd) {
+    let session = session::detect(var);
+    let systemd = if session.kind == session::Kind::Desktop {
+        session::Systemd::default()
+    } else {
+        session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out))
+    };
+    (session, systemd)
+}
+
+/// Whether a unit or a compositor's block that this session runs is in
+/// place, whoever put it there.
+fn set_up_here(
+    session: &session::Session,
+    systemd: session::Systemd,
+    config_dir: &Path,
+    home: &Path,
+) -> bool {
+    let there = |p: &Path| p.symlink_metadata().is_ok();
+    let unit = systemd.available
+        && systemd.graphical_target
+        && session::unit_path(config_dir).is_file()
+        && there(&session::wants_path(config_dir));
+    let block = || {
+        session::profile_for(session).is_some_and(|profile| {
+            config_file(profile, config_dir, home)
+                .and_then(|file| fs::read_to_string(file).ok())
+                .is_some_and(|text| session::find_block(&text, profile) != session::Block::None)
+        })
+    };
+    unit || block()
+}
+
+/// Starting at login before the user has used the switch. An installed copy
+/// starts through the XDG entry where the session runs it. A unit or a block
+/// in the compositor's config is only written once the user turns the switch
+/// on, and one already there is left as it is: only the switch takes it out.
+/// Gives whether the app starts at login in this session.
+fn default_for_session(
+    config_dir: &Path,
+    home: &Path,
+    installed: bool,
+    launcher: &Path,
+    var: impl Fn(&str) -> Option<String>,
+    run: Systemctl,
+) -> io::Result<bool> {
+    let (session, systemd) = probe(var, run);
+    if installed && session::xdg_by_default(&session, systemd) {
+        set_in(config_dir, true, launcher)?;
+        return Ok(true);
+    }
+    if installed {
+        tidy(follow_xdg(config_dir, launcher));
+    } else {
+        set_in(config_dir, false, launcher)?;
+    }
+    Ok(set_up_here(&session, systemd, config_dir, home))
+}
+
 /// Starts the app at login, or stops doing so, the way this session runs
 /// programs: an XDG autostart entry, a systemd user unit, or a block in the
 /// compositor's config.
@@ -453,6 +511,25 @@ pub fn set(enabled: bool, exe: &Path) -> io::Result<()> {
         return Err(io::Error::new(io::ErrorKind::NotFound, "invalid XDG autostart path"));
     };
     set_for_session(config_dir, &home, enabled, &launcher(exe), |name| std::env::var(name).ok(), &systemctl)
+}
+
+/// Starting at login while the user hasn't used the switch (see
+/// `default_for_session`): whether the app starts at login in this session.
+/// May ask systemd: keep it off the GUI thread.
+pub fn set_default(exe: &Path) -> io::Result<bool> {
+    let path = autostart_file_path()?;
+    let (Some(config_dir), Some(home)) = (path.parent().and_then(Path::parent), dirs::home_dir()) else {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "invalid XDG autostart path"));
+    };
+    let installed = is_installed(exe);
+    default_for_session(
+        config_dir,
+        &home,
+        installed,
+        &launcher(exe),
+        |name| std::env::var(name).ok(),
+        &systemctl,
+    )
 }
 
 /// Alias for enabling or disabling XDG autostart for the current executable.
@@ -998,6 +1075,132 @@ mod tests {
         set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("sway"), &missing).unwrap();
         assert!(wants.symlink_metadata().is_err());
         assert!(!unit.exists());
+    }
+
+    /// Starting with no choice made, as an installed copy unless `installed` says not.
+    fn by_default(
+        dir: &Path,
+        installed: bool,
+        launcher: &Path,
+        var: impl Fn(&str) -> Option<String>,
+        manager: &FakeManager,
+    ) -> bool {
+        default_for_session(dir, dir, installed, launcher, var, &|a| manager.run(a)).unwrap()
+    }
+
+    #[test]
+    fn by_default_a_desktop_gets_the_xdg_entry_and_shows_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        assert!(by_default(dir.path(), true, Path::new(EXE), named("KDE"), &manager));
+        assert!(is_enabled_in(dir.path()));
+        assert!(manager.calls.borrow().is_empty(), "{:?}", manager.calls.borrow());
+        // A compositor whose session runs XDG entries too.
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, true);
+        assert!(by_default(dir.path(), true, Path::new(EXE), hyprland, &manager));
+        assert!(is_enabled_in(dir.path()));
+        assert!(!session::unit_path(dir.path()).exists());
+        // A copy run from its build folder doesn't start at login.
+        assert!(!by_default(dir.path(), false, Path::new(EXE), named("KDE"), &manager));
+        assert!(!is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn by_default_a_compositor_with_systemd_gets_no_unit_until_the_switch_is_turned_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = FakeManager::new(true, false);
+        assert!(!by_default(dir.path(), true, Path::new(EXE), hyprland, &manager));
+        assert!(!session::unit_path(dir.path()).exists());
+        assert!(!is_enabled_in(dir.path()));
+        assert!(!manager.ran("enable nectarlink-autostart.service"));
+
+        // Turned on by the user: the unit, as before.
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
+        assert!(session::unit_path(dir.path()).is_file());
+        // A link like the one `systemctl enable` makes.
+        let wants = session::wants_path(dir.path());
+        fs::create_dir_all(wants.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(session::unit_path(dir.path()), &wants).unwrap();
+
+        // A unit already there (an earlier build's) shows on, and is left as it is.
+        let unit = fs::read_to_string(session::unit_path(dir.path())).unwrap();
+        let moved = Path::new("/opt/nectarlink/nectarlink-desktop");
+        let again = FakeManager::new(true, false);
+        assert!(by_default(dir.path(), true, moved, hyprland, &again));
+        assert_eq!(fs::read_to_string(session::unit_path(dir.path())).unwrap(), unit);
+        assert!(!again.ran("daemon-reload"));
+    }
+
+    #[test]
+    fn by_default_a_compositor_s_config_is_not_touched() {
+        let dir = tempfile::tempdir().unwrap();
+        let conf = dir.path().join("sway/config");
+        put(&conf, "set $mod Mod4\n");
+        let manager = FakeManager::new(false, false);
+        assert!(!by_default(dir.path(), true, Path::new(EXE), named("sway"), &manager));
+        assert_eq!(fs::read_to_string(&conf).unwrap(), "set $mod Mod4\n");
+        assert!(!is_enabled_in(dir.path()));
+        // No config either: still off, and no entry nothing would run.
+        let bare = tempfile::tempdir().unwrap();
+        assert!(!by_default(bare.path(), true, Path::new(EXE), named("sway"), &manager));
+        assert!(!is_enabled_in(bare.path()));
+
+        // Turned on by the user: the block, as before.
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("sway"), &|a| manager.run(a))
+            .unwrap();
+        let on = fs::read_to_string(&conf).unwrap();
+        assert!(on.contains("exec /usr/bin/nectarlink-desktop --minimized"));
+
+        // A block already there shows on and stays, even for a copy that
+        // moved or one run from its build folder.
+        assert!(by_default(
+            dir.path(),
+            true,
+            Path::new("/opt/nl/nectarlink-desktop"),
+            named("sway"),
+            &manager
+        ));
+        assert!(by_default(dir.path(), false, Path::new("/src/target/debug/nl"), named("sway"), &manager));
+        assert_eq!(fs::read_to_string(&conf).unwrap(), on);
+
+        // Turning it off takes it out, as before.
+        set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("sway"), &|a| manager.run(a))
+            .unwrap();
+        assert_eq!(fs::read_to_string(&conf).unwrap(), "set $mod Mod4\n");
+        assert!(!by_default(dir.path(), true, Path::new(EXE), named("sway"), &manager));
+    }
+
+    #[test]
+    fn by_default_other_sessions_ways_are_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let sway = dir.path().join("sway/config");
+        put(&sway, "set $mod Mod4\n");
+        let off = FakeManager::new(false, false);
+        let old = Path::new("/home/u/Apps/Nectarlink-0.1.7.AppImage");
+        set_for_session(dir.path(), dir.path(), true, old, named("sway"), &|a| off.run(a)).unwrap();
+        let block = fs::read_to_string(&sway).unwrap();
+
+        // A new copy in GNOME with no choice made: its own entry, nothing else.
+        let new = Path::new("/home/u/Apps/Nectarlink-0.1.8.AppImage");
+        assert!(by_default(dir.path(), true, new, named("GNOME"), &off));
+        assert_eq!(fs::read_to_string(&sway).unwrap(), block);
+        let entry = fs::read_to_string(autostart_file_path_in(dir.path())).unwrap();
+        assert!(entry.contains(&format!("Exec={}", command(new))));
+    }
+
+    #[test]
+    fn by_default_an_existing_entry_follows_the_app_where_it_doesn_t_run() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = Path::new("/home/u/Apps/Nectarlink-0.1.7.AppImage");
+        let new = Path::new("/home/u/Apps/Nectarlink-0.1.8.AppImage");
+        set_in(dir.path(), true, old).unwrap();
+        let manager = FakeManager::new(true, false);
+        // Hyprland doesn't run it, so the switch shows off; the entry still
+        // points at the app for the desktop that does.
+        assert!(!by_default(dir.path(), true, new, hyprland, &manager));
+        let entry = fs::read_to_string(autostart_file_path_in(dir.path())).unwrap();
+        assert!(entry.contains(&format!("Exec={}", command(new))));
     }
 
     #[test]

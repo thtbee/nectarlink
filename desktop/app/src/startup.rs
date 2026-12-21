@@ -10,15 +10,38 @@ use crate::platform::autostart;
 
 static MANAGED: AtomicBool = AtomicBool::new(false);
 
+/// On Linux, whether the app starts at login while the user hasn't used the
+/// switch, as `start` found it. It depends on the session, and finding out
+/// may ask systemd, which `start` does before the window opens.
+#[cfg(target_os = "linux")]
+static LINUX_DEFAULT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
 /// Whether the app starts with Windows, given what the user chose (if
 /// anything).
 pub fn effective(choice: Option<bool>) -> bool {
+    #[cfg(target_os = "linux")]
+    if choice.is_none()
+        && let Some(&on) = LINUX_DEFAULT.get()
+    {
+        return on;
+    }
     choice.unwrap_or_else(|| std::env::current_exe().is_ok_and(|exe| autostart::is_installed(&exe)))
 }
 
 /// Brings the `Run` entry in line with the setting, from now on.
 pub fn start(choice: Option<bool>) {
     MANAGED.store(true, Ordering::Relaxed);
+    // With no choice made, Linux starts the app at login only in a way that
+    // changes nothing of the user's (see `autostart::set_default`).
+    #[cfg(target_os = "linux")]
+    if choice.is_none() {
+        let on = std::env::current_exe().and_then(|exe| autostart::set_default(&exe));
+        let _ = LINUX_DEFAULT.set(on.as_ref().is_ok_and(|on| *on));
+        if let Err(e) = on {
+            tracing::warn!(error = %e, "can't change starting at login");
+        }
+        return;
+    }
     if let Err(e) = apply(effective(choice)) {
         tracing::warn!(error = %e, "can't change starting with Windows");
     }
