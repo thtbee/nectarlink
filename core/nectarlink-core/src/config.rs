@@ -64,6 +64,13 @@ pub struct NodeConfig {
     /// the OS picks a free port atomically rather than mapping `0` to `53317`.
     #[cfg(feature = "test-support")]
     pub localsend_ephemeral_port: bool,
+    /// Tests only (the `test-support` feature): `false` keeps LocalSend off
+    /// its multicast group (no announces sent or read, no asking this
+    /// computer's LocalSend ports at start), so it lists only the peers a test
+    /// probes. Every node of every test on one machine announces from one
+    /// address, and the per-address cap would drop a test's own peer for them.
+    #[cfg(feature = "test-support")]
+    pub localsend_multicast: bool,
 }
 
 /// The congestion controller for connections.
@@ -164,6 +171,8 @@ impl NodeConfig {
             pin_first_path: false,
             #[cfg(feature = "test-support")]
             localsend_ephemeral_port: false,
+            #[cfg(feature = "test-support")]
+            localsend_multicast: true,
         }
     }
 }

@@ -19,6 +19,11 @@ async fn start_localsend_in(
             config.localsend_ephemeral_port = true;
         }
     }
+    // Each test probes the peers it means to list. Over multicast it would
+    // also list the nodes of every LocalSend test running beside it, all from
+    // this computer's one LAN address: past eight there, the ones heard from
+    // least recently are dropped, a test's own peer among them.
+    config.localsend_multicast = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
     let platform = Arc::new(RecordingPlatform::default());

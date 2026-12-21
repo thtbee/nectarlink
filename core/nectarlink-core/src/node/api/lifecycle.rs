@@ -47,6 +47,8 @@ impl Node {
         #[cfg(feature = "test-support")]
         let localsend =
             if config.localsend_ephemeral_port { localsend.with_ephemeral_port() } else { localsend };
+        #[cfg(feature = "test-support")]
+        let localsend = if config.localsend_multicast { localsend } else { localsend.without_multicast() };
 
         // A stable port lets paired devices reconnect to the addresses they
         // remember even where local discovery is blocked (guest Wi-Fi, some

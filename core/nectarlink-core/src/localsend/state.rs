@@ -149,6 +149,8 @@ pub(crate) struct LocalSendState {
     data_dir: PathBuf,
     protector: Arc<dyn KeyProtector>,
     configured_port: u16,
+    /// Whether it announces and listens on LocalSend's multicast group.
+    multicast: bool,
     enabled: AtomicBool,
     receiving: AtomicBool,
     bound_port: Mutex<u16>,
@@ -303,6 +305,7 @@ impl LocalSendState {
             data_dir: data_dir.to_path_buf(),
             protector,
             configured_port: if configured_port == 0 { LOCALSEND_DEFAULT_PORT } else { configured_port },
+            multicast: true,
             enabled: AtomicBool::new(stored.enabled),
             receiving: AtomicBool::new(false),
             bound_port: Mutex::new(if configured_port == 0 {
@@ -345,6 +348,12 @@ impl LocalSendState {
     pub fn with_ephemeral_port(mut self) -> Self {
         self.configured_port = 0;
         *self.bound_port.lock().unwrap_or_else(|e| e.into_inner()) = 0;
+        self
+    }
+
+    #[cfg(feature = "test-support")]
+    pub fn without_multicast(mut self) -> Self {
+        self.multicast = false;
         self
     }
 
@@ -605,6 +614,9 @@ impl LocalSendState {
         }
 
         // Spawn UDP multicast discovery + periodic announcer.
+        if !self.multicast {
+            return;
+        }
         let weak = Arc::downgrade(shared);
         let udp_cancel = cancel.child_token();
         tokio::spawn(async move {
