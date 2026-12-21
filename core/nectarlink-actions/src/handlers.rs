@@ -426,16 +426,51 @@ handler!(phone_notify, PhoneNotifyArgs, |ctx, a| {
 // ---- Messages ----
 
 handler!(sms_threads, ListArgs, |ctx, a| {
-    let threads = ctx.node()?.sms_threads(ctx.device()?, limit(a.limit)).await?;
-    Ok(json!({ "threads": threads.iter().map(|t| json!({
+    let query = search_query(a.query.as_deref());
+    // A search looks through as many conversations as the phone sends in one
+    // answer, then keeps `limit` of those that match.
+    let ask = if query.is_some() { nectarlink_protocol::messages::sms::MAX_PAGE } else { limit(a.limit) };
+    let threads = ctx.node()?.sms_threads(ctx.device()?, ask).await?;
+    let shown = threads
+        .iter()
+        .filter(|t| query.as_deref().is_none_or(|q| sms_thread_matches(t, q, ctx.show_codes)))
+        .take(limit(a.limit) as usize);
+    Ok(json!({ "threads": shown.map(|t| json!({
         "id": t.id,
         "addresses": t.addresses,
         "names": t.names.iter().map(|n| clean(n, 80)).collect::<Vec<_>>(),
-        "snippet": clean_message(&t.snippet, 300, ctx.show_codes),
+        "snippet": clean_message(&t.snippet, SNIPPET_MAX, ctx.show_codes),
         "date": t.date,
         "unread": t.unread,
     })).collect::<Vec<_>>(), "_untrusted": ["threads[].names", "threads[].snippet"] }))
 });
+
+/// The most characters of a conversation's snippet an agent is shown.
+const SNIPPET_MAX: usize = 300;
+
+/// Whether `query` (from [`search_query`]) occurs in a text conversation's
+/// names, numbers or snippet as [`sms_threads`] shows them, so a search can't
+/// find a hidden code. A number is also found written another way: "06 12"
+/// finds `0612345678`.
+fn sms_thread_matches(t: &nectarlink_core::SmsThread, query: &str, show_codes: bool) -> bool {
+    let digits = number_digits(query);
+    t.names.iter().any(|n| clean(n, 80).to_lowercase().contains(query))
+        || t.addresses.iter().any(|a| {
+            a.to_lowercase().contains(query)
+                || digits
+                    .as_deref()
+                    .is_some_and(|d| a.chars().filter(char::is_ascii_digit).collect::<String>().contains(d))
+        })
+        || shown_contains(&t.snippet, SNIPPET_MAX, show_codes, query)
+}
+
+/// The digits of `query` when it is written like a phone number (digits, with
+/// spaces, `+`, `-`, `(`, `)` or `.`), so it is found however a number is spaced.
+fn number_digits(query: &str) -> Option<String> {
+    let digits: String = query.chars().filter(char::is_ascii_digit).collect();
+    (!digits.is_empty() && query.chars().all(|c| c.is_ascii_digit() || " +-().".contains(c)))
+        .then_some(digits)
+}
 
 handler!(sms_messages, ThreadArgs, |ctx, a| {
     let msgs = ctx.node()?.sms_messages(ctx.device()?, a.thread, None, limit(a.limit)).await?;
@@ -477,21 +512,35 @@ fn require_chat_notifications(ctx: &Ctx, device: nectarlink_core::DeviceId) -> R
 handler!(chat_threads, ListArgs, |ctx, a| {
     let device = ctx.device()?;
     require_chat_notifications(&ctx, device)?;
+    let query = search_query(a.query.as_deref());
     let threads = ctx.node()?.chat_threads(device);
-    Ok(
-        json!({ "threads": threads.iter().filter(|t| !ctx.host.is_app_hidden(&t.app)).take(limit(a.limit) as usize).map(|t| json!({
+    let shown = threads
+        .iter()
+        .filter(|t| !ctx.host.is_app_hidden(&t.app))
+        .filter(|t| query.as_deref().is_none_or(|q| chat_thread_matches(t, q, ctx.show_codes)))
+        .take(limit(a.limit) as usize);
+    Ok(json!({ "threads": shown.map(|t| json!({
         "id": t.thread_id,
         "app_name": clean(&t.app_name, 80),
         "title": clean(&t.title, 200),
         "group": t.is_group,
-        "snippet": clean_message(&t.snippet, 300, ctx.show_codes),
+        "snippet": clean_message(&t.snippet, SNIPPET_MAX, ctx.show_codes),
         "last_sender": clean_opt(t.last_sender.as_deref(), 80),
         "updated_ms": t.updated_ms,
         "unread": t.unread,
         "can_reply": t.active && t.reply_action_id.is_some(),
-    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }),
-    )
+    })).collect::<Vec<_>>(), "_untrusted": ["threads[].title", "threads[].snippet", "threads[].last_sender"] }))
 });
+
+/// Whether `query` (from [`search_query`]) occurs in a chat conversation's
+/// title, app, last sender or snippet as [`chat_threads`] shows them, so a
+/// search can't find a hidden code.
+fn chat_thread_matches(t: &nectarlink_core::ChatThreadRecord, query: &str, show_codes: bool) -> bool {
+    clean(&t.title, 200).to_lowercase().contains(query)
+        || clean(&t.app_name, 80).to_lowercase().contains(query)
+        || t.last_sender.as_deref().is_some_and(|s| clean(s, 80).to_lowercase().contains(query))
+        || shown_contains(&t.snippet, SNIPPET_MAX, show_codes, query)
+}
 
 handler!(chat_messages, ThreadArgs, |ctx, a| {
     let device = ctx.device()?;
@@ -1011,5 +1060,93 @@ mod transfer_json_tests {
         let cancelled = transfer_json(&sample(TransferState::Cancelled));
         assert_eq!(cancelled["state"], "cancelled");
         assert!(cancelled.get("saved").is_none());
+    }
+}
+
+#[cfg(test)]
+mod thread_search_tests {
+    use nectarlink_core::{ChatThreadRecord, DeviceId, SmsThread};
+
+    use super::*;
+
+    fn q(s: &str) -> String {
+        search_query(Some(s)).unwrap()
+    }
+
+    fn sms(names: &[&str], addresses: &[&str], snippet: &str) -> SmsThread {
+        SmsThread {
+            id: "7".into(),
+            addresses: addresses.iter().map(|a| (*a).to_owned()).collect(),
+            names: names.iter().map(|n| (*n).to_owned()).collect(),
+            snippet: snippet.into(),
+            date: 1,
+            unread: 0,
+            fresh: None,
+            photo: None,
+        }
+    }
+
+    fn chat(title: &str, app_name: &str, last_sender: Option<&str>, snippet: &str) -> ChatThreadRecord {
+        ChatThreadRecord {
+            peer: DeviceId([1; 32]),
+            thread_id: "t".into(),
+            app: "org.chat".into(),
+            app_name: app_name.into(),
+            notification_key: "k".into(),
+            reply_action_id: None,
+            title: title.into(),
+            is_group: false,
+            snippet: snippet.into(),
+            last_sender: last_sender.map(str::to_owned),
+            updated_ms: 1,
+            unread: 0,
+            active: true,
+            avatar: None,
+            app_icon: None,
+        }
+    }
+
+    #[test]
+    fn a_text_conversation_is_found_by_name_number_or_snippet() {
+        let t = sms(&["Ana Lima"], &["+33612345678"], "See you at noon");
+        for found in ["ana", "LIMA", "+3361", "612345", "6 12 34 56", "(612) 345-678", "noon", "  see you  "]
+        {
+            assert!(sms_thread_matches(&t, &q(found), false), "{found}");
+        }
+        for missed in ["zzqqxx-nomatch", "bruno", "999", "midnight"] {
+            assert!(!sms_thread_matches(&t, &q(missed), false), "{missed}");
+        }
+    }
+
+    #[test]
+    fn a_hidden_code_cannot_be_found_in_a_text_conversation() {
+        let t = sms(&[], &["72975"], "Your login code is 482913");
+        for probe in ["4", "48", "482913"] {
+            assert!(!sms_thread_matches(&t, &q(probe), false), "{probe}");
+            assert!(sms_thread_matches(&t, &q(probe), true), "{probe} with codes allowed");
+        }
+        assert!(sms_thread_matches(&t, &q("login code"), false));
+        assert!(sms_thread_matches(&t, &q("729"), false));
+    }
+
+    #[test]
+    fn a_chat_conversation_is_found_by_title_app_sender_or_snippet() {
+        let t = chat("Climbing club", "Signal", Some("Bruno"), "Rope is in the car");
+        for found in ["climbing", "SIGNAL", "bruno", "rope is"] {
+            assert!(chat_thread_matches(&t, &q(found), false), "{found}");
+        }
+        for missed in ["zzqqxx-nomatch", "whatsapp", "org.chat", "ana"] {
+            assert!(!chat_thread_matches(&t, &q(missed), false), "{missed}");
+        }
+        let code = chat("Bank", "Messages", None, "Your login code is 482913");
+        assert!(!chat_thread_matches(&code, &q("4829"), false));
+        assert!(chat_thread_matches(&code, &q("4829"), true));
+    }
+
+    #[test]
+    fn only_a_number_like_query_matches_by_digits() {
+        assert_eq!(number_digits("+33 6 12-34 (56).78").as_deref(), Some("33612345678"));
+        assert_eq!(number_digits("ana 06"), None);
+        assert_eq!(number_digits("+ -"), None);
     }
 }

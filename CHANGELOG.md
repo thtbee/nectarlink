@@ -492,6 +492,11 @@ change things that need a step from you, and its notes say so.
   in the queue panel showed over an empty list. They now count only what is still to go, and
   **Cancel all** leaves the file that's sending alone; it has its own cancel button in Transfers.
   Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1565](https://github.com/thtbee/nectarlink/pull/1565)).
+- **Agents can search text and chat conversations.** The `sms_threads` and `chat_threads` actions
+  took a `query` but listed the newest conversations whatever it said. They now keep only the
+  conversations whose names, numbers, title, app, sender or last message contain it, and a number
+  is found however it is spaced. Thanks to [@army113](https://github.com/army113)
+  ([#1617](https://github.com/thtbee/nectarlink/issues/1617)).
 
 ## 0.1.7 (2026-12-14)
 
