@@ -412,6 +412,10 @@ pub struct Settings {
     /// Copy one-time codes from phone notifications and SMS automatically.
     #[serde(alias = "auto_copy_otp", alias = "smart_otp_auto_copy")]
     pub auto_copy_otp: bool,
+    /// Clicking a text or call notification in the app's own list opens its
+    /// conversation in Messages or the Calls page, not the phone's app in a
+    /// mirror window (off by default).
+    pub open_notifications_in_app: bool,
     /// The count of unread texts and missed calls on the app's icons: the Dock,
     /// the taskbar and the tray.
     #[serde(default = "default_true")]
@@ -1005,6 +1009,7 @@ impl Default for Settings {
             offline_clipboard_retry: default_offline_clipboard_retry(),
             suggest_clipboard_actions: true,
             auto_copy_otp: false,
+            open_notifications_in_app: false,
             app_icon_badge: true,
             clear_copied_otp: true,
             mark_read_on_phone: false,

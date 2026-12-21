@@ -93,6 +93,7 @@ Item {
 
         function init() {
             NotificationList.reset()
+            Preferences.openNotificationsInApp = false
             Mirror.reset()
             DeviceList.clear()
             DeviceList.revision += 1
@@ -400,6 +401,83 @@ Item {
             compare(NotificationList.replyCalls[0].action, "reply-1")
             compare(NotificationList.replyCalls[0].text, "Yes, see you soon")
             compare(firstItem.replying, false)
+        }
+
+        function test_text_or_call_opens_in_the_app_instead_of_a_mirror_window() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            AppController.featureStates = ({
+                "dev-1:mirroring.app_windows": { state: "available" }
+            })
+            AppController.capsRevision += 1
+            setRows([
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "k1",
+                    app: "com.google.android.apps.messaging",
+                    appName: "Messages",
+                    title: "Sam",
+                    text: "Are you free?"
+                }
+            ])
+            const item = findChild(page, "notificationsRepeater").itemAt(0)
+            item.forceActiveFocus(Qt.TabFocusReason)
+
+            // Off, or not something the app can show: the phone's app opens.
+            Preferences.openNotificationsInApp = true
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.openInAppCalls.length, 1)
+            compare(Mirror.startedApps.length, 1)
+
+            // Shown in the app: no app window.
+            NotificationList.opensInApp = true
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.openInAppCalls.length, 2)
+            compare(NotificationList.openInAppCalls[1].device, "dev-1")
+            compare(NotificationList.openInAppCalls[1].key, "k1")
+            compare(Mirror.startedApps.length, 1)
+            // Either way it counts as looked at.
+            compare(NotificationList.markSeenCalls.length, 2)
+        }
+
+        function test_text_opens_in_the_app_where_app_windows_are_unavailable() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            page.deviceId = "dev-1"
+            // No app windows (Basic mode, or mirroring off): only Messages can open it.
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
+            setRows([
+                {
+                    deviceId: "dev-1",
+                    deviceName: "Pixel 9",
+                    key: "k1",
+                    app: "com.google.android.apps.messaging",
+                    appName: "Messages",
+                    title: "Sam",
+                    text: "Are you free?"
+                }
+            ])
+            const item = findChild(page, "notificationsRepeater").itemAt(0)
+            item.forceActiveFocus(Qt.TabFocusReason)
+
+            Preferences.openNotificationsInApp = true
+            NotificationList.opensInApp = false
+            verify(!item.clickable)
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.openInAppCalls.length, 0)
+
+            NotificationList.opensInApp = true
+            // Re-read: the phone's features changed.
+            AppController.capsRevision += 1
+            tryVerify(() => item.clickable, 1000)
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.openInAppCalls.length, 1)
+            compare(Mirror.startedApps.length, 0)
+
+            // Off again: not clickable here.
+            Preferences.openNotificationsInApp = false
+            tryVerify(() => !item.clickable, 1000)
         }
 
         function test_mark_as_read_action_button_runs_action_without_opening_app() {

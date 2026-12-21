@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Open a text or call from the notification list in NectarLink.** Turn on **Settings ›
+  Notifications › Open texts and calls here**, and clicking a text in **Notifications** or on
+  **Home** opens its conversation in **Messages**, and a call opens the **Calls** page, instead of
+  the phone's app in a window. Anything else still opens the phone's app. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug)
+  ([#1512](https://github.com/thtbee/nectarlink/pull/1512)).
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
