@@ -541,6 +541,62 @@ system_settings_present() {
     [ -e "$VCAM_MODULES_CONF" ] || [ -e "$VCAM_MODPROBE_CONF" ] || [ -e "$UINPUT_RULE" ] || [ -e "$UINPUT_MODULES_CONF" ]
 }
 
+# Takes the block the app adds for starting at login out of the config file
+# $1, whose comments start with $2. A file whose markers don't pair up, one
+# begin line then one end line, is left alone, as the app leaves it: what lies
+# between could be the user's own.
+remove_login_block() {
+    [ -f "$1" ] || return 0
+    grep -qF "NectarLink at login" "$1" 2>/dev/null || return 0
+    block_status=0
+    awk -v begin="$2 >>> NectarLink at login (managed by NectarLink: Settings > General; turning it off removes it) >>>" \
+        -v end="$2 <<< NectarLink at login <<<" '
+        function trim(s) { sub(/^[ \t\r]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
+        NR == FNR {
+            t = trim($0)
+            blank[FNR] = (t == "")
+            if (t == begin) { begins++; first = FNR } else if (t == end) { ends++; last = FNR }
+            next
+        }
+        FNR == 1 {
+            if (begins == 0 && ends == 0) exit 4
+            if (begins != 1 || ends != 1 || first > last) exit 3
+            # The blank line put before the block goes with it.
+            if (first > 1 && blank[first - 1]) first--
+        }
+        FNR < first || FNR > last
+    ' "$1" "$1" > "$WORK/login-block" || block_status=$?
+    case "$block_status" in
+        # Written through any link, keeping the file and its permissions.
+        0) cat "$WORK/login-block" > "$1" && say "Removed starting at login from $1" ;;
+        4) ;;
+        *) note "Left $1 as it is: its NectarLink at login lines are incomplete. Remove them by hand." ;;
+    esac
+}
+
+# The ways the app starts at login on window managers: a systemd user unit,
+# and a block in each compositor's config. The autostart entry goes with the
+# menu entry above.
+remove_login_ways() {
+    login_config="${XDG_CONFIG_HOME:-$TARGET_HOME/.config}"
+    login_units="$login_config/systemd/user"
+    if [ -e "$login_units/nectarlink-autostart.service" ] \
+        || [ -L "$login_units/graphical-session.target.wants/nectarlink-autostart.service" ]; then
+        run rm -f "$login_units/nectarlink-autostart.service" \
+            "$login_units/graphical-session.target.wants/nectarlink-autostart.service"
+        # Root's own user manager isn't the one that had it.
+        if [ "$(id -u)" -ne 0 ] && has systemctl; then
+            systemctl --user daemon-reload >/dev/null 2>&1 || true
+        fi
+    fi
+    for login_file in hypr/hyprland.conf sway/config i3/config labwc/autostart bspwm/bspwmrc river/init; do
+        remove_login_block "$login_config/$login_file" "#"
+    done
+    remove_login_block "$TARGET_HOME/.sway/config" "#"
+    remove_login_block "$TARGET_HOME/.i3/config" "#"
+    remove_login_block "$login_config/niri/config.kdl" "//"
+}
+
 uninstall() {
     STEPS=3
     FAIL_ACTION="remove"
@@ -592,6 +648,7 @@ uninstall() {
         "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
         "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
         "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
+    remove_login_ways
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 
     step "Removing the system settings"

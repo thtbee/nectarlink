@@ -189,6 +189,15 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Start at login works on Hyprland, sway and other Linux window managers.** The switch wrote an
+  autostart entry that only full desktops such as GNOME and KDE run, so on Hyprland, sway, i3 and the
+  like NectarLink never started. It now picks what the session runs: the autostart entry, a systemd
+  user unit (`nectarlink-autostart.service`) when the session has a graphical systemd target, or a
+  marked block in the compositor's own config (Hyprland, sway, i3, niri, labwc, bspwm, river) when it
+  doesn't. Each kind of session you sign in to keeps its own way, updated when the app moves, and a
+  second start at login does nothing. Turning the switch off, or uninstalling with
+  `install.sh --uninstall`, removes all of them. Thanks to
+  [@silentone12725](https://github.com/silentone12725) ([#1564](https://github.com/thtbee/nectarlink/pull/1564)).
 - **NectarLink uses less memory on Linux.** Closing the window to the tray now gives memory back to
   the system, about 200 MB on a typical desktop, and Settings no longer builds every section at
   startup, about 85 MB less with the window open until you first open it.
