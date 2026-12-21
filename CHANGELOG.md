@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Move an app's voice chat to your PC.** On Windows and macOS, the **Calls** page has a **Voice
+  chats** card: click **Find voice chats**, then **On PC** beside a game party or a chat app on your
+  phone, to hear it on the PC's speakers and talk through its microphone. **Back to phone** gives it
+  back, and it goes back by itself when the app leaves the chat. Needs Elevated on Android 13 or
+  newer. Thanks to [@EQQX0](https://github.com/EQQX0)
+  ([#1434](https://github.com/thtbee/nectarlink/pull/1434)).
 - **Open a text or call from the notification list in NectarLink.** Turn on **Settings ›
   Notifications › Open texts and calls here**, and clicking a text in **Notifications** or on
   **Home** opens its conversation in **Messages**, and a call opens the **Calls** page, instead of

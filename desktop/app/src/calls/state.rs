@@ -143,6 +143,8 @@ pub fn on_event(event: &NodeEvent) {
         // A phone that's gone can't be answered (or hung up) from here.
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
             stop_ringing(*device);
+            // A picked voice chat can't go on without the phone either.
+            crate::call_audio::gone(*device);
             finish(*device);
             note_call_ended(*device);
             if Some(*device) == page_device {
@@ -163,6 +165,7 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::DeviceRemoved(device) => {
             stop_ringing(*device);
+            crate::call_audio::gone(*device);
             finish(*device);
             note_call_ended(*device);
             forget_page_data(*device);
@@ -302,7 +305,7 @@ fn now_ms() -> i64 {
 
 /// The call in progress is over (or out of reach).
 pub(super) fn finish(device: DeviceId) {
-    crate::call_audio::end(device);
+    crate::call_audio::call_over(device);
     notified(|n| n.remove(&device));
     if let Some(call) = in_progress(|c| c.remove(&device)) {
         toast::remove(TOAST_GROUP, &format!("{ACTIVE}{}", key(device, &call.id)));
@@ -496,7 +499,7 @@ pub(super) static DIALED_HERE: Mutex<Option<(DeviceId, std::time::Instant)>> = M
 const DIALED_HERE_FOR: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn note_answered_here(device: DeviceId, call: &str, command: CallCommand) {
-    // An app call's sound can't move to the PC (#434): it stays on the phone.
+    // An app call's sound doesn't move here on its own: the user asks for it.
     if command == CallCommand::Answer && !is_app_call(call) {
         *ANSWERED_HERE.lock().unwrap_or_else(|e| e.into_inner()) = Some((device, call.to_owned()));
     }

@@ -35,6 +35,11 @@ pub const BEACON_WAKE: &str = "beacon.wake";
 /// by phone/android. Needed by calls.audio: phone.
 pub const CALL_AUDIO: &str = "call.audio";
 
+/// Carries an app's voice chat to a PC (`call.audio.app.start`, `call.audio.apps`), or plays it on
+/// a PC. Sent by phone/android, pc/windows, pc/macos. Needed by calls.audio_app: phone,
+/// calls.audio_app: desktop.
+pub const CALL_AUDIO_APP: &str = "call.audio.app";
+
 /// Plays a PC's test sound and sends it back, with no call (`call.audio.test.start`): the PC's
 /// "Test call audio". Sent by phone/android. Needed by calls.audio_test: phone.
 pub const CALL_AUDIO_TEST: &str = "call.audio.test";
@@ -548,6 +553,7 @@ pub const ALL: &[&str] = &[
     BEACON_UUID,
     BEACON_WAKE,
     CALL_AUDIO,
+    CALL_AUDIO_APP,
     CALL_AUDIO_TEST,
     CALL_CONTROL,
     CALL_DIAL,

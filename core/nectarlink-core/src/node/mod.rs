@@ -392,6 +392,9 @@ pub(crate) struct Shared {
     /// On a phone: the call whose sound it lost while the call went on, which
     /// stays on the phone from then on (`crate::call_audio`, #1343).
     pub(crate) call_audio_lost: Mutex<Option<String>>,
+    /// On a phone: whether the sound it carries, or carried last, is an app's voice
+    /// chat. Losing that says nothing about the phone call in progress.
+    pub(crate) call_audio_app: std::sync::atomic::AtomicBool,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Peers whose link test stream this device is answering now: one at a

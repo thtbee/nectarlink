@@ -120,7 +120,8 @@ Item {
         calls: [
             { toggle: "calls", feature: "calls.alerts", icon: StrokeIcons.settingsCall, kinds: ["phone", "tablet"],
               title: qsTr("Calls"), description: qsTr("Ring here and answer from this PC.") },
-            { toggle: "call_audio", feature: "calls.audio", icon: StrokeIcons.desktop, kinds: ["phone", "tablet"],
+            // Call sound or an app's voice chat: either one is enough.
+            { toggle: "call_audio", feature: ["calls.audio", "calls.audio_app"], anyFeature: true, icon: StrokeIcons.desktop, kinds: ["phone", "tablet"],
               title: qsTr("Talk through this PC"), description: qsTr("Move a call's sound to this PC: its speakers and microphone.") },
             { toggle: "contacts", feature: "contacts.read", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
               title: qsTr("Contacts"), description: qsTr("Names and photos for calls and messages.") }
