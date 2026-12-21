@@ -249,16 +249,19 @@ Item {
     }
 
     // Opening Settings builds only the section on screen; the others build
-    // in the background once it has drawn (SettingsSection.prefetch).
+    // in the background once it has drawn (SettingsSection.prefetch). Built
+    // ahead in idle time (PageHost.preload), it waits until it's first shown:
+    // every section built at startup cost tens of MB for a page that may
+    // never open.
     property bool buildRest: false
     Connections {
         target: page.Window.window
-        enabled: !page.buildRest
+        enabled: !page.buildRest && page.active
         function onFrameSwapped() { page.buildRest = true }
     }
     // A window that never draws (hidden) still gets there.
     Timer {
-        running: !page.buildRest
+        running: !page.buildRest && page.active
         interval: 500
         onTriggered: page.buildRest = true
     }
