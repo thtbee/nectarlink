@@ -272,6 +272,10 @@ pub(crate) fn note_tray_ready() {
 
 fn main() -> ExitCode {
     MAIN_STARTED.get_or_init(std::time::Instant::now);
+    // First of all, before any other thread: a stack overflow on a thread
+    // without thread-local storage must not crash inside std (#1614).
+    #[cfg(windows)]
+    platform::stack_overflow::install();
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
