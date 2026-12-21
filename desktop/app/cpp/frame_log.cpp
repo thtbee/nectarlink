@@ -705,6 +705,8 @@ void trim_memory_caches()
     if (QQmlEngine *engine = qmlEngineRef().data()) {
         engine->collectGarbage();
         engine->collectGarbage();
+        // The window's pages are gone: drop their compiled types too.
+        engine->trimComponentCache();
     }
 #ifdef __GLIBC__
     // glibc keeps what was freed in its heap, so tearing the window down
