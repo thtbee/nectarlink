@@ -1632,17 +1632,20 @@ object InputServer {
      * `KEYCODE_VOLUME_UP` or changing the phone's own speaker or ringer volume
      * (#241, #1550).
      */
-    internal enum class SubmixWay {
+    internal enum class SubmixWay(
+        /** Tagged [SUBMIX_FIXED_VOLUME_TAG]: `AudioRecord` keeps the submix at full volume itself. */
+        val fixedVolume: Boolean,
+    ) {
         /** Android 12+ shell context + `REMOTE_SUBMIX` attributes with `"fixedVolume"`. */
-        SHELL_FIXED_VOLUME,
+        SHELL_FIXED_VOLUME(fixedVolume = true),
         /** Android 12+ shell context + plain `REMOTE_SUBMIX` source. */
-        SHELL_SOURCE,
+        SHELL_SOURCE(fixedVolume = false),
         /** `REMOTE_SUBMIX` attributes with `"fixedVolume"` (no shell context). */
-        ATTRS_FIXED_VOLUME,
+        ATTRS_FIXED_VOLUME(fixedVolume = true),
         /** `REMOTE_SUBMIX` attributes without `"fixedVolume"` (no shell context). */
-        ATTRS_PLAIN,
+        ATTRS_PLAIN(fixedVolume = false),
         /** Legacy `AudioRecord(REMOTE_SUBMIX, ...)` constructor. */
-        LEGACY_SOURCE,
+        LEGACY_SOURCE(fixedVolume = false),
     }
 
     /** Ordered `REMOTE_SUBMIX` capture attempts for [sdk]. */
@@ -1676,8 +1679,9 @@ object InputServer {
     }
 
     /**
-     * Tries each [SubmixWay] in [ways] until one opens and starts recording.
-     * Releases any recorder whose start fails so no submix handle leaks.
+     * Tries each [SubmixWay] in [ways] until one opens and starts recording, and
+     * says which one did ([onStarted]). Releases any recorder whose start fails so
+     * no submix handle leaks.
      */
     internal fun <R> startSubmixRecorder(
         ways: List<SubmixWay>,
@@ -1685,12 +1689,14 @@ object InputServer {
         start: (R) -> Unit,
         release: (R) -> Unit,
         onAllFailed: (RuntimeException?) -> Unit = {},
+        onStarted: (SubmixWay) -> Unit = {},
     ): R? {
         var failure: RuntimeException? = null
         for (way in ways) {
             val rec = open(way) ?: continue
             try {
                 start(rec)
+                onStarted(way)
                 return rec
             } catch (e: RuntimeException) {
                 failure = e
@@ -1782,6 +1788,7 @@ object InputServer {
             }
         }.getOrNull()
 
+        var way: SubmixWay? = null
         val recorder = startSubmixRecorder(
             ways = submixWays(android.os.Build.VERSION.SDK_INT),
             open = ::openWay,
@@ -1792,7 +1799,13 @@ object InputServer {
                 // sound stays off and the screen still mirrors.
                 failure?.let { System.err.println("device audio unavailable: $it") }
             },
+            onStarted = { way = it },
         ) ?: return
+        // Which way recorded, so a report of quiet sound on the PC shows it.
+        diag("device audio: recording the submix with $way")
+        // A way without the fixedVolume tag records at the submix's own volume, low by
+        // default (#241): ask the audio service for what the tag has AudioRecord ask for.
+        val fullVolume = if (way?.fixedVolume == false) holdSubmixFullVolume() else null
         try {
             val buf = ByteArray(frameBytes)
             while (true) {
@@ -1808,9 +1821,37 @@ object InputServer {
             // the screen still mirrors.
             System.err.println("device audio unavailable: $e")
         } finally {
+            fullVolume?.let { runCatching { forceSubmixFullVolume(false, it) } }
             runCatching { recorder.stop() }
             runCatching { recorder.release() }
         }
+    }
+
+    /**
+     * Keeps the remote submix alone at full volume while recording, the way
+     * `AudioRecord` does for [SUBMIX_FIXED_VOLUME_TAG]: the audio service raises
+     * only `DEVICE_OUT_REMOTE_SUBMIX` and lets go when told or when this process
+     * ends. The phone's speaker and ringer stay where they are, which the volume
+     * keys pressed before didn't do on every phone (#1550). The token to let go
+     * with, or null when the call couldn't be made.
+     */
+    private fun holdSubmixFullVolume(): android.os.IBinder? {
+        val token = android.os.Binder()
+        return runCatching {
+            forceSubmixFullVolume(true, token)
+            token
+        }.onFailure { diag("device audio: can't keep the submix at full volume: $it") }.getOrNull()
+    }
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun forceSubmixFullVolume(on: Boolean, token: android.os.IBinder) {
+        val binder = Class.forName("android.os.ServiceManager")
+            .getMethod("getService", String::class.java).invoke(null, "audio") as android.os.IBinder
+        val audio = Class.forName("android.media.IAudioService\$Stub")
+            .getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)!!
+        audio.javaClass
+            .getMethod("forceRemoteSubmixFullVolume", Boolean::class.javaPrimitiveType, android.os.IBinder::class.java)
+            .invoke(audio, on, token)
     }
 
     /**
