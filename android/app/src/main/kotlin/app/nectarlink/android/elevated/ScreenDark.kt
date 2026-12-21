@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import kotlin.math.roundToInt
+
 /**
  * How the helper turns the phone's own screen dark while the PC shows it
  * (InputServer's setDisplayPower), and in what order it tries.
@@ -229,8 +231,8 @@ internal object ScreenDark {
     /** How long the panel is given to light up before its backlight is read back. */
     const val RELIGHT_SETTLE_MS = 250L
 
-    /** How long the temporary brightness is held before the equal-value setBrightness. */
-    const val TEMPORARY_HOLD_MS = 120L
+    /** How long the step brightness B1 is held before setBrightness writes the target B2. */
+    const val STEP_HOLD_MS = 120L
 
     /** How long the display's power stays off in a power cycle. */
     const val POWER_CYCLE_MS = 80L
@@ -247,9 +249,6 @@ internal object ScreenDark {
     /** The widest upper bound of Android's 0..1 brightness scale; above it is a panel's own scale. */
     private const val RAW_SCALE_MAX = 1.5f
 
-    /** The step of the brightness range, either side of the target, used for the temporary brightness. */
-    private const val TEMPORARY_STEP = 0.02f
-
     /**
      * Whether [sdk] and the [maximum] read from BrightnessInfo use [RawRelight].
      * The panel's own scale starts above Android's 0..1 range (with room for
@@ -262,8 +261,8 @@ internal object ScreenDark {
     /**
      * A brightness read from BrightnessInfo: the brightness the display reports now
      * and the range it is on. ColorOS reports these on its own scale (2..4095),
-     * not Android's 0..1, and IDisplayManager takes the same raw scale for
-     * setTemporaryBrightness and setBrightness.
+     * not Android's 0..1, and IDisplayManager.setBrightness takes the same raw
+     * scale.
      */
     data class Reading(val brightness: Float, val minimum: Float, val maximum: Float?)
 
@@ -298,26 +297,35 @@ internal object ScreenDark {
     data class NodeReading(val lit: Boolean?, val detail: String?)
 
     /**
-     * The brightness A sets: [brightness] clamped into [minimum]..[maximum],
-     * then 2% of [minimum]..[maximum] below it when that stays at or above
-     * [minimum], otherwise the same step above; the result is clamped to the
-     * range. Stepping down first is the direction that does not push an
-     * auto-brightness curve up; stepping up is only for a brightness already
-     * at the bottom. A brightness at 0 on a 0..1 scale, one above the reported
-     * maximum (HBM or a thermal cap), and a flat min == max range are clamped
-     * rather than rejected. Null only when a value is not finite, or the range
-     * itself is invalid (negative minimum, maximum below minimum, or a
-     * non-finite step).
+     * The brightness B1 sets: [brightness] clamped into [minimum]..[maximum],
+     * then about 1% of that value lower (rounded to the nearest whole step, at
+     * least 1), so Android sees a different brightness and sends it to the
+     * panel. Stepping down first is the direction that does not push an
+     * auto-brightness curve up; only a brightness at the bottom of the range
+     * steps up instead. The result always stays inside [minimum]..[maximum]:
+     * when the 1% step does not fit (a narrow range), one whole step down or up
+     * is used instead.
+     *
+     * A brightness at 0 on a 0..1 scale and one above the reported maximum
+     * (HBM or a thermal cap) are clamped into the range first rather than
+     * rejected. Null when a value is not finite, the range is invalid
+     * (negative minimum, maximum below minimum, or no finite maximum), or the
+     * range holds no other value to step to (a flat range, or a brightness so
+     * large that one step cannot move it).
      */
-    fun temporaryNear(brightness: Float, minimum: Float, maximum: Float?): Float? {
+    fun stepAway(brightness: Float, minimum: Float, maximum: Float?): Float? {
         if (!brightness.isFinite() || !minimum.isFinite() || maximum == null || !maximum.isFinite()) return null
         if (minimum < 0f || maximum < minimum) return null
-        val step = (maximum - minimum) * TEMPORARY_STEP
-        if (!step.isFinite()) return null
         val clamped = brightness.coerceIn(minimum, maximum)
-        val down = clamped - step
-        val near = if (down < minimum) clamped + step else down
-        return near.coerceIn(minimum, maximum)
+        val step = maxOf(1f, (clamped / 100f).roundToInt().toFloat())
+        val candidate = when {
+            clamped - step >= minimum -> clamped - step
+            clamped + step <= maximum -> clamped + step
+            clamped - 1f >= minimum -> clamped - 1f
+            clamped + 1f <= maximum -> clamped + 1f
+            else -> return null
+        }
+        return candidate.takeIf { it != brightness && it >= minimum && it <= maximum }
     }
 
     /**
@@ -363,14 +371,13 @@ internal object ScreenDark {
      *    is nothing to do. An unreadable node does not stop the push; only a
      *    later readable dark result can lead to the power cycle.
      * 2. Android 13 and newer, still not known lit, on a release with
-     *    setBrightness: A, a temporary brightness one [TEMPORARY_STEP] of the
-     *    range away from S, held [TEMPORARY_HOLD_MS]; then B, setBrightness at
-     *    S itself. S and its range are read from BrightnessInfo at this
-     *    moment; getBrightness is never used, because on this ColorOS in
-     *    automatic mode it reports a third value that moves the user's slider
-     *    when written back. A is installed only when B exists to release it:
-     *    without setBrightness the push is skipped so no temporary override is
-     *    left pinned. Verify.
+     *    setBrightness: B1, setBrightness at [stepAway]'s value about 1% away
+     *    from S inside its BrightnessInfo range, held [STEP_HOLD_MS]; then
+     *    B2, setBrightness at S itself. S, its minimum and its maximum are
+     *    read from BrightnessInfo at this moment; getBrightness is never
+     *    used, because on this ColorOS in automatic mode it reports a third
+     *    value that moves the user's slider when written back. Without
+     *    setBrightness the push is skipped. Verify.
      * 3. Android 15 and newer, still dark, and [powerCycleAllowed]: the
      *    display's power off, [POWER_CYCLE_MS], and on again. Verify.
      * 4. Still dark: log it and stop; touching the brightness slider is the
@@ -380,17 +387,30 @@ internal object ScreenDark {
      * 12 and older and phones reporting a 0..1 range keep the legacy [nudge]
      * path instead.
      *
+     * The push only calls setBrightness, twice, and never the temporary
+     * brightness (setTemporaryBrightness): on ColorOS that call is often
+     * refused by the system (logcat: `reset temporaryScreenBrightness to
+     * invalid.`), so the earlier A-then-B chain had nothing to release. A
+     * second setBrightness at the value already showing is dropped as a
+     * repeat write (logcat: `disallow repeat write for screen_brightness`),
+     * so it never reached the panel either. Stepping to a different value
+     * and back gives DisplayManager a real change both times; on the OPPO
+     * PLG110 (ColorOS 17, Android 17) the backlight was lit again within
+     * about 20 ms on every try (4 of 4), with no temporary brightness and no
+     * power cycle. B1 and its direction use only BrightnessInfo's minimum and
+     * maximum as bounds. The dip shows as a brief ~1% move of the brightness
+     * slider for the hold, which is accepted.
+     *
      * The checks after the push and after the power cycle each wait up to
      * [LIT_WAIT_MS] for the backlight to read lit (reading again every
      * [LIT_POLL_MS]); the first check after the settle is a single read.
      *
-     * No step sends NaN (on this ColorOS, releasing the temporary brightness
-     * with it clamps the panel to a floor of 2.0), B is never retried, and a
-     * step that fails or throws only moves the chain on to the next one. The
-     * temporary brightness A is not cleared if it was accepted but the
-     * [TEMPORARY_HOLD_MS] hold throws or B fails: its ±[TEMPORARY_STEP] residual
-     * is left on the panel, to be overwritten by the next brightness write.
-     * That is accepted on purpose: no cleanup push and no retry of B keep the
+     * No step sends NaN (on this ColorOS, a NaN temporary brightness clamps
+     * the panel to a floor of 2.0), neither write is retried, and a step that
+     * fails or throws only moves the chain on to the next one. If B1 was
+     * accepted but the [STEP_HOLD_MS] hold throws or B2 fails, the panel is
+     * left one step away from the target until the next brightness write.
+     * That is accepted on purpose: no cleanup push and no retry keep the
      * chain simple, the residual is reversible and the window is short. The
      * display calls are passed in so the order and the fall-through can be
      * tested on the JVM; InputServer supplies the real ones.
@@ -401,7 +421,6 @@ internal object ScreenDark {
         private val wasWay: Way?,
         private val probe: () -> NodeReading?,
         private val reread: () -> Reading?,
-        private val temporary: (Float) -> Boolean,
         private val hasSetBrightness: Boolean,
         private val setBrightness: (Float) -> Boolean,
         private val power: (Boolean) -> Boolean,
@@ -495,13 +514,14 @@ internal object ScreenDark {
         }
 
         /**
-         * A, then B: the temporary brightness and the equal-value setBrightness.
-         * Anything that keeps the push from finishing falls through with
-         * [Seen.FAILED]; B is not retried.
+         * B1, then B2: setBrightness at a step away from the target, hold
+         * [STEP_HOLD_MS], then setBrightness at the target itself. Anything
+         * that keeps the push from finishing falls through with [Seen.FAILED];
+         * neither write is retried.
          */
         private fun push(): Seen {
             if (!hasSetBrightness) {
-                log("relight: no setBrightness on this release: skipping the push rather than leaving a temporary brightness pinned")
+                log("relight: no setBrightness on this release: skipping the push")
                 return Seen.FAILED
             }
             val reading = try {
@@ -517,38 +537,38 @@ internal object ScreenDark {
             val target = reading.brightness
             val min = reading.minimum
             val max = reading.maximum
-            val near = ScreenDark.temporaryNear(target, min, max)
-            if (near == null) {
+            val step = ScreenDark.stepAway(target, min, max)
+            if (step == null) {
                 log("relight: brightness $target in $min..$max can't be stepped: skipping the push")
                 return Seen.FAILED
             }
-            val a = try {
-                temporary(near)
+            val b1 = try {
+                setBrightness(step)
             } catch (t: Throwable) {
-                log("relight: setTemporaryBrightness($near): $t")
+                log("relight: setBrightness($step): $t")
                 null
             }
-            if (a != true) {
-                if (a == false) log("relight: setTemporaryBrightness($near) didn't take")
+            if (b1 != true) {
+                if (b1 == false) log("relight: setBrightness($step) didn't take")
                 return Seen.FAILED
             }
             try {
-                sleep(TEMPORARY_HOLD_MS)
+                sleep(STEP_HOLD_MS)
             } catch (t: Throwable) {
-                log("relight: holding the temporary brightness: $t")
+                log("relight: holding setBrightness($step): $t")
                 return Seen.FAILED
             }
-            val b = try {
+            val b2 = try {
                 setBrightness(target)
             } catch (t: Throwable) {
                 log("relight: setBrightness($target): $t")
                 null
             }
-            if (b != true) {
-                if (b == false) log("relight: setBrightness($target) didn't take")
+            if (b2 != true) {
+                if (b2 == false) log("relight: setBrightness($target) didn't take")
                 return Seen.FAILED
             }
-            val after = "setBrightness($target)"
+            val after = "setBrightness($step) then setBrightness($target)"
             return when (awaitLit()) {
                 true -> {
                     log("relight: lit after $after, waited $waited ms" + nodeValues())

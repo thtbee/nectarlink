@@ -380,7 +380,9 @@ change things that need a step from you, and its notes say so.
   ([#1498](https://github.com/thtbee/nectarlink/issues/1498)).
 - **The screen comes back at its brightness on ColorOS after Turn phone screen off.** On ColorOS
   phones whose brightness uses the panel's own range, the screen could come back stuck at its
-  dimmest until you moved the slider. Thanks to [@CeChang256](https://github.com/CeChang256)
+  dimmest until you moved the slider. The relight now steps the brightness about 1% down and then
+  back to the target, which works where ColorOS refuses the temporary brightness it used before.
+  Thanks to [@CeChang256](https://github.com/CeChang256)
   ([#1501](https://github.com/thtbee/nectarlink/pull/1501),
   [#1314](https://github.com/thtbee/nectarlink/issues/1314)).
 - **Folder sync updates files on the phone again.** On some phones a file the PC changed never
