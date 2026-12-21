@@ -282,8 +282,12 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
     let mut dial = low_node.hold_at("dial.connected");
     let mut deferred = high_node.hold_at("dial.deferred");
 
-    let uri = pc.node.pairing_start_qr().await.unwrap();
-    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    // The higher ID shows the code: the device that joins stores the pair
+    // last, so the late dial reaches a device that has it. Dialing first,
+    // its connection could be turned away as unpaired while it waited, and
+    // then couldn't make a second session whatever `Shared::dial` checks.
+    let uri = high_node.pairing_start_qr().await.unwrap();
+    with_timeout("join", low_node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
     let (mut low, mut high) = if pc_is_low { (pc, phone) } else { (phone, pc) };
     let (low_id, high_id) = (low.node.device_id(), high.node.device_id());
     // The lower ID dials at once and its connection comes up; the higher one
@@ -303,6 +307,12 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
     let changed = tokio::time::timeout(
         Duration::from_secs(2),
         wait_for(&mut low, "a second session", |e| match e {
+            // A session that ends as the current one says so before another
+            // comes up, and one replaced doesn't: a session that ended and a
+            // late dial that greeted only then aren't taken for a replacement.
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == high_id => {
+                Some(None)
+            }
             NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if *device == high_id => {
                 let now = node.session_epoch(&high_id);
                 (now != Some(epoch)).then_some(now)
