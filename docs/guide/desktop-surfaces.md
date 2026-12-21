@@ -173,10 +173,10 @@ When you start a long build, test run, render, or download on your PC and want t
 You can automate routine actions between your phone and PC without writing scripts:
 
 1. Open PC **Settings › Shortcuts and rules** and scroll to the **Trigger-action rules** card.
-2. Click one of the quick presets (**Lock PC on disconnect** or **Pause media on ring**) or add custom rules combining a trigger and an action:
-   - **Triggers**: `When phone connects`, `When phone disconnects`, `When phone rings`, `When call ends`, `When phone battery is low`, `When phone is charged`.
-   - **Actions**: `Lock this PC`, `Sleep this PC`, `Pause PC media`, `Resume PC media`, `Mute PC audio`, `Unmute PC audio`, `Show notification`, `Run command`.
+2. Click a ready-made rule to add it: **Lock PC on disconnect**, **Lock PC when phone moves away** or **Pause media on ring** (Windows and Linux).
 3. Toggle individual rules on or off or click **Remove** to delete a rule at any time.
+
+Media paused by **Pause media on ring** plays again when the call ends, as media paused by **Media during calls** does, unless you started it again yourself during the call.
 
 ### 8. Local Authenticated HTTP API and PowerToys Extension
 

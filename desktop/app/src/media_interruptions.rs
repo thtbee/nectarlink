@@ -32,7 +32,7 @@ enum Event {
     CallOngoing(Option<CallMedia>),
     CallsEnded,
     CallSoundHere,
-    AutomationPause,
+    RulePause(RulePause),
     Close(Sender<()>),
 }
 
@@ -71,10 +71,20 @@ pub fn call_sound_here() {
     send(Event::CallSoundHere);
 }
 
-/// An automation pauses PC media for good: nothing plays it again.
-pub fn pause_for_automation() {
+/// How long a trigger-action rule's "Pause PC media" lasts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RulePause {
+    /// For the call that rings: what it paused plays again when the call
+    /// ends, as media paused by Media during calls does (#1618).
+    ForTheCall,
+    /// For good: nothing plays it again.
+    ForGood,
+}
+
+/// A trigger-action rule pauses PC media.
+pub fn pause_for_rule(pause: RulePause) {
     if !cfg!(target_os = "macos") {
-        send(Event::AutomationPause);
+        send(Event::RulePause(pause));
     }
 }
 
@@ -179,6 +189,22 @@ impl Interruptions {
         self.call = None;
     }
 
+    /// A rule paused PC media: one for the call that rings pauses it for the
+    /// call going on, as if Media during calls had, so the same list of what
+    /// was paused plays it again when the call ends. False when the pause is
+    /// for good, which the worker does itself (also a ring's with no call
+    /// going on, as nothing would undo it). A ring's call is going on by
+    /// then: `core_host` hands each event to `calls` before `automations`.
+    fn rule_pause(&mut self, pause: RulePause) -> bool {
+        match (&mut self.call, pause) {
+            (Some(call), RulePause::ForTheCall) => {
+                call.paused = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn notification(&mut self, media: CallMedia, now: Instant) {
         if self.call.is_none() {
             let media = self.notification.map_or(media, |(current, _)| current);
@@ -221,15 +247,17 @@ fn run(receiver: Receiver<Event>) {
                     *call = Effects { paused: true, lowered: false };
                 }
             }
-            Ok(Event::AutomationPause) => {
-                // A permanent pause supersedes a temporary notification pause.
-                let notification_paused =
-                    state.notification.is_some_and(|(media, _)| media == CallMedia::Pause);
-                if notification_paused {
-                    state.notification = None;
+            Ok(Event::RulePause(pause)) => {
+                if !state.rule_pause(pause) {
+                    // A permanent pause supersedes a temporary notification pause.
+                    let notification_paused =
+                        state.notification.is_some_and(|(media, _)| media == CallMedia::Pause);
+                    if notification_paused {
+                        state.notification = None;
+                    }
+                    media_sessions::pause_for_automation_now(notification_paused);
+                    continue;
                 }
-                media_sessions::pause_for_automation_now(notification_paused);
-                continue;
             }
             Ok(Event::Close(done)) => {
                 state.at_close().apply(before);
@@ -348,23 +376,93 @@ mod tests {
     /// Runs `updates` the way `calls::note_call_ongoing`, `calls::note_call_ended`
     /// and the worker do, and gives what was done to the media.
     fn drive(media: CallMedia, updates: &[Update]) -> Vec<Step> {
+        let (steps, for_good) = drive_with_rules(media, &[], updates);
+        assert_eq!(for_good, 0);
+        steps
+    }
+
+    /// What happens to this PC's media, as a player would see it.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Seen {
+        Step(Step),
+        /// A rule paused it for good.
+        PausedForGood,
+        /// The user played or paused the player themselves.
+        UserPlays,
+        UserPauses,
+    }
+
+    /// As [`drive`], with a "Pause PC media" rule for each of `rules`'
+    /// triggers, run after the call is seen to as `core_host` hands an event
+    /// to `calls` and then `automations`. Besides the calls' updates,
+    /// `updates` may say the phone moved away, or that the user played or
+    /// paused the player.
+    fn run(media: CallMedia, rules: &[&str], updates: &[Update], mut seen: impl FnMut(Seen)) {
+        use crate::automations::{self, AutomationRule};
+        let rules: Vec<_> = rules
+            .iter()
+            .map(|trigger| AutomationRule {
+                id: (*trigger).into(),
+                name: (*trigger).into(),
+                enabled: true,
+                trigger: (*trigger).into(),
+                action_kind: automations::ACTION_PAUSE_PC_MEDIA.into(),
+                action_arg: String::new(),
+            })
+            .collect();
         let mut calls = OngoingCalls::default();
         let mut state = Interruptions::default();
-        let mut steps = Vec::new();
+        // One event for the worker: what it changed, in order.
+        let event =
+            |state: &mut Interruptions, seen: &mut dyn FnMut(Seen), f: &mut dyn FnMut(&mut Interruptions)| {
+                let before = state.effects();
+                f(state);
+                state.effects().steps(before).into_iter().for_each(|step| seen(Seen::Step(step)));
+            };
         for &(device, update, quiet_ringing) in updates {
-            let before = state.effects();
-            match update {
-                "ringing" | "active" => state.call_ongoing(calls.ongoing(device, media, true, quiet_ringing)),
+            let trigger = match update {
+                "ringing" | "active" => {
+                    let now = calls.ongoing(device, media, true, quiet_ringing);
+                    event(&mut state, &mut seen, &mut |s| s.call_ongoing(now));
+                    (update == "ringing").then_some(automations::TRIGGER_CALL_RINGING)
+                }
                 "ended" => {
                     if calls.ended(device) {
-                        state.calls_ended();
+                        event(&mut state, &mut seen, &mut |s| s.calls_ended());
                     }
+                    Some(automations::TRIGGER_CALL_ENDED)
                 }
-                other => panic!("no call state {other}"),
+                "moved away" => Some(automations::TRIGGER_PHONE_MOVED_AWAY),
+                "user plays" => {
+                    seen(Seen::UserPlays);
+                    None
+                }
+                "user pauses" => {
+                    seen(Seen::UserPauses);
+                    None
+                }
+                other => panic!("no update {other}"),
+            };
+            for rule in trigger.map(|t| automations::matching_rules(&rules, t)).unwrap_or_default() {
+                let mut for_the_call = false;
+                let pause = automations::rule_pause(&rule.trigger);
+                event(&mut state, &mut seen, &mut |s| for_the_call = s.rule_pause(pause));
+                if !for_the_call {
+                    seen(Seen::PausedForGood);
+                }
             }
-            steps.extend(state.effects().steps(before));
         }
-        steps
+    }
+
+    /// The steps [`run`] took, and how many times a rule paused for good.
+    fn drive_with_rules(media: CallMedia, rules: &[&str], updates: &[Update]) -> (Vec<Step>, usize) {
+        let (mut steps, mut for_good) = (Vec::new(), 0);
+        run(media, rules, updates, |seen| match seen {
+            Seen::Step(step) => steps.push(step),
+            Seen::PausedForGood => for_good += 1,
+            Seen::UserPlays | Seen::UserPauses => {}
+        });
+        (steps, for_good)
     }
 
     const ANSWERED: &[Update] = &[
@@ -429,5 +527,154 @@ mod tests {
     fn a_second_call_after_the_first_pauses_and_resumes_again() {
         let updates = [ANSWERED, OUTGOING].concat();
         assert_eq!(drive(CallMedia::Pause, &updates), [Step::Pause, Step::Resume, Step::Pause, Step::Resume]);
+    }
+
+    // ---- "When phone rings: Pause PC media" (#1618) ----
+
+    use crate::automations::{TRIGGER_CALL_ENDED, TRIGGER_CALL_RINGING, TRIGGER_PHONE_MOVED_AWAY};
+
+    const QUIET_ANSWERED: &[Update] =
+        &[(PIXEL, "ringing", true), (PIXEL, "active", false), (PIXEL, "ended", false)];
+
+    #[test]
+    fn a_ring_rules_pause_is_the_calls_and_is_undone_with_it() {
+        for updates in [ANSWERED, DECLINED_OR_MISSED, QUIET_ANSWERED] {
+            let ring = &[TRIGGER_CALL_RINGING][..];
+            // Media during calls paused first: the rule has nothing more to do.
+            assert_eq!(
+                drive_with_rules(CallMedia::Pause, ring, updates),
+                (vec![Step::Pause, Step::Resume], 0)
+            );
+            // A quiet ring is paused only by the rule, and lowered once answered.
+            let lowered = if std::ptr::eq(updates, QUIET_ANSWERED) {
+                vec![Step::Pause, Step::Lower, Step::Resume, Step::Restore]
+            } else {
+                vec![Step::Lower, Step::Pause, Step::Resume, Step::Restore]
+            };
+            assert_eq!(drive_with_rules(CallMedia::Lower, ring, updates), (lowered, 0), "{updates:?}");
+            assert_eq!(
+                drive_with_rules(CallMedia::Nothing, ring, updates),
+                (vec![Step::Pause, Step::Resume], 0)
+            );
+        }
+        // A rule for when the call ends, as well, pauses for good after it.
+        let both = [TRIGGER_CALL_RINGING, TRIGGER_CALL_ENDED];
+        assert_eq!(
+            drive_with_rules(CallMedia::Nothing, &both, ANSWERED),
+            (vec![Step::Pause, Step::Resume], 1)
+        );
+    }
+
+    #[test]
+    fn a_ring_rule_pauses_once_however_often_the_phone_says_it_rings() {
+        let ring = [TRIGGER_CALL_RINGING];
+        let updates = [ANSWERED, ANSWERED].concat();
+        assert_eq!(
+            drive_with_rules(CallMedia::Nothing, &ring, &updates),
+            (vec![Step::Pause, Step::Resume, Step::Pause, Step::Resume], 0)
+        );
+    }
+
+    #[test]
+    fn a_rule_run_by_anything_but_a_ring_pauses_for_good() {
+        let away = [TRIGGER_PHONE_MOVED_AWAY];
+        let updates = [(PIXEL, "moved away", false), ANSWERED[0], ANSWERED[2], ANSWERED[3]];
+        assert_eq!(drive_with_rules(CallMedia::Nothing, &away, &updates), (vec![], 1));
+        let during_a_call = [ANSWERED[0], (PIXEL, "moved away", false), ANSWERED[3]];
+        assert_eq!(
+            drive_with_rules(CallMedia::Lower, &away, &during_a_call),
+            (vec![Step::Lower, Step::Restore], 1)
+        );
+    }
+
+    #[test]
+    fn a_ring_with_no_call_going_on_pauses_for_good() {
+        let mut state = Interruptions::default();
+        assert!(!state.rule_pause(RulePause::ForTheCall));
+        assert_eq!(state.effects(), Effects::default());
+        state.call_ongoing(None);
+        assert!(!state.rule_pause(RulePause::ForGood));
+        assert_eq!(state.effects(), Effects::default());
+        assert!(state.rule_pause(RulePause::ForTheCall));
+        assert!(state.effects().paused);
+    }
+
+    /// One browser tab, paused and played as Windows' sessions are, with
+    /// the list of what was paused for a call that `resume_after_call_now`
+    /// goes by: whether it plays once `updates` are done.
+    #[cfg(windows)]
+    fn plays_after(playing: bool, media: CallMedia, rules: &[&str], updates: &[Update]) -> bool {
+        use crate::platform::media_sessions::PausedForCall;
+        const TAB: &str = "Chrome";
+        let mut playing = playing;
+        let mut paused_for_call = PausedForCall::default();
+        let mut clock = Instant::now();
+        run(media, rules, updates, |seen| {
+            clock += Duration::from_secs(1);
+            match seen {
+                Seen::Step(Step::Pause) if playing => {
+                    playing = false;
+                    paused_for_call.record_paused(TAB.into(), clock);
+                }
+                Seen::Step(Step::Resume) => {
+                    if paused_for_call.take_to_resume().contains(TAB) && !playing {
+                        playing = true;
+                    }
+                }
+                Seen::Step(_) => {}
+                Seen::PausedForGood | Seen::UserPauses => playing = false,
+                Seen::UserPlays => playing = true,
+            }
+            // The sessions are looked at after every change.
+            paused_for_call.observe(TAB, playing, clock + Duration::from_millis(500));
+        });
+        playing
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_tab_paused_by_a_ring_rule_plays_again_after_the_call() {
+        let ring = [TRIGGER_CALL_RINGING];
+        for media in [CallMedia::Pause, CallMedia::Lower, CallMedia::Nothing] {
+            for updates in [ANSWERED, DECLINED_OR_MISSED, QUIET_ANSWERED] {
+                assert!(plays_after(true, media, &ring, updates), "{media:?} {updates:?}");
+                // A tab that wasn't playing isn't started.
+                assert!(!plays_after(false, media, &ring, updates), "{media:?} {updates:?}");
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_tab_the_user_played_during_the_call_stays_as_they_left_it() {
+        let ring = [TRIGGER_CALL_RINGING];
+        let played = [ANSWERED[0], ANSWERED[2], (PIXEL, "user plays", false), ANSWERED[3]];
+        let played_and_paused = [
+            ANSWERED[0],
+            (PIXEL, "user plays", false),
+            ANSWERED[2],
+            (PIXEL, "user pauses", false),
+            ANSWERED[3],
+        ];
+        for media in [CallMedia::Pause, CallMedia::Lower, CallMedia::Nothing] {
+            assert!(plays_after(true, media, &ring, &played), "{media:?}");
+            assert!(!plays_after(true, media, &ring, &played_and_paused), "{media:?}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_tab_paused_by_a_rule_run_by_anything_else_stays_paused() {
+        let away = [TRIGGER_PHONE_MOVED_AWAY];
+        let before = [(PIXEL, "moved away", false), ANSWERED[0], ANSWERED[2], ANSWERED[3]];
+        let during = [ANSWERED[0], (PIXEL, "moved away", false), ANSWERED[2], ANSWERED[3]];
+        for media in [CallMedia::Pause, CallMedia::Lower, CallMedia::Nothing] {
+            assert!(!plays_after(true, media, &away, &before), "{media:?}");
+        }
+        // Paused for the call first, it plays again with the call's end.
+        assert!(plays_after(true, CallMedia::Pause, &away, &during));
+        for media in [CallMedia::Lower, CallMedia::Nothing] {
+            assert!(!plays_after(true, media, &away, &during), "{media:?}");
+        }
     }
 }

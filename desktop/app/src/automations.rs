@@ -10,7 +10,7 @@ use std::{
 use nectarlink_core::{DeviceId, NodeEvent};
 use serde::{Deserialize, Serialize};
 
-use crate::{deck, link_change::LinkChange, platform, settings};
+use crate::{deck, link_change::LinkChange, media_interruptions::RulePause, platform, settings};
 
 /// Supported automation trigger identifiers.
 pub const TRIGGER_PHONE_CONNECTED: &str = "phone_connected";
@@ -135,7 +135,7 @@ fn execute_rule(rule: &AutomationRule) {
         ACTION_MUTE_PC => platform::audio::set_speaker_mute(true),
         ACTION_UNMUTE_PC => platform::audio::set_speaker_mute(false),
         ACTION_PAUSE_PC_MEDIA => {
-            crate::media_interruptions::pause_for_automation();
+            crate::media_interruptions::pause_for_rule(rule_pause(&rule.trigger));
             Ok(())
         }
         ACTION_LOCK_PC => platform::shell::lock(),
@@ -154,6 +154,13 @@ fn execute_rule(rule: &AutomationRule) {
             std::time::Duration::from_secs(10),
         );
     }
+}
+
+/// How long "Pause PC media" pauses for a rule run by `trigger`: for the
+/// call when the phone rings, so it plays again when the call ends (#1618);
+/// for good otherwise.
+pub(crate) fn rule_pause(trigger: &str) -> RulePause {
+    if trigger == TRIGGER_CALL_RINGING { RulePause::ForTheCall } else { RulePause::ForGood }
 }
 
 /// A trigger as Settings › Automations names it (its translations are the page's).

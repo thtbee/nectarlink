@@ -500,6 +500,8 @@ change things that need a step from you, and its notes say so.
 - **PC media plays again after a call more reliably.** With **Media during calls** set to
   **Pause** on Windows, media paused for a call could stay paused when the call ended, when the
   player was still seen playing for a moment after it was told to pause, as a browser tab can be.
+  Media paused by the **Pause media on ring** rule plays again when the call ends too, as it did
+  before 0.1.7, whatever **Media during calls** is set to.
   Only a player you start again yourself during the call is now left alone. Thanks to
   [@franmartosr](https://github.com/franmartosr)
   ([#1618](https://github.com/thtbee/nectarlink/issues/1618)).
