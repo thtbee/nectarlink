@@ -189,6 +189,11 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
+  Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
+  border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
+  decoration and keep it at the edge and position set in Settings (top center by default), at
+  every **Island size**. Thanks to [@silentone12725](https://github.com/silentone12725).
 - **Messages shows which SIM a text goes out on by name.** With two SIMs, the button next to the
   message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
   Thanks to [@jed84](https://github.com/jed84) for the report

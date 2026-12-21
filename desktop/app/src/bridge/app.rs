@@ -81,6 +81,9 @@ pub mod qobject {
         #[qproperty(QString, version)]
         /// Running under the Niri compositor, where an idle Island still takes clicks.
         #[qproperty(bool, on_niri)]
+        /// Running under Hyprland, which tiles a window that no layer-shell
+        /// places: the app floats and places Nectar Island itself.
+        #[qproperty(bool, on_hyprland)]
         /// Running on Wayland with wlr-layer-shell support compiled in, plugin
         /// present, and `zwlr_layer_shell_v1` advertised by the compositor.
         #[qproperty(bool, layer_shell_supported)]
@@ -140,6 +143,20 @@ pub mod qobject {
         /// out off the UI thread.
         #[qinvokable]
         fn look_under_island(self: &AppController, x: i32, y: i32, width: i32, height: i32);
+        /// Floats, pins and places Nectar Island's window at its edge of the
+        /// screen, `width` by `height` logical pixels, on Hyprland without
+        /// layer-shell. `title` is the window's title, `edge` is `"top"` or
+        /// `"bottom"` and `position` is `"left"`, `"center"` or `"right"`.
+        /// Nothing elsewhere.
+        #[qinvokable]
+        fn place_island_on_hyprland(
+            self: &AppController,
+            title: &QString,
+            width: i32,
+            height: i32,
+            edge: &QString,
+            position: &QString,
+        );
         /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
         #[qinvokable]
         fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
@@ -450,6 +467,7 @@ pub struct AppControllerRust {
     phone_toggles_revision: i32,
     version: QString,
     on_niri: bool,
+    on_hyprland: bool,
     layer_shell_supported: bool,
     current_page: QString,
     current_device: i32,
@@ -509,6 +527,8 @@ impl cxx_qt::Initialize for qobject::AppController {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_version(QString::from(env!("CARGO_PKG_VERSION")));
         self.as_mut().set_on_niri(cfg!(target_os = "linux") && std::env::var_os("NIRI_SOCKET").is_some());
+        #[cfg(target_os = "linux")]
+        self.as_mut().set_on_hyprland(platform::hyprland::session());
         self.as_mut().set_layer_shell_supported(layer_shell_supported());
         self.as_mut().set_notifications_paused(crate::notifications::paused());
         self.as_mut().set_current_page(QString::from("home"));
@@ -1337,6 +1357,28 @@ impl qobject::AppController {
         crate::platform::island_aware::cover_in_background((x, y, width, height), move |cover| {
             let _ = qt.queue(move |object| object.island_cover_found(cover));
         });
+    }
+
+    pub fn place_island_on_hyprland(
+        &self,
+        title: &QString,
+        width: i32,
+        height: i32,
+        edge: &QString,
+        position: &QString,
+    ) {
+        #[cfg(target_os = "linux")]
+        if *self.on_hyprland() && !*self.layer_shell_supported() {
+            platform::hyprland::place_island(
+                title.to_string(),
+                width,
+                height,
+                edge.to_string(),
+                position.to_string(),
+            );
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (title, width, height, edge, position);
     }
 
     pub fn pointer_inside(&self, x: i32, y: i32, width: i32, height: i32) -> bool {

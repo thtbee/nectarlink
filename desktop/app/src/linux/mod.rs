@@ -19,6 +19,7 @@ pub(crate) mod gamescope;
 pub(crate) mod gst_nvenc;
 pub mod h264;
 pub mod http;
+pub(crate) mod hyprland;
 pub mod icon;
 pub mod image;
 pub mod input;

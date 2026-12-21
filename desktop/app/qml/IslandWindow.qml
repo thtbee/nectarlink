@@ -49,6 +49,8 @@ Window {
     }
     function scheduleWorkAreaRefresh() {
         refreshWorkArea()
+        // A monitor, scale or bar change moves the area the Island sits in.
+        placeOnHyprland()
         if (islandReady && anchoredPosition)
             workAreaSettleTimer.restart()
     }
@@ -79,7 +81,8 @@ Window {
     readonly property real areaH: workArea && workArea.height ? workArea.height / dpr : availH
 
     // Which edge of the screen (#472): "top" or "bottom". Plain Wayland keeps top so a dragged spot isn't fought.
-    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom" && (!onWayland || layerShellActive)
+    readonly property bool atBottom: !inMenuBar && Preferences.nectarIslandEdge === "bottom"
+        && (!onWayland || layerShellActive || placedByHyprland)
     readonly property int dropInFrom: atBottom ? 18 : -18
     // Where it sits along that edge (#472): "left", "center" or "right".
     readonly property string position: inMenuBar ? "center" : Preferences.nectarIslandPosition
@@ -1352,7 +1355,7 @@ Window {
             }
             // Not on Niri or layer-shell: on Niri an empty window still catches clicks (D511),
             // and layer-shell restores its anchored position natively on every show.
-            keptForMinutes = onWayland && !AppController.onNiri && !layerShellActive
+            keptForMinutes = onWayland && !AppController.onNiri && !placedByHyprland && !layerShellActive
         } else if (keptForMinutes) {
             keepTimer.restart()
         }
@@ -1362,10 +1365,41 @@ Window {
         interval: 10 * 60 * 1000
         onTriggered: islandWin.keptForMinutes = false
     }
+    // Hyprland tiles a window that no layer-shell places, so the app floats,
+    // pins and places the Island there, and again each time its size setting,
+    // edge, position or the monitor changes, so it stays centered on its edge.
+    readonly property bool placedByHyprland: onWayland && AppController.onHyprland && !layerShellActive
+        && !AppController.layerShellSupported
+    // The size it is meant to have: the window itself takes whatever size Hyprland tiles it at
+    // until it is floated, so that isn't what to place by.
+    readonly property int wantedWidth: Math.round(baseSize.width * islandScale)
+    readonly property int wantedHeight: Math.round(baseSize.height * islandScale)
+    function placeOnHyprland() {
+        if (placedByHyprland && visible)
+            hyprlandPlace.restart()
+    }
+    Timer {
+        id: hyprlandPlace
+        interval: 30
+        onTriggered: {
+            if (!islandWin.visible)
+                return
+            AppController.placeIslandOnHyprland(islandWin.title, islandWin.wantedWidth, islandWin.wantedHeight,
+                                                Preferences.nectarIslandEdge, Preferences.nectarIslandPosition)
+        }
+    }
+    onWantedWidthChanged: placeOnHyprland()
+    onWantedHeightChanged: placeOnHyprland()
+    Connections {
+        target: Preferences
+        function onNectarIslandEdgeChanged() { islandWin.placeOnHyprland() }
+        function onNectarIslandPositionChanged() { islandWin.placeOnHyprland() }
+    }
     // Plain Wayland puts a window that shows again wherever it likes, so while
     // "brief" keeps it out of sight it stays up there, empty and letting clicks
     // through, like keptForMinutes.
-    readonly property bool keepsPlace: onWayland && !AppController.onNiri && !layerShellActive
+    readonly property bool keepsPlace: onWayland && !AppController.onNiri && !placedByHyprland
+        && !layerShellActive
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)
         : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
@@ -1375,6 +1409,7 @@ Window {
         if (!visible) {
             islandMenu.close()
             keepTimer.stop()
+            hyprlandPlace.stop()
             keptForMinutes = false
             dropInAnim.stop()
             dropSlide.y = 0
@@ -1387,6 +1422,7 @@ Window {
                 Qt.callLater(restorePosition)
             }
             Qt.callLater(() => ClipboardOverlays.styleShelfWindow())
+            placeOnHyprland()
             if (!Theme.reduceMotion) {
                 dropInAnim.restart()
                 transitionSettle.restart()
@@ -2000,6 +2036,7 @@ Window {
             DragHandler {
                 target: null
                 enabled: Qt.platform.pluginName === "wayland" && !islandWin.layerShellActive
+                    && !islandWin.placedByHyprland
                 onActiveChanged: if (active) islandWin.startSystemMove()
             }
 

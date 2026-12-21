@@ -394,7 +394,8 @@ SettingsSection {
                     ListRow {
                         id: islandEdgeRow
                         // Only the floating pill has a place on the screen.
-                        visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported) && !page.islandInMenuBar
+                        visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported
+                                  || AppController.onHyprland) && !page.islandInMenuBar
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island edge")
                         newKey: "island-edge"
@@ -418,7 +419,8 @@ SettingsSection {
                     // #472: so it doesn't sit over another app's own bar.
                     ListRow {
                         id: islandPositionRow
-                        visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported) && !page.islandInMenuBar
+                        visible: (!Qt.platform.pluginName.startsWith("wayland") || AppController.layerShellSupported
+                                  || AppController.onHyprland) && !page.islandInMenuBar
                         width: parent.width
                         title: qsTranslate("SettingsPage", "Island position")
                         description: qsTranslate("SettingsPage", "Where the pill sits along that edge.")
