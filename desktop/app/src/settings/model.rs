@@ -225,6 +225,10 @@ pub fn normalize_text_rendering(value: &str) -> String {
     if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
 }
 
+fn default_reduce_motion() -> String {
+    crate::motion::DEFAULT.into()
+}
+
 /// What the phone picture on Home shows (Settings › Appearance): the
 /// theme's own look, each phone's home-screen wallpaper, or one picture
 /// picked on this PC (see crate::phone_picture).
@@ -591,6 +595,10 @@ pub struct Settings {
     /// How text is drawn: one of [`TEXT_RENDERINGS`].
     #[serde(default = "default_text_rendering")]
     pub text_rendering: String,
+    /// Reduce motion (#1605): "system" follows the desktop, "on" and "off"
+    /// decide for NectarLink alone (`crate::motion`).
+    #[serde(default = "default_reduce_motion")]
+    pub reduce_motion: String,
     /// What the phone picture on Home shows: one of [`PHONE_PICTURES`].
     #[serde(default = "default_phone_picture")]
     pub phone_picture: String,
@@ -1064,6 +1072,7 @@ impl Default for Settings {
             text_size: default_percent(),
             font_family: String::new(),
             text_rendering: default_text_rendering(),
+            reduce_motion: default_reduce_motion(),
             phone_picture: default_phone_picture(),
             settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
             settings_layout_offer: false,
@@ -1193,6 +1202,7 @@ impl Settings {
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        self.reduce_motion = crate::motion::normalize(&self.reduce_motion).into();
         self.phone_picture = normalize_phone_picture(&self.phone_picture);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
             self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();

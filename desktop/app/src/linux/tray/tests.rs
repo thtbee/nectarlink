@@ -270,3 +270,13 @@ fn hide_tray_icon_toggles_state_while_keeping_tray_alive() {
     assert!(!is_hidden());
     drop(tray);
 }
+
+#[test]
+fn animation_settings_refresh_the_appearance() {
+    assert!(is_portal_appearance_setting("org.freedesktop.appearance", "color-scheme"));
+    assert!(is_portal_appearance_setting("org.freedesktop.appearance", "reduced-motion"));
+    assert!(is_portal_appearance_setting("org.gnome.desktop.interface", "enable-animations"));
+    assert!(is_portal_appearance_setting("org.kde.kdeglobals.KDE", "AnimationDurationFactor"));
+    assert!(!is_portal_appearance_setting("org.kde.kdeglobals.KDE", "SingleClick"));
+    assert!(!is_portal_appearance_setting("org.gnome.desktop.interface", "gtk-theme"));
+}

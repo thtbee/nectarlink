@@ -8,6 +8,11 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Reduce motion inside NectarLink.** **Settings › Appearance › Reduce motion** has **System**,
+  **On** and **Off**. **System** keeps following Windows, macOS or your Linux desktop, and on KDE
+  Plasma it now follows **Animation speed** too, when set to **Instant** or slowed down. **On** and
+  **Off** decide for NectarLink alone. Thanks to [@sdqfrmnsyh](https://github.com/sdqfrmnsyh) for
+  the idea ([#1605](https://github.com/thtbee/nectarlink/issues/1605)).
 - **Hide the tray icon.** Turn on **Settings › General › Hide tray icon** (**Hide menu bar icon**
   on a Mac) and NectarLink's icon leaves the system tray or menu bar while NectarLink keeps
   running. Open the window from the Start menu or your app launcher, by starting NectarLink again,

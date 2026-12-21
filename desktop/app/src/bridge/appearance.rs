@@ -80,6 +80,15 @@ pub(crate) fn appearance_changed() {
     }
 }
 
+/// Reduce motion's choice in Settings changed (any thread): the app's
+/// motion follows it at once.
+pub(crate) fn motion_changed() {
+    let qt = APPEARANCE.get().and_then(|cell| cell.lock().unwrap_or_else(|e| e.into_inner()).clone());
+    if let Some(qt) = qt {
+        let _ = qt.queue(|object| object.set_reduce_motion(crate::settings::reduce_motion()));
+    }
+}
+
 impl cxx_qt::Initialize for qobject::Appearance {
     fn initialize(mut self: Pin<&mut Self>) {
         let initial_phone_colors = core_host::host().hub.read(|s| phone_colors_json(&s.devices));
@@ -118,7 +127,7 @@ impl qobject::Appearance {
         self.as_mut().set_system_accent(QString::from(
             platform::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
         ));
-        self.as_mut().set_reduce_motion(platform::reduce_motion());
+        self.as_mut().set_reduce_motion(crate::settings::reduce_motion());
         self.as_mut().set_power_saver(platform::power_saver());
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
