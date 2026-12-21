@@ -634,6 +634,7 @@ impl qobject::AppController {
     }
 
     pub fn set_island_hidden(&self, hidden: bool) {
+        ISLAND_HIDDEN.store(hidden, Ordering::Release);
         if let Some(tray) = self.rust().tray.as_ref() {
             tray.set_island_hidden(hidden);
         }

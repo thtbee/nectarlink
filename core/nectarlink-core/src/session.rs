@@ -6,7 +6,7 @@ use std::{
     collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex, Weak,
-        atomic::{AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -116,7 +116,7 @@ pub(crate) struct Session {
     pub conn: Connection,
     pub(crate) ring_command: tokio::sync::Mutex<()>,
     outbox: mpsc::Sender<Envelope>,
-    pending: Mutex<HashMap<u64, oneshot::Sender<Envelope>>>,
+    pending: Mutex<HashMap<u64, Waiter>>,
     next_id: AtomicU64,
     rtt_ms: AtomicU32,
     /// Heartbeat pings sent on this session ([`Node::heartbeat_pings`]).
@@ -157,18 +157,37 @@ pub(crate) struct Session {
     closed_with: Mutex<Option<(u32, String)>>,
 }
 
+/// A request waiting for its reply.
+struct Waiter {
+    reply: oneshot::Sender<Envelope>,
+    /// Set (under the `pending` lock) once the writer takes the request to
+    /// write it on the stream. From then on it may reach the peer.
+    taken: Arc<AtomicBool>,
+}
+
 struct PendingReply<'a> {
     session: &'a Session,
     id: u64,
-    sent: bool,
+    taken: Arc<AtomicBool>,
     cancel_unlock: bool,
+    done: bool,
 }
 
-impl Drop for PendingReply<'_> {
-    fn drop(&mut self) {
-        let unanswered = self.session.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.id);
-        if unanswered.is_some()
-            && self.sent
+impl PendingReply<'_> {
+    /// Stops waiting and says whether the request may have reached the peer.
+    /// One the writer hadn't taken yet never goes out after this: with its
+    /// waiter gone, the writer leaves it out.
+    fn finish(&mut self) -> bool {
+        if self.done {
+            return self.taken.load(Ordering::Relaxed);
+        }
+        self.done = true;
+        let (unanswered, sent) = {
+            let mut pending = self.session.pending.lock().unwrap_or_else(|e| e.into_inner());
+            (pending.remove(&self.id).is_some(), self.taken.load(Ordering::Relaxed))
+        };
+        if unanswered
+            && sent
             && self.cancel_unlock
             && let Ok(cancel) = Envelope::new(types::LINUX_UNLOCK_CANCEL, &self.id)
             && let Err(mpsc::error::TrySendError::Full(cancel)) = self.session.outbox.try_send(cancel)
@@ -182,6 +201,13 @@ impl Drop for PendingReply<'_> {
                 self.session.close(CLOSE_NORMAL, b"phone unlock cancelled");
             }
         }
+        sent
+    }
+}
+
+impl Drop for PendingReply<'_> {
+    fn drop(&mut self) {
+        self.finish();
     }
 }
 
@@ -261,7 +287,7 @@ impl Session {
             if started {
                 tokio::select! {
                     _ = cancel.cancelled() => {}
-                    _ = writer(&s, send, outbox_rx) => {}
+                    _ = writer(&s, send, outbox_rx, &weak) => {}
                     _ = reader(&s, recv, &weak) => {}
                     _ = report_traffic(&s) => {}
                     _ = heartbeat(&s, &weak) => {}
@@ -586,18 +612,25 @@ impl Session {
     /// Like [`request`](Self::request), and also says whether the request was
     /// sent. A request that went out may have run on the peer even if no
     /// reply came back, so only an unsent one is safe to send again.
+    ///
+    /// "Sent" means the writer took it for the stream. One still in the
+    /// outbox when the wait ends (the session ended, or the time ran out) is
+    /// left out by the writer and certainly never reaches the peer.
     pub async fn request_tracked(&self, env: Envelope, timeout: Duration) -> (Result<Envelope>, bool) {
         if self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             return (Err(Error::Unsupported), false);
         }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
-        self.pending.lock().unwrap_or_else(|e| e.into_inner()).insert(id, tx);
+        let taken = Arc::new(AtomicBool::new(false));
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, Waiter { reply: tx, taken: taken.clone() });
         let cancel_unlock = matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN);
-        let mut pending = PendingReply { session: self, id, sent: false, cancel_unlock };
+        let mut pending = PendingReply { session: self, id, taken, cancel_unlock, done: false };
         let result = match tokio::time::timeout(timeout, async {
             self.send(env.with_id(id)).await?;
-            pending.sent = true;
             rx.await.map_err(|_| Error::Offline)
         })
         .await
@@ -605,7 +638,20 @@ impl Session {
             Ok(inner) => inner,
             Err(_) => Err(Error::Timeout),
         };
-        (result, pending.sent)
+        let sent = pending.finish();
+        (result, sent)
+    }
+
+    /// The writer is about to write request `id`: marks it as gone out, or
+    /// says to leave it out (`false`) because no one waits for it any more.
+    pub(super) fn take_request(&self, id: u64) -> bool {
+        match self.pending.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
+            Some(waiter) => {
+                waiter.taken.store(true, Ordering::Relaxed);
+                true
+            }
+            None => false,
+        }
     }
 
     /// Closes the connection with an application code.
@@ -628,8 +674,8 @@ impl Session {
     fn complete(&self, env: Envelope) -> std::result::Result<(), Envelope> {
         let Some(re) = env.re else { return Err(env) };
         match self.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&re) {
-            Some(tx) => {
-                let _ = tx.send(env);
+            Some(waiter) => {
+                let _ = waiter.reply.send(env);
                 Ok(())
             }
             None => Err(env),

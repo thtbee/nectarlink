@@ -713,13 +713,7 @@ internal fun PcMirrorView(
 
         if (isFullScreen) {
             appliedFullScreen = true
-            // Full screen turns with the phone, upright too, unless the rotate button chose a
-            // way round. Watching stays sideways.
-            activity.requestedOrientation = when {
-                rotateLock == true || watch != null -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                rotateLock == false -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-            }
+            activity.requestedOrientation = PcMirrorMath.fullScreenOrientation(rotateLock, watching = watch != null)
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())

@@ -163,6 +163,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Appearance, hotkeys, webcam, recordings, and permissions"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Bluetooth turned off"), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Bluetooth turned on"), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Bring back the Island you hid"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Browse all 28 features, live capability status, and where to find them"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Browse phone storage in File Explorer"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Call %1"), // desktop/app/src/command_palette/candidates.rs
@@ -284,6 +285,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Share by QR code"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Share files with a phone or computer nearby through its browser"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Shelf"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Show Nectar Island"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Show QR code and pairing code to link another phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Slide-out edge panel with latest photo, screenshot, clipboard, and recent files"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Start a new message conversation"), // desktop/app/src/command_palette/rank.rs

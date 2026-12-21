@@ -39,7 +39,7 @@ QtObject {
     // The floating pill, or on a Mac the Island in the menu bar, whose card
     // opens from this window too (IslandWindow.qml).
     function syncIslandWindow() {
-        if (Preferences.nectarIsland || (Qt.platform.os === "osx" && Preferences.menuBarStatus)) {
+        if (Preferences.nectarIsland || (Qt.platform.os === "osx" && Preferences.menuBarStatus && !Preferences.hideTrayIcon)) {
             if (!app.islandWindow) {
                 const w = islandWindowComponent.createObject(app)
                 if (w) {
@@ -345,8 +345,10 @@ QtObject {
             AppController.quitNow()
             return
         }
-        // On macOS the Dock icon goes too: the menu bar icon is all that's left.
-        AppController.setDockVisible(false)
+        // On macOS the Dock icon goes too when the menu bar icon is shown;
+        // with the menu bar icon hidden, keep the Dock icon so the app stays reachable.
+        if (!Preferences.hideTrayIcon)
+            AppController.setDockVisible(false)
         // Unload after the close event has finished.
         Qt.callLater(() => {
             if (mainLoader.item)
@@ -366,6 +368,11 @@ QtObject {
         ClipboardOverlays.shelfOpenChanged.connect(app.syncShelfWindow)
         Preferences.nectarIslandChanged.connect(app.syncIslandWindow)
         Preferences.menuBarStatusChanged.connect(app.syncIslandWindow)
+        Preferences.hideTrayIconChanged.connect(() => {
+            if (Preferences.hideTrayIcon)
+                AppController.setDockVisible(true)
+            app.syncIslandWindow()
+        })
         Preferences.besideZonePreviewRequested.connect(app.showBesideZonePreview)
         Preferences.phoneBesideChanged.connect(() => {
             if (!Preferences.phoneBeside)
@@ -380,7 +387,8 @@ QtObject {
         if (!startMinimized) {
             showMain()
         } else {
-            AppController.setDockVisible(false)
+            if (!Preferences.hideTrayIcon)
+                AppController.setDockVisible(false)
             trayTrimTimer.restart()
         }
     }

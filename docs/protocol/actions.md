@@ -106,8 +106,10 @@ the user taps to open it. `INTERNAL` means it couldn't be opened or shown.
 Links open at most once. When the peer is offline, or the session ends before
 the `link.open` request is written, the link waits in the send queue and opens
 once on reconnect. Once a `link.open` request has gone out on the wire, a lost
-answer fails the call (or drops a queued link without retrying) instead of
-sending it a second time.
+answer fails the call (or marks a queued link failed, without retrying)
+instead of sending it a second time. "Written" means the control stream's
+writer took the request: one still in the session's outbox when the session
+ends never goes out.
 
 ### 2.3 `pc.wake_info` (Wake-on-LAN)
 

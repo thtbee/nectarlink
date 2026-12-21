@@ -82,6 +82,13 @@ NativeWindow {
             })
         }
     }
+    // Pages hidden from the sidebar (#1608). They still open from the Command
+    // Palette and links; the rail goes Home when the page on show is hidden.
+    readonly property var hiddenRailPages: {
+        let list = []
+        try { list = JSON.parse(Preferences.hiddenRailPages || "[]") } catch (e) { list = [] }
+        return Array.isArray(list) ? list : []
+    }
     onPageChanged: {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
@@ -758,6 +765,7 @@ NativeWindow {
         anchors.left: parent.left
         height: parent.height
         page: window.page
+        hiddenPages: window.hiddenRailPages
         notificationsBadge: HomeDiscovery.notificationsBadge
         messagesBadge: HomeDiscovery.unreadMessagesBadge
         callsBadge: HomeDiscovery.missedCallsBadge

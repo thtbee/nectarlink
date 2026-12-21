@@ -243,3 +243,40 @@ fn x11_hotkey_mapping_covers_modifiers_and_virtual_keys() {
     update_hotkeys("Ctrl+Alt+C", "Ctrl+Alt+D", "Ctrl+Alt+Space", "Ctrl+Alt+S");
     assert!(HOTKEY_GENERATION.load(Ordering::Acquire) > before);
 }
+
+#[test]
+fn hide_tray_icon_toggles_state_while_keeping_tray_alive() {
+    let _guard = HIDDEN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let labels = MenuLabels {
+        open: "Open".into(),
+        now_playing: "Now playing".into(),
+        command_palette: "Command Palette".into(),
+        shelf: "Shelf".into(),
+        take_photo: "Take photo".into(),
+        scan_document: "Scan document".into(),
+        find_phone: "Find phone".into(),
+        open_link: "Open link".into(),
+        pause_notifications: "Pause".into(),
+        resume_notifications: "Resume".into(),
+        show_island: "Show Nectar Island".into(),
+        quit: "Quit".into(),
+    };
+    set_hidden(true);
+    assert!(is_hidden());
+    let tray = Tray::create("NectarLink", labels, |_| {}).expect("create hidden tray");
+    tray.set_tooltip("NectarLink · hidden");
+    tray.set_find_phone_enabled(true);
+    set_hidden(false);
+    assert!(!is_hidden());
+    drop(tray);
+}
+
+#[test]
+fn animation_settings_refresh_the_appearance() {
+    assert!(is_portal_appearance_setting("org.freedesktop.appearance", "color-scheme"));
+    assert!(is_portal_appearance_setting("org.freedesktop.appearance", "reduced-motion"));
+    assert!(is_portal_appearance_setting("org.gnome.desktop.interface", "enable-animations"));
+    assert!(is_portal_appearance_setting("org.kde.kdeglobals.KDE", "AnimationDurationFactor"));
+    assert!(!is_portal_appearance_setting("org.kde.kdeglobals.KDE", "SingleClick"));
+    assert!(!is_portal_appearance_setting("org.gnome.desktop.interface", "gtk-theme"));
+}

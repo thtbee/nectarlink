@@ -72,6 +72,7 @@ class SubmixAudioTest {
         val tried = mutableListOf<SubmixWay>()
         val released = mutableListOf<SubmixWay>()
         var allFailed = false
+        var reportedWay: SubmixWay? = null
 
         val started = InputServer.startSubmixRecorder(
             ways = InputServer.submixWays(35),
@@ -87,9 +88,11 @@ class SubmixAudioTest {
             },
             release = { released += it },
             onAllFailed = { allFailed = true },
+            onStarted = { reportedWay = it },
         )
 
         assertEquals(SubmixWay.ATTRS_FIXED_VOLUME, started)
+        assertEquals("the way that recorded is the one reported", SubmixWay.ATTRS_FIXED_VOLUME, reportedWay)
         assertEquals(
             listOf(SubmixWay.SHELL_FIXED_VOLUME, SubmixWay.SHELL_SOURCE, SubmixWay.ATTRS_FIXED_VOLUME),
             tried,
@@ -116,6 +119,16 @@ class SubmixAudioTest {
         assertNull(started)
         assertEquals(listOf(SubmixWay.SHELL_FIXED_VOLUME, SubmixWay.LEGACY_SOURCE), released)
         assertEquals(last, reported)
+    }
+
+    @Test
+    fun onlyWaysWithoutTheFixedVolumeTagNeedTheSubmixHeldAtFullVolume() {
+        // Those record at the submix's own volume, low by default (#241); the tagged
+        // ways have AudioRecord hold it at full volume itself.
+        assertEquals(
+            setOf(SubmixWay.SHELL_SOURCE, SubmixWay.ATTRS_PLAIN, SubmixWay.LEGACY_SOURCE),
+            SubmixWay.entries.filter { !it.fixedVolume }.toSet(),
+        )
     }
 
     @Test

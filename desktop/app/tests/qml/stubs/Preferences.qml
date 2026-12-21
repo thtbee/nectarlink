@@ -25,6 +25,7 @@ QtObject {
     property int textSize: 100
     property string fontFamily: ""
     property string textRendering: "auto"
+    property string reduceMotion: "system"
     property string phonePicture: "theme"
     property bool defaultNativeText: false
     property string systemFont: "Stub System Font"
@@ -139,6 +140,7 @@ QtObject {
     property string mirrorToolbarLayout: "top"
     property bool closeToTray: true
     property bool closeChoiceMade: false
+    property bool hideTrayIcon: false
 
     // ---- Home layouts (#476) ----
     // A small stand-in for home_layout.rs: enough rules for the page's menu,
@@ -417,6 +419,18 @@ QtObject {
     }
     function resetRailPages() {
         railPages = JSON.stringify(defaultRailPages)
+    }
+
+    // Pages hidden from the sidebar (#1608): movable keys only, in the
+    // default order, as settings/runtime.rs keeps them.
+    property string hiddenRailPages: "[]"
+    function setRailPageHidden(page, hidden) {
+        let list = []
+        try { list = JSON.parse(hiddenRailPages) } catch (e) { list = [] }
+        const want = new Set(list.filter((k) => k !== page))
+        if (hidden && defaultRailPages.indexOf(page) >= 0)
+            want.add(page)
+        hiddenRailPages = JSON.stringify(defaultRailPages.filter((k) => want.has(k)))
     }
 
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).

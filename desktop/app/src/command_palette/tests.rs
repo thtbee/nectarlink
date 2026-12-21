@@ -424,6 +424,7 @@ mod built {
             shelf_open: false,
             handoff: None,
             notifications_paused: false,
+            island_hidden: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: vec![pixel, tab],
@@ -615,6 +616,7 @@ mod built {
             shelf_open: false,
             handoff: None,
             notifications_paused: false,
+            island_hidden: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: Vec::new(),
@@ -655,6 +657,19 @@ mod built {
         }
         // No phone to call the copied number from.
         assert_eq!(ids, expected);
+    }
+
+    #[test]
+    fn show_island_action_appears_in_palette_when_island_is_hidden() {
+        let files = Files::new("island-hidden");
+        let hidden_off = candidates(representative(&files));
+        assert!(hidden_off.iter().all(|c| c.id != "action:show_island"));
+
+        let mut inputs = representative(&files);
+        inputs.island_hidden = true;
+        let hidden_on = candidates(inputs);
+        let item = hidden_on.iter().find(|c| c.id == "action:show_island").expect("show island action");
+        assert_eq!(item.title, "Show Nectar Island");
     }
 
     #[test]

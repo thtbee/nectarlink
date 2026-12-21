@@ -149,6 +149,8 @@ pub(crate) struct LocalSendState {
     data_dir: PathBuf,
     protector: Arc<dyn KeyProtector>,
     configured_port: u16,
+    /// Whether it announces and listens on LocalSend's multicast group.
+    multicast: bool,
     enabled: AtomicBool,
     receiving: AtomicBool,
     bound_port: Mutex<u16>,
@@ -303,6 +305,7 @@ impl LocalSendState {
             data_dir: data_dir.to_path_buf(),
             protector,
             configured_port: if configured_port == 0 { LOCALSEND_DEFAULT_PORT } else { configured_port },
+            multicast: true,
             enabled: AtomicBool::new(stored.enabled),
             receiving: AtomicBool::new(false),
             bound_port: Mutex::new(if configured_port == 0 {
@@ -348,6 +351,12 @@ impl LocalSendState {
         self
     }
 
+    #[cfg(feature = "test-support")]
+    pub fn without_multicast(mut self) -> Self {
+        self.multicast = false;
+        self
+    }
+
     pub fn set_enabled(&self, shared: &Arc<Shared>, enabled: bool) -> Result<()> {
         let stored = StoredLocalSendState {
             enabled,
@@ -388,6 +397,10 @@ impl LocalSendState {
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|k| k.peer.alias.clone())
     }
 
+    /// Lists `peer`, or brings what's known of it up to date. Nothing while
+    /// LocalSend isn't running: a probe that answers after it was turned off
+    /// (or stopped for USB only) must not bring a peer back to the list
+    /// [`stop`](Self::stop) cleared.
     pub fn upsert_peer(&self, shared: &Shared, peer: LocalSendPeer) -> bool {
         if peer.fingerprint == self.identity.fingerprint || peer.fingerprint.chars().count() > MAX_PEER_TEXT {
             return false;
@@ -395,6 +408,11 @@ impl LocalSendState {
         let peer = peer.bounded();
         let changed = {
             let mut map = self.peers.lock().unwrap_or_else(|e| e.into_inner());
+            // Checked under the peers lock: `stop` ends the run before it
+            // clears the list, so a peer is never added after that.
+            if self.running.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+                return false;
+            }
             if downgrades(map.get(&peer.id).map(|k| &k.peer), &peer) {
                 return false;
             }
@@ -596,6 +614,9 @@ impl LocalSendState {
         }
 
         // Spawn UDP multicast discovery + periodic announcer.
+        if !self.multicast {
+            return;
+        }
         let weak = Arc::downgrade(shared);
         let udp_cancel = cancel.child_token();
         tokio::spawn(async move {
@@ -621,12 +642,19 @@ impl LocalSendState {
                 // about 2 s) would hold announces in the socket until then, and
                 // one read that late marks its sender heard from long after
                 // it may have gone.
+                // They end when LocalSend stops, not after their timeouts.
+                let probe_cancel = udp_cancel.child_token();
                 tokio::spawn(async move {
-                    if configured_port != 0 {
-                        let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
-                    }
-                    if configured_port != LOCALSEND_DEFAULT_PORT {
-                        let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
+                    tokio::select! {
+                        _ = probe_cancel.cancelled() => {}
+                        _ = async {
+                            if configured_port != 0 {
+                                let _ = probe_peer(&s, "127.0.0.1", configured_port).await;
+                            }
+                            if configured_port != LOCALSEND_DEFAULT_PORT {
+                                let _ = probe_peer(&s, "127.0.0.1", LOCALSEND_DEFAULT_PORT).await;
+                            }
+                        } => {}
                     }
                 });
             }

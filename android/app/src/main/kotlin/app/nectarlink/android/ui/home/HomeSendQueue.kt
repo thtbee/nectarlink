@@ -251,6 +251,8 @@ internal fun queueReason(reason: String): String = when {
     reason == "File sharing is disabled for this device" -> stringResource(R.string.queue_label_disabled)
     reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
     reason == "Failed to send" -> stringResource(R.string.queue_label_send)
+    // A queued link that went out but got no answer: it may not have opened.
+    reason == "Sent, but the device didn't answer" -> stringResource(R.string.error_timed_out)
     reason == "Expired (camera requests expire after 2 minutes)" -> stringResource(R.string.queue_label_camera_expiry)
     reason == "Expired (waited more than 24 hours)" -> stringResource(R.string.queue_label_day_expiry)
     reason == "Expired (waited more than 7 days)" -> stringResource(R.string.queue_label_week_expiry)

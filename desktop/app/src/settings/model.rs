@@ -237,6 +237,10 @@ pub fn normalize_text_rendering(value: &str) -> String {
     if TEXT_RENDERINGS.contains(&value) { value.into() } else { default_text_rendering() }
 }
 
+fn default_reduce_motion() -> String {
+    crate::motion::DEFAULT.into()
+}
+
 /// What the phone picture on Home shows (Settings › Appearance): the
 /// theme's own look, each phone's home-screen wallpaper, or one picture
 /// picked on this PC (see crate::phone_picture).
@@ -341,6 +345,10 @@ pub struct Settings {
     /// true there; only a new install starts without it.
     #[serde(default = "default_true", alias = "close_choice_made")]
     pub close_choice_made: bool,
+    /// Hide NectarLink's system tray (or menu bar) icon (#1514). Off by default;
+    /// the app still runs in the background and reopens when launched again.
+    #[serde(default, alias = "hide_tray_icon")]
+    pub hide_tray_icon: bool,
     /// The tray icon in one colour, white or black to match the taskbar
     /// (#479) or the menu bar, instead of the coloured tile. On by default
     /// on macOS.
@@ -599,6 +607,10 @@ pub struct Settings {
     /// How text is drawn: one of [`TEXT_RENDERINGS`].
     #[serde(default = "default_text_rendering")]
     pub text_rendering: String,
+    /// Reduce motion (#1605): "system" follows the desktop, "on" and "off"
+    /// decide for NectarLink alone (`crate::motion`).
+    #[serde(default = "default_reduce_motion")]
+    pub reduce_motion: String,
     /// What the phone picture on Home shows: one of [`PHONE_PICTURES`].
     #[serde(default = "default_phone_picture")]
     pub phone_picture: String,
@@ -634,6 +646,10 @@ pub struct Settings {
     /// Order of the movable pages in the sidebar (#1062); empty for the default.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_pages")]
     pub rail_pages: Vec<String>,
+    /// Movable pages hidden from the sidebar (#1608), in the default order;
+    /// they stay reachable from the Command Palette and links.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden_rail_pages: Vec<String>,
     /// The device the Shelf sends to (#1167), by device ID; unset, the device
     /// the window shows.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1011,6 +1027,7 @@ impl Default for Settings {
             comb_motion: true,
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
+            hide_tray_icon: false,
             tray_one_colour: default_tray_one_colour(),
             tray_icon_default_applied: true,
             tray_left_click: default_tray_left_click(),
@@ -1084,6 +1101,7 @@ impl Default for Settings {
             text_size: default_percent(),
             font_family: String::new(),
             text_rendering: default_text_rendering(),
+            reduce_motion: default_reduce_motion(),
             phone_picture: default_phone_picture(),
             settings_layout: SETTINGS_LAYOUT_SIDEBAR.into(),
             settings_layout_offer: false,
@@ -1096,6 +1114,7 @@ impl Default for Settings {
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
             rail_pages: Vec::new(),
+            hidden_rail_pages: Vec::new(),
             shelf_device: None,
             shelf_controls: ShelfControls::default(),
             shelf_geometry: None,
@@ -1216,6 +1235,7 @@ impl Settings {
         }
         self.font_family = normalize_font_family(&self.font_family);
         self.text_rendering = normalize_text_rendering(&self.text_rendering);
+        self.reduce_motion = crate::motion::normalize(&self.reduce_motion).into();
         self.phone_picture = normalize_phone_picture(&self.phone_picture);
         if self.settings_layout != SETTINGS_LAYOUT_ONE_PAGE {
             self.settings_layout = SETTINGS_LAYOUT_SIDEBAR.into();
@@ -1261,6 +1281,7 @@ impl Settings {
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
         self.rail_pages = normalize_rail_pages(std::mem::take(&mut self.rail_pages));
+        self.hidden_rail_pages = normalize_hidden_rail_pages(&self.hidden_rail_pages);
         let (excluded, history_only) = normalize_clipboard_exclusion_lists(
             std::mem::take(&mut self.clipboard_excluded_apps),
             std::mem::take(&mut self.clipboard_history_excluded_apps),

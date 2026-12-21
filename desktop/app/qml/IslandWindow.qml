@@ -1199,7 +1199,7 @@ Window {
     // item, or by itself while a call rings and the item can be seen. The
     // floating pill is the other style, chosen in Settings. Notifications stay
     // banners here.
-    readonly property bool inMenuBar: onMac && !Preferences.nectarIsland && Preferences.menuBarStatus
+    readonly property bool inMenuBar: onMac && !Preferences.hideTrayIcon && !Preferences.nectarIsland && Preferences.menuBarStatus
     // On in either style, the pill or the menu bar item: it follows transfers
     // and media either way.
     readonly property bool following: Preferences.nectarIsland || inMenuBar

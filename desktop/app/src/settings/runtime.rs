@@ -734,6 +734,40 @@ pub fn with_rail_page_moved(pages: Vec<String>, page: &str, to: usize) -> Vec<St
     normalize_rail_pages(ordered)
 }
 
+/// The movable pages hidden from the sidebar (#1608).
+pub fn hidden_rail_pages() -> Vec<String> {
+    read_runtime(|s| s.hidden_rail_pages.clone())
+}
+
+pub fn set_hidden_rail_pages(pages: &[String]) {
+    let pages = normalize_hidden_rail_pages(pages);
+    change_runtime(|s| s.hidden_rail_pages = pages);
+}
+
+/// Hidden sidebar pages as they're stored: known movable keys only, each
+/// once, in [`DEFAULT_RAIL_PAGES`] order. Home and Settings are never hidden.
+pub fn normalize_hidden_rail_pages(pages: &[String]) -> Vec<String> {
+    DEFAULT_RAIL_PAGES
+        .iter()
+        .filter(|&&key| pages.iter().any(|p| p.trim().eq_ignore_ascii_case(key)))
+        .map(|&key| key.to_owned())
+        .collect()
+}
+
+/// `pages` with `page` hidden from the sidebar when `hidden`, and shown
+/// otherwise. Unknown or pinned keys (`"home"`, `"settings"`) change nothing.
+pub fn with_rail_page_hidden(pages: &[String], page: &str, hidden: bool) -> Vec<String> {
+    let mut list = normalize_hidden_rail_pages(pages);
+    let Some(&key) = DEFAULT_RAIL_PAGES.iter().find(|&&k| k == page) else {
+        return list;
+    };
+    list.retain(|p| p != key);
+    if hidden {
+        list.push(key.to_owned());
+    }
+    normalize_hidden_rail_pages(&list)
+}
+
 /// The name the user gave this PC, or "" to go by its hostname (#648).
 pub fn own_name() -> String {
     read_runtime(|s| s.own_name.clone())
@@ -877,9 +911,31 @@ pub fn set_window_geometry(
     });
 }
 
+/// The Reduce motion choice (#1605): "system", "on" or "off".
+pub fn reduce_motion_choice() -> String {
+    read_runtime(|s| s.reduce_motion.clone())
+}
+
+/// Sets the Reduce motion choice; the app's motion follows at once.
+pub fn set_reduce_motion_choice(choice: &str) {
+    let choice = crate::motion::normalize(choice);
+    let changed = change_runtime(|s| std::mem::replace(&mut s.reduce_motion, choice.into()) != choice);
+    if changed {
+        crate::bridge::appearance::motion_changed();
+    }
+}
+
+/// Whether NectarLink reduces its motion now: the choice in Settings, or
+/// with "system" the desktop's own setting.
+pub fn reduce_motion() -> bool {
+    crate::motion::reduced(&reduce_motion_choice(), crate::platform::reduce_motion)
+}
+
 impl Settings {
     pub fn apply_runtime(&self) {
         crate::local_contacts::configure(self.local_contacts_system);
+        set_reduce_motion_choice(&self.reduce_motion);
+        set_hide_tray_icon(self.hide_tray_icon);
         #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
         crate::platform::tray::set_one_colour(self.tray_one_colour);
         set_tray_left_click(&self.tray_left_click);
@@ -949,6 +1005,7 @@ impl Settings {
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
         set_rail_pages(self.rail_pages.clone());
+        set_hidden_rail_pages(&self.hidden_rail_pages);
         set_shelf_device(self.shelf_device.clone());
         set_window_geometry(
             self.window_screen.clone(),

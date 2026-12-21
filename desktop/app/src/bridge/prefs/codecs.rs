@@ -16,6 +16,11 @@ pub(super) fn rail_pages_json(pages: &[String]) -> QString {
     QString::from(&serde_json::to_string(&full).unwrap_or_else(|_| "[]".into()))
 }
 
+/// The pages hidden from the sidebar as QML reads them: a JSON list of keys.
+pub(super) fn hidden_rail_pages_json(pages: &[String]) -> QString {
+    QString::from(&serde_json::to_string(pages).unwrap_or_else(|_| "[]".into()))
+}
+
 /// The excluded clipboard apps as QML reads them:
 /// `[{ exe, name, icon, mode }]`, sorted by display name so switching an app's
 /// mode never jumps its row.

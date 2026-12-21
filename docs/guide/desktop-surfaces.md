@@ -94,7 +94,7 @@ Right-click the pill (or press **`Shift+F10`** or the **`Menu`** key when focuse
 - **Alerts**: **Open** (opens **Notifications**) and **Dismiss**.
 - **Idle / Ready** (when set to **Always**): **Open NectarLink** and **Pause** / **Resume phone notifications**.
 
-While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island** to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
+While Nectar Island is hidden, right-click the tray icon and pick **Show Nectar Island**, or pick it in the Command Palette, to bring it back early (or wait for the next song, call, or timer to finish). A new incoming call always shows again even while the Island is hidden, so a ringing call is never missed.
 
 #### On a Mac: in the menu bar
 
@@ -234,6 +234,7 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
 - **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.
+- **Hide tray icon** (`Settings › General` on PC, **Hide menu bar icon** on macOS, default: **Off**): Takes the tray icon away, with its clicks, hover and menu, while NectarLink keeps running. The **Media tray icon** stays if it's on.
 - **Media tray icon** and **Keep it when nothing plays** (`Settings › General` on PC, Windows and Linux, default: **Off** for both): A second tray icon for what's playing, and whether it stays when nothing plays.
 - **Media icon hover** (`Settings › General` on PC, Windows, shown when the media tray icon is on, default: **Now playing**): Whether resting the pointer on the media tray icon opens **Now playing** or shows its tooltip.
 - **Media icon left-click / double-click / middle-click / middle double-click** (`Settings › General` on PC, shown when the media tray icon is on, defaults: **Play or pause**, **Play or pause**, **Next track**, **Previous track**): What each click on the media tray icon does.

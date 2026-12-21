@@ -8,6 +8,23 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hide pages from the sidebar.** In **Settings › Appearance › Sidebar pages › Edit pages**, or
+  **Reorder pages…** from a right-click in the sidebar, each page has a switch. Turn it off and the
+  page's button leaves the sidebar, keeping its place for later; the page still opens from the
+  Command Palette and links. **Home** and **Settings** always stay. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1608](https://github.com/thtbee/nectarlink/issues/1608)).
+- **Reduce motion inside NectarLink.** **Settings › Appearance › Reduce motion** has **System**,
+  **On** and **Off**. **System** keeps following Windows, macOS or your Linux desktop, and on KDE
+  Plasma it now follows **Animation speed** too, when set to **Instant** or slowed down. **On** and
+  **Off** decide for NectarLink alone. Thanks to [@sdqfrmnsyh](https://github.com/sdqfrmnsyh) for
+  the idea ([#1605](https://github.com/thtbee/nectarlink/issues/1605)).
+- **Hide the tray icon.** Turn on **Settings › General › Hide tray icon** (**Hide menu bar icon**
+  on a Mac) and NectarLink's icon leaves the system tray or menu bar while NectarLink keeps
+  running. Open the window from the Start menu or your app launcher, by starting NectarLink again,
+  or on a Mac from the Dock. **Show Nectar Island** is in the Command Palette too. Off by default.
+  Thanks to [@Stryker-v-zakone](https://github.com/Stryker-v-zakone) for the idea
+  ([#1514](https://github.com/thtbee/nectarlink/issues/1514)).
 - **Move an app's voice chat to your PC.** On Windows and macOS, the **Calls** page has a **Voice
   chats** card: click **Find voice chats**, then **On PC** beside a game party or a chat app on your
   phone, to hear it on the PC's speakers and talk through its microphone. **Back to phone** gives it
@@ -248,7 +265,8 @@ change things that need a step from you, and its notes say so.
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens
-  once the device is back.
+  once the device is back. A waiting link that went out but got no answer shows as failed in
+  the send queue, so you can send it again if it didn't open.
 - **The Linux installer adds the libraries Qt needs to open a window.** With the portable
   download on Arch, EndeavourOS and other distributions, NectarLink could stop at start with "no Qt
   platform plugin could be initialized" because `xcb-util-cursor` and a few other X11 libraries

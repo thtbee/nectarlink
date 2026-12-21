@@ -73,6 +73,7 @@ mod media_tray;
 #[cfg(target_os = "macos")]
 pub(crate) use nectarlink_desktop_logic::menu_bar_island;
 mod messages;
+pub(crate) use nectarlink_desktop_logic::motion;
 mod messages_local;
 mod mirror;
 mod mirror_drag;
@@ -272,6 +273,10 @@ pub(crate) fn note_tray_ready() {
 
 fn main() -> ExitCode {
     MAIN_STARTED.get_or_init(std::time::Instant::now);
+    // First of all, before any other thread: a stack overflow on a thread
+    // without thread-local storage must not crash inside std (#1614).
+    #[cfg(windows)]
+    platform::stack_overflow::install();
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };

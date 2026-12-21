@@ -201,3 +201,39 @@ fn a_double_click_from_before_914_keeps_what_it_did() {
         .unwrap();
     assert_eq!(Settings::load(dir.path()).tray_double_click, "open");
 }
+
+#[test]
+fn hide_tray_icon_defaults_off_round_trips_and_updates_runtime() {
+    let _store = ScopedStore::new();
+    let dir = tempfile::tempdir().unwrap();
+
+    // Off by default, and absent in older settings files.
+    assert!(!Settings::default().hide_tray_icon);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert!(!Settings::load(dir.path()).hide_tray_icon);
+
+    // Snake-case alias is accepted too.
+    fs::write(dir.path().join(FILE_NAME), r#"{ "hide_tray_icon": true }"#).unwrap();
+    assert!(Settings::load(dir.path()).hide_tray_icon);
+
+    // Round-trips as camelCase "hideTrayIcon".
+    let hidden = Settings { hide_tray_icon: true, ..Settings::default() };
+    hidden.save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(text.contains("\"hideTrayIcon\": true"), "{text}");
+    let reloaded = Settings::load(dir.path());
+    assert!(reloaded.hide_tray_icon);
+
+    // Applying settings and toggling at runtime updates the tray's hidden state at once.
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    let _tray_lock = crate::platform::tray::HIDDEN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    reloaded.apply_runtime();
+    assert!(hide_tray_icon());
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    assert!(crate::platform::tray::is_hidden());
+
+    set_hide_tray_icon(false);
+    assert!(!hide_tray_icon());
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    assert!(!crate::platform::tray::is_hidden());
+}

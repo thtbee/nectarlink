@@ -57,6 +57,8 @@ pub mod qobject {
         /// The user has said what closing the window does; the first close
         /// asks until then (#814).
         #[qproperty(bool, close_choice_made)]
+        /// Hide NectarLink's system tray (or menu bar) icon (#1514).
+        #[qproperty(bool, hide_tray_icon, cxx_name = "hideTrayIcon")]
         /// The tray icon in one colour, matching the taskbar.
         #[qproperty(bool, tray_one_colour, cxx_name = "trayOneColour")]
         /// What left-clicking the tray icon does (a `TrayClickAction` key).
@@ -209,6 +211,9 @@ pub mod qobject {
         #[qproperty(QString, rail_pages, cxx_name = "railPages")]
         /// Whether the sidebar page order differs from the default.
         #[qproperty(bool, rail_pages_custom, cxx_name = "railPagesCustom")]
+        /// The movable pages hidden from the sidebar (#1608): a JSON list of
+        /// page keys. Changed with `setRailPageHidden`.
+        #[qproperty(QString, hidden_rail_pages, cxx_name = "hiddenRailPages")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
         /// How big text draws, in percent, on top of `ui_scale` (#733): 100, 112 or 125.
@@ -217,6 +222,8 @@ pub mod qobject {
         #[qproperty(QString, font_family, cxx_name = "fontFamily")]
         /// How text is drawn (#785): "auto", "sharp" or "smooth".
         #[qproperty(QString, text_rendering, cxx_name = "textRendering")]
+        /// Reduce motion (#1605): "system" follows the desktop, "on" or "off".
+        #[qproperty(QString, reduce_motion, cxx_name = "reduceMotion")]
         /// What the phone picture on Home shows: "theme", "wallpaper" (each
         /// phone's own) or "custom" (see PhonePicture).
         #[qproperty(QString, phone_picture, cxx_name = "phonePicture")]
@@ -664,6 +671,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "resetRailPages"]
         fn reset_rail_pages(self: Pin<&mut Preferences>);
+        /// Hides a sidebar page, or shows it again (#1608). Home and Settings
+        /// always stay.
+        #[qinvokable]
+        #[cxx_name = "setRailPageHidden"]
+        fn set_rail_page_hidden(self: Pin<&mut Preferences>, page: &QString, hidden: bool);
         /// Sets or clears a custom nickname for a device.
         #[qinvokable]
         fn set_nickname(self: Pin<&mut Preferences>, device_id: &QString, nickname: &QString);
@@ -825,6 +837,7 @@ pub struct PreferencesRust {
     comb_motion: bool,
     close_to_tray: bool,
     close_choice_made: bool,
+    hide_tray_icon: bool,
     tray_one_colour: bool,
     tray_left_click: QString,
     tray_double_click: QString,
@@ -909,10 +922,12 @@ pub struct PreferencesRust {
     rail_devices: QString,
     rail_pages: QString,
     rail_pages_custom: bool,
+    hidden_rail_pages: QString,
     ui_scale: i32,
     text_size: i32,
     font_family: QString,
     text_rendering: QString,
+    reduce_motion: QString,
     phone_picture: QString,
     default_native_text: bool,
     system_font: QString,
@@ -1365,6 +1380,20 @@ impl qobject::Preferences {
 
     pub fn reset_rail_pages(self: Pin<&mut Self>) {
         self.apply_rail_pages(Vec::new());
+    }
+
+    pub fn set_rail_page_hidden(mut self: Pin<&mut Self>, page: &QString, hidden: bool) {
+        let list = crate::settings::with_rail_page_hidden(
+            &crate::settings::hidden_rail_pages(),
+            &String::from(page),
+            hidden,
+        );
+        crate::settings::set_hidden_rail_pages(&list);
+        let json = hidden_rail_pages_json(&crate::settings::hidden_rail_pages());
+        if *self.hidden_rail_pages() != json {
+            self.as_mut().set_hidden_rail_pages(json);
+            self.save();
+        }
     }
 
     fn apply_rail_pages(mut self: Pin<&mut Self>, list: Vec<String>) {
@@ -2010,6 +2039,7 @@ impl qobject::Preferences {
             comb_motion: p.comb_motion,
             close_to_tray: p.close_to_tray,
             close_choice_made: p.close_choice_made,
+            hide_tray_icon: p.hide_tray_icon,
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.
             tray_icon_default_applied: true,
@@ -2128,6 +2158,7 @@ impl qobject::Preferences {
             text_size: u16::try_from(p.text_size).unwrap_or(100),
             font_family: crate::settings::normalize_font_family(&String::from(&p.font_family)),
             text_rendering: crate::settings::normalize_text_rendering(&String::from(&p.text_rendering)),
+            reduce_motion: crate::motion::normalize(&String::from(&p.reduce_motion)).into(),
             phone_picture: crate::settings::normalize_phone_picture(&String::from(&p.phone_picture)),
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
@@ -2138,6 +2169,7 @@ impl qobject::Preferences {
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             rail_pages: crate::settings::rail_pages(),
+            hidden_rail_pages: crate::settings::hidden_rail_pages(),
             shelf_device: crate::settings::shelf_device(),
             shelf_controls: serde_json::from_str(&String::from(&p.shelf_controls)).unwrap_or_default(),
             shelf_geometry: serde_json::from_str(&String::from(&p.shelf_geometry)).unwrap_or_default(),

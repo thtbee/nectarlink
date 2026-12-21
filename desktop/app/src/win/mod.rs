@@ -53,6 +53,7 @@ pub mod shortcut;
 pub mod single_instance;
 pub mod smtc;
 pub mod sound;
+pub mod stack_overflow;
 pub mod thumb_pipe;
 pub mod toast;
 pub mod tray;

@@ -4,7 +4,10 @@ import app.nectarlink
 
 // Accessible sheet to reorder the navigation rail's page buttons (#1062):
 // Move up and Move down buttons for every movable page, with Home pinned first
-// and Settings pinned last, plus Reset order. Each change saves immediately.
+// and Settings pinned last, plus Reset order. Each movable page also has a
+// switch that shows or hides it in the sidebar (#1608); a hidden page keeps
+// its place and stays reachable from the Command Palette and links. Each
+// change saves immediately.
 Sheet {
     id: sheet
 
@@ -38,6 +41,12 @@ Sheet {
     }
     readonly property var shownPages: ["home"].concat(visibleMovable).concat(["settings"])
     readonly property string shownKey: shownPages.join("\n")
+    // The pages the user hid from the sidebar (#1608).
+    readonly property var userHidden: {
+        let list = []
+        try { list = JSON.parse(Preferences.hiddenRailPages || "[]") } catch (e) { list = [] }
+        return Array.isArray(list) ? list : []
+    }
 
     function iconFor(key) {
         switch (key) {
@@ -109,14 +118,14 @@ Sheet {
             width: parent.width
             role: "headline"
             wrapMode: Text.WordWrap
-            text: qsTr("Reorder pages")
+            text: qsTr("Sidebar pages")
         }
         Txt {
             width: parent.width
             role: "bodySmall"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("Put the sidebar pages in the order you want. Home stays first and Settings stays last.")
+            text: qsTr("Put the pages in the order you want, and turn off the ones you don't use. Home stays first and Settings stays last.")
         }
 
         Column {
@@ -132,6 +141,7 @@ Sheet {
                     readonly property bool pinned: modelData === "home" || modelData === "settings"
                     readonly property int movableIndex: sheet.visibleMovable.indexOf(modelData)
                     readonly property string pageName: sheet.labelFor(modelData)
+                    readonly property bool hiddenByUser: !pinned && sheet.userHidden.indexOf(modelData) >= 0
                     readonly property alias upBtn: upButton
                     readonly property alias downBtn: downButton
 
@@ -155,14 +165,14 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             size: Theme.iconMd
                             name: sheet.iconFor(pageRow.modelData)
-                            color: pageRow.pinned ? Theme.surfaceContentVariant : Theme.surfaceContent
+                            color: pageRow.pinned || pageRow.hiddenByUser ? Theme.surfaceContentVariant : Theme.surfaceContent
                         }
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, parent.width - Theme.iconMd - 12)
                             role: "body"
                             elide: Text.ElideRight
-                            muted: pageRow.pinned
+                            muted: pageRow.pinned || pageRow.hiddenByUser
                             text: pageRow.pageName
                         }
                     }
@@ -189,6 +199,15 @@ Sheet {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
+                            Toggle {
+                                objectName: "railPageShown_" + pageRow.modelData
+                                anchors.verticalCenter: parent.verticalCenter
+                                compact: true
+                                label: qsTr("Show %1 in the sidebar").arg(pageRow.pageName)
+                                checked: !pageRow.hiddenByUser
+                                onToggled: (on) => Preferences.setRailPageHidden(pageRow.modelData, !on)
+                            }
+                            Item { width: 6; height: 1 }
                             IconButton {
                                 id: upButton
                                 objectName: "railPageUp_" + pageRow.modelData

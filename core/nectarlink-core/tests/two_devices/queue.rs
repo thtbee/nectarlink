@@ -564,9 +564,12 @@ async fn a_link_whose_session_ends_before_it_goes_out_queues_and_opens_once() {
 
 /// A link queued while offline is delivered on reconnect at most once: if its
 /// request went out and the phone opened it before the session dropped, the
-/// send queue removes it rather than sending it again on the next session.
+/// send queue doesn't send it again on the next session. It shows as failed,
+/// since it may not have opened, so the user can send it again.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_queued_link_whose_answer_is_lost_opens_once() {
+    use nectarlink_core::QueueStatus;
+
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = device("Pixel", DeviceKind::Phone).await;
     pair_qr(&mut pc, &mut phone).await;
@@ -603,7 +606,12 @@ async fn a_queued_link_whose_answer_is_lost_opens_once() {
 
     phone.node.set_reconnect(pc_id, true).unwrap();
     wait_online(&mut pc, phone_id).await;
-    eventually("the send queue empty", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    let failed = |pc: &TestDevice| {
+        pc.node.send_queue(Some(phone_id)).unwrap().iter().any(|item| {
+            matches!(&item.status, QueueStatus::Failed { error } if error == "Sent, but the device didn't answer")
+        })
+    };
+    eventually("the queued link failed as unanswered", || failed(&pc)).await;
     with_timeout(
         "a link on the new session",
         pc.node.open_link(phone_id, "https://example.com/after".into()),
@@ -616,6 +624,58 @@ async fn a_queued_link_whose_answer_is_lost_opens_once() {
         1,
         "the queued link opened again on the new session; opened: {opened:?}"
     );
+    let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert_eq!(queue.len(), 1, "only the unanswered link stays, as failed: {queue:?}");
+    assert!(failed(&pc), "it stays failed and isn't retried on its own: {queue:?}");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A queued link whose session ends while its request is still in the
+/// session's outbox, before the writer takes it, never left this device: it
+/// goes back to waiting and opens once when the peer is back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_queued_link_not_yet_written_when_the_session_ends_waits_and_opens_once() {
+    use nectarlink_core::QueueStatus;
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let url = "https://example.com/never-written".to_owned();
+
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    pc.node.open_link(phone_id, url.clone()).await.expect("queued while offline");
+
+    let mut hold = pc.node.hold_at("write:link.open");
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    with_timeout("the writer about to take the queued link", hold.reached()).await;
+
+    // The session ends with the request still in its outbox.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    wait_for(&mut pc, "the phone offline with the link unwritten", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    drop(hold);
+    eventually("the link back to waiting", || {
+        let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+        queue.len() == 1 && queue[0].status == QueueStatus::Waiting
+    })
+    .await;
+    assert!(phone.platform.links.lock().unwrap().is_empty(), "nothing went out on the old session");
+
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    eventually("the queued link drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    assert_eq!(*phone.platform.links.lock().unwrap(), [url]);
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;

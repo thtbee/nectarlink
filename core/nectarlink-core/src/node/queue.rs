@@ -326,45 +326,21 @@ async fn deliver_queued_rpc(
                 shared.emit(NodeEvent::QueueChanged);
             }
         }
-        // Delivered, or a link whose request already went out before its answer
-        // was lost: remove it from the queue so it never opens a second time.
-        (Ok(()), _) | (Err(_), true) => {
-            if persist_queue_state(&shared.cancel, &item.id, "complete", || {
-                shared.store.complete_queue_item(&item.id)
+        // Delivered: remove it from the queue.
+        (Ok(()), _) => {
+            settle_sent_item(shared, &item.id, "complete", true, |shared, id| {
+                shared.store.complete_queue_item(id).map(|_| ())
             })
             .await
-            .is_ok()
-            {
-                transfer::cleanup_staging_id(shared, &item.id);
-                shared.emit(NodeEvent::QueueChanged);
-            } else if !shared.cancel.is_cancelled() {
-                // Delivery already succeeded (or a link went out): keep retrying
-                // DB completion in the background without ever re-delivering,
-                // and only clean up staging once the row is actually removed.
-                let weak = Arc::downgrade(shared);
-                let item_id = item.id.clone();
-                let cancel = shared.cancel.clone();
-                tokio::spawn(async move {
-                    let completed = persist_queue_state_with_delays(
-                        &cancel,
-                        &item_id,
-                        "complete_bg",
-                        &QUEUE_COMPLETE_BG_RETRY_MS,
-                        || {
-                            let Some(shared) = weak.upgrade() else {
-                                return Ok(None);
-                            };
-                            shared.store.complete_queue_item(&item_id)
-                        },
-                    )
-                    .await
-                    .is_ok();
-                    if completed && let Some(shared) = weak.upgrade() {
-                        transfer::cleanup_staging_id(&shared, &item_id);
-                        shared.emit(NodeEvent::QueueChanged);
-                    }
-                });
-            }
+        }
+        // A link whose request went out before its answer was lost: it may
+        // have opened. Sending it again could open it twice, so it fails with
+        // a reason that says so, and the user can send it again.
+        (Err(_), true) => {
+            settle_sent_item(shared, &item.id, "mark_failed_no_answer", false, |shared, id| {
+                shared.store.mark_queue_failed(id, crate::actions::LINK_NO_ANSWER).map(|_| ())
+            })
+            .await
         }
         (Err(e), false) => {
             let reason = e.to_string();
@@ -416,6 +392,47 @@ async fn deliver_queued_rpc(
                 }
             }
         }
+    }
+}
+
+/// Moves an item that already went out to its last state (`write`): removed,
+/// or failed. It must never go back to waiting and out a second time, so if
+/// the store keeps refusing, the write goes on in the background; staging is
+/// cleaned up (`cleanup_staging`) only once the write is done.
+async fn settle_sent_item(
+    shared: &Arc<Shared>,
+    item_id: &str,
+    op: &'static str,
+    cleanup_staging: bool,
+    write: fn(&Shared, &str) -> Result<()>,
+) {
+    let settled = move |shared: &Arc<Shared>, item_id: &str| {
+        if cleanup_staging {
+            transfer::cleanup_staging_id(shared, item_id);
+        }
+        shared.emit(NodeEvent::QueueChanged);
+    };
+    if persist_queue_state(&shared.cancel, item_id, op, || write(shared, item_id)).await.is_ok() {
+        settled(shared, item_id);
+    } else if !shared.cancel.is_cancelled() {
+        let weak = Arc::downgrade(shared);
+        let item_id = item_id.to_owned();
+        let cancel = shared.cancel.clone();
+        tokio::spawn(async move {
+            let done =
+                persist_queue_state_with_delays(&cancel, &item_id, op, &QUEUE_COMPLETE_BG_RETRY_MS, || {
+                    let Some(shared) = weak.upgrade() else {
+                        return Ok(false);
+                    };
+                    write(&shared, &item_id).map(|()| true)
+                })
+                .await;
+            if matches!(done, Ok(true))
+                && let Some(shared) = weak.upgrade()
+            {
+                settled(&shared, &item_id);
+            }
+        });
     }
 }
 

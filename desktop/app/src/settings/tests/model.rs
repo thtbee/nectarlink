@@ -131,7 +131,12 @@ fn round_trips_and_defaults() {
     assert!(!def.local_api_private);
     assert_eq!(def.local_api_port, 53320);
     assert!(!def.hide_from_screen_capture);
-    def.apply_runtime();
+    assert!(!def.hide_tray_icon);
+    {
+        #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+        let _tray_lock = crate::platform::tray::HIDDEN_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        def.apply_runtime();
+    }
     assert!(flow_follow_clipboard());
     assert!(hide_cursor_on_phone(), "the PC's cursor hides while the mouse is on the phone");
     assert!(!nectar_island());
@@ -147,6 +152,7 @@ fn round_trips_and_defaults() {
         comb_motion: false,
         close_to_tray: false,
         close_choice_made: true,
+        hide_tray_icon: true,
         tray_one_colour: true,
         tray_icon_default_applied: true,
         tray_left_click: "flyout".into(),
@@ -220,6 +226,7 @@ fn round_trips_and_defaults() {
         text_size: 112,
         font_family: "Microsoft YaHei UI".into(),
         text_rendering: "sharp".into(),
+        reduce_motion: "on".into(),
         phone_picture: "wallpaper".into(),
         keep_screen_off: vec!["abc".to_owned()],
         device_nicknames: std::collections::HashMap::from([("abc".to_owned(), "Work phone".to_owned())]),
@@ -255,6 +262,7 @@ fn round_trips_and_defaults() {
             "deck".to_owned(),
             "guide".to_owned(),
         ],
+        hidden_rail_pages: vec!["deck".to_owned()],
         shelf_device: Some("ybndrfg8".to_owned()),
         shelf_controls: ShelfControls {
             close_on_copy: true,
@@ -777,6 +785,29 @@ fn text_drawing_is_one_of_the_three() {
     assert_eq!(old.text_rendering, "auto", "settings saved before the choice existed");
     let odd = Settings { text_rendering: "native".into(), ..Settings::default() }.sanitized();
     assert_eq!(odd.text_rendering, "auto");
+}
+
+#[test]
+fn reduce_motion_follows_the_system_unless_on_or_off() {
+    let _store = ScopedStore::new();
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(old.reduce_motion, "system", "settings saved before the choice existed");
+    assert_eq!(Settings::default().reduce_motion, "system");
+    let odd = Settings { reduce_motion: "always".into(), ..Settings::default() }.sanitized();
+    assert_eq!(odd.reduce_motion, "system");
+
+    let on = Settings { reduce_motion: "on".into(), ..Settings::default() };
+    let text = serde_json::to_string(&on).unwrap();
+    assert!(text.contains(r#""reduceMotion":"on""#), "{text}");
+
+    set_reduce_motion_choice("on");
+    assert_eq!(reduce_motion_choice(), "on");
+    assert!(reduce_motion(), "On reduces motion whatever the system says");
+    set_reduce_motion_choice("off");
+    assert!(!reduce_motion(), "Off keeps motion whatever the system says");
+    set_reduce_motion_choice("bogus");
+    assert_eq!(reduce_motion_choice(), "system");
+    assert_eq!(reduce_motion(), crate::platform::reduce_motion(), "System asks the desktop");
 }
 
 #[test]

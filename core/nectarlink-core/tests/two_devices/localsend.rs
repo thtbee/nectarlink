@@ -19,6 +19,11 @@ async fn start_localsend_in(
             config.localsend_ephemeral_port = true;
         }
     }
+    // Each test probes the peers it means to list. Over multicast it would
+    // also list the nodes of every LocalSend test running beside it, all from
+    // this computer's one LAN address: past eight there, the ones heard from
+    // least recently are dropped, a test's own peer among them.
+    config.localsend_multicast = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
     config.capabilities = vec!["media.control".into()];
     let platform = Arc::new(RecordingPlatform::default());
@@ -260,6 +265,85 @@ async fn a_localsend_peer_that_takes_connections_but_never_answers_drops_off() {
     assert!(
         !pc.node.localsend_peers().iter().any(|p| p.id == found.id),
         "a peer that never answers drops off the list"
+    );
+    pc.node.shutdown().await;
+}
+
+/// A probe that gets its answer after LocalSend was turned off doesn't bring
+/// the peer back to the list that turning it off cleared.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_probe_answered_after_localsend_is_off_lists_nothing() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    let _ = wait_localsend_receiving(&pc).await;
+
+    // Plain HTTP only. It reads the request, says so, and answers once let go.
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (asked_tx, asked) = tokio::sync::oneshot::channel::<()>();
+    let (answer, answer_rx) = tokio::sync::oneshot::channel::<()>();
+    tokio::spawn(async move {
+        let (mut asked_tx, mut answer_rx) = (Some(asked_tx), Some(answer_rx));
+        loop {
+            let Ok((mut tcp, _)) = listener.accept().await else { return };
+            // The whole request, so closing doesn't reset the connection
+            // under the answer.
+            let (mut buf, mut chunk) = (Vec::new(), [0u8; 4096]);
+            let mut whole = None;
+            while whole.is_none_or(|len| buf.len() < len) {
+                let Ok(n) = tcp.read(&mut chunk).await else { break };
+                if n == 0 || (buf.is_empty() && chunk[0] == 0x16) {
+                    break;
+                }
+                buf.extend_from_slice(&chunk[..n]);
+                if whole.is_none()
+                    && let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n")
+                {
+                    let head = String::from_utf8_lossy(&buf[..end]).to_ascii_lowercase();
+                    let length: usize = head
+                        .lines()
+                        .find_map(|l| l.strip_prefix("content-length:"))
+                        .and_then(|v| v.trim().parse().ok())
+                        .unwrap_or(0);
+                    whole = Some(end + 4 + length);
+                }
+            }
+            if whole.is_none_or(|len| buf.len() < len) {
+                continue;
+            }
+            let (Some(asked_tx), Some(answer_rx)) = (asked_tx.take(), answer_rx.take()) else { return };
+            let _ = asked_tx.send(());
+            let _ = answer_rx.await;
+            let body = serde_json::json!({
+                "alias": "Late", "version": "2.1", "deviceType": "desktop",
+                "fingerprint": "late-fp", "port": port, "protocol": "http", "download": false,
+            })
+            .to_string();
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = tcp.write_all(response.as_bytes()).await;
+            let _ = tcp.shutdown().await;
+        }
+    });
+
+    let probe = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.probe_localsend_peer("127.0.0.1", port).await }
+    });
+    with_timeout("the probe's request", asked).await.unwrap();
+    pc.node.set_localsend_enabled(false).unwrap();
+    assert!(pc.node.localsend_peers().is_empty());
+
+    answer.send(()).unwrap();
+    let late = with_timeout("the late answer", probe).await.unwrap().expect("the peer answered");
+    assert!(
+        !pc.node.localsend_peers().iter().any(|p| p.id == late.id),
+        "a peer that answered after LocalSend was turned off is listed: {:?}",
+        pc.node.localsend_peers()
     );
     pc.node.shutdown().await;
 }

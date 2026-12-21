@@ -10,7 +10,8 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use super::{
-    clipboard_excluded_apps_json, qobject, rail_devices_json, rail_pages_json, set_machine_auto_in_background,
+    clipboard_excluded_apps_json, hidden_rail_pages_json, qobject, rail_devices_json, rail_pages_json,
+    set_machine_auto_in_background,
 };
 use crate::{
     core_host,
@@ -36,6 +37,7 @@ impl qobject::Preferences {
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
+        self.as_mut().set_hide_tray_icon(settings.hide_tray_icon);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_tray_left_click(QString::from(&settings.tray_left_click));
         self.as_mut().set_tray_double_click(QString::from(&settings.tray_double_click));
@@ -149,12 +151,14 @@ impl qobject::Preferences {
             crate::fonts::family_of(&settings.font_family, crate::bridge::native::ffi::font_family_installed);
         self.as_mut().set_font_family(QString::from(&font_family));
         self.as_mut().set_text_rendering(QString::from(&settings.text_rendering));
+        self.as_mut().set_reduce_motion(QString::from(&settings.reduce_motion));
         self.as_mut().set_phone_picture(QString::from(&settings.phone_picture));
         crate::phone_picture::set_mode(&settings.phone_picture);
         self.as_mut().set_system_font(QString::from(&crate::bridge::native::ffi::system_ui_font()));
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         self.as_mut().set_rail_pages(rail_pages_json(&settings.rail_pages));
         self.as_mut().set_rail_pages_custom(!crate::settings::is_default_rail_pages(&settings.rail_pages));
+        self.as_mut().set_hidden_rail_pages(hidden_rail_pages_json(&settings.hidden_rail_pages));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().rust_mut().start_choice = settings.start_with_windows;
@@ -311,6 +315,12 @@ impl qobject::Preferences {
     pub(super) fn connect_tray(mut self: Pin<&mut Self>) {
         self.as_mut().on_close_to_tray_changed(|p| p.save()).release();
         self.as_mut().on_close_choice_made_changed(|p| p.save()).release();
+        self.as_mut()
+            .on_hide_tray_icon_changed(|p| {
+                crate::settings::set_hide_tray_icon(p.hide_tray_icon);
+                p.save();
+            })
+            .release();
         self.as_mut()
             .on_tray_one_colour_changed(|p| {
                 #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
@@ -727,6 +737,12 @@ impl qobject::Preferences {
                     &String::from(&p.ui_language),
                     &String::from(&p.theme),
                 );
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_reduce_motion_changed(|p| {
+                crate::settings::set_reduce_motion_choice(&String::from(&p.reduce_motion));
                 p.save();
             })
             .release();

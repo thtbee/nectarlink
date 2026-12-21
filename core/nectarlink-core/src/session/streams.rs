@@ -16,12 +16,32 @@ const _: () = assert!(
 pub(super) const FRAME_SCRATCH_SHRINK_CAP: usize = 64 * 1024;
 pub(super) const FRAME_SCRATCH_INIT_CAP: usize = 4096;
 
-pub(super) async fn writer(session: &Session, mut send: SendStream, mut outbox: mpsc::Receiver<Envelope>) {
+pub(super) async fn writer(
+    session: &Session,
+    mut send: SendStream,
+    mut outbox: mpsc::Receiver<Envelope>,
+    weak: &Weak<Shared>,
+) {
+    #[cfg(not(feature = "test-support"))]
+    let _ = weak;
     let _ = send.set_priority(CONTROL_PRIORITY);
     let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     let mut repeats = crate::traffic::RepeatGuard::default();
     while let Some(env) = outbox.recv().await {
         if let Some(start) = encode_outgoing_into(&env, &mut buf) {
+            if env.re.is_none()
+                && let Some(id) = env.id
+            {
+                #[cfg(feature = "test-support")]
+                if let Some(shared) = weak.upgrade() {
+                    shared.holds.pass(&format!("write:{}", env.t)).await;
+                }
+                // Its asker stopped waiting (the time ran out): it never
+                // goes out, so the asker can tell it's safe to send again.
+                if !session.take_request(id) {
+                    continue;
+                }
+            }
             let frame = &buf[start..];
             let rpc = env.id.is_some() || env.re.is_some();
             if !repeats.allow(&env.t, rpc, frame, Instant::now()) {

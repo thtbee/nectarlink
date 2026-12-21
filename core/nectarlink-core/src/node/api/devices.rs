@@ -53,12 +53,14 @@ impl Node {
     /// `place`, until the returned hold is released or dropped. The places:
     /// `request.send` (a request has its session and is about to go out on it),
     /// `reply:<type>` (a reply of that type arrived and is about to reach the
-    /// request waiting for it), `dial.connected` (a dial's connection is up and
-    /// its hello not yet sent), `dial.deferred` (the reconnect loop is about to
-    /// wait `DEFER_DIAL` before a dial), `supervisor.session_ended` (the
-    /// reconnect loop saw its session end and has done nothing about it yet)
-    /// and `shutdown.sessions_closed` ([`Node::shutdown`] closed the sessions
-    /// and is about to stop accepting connections).
+    /// request waiting for it), `write:<type>` (the control stream's writer
+    /// is about to take a request of that type to write it), `dial.connected`
+    /// (a dial's connection is up and its hello not yet sent), `dial.deferred`
+    /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
+    /// `supervisor.session_ended` (the reconnect loop saw its session end and
+    /// has done nothing about it yet) and `shutdown.sessions_closed`
+    /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
+    /// connections).
     #[cfg(feature = "test-support")]
     pub fn hold_at(&self, place: &str) -> crate::test_support::Hold {
         self.shared.holds.hold(place)

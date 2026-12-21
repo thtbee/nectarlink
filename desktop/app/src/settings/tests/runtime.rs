@@ -196,6 +196,45 @@ fn rail_pages_order_is_normalized_moved_and_persisted() {
 }
 
 #[test]
+fn sidebar_pages_hide_and_show_but_home_and_settings_stay() {
+    assert!(normalize_hidden_rail_pages(&[]).is_empty());
+    // Known movable keys only, each once, in the default order.
+    let cleaned = normalize_hidden_rail_pages(&[
+        "guide".into(),
+        "Home".into(),
+        "settings".into(),
+        "bogus".into(),
+        " Photos ".into(),
+        "guide".into(),
+    ]);
+    assert_eq!(cleaned, ["photos", "guide"]);
+
+    let hidden = with_rail_page_hidden(&[], "deck", true);
+    assert_eq!(hidden, ["deck"]);
+    let hidden = with_rail_page_hidden(&hidden, "messages", true);
+    assert_eq!(hidden, ["messages", "deck"]);
+    assert_eq!(with_rail_page_hidden(&hidden, "messages", true), hidden, "hiding twice keeps one");
+    assert_eq!(with_rail_page_hidden(&hidden, "deck", false), ["messages"]);
+    assert_eq!(with_rail_page_hidden(&hidden, "home", true), hidden, "Home can't be hidden");
+    assert_eq!(with_rail_page_hidden(&hidden, "settings", true), hidden, "Settings can't be hidden");
+    assert_eq!(with_rail_page_hidden(&hidden, "bogus", true), hidden);
+
+    // On disk: nothing hidden stays out of the file; a hidden page survives a restart.
+    let dir = tempfile::tempdir().unwrap();
+    Settings::default().save(dir.path()).unwrap();
+    let text = fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+    assert!(!text.contains("hiddenRailPages"), "no hidden pages stays out of the file");
+    Settings { hidden_rail_pages: vec!["apps".into()], ..Settings::default() }.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).hidden_rail_pages, ["apps"]);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "hiddenRailPages": ["settings", "guide", "home"] }"#).unwrap();
+    assert_eq!(
+        Settings::load(dir.path()).hidden_rail_pages,
+        ["guide"],
+        "a hand-edited file can't hide Settings"
+    );
+}
+
+#[test]
 fn the_shelf_device_is_kept_only_when_it_can_be_a_device_id() {
     assert_eq!(normalize_shelf_device(Some(" abc ".into())), Some("abc".into()));
     assert_eq!(normalize_shelf_device(Some(String::new())), None);
@@ -313,6 +352,7 @@ fn set_runtime_values(s: &Settings) {
     set_home_layouts_all(s.home_layouts.clone());
     set_rail_devices(s.rail_devices.clone());
     set_rail_pages(s.rail_pages.clone());
+    set_hidden_rail_pages(&s.hidden_rail_pages);
     set_shelf_device(s.shelf_device.clone());
     set_window_geometry(
         s.window_screen.clone(),
@@ -375,6 +415,7 @@ fn assert_runtime_values(s: &Settings) {
     assert_eq!(home_layouts_all(), s.home_layouts);
     assert_eq!(rail_devices(), s.rail_devices);
     assert_eq!(rail_pages(), s.rail_pages);
+    assert_eq!(hidden_rail_pages(), s.hidden_rail_pages);
     assert_eq!(shelf_device(), s.shelf_device);
     assert_eq!(
         window_geometry(),
@@ -398,6 +439,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     assert_runtime_values(&defaults);
 
     let chosen = Settings {
+        hidden_rail_pages: vec!["calls".into(), "deck".into()],
         tray_left_click: "flyout".into(),
         tray_double_click: "send_files".into(),
         tray_middle_click: "play_pause".into(),
@@ -489,6 +531,8 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     assert!(rail_devices().is_empty());
     set_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|&p| p.to_owned()).collect());
     assert!(rail_pages().is_empty(), "the default order is kept as empty");
+    set_hidden_rail_pages(&["Deck".into(), "home".into(), "settings".into(), "calls".into(), "deck".into()]);
+    assert_eq!(hidden_rail_pages(), ["calls", "deck"], "Home and Settings never hide");
     set_shelf_device(Some(" not an id ".into()));
     assert_eq!(shelf_device(), None);
     set_window_geometry(Some("  ".into()), Some(5), None, 1, 99_999, false);

@@ -356,6 +356,8 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("mirrorToolbarLayout", json!("floating"), json!("side")),
         ("fluentBackdrop", json!("glassy"), json!("acrylic")),
         ("nectarIslandShow", json!("never"), json!("always")),
+        ("reduceMotion", json!("sometimes"), json!("on")),
+        ("hiddenRailPages", json!(["home"]), json!(["photos", "deck"])),
         // Shortcuts.
         ("commandPaletteHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Shift+P")),
         ("continuityPhotoHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Shift+1")),

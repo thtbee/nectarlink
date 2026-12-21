@@ -395,6 +395,11 @@ pub(crate) async fn pc_power(shared: &Arc<Shared>, session: &Session, action: Po
     Ok(())
 }
 
+/// Why a queued link that went out but got no answer failed: it may have
+/// opened, so it isn't sent again on its own. The apps match this text to
+/// show it in the user's language.
+pub(crate) const LINK_NO_ANSWER: &str = "Sent, but the device didn't answer";
+
 pub(crate) fn is_transient_send_error(err: &Error) -> bool {
     matches!(err, Error::Offline | Error::Network(_) | Error::Timeout)
 }
