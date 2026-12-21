@@ -1537,7 +1537,7 @@ fn share_wayland(
         result?;
         let Some(next) = next else { break };
         if portal.sources.len() == 1 && !portal.view_only {
-            platform::input::release_held_buttons();
+            crate::remote::release_mirror_touch_for(peer);
         }
         tracing::debug!(peer = %peer.short(), display = ?next.display, "restarting Wayland capture in the same portal session");
         options = next;

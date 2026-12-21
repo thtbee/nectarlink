@@ -199,12 +199,32 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
-/// Releases any mouse buttons still held down by remote input.
-pub fn release_held_buttons() {
-    let (left, right, middle) = {
+/// Releases a single held mouse button: releases Gamescope's `UINPUT_POINTER`
+/// if active, never opens a Wayland portal consent prompt, and avoids XTest on
+/// Wayland.
+pub fn release_button(button: MouseButton) {
+    {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        s.take_held_and_reset()
-    };
+        match button {
+            MouseButton::Left => s.held_left = false,
+            MouseButton::Right => s.held_right = false,
+            MouseButton::Middle => s.held_middle = false,
+        }
+    }
+    release_buttons_os(
+        button == MouseButton::Left,
+        button == MouseButton::Right,
+        button == MouseButton::Middle,
+    );
+}
+
+/// Forgets the sub-pixel move and scroll of the device that drove the
+/// pointer last, when another device takes over or it leaves.
+pub fn reset_pointer_state() {
+    STATE.lock().unwrap_or_else(|e| e.into_inner()).reset_remainders();
+}
+
+fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
     }

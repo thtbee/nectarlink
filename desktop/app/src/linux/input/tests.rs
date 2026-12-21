@@ -230,16 +230,21 @@ fn accumulates_subpixel_move_and_scroll_remainders() {
 }
 
 #[test]
-fn tracks_held_mouse_buttons_and_resets_on_release() {
+fn tracks_held_mouse_buttons_and_resets_remainders_without_dropping_them() {
     let mut s = InputState::default();
     s.record_button(MouseButton::Left, ButtonAction::Down);
     s.record_button(MouseButton::Right, ButtonAction::Click);
     assert!(s.held_left);
     assert!(!s.held_right);
 
-    let held = s.take_held_and_reset();
-    assert_eq!(held, (true, false, false));
-    assert!(!s.held_left);
+    assert_eq!(s.accumulate_move(0.4, -0.4), (0, 0));
+    assert_eq!(s.accumulate_scroll(0.3, 0.3), (0, 0));
+    s.reset_remainders();
+    // The next device starts from whole pixels and notches.
+    assert_eq!(s.accumulate_move(0.4, -0.4), (0, 0));
+    assert_eq!(s.accumulate_scroll(0.3, 0.3), (0, 0));
+    // A button another device holds stays held.
+    assert!(s.held_left);
 }
 
 #[test]

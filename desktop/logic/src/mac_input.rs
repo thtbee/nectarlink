@@ -410,11 +410,19 @@ impl InputState {
         os_pos
     }
 
-    /// Clears all held buttons and transient state, returning the buttons that
-    /// were held and need release events.
-    pub fn take_held_and_reset(&mut self) -> Vec<MouseButton> {
-        let bits = self.held_buttons;
-        self.held_buttons = 0;
+    /// Clears a single held button bit, returning `true` if that button was held.
+    pub fn take_held_button(&mut self, button: MouseButton) -> bool {
+        let bit = button_bit(button);
+        let was_held = self.held_buttons & bit != 0;
+        self.held_buttons &= !bit;
+        was_held
+    }
+
+    /// Clears the click count, the last click, the pending move and the
+    /// sub-pixel remainders: what one device leaves behind that the next
+    /// device's input must not build on. Held buttons stay, since another
+    /// device may still hold one.
+    pub fn reset_transient(&mut self) {
         self.move_rem_x = 0.0;
         self.move_rem_y = 0.0;
         self.scroll_rem_x = 0.0;
@@ -424,18 +432,6 @@ impl InputState {
         self.last_click_pos = None;
         self.click_count = 0;
         self.last_move = None;
-
-        let mut held = Vec::with_capacity(3);
-        if bits & BTN_BIT_LEFT != 0 {
-            held.push(MouseButton::Left);
-        }
-        if bits & BTN_BIT_MIDDLE != 0 {
-            held.push(MouseButton::Middle);
-        }
-        if bits & BTN_BIT_RIGHT != 0 {
-            held.push(MouseButton::Right);
-        }
-        held
     }
 }
 
@@ -741,11 +737,12 @@ mod tests {
         assert_eq!(motion_event_type(s.held_buttons()), (EVENT_RIGHT_MOUSE_DRAGGED, MOUSE_BUTTON_RIGHT));
 
         assert_eq!(s.mouse_down(MouseButton::Middle, (10.0, 20.0), t0), 1);
-        let released = s.take_held_and_reset();
-        assert_eq!(released, vec![MouseButton::Middle, MouseButton::Right]);
+        assert!(s.take_held_button(MouseButton::Right));
+        assert!(!s.take_held_button(MouseButton::Right));
+        assert_eq!(motion_event_type(s.held_buttons()), (EVENT_OTHER_MOUSE_DRAGGED, MOUSE_BUTTON_CENTER));
+        assert!(s.take_held_button(MouseButton::Middle));
         assert_eq!(s.held_buttons(), 0);
         assert_eq!(motion_event_type(s.held_buttons()), (EVENT_MOUSE_MOVED, MOUSE_BUTTON_LEFT));
-        assert_eq!(s.drag_click_state(), 0);
 
         assert_eq!(button_event_type(MouseButton::Left, true), (EVENT_LEFT_MOUSE_DOWN, MOUSE_BUTTON_LEFT));
         assert_eq!(button_event_type(MouseButton::Right, false), (EVENT_RIGHT_MOUSE_UP, MOUSE_BUTTON_RIGHT));
@@ -753,6 +750,37 @@ mod tests {
             button_event_type(MouseButton::Middle, true),
             (EVENT_OTHER_MOUSE_DOWN, MOUSE_BUTTON_CENTER)
         );
+    }
+
+    #[test]
+    fn reset_keeps_another_devices_click_from_becoming_a_double_click() {
+        let mut s = InputState::new();
+        let t0 = Instant::now();
+        let soon = t0 + Duration::from_millis(100);
+
+        // Without a reset, a second click at the same spot is a double-click.
+        assert_eq!(s.mouse_down(MouseButton::Left, (50.0, 50.0), t0), 1);
+        assert_eq!(s.mouse_up(MouseButton::Left), 1);
+        assert_eq!(s.mouse_down(MouseButton::Left, (50.0, 50.0), soon), 2);
+        assert_eq!(s.mouse_up(MouseButton::Left), 2);
+
+        // Device A clicks and leaves; device B clicks the same spot right after.
+        let mut s = InputState::new();
+        assert_eq!(s.mouse_down(MouseButton::Left, (50.0, 50.0), t0), 1);
+        assert_eq!(s.mouse_up(MouseButton::Left), 1);
+        s.record_injected_move(t0, (0.0, 0.0), (50.0, 50.0));
+        assert_eq!(s.accumulate_move(0.4, 0.0), (0, 0));
+        s.reset_transient();
+        assert_eq!(s.mouse_down(MouseButton::Left, (50.0, 50.0), soon), 1);
+        assert_eq!(s.drag_click_state(), 1);
+        // The pending move and sub-pixel remainder went with device A.
+        assert_eq!(s.resolve_cursor_pos((0.0, 0.0), soon), (0.0, 0.0));
+        assert_eq!(s.accumulate_move(0.4, 0.0), (0, 0));
+
+        // A button held when the reset comes stays held.
+        s.reset_transient();
+        assert_eq!(motion_event_type(s.held_buttons()), (EVENT_LEFT_MOUSE_DRAGGED, MOUSE_BUTTON_LEFT));
+        assert_eq!(s.drag_click_state(), 1);
     }
 
     #[test]

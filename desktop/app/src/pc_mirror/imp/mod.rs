@@ -301,8 +301,8 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
         (previous, stop, force_keyframe)
     };
     if let Some(previous) = previous {
-        release_held_input();
-        crate::input_share::leave_remote();
+        release_held_input(previous.peer);
+        let _ = crate::input_share::leave_remote_for(previous.peer);
         // A separate stop could arrive after switching back to this phone.
         // On Wayland the old worker already closes its video stream.
         #[cfg(target_os = "linux")]
@@ -364,8 +364,8 @@ pub fn stop_for(peer: &DeviceId) {
         }
     };
     if stopped {
-        release_held_input();
-        crate::input_share::leave_remote();
+        release_held_input(*peer);
+        let _ = crate::input_share::leave_remote_for(*peer);
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
     }
@@ -374,8 +374,8 @@ pub fn stop_for(peer: &DeviceId) {
 /// Stops `peer`'s view of this PC's screen (or a player), leaving a webcam view alone.
 pub fn stop_screen_for(peer: &DeviceId) {
     if take_session(peer, |s| !s.camera) {
-        release_held_input();
-        crate::input_share::leave_remote();
+        release_held_input(*peer);
+        let _ = crate::input_share::leave_remote_for(*peer);
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
     }
@@ -415,17 +415,17 @@ pub fn stop_all() {
         }
     };
     if let Some((peer, camera)) = stopped {
-        release_held_input();
-        crate::input_share::leave_remote();
+        release_held_input(peer);
+        let _ = crate::input_share::leave_remote_for(peer);
         notify_stopped(peer, camera);
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
     }
 }
 
-/// Lets go of whatever the viewer held down: mouse buttons, and the pen.
-fn release_held_input() {
-    platform::input::release_held_buttons();
+/// Lets go of whatever `peer` held down: mouse buttons, and the pen.
+fn release_held_input(peer: DeviceId) {
+    crate::remote::release_mirror_touch_for(peer);
     crate::pen_player::release();
 }
 
@@ -514,8 +514,10 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     }
     let _ = crate::input_share::enter_remote(*peer);
     let inject = || match input {
-        MirrorInput::Touch { action, x, y, pointer: 0 } => {
-            platform::input::mirror_touch(action, x, y);
+        MirrorInput::Touch { action, x, y, pointer: 0 } if x.is_finite() && y.is_finite() => {
+            crate::remote::handle_mirror_touch(*peer, action, || {
+                platform::input::mirror_touch(action, x, y);
+            });
         }
         // This PC has one pointer, and offers no more (`mirror.touch.multi`).
         MirrorInput::Touch { .. } => {}
@@ -2215,20 +2217,22 @@ fn cleanup_session(stop: &Arc<AtomicBool>) -> bool {
     let removed = {
         let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if guard.as_ref().is_some_and(|s| Arc::ptr_eq(&s.stop, stop)) {
-            guard.take().is_some()
+            guard.take().map(|s| s.peer)
         } else {
-            false
+            None
         }
     };
-    if removed {
+    if let Some(peer) = removed {
         #[cfg(windows)]
         platform::input::set_absolute_area(None);
-        release_held_input();
-        crate::input_share::leave_remote();
+        release_held_input(peer);
+        let _ = crate::input_share::leave_remote_for(peer);
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
         core_host::refresh_capabilities();
+        true
+    } else {
+        false
     }
-    removed
 }
 
 #[cfg(test)]

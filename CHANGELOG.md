@@ -215,6 +215,12 @@ change things that need a step from you, and its notes say so.
   message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
   Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1609](https://github.com/thtbee/nectarlink/issues/1609)).
+- **One device leaving no longer cuts off another device's control of the PC.** When a second
+  phone or PC disconnected, stopped sharing its screen or turned off remote input, it could let
+  go of another device's mouse drag, Alt+Tab, laser pointer or gamepad. Now each device lets go
+  only of what it was holding, and the mouse no longer freezes the app while Linux asks for
+  permission to control it. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1568](https://github.com/thtbee/nectarlink/pull/1568)).
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens
