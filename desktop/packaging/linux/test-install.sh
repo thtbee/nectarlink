@@ -150,6 +150,8 @@ ROOT_ROUND_TRIP='
 check deb docker.io/library/ubuntu:24.04 "${ROOT_ROUND_TRIP}"
 check rpm registry.fedoraproject.org/fedora:40 "${ROOT_ROUND_TRIP}"
 check tarball docker.io/library/archlinux:latest "${ROOT_ROUND_TRIP}"
+# The container's shell expands these.
+# shellcheck disable=SC2016
 check home-folder docker.io/library/ubuntu:24.04 '
     useradd -m user
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh"
@@ -158,6 +160,17 @@ check home-folder docker.io/library/ubuntu:24.04 '
     # The menu entry starts the launcher by its full path, which the session PATH may not have.
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" %U" /home/user/.local/share/applications/nectarlink.desktop
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" --task find-phone" /home/user/.local/share/applications/nectarlink.desktop
+    # Starting at login on a window manager, as the app sets it up: the user
+    # unit and its link, and a block in the compositor config.
+    units=/home/user/.config/systemd/user
+    mkdir -p /home/user/.config/sway "$units/graphical-session.target.wants"
+    printf "%s\n" "font pango:monospace 8" "" \
+        "# >>> NectarLink at login (managed by NectarLink: Settings > General; turning it off removes it) >>>" \
+        "exec /home/user/.local/bin/nectarlink-desktop --minimized" "# <<< NectarLink at login <<<" \
+        > /home/user/.config/sway/config
+    touch "$units/nectarlink-autostart.service"
+    ln -s ../nectarlink-autostart.service "$units/graphical-session.target.wants/nectarlink-autostart.service"
+    chown -R user:user /home/user/.config
     # With sudo there now, removing the copy in the home folder still needs no password.
     apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo >/dev/null
     su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall" </dev/null > /tmp/uninstall.log 2>&1 \
@@ -167,7 +180,10 @@ check home-folder docker.io/library/ubuntu:24.04 '
         echo "removing the copy in the home folder asked for sudo" >&2
         exit 1
     fi
-    ! test -e /home/user/.local/bin/nectarlink-desktop'
+    ! test -e /home/user/.local/bin/nectarlink-desktop
+    test "$(cat /home/user/.config/sway/config)" = "font pango:monospace 8"
+    ! test -e "$units/nectarlink-autostart.service"
+    ! test -L "$units/graphical-session.target.wants/nectarlink-autostart.service"'
 check bad-version docker.io/library/ubuntu:24.04 '
     if sh /dist/install.sh --version ../../tmp/x > /tmp/install.log 2>&1; then
         cat /tmp/install.log
