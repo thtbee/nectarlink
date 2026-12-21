@@ -837,9 +837,38 @@ Item {
     function exportSettings() { settingsExporter.load().open() }
     function importSettings() { settingsImporter.load().open() }
     function askToImport(url) {
-        let report = { ok: false, error: "", applied: 0, changed: 0, skipped: [] }
+        let report = { ok: false, error: "", applied: 0, changed: 0, skipped: [], shortened: [] }
         try { report = JSON.parse(Preferences.checkSettingsFile(url)) } catch (e) {}
         settingsImportSheet.load().ask(url, report)
+    }
+
+    // What an import deletes by keeping something for less time than now,
+    // as Settings says it for chat notes.
+    function importDeletes(shortened) {
+        const lines = []
+        for (const { key, days } of shortened || []) {
+            const line = key === "chatRetentionDays"
+                ? (days === 1
+                    ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
+                    : days === 7
+                    ? qsTr("Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
+                    : qsTr("Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.").arg(days))
+                : key === "timelineRetentionDays"
+                ? (days === 30 ? qsTr("Timeline entries on this PC older than 30 days are deleted now.")
+                    : days === 90 ? qsTr("Timeline entries on this PC older than 90 days are deleted now.")
+                    : days === 365 ? qsTr("Timeline entries on this PC older than a year are deleted now.")
+                    : "")
+                : key === "notificationHistoryDays"
+                ? (days === 1 ? qsTr("Notification history older than a day is deleted now.")
+                    : days === 3 ? qsTr("Notification history older than 3 days is deleted now.")
+                    : days === 7 ? qsTr("Notification history older than a week is deleted now.")
+                    : days === 30 ? qsTr("Notification history older than 30 days is deleted now.")
+                    : "")
+                : ""
+            if (line !== "")
+                lines.push(line)
+        }
+        return lines
     }
 
     OnDemand {
@@ -895,6 +924,16 @@ Item {
                     text: sheet.report.ok !== true ? String(sheet.report.error || "")
                         : sheet.report.changed > 0 ? qsTr("Settings it changes: %1. The rest stay as they are.").arg(sheet.report.changed)
                         : qsTr("Your settings already match this file.")
+                }
+                Txt {
+                    objectName: "settingsImportDeletes"
+                    readonly property var lines: sheet.report.ok === true && sheet.report.changed > 0
+                        ? page.importDeletes(sheet.report.shortened) : []
+                    width: parent.width
+                    visible: lines.length > 0
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    text: lines.join("\n")
                 }
                 Txt {
                     objectName: "settingsImportSkipped"

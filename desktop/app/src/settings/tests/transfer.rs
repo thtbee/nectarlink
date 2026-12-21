@@ -3,7 +3,7 @@
 use super::*;
 use crate::settings::transfer::{
     CHECKED_KEYS, COUPLED_KEYS, EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip, bloom_seeds, export,
-    import, is_excluded, is_exported,
+    import, is_excluded, is_exported, shortened,
 };
 
 fn file(settings: serde_json::Value) -> String {
@@ -396,4 +396,83 @@ fn the_preset_seeds_are_the_themes() {
     let seeds = bloom_seeds();
     assert!(seeds.iter().any(|seed| seed == "honey"), "{seeds:?}");
     assert!(seeds.len() >= 5, "{seeds:?}");
+}
+
+// An import that keeps something for less time than now says so first,
+// since the older part goes at once; no limit (0) is the longest.
+#[test]
+fn shorter_retention_is_named_before_importing() {
+    let now = Settings {
+        notification_history_days: 30,
+        timeline_retention_days: 0,
+        chat_retention_days: 7,
+        ..Settings::default()
+    };
+    let longer = Settings { chat_retention_days: 0, ..now.clone() };
+    assert!(shortened(&now, &longer).is_empty(), "longer or the same deletes nothing");
+    let shorter = Settings {
+        notification_history_days: 3,
+        timeline_retention_days: 365,
+        chat_retention_days: 1,
+        ..now.clone()
+    };
+    assert_eq!(
+        shortened(&now, &shorter),
+        [("notificationHistoryDays", 3), ("timelineRetentionDays", 365), ("chatRetentionDays", 1)]
+    );
+    let imported =
+        import(&file(serde_json::json!({ "chatRetentionDays": 1, "uiScale": 125 })), &now).unwrap();
+    assert_eq!(imported.shortened, [("chatRetentionDays", 1)]);
+    let imported = import(&file(serde_json::json!({ "timelineRetentionDays": 90 })), &now).unwrap();
+    assert_eq!(imported.shortened, [("timelineRetentionDays", 90)]);
+    // A value left out isn't applied, so it deletes nothing.
+    let imported = import(&file(serde_json::json!({ "chatRetentionDays": 2 })), &now).unwrap();
+    assert!(imported.shortened.is_empty());
+}
+
+/// The values a Settings row's `options` offer, the row found by `anchor`,
+/// a line of it after the options.
+fn offered(qml: &str, anchor: &str) -> Vec<String> {
+    let at = qml.find(anchor).unwrap_or_else(|| panic!("{anchor} isn't in the QML"));
+    let start = qml[..at].rfind("options: [").expect("the row has options");
+    let end = start + qml[start..].find(']').expect("the options end");
+    let mut values: Vec<String> = qml[start..end]
+        .split("value:")
+        .skip(1)
+        .map(|rest| {
+            rest.trim_start().trim_start_matches('"').chars().take_while(|c| c.is_alphanumeric()).collect()
+        })
+        .collect();
+    values.sort();
+    values
+}
+
+fn sorted<T: ToString>(values: &[T]) -> Vec<String> {
+    let mut values: Vec<String> = values.iter().map(ToString::to_string).collect();
+    values.sort();
+    values
+}
+
+// The choices imports are checked against are the ones the Settings rows
+// offer.
+#[test]
+fn the_choices_are_what_settings_offers() {
+    let storage = include_str!("../../../qml/components/SettingsStorageSection.qml");
+    let sound = include_str!("../../../qml/components/SettingsSoundSection.qml");
+    let general = include_str!("../../../qml/components/SettingsGeneralSection.qml");
+    assert_eq!(
+        offered(storage, "value: String(Preferences.timelineRetentionDays)"),
+        sorted(&TIMELINE_RETENTION_DAY_CHOICES)
+    );
+    assert_eq!(
+        offered(storage, "value: String(Preferences.chatRetentionDays)"),
+        sorted(&CHAT_RETENTION_DAY_CHOICES)
+    );
+    assert_eq!(
+        offered(storage, "value: String(Preferences.notificationHistoryDays)"),
+        sorted(&crate::state::HISTORY_DAY_CHOICES)
+    );
+    assert_eq!(offered(sound, "onPicked: (v) => Preferences.mediaTime = v"), sorted(&MEDIA_TIMES));
+    assert_eq!(offered(general, "value: Preferences.nectarIslandPosition"), sorted(&ISLAND_POSITIONS));
+    assert_eq!(offered(general, "value: Preferences.nectarIslandLook"), sorted(&ISLAND_LOOKS));
 }

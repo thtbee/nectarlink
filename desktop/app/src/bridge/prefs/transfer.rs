@@ -18,7 +18,9 @@ use crate::{
 };
 
 /// What checking or importing a file found, for Settings: `{ ok, error,
-/// applied, changed, skipped }`, `skipped` the keys left out, in name order.
+/// applied, changed, skipped, excluded, shortened }`, `skipped` the keys
+/// left out, in name order, and `shortened` what's then kept for less time
+/// than now, as `{ key, days }`.
 fn report(result: &Result<transfer::Imported, String>) -> QString {
     let value = match result {
         Ok(imported) => serde_json::json!({
@@ -28,6 +30,11 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "changed": imported.changed,
             "skipped": imported.skipped.iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>(),
             "excluded": imported.skipped.iter().filter(|(_, why)| *why == Skip::Excluded).count(),
+            "shortened": imported
+                .shortened
+                .iter()
+                .map(|(key, days)| serde_json::json!({ "key": key, "days": days }))
+                .collect::<Vec<_>>(),
         }),
         Err(error) => serde_json::json!({
             "ok": false,
@@ -36,6 +43,7 @@ fn report(result: &Result<transfer::Imported, String>) -> QString {
             "changed": 0,
             "skipped": [],
             "excluded": 0,
+            "shortened": [],
         }),
     };
     QString::from(&value.to_string())

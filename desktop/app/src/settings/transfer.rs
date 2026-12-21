@@ -432,6 +432,27 @@ pub struct Imported {
     pub changed: usize,
     /// The keys skipped, in name order, and why.
     pub skipped: Vec<(String, Skip)>,
+    /// What importing keeps for less time than now, deleting the older
+    /// part at once: see [`shortened`].
+    pub shortened: Vec<(&'static str, u32)>,
+}
+
+/// The keys for how long something is kept, whose older part goes as soon
+/// as they're shortened.
+pub const RETENTION_KEYS: [&str; 3] =
+    ["notificationHistoryDays", "timelineRetentionDays", "chatRetentionDays"];
+
+/// Which of [`RETENTION_KEYS`] `after` keeps for less time than `before`,
+/// with the days `after` keeps: 0 days is no limit.
+pub fn shortened(before: &Settings, after: &Settings) -> Vec<(&'static str, u32)> {
+    let limit = |days: u32| if days == 0 { u32::MAX } else { days };
+    let days = |s: &Settings| [s.notification_history_days, s.timeline_retention_days, s.chat_retention_days];
+    RETENTION_KEYS
+        .iter()
+        .zip(days(before).into_iter().zip(days(after)))
+        .filter(|(_, (was, will))| limit(*will) < limit(*was))
+        .map(|(key, (_, will))| (*key, will))
+        .collect()
 }
 
 /// The settings as the settings file holds them, as a JSON object.
@@ -547,7 +568,8 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
     let mut applied: Vec<String> = applied.into_iter().map(|(key, _)| key.clone()).collect();
     applied.sort();
     skipped.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(Imported { settings, applied, changed, skipped })
+    let shortened = shortened(current, &settings);
+    Ok(Imported { settings, applied, changed, skipped, shortened })
 }
 
 /// Sets `key` to `value` in a settings object; `null` leaves it to its

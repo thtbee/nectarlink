@@ -1060,6 +1060,7 @@ Item {
             const skipped = findChild(sheet, "settingsImportSkipped")
             verify(skipped.visible)
             compare(skipped.text, "Left out: obsPassword, somethingNew")
+            verify(!findChild(sheet, "settingsImportDeletes").visible, "nothing is kept for less time")
             compare(Preferences.settingsImports.length, 0, "nothing changes while it asks")
             const confirm = findChild(sheet, "settingsImportConfirm")
             verify(confirm.visible)
@@ -1084,6 +1085,47 @@ Item {
             verify(!findChild(sheet, "settingsImportConfirm").visible)
             sheet.close()
             compare(Preferences.settingsImports.length, 1)
+            Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
+        }
+
+        function test_importing_says_what_shorter_retention_deletes() {
+            const page = make()
+            page.showSection("general")
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 3, changed: 3, skipped: [],
+                excluded: 0, shortened: [{ key: "notificationHistoryDays", days: 3 },
+                    { key: "timelineRetentionDays", days: 365 }, { key: "chatRetentionDays", days: 7 }] })
+            page.askToImport("file:///C:/Users/me/short.json")
+            const sheet = onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
+            const deletes = findChild(sheet, "settingsImportDeletes")
+            verify(deletes.visible, "it says what goes before importing")
+            compare(deletes.text, "Notification history older than 3 days is deleted now.\n"
+                + "Timeline entries on this PC older than a year are deleted now.\n"
+                + "Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
+            verify(findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+
+            // Each choice has its own words.
+            compare(page.importDeletes([{ key: "chatRetentionDays", days: 1 }, { key: "chatRetentionDays", days: 30 },
+                { key: "timelineRetentionDays", days: 30 }, { key: "timelineRetentionDays", days: 90 },
+                { key: "notificationHistoryDays", days: 1 }, { key: "notificationHistoryDays", days: 7 },
+                { key: "notificationHistoryDays", days: 30 }]), [
+                "Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.",
+                "Chat notes on this PC older than 30 days are deleted now. Files stay, and your other devices keep their copies.",
+                "Timeline entries on this PC older than 30 days are deleted now.",
+                "Timeline entries on this PC older than 90 days are deleted now.",
+                "Notification history older than a day is deleted now.",
+                "Notification history older than a week is deleted now.",
+                "Notification history older than 30 days is deleted now."
+            ])
+            compare(page.importDeletes([{ key: "somethingElse", days: 1 }]), [])
+            compare(page.importDeletes(undefined), [])
+
+            // A file that changes nothing deletes nothing.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 3, changed: 0, skipped: [],
+                excluded: 0, shortened: [{ key: "chatRetentionDays", days: 7 }] })
+            page.askToImport("file:///C:/Users/me/same.json")
+            verify(!findChild(sheet, "settingsImportDeletes").visible)
+            sheet.close()
             Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
         }
 
