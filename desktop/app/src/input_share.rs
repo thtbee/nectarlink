@@ -71,7 +71,6 @@ pub fn enter_remote_with_setting(peer: DeviceId, follow_clipboard: bool) -> bool
 }
 
 /// Transitions Flow cursor/keyboard focus back from the remote phone/tablet to the PC.
-#[allow(dead_code)]
 pub fn leave_remote() -> Option<DeviceId> {
     active_slot().lock().unwrap_or_else(|e| e.into_inner()).take()
 }

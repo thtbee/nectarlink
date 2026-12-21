@@ -194,9 +194,16 @@ impl HeldButtons {
 
 static HELD_BUTTONS: LazyLock<Mutex<HeldButtons>> = LazyLock::new(|| Mutex::new(HeldButtons::default()));
 
-/// Tracks which peer currently owns the OS Alt+Tab switcher. Never held across
-/// OS or Wayland portal I/O so slow dialogs cannot freeze Qt or event dispatch.
-static SWITCHER_OWNED: Mutex<Option<DeviceId>> = Mutex::new(None);
+/// The devices that stepped the OS Alt+Tab switcher since it opened. Any of
+/// them can finish it, so one device's swipe never strands another's Alt.
+/// Never held across OS or Wayland portal I/O so slow dialogs cannot freeze Qt
+/// or event dispatch.
+static SWITCHER_DRIVERS: Mutex<Vec<DeviceId>> = Mutex::new(Vec::new());
+
+/// The device whose pointer input came last. When another device takes over,
+/// or this one leaves, the platform's click count and sub-pixel remainders
+/// are reset so one device's click never pairs with another's.
+static POINTER_PEER: Mutex<Option<DeviceId>> = Mutex::new(None);
 
 fn button_bit(button: MouseButton) -> u8 {
     match button {
@@ -220,6 +227,12 @@ pub(crate) fn record_pointer_buttons(peer: DeviceId, mask: u8) {
 
 pub(crate) fn take_pointer_buttons_to_release(peer: DeviceId) -> u8 {
     HELD_BUTTONS.lock().unwrap_or_else(|e| e.into_inner()).release_source(peer, ButtonSource::PointerIn)
+}
+
+/// Whether `HELD_BUTTONS` is free, for tests that check no lock is held across I/O.
+#[cfg(test)]
+pub(crate) fn held_buttons_unlocked() -> bool {
+    HELD_BUTTONS.try_lock().is_ok()
 }
 
 pub(crate) fn stale_down_buttons(down_mask: u8) -> u8 {
@@ -280,6 +293,7 @@ fn apply_mirror_touch(
 /// without holding any lock across OS/portal I/O or Qt geometry queries.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn handle_mirror_touch(peer: DeviceId, action: TouchAction, inject: impl FnOnce()) {
+    note_pointer_peer(peer);
     apply_mirror_touch(&HELD_BUTTONS, peer, action, inject, platform::input::release_button);
 }
 
@@ -295,7 +309,7 @@ pub fn release_mirror_touch_for(peer: DeviceId) {
 }
 
 fn apply_gesture(
-    switcher: &Mutex<Option<DeviceId>>,
+    switcher: &Mutex<Vec<DeviceId>>,
     peer: DeviceId,
     gesture: TouchGesture,
     inject: impl FnOnce(TouchGesture),
@@ -303,21 +317,26 @@ fn apply_gesture(
 ) {
     match gesture {
         TouchGesture::SwitcherNext | TouchGesture::SwitcherPrevious => {
-            *switcher.lock().unwrap_or_else(|e| e.into_inner()) = Some(peer);
-            // Never hold `SWITCHER_OWNED` across OS/portal I/O.
+            {
+                let mut drivers = switcher.lock().unwrap_or_else(|e| e.into_inner());
+                if !drivers.contains(&peer) {
+                    drivers.push(peer);
+                }
+            }
+            // Never hold `SWITCHER_DRIVERS` across OS/portal I/O.
             inject(gesture);
-            // If `release_peer` or `SwitcherDone` cleared ownership while a
-            // portal dialog or OS call was in flight and nobody else took over,
-            // make sure Alt isn't left held.
-            if switcher.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+            // If `release_peer` or `SwitcherDone` ended the switcher while a
+            // portal dialog or OS call was in flight and nobody stepped it
+            // since, make sure Alt isn't left held.
+            if switcher.lock().unwrap_or_else(|e| e.into_inner()).is_empty() {
                 close_switcher();
             }
         }
         TouchGesture::SwitcherDone => {
             let should_close = {
-                let mut guard = switcher.lock().unwrap_or_else(|e| e.into_inner());
-                if *guard == Some(peer) {
-                    *guard = None;
+                let mut drivers = switcher.lock().unwrap_or_else(|e| e.into_inner());
+                if drivers.contains(&peer) {
+                    drivers.clear();
                     true
                 } else {
                     false
@@ -333,24 +352,56 @@ fn apply_gesture(
 
 fn release_peer(
     owned: &Mutex<HeldButtons>,
-    switcher: &Mutex<Option<DeviceId>>,
+    switcher: &Mutex<Vec<DeviceId>>,
     peer: DeviceId,
     release_button: impl FnMut(MouseButton),
     close_switcher: impl FnOnce(),
 ) {
     let to_release = owned.lock().unwrap_or_else(|e| e.into_inner()).release_peer(peer);
-    let had_switcher = {
-        let mut guard = switcher.lock().unwrap_or_else(|e| e.into_inner());
-        if *guard == Some(peer) {
-            *guard = None;
-            true
-        } else {
-            false
-        }
+    // Close the switcher only when the last device stepping it leaves.
+    let close = {
+        let mut drivers = switcher.lock().unwrap_or_else(|e| e.into_inner());
+        let before = drivers.len();
+        drivers.retain(|p| *p != peer);
+        drivers.len() < before && drivers.is_empty()
     };
     release_button_mask(to_release, release_button);
-    if had_switcher {
+    if close {
         close_switcher();
+    }
+}
+
+/// Records `peer` as the device driving the pointer. `true` when a different
+/// device drove it last, so its click and remainder state must be reset.
+fn take_pointer_turn(last: &Mutex<Option<DeviceId>>, peer: DeviceId) -> bool {
+    last.lock().unwrap_or_else(|e| e.into_inner()).replace(peer).is_some_and(|prev| prev != peer)
+}
+
+/// Forgets `peer` as the pointer's driver. `true` when it was, so its click
+/// and remainder state must be reset.
+fn end_pointer_turn(last: &Mutex<Option<DeviceId>>, peer: DeviceId) -> bool {
+    let mut guard = last.lock().unwrap_or_else(|e| e.into_inner());
+    if *guard == Some(peer) {
+        *guard = None;
+        true
+    } else {
+        false
+    }
+}
+
+/// Call before injecting `peer`'s pointer input: resets click and sub-pixel
+/// state when another device drove the pointer last.
+pub(crate) fn note_pointer_peer(peer: DeviceId) {
+    if take_pointer_turn(&POINTER_PEER, peer) {
+        platform::input::reset_pointer_state();
+    }
+}
+
+/// Call when `peer` leaves: resets click and sub-pixel state if it drove the
+/// pointer last, so the next device's first click isn't read as a double-click.
+pub(crate) fn forget_pointer_peer(peer: DeviceId) {
+    if end_pointer_turn(&POINTER_PEER, peer) {
+        platform::input::reset_pointer_state();
     }
 }
 
@@ -360,7 +411,7 @@ fn release_peer(
 pub fn clear_held_ownership() {
     crate::pointer_in::clear_held_buttons();
     HELD_BUTTONS.lock().unwrap_or_else(|e| e.into_inner()).clear_all();
-    *SWITCHER_OWNED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    SWITCHER_DRIVERS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
@@ -378,6 +429,9 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
     }
     let _ = crate::input_share::enter_remote(*peer);
+    if matches!(input, RemoteInput::Move { .. } | RemoteInput::Button { .. } | RemoteInput::Scroll { .. }) {
+        note_pointer_peer(*peer);
+    }
     match input {
         RemoteInput::Move { dx, dy } => platform::input::move_relative(dx, dy),
         RemoteInput::Button { button, action } => {
@@ -428,7 +482,7 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
         RemoteInput::Laser { on: false, .. } => hide_laser_for(*peer),
         RemoteInput::Gesture { gesture } => {
             apply_gesture(
-                &SWITCHER_OWNED,
+                &SWITCHER_DRIVERS,
                 *peer,
                 gesture,
                 platform::input::gesture,
@@ -466,11 +520,12 @@ pub fn stop_all(peer: DeviceId) {
     let _ = crate::input_share::leave_remote_for(peer);
     release_peer(
         &HELD_BUTTONS,
-        &SWITCHER_OWNED,
+        &SWITCHER_DRIVERS,
         peer,
         platform::input::release_button,
         platform::input::close_switcher,
     );
+    forget_pointer_peer(peer);
     crate::gamepad::off(peer);
     hide_laser_for(peer);
 }
@@ -485,11 +540,12 @@ pub fn on_event(event: &NodeEvent) {
             let _ = crate::input_share::leave_remote_for(*device);
             release_peer(
                 &HELD_BUTTONS,
-                &SWITCHER_OWNED,
+                &SWITCHER_DRIVERS,
                 *device,
                 platform::input::release_button,
                 platform::input::close_switcher,
             );
+            forget_pointer_peer(*device);
             crate::gamepad::off(*device);
             hide_laser_for(*device);
         }
@@ -524,7 +580,7 @@ mod tests {
     #[test]
     fn release_peer_only_clears_buttons_and_switcher_owned_by_that_peer() {
         let owned = Mutex::new(HeldButtons::default());
-        let switcher = Mutex::new(None);
+        let switcher = Mutex::new(Vec::new());
         let peer_a = DeviceId([0x11; 32]);
         let peer_b = DeviceId([0x22; 32]);
 
@@ -572,7 +628,7 @@ mod tests {
     #[test]
     fn mirror_touch_and_global_reset_synchronize_button_ownership() {
         let owned = Mutex::new(HeldButtons::default());
-        let switcher = Mutex::new(None);
+        let switcher = Mutex::new(Vec::new());
         let peer_a = DeviceId([0x33; 32]);
         let peer_b = DeviceId([0x44; 32]);
 
@@ -601,7 +657,7 @@ mod tests {
     #[test]
     fn button_and_switcher_io_never_hold_locks_and_reconcile_concurrent_release() {
         let owned = Mutex::new(HeldButtons::default());
-        let switcher = Mutex::new(None);
+        let switcher = Mutex::new(Vec::new());
         let peer_a = DeviceId([0x55; 32]);
 
         // While `inject(Down)` is running, the lock must be free so `release_peer`
@@ -628,11 +684,115 @@ mod tests {
             peer_a,
             TouchGesture::SwitcherNext,
             |_| {
-                assert!(switcher.try_lock().is_ok(), "SWITCHER_OWNED must not be held across OS/portal I/O");
+                assert!(
+                    switcher.try_lock().is_ok(),
+                    "SWITCHER_DRIVERS must not be held across OS/portal I/O"
+                );
                 release_peer(&owned, &switcher, peer_a, |_| {}, || {});
             },
             || closed_after_io += 1,
         );
         assert_eq!(closed_after_io, 1);
+
+        // SwitcherDone's inject and a mirror touch's inject also run unlocked.
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {}, || {});
+        let mut done_injected = 0;
+        apply_gesture(
+            &switcher,
+            peer_a,
+            TouchGesture::SwitcherDone,
+            |_| {
+                assert!(switcher.try_lock().is_ok(), "SWITCHER_DRIVERS must not be held across SwitcherDone");
+                done_injected += 1;
+            },
+            || {},
+        );
+        assert_eq!(done_injected, 1);
+        for action in [TouchAction::Down, TouchAction::Move, TouchAction::Up] {
+            apply_mirror_touch(
+                &owned,
+                peer_a,
+                action,
+                || assert!(owned.try_lock().is_ok(), "HELD_BUTTONS must not be held across mirror touch I/O"),
+                |_| {},
+            );
+        }
+
+        // `release_peer` lets go of both locks before releasing buttons or closing the switcher.
+        apply_button(&owned, peer_a, MouseButton::Left, ButtonAction::Down, |_, _| {}, |_| {});
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {}, || {});
+        let (mut released, mut closed) = (0, 0);
+        release_peer(
+            &owned,
+            &switcher,
+            peer_a,
+            |_| {
+                assert!(owned.try_lock().is_ok() && switcher.try_lock().is_ok());
+                released += 1;
+            },
+            || {
+                assert!(owned.try_lock().is_ok() && switcher.try_lock().is_ok());
+                closed += 1;
+            },
+        );
+        assert_eq!((released, closed), (1, 1));
+    }
+
+    #[test]
+    fn any_device_that_stepped_the_switcher_can_finish_it() {
+        let switcher = Mutex::new(Vec::new());
+        let peer_a = DeviceId([0x61; 32]);
+        let peer_b = DeviceId([0x62; 32]);
+        let peer_c = DeviceId([0x63; 32]);
+        let mut done = 0;
+
+        // B opens the switcher and A swipes once: B's Done still lets go of Alt.
+        apply_gesture(&switcher, peer_b, TouchGesture::SwitcherNext, |_| {}, || {});
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {}, || {});
+        apply_gesture(&switcher, peer_b, TouchGesture::SwitcherDone, |_| done += 1, || {});
+        assert_eq!(done, 1);
+        assert!(switcher.lock().unwrap().is_empty());
+
+        // A's late Done for the switcher that's already closed is ignored.
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherDone, |_| done += 1, || {});
+        assert_eq!(done, 1);
+
+        // A device that never stepped it can't close someone else's switcher.
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {}, || {});
+        apply_gesture(&switcher, peer_c, TouchGesture::SwitcherDone, |_| done += 1, || {});
+        assert_eq!(done, 1);
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherDone, |_| done += 1, || {});
+        assert_eq!(done, 2);
+
+        // With two devices stepping it, the switcher closes when the last one leaves.
+        let owned = Mutex::new(HeldButtons::default());
+        let mut closed = 0;
+        apply_gesture(&switcher, peer_a, TouchGesture::SwitcherNext, |_| {}, || {});
+        apply_gesture(&switcher, peer_b, TouchGesture::SwitcherPrevious, |_| {}, || {});
+        release_peer(&owned, &switcher, peer_b, |_| {}, || closed += 1);
+        assert_eq!(closed, 0);
+        release_peer(&owned, &switcher, peer_c, |_| {}, || closed += 1);
+        assert_eq!(closed, 0);
+        release_peer(&owned, &switcher, peer_a, |_| {}, || closed += 1);
+        assert_eq!(closed, 1);
+    }
+
+    #[test]
+    fn click_state_resets_when_another_device_takes_the_pointer_or_its_driver_leaves() {
+        let last = Mutex::new(None);
+        let peer_a = DeviceId([0x71; 32]);
+        let peer_b = DeviceId([0x72; 32]);
+
+        // The first device, and the same device again, keep their state.
+        assert!(!take_pointer_turn(&last, peer_a));
+        assert!(!take_pointer_turn(&last, peer_a));
+        // Another device taking over resets it.
+        assert!(take_pointer_turn(&last, peer_b));
+        // A device that isn't driving the pointer leaving changes nothing.
+        assert!(!end_pointer_turn(&last, peer_a));
+        assert_eq!(*last.lock().unwrap(), Some(peer_b));
+        // The driver leaving resets it, and the next device starts clean.
+        assert!(end_pointer_turn(&last, peer_b));
+        assert!(!take_pointer_turn(&last, peer_a));
     }
 }

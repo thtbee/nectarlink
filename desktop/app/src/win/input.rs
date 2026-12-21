@@ -385,6 +385,16 @@ pub fn release_button(button: MouseButton) {
     send_inputs(&[mouse_input(0, 0, 0, up_flag)]);
 }
 
+/// Forgets the sub-pixel move and scroll of the device that drove the
+/// pointer last, when another device takes over or it leaves.
+pub fn reset_pointer_state() {
+    let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    s.move_rem_x = 0.0;
+    s.move_rem_y = 0.0;
+    s.scroll_rem_x = 0.0;
+    s.scroll_rem_y = 0.0;
+}
+
 /// Releases any mouse buttons still held down by remote input.
 pub fn release_held_buttons() {
     let (left, right, middle) = {

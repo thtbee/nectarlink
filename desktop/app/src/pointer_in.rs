@@ -95,6 +95,9 @@ fn enter_with(
 
 /// The other PC's mouse moved, pressed or let go of a button, or scrolled.
 pub fn moved(from: &DeviceId, moved: PointerMove) {
+    if at(from).is_some() {
+        crate::remote::note_pointer_peer(*from);
+    }
     moved_with(
         from,
         moved,
@@ -175,6 +178,7 @@ pub fn clear_held_buttons() {
 /// The other PC's mouse went back: nothing stays held.
 pub fn leave(from: &DeviceId) {
     leave_with(from, platform::input::release_button);
+    crate::remote::forget_pointer_peer(*from);
 }
 
 fn leave_with(from: &DeviceId, release_button: impl FnMut(MouseButton)) {
@@ -288,7 +292,8 @@ mod tests {
         assert!(released.is_empty());
         assert!(at(&peer_a).is_some());
 
-        // Peer B entering atomically releases only peer A's held button and takes over.
+        // Peer B entering atomically releases only peer A's held button and
+        // takes over, with no lock held while it releases or moves the cursor.
         enter_with(
             &peer_b,
             PointerEdge::Right,
@@ -296,8 +301,21 @@ mod tests {
             || true,
             || {},
             || Some((1000, 500)),
-            |btn| released.push(btn),
-            |_, _| {},
+            |btn| {
+                assert!(HERE.try_lock().is_ok(), "HERE must not be held across release_button I/O");
+                assert!(
+                    crate::remote::held_buttons_unlocked(),
+                    "HELD_BUTTONS must not be held across release_button I/O"
+                );
+                released.push(btn);
+            },
+            |_, _| {
+                assert!(HERE.try_lock().is_ok(), "HERE must not be held across move_to I/O");
+                assert!(
+                    crate::remote::held_buttons_unlocked(),
+                    "HELD_BUTTONS must not be held across move_to I/O"
+                );
+            },
         )
         .unwrap();
         assert_eq!(released, vec![MouseButton::Left]);
@@ -322,6 +340,27 @@ mod tests {
         leave_with(&peer_b, |btn| released.push(btn));
         assert_eq!(released, vec![MouseButton::Left], "peer B held no known buttons");
         assert!(at(&peer_b).is_none());
+
+        // Leaving with a button held releases it with no lock held.
+        enter_with(&peer_a, PointerEdge::Left, 0.5, || true, || {}, || Some((1000, 500)), |_| {}, |_, _| {})
+            .unwrap();
+        moved_with(
+            &peer_a,
+            PointerMove { dx: 0, dy: 0, buttons: 2, wheel: 0 },
+            |_, _| {},
+            |_, _| {},
+            |_, _| {},
+            |_| {},
+        );
+        leave_with(&peer_a, |btn| {
+            assert!(HERE.try_lock().is_ok(), "HERE must not be held across release_button I/O");
+            assert!(
+                crate::remote::held_buttons_unlocked(),
+                "HELD_BUTTONS must not be held across release_button I/O"
+            );
+            released.push(btn);
+        });
+        assert_eq!(released, vec![MouseButton::Left, MouseButton::Right]);
     }
 
     #[test]

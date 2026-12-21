@@ -199,9 +199,9 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
-/// Releases a single held mouse button using the same teardown rules as
-/// [`release_held_buttons`]: releases Gamescope's `UINPUT_POINTER` if active,
-/// never opens a Wayland portal consent prompt, and avoids XTest on Wayland.
+/// Releases a single held mouse button: releases Gamescope's `UINPUT_POINTER`
+/// if active, never opens a Wayland portal consent prompt, and avoids XTest on
+/// Wayland.
 pub fn release_button(button: MouseButton) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -218,14 +218,10 @@ pub fn release_button(button: MouseButton) {
     );
 }
 
-/// Releases any mouse buttons still held down by remote input.
-#[allow(dead_code)]
-pub fn release_held_buttons() {
-    let (left, right, middle) = {
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        s.take_held_and_reset()
-    };
-    release_buttons_os(left, right, middle);
+/// Forgets the sub-pixel move and scroll of the device that drove the
+/// pointer last, when another device takes over or it leaves.
+pub fn reset_pointer_state() {
+    STATE.lock().unwrap_or_else(|e| e.into_inner()).reset_remainders();
 }
 
 fn release_buttons_os(left: bool, right: bool, middle: bool) {

@@ -443,23 +443,11 @@ pub fn release_button(button: MouseButton) {
     post_mouse_event(event_type, cg_btn, pos, Some(1), None);
 }
 
-/// Releases any mouse buttons still held down by remote input.
-#[allow(dead_code)]
-pub fn release_held_buttons() {
-    let held = {
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        s.take_held_and_reset()
-    };
-    if held.is_empty() || !can_inject() {
-        return;
-    }
-    let Some(pos) = current_cursor_location() else {
-        return;
-    };
-    for button in held {
-        let (event_type, cg_btn) = button_event_type(button, false);
-        post_mouse_event(event_type, cg_btn, pos, Some(1), None);
-    }
+/// Forgets the click count, last click and sub-pixel move and scroll of the
+/// device that drove the pointer last, when another device takes over or it
+/// leaves, so its click never pairs with the next device's into a double-click.
+pub fn reset_pointer_state() {
+    STATE.lock().unwrap_or_else(|e| e.into_inner()).reset_transient();
 }
 
 /// Scrolls the mouse wheel in line units (`dy > 0` scrolls down, `dx > 0` scrolls right).

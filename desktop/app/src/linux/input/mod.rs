@@ -338,17 +338,13 @@ impl InputState {
         *slot = matches!(action, ButtonAction::Down);
     }
 
-    #[allow(dead_code)]
-    fn take_held_and_reset(&mut self) -> (bool, bool, bool) {
-        let held = (self.held_left, self.held_right, self.held_middle);
-        self.held_left = false;
-        self.held_right = false;
-        self.held_middle = false;
+    /// Drops the sub-pixel move and scroll left over from the device that
+    /// drove the pointer last. Held buttons stay: another device may hold one.
+    fn reset_remainders(&mut self) {
         self.move_rem_x = 0.0;
         self.move_rem_y = 0.0;
         self.scroll_rem_x = 0.0;
         self.scroll_rem_y = 0.0;
-        held
     }
 }
 
