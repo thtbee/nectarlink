@@ -29,6 +29,11 @@ extern "C" void nectarlink_note_first_frame();
 #include <dlfcn.h>
 #endif
 
+#ifdef _WIN32
+// win/badge.rs: the taskbar button was made, so it gets its badge.
+extern "C" void nl_win_taskbar_button_created();
+#endif
+
 namespace {
 
 #ifdef _WIN32
@@ -829,6 +834,12 @@ bool NativeWindow::nativeEvent(const QByteArray &eventType, void *message, qintp
     if (eventType != "windows_generic_MSG")
         return QQuickWindow::nativeEvent(eventType, message, result);
     const MSG *msg = static_cast<const MSG *>(message);
+
+    // Windows makes a window's taskbar button when it's first shown, and again
+    // if Explorer restarts; the button starts without its badge.
+    static const UINT taskbarButtonCreated = RegisterWindowMessageW(L"TaskbarButtonCreated");
+    if (msg->message == taskbarButtonCreated)
+        nl_win_taskbar_button_created();
 
     switch (msg->message) {
     case WM_NCCALCSIZE:

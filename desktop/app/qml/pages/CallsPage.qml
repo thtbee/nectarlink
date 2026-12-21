@@ -502,6 +502,12 @@ Item {
                 visible: PhoneCall.active && PhoneCall.device === page.deviceId
             }
 
+            // An app's voice chat on the phone, to move here.
+            VoiceChatCard {
+                width: parent.width
+                visible: PhoneCall.device === page.deviceId && PhoneCall.voiceChatStatus !== "off"
+            }
+
             // Selected contact details (when a contact with one or more numbers is clicked).
             Card {
                 id: contactDetailCard

@@ -620,6 +620,18 @@ Item {
             verify(page.sectionItem("help").bodyItem.visible)
         }
 
+        function test_built_ahead_it_builds_the_rest_only_once_shown() {
+            // Settings is built ahead in idle time (PageHost.preload), not shown.
+            const page = createTemporaryObject(pageComponent, root, { active: false })
+            verify(page, "SettingsPage loads with the stubs")
+            verify(page.sectionItem("devices").loaded)
+            wait(1000)
+            for (let i = 1; i < sectionIds.length; i++)
+                verify(!page.sectionItem(sectionIds[i]).loaded, sectionIds[i] + " waits until Settings is shown")
+            page.active = true
+            waitForSections(page)
+        }
+
         function test_one_page_builds_only_the_open_sections() {
             Preferences.settingsLayout = "one_page"
             const page = make()

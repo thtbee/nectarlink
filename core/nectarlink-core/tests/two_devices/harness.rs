@@ -372,6 +372,15 @@ impl Platform for RecordingPlatform {
         self.call_audio_asks.lock().unwrap().push(format!("start {call_id}"));
         Ok(())
     }
+    fn call_audio_app_requested(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        package: Option<&str>,
+        _call_id: Option<&str>,
+    ) -> Result<(), String> {
+        self.call_audio_asks.lock().unwrap().push(format!("app {}", package.unwrap_or_default()));
+        Ok(())
+    }
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.call_audio_asks.lock().unwrap().push("stop".into());
     }

@@ -26,6 +26,12 @@ pub mod calls {
     /// Offered by phones that carry a call's sound to a PC and the PC's
     /// microphone into the call (`call.audio.start`).
     pub const AUDIO: &str = "call.audio";
+    /// Offered by phones that carry an app's voice chat to a PC
+    /// (`call.audio.app.start`, `call.audio.apps`), and by PCs that play it.
+    /// The sound uses [`AUDIO`]'s streams and `call.audio.stop`.
+    pub const AUDIO_APP: &str = "call.audio.app";
+    /// Most apps in one `call.audio.apps` answer.
+    pub const MAX_AUDIO_APPS: usize = 16;
     /// Stream service of the call's sound; `downlink` goes phone to PC (the
     /// other party), `uplink` PC to phone (the PC's microphone).
     pub const AUDIO_SERVICE: &str = "calls";
@@ -308,6 +314,52 @@ pub struct CallAudioStart {
 impl CallAudioStart {
     pub fn is_valid(&self) -> bool {
         !self.id.is_empty() && self.id.len() <= calls::MAX_ID_BYTES
+    }
+}
+
+/// Body of `call.audio.app.start`: carry an app's voice chat to the PC.
+/// Exactly one of `package` (an app from `call.audio.apps`) and `call` (an
+/// app call the phone reported in `call.state`) is set.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CallAudioAppStart {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<String>,
+}
+
+impl CallAudioAppStart {
+    pub fn is_valid(&self) -> bool {
+        match (&self.package, &self.call) {
+            (Some(package), None) => super::is_package_name(package),
+            (None, Some(call)) => !call.is_empty() && call.len() <= calls::MAX_ID_BYTES,
+            _ => false,
+        }
+    }
+}
+
+/// An app in a voice chat on the phone right now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CallAudioApp {
+    pub package: String,
+    /// What Android shows for it.
+    pub name: String,
+}
+
+/// Reply to `call.audio.apps`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CallAudioApps {
+    pub apps: Vec<CallAudioApp>,
+}
+
+impl CallAudioApps {
+    pub fn is_valid(&self) -> bool {
+        self.apps.len() <= calls::MAX_AUDIO_APPS
+            && self.apps.iter().all(|a| {
+                super::is_package_name(&a.package)
+                    && a.name.len() <= calls::MAX_TEXT_BYTES
+                    && !a.name.chars().any(char::is_control)
+            })
     }
 }
 

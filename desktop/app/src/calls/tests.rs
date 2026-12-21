@@ -251,3 +251,20 @@ fn sim_choices_round_trip_through_their_file() {
     assert_eq!(load_chosen(&path).get(&phone).map(String::as_str), Some("2"));
     assert!(load_chosen(&dir.path().join("missing.json")).is_empty());
 }
+
+#[test]
+fn dialers_and_in_call_screens_are_call_notifications_but_message_apps_are_not() {
+    for app in [
+        "com.google.android.dialer",
+        "com.android.dialer",
+        "com.samsung.android.dialer",
+        "com.android.server.telecom",
+        "com.android.phone",
+        "com.samsung.android.incallui",
+    ] {
+        assert!(is_dialer_app(app), "{app}");
+    }
+    for app in ["com.google.android.apps.messaging", "com.whatsapp", "com.android.systemui", ""] {
+        assert!(!is_dialer_app(app), "{app}");
+    }
+}

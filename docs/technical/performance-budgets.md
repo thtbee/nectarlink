@@ -91,6 +91,8 @@ When the user closes the window to the system tray (`trim_working_set` in `deskt
 
 - QML releases cached GPU textures and offscreen buffers (`releaseResources()`).
 - On Windows the process calls `SetProcessWorkingSetSize(GetCurrentProcess(), -1, -1)` (`desktop/app/cpp/frame_log.cpp`), trimming the resident working set from `~165 MB` down to **`14.2 MB`** while keeping the background Tokio QUIC node responsive.
+- The QML engine drops the compiled types of the destroyed pages (`trimComponentCache()`).
+- On Linux (glibc) the process calls `malloc_trim(0)`: glibc keeps freed memory in its heap, so without it the process stayed near `470 MB` after closing to the tray. With it, RSS drops to `~270 MB` (WSLg, software rendering, after visiting every page; most of what is left is shared libraries such as Mesa's `libLLVM`).
 
 ### 4. Event-Driven Zero-Polling Subsystems
 

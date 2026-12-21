@@ -249,6 +249,9 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
     if crate::platform::shell::can_screen_off() {
         caps.push(cap::PC_POWER_SCREEN_OFF.into());
     }
+    // Plays a phone app's voice chat (call.audio.app), as it plays a call's sound.
+    #[cfg(any(windows, target_os = "macos"))]
+    caps.push(cap::CALL_AUDIO_APP.into());
     #[cfg(target_os = "macos")]
     {
         caps.push(cap::PC_AUDIO.into());
@@ -1387,6 +1390,8 @@ mod capability_tests {
         if crate::platform::shell::can_screen_off() {
             caps.push("pc.power.screen-off");
         }
+        #[cfg(any(windows, target_os = "macos"))]
+        caps.push("call.audio.app");
         #[cfg(target_os = "macos")]
         {
             caps.extend(["pc.audio", "storage.mount", "storage.read", "storage.write", "beacon.uuid"]);

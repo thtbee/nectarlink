@@ -78,6 +78,7 @@ rest on a server.
 | `call.dial` | Places a call or opens the dialer when a PC asks ([calls](calls.md)) | phone permission |
 | `call.sims` | Lists its SIMs (`call.sims`) and dials on the one a PC picks ([calls](calls.md)) | phone permission |
 | `call.audio` | Carries a call's sound to a PC and the PC's microphone into the call (`call.audio.start`, [calls](calls.md)) | Elevated, Android 13+, and a phone whose audio system allows it |
+| `call.audio.app` | Carries an app's voice chat to a PC (`call.audio.app.start`, [calls](calls.md)) | Elevated, Android 13+ |
 | `call.audio.test` | Plays a PC's test sound and sends it back, with no call (`call.audio.test.start`): the PC's "Test call audio" ([calls](calls.md)) | app update |
 | `contacts.read` | Lists and searches contacts ([contacts](contacts.md)) | contacts permission |
 | `clip.write` | Accepts clipboard content from the PC ([clipboard service](clipboard.md)) | app update |

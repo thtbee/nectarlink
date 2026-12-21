@@ -383,6 +383,20 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // An app's voice chat: no phone call, so no phone permission. The PC must
+    // play it too: Linux PCs and older apps don't (call.audio.app).
+    FeatureDef {
+        id: "calls.audio_app",
+        group: FeatureGroup::Calls,
+        requires: &[
+            AndroidAtLeast(13),
+            phone(cap::CALL_AUDIO_APP, ELEVATED),
+            desktop(cap::CALL_AUDIO_APP, UPDATE),
+            DeviceToggle("calls"),
+            DeviceToggle("call_audio"),
+        ],
+        partial: None,
+    },
     // A PC's "Test call audio": no call, nothing the phone has to allow beyond the toggles.
     FeatureDef {
         id: "calls.audio_test",

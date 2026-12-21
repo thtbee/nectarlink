@@ -8,6 +8,18 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Move an app's voice chat to your PC.** On Windows and macOS, the **Calls** page has a **Voice
+  chats** card: click **Find voice chats**, then **On PC** beside a game party or a chat app on your
+  phone, to hear it on the PC's speakers and talk through its microphone. **Back to phone** gives it
+  back, and it goes back by itself when the app leaves the chat. Needs Elevated on Android 13 or
+  newer. Thanks to [@EQQX0](https://github.com/EQQX0)
+  ([#1434](https://github.com/thtbee/nectarlink/pull/1434)).
+- **Open a text or call from the notification list in NectarLink.** Turn on **Settings ›
+  Notifications › Open texts and calls here**, and clicking a text in **Notifications** or on
+  **Home** opens its conversation in **Messages**, and a call opens the **Calls** page, instead of
+  the phone's app in a window. Anything else still opens the phone's app. Thanks to
+  [@farfromrefug](https://github.com/farfromrefug)
+  ([#1512](https://github.com/thtbee/nectarlink/pull/1512)).
 - **Your PC's mouse and keyboard can go over to a Mac.** Set a paired Mac to **Beside this PC** in
   a Windows PC's **Settings › Control**, push the mouse past that edge, and it moves, clicks and
   types on the Mac. The first time, the Mac asks you to allow NectarLink under **System Settings ›
@@ -118,6 +130,12 @@ change things that need a step from you, and its notes say so.
   images. Turn on **Save copied images automatically** in **Settings › Clipboard** to save them
   without tapping. Thanks to [@jcfun](https://github.com/jcfun) for the idea
   ([#1361](https://github.com/thtbee/nectarlink/issues/1361)).
+- **See what's waiting on the app's icon.** The count of texts you haven't read here and missed
+  calls you haven't looked at, for every paired phone, now shows on the Dock icon and beside the
+  menu bar icon on a Mac, as a number on the launcher entry (where the dock supports it, as GNOME's
+  Dash to Dock and KDE Plasma do) and a dot on the tray icon on Linux, and as a dot on the taskbar
+  button and the tray icon on Windows. It's on by default; **Settings › Notifications › Badge on
+  the app icon** turns it off. Thanks to [@farfromrefug](https://github.com/farfromrefug).
 - **See your PC's webcam on your phone.** On a Linux PC with a webcam, the phone's **Webcam**
   screen now goes both ways: pick **PC → Phone** and tap **View PC webcam** to watch it over the
   same encrypted connection, at home or away. The PC asks the first time, and **Share PC webcam to
@@ -176,6 +194,14 @@ change things that need a step from you, and its notes say so.
   with both icons' entries on top of each other, and only beside the media icon. The media icon is
   now its own StatusNotifierItem with an id and menu of its own, and the Qt icon stays for
   desktops with no tray watcher.
+- **NectarLink uses less memory on Linux.** Closing the window to the tray now gives memory back to
+  the system, about 200 MB on a typical desktop, and Settings no longer builds every section at
+  startup, about 85 MB less with the window open until you first open it.
+- **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
+  Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
+  border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
+  decoration and keep it at the edge and position set in Settings (top center by default), at
+  every **Island size**. Thanks to [@silentone12725](https://github.com/silentone12725).
 - **Messages shows which SIM a text goes out on by name.** With two SIMs, the button next to the
   message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.
   Thanks to [@jed84](https://github.com/jed84) for the report
@@ -401,6 +427,26 @@ change things that need a step from you, and its notes say so.
   NVIDIA card only if those can't do the job. PCs whose NVIDIA card is awake work as before
   ([#1493](https://github.com/thtbee/nectarlink/issues/1493)). Thanks to
   [@Konakonai](https://github.com/Konakonai) ([#1494](https://github.com/thtbee/nectarlink/pull/1494)).
+- **Copying a file from the phone's storage notices when the file changed.** If a copy was
+  interrupted and the file was edited on the phone without changing its size, the copy resumed and
+  mixed old and new parts. It now checks the file's modified time too and stops with "file changed
+  while copying". Unpairing a phone while a copy runs no longer leaves its row behind. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1567](https://github.com/thtbee/nectarlink/pull/1567)).
+- **Phone notifications for transfers, links and PC media show even before NectarLink's service
+  starts.** Their notification channels were made only when the connection service started, so
+  with the service off (such as LocalSend with no paired PC, or **USB only**) Android dropped them.
+  Each one now makes its channel before posting. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1569](https://github.com/thtbee/nectarlink/pull/1569)).
+- **Files queued over Bluetooth wait for Wi-Fi or a cable instead of failing.** Bluetooth carries
+  no files, so a file sent while the phone was only reachable over Bluetooth used up its tries and
+  failed. It now stays waiting in the queue, without starting, and goes as soon as Wi-Fi or a
+  cable is back. Pausing or cancelling it while it waits works as usual. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1566](https://github.com/thtbee/nectarlink/pull/1566)).
+- **Phone folders whose name has a `|` in it stay listed.** A folder picked under **Selected folders
+  only** whose name had a `|` (common with Termux and some cloud apps) could vanish from the list, lose its
+  access, or be removed along with another folder. Such names are now saved without the `|`, and
+  folders saved by older versions load as before and keep their access. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin) ([#1570](https://github.com/thtbee/nectarlink/pull/1570)).
 - **The queue count leaves out a file that's already sending.** While a queued file was being
   sent, the sync badge, Nectar Island and the tray still counted it as waiting, and **Cancel all**
   in the queue panel showed over an empty list. They now count only what is still to go, and

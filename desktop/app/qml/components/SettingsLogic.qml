@@ -96,7 +96,12 @@ Item {
     // limit; not blocked), "unsupported" (can't work on this pair).
     // `ask` is what "Ask on phone" sends, or "". `feature` is a feature ID,
     // or a list of them: the first that's blocked wins, then the first limit.
-    function blocker(deviceId, deviceName, feature) {
+    // With `any`, the list is alternatives instead: nothing stands in the
+    // way while one of them works, a limit only when none works fully, and
+    // when all are blocked, the one the device can fix by asking first,
+    // then one held back by power, an update or a path, then a pair that
+    // can't do it.
+    function blocker(deviceId, deviceName, feature, any) {
         void logic.revision
         if (!feature)
             return null
@@ -104,14 +109,26 @@ Item {
         // Array.isArray doesn't recognise.
         if (typeof feature !== "string") {
             let limit = null
+            let best = null
+            const rank = (b) => b.ask.length > 0 ? 0 : b.kind !== "unsupported" ? 1 : 2
             for (let i = 0; i < feature.length; i++) {
                 const b = blocker(deviceId, deviceName, feature[i])
+                if (any) {
+                    if (!b)
+                        return null
+                    if (!b.blocked) {
+                        if (!limit) limit = b
+                    } else if (!best || rank(b) < rank(best)) {
+                        best = b
+                    }
+                    continue
+                }
                 if (b && b.blocked)
                     return b
                 if (b && !limit)
                     limit = b
             }
-            return limit
+            return limit || best
         }
         const f = AppController.featureState(deviceId, feature) || {}
         if (f.state === "unsupported")
@@ -179,13 +196,22 @@ Item {
         return role === "pc" ? (row.pcFeature || "") : (row.feature || "")
     }
 
+    // What stands in the way of a row on a device: blocker() for the row's
+    // features. A row with `anyFeature` works on a device when any one of
+    // its features does (Talk through this PC: call sound, or an app's voice
+    // chat); every other row needs all of them.
+    function rowBlocker(row, deviceId, deviceName, role) {
+        return blocker(deviceId, deviceName, featureFor(row, role), Boolean(row.anyFeature))
+    }
+
     // The devices for the Rust side, as JSON [{ id, role }].
     readonly property string devicesJson: JSON.stringify(devices.map((d) => ({ id: d.id, role: d.role })))
 
     // What a section's chip reads of its rows, for the Rust side: each row
     // with a switch that applies on this OS, with its switch, the kinds of
-    // device it's for, and the features that can stand in its way on a
-    // phone or tablet and on a PC, each as a list.
+    // device it's for, the features that can stand in its way on a phone
+    // or tablet and on a PC, each as a list, and whether those are
+    // alternatives (`anyFeature`) rather than all needed.
     function chipRows(rows) {
         const list = (f) => {
             if (!f) return []
@@ -199,7 +225,8 @@ Item {
             const row = rows[i]
             if (!row.toggle || (row.platforms !== undefined && row.platforms.indexOf(Qt.platform.os) < 0))
                 continue
-            out.push({ toggle: row.toggle, kinds: list(row.kinds), feature: list(row.feature), pcFeature: list(row.pcFeature) })
+            out.push({ toggle: row.toggle, kinds: list(row.kinds), feature: list(row.feature), pcFeature: list(row.pcFeature),
+                      anyFeature: Boolean(row.anyFeature) })
         }
         return out
     }
