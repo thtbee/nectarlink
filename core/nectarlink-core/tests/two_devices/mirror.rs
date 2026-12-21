@@ -459,17 +459,24 @@ async fn a_pc_that_restarts_and_dials_again_ends_what_the_phone_sent_its_old_app
         camera: false,
     };
     let pc_offers = [nectarlink_core::MIRROR_LISTEN];
-    let mut pc = device_with("Desktop", DeviceKind::Desktop, &pc_offers).await;
-    let mut phone = device_with(
-        "Pixel",
-        DeviceKind::Phone,
-        &[
-            nectarlink_core::MIRROR_CAPTURE,
-            nectarlink_core::MIRROR_AUDIO_PLAYBACK,
-            nectarlink_core::MIRROR_SOUND,
-        ],
-    )
-    .await;
+    let phone_offers = [
+        nectarlink_core::MIRROR_CAPTURE,
+        nectarlink_core::MIRROR_AUDIO_PLAYBACK,
+        nectarlink_core::MIRROR_SOUND,
+    ];
+    // The restarted PC's dial replaces the old session only when the
+    // duplicate tie-break lets it: from the lower ID, it does whichever
+    // device dialed the old one. From the higher, a session the phone
+    // dialed is kept until it times out.
+    let (mut pc, mut phone) = loop {
+        let pc = device_with("Desktop", DeviceKind::Desktop, &pc_offers).await;
+        let phone = device_with("Pixel", DeviceKind::Phone, &phone_offers).await;
+        if pc.node.device_id() < phone.node.device_id() {
+            break (pc, phone);
+        }
+        pc.node.shutdown().await;
+        phone.node.shutdown().await;
+    };
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     with_timeout("start", pc.node.mirror_start(phone_id, sound_only)).await.unwrap();
