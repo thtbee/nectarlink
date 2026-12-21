@@ -94,6 +94,32 @@ internal object SmsAddress {
     fun people(addresses: List<String?>): List<String> =
         addresses.map(::clean).filter { it.isNotEmpty() }.distinctBy(::sameKey)
 
+    /**
+     * How the phone's messages already write the number [typed] (#1616), from [stored], the
+     * addresses its conversations are with. Android files a text a PC sends under the address
+     * it was sent to, and some phones start a new conversation for a number written another way
+     * ("+33 6 12 34 56 78" for `+33612345678`), so it is sent to the form the conversation has.
+     * A stored number matches written with other spacing or punctuation, or with the same
+     * international form ([e164]), so it is always the same number. [typed] stays as it is
+     * when it is stored that way, when it is no full phone number, or when not exactly one
+     * stored form matches.
+     */
+    fun storedForm(typed: String, stored: Collection<String>, e164: (String) -> String?): String {
+        val number = typed.trim()
+        if (kind(number) != Kind.NUMBER) return typed
+        val numbers = stored.map { it.trim() }.filter { kind(it) == Kind.NUMBER }.distinct()
+        if (number in numbers) return typed
+        val plain = plainNumber(number)
+        numbers.singleOrNull { plainNumber(it) == plain }?.let { return it }
+        if (numbers.any { plainNumber(it) == plain }) return typed
+        val international = e164(number) ?: return typed
+        return numbers.filter { e164(it) == international }.singleOrNull() ?: typed
+    }
+
+    /** [number]'s digits, after its leading `+` if it has one. */
+    private fun plainNumber(number: String): String =
+        (if (number.trimStart().startsWith('+')) "+" else "") + number.filter { it in '0'..'9' }
+
     /** What two addresses of one person share: the number's last digits, or the text itself. */
     private fun sameKey(address: String): String = when (kind(address)) {
         Kind.NUMBER -> address.filter { it in '0'..'9' }.takeLast(MIN_NUMBER_DIGITS + 2)

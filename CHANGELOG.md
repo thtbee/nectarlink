@@ -503,6 +503,13 @@ change things that need a step from you, and its notes say so.
   Only a player you start again yourself during the call is now left alone. Thanks to
   [@franmartosr](https://github.com/franmartosr)
   ([#1618](https://github.com/thtbee/nectarlink/issues/1618)).
+- **A text sent from the PC goes into the conversation its number already has.** Android files a
+  text sent from NectarLink under the number as it was written, and some phones, such as Samsung
+  ones, start a new conversation when it is written another way (`+33 6 12 34 56 78` for
+  `+33612345678`), so a text sent with the `sms_send` action could be missing from its
+  conversation. The phone now sends it to the number as the conversation writes it, when that is
+  the same number. Thanks to [@army113](https://github.com/army113)
+  ([#1616](https://github.com/thtbee/nectarlink/issues/1616)).
 
 ## 0.1.7 (2026-12-14)
 

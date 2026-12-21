@@ -95,4 +95,50 @@ class SmsAddressTest {
         assertFalse(SmsAddress.isLayout("image/jpeg"))
         assertFalse(SmsAddress.isText(null))
     }
+
+    /** A stand-in for Android's E.164 formatting, for French numbers only. */
+    private val french = { n: String ->
+        val digits = n.filter { it in '0'..'9' }
+        when {
+            n.trim().startsWith("+33") && digits.length == 11 -> "+$digits"
+            digits.length == 10 && digits.startsWith("0") -> "+33" + digits.drop(1)
+            else -> null
+        }
+    }
+
+    /** #1616: a text from a PC joins the conversation the number already has. */
+    @Test
+    fun aNumberIsSentAsItsConversationWritesIt() {
+        val stored = listOf("+33612345678", "72975", "AMAZON", "+447700900123")
+        assertEquals("+33612345678", SmsAddress.storedForm("+33 6 12 34 56 78", stored, french))
+        assertEquals("+33612345678", SmsAddress.storedForm("06 12 34 56 78", stored, french))
+        assertEquals("+33612345678", SmsAddress.storedForm("0612345678", stored, french))
+        assertEquals("+447700900123", SmsAddress.storedForm("+44 (7700) 900-123", stored, french))
+        assertEquals("06 12 34 56 78", SmsAddress.storedForm("0612345678", listOf("06 12 34 56 78"), french))
+    }
+
+    @Test
+    fun aNumberStoredAsItIsOrUnknownStaysAsItIs() {
+        val stored = listOf("+33612345678", "0612345678")
+        assertEquals("0612345678", SmsAddress.storedForm("0612345678", stored, french))
+        assertEquals("+33699999999", SmsAddress.storedForm("+33699999999", stored, french))
+        assertEquals("0699999999", SmsAddress.storedForm("0699999999", stored, french))
+        // No conversations, or no way to tell the international form.
+        assertEquals("06 12 34 56 78", SmsAddress.storedForm("06 12 34 56 78", emptyList(), french))
+        assertEquals("06 12 34 56 78", SmsAddress.storedForm("06 12 34 56 78", listOf("+33612345678")) { null })
+    }
+
+    @Test
+    fun shortCodesNamesAndUnclearMatchesAreLeftAlone() {
+        assertEquals("72 975", SmsAddress.storedForm("72 975", listOf("72975"), french))
+        assertEquals("amazon", SmsAddress.storedForm("amazon", listOf("AMAZON"), french))
+        // The same digits win over the same international form.
+        val both = listOf("+33612345678", "06 12 34 56 78")
+        assertEquals("06 12 34 56 78", SmsAddress.storedForm("06.12.34.56.78", both, french))
+        // Two conversations hold the number written two ways: neither is picked.
+        val national = listOf("0612345678", "06 12 34 56 78")
+        assertEquals("+33 6 12 34 56 78", SmsAddress.storedForm("+33 6 12 34 56 78", national, french))
+        val twoPlain = listOf("+33 6 12 34 56 78", "+33612345678")
+        assertEquals("+33-6-12-34-56-78", SmsAddress.storedForm("+33-6-12-34-56-78", twoPlain, french))
+    }
 }

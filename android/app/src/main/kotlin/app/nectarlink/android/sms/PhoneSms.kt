@@ -383,7 +383,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
     /**
      * Sends a text or MMS to each recipient, on the SIM [sim] (an id from
-     * [sims]) or the phone's default; Android keeps it in Sent.
+     * [sims]) or the phone's default; Android keeps it in Sent, in the
+     * conversation with that number however it was written here.
      */
     fun send(to: List<String>, body: String, attachments: List<SmsAttachment> = emptyList(), sim: String? = null): Boolean =
         send(context, to, body, attachments, sim)
@@ -637,7 +638,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             if (!granted(context, Manifest.permission.SEND_SMS)) {
                 false
             } else {
-                val recipients = to.map { it.trim() }.filter { it.isNotEmpty() }
+                val recipients = asStored(context, to.map { it.trim() }.filter { it.isNotEmpty() })
                 if (recipients.isEmpty()) {
                     false
                 } else {
@@ -663,6 +664,31 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         }
 
         /**
+         * [to] written as the phone's conversations write each number ([SmsAddress.storedForm]),
+         * so a text sent from a PC is filed in the conversation it belongs to (#1616). As it is
+         * without access to the messages.
+         */
+        private fun asStored(context: Context, to: List<String>): List<String> {
+            if (to.isEmpty() || !canRead(context)) return to
+            val stored = runCatching {
+                context.contentResolver.query(
+                    Uri.parse("content://mms-sms/canonical-addresses"),
+                    arrayOf("address"),
+                    null,
+                    null,
+                    null,
+                )?.use { c -> buildList { while (c.moveToNext()) c.getString(0)?.let(::add) } }
+            }.getOrNull().orEmpty()
+            if (stored.isEmpty()) return to
+            val country = countryIso(context)
+            val e164 = HashMap<String, String?>()
+            val international = { number: String ->
+                e164.getOrPut(number) { runCatching { PhoneNumberUtils.formatNumberToE164(number, country) }.getOrNull() }
+            }
+            return to.map { SmsAddress.storedForm(it, stored, international) }
+        }
+
+        /**
          * One MMS to everyone in [to] (at least two numbers), text only or with
          * [attachments], on SIM [sim] or the default: a group text, so replies
          * go to the group (#720). Android's MMS service files it in the
@@ -675,7 +701,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             attachments: List<SmsAttachment> = emptyList(),
             sim: String? = null,
         ): Boolean = try {
-            val recipients = to.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val recipients = asStored(context, to.map { it.trim() }.filter { it.isNotEmpty() }).distinct()
             when {
                 !granted(context, Manifest.permission.SEND_SMS) -> false
                 recipients.size < 2 -> send(context, recipients, body, attachments, sim)
