@@ -606,6 +606,95 @@ async fn reconnect_times() {
     }
 }
 
+/// #1613: how long a PC whose app died without a word (the process gone,
+/// nothing sent) takes to be connected again once it starts, over loopback.
+/// Not a check: run it by name with `--ignored --nocapture` and read what it
+/// prints. `NECTARLINK_DEATH_RUNS` sets the runs per case (3 by default).
+/// Each run lets the session live a different while first, so the app dies
+/// at a different point of the phone's 7 s heartbeat window. Times are from
+/// the app's death; it starts again half a second later.
+///
+/// The phone still has the dead app's session until QUIC gives up on it. The
+/// restarted PC's dial replaces that session when the duplicate tie-break
+/// lets it (`keeps_existing_session`): always from the lower ID, and from
+/// the higher only when the old session was its own dial. Pairing leaves the
+/// phone's dial, so with the higher ID the PC waits for the phone's idle
+/// timeout, then for its own backoff.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "measurement: prints how long a PC takes to connect after its app died and restarted"]
+async fn a_pc_back_after_its_app_died_without_a_word() {
+    let runs: usize = std::env::var("NECTARLINK_DEATH_RUNS").ok().and_then(|n| n.parse().ok()).unwrap_or(3);
+    for pc_higher in [true, false] {
+        let mut times = Vec::new();
+        for run in 0..runs {
+            // 8 s, 10.5 s, 13 s, ... after connecting.
+            let lived = Duration::from_millis(8_000 + 2_500 * (run as u64 % 3));
+            times.push(back_after_dying(pc_higher, lived).await);
+        }
+        println!(
+            "[#1613] the PC with the {} ID, connected again after its app died: {}",
+            if pc_higher { "higher" } else { "lower" },
+            spread(&times)
+        );
+    }
+}
+
+/// One run of [`a_pc_back_after_its_app_died_without_a_word`]: from the
+/// app's death, `lived` after it connected, until the phone has its new
+/// session with the restarted app.
+async fn back_after_dying(pc_higher: bool, lived: Duration) -> Duration {
+    // The PC runs on a runtime of its own, as in a process of its own:
+    // shutting that down stops all of it at once, with nothing sent.
+    let pc_runtime =
+        tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let on_pc = pc_runtime.handle().clone();
+    let (mut pc, mut phone) = loop {
+        let pc = on_pc.spawn(device("Desktop", DeviceKind::Desktop)).await.unwrap();
+        let phone = device("Pixel", DeviceKind::Phone).await;
+        if (pc.node.device_id() > phone.node.device_id()) == pc_higher {
+            break (pc, phone);
+        }
+        let node = pc.node.clone();
+        on_pc.spawn(async move { node.shutdown().await }).await.unwrap();
+        phone.node.shutdown().await;
+    };
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let node = pc.node.clone();
+    let uri = on_pc.spawn(async move { node.pairing_start_qr().await }).await.unwrap().unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    wait_online(&mut phone, pc_id).await;
+    wait_online(&mut pc, phone_id).await;
+    let first = phone.node.session_epoch(&pc_id).expect("connected");
+    tokio::time::sleep(lived).await;
+
+    // The app dies.
+    let died = tokio::time::Instant::now();
+    pc_runtime.shutdown_background();
+    let TestDevice { node, dir, .. } = pc;
+    drop(node);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(phone.node.session_epoch(&pc_id), Some(first), "the phone heard nothing of it");
+
+    // And starts again.
+    let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    let deadline = died + Duration::from_secs(90);
+    while phone.node.session_epoch(&pc_id).is_none_or(|now| now == first) {
+        assert!(tokio::time::Instant::now() < deadline, "the PC never connected again");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let back = died.elapsed();
+    let ended = phone.node.last_session_end(&pc_id).expect("the old session ended");
+    println!(
+        "[#1613] PC with the {} ID, died {} ms after connecting: back {} ms after; the old session: {ended}",
+        if pc_higher { "higher" } else { "lower" },
+        lived.as_millis(),
+        back.as_millis()
+    );
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+    back
+}
+
 /// With its background connection off, the phone app stops the node when it
 /// goes to the background and starts a new one when it's opened, in the same
 /// process, while the old handle may still be around. Stopping has to let go
