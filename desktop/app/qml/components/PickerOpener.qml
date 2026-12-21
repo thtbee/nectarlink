@@ -9,6 +9,11 @@ import app.nectarlink
 //
 // - A picker Qt still counts as open when the person asks again isn't on
 //   screen: it's closed, and Qt's own picker (`fallback`) opens instead.
+//   The closed one is never opened again (#1626): Windows' picker runs on a
+//   thread of its own, which still answers after close(). Opened again at
+//   once, that late answer closes the new picker while Qt is starting it,
+//   and Qt's thread then runs with no picker and the app crashes. Nothing
+//   tells QML when that answer has come, so it stays closed for good.
 // - One that closes within `instantMs` of opening never showed: the fallback
 //   opens, when there is one.
 // - Every open, and what happened, goes to the app's log
@@ -22,10 +27,12 @@ QtObject {
     // The pickers whose `rejected` is watched, and when each last opened.
     property var _watched: []
     property var _openedAt: ({})
+    // Pickers closed here while Qt still counted them open: not opened again.
+    property var _retired: []
 
     // Opens `dialog` for `what` (a short name for the log, such as
     // "send_files"); `fallback` is the same picker drawn by Qt, or null.
-    // Returns how it went: "opened", "fallback", "reopened" or "failed".
+    // Returns how it went: "opened", "fallback" or "failed".
     function open(dialog, what, fallback) {
         let picker = dialog
         let outcome = "opened"
@@ -33,12 +40,16 @@ QtObject {
         _openedAt[what] = 0
         if (dialog.visible) {
             dialog.close()
-            if (fallback && fallback !== dialog) {
-                picker = fallback
-                outcome = "fallback"
-            } else {
-                outcome = "reopened"
+            if (_retired.indexOf(dialog) < 0)
+                _retired.push(dialog)
+        }
+        if (_retired.indexOf(dialog) >= 0) {
+            if (!fallback || fallback === dialog) {
+                AppController.filePickerShown(what, "failed")
+                return "failed"
             }
+            picker = fallback
+            outcome = "fallback"
         }
         if (picker !== dialog && picker.visible)
             picker.close()

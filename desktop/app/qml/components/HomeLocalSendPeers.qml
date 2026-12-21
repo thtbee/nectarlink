@@ -87,7 +87,7 @@ Column {
                     text: qsTranslate("HomePage", "Send files")
                     onClicked: {
                         localsendFilePicker.targetDeviceId = peerRow.modelData.id
-                        page.pickers.open(localsendFilePicker, "localsend", null)
+                        page.pickers.open(localsendFilePicker, "localsend", localsendFilePicker.drawnByQt)
                     }
                 }
             }

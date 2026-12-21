@@ -155,8 +155,8 @@ pub fn clear_finished_queue(device: Option<DeviceId>) {
 }
 
 /// How a file or folder picker went, from QML's `PickerOpener` (#1328):
-/// `opened`, `fallback` (Qt's own picker, after Windows' didn't show),
-/// `reopened` (one Qt still counted as open was closed first) or `failed`.
+/// `opened`, `fallback` (Qt's own picker, after Windows' didn't show or one
+/// Qt still counted as open was closed) or `failed`.
 /// Each goes to the log; a picker that never opened is also said in a toast.
 pub fn picker_shown(what: &str, outcome: &str) {
     // Only names QML passes reach the log, whatever it's given.
@@ -164,7 +164,6 @@ pub fn picker_shown(what: &str, outcome: &str) {
     match outcome {
         "opened" => tracing::info!(what, "opened the file picker"),
         "fallback" => tracing::warn!(what, "the system's file picker didn't show; opened Qt's"),
-        "reopened" => tracing::warn!(what, "a file picker was still counted as open; opened it again"),
         _ => tracing::warn!(what, outcome, "the file picker didn't open"),
     }
     if let Some(message) = picker_problem(outcome) {
@@ -175,7 +174,7 @@ pub fn picker_shown(what: &str, outcome: &str) {
 /// What the person is told after a picker `outcome`: only when none opened.
 fn picker_problem(outcome: &str) -> Option<String> {
     match outcome {
-        "opened" | "fallback" | "reopened" => None,
+        "opened" | "fallback" => None,
         _ => Some(tr!(
             "Transfers",
             "The file picker didn't open. You can drag files onto this window instead."
@@ -615,13 +614,36 @@ mod tests {
 
     #[test]
     fn only_a_picker_that_never_opened_is_told() {
-        for shown in ["opened", "fallback", "reopened"] {
+        for shown in ["opened", "fallback"] {
             assert_eq!(picker_problem(shown), None, "{shown}");
         }
         for not_shown in ["failed", "", "anything else"] {
             let said = picker_problem(not_shown).expect("told");
             assert!(said.contains("didn't open") && said.contains("drag files"), "{said}");
         }
+    }
+
+    // PickerOpener never opens again a picker it closed while Qt still
+    // counted it open: Windows' picker thread answers late, and opened again
+    // at once Qt's next thread crashed with no picker (#1626). So each picker
+    // needs Qt's own drawn one beside it, or a second press opens nothing.
+    #[test]
+    fn every_picker_opener_call_has_qts_own_picker_beside_it() {
+        let sources = [
+            ("HomePage.qml", include_str!("../qml/pages/HomePage.qml")),
+            ("HomeLocalSendPeers.qml", include_str!("../qml/components/HomeLocalSendPeers.qml")),
+        ];
+        let mut calls = 0;
+        for (name, source) in sources {
+            for (at, _) in source.match_indices("pickers.open(") {
+                let call = &source[at..];
+                let call = &call[..call.find(')').expect("closed call") + 1];
+                calls += 1;
+                assert!(!call.contains("null)"), "{name}: {call} has no fallback");
+                assert_eq!(call.matches(',').count(), 2, "{name}: {call}");
+            }
+        }
+        assert!(calls >= 7, "found {calls} pickers.open calls");
     }
 
     #[test]

@@ -243,6 +243,11 @@ change things that need a step from you, and its notes say so.
   access off and on for you, once each time the app starts. It's never turned on when you turned it
   off, and nothing happens after **Quit**. Thanks to [@Xiaosenbei](https://github.com/Xiaosenbei)
   for reporting it in [#1625](https://github.com/thtbee/nectarlink/issues/1625).
+- **The PC app no longer crashes on Windows when a file picker opens a second time.** When
+  Windows' file picker was still counted as open, Send files, Send a folder, Hand off, LocalSend
+  and the webcam's video closed it and opened it again at once, and the old picker's late answer
+  could crash the app. Qt's own picker opens instead now, as Send files on a phone's Home already
+  did ([#1626](https://github.com/thtbee/nectarlink/issues/1626)).
 - **The phone app no longer runs out of memory after you copy pictures.** Every picture still in
   clipboard history (up to 50, for a week) was kept in memory with the Timeline, whole, and read
   and decrypted again each time the Timeline changed. A phone that copied screenshots or photos

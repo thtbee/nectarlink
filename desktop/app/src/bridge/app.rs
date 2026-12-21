@@ -349,8 +349,8 @@ pub mod qobject {
         /// Records when the Command Palette UI finished rendering its first frame.
         #[qinvokable]
         fn note_command_palette_shown(self: Pin<&mut AppController>);
-        /// How a file or folder picker went (`opened`, `fallback`, `reopened`
-        /// or `failed`), for the log and, when none opened, a toast (#1328).
+        /// How a file or folder picker went (`opened`, `fallback` or `failed`),
+        /// for the log and, when none opened, a toast (#1328).
         #[qinvokable]
         fn file_picker_shown(self: &AppController, what: &QString, outcome: &QString);
 

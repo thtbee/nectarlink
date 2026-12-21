@@ -16,6 +16,12 @@ Item {
         property bool canShow: true
         property bool closesAtOnce: false
         property int opens: 0
+        // Windows' picker after close(): its thread still answers, and an
+        // answer that lands while Qt is starting the next one crashes Qt
+        // (#1626). `crashed` says when that would have happened.
+        property bool windows: false
+        property bool starting: false
+        property bool crashed: false
         signal rejected()
         function open() {
             if (visible)
@@ -25,6 +31,13 @@ Item {
             // Windows' picker runs on a thread of its own: its answer comes later.
             if (visible && closesAtOnce)
                 Qt.callLater(closeNow)
+            if (visible && windows) {
+                starting = true
+                Qt.callLater(started)
+            }
+        }
+        function started() {
+            starting = false
         }
         function closeNow() {
             visible = false
@@ -35,6 +48,13 @@ Item {
                 return
             visible = false
             rejected()
+            if (windows)
+                Qt.callLater(lateAnswer)
+        }
+        function lateAnswer() {
+            if (starting)
+                crashed = true
+            close()
         }
     }
 
@@ -72,14 +92,56 @@ Item {
             compare(outcomes(), ["send_files:fallback"])
         }
 
-        function test_without_qts_own_the_same_picker_opens_again() {
-            const opener = createTemporaryObject(openerComponent, root)
-            const picker = createTemporaryObject(pickerComponent, root)
+        function test_windows_picker_opened_again_at_once_would_crash() {
+            // What PickerOpener must not do: close() then open() the same one.
+            const picker = createTemporaryObject(pickerComponent, root, { windows: true })
             picker.visible = true
-            compare(opener.open(picker, "handoff", null), "reopened")
-            verify(picker.visible)
-            compare(picker.opens, 1)
-            compare(outcomes(), ["handoff:reopened"])
+            picker.close()
+            picker.open()
+            tryVerify(() => !picker.starting, 1000)
+            verify(picker.crashed)
+        }
+
+        function test_a_picker_closed_while_counted_open_is_not_opened_again() {
+            const opener = createTemporaryObject(openerComponent, root, { instantMs: 0 })
+            const picker = createTemporaryObject(pickerComponent, root, { windows: true })
+            const qt = createTemporaryObject(pickerComponent, root)
+            picker.visible = true
+            compare(opener.open(picker, "handoff", qt), "fallback")
+            wait(50)
+            verify(!picker.crashed)
+            verify(qt.visible)
+            // Not later either: nothing says when its late answer has come.
+            qt.close()
+            compare(opener.open(picker, "handoff", qt), "fallback")
+            wait(50)
+            verify(!picker.crashed)
+            compare(picker.opens, 0)
+            compare(qt.opens, 2)
+            compare(outcomes(), ["handoff:fallback", "handoff:fallback"])
+        }
+
+        function test_without_qts_own_a_picker_counted_open_is_told() {
+            const opener = createTemporaryObject(openerComponent, root)
+            const picker = createTemporaryObject(pickerComponent, root, { windows: true })
+            picker.visible = true
+            compare(opener.open(picker, "handoff", null), "failed")
+            wait(50)
+            verify(!picker.crashed)
+            verify(!picker.visible)
+            compare(picker.opens, 0)
+            compare(outcomes(), ["handoff:failed"])
+        }
+
+        function test_a_picker_that_closed_by_itself_opens_again() {
+            const opener = createTemporaryObject(openerComponent, root, { instantMs: 0 })
+            const picker = createTemporaryObject(pickerComponent, root, { windows: true })
+            const qt = createTemporaryObject(pickerComponent, root)
+            compare(opener.open(picker, "send_files", qt), "opened")
+            picker.closeNow()
+            compare(opener.open(picker, "send_files", qt), "opened")
+            compare(picker.opens, 2)
+            verify(!qt.visible)
         }
 
         function test_a_picker_that_never_opens_is_told() {

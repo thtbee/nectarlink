@@ -87,11 +87,24 @@ Item {
     FileDialog {
         id: localsendFilePicker
         property string targetDeviceId: ""
+        // The same, drawn by Qt, for PickerOpener (#1328, #1626).
+        readonly property FileDialog drawnByQt: localsendFilePickerQt
         title: qsTr("Send files via LocalSend")
         fileMode: FileDialog.OpenFiles
         onAccepted: {
             if (targetDeviceId.length > 0 && selectedFiles.length > 0)
                 TransferList.send(targetDeviceId, selectedFiles.map(url => url.toString()))
+        }
+    }
+    FileDialog {
+        id: localsendFilePickerQt
+        title: localsendFilePicker.title
+        fileMode: FileDialog.OpenFiles
+        options: FileDialog.DontUseNativeDialog
+        onAccepted: {
+            const target = localsendFilePicker.targetDeviceId
+            if (target.length > 0 && selectedFiles.length > 0)
+                TransferList.send(target, selectedFiles.map(url => url.toString()))
         }
     }
 
@@ -537,6 +550,13 @@ Item {
             fileMode: FileDialog.OpenFile
             onAccepted: TransferList.sendHandoff(home.deviceId, [selectedFile.toString()])
         }
+        FileDialog {
+            id: handoffFilePickerQt
+            title: handoffFilePicker.title
+            fileMode: FileDialog.OpenFile
+            options: FileDialog.DontUseNativeDialog
+            onAccepted: TransferList.sendHandoff(home.deviceId, [selectedFile.toString()])
+        }
         Connections {
             target: AppController
             enabled: home.visible
@@ -544,7 +564,7 @@ Item {
                 home.pickFiles()
             }
             function onHandoffFilePickerRequested() {
-                page.pickers.open(handoffFilePicker, "handoff", null)
+                page.pickers.open(handoffFilePicker, "handoff", handoffFilePickerQt)
             }
         }
         FolderDialog {
@@ -672,7 +692,7 @@ Item {
                 Webcam.selectPcWindow(id, picked ? picked.title : "")
                 useWebcamSource("pc_window")
             } else if (key === "chooseVideo") {
-                page.pickers.open(webcamVideoPicker, "webcam_video", null)
+                page.pickers.open(webcamVideoPicker, "webcam_video", webcamVideoPickerQt)
             } else if (key === "window") {
                 Webcam.openWindow(home.deviceId)
             } else if (key === "settings") {
@@ -687,6 +707,17 @@ Item {
                 qsTr("Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)"),
                 qsTr("All files (*)")
             ]
+            onAccepted: {
+                Webcam.chooseVideoFile(selectedFile.toString())
+                home.useWebcamSource("file")
+            }
+        }
+        FileDialog {
+            id: webcamVideoPickerQt
+            title: webcamVideoPicker.title
+            fileMode: FileDialog.OpenFile
+            nameFilters: webcamVideoPicker.nameFilters
+            options: FileDialog.DontUseNativeDialog
             onAccepted: {
                 Webcam.chooseVideoFile(selectedFile.toString())
                 home.useWebcamSource("file")
@@ -991,10 +1022,10 @@ Item {
                 subtitle: ""
                 iconPath: Icons.send
                 feature: pcHome.feature("pc.files")
-                onClicked: page.pickers.open(pcFilePicker, "send_files", null)
+                onClicked: page.pickers.open(pcFilePicker, "send_files", pcFilePickerQt)
                 sideIcon: Icons.folder
                 sideLabel: qsTr("Send a folder")
-                onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", null)
+                onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", pcFolderPickerQt)
             }
             HomeActionTile {
                 width: pcActions.tileWidth
@@ -1049,6 +1080,20 @@ Item {
         FolderDialog {
             id: pcFolderPicker
             title: qsTr("Send a folder to %1").arg(pcHome.name)
+            onAccepted: TransferList.send(pcHome.deviceId, [selectedFolder.toString()])
+        }
+        // The same two, drawn by Qt, for PickerOpener (#1328, #1626).
+        FileDialog {
+            id: pcFilePickerQt
+            title: pcFilePicker.title
+            fileMode: FileDialog.OpenFiles
+            options: FileDialog.DontUseNativeDialog
+            onAccepted: TransferList.send(pcHome.deviceId, selectedFiles.map(url => url.toString()))
+        }
+        FolderDialog {
+            id: pcFolderPickerQt
+            title: pcFolderPicker.title
+            options: FolderDialog.DontUseNativeDialog
             onAccepted: TransferList.send(pcHome.deviceId, [selectedFolder.toString()])
         }
     }
