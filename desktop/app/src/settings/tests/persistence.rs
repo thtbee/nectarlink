@@ -356,6 +356,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             vec!["com.example.games".to_owned()],
         )]),
         apps_hide_off: vec!["abc".to_owned()],
+        incognito_until: Some(1_800_000_000),
         home_layouts: {
             let catalog = crate::home_layout::Catalog::phone();
             let mut layouts = crate::home_layout::HomeLayouts::default();

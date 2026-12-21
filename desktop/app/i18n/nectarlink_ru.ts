@@ -1153,8 +1153,8 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="546"/>
-        <location filename="../qml/ShelfWindow.qml" line="270"/>
-        <location filename="../qml/ShelfWindow.qml" line="1761"/>
+        <location filename="../qml/ShelfWindow.qml" line="291"/>
+        <location filename="../qml/ShelfWindow.qml" line="1792"/>
         <source>Recent</source>
         <translation>Недавние</translation>
     </message>
@@ -9754,7 +9754,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="41"/>
-        <location filename="../qml/ShelfWindow.qml" line="1792"/>
+        <location filename="../qml/ShelfWindow.qml" line="1823"/>
         <source>No shared clips yet.</source>
         <translation>Пока нет общих фрагментов.</translation>
     </message>
@@ -9766,40 +9766,40 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
-        <location filename="../qml/ShelfWindow.qml" line="249"/>
+        <location filename="../qml/ShelfWindow.qml" line="270"/>
         <source>From %1</source>
         <translation>С %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
-        <location filename="../qml/ShelfWindow.qml" line="250"/>
+        <location filename="../qml/ShelfWindow.qml" line="271"/>
         <source>From phone</source>
         <translation>С телефона</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
-        <location filename="../qml/ShelfWindow.qml" line="251"/>
+        <location filename="../qml/ShelfWindow.qml" line="272"/>
         <source>Sent to %1</source>
         <translation>Отправлено на %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
-        <location filename="../qml/ShelfWindow.qml" line="252"/>
+        <location filename="../qml/ShelfWindow.qml" line="273"/>
         <source>From this PC</source>
         <translation>С этого ПК</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="127"/>
-        <location filename="../qml/ShelfWindow.qml" line="296"/>
-        <location filename="../qml/ShelfWindow.qml" line="1499"/>
+        <location filename="../qml/ShelfWindow.qml" line="317"/>
+        <location filename="../qml/ShelfWindow.qml" line="1530"/>
         <source>Image</source>
         <translation>Изображение</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="178"/>
-        <location filename="../qml/ShelfWindow.qml" line="263"/>
-        <location filename="../qml/ShelfWindow.qml" line="1636"/>
-        <location filename="../qml/ShelfWindow.qml" line="1685"/>
+        <location filename="../qml/ShelfWindow.qml" line="284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1667"/>
+        <location filename="../qml/ShelfWindow.qml" line="1716"/>
         <source>Pinned</source>
         <translation>Закреплено</translation>
     </message>
@@ -9820,19 +9820,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1598"/>
+        <location filename="../qml/ShelfWindow.qml" line="1629"/>
         <source>Unpin</source>
         <translation>Открепить</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1599"/>
+        <location filename="../qml/ShelfWindow.qml" line="1630"/>
         <source>Pin</source>
         <translation>Закрепить</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="251"/>
-        <location filename="../qml/ShelfWindow.qml" line="1609"/>
+        <location filename="../qml/ShelfWindow.qml" line="1640"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
@@ -17064,13 +17064,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1603"/>
+        <location filename="../qml/ShelfWindow.qml" line="1634"/>
         <source>Move up</source>
         <translation>Переместить вверх</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1604"/>
+        <location filename="../qml/ShelfWindow.qml" line="1635"/>
         <source>Move down</source>
         <translation>Переместить вниз</translation>
     </message>
@@ -19014,7 +19014,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="405"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1422"/>
@@ -19022,14 +19022,14 @@ What it needs
         <translation>Выкл.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="362"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="429"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1423"/>
         <source>Left</source>
         <translation>Слева</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="363"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="431"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1424"/>
         <source>Right</source>
@@ -19115,7 +19115,7 @@ What it needs
         <translation>Громкость микрофона</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="386"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1468"/>
@@ -19234,7 +19234,7 @@ What it needs
         <translation type="vanished">Где плашка находится вверху экрана.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="360"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="375"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="430"/>
         <source>Center</source>
         <translation>По центру</translation>
@@ -19941,7 +19941,7 @@ What it needs
         <translation type="vanished">Раз в день: версия приложения, платформа и модель и сколько раз каждая функция сработала или нет. Без ID и личных данных.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="178"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="191"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="75"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="107"/>
         <source>Clipboard history</source>
@@ -20206,7 +20206,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="61"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="236"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="251"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="184"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>1 day</source>
@@ -20219,14 +20219,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="62"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="252"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="186"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="261"/>
         <source>1 week</source>
         <translation>1 неделя</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="253"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="187"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="262"/>
         <source>30 days</source>
@@ -20717,14 +20717,14 @@ What it needs
         <translation>Вверху экрана или внизу, прямо над панелью.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="359"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="374"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="409"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1450"/>
         <source>Top</source>
         <translation>Вверху</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="361"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="376"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="410"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
         <source>Bottom</source>
@@ -21647,189 +21647,194 @@ What it needs
         <translation>Уменьшает PNG-копию больших фото до 2048 пикселей по длинной стороне. Приложения, принимающие JPEG, по-прежнему получают оригинал.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="183"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="187"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="196"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="202"/>
         <source>Incognito mode</source>
         <translation>Режим инкогнито</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="184"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
         <source>Pause saving new clips to history on this PC. Clips still sync.</source>
         <translation>Новые фрагменты не сохраняются в историю на этом ПК. Синхронизация продолжается.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="203"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="218"/>
         <source>Move a copied item to the top</source>
         <translation>Поднимать скопированное наверх</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="215"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
         <translation>Если скопировать то, что уже есть в истории, оно поднимается в начало недавних. Закреплённые фрагменты остаются на месте.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="229"/>
         <source>Maximum saved clips</source>
         <translation>Сколько фрагментов хранить</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="230"/>
         <source>The oldest clips go first. Pinned clips don&apos;t count.</source>
         <translation>Сначала удаляются самые старые. Закреплённые не считаются.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="229"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="244"/>
         <source>Keep clipboard history for</source>
         <translation>Хранить историю буфера обмена</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="245"/>
         <source>How long unpinned clips stay.</source>
         <translation>Сколько хранятся незакреплённые фрагменты.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="60"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="250"/>
         <source>1 hour</source>
         <translation>1 час</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="198"/>
+        <source>Ends in %1 min. Clips still sync.</source>
+        <translation>Закончится через %1 мин. Синхронизация продолжается.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="254"/>
         <source>Forever</source>
         <translation>Всегда</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="264"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="279"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="268"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="287"/>
         <source>Paste clip on double-click</source>
         <translation>Вставлять фрагмент по двойному щелчку</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="284"/>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
         <translation>Двойной щелчок по фрагменту в Shelf копирует и вставляет его в активное окно, а затем восстанавливает прежний буфер обмена. Выключите, чтобы только копировать.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="281"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="299"/>
         <source>Close Shelf after copying</source>
         <translation>Закрывать Shelf после копирования</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="297"/>
         <source>A pinned Shelf stays open.</source>
         <translation>Закреплённый Shelf остаётся открытым.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="294"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="309"/>
         <source>Close Shelf after leaving it</source>
         <translation>Закрывать Shelf после ухода</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="310"/>
         <source>How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.</source>
         <translation>Сколько незакреплённый Shelf ждёт перед закрытием, когда вы щёлкаете в другом месте. Если вернуться, отсчёт отменяется.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="314"/>
         <source>Immediately</source>
         <translation>Сразу</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="300"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="315"/>
         <source>5 seconds</source>
         <translation>5 секунд</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="316"/>
         <source>15 seconds</source>
         <translation>15 секунд</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="317"/>
         <source>30 seconds</source>
         <translation>30 секунд</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="318"/>
         <source>1 minute</source>
         <translation>1 минута</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="304"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
         <source>5 minutes</source>
         <translation>5 минут</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="305"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="320"/>
         <source>15 minutes</source>
         <translation>15 минут</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="315"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="334"/>
         <source>Show which device each clip came from</source>
         <translation>Показывать, с какого устройства каждый фрагмент</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="316"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="331"/>
         <source>Lists the device name under each clip in the Shelf.</source>
         <translation>Показывает имя устройства под каждым фрагментом в Shelf.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="330"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="333"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="345"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="348"/>
         <source>Open Shelf at screen edge</source>
         <translation>Открывать Shelf у края экрана</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="331"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="346"/>
         <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
         <translation>Открывается, когда указатель доходит до края основного экрана. Ждёт, пока впереди полноэкранное приложение или игра.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="344"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="359"/>
         <source>Screen edge</source>
         <translation>Край экрана</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="356"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
         <source>Trigger position</source>
         <translation>Положение зоны</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="384"/>
         <source>Trigger height</source>
         <translation>Высота зоны</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="378"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <source>Trigger thickness</source>
         <translation>Толщина зоны</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="380"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="395"/>
         <source>%1 px</source>
         <translation>%1 пкс</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="387"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="402"/>
         <source>Edge indicator</source>
         <translation>Метка у края</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="391"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="406"/>
         <source>Neutral</source>
         <translation>Нейтральная</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="392"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="407"/>
         <source>Accent</source>
         <translation>Акцентная</translation>
     </message>
@@ -22334,12 +22339,12 @@ What it needs
         <translation>Папки этого ПК на ваших телефонах</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="404"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="419"/>
         <source>Clipboard history is in</source>
         <translation>История буфера обмена находится в разделе</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="407"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="422"/>
         <source>Copy received files is in</source>
         <translation>«Копировать полученные файлы» находится в разделе</translation>
     </message>
@@ -22444,7 +22449,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
-        <location filename="../qml/ShelfWindow.qml" line="1003"/>
+        <location filename="../qml/ShelfWindow.qml" line="1034"/>
         <source>Text</source>
         <translation>Текст</translation>
     </message>
@@ -23359,32 +23364,32 @@ What it needs
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="474"/>
+        <location filename="../qml/ShelfWindow.qml" line="495"/>
         <source>phone</source>
         <translation>телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="620"/>
+        <location filename="../qml/ShelfWindow.qml" line="641"/>
         <source>%1 B</source>
         <translation>%1 Б</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="622"/>
+        <location filename="../qml/ShelfWindow.qml" line="643"/>
         <source>%1 KB</source>
         <translation>%1 КБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="624"/>
+        <location filename="../qml/ShelfWindow.qml" line="645"/>
         <source>%1 MB</source>
         <translation>%1 МБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="625"/>
+        <location filename="../qml/ShelfWindow.qml" line="646"/>
         <source>%1 GB</source>
         <translation>%1 ГБ</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="919"/>
+        <location filename="../qml/ShelfWindow.qml" line="940"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -23394,85 +23399,105 @@ What it needs
         <translation>Телефон не подключён</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="930"/>
+        <location filename="../qml/ShelfWindow.qml" line="951"/>
         <source>Refresh Shelf</source>
         <translation>Обновить Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="494"/>
-        <location filename="../qml/ShelfWindow.qml" line="2253"/>
+        <location filename="../qml/ShelfWindow.qml" line="515"/>
+        <location filename="../qml/ShelfWindow.qml" line="2284"/>
         <source>Offline</source>
         <translation>Не в сети</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="498"/>
-        <location filename="../qml/ShelfWindow.qml" line="2144"/>
+        <location filename="../qml/ShelfWindow.qml" line="256"/>
+        <source>For 15 minutes</source>
+        <translation>На 15 минут</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="257"/>
+        <source>For 1 hour</source>
+        <translation>На 1 час</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="258"/>
+        <source>Until I turn it off</source>
+        <translation>Пока не выключу</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="519"/>
+        <location filename="../qml/ShelfWindow.qml" line="2175"/>
         <source>All devices</source>
         <translation>Все устройства</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="543"/>
+        <location filename="../qml/ShelfWindow.qml" line="564"/>
         <source>all devices</source>
         <translation>все устройства</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="939"/>
+        <location filename="../qml/ShelfWindow.qml" line="962"/>
         <source>Incognito mode</source>
         <translation>Режим инкогнито</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="961"/>
+        <location filename="../qml/ShelfWindow.qml" line="989"/>
         <source>Close Shelf</source>
         <translation>Закрыть Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="983"/>
+        <location filename="../qml/ShelfWindow.qml" line="1013"/>
+        <source>Incognito ends in %1 min. New clips aren&apos;t saved.</source>
+        <translation>Режим инкогнито закончится через %1 мин. Новые фрагменты не сохраняются.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1014"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>Режим инкогнито включён. Новые фрагменты не сохраняются.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1573"/>
+        <location filename="../qml/ShelfWindow.qml" line="1604"/>
         <source>Send clip</source>
         <translation>Отправить фрагмент</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2093"/>
+        <location filename="../qml/ShelfWindow.qml" line="2124"/>
         <source>Clear history</source>
         <translation>Очистить историю</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2095"/>
+        <location filename="../qml/ShelfWindow.qml" line="2126"/>
         <source>Last 15 minutes</source>
         <translation>Последние 15 минут</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2096"/>
+        <location filename="../qml/ShelfWindow.qml" line="2127"/>
         <source>Last hour</source>
         <translation>Последний час</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2097"/>
+        <location filename="../qml/ShelfWindow.qml" line="2128"/>
         <source>Last 8 hours</source>
         <translation>Последние 8 часов</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2098"/>
+        <location filename="../qml/ShelfWindow.qml" line="2129"/>
         <source>Last 24 hours</source>
         <translation>Последние 24 часа</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfClearSheet.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="2100"/>
+        <location filename="../qml/ShelfWindow.qml" line="2131"/>
         <source>Clear all history</source>
         <translation>Очистить всю историю</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2252"/>
+        <location filename="../qml/ShelfWindow.qml" line="2283"/>
         <source>%1 devices</source>
         <translation>Устройств: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2253"/>
+        <location filename="../qml/ShelfWindow.qml" line="2284"/>
         <source>Online</source>
         <translation>В сети</translation>
     </message>
@@ -23547,32 +23572,32 @@ What it needs
         <translation>Удалить и закреплённые фрагменты</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1050"/>
+        <location filename="../qml/ShelfWindow.qml" line="1081"/>
         <source>Latest photo</source>
         <translation>Последнее фото</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1051"/>
+        <location filename="../qml/ShelfWindow.qml" line="1082"/>
         <source>No recent photo</source>
         <translation>Нет недавних фото</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1057"/>
+        <location filename="../qml/ShelfWindow.qml" line="1088"/>
         <source>Latest screenshot</source>
         <translation>Последний скриншот</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1058"/>
+        <location filename="../qml/ShelfWindow.qml" line="1089"/>
         <source>No recent screenshot</source>
         <translation>Нет недавних скриншотов</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1300"/>
+        <location filename="../qml/ShelfWindow.qml" line="1331"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1312"/>
+        <location filename="../qml/ShelfWindow.qml" line="1343"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
@@ -23589,17 +23614,17 @@ What it needs
         <translation type="vanished">Отправить фрагмент на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
         <source>the copied image</source>
         <translation>скопированное изображение</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
         <source>the copied text</source>
         <translation>скопированный текст</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1554"/>
+        <location filename="../qml/ShelfWindow.qml" line="1585"/>
         <source>Copy clip</source>
         <translation>Копировать фрагмент</translation>
     </message>
@@ -23612,58 +23637,58 @@ What it needs
         <translation type="vanished">Текущий фрагмент: %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1837"/>
+        <location filename="../qml/ShelfWindow.qml" line="1868"/>
         <source>Recent received files</source>
         <translation>Недавно полученные файлы</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1852"/>
+        <location filename="../qml/ShelfWindow.qml" line="1883"/>
         <source>No received files yet</source>
         <translation>Полученных файлов пока нет</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2042"/>
+        <location filename="../qml/ShelfWindow.qml" line="2073"/>
         <source>Send to %1</source>
         <translation>Отправить на %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2043"/>
+        <location filename="../qml/ShelfWindow.qml" line="2074"/>
         <source>Send to phone</source>
         <translation>Отправить на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2054"/>
+        <location filename="../qml/ShelfWindow.qml" line="2085"/>
         <source>Open file</source>
         <translation>Открыть файл</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2062"/>
+        <location filename="../qml/ShelfWindow.qml" line="2093"/>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2080"/>
+        <location filename="../qml/ShelfWindow.qml" line="2111"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>Смахните карточку вверх, чтобы отправить на %1, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2081"/>
+        <location filename="../qml/ShelfWindow.qml" line="2112"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>Смахните карточку вверх, чтобы отправить на телефон, вытащите, чтобы использовать, или бросьте сюда файлы</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="275"/>
-        <location filename="../qml/ShelfWindow.qml" line="1777"/>
+        <location filename="../qml/ShelfWindow.qml" line="296"/>
+        <location filename="../qml/ShelfWindow.qml" line="1808"/>
         <source>Current clipboard</source>
         <translation>Текущий буфер обмена</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="952"/>
+        <location filename="../qml/ShelfWindow.qml" line="980"/>
         <source>Unpin Shelf</source>
         <translation>Открепить Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="952"/>
+        <location filename="../qml/ShelfWindow.qml" line="980"/>
         <source>Keep Shelf open</source>
         <translation>Оставить Shelf открытой</translation>
     </message>
@@ -23674,28 +23699,28 @@ What it needs
         <translation>Поиск в Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1005"/>
+        <location filename="../qml/ShelfWindow.qml" line="1036"/>
         <source>Images</source>
         <translation>Изображения</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1588"/>
+        <location filename="../qml/ShelfWindow.qml" line="1619"/>
         <source>Clip actions</source>
         <translation>Действия с элементом</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="15"/>
-        <location filename="../qml/ShelfWindow.qml" line="1601"/>
+        <location filename="../qml/ShelfWindow.qml" line="1632"/>
         <source>Edit clip</source>
         <translation>Изменить элемент</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1793"/>
+        <location filename="../qml/ShelfWindow.qml" line="1824"/>
         <source>No matching clips</source>
         <translation>Подходящих элементов нет</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1852"/>
+        <location filename="../qml/ShelfWindow.qml" line="1883"/>
         <source>No matching files</source>
         <translation>Подходящих файлов нет</translation>
     </message>
@@ -23717,12 +23742,12 @@ What it needs
         <translation type="vanished">Удалить незакреплённые элементы с этого ПК. Закреплённые элементы и полученные файлы останутся в Shelf.</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1638"/>
+        <location filename="../qml/ShelfWindow.qml" line="1669"/>
         <source>Show pinned clips</source>
         <translation>Показать закреплённые фрагменты</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1638"/>
+        <location filename="../qml/ShelfWindow.qml" line="1669"/>
         <source>Hide pinned clips</source>
         <translation>Скрыть закреплённые фрагменты</translation>
     </message>
@@ -24061,13 +24086,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
-        <location filename="../qml/ShelfWindow.qml" line="1002"/>
+        <location filename="../qml/ShelfWindow.qml" line="1033"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="37"/>
-        <location filename="../qml/ShelfWindow.qml" line="1006"/>
+        <location filename="../qml/ShelfWindow.qml" line="1037"/>
         <source>Files</source>
         <translation>Файлы</translation>
     </message>
@@ -24078,7 +24103,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="1035"/>
         <source>Links</source>
         <translation>Ссылки</translation>
     </message>

@@ -2107,6 +2107,7 @@ impl qobject::Preferences {
             pinned_apps: crate::settings::pinned_apps_all(),
             hidden_apps: crate::settings::hidden_apps_all(),
             apps_hide_off: crate::settings::apps_hide_off_phones(),
+            incognito_until: crate::settings::incognito_until(),
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             rail_pages: crate::settings::rail_pages(),

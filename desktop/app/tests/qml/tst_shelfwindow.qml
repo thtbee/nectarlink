@@ -276,12 +276,40 @@ Item {
         function test_incognito_toggle_indicates_when_recording_paused() {
             const button = findChild(shelf, "shelfIncognito")
             const notice = findChild(shelf, "shelfIncognitoNotice")
+            const menu = findChild(shelf, "shelfIncognitoMenu")
             verify(!notice.visible)
+            // Turning it on asks for how long (#1611).
             button.clicked()
+            verify(menu.opened)
+            compare(menu.entries.map(e => e.key), ["15", "60", "0"])
+            menu.chosen("0")
+            menu.close()
             verify(notice.visible)
             verify(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).incognito)
+            compare(findChild(notice, "shelfIncognitoNoticeText").text, "Incognito is on. New clips aren't saved.")
+            // Turning it off doesn't ask.
             button.clicked()
+            verify(!menu.opened)
             verify(!notice.visible)
+        }
+
+        // Timed incognito says how long it has left, and ends by itself (#1611).
+        function test_timed_incognito_shows_the_time_left() {
+            const button = findChild(shelf, "shelfIncognito")
+            const notice = findChild(shelf, "shelfIncognitoNotice")
+            const menu = findChild(shelf, "shelfIncognitoMenu")
+            button.clicked()
+            menu.chosen("60")
+            menu.close()
+            compare(ClipboardOverlays.incognitoStarts[ClipboardOverlays.incognitoStarts.length - 1], 60)
+            verify(notice.visible)
+            compare(findChild(notice, "shelfIncognitoNoticeText").text, "Incognito ends in 60 min. New clips aren't saved.")
+            shelf.incognitoNow = Date.now() + 59.5 * 60000
+            compare(findChild(notice, "shelfIncognitoNoticeText").text, "Incognito ends in 1 min. New clips aren't saved.")
+            // The app ends it when the time comes.
+            ClipboardOverlays.clipboardHistoryPolicy = JSON.stringify({ incognito: false, items: 50, seconds: 604800, until: 0 })
+            verify(!notice.visible)
+            shelf.incognitoNow = Date.now()
         }
 
         function test_geometry_is_clamped_to_current_work_area() {

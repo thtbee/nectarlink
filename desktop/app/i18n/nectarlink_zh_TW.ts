@@ -1153,8 +1153,8 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="546"/>
-        <location filename="../qml/ShelfWindow.qml" line="270"/>
-        <location filename="../qml/ShelfWindow.qml" line="1761"/>
+        <location filename="../qml/ShelfWindow.qml" line="291"/>
+        <location filename="../qml/ShelfWindow.qml" line="1792"/>
         <source>Recent</source>
         <translation>最近</translation>
     </message>
@@ -9753,7 +9753,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="41"/>
-        <location filename="../qml/ShelfWindow.qml" line="1792"/>
+        <location filename="../qml/ShelfWindow.qml" line="1823"/>
         <source>No shared clips yet.</source>
         <translation>還沒有分享的剪貼內容。</translation>
     </message>
@@ -9765,40 +9765,40 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
-        <location filename="../qml/ShelfWindow.qml" line="249"/>
+        <location filename="../qml/ShelfWindow.qml" line="270"/>
         <source>From %1</source>
         <translation>來自 %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
-        <location filename="../qml/ShelfWindow.qml" line="250"/>
+        <location filename="../qml/ShelfWindow.qml" line="271"/>
         <source>From phone</source>
         <translation>來自手機</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
-        <location filename="../qml/ShelfWindow.qml" line="251"/>
+        <location filename="../qml/ShelfWindow.qml" line="272"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
-        <location filename="../qml/ShelfWindow.qml" line="252"/>
+        <location filename="../qml/ShelfWindow.qml" line="273"/>
         <source>From this PC</source>
         <translation>來自本機</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="127"/>
-        <location filename="../qml/ShelfWindow.qml" line="296"/>
-        <location filename="../qml/ShelfWindow.qml" line="1499"/>
+        <location filename="../qml/ShelfWindow.qml" line="317"/>
+        <location filename="../qml/ShelfWindow.qml" line="1530"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="178"/>
-        <location filename="../qml/ShelfWindow.qml" line="263"/>
-        <location filename="../qml/ShelfWindow.qml" line="1636"/>
-        <location filename="../qml/ShelfWindow.qml" line="1685"/>
+        <location filename="../qml/ShelfWindow.qml" line="284"/>
+        <location filename="../qml/ShelfWindow.qml" line="1667"/>
+        <location filename="../qml/ShelfWindow.qml" line="1716"/>
         <source>Pinned</source>
         <translation>已釘選</translation>
     </message>
@@ -9819,19 +9819,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1598"/>
+        <location filename="../qml/ShelfWindow.qml" line="1629"/>
         <source>Unpin</source>
         <translation>取消釘選</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
-        <location filename="../qml/ShelfWindow.qml" line="1599"/>
+        <location filename="../qml/ShelfWindow.qml" line="1630"/>
         <source>Pin</source>
         <translation>釘選</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="251"/>
-        <location filename="../qml/ShelfWindow.qml" line="1609"/>
+        <location filename="../qml/ShelfWindow.qml" line="1640"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
@@ -17041,13 +17041,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1603"/>
+        <location filename="../qml/ShelfWindow.qml" line="1634"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1604"/>
+        <location filename="../qml/ShelfWindow.qml" line="1635"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
@@ -19028,7 +19028,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="405"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1422"/>
@@ -19036,14 +19036,14 @@ What it needs
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="362"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="429"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1423"/>
         <source>Left</source>
         <translation>左側</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="363"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="431"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1424"/>
         <source>Right</source>
@@ -19093,7 +19093,7 @@ What it needs
         <translation>麥克風音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="386"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1468"/>
@@ -19201,7 +19201,7 @@ What it needs
         <translation type="vanished">膠囊條在螢幕頂部的位置。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="360"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="375"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="430"/>
         <source>Center</source>
         <translation>置中</translation>
@@ -19911,7 +19911,7 @@ What it needs
         <translation type="vanished">也會傳送密碼管理器標記為私密的內容。它會一直留在手機的剪貼簿上，直到被其他內容取代，且不會儲存到歷史紀錄。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="178"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="191"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="75"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="107"/>
         <source>Clipboard history</source>
@@ -19974,7 +19974,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="61"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="236"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="251"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="184"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>1 day</source>
@@ -19987,14 +19987,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="62"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="252"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="186"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="261"/>
         <source>1 week</source>
         <translation>1 週</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="253"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="187"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="262"/>
         <source>30 days</source>
@@ -21465,199 +21465,204 @@ What it needs
         <translation>將大型照片的 PNG 副本縮小到長邊最多 2048 像素。接受 JPEG 的應用程式仍會收到原始照片。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="183"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="187"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="196"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="202"/>
         <source>Incognito mode</source>
         <translation>無痕模式</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="184"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
         <source>Pause saving new clips to history on this PC. Clips still sync.</source>
         <translation>暫停在此電腦上將新內容存入歷史紀錄。同步照常進行。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="203"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="218"/>
         <source>Move a copied item to the top</source>
         <translation>將複製的項目移到頂端</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="215"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
         <translation>複製歷史紀錄中已有的內容時，會把它移到最近紀錄的頂端。已釘選的紀錄保持原位。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="229"/>
         <source>Maximum saved clips</source>
         <translation>最多儲存的紀錄數</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="230"/>
         <source>The oldest clips go first. Pinned clips don&apos;t count.</source>
         <translation>最舊的紀錄先刪除。已釘選的紀錄不計入。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="229"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="244"/>
         <source>Keep clipboard history for</source>
         <translation>剪貼簿歷史紀錄保留時間</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="245"/>
         <source>How long unpinned clips stay.</source>
         <translation>未釘選紀錄的保留時間。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="60"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="250"/>
         <source>1 hour</source>
         <translation>1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="198"/>
+        <source>Ends in %1 min. Clips still sync.</source>
+        <translation>將在 %1 分鐘後結束。同步照常進行。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="254"/>
         <source>Forever</source>
         <translation>永久</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="264"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="279"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="268"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="287"/>
         <source>Paste clip on double-click</source>
         <translation>雙擊剪貼項目時直接貼上</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="284"/>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
         <translation>雙擊 Shelf 中的剪貼項目會將其複製並貼上到目前作用中的視窗，接著還原先前的剪貼簿內容。關閉後僅複製。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="281"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="299"/>
         <source>Close Shelf after copying</source>
         <translation>複製後關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="297"/>
         <source>A pinned Shelf stays open.</source>
         <translation>已釘選的 Shelf 會保持開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="294"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="309"/>
         <source>Close Shelf after leaving it</source>
         <translation>離開後關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="310"/>
         <source>How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.</source>
         <translation>未釘選的 Shelf 在你點選別處後等待多久再關閉。返回後會取消倒數。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="314"/>
         <source>Immediately</source>
         <translation>立即</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="300"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="315"/>
         <source>5 seconds</source>
         <translation>5 秒</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="316"/>
         <source>15 seconds</source>
         <translation>15 秒</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="317"/>
         <source>30 seconds</source>
         <translation>30 秒</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="318"/>
         <source>1 minute</source>
         <translation>1 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="304"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
         <source>5 minutes</source>
         <translation>5 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="305"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="320"/>
         <source>15 minutes</source>
         <translation>15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="315"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="334"/>
         <source>Show which device each clip came from</source>
         <translation>顯示每筆內容來自哪台裝置</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="316"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="331"/>
         <source>Lists the device name under each clip in the Shelf.</source>
         <translation>在 Shelf 中每筆內容下方顯示裝置名稱。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="330"/>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="333"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="345"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="348"/>
         <source>Open Shelf at screen edge</source>
         <translation>在螢幕邊緣開啟 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="331"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="346"/>
         <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
         <translation>指標到達主螢幕邊緣時開啟。全螢幕 App 或遊戲在前景時會等待。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="344"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="359"/>
         <source>Screen edge</source>
         <translation>螢幕邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="356"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
         <source>Trigger position</source>
         <translation>觸發區域位置</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="384"/>
         <source>Trigger height</source>
         <translation>觸發區域高度</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="378"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <source>Trigger thickness</source>
         <translation>觸發區域寬度</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="380"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="395"/>
         <source>%1 px</source>
         <translation>%1 像素</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="387"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="402"/>
         <source>Edge indicator</source>
         <translation>邊緣標記</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="391"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="406"/>
         <source>Neutral</source>
         <translation>中性</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="392"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="407"/>
         <source>Accent</source>
         <translation>強調色</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="404"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="419"/>
         <source>Clipboard history is in</source>
         <translation>剪貼簿歷史紀錄位於</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="407"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="422"/>
         <source>Copy received files is in</source>
         <translation>「複製收到的檔案」位於</translation>
     </message>
@@ -21916,7 +21921,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
-        <location filename="../qml/ShelfWindow.qml" line="1003"/>
+        <location filename="../qml/ShelfWindow.qml" line="1034"/>
         <source>Text</source>
         <translation>文字顯示</translation>
     </message>
@@ -22130,14 +22135,14 @@ What it needs
         <translation>螢幕頂部，或底部緊貼面板上方。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="359"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="374"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="409"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1450"/>
         <source>Top</source>
         <translation>頂部</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsClipboardSection.qml" line="361"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="376"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="410"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
         <source>Bottom</source>
@@ -23358,32 +23363,32 @@ What it needs
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="474"/>
+        <location filename="../qml/ShelfWindow.qml" line="495"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="620"/>
+        <location filename="../qml/ShelfWindow.qml" line="641"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="622"/>
+        <location filename="../qml/ShelfWindow.qml" line="643"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="624"/>
+        <location filename="../qml/ShelfWindow.qml" line="645"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="625"/>
+        <location filename="../qml/ShelfWindow.qml" line="646"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="919"/>
+        <location filename="../qml/ShelfWindow.qml" line="940"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -23393,85 +23398,105 @@ What it needs
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="930"/>
+        <location filename="../qml/ShelfWindow.qml" line="951"/>
         <source>Refresh Shelf</source>
         <translation>重新整理 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="494"/>
-        <location filename="../qml/ShelfWindow.qml" line="2253"/>
+        <location filename="../qml/ShelfWindow.qml" line="515"/>
+        <location filename="../qml/ShelfWindow.qml" line="2284"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="498"/>
-        <location filename="../qml/ShelfWindow.qml" line="2144"/>
+        <location filename="../qml/ShelfWindow.qml" line="256"/>
+        <source>For 15 minutes</source>
+        <translation>15 分鐘</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="257"/>
+        <source>For 1 hour</source>
+        <translation>1 小時</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="258"/>
+        <source>Until I turn it off</source>
+        <translation>直到我關閉</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="519"/>
+        <location filename="../qml/ShelfWindow.qml" line="2175"/>
         <source>All devices</source>
         <translation>所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="543"/>
+        <location filename="../qml/ShelfWindow.qml" line="564"/>
         <source>all devices</source>
         <translation>所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="939"/>
+        <location filename="../qml/ShelfWindow.qml" line="962"/>
         <source>Incognito mode</source>
         <translation>無痕模式</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="961"/>
+        <location filename="../qml/ShelfWindow.qml" line="989"/>
         <source>Close Shelf</source>
         <translation>關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="983"/>
+        <location filename="../qml/ShelfWindow.qml" line="1013"/>
+        <source>Incognito ends in %1 min. New clips aren&apos;t saved.</source>
+        <translation>無痕模式將在 %1 分鐘後結束。新內容不會儲存。</translation>
+    </message>
+    <message>
+        <location filename="../qml/ShelfWindow.qml" line="1014"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>無痕模式已開啟。新內容不會儲存。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1573"/>
+        <location filename="../qml/ShelfWindow.qml" line="1604"/>
         <source>Send clip</source>
         <translation>傳送剪貼項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2093"/>
+        <location filename="../qml/ShelfWindow.qml" line="2124"/>
         <source>Clear history</source>
         <translation>清除歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2095"/>
+        <location filename="../qml/ShelfWindow.qml" line="2126"/>
         <source>Last 15 minutes</source>
         <translation>過去 15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2096"/>
+        <location filename="../qml/ShelfWindow.qml" line="2127"/>
         <source>Last hour</source>
         <translation>過去 1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2097"/>
+        <location filename="../qml/ShelfWindow.qml" line="2128"/>
         <source>Last 8 hours</source>
         <translation>過去 8 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2098"/>
+        <location filename="../qml/ShelfWindow.qml" line="2129"/>
         <source>Last 24 hours</source>
         <translation>過去 24 小時</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfClearSheet.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="2100"/>
+        <location filename="../qml/ShelfWindow.qml" line="2131"/>
         <source>Clear all history</source>
         <translation>清除全部歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2252"/>
+        <location filename="../qml/ShelfWindow.qml" line="2283"/>
         <source>%1 devices</source>
         <translation>%1 部裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2253"/>
+        <location filename="../qml/ShelfWindow.qml" line="2284"/>
         <source>Online</source>
         <translation>線上</translation>
     </message>
@@ -23546,32 +23571,32 @@ What it needs
         <translation>同時移除已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1050"/>
+        <location filename="../qml/ShelfWindow.qml" line="1081"/>
         <source>Latest photo</source>
         <translation>最新照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1051"/>
+        <location filename="../qml/ShelfWindow.qml" line="1082"/>
         <source>No recent photo</source>
         <translation>目前沒有近期照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1057"/>
+        <location filename="../qml/ShelfWindow.qml" line="1088"/>
         <source>Latest screenshot</source>
         <translation>最新截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1058"/>
+        <location filename="../qml/ShelfWindow.qml" line="1089"/>
         <source>No recent screenshot</source>
         <translation>目前沒有近期截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1300"/>
+        <location filename="../qml/ShelfWindow.qml" line="1331"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1312"/>
+        <location filename="../qml/ShelfWindow.qml" line="1343"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
@@ -23588,12 +23613,12 @@ What it needs
         <translation type="vanished">傳送剪貼內容到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
         <source>the copied image</source>
         <translation>複製的圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="512"/>
+        <location filename="../qml/ShelfWindow.qml" line="533"/>
         <source>the copied text</source>
         <translation>複製的文字</translation>
     </message>
@@ -23602,7 +23627,7 @@ What it needs
         <translation type="vanished">剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1554"/>
+        <location filename="../qml/ShelfWindow.qml" line="1585"/>
         <source>Copy clip</source>
         <translation>複製剪貼內容</translation>
     </message>
@@ -23615,58 +23640,58 @@ What it needs
         <translation type="vanished">目前剪貼內容：%1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1837"/>
+        <location filename="../qml/ShelfWindow.qml" line="1868"/>
         <source>Recent received files</source>
         <translation>最近接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1852"/>
+        <location filename="../qml/ShelfWindow.qml" line="1883"/>
         <source>No received files yet</source>
         <translation>目前沒有接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2042"/>
+        <location filename="../qml/ShelfWindow.qml" line="2073"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2043"/>
+        <location filename="../qml/ShelfWindow.qml" line="2074"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2054"/>
+        <location filename="../qml/ShelfWindow.qml" line="2085"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2062"/>
+        <location filename="../qml/ShelfWindow.qml" line="2093"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2080"/>
+        <location filename="../qml/ShelfWindow.qml" line="2111"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到 %1，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2081"/>
+        <location filename="../qml/ShelfWindow.qml" line="2112"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="275"/>
-        <location filename="../qml/ShelfWindow.qml" line="1777"/>
+        <location filename="../qml/ShelfWindow.qml" line="296"/>
+        <location filename="../qml/ShelfWindow.qml" line="1808"/>
         <source>Current clipboard</source>
         <translation>目前的剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="952"/>
+        <location filename="../qml/ShelfWindow.qml" line="980"/>
         <source>Unpin Shelf</source>
         <translation>取消固定 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="952"/>
+        <location filename="../qml/ShelfWindow.qml" line="980"/>
         <source>Keep Shelf open</source>
         <translation>讓 Shelf 保持開啟</translation>
     </message>
@@ -23677,28 +23702,28 @@ What it needs
         <translation>搜尋 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1005"/>
+        <location filename="../qml/ShelfWindow.qml" line="1036"/>
         <source>Images</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1588"/>
+        <location filename="../qml/ShelfWindow.qml" line="1619"/>
         <source>Clip actions</source>
         <translation>剪貼簿項目操作</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="15"/>
-        <location filename="../qml/ShelfWindow.qml" line="1601"/>
+        <location filename="../qml/ShelfWindow.qml" line="1632"/>
         <source>Edit clip</source>
         <translation>編輯剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1793"/>
+        <location filename="../qml/ShelfWindow.qml" line="1824"/>
         <source>No matching clips</source>
         <translation>沒有相符的剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1852"/>
+        <location filename="../qml/ShelfWindow.qml" line="1883"/>
         <source>No matching files</source>
         <translation>沒有相符的檔案</translation>
     </message>
@@ -23720,12 +23745,12 @@ What it needs
         <translation type="vanished">從這部電腦移除未固定的剪貼簿項目。已固定的項目和收到的檔案仍會保留在 Shelf。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1638"/>
+        <location filename="../qml/ShelfWindow.qml" line="1669"/>
         <source>Show pinned clips</source>
         <translation>顯示已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1638"/>
+        <location filename="../qml/ShelfWindow.qml" line="1669"/>
         <source>Hide pinned clips</source>
         <translation>隱藏已釘選的紀錄</translation>
     </message>
@@ -24064,13 +24089,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
-        <location filename="../qml/ShelfWindow.qml" line="1002"/>
+        <location filename="../qml/ShelfWindow.qml" line="1033"/>
         <source>All</source>
         <translation>全部</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="37"/>
-        <location filename="../qml/ShelfWindow.qml" line="1006"/>
+        <location filename="../qml/ShelfWindow.qml" line="1037"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
@@ -24081,7 +24106,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="1004"/>
+        <location filename="../qml/ShelfWindow.qml" line="1035"/>
         <source>Links</source>
         <translation>連結</translation>
     </message>

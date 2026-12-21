@@ -87,9 +87,19 @@ QtObject {
     }
     function movePinnedClipboardHistory(id, beforeId) { recordShelfCall("movePinned", [id, beforeId]) }
     function editClipboardHistoryText(id, text) { recordShelfCall("editText", [id, text]) }
-    property string clipboardHistoryPolicy: '{"incognito":false,"items":50,"seconds":604800}'
+    property string clipboardHistoryPolicy: '{"incognito":false,"items":50,"seconds":604800,"until":0}'
+    // As the app: new limits keep a timed incognito's end; turning it off or on from a switch drops it (#1611).
     function applyClipboardHistoryPolicy(incognito, items, seconds) {
-        clipboardHistoryPolicy = JSON.stringify({ incognito: incognito, items: items, seconds: seconds })
+        const was = JSON.parse(clipboardHistoryPolicy)
+        const until = incognito && was.incognito ? (was.until || 0) : 0
+        clipboardHistoryPolicy = JSON.stringify({ incognito: incognito, items: items, seconds: seconds, until: until })
+    }
+    property var incognitoStarts: []
+    function startIncognito(minutes) {
+        incognitoStarts = incognitoStarts.concat([minutes])
+        const was = JSON.parse(clipboardHistoryPolicy)
+        const until = minutes > 0 ? Math.floor(Date.now() / 1000) + minutes * 60 : 0
+        clipboardHistoryPolicy = JSON.stringify({ incognito: true, items: was.items, seconds: was.seconds, until: until })
     }
     function clearClipboardHistoryRange(minutes) { recordShelfCall("clearRange", [minutes]) }
     // What clipboardHistoryPolicyRemoves answers, and the limits it was last asked about.

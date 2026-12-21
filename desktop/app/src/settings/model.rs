@@ -744,6 +744,11 @@ pub struct Settings {
     /// (#1279), by executable file name (case-insensitive, Windows).
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "clipboard_history_excluded_apps")]
     pub clipboard_history_excluded_apps: Vec<String>,
+    /// When timed incognito ends (#1611), in Unix seconds: the clipboard
+    /// history's incognito is turned off then, after a restart too. Unset
+    /// while incognito is off, or on until it's turned off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incognito_until: Option<u64>,
     /// Pausing pop-ups lasts across restarts until it's resumed (#442).
     #[serde(default, alias = "keep_popups_paused")]
     pub keep_popups_paused: bool,
@@ -1118,6 +1123,7 @@ impl Default for Settings {
             smaller_copied_photo_png: false,
             clipboard_excluded_apps: Vec::new(),
             clipboard_history_excluded_apps: Vec::new(),
+            incognito_until: None,
             keep_popups_paused: false,
             popups_paused: false,
             usb_debugging: true,
@@ -1250,6 +1256,7 @@ impl Settings {
         self.clipboard_excluded_apps = excluded;
         self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
+        self.incognito_until = self.incognito_until.filter(|&until| until > 0);
         self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
         self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();

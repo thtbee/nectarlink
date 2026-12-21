@@ -227,3 +227,38 @@ fn clipboard_exclusion_lists_normalize_disjoint_and_switch_modes() {
     assert!(!saved.contains("clipboardHistoryExcludedApps"));
     assert_eq!(Settings::load(dir.path()).clipboard_excluded_apps, ["KeePassXC.exe", "Notes.exe"]);
 }
+
+#[test]
+fn timed_incognito_ends_after_its_minutes_and_not_before() {
+    assert_eq!(incognito_until_after(1_000, 15), Some(1_000 + 15 * 60));
+    assert_eq!(incognito_until_after(1_000, 60), Some(1_000 + 3_600));
+    assert_eq!(incognito_until_after(1_000, 0), None, "until it's turned off");
+    assert_eq!(incognito_until_after(1_000, -5), None);
+    assert_eq!(
+        incognito_until_after(0, i32::MAX),
+        Some(u64::from(MAX_INCOGNITO_MINUTES) * 60),
+        "a day at most"
+    );
+    assert_eq!(incognito_until_after(u64::MAX, 15), Some(u64::MAX));
+    let until = incognito_until_after(1_000, 15);
+    assert!(!incognito_is_due(until, 1_000 + 15 * 60 - 1));
+    assert!(incognito_is_due(until, 1_000 + 15 * 60));
+    assert!(incognito_is_due(until, 1_000_000), "after a restart long past it");
+    assert!(!incognito_is_due(None, u64::MAX), "no end never ends");
+}
+
+#[test]
+fn timed_incognito_keeps_its_end_time_not_a_countdown() {
+    let _store = ScopedStore::new();
+    set_incognito_until(Some(1_800_000_000));
+    let dir = tempfile::tempdir().unwrap();
+    let settings = Settings { incognito_until: incognito_until(), ..Settings::default() };
+    settings.save(dir.path()).unwrap();
+    let text = std::fs::read_to_string(Settings::path(dir.path())).unwrap();
+    assert!(text.contains("\"incognitoUntil\": 1800000000"), "{text}");
+    assert_eq!(Settings::load(dir.path()).incognito_until, Some(1_800_000_000));
+    let zero = Settings { incognito_until: Some(0), ..Settings::default() }.sanitized();
+    assert_eq!(zero.incognito_until, None);
+    set_incognito_until(None);
+    assert_eq!(incognito_until(), None);
+}

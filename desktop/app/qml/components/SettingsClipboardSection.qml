@@ -173,6 +173,19 @@ SettingsSection {
             // Nothing is saved with history off, so its limits wait for it.
             readonly property bool historyOn: Preferences.clipboardHistory
                 && Boolean(ClipboardOverlays.clipboardHistoryPolicy)
+            // Timed incognito from the Shelf (#1611): the whole minutes left, or 0.
+            readonly property real incognitoUntil: Boolean(page.clipboardPolicy.incognito)
+                ? Number(page.clipboardPolicy.until || 0) : 0
+            property real now: Date.now()
+            readonly property int incognitoMinutesLeft: incognitoUntil > 0
+                ? Math.max(1, Math.ceil((incognitoUntil * 1000 - now) / 60000)) : 0
+            Timer {
+                interval: 10000
+                repeat: true
+                running: clipboardHistoryControls.visible && clipboardHistoryControls.incognitoUntil > 0
+                triggeredOnStart: true
+                onTriggered: clipboardHistoryControls.now = Date.now()
+            }
             Column {
                 width: parent.width
                 Txt { text: qsTranslate("SettingsPage", "Clipboard history"); role: "label"; muted: true; bottomPadding: 4 }
@@ -181,7 +194,9 @@ SettingsSection {
                     opacity: clipboardHistoryControls.historyOn ? 1.0 : 0.5
                     iconPath: StrokeIcons.eyeOff
                     title: qsTranslate("SettingsPage", "Incognito mode")
-                    description: qsTranslate("SettingsPage", "Pause saving new clips to history on this PC. Clips still sync.")
+                    description: clipboardHistoryControls.incognitoMinutesLeft > 0
+                        ? qsTranslate("SettingsPage", "Ends in %1 min. Clips still sync.").arg(clipboardHistoryControls.incognitoMinutesLeft)
+                        : qsTranslate("SettingsPage", "Pause saving new clips to history on this PC. Clips still sync.")
                     Toggle {
                         objectName: "clipboardIncognito"
                         label: qsTranslate("SettingsPage", "Incognito mode")

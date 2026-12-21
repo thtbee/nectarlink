@@ -46,8 +46,9 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// Clipboard history limits as JSON: `{ incognito, items, seconds }`
-        /// (`seconds` 0 keeps clips until they're deleted); empty before the core is up.
+        /// Clipboard history limits as JSON: `{ incognito, items, seconds, until }`
+        /// (`seconds` 0 keeps clips until they're deleted; `until`, when timed
+        /// incognito ends in Unix seconds, or 0, #1611); empty before the core is up.
         #[qproperty(QString, clipboard_history_policy)]
         /// Latest 4 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
@@ -116,6 +117,9 @@ pub mod qobject {
             items: i32,
             seconds: i32,
         );
+        /// Turns incognito on for `minutes`, or until it's turned off with 0 (#1611).
+        #[qinvokable]
+        fn start_incognito(self: Pin<&mut ClipboardOverlays>, minutes: i32);
         /// How many saved clips those limits would delete now (`-1` before the
         /// core is up), so Settings can ask first.
         #[qinvokable]
@@ -277,6 +281,70 @@ pub(super) fn with_overlays(f: impl FnOnce(Pin<&mut qobject::ClipboardOverlays>)
     }
 }
 
+fn unix_now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Ends timed incognito whose time has come (#1611), from any thread, and
+/// has the Shelf and Settings show it; whether it did. Incognito turned off
+/// meanwhile only loses its end.
+pub(crate) fn end_incognito_if_due(node: &nectarlink_core::Node) -> bool {
+    let until = crate::settings::incognito_until();
+    if !crate::settings::incognito_is_due(until, unix_now_secs()) {
+        return false;
+    }
+    let (incognito, items, seconds) = node.clipboard_history_policy();
+    if incognito && let Err(e) = node.set_clipboard_history_policy(false, items, seconds) {
+        tracing::warn!(error = %e, "can't end timed incognito");
+        return false;
+    }
+    crate::settings::remember_incognito_until(None);
+    with_overlays(|object| object.refresh_clipboard_history_policy());
+    true
+}
+
+/// The end of timed incognito being watched, so there's one watcher for it.
+static INCOGNITO_WATCHED: Mutex<Option<u64>> = Mutex::new(None);
+
+/// Ends timed incognito when its time comes (#1611), the Shelf and Settings
+/// showing it, in a thread that sleeps until then. It checks the clock at
+/// least every half minute, so a PC that slept past the end catches up, and
+/// stops when the end changes or goes.
+fn watch_incognito() {
+    let Some(until) = crate::settings::incognito_until() else { return };
+    {
+        let mut watched = INCOGNITO_WATCHED.lock().unwrap_or_else(|e| e.into_inner());
+        if *watched == Some(until) {
+            return;
+        }
+        *watched = Some(until);
+    }
+    let spawned = std::thread::Builder::new().name("incognito-timer".into()).spawn(move || {
+        while crate::settings::incognito_until() == Some(until) {
+            let now = unix_now_secs();
+            if now < until {
+                std::thread::sleep(std::time::Duration::from_secs((until - now).min(30)));
+                continue;
+            }
+            match core_host::node() {
+                Some(node) => {
+                    end_incognito_if_due(&node);
+                    break;
+                }
+                None => std::thread::sleep(std::time::Duration::from_secs(5)),
+            }
+        }
+        let mut watched = INCOGNITO_WATCHED.lock().unwrap_or_else(|e| e.into_inner());
+        if *watched == Some(until) {
+            *watched = None;
+        }
+    });
+    if let Err(e) = spawned {
+        tracing::warn!(error = %e, "can't watch timed incognito");
+        *INCOGNITO_WATCHED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
 /// Whether the slide-out Shelf panel is currently open.
 pub fn is_shelf_open() -> bool {
     SHELF_OPEN.load(Ordering::Relaxed)
@@ -299,6 +367,14 @@ impl cxx_qt::Initialize for qobject::ClipboardOverlays {
         self.as_mut().set_timeline_preview(QString::from(&super::timeline::preview_json()));
         let qt = self.qt_thread();
         *OVERLAYS.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(qt.clone());
+        // Timed incognito whose time came while the app was closed ends once
+        // the core is up (#1611), and one still on is watched.
+        let started = qt.clone();
+        core_host::spawn(async move {
+            if core_host::wait_for_node().await.is_some() {
+                let _ = started.queue(|object| object.refresh_clipboard_history_policy());
+            }
+        });
         // The laser as AppController's refresh set it, on the changes it
         // listened to.
         super::subscribe(
@@ -430,9 +506,26 @@ impl qobject::ClipboardOverlays {
         seconds: i32,
     ) {
         let Some(node) = core_host::node() else { return };
+        let was_incognito = node.clipboard_history_policy().0;
         if let Err(error) =
             node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds.max(0)))
         {
+            show_message(describe(&error));
+        } else if !incognito || !was_incognito {
+            // Turned off, or on from Settings' switch: no end (#1611). Only
+            // new limits keep a timed incognito's end.
+            crate::settings::remember_incognito_until(None);
+        }
+        self.as_mut().refresh_clipboard_history_policy();
+    }
+
+    pub fn start_incognito(mut self: Pin<&mut Self>, minutes: i32) {
+        let Some(node) = core_host::node() else { return };
+        let (_, items, seconds) = node.clipboard_history_policy();
+        let until = crate::settings::incognito_until_after(unix_now_secs(), minutes);
+        crate::settings::remember_incognito_until(until);
+        if let Err(error) = node.set_clipboard_history_policy(true, items, seconds) {
+            crate::settings::remember_incognito_until(None);
             show_message(describe(&error));
         }
         self.as_mut().refresh_clipboard_history_policy();
@@ -448,8 +541,19 @@ impl qobject::ClipboardOverlays {
     fn refresh_clipboard_history_policy(self: Pin<&mut Self>) {
         let policy = core_host::node()
             .map(|node| {
+                end_incognito_if_due(&node);
                 let (incognito, items, seconds) = node.clipboard_history_policy();
-                serde_json::json!({ "incognito": incognito, "items": items, "seconds": seconds }).to_string()
+                let until = crate::settings::incognito_until().filter(|_| incognito);
+                if until.is_some() {
+                    watch_incognito();
+                }
+                serde_json::json!({
+                    "incognito": incognito,
+                    "items": items,
+                    "seconds": seconds,
+                    "until": until.unwrap_or(0),
+                })
+                .to_string()
             })
             .unwrap_or_default();
         self.set_clipboard_history_policy(QString::from(&policy));
@@ -1605,6 +1709,7 @@ mod tests {
             "editClipboardHistoryText(&QString, &QString)",
             "clearClipboardHistoryRange(i32)",
             "applyClipboardHistoryPolicy(bool, i32, i32)",
+            "startIncognito(i32)",
             "clipboardHistoryPolicyRemoves(i32, i32) -> i32",
             "deleteClipboardHistory(&QString)",
             "clearClipboardHistory()",
@@ -1828,7 +1933,7 @@ mod tests {
         let source = sources(SOURCES);
         assert_eq!(
             json_object_keys(&fn_body(&source, "", "refresh_clipboard_history_policy")),
-            key_sets(&[&["incognito", "items", "seconds"]])
+            key_sets(&[&["incognito", "items", "seconds", "until"]])
         );
     }
 }

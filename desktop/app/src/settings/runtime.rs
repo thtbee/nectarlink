@@ -929,6 +929,7 @@ impl Settings {
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
         set_hidden_apps_all(self.hidden_apps.clone());
+        set_incognito_until(self.incognito_until);
         set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());

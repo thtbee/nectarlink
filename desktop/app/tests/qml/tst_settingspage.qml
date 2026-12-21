@@ -1026,7 +1026,7 @@ Item {
             compare(again.title, "Delete 1 clip?")
             firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
             compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
-                    { incognito: false, items: 100, seconds: 3600 })
+                    { incognito: false, items: 100, seconds: 3600, until: 0 })
             ClipboardOverlays.clipsToDelete = 0
             ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
@@ -1037,7 +1037,25 @@ Item {
             const page = make()
             compare(pickClipLimit(page, "clipboardRetention", "0"), null)
             compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
-                    { incognito: true, items: 50, seconds: 0 })
+                    { incognito: true, items: 50, seconds: 0, until: 0 })
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        // Timed incognito from the Shelf (#1611): the switch says when it
+        // ends, new limits keep that end, and turning it off drops it.
+        function test_timed_incognito_shows_its_time_left_in_settings() {
+            ClipboardOverlays.startIncognito(15)
+            const page = make()
+            page.showSection("clipboard")
+            const toggle = findChild(page, "clipboardIncognito")
+            verify(toggle.checked)
+            verify(firstIn(page, (it) => it.text === "Ends in 15 min. Clips still sync."), "the time left shows")
+            ClipboardOverlays.clipsToDelete = 0
+            pickClipLimit(page, "clipboardRetention", "0")
+            verify(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).until > 0, "new limits keep the end")
+            toggle.toggled(false)
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).until, 0)
+            verify(firstIn(page, (it) => it.text === "Pause saving new clips to history on this PC. Clips still sync."))
             ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 

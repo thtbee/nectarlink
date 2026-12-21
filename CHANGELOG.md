@@ -180,6 +180,11 @@ change things that need a step from you, and its notes say so.
   default, can leave out apps turned off on the phone. Both are kept for each phone. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1606](https://github.com/thtbee/nectarlink/issues/1606)).
+- **Incognito for a while.** Turning on incognito from the Shelf asks for how long: **For 15
+  minutes**, **For 1 hour**, or **Until I turn it off**. The Shelf and **Settings › Clipboard** say
+  how many minutes are left, and incognito ends by itself when the time is up, even after a restart.
+  Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1611](https://github.com/thtbee/nectarlink/issues/1611)).
 
 ### Changed
 
