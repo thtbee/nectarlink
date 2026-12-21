@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import android.content.pm.ActivityInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -348,6 +349,30 @@ class RemoteMathTest {
                 isFullScreen = true,
                 enteredViaButton = false,
             ),
+        )
+    }
+
+    @Test
+    fun fullScreenTurnsWithThePhoneOnlyAsItsRotationLockAllows() {
+        // With no rotate choice it follows the user's setting: a locked phone stays put.
+        // SENSOR would turn it even with rotation locked.
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_USER,
+            PcMirrorMath.fullScreenOrientation(rotateLock = null, watching = false),
+        )
+        // The rotate button's choice holds, whatever the lock.
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            PcMirrorMath.fullScreenOrientation(rotateLock = true, watching = false),
+        )
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+            PcMirrorMath.fullScreenOrientation(rotateLock = false, watching = false),
+        )
+        // Watching stays sideways.
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+            PcMirrorMath.fullScreenOrientation(rotateLock = null, watching = true),
         )
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.remote
 
+import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -326,6 +327,18 @@ object PcMirrorMath {
             !isFullScreen &&
             !suppressWhileInLandscape &&
             isPhysicalLandscape(sensorDegrees)
+
+    /**
+     * The orientation full screen asks for. It turns with the phone, upright too, unless
+     * the rotate button chose a way round ([rotateLock]: true sideways, false upright).
+     * Turning with the phone follows the phone's rotation lock: a locked phone stays as
+     * it is. Watching stays sideways.
+     */
+    fun fullScreenOrientation(rotateLock: Boolean?, watching: Boolean): Int = when {
+        rotateLock == true || watching -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        rotateLock == false -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        else -> ActivityInfo.SCREEN_ORIENTATION_USER
+    }
 
     /**
      * Whether turning the phone upright leaves full screen. Only a full screen that turning
