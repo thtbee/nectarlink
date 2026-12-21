@@ -69,3 +69,36 @@ async fn an_edited_clip_shows_and_matches_only_its_new_text_in_the_timeline() {
     assert_eq!(clip_rows(&node, None)[0].title, "dinner at eight");
     node.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_phones_timeline_page_leaves_image_clips_pictures_out() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir).await;
+    // A screenshot-sized picture: every one in history went into each page, whole.
+    let picture = vec![0x5a; 2 * 1024 * 1024];
+    for n in 0..3u8 {
+        let mut picture = picture.clone();
+        picture[0] = n;
+        let (id, evicted) =
+            node.shared.clipboard_history.record_image_with_id("image/png", &picture, "Pixel", true).unwrap();
+        node.shared.record_timeline_clip(PHONE, "Pixel", true, "image/png", id, evicted);
+    }
+    let query = crate::TimelineQuery { kind: Some(crate::TimelineKind::Clip), ..Default::default() };
+
+    // The PC's Timeline still shows them.
+    let full = node.timeline_page(&query).unwrap().entries;
+    assert_eq!(full.len(), 3);
+    assert!(full.iter().all(|e| e.image_data_url.as_ref().is_some_and(|u| u.len() > picture.len())));
+
+    // The phone's page says which rows are pictures, and loads one only to show it.
+    let light = node.timeline_page_without_pictures(&query).unwrap().entries;
+    assert_eq!(light.len(), 3);
+    for entry in &light {
+        assert_eq!(entry.image_data_url, None);
+        assert!(entry.clip_available);
+        assert_eq!(entry.detail, "image/png");
+        let id = entry.ref_id.as_deref().unwrap();
+        assert_eq!(node.shared.clipboard_history.image_bytes(id).map(|(_, b)| b.len()), Some(picture.len()));
+    }
+    node.shutdown().await;
+}

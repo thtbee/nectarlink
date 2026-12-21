@@ -212,6 +212,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The phone app no longer runs out of memory after you copy pictures.** Every picture still in
+  clipboard history (up to 50, for a week) was kept in memory with the Timeline, whole, and read
+  and decrypted again each time the Timeline changed. A phone that copied screenshots or photos
+  filled the memory Android gives the app and closed, often hours or days later. The Timeline now
+  loads a picture only to show it, and the previews kept for clipboard history's rows are limited
+  to about 16 MB ([#1621](https://github.com/thtbee/nectarlink/issues/1621)).
 - **The media tray icon has a menu of its own on Linux.** On panels that tell tray items apart by
   their id, such as Caelestia's bar, hovering NectarLink's icon or the media icon opened one menu
   with both icons' entries on top of each other, and only beside the media icon. The media icon is

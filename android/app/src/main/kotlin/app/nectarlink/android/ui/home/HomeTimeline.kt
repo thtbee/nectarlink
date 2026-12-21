@@ -350,7 +350,7 @@ private fun TimelineRow(
     val isImageClip = entry.kind == TimelineKind.CLIP &&
         entry.clipAvailable &&
         clipId != null &&
-        (entry.imageDataUrl != null || entry.detail.startsWith("image/", ignoreCase = true))
+        isPictureClip(entry)
     val canCopy = when (entry.kind) {
         TimelineKind.CLIP -> entry.clipAvailable && clipId != null
         TimelineKind.LINK, TimelineKind.MESSAGE -> true
@@ -483,6 +483,15 @@ private fun TimelineRow(
         }
     }
 }
+
+/**
+ * Whether a clip in the timeline is a picture. The core leaves pictures out of the
+ * page (#1621); the detail names the image's type, also for a picture no longer
+ * in history.
+ */
+internal fun isPictureClip(entry: TimelineEntry): Boolean =
+    entry.kind == TimelineKind.CLIP &&
+        (entry.imageDataUrl != null || entry.detail.startsWith("image", ignoreCase = true))
 
 /** What a timeline entry shows as its title: a note's text, which it keeps in `detail` (#698). */
 internal fun timelineTitle(entry: TimelineEntry): String =

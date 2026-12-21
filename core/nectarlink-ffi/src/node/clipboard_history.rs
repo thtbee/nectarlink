@@ -114,6 +114,8 @@ impl NectarlinkNode {
     }
 
     /// Queries a page of the local cross-device timeline (newest first).
+    /// Image clips come without their picture (`image_data_url` is null):
+    /// the app loads one with `clipboard_history_image` when it shows it.
     pub fn timeline_page(
         &self,
         kind: Option<TimelineKind>,
@@ -128,7 +130,7 @@ impl NectarlinkNode {
         };
         Ok(self
             .node
-            .timeline_page(&core::TimelineQuery {
+            .timeline_page_without_pictures(&core::TimelineQuery {
                 kind: kind.map(Into::into),
                 device,
                 search,

@@ -1082,7 +1082,7 @@ internal fun TimelineCardBody(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         entries.take(shownCount).forEach { entry ->
-            val isClipText = entry.kind == TimelineKind.CLIP && entry.imageDataUrl == null
+            val isClipText = entry.kind == TimelineKind.CLIP && !isPictureClip(entry)
             val direction = if (entry.incoming) {
                 stringResource(R.string.clipboard_history_from, entry.deviceName)
             } else {

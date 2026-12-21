@@ -221,6 +221,26 @@ impl Node {
     /// Queries one page of the local timeline, resolving linked clipboard items
     /// in memory without duplicating clip content in SQLite.
     pub fn timeline_page(&self, query: &crate::TimelineQuery) -> Result<crate::TimelinePage> {
+        self.timeline_page_with(query, true)
+    }
+
+    /// [`Self::timeline_page`] without image clips' pictures (`image_data_url`
+    /// stays `None`), for a phone that keeps the page in memory and loads a
+    /// picture only to show it. With them, each page held every image still in
+    /// clipboard history, whole and in base64, read and decrypted again at every
+    /// refresh, and a phone that copied pictures ran out of memory (#1621).
+    pub fn timeline_page_without_pictures(
+        &self,
+        query: &crate::TimelineQuery,
+    ) -> Result<crate::TimelinePage> {
+        self.timeline_page_with(query, false)
+    }
+
+    fn timeline_page_with(
+        &self,
+        query: &crate::TimelineQuery,
+        pictures: bool,
+    ) -> Result<crate::TimelinePage> {
         let matching_clip_refs: Vec<String> = match query.search.as_deref().map(str::trim) {
             Some(q) if !q.is_empty() => {
                 self.shared.clipboard_history.list(Some(q)).into_iter().map(|c| c.id).collect()
@@ -229,7 +249,7 @@ impl Node {
         };
         let mut page = self.shared.store.query_timeline(query, &matching_clip_refs)?;
         for entry in &mut page.entries {
-            self.resolve_timeline_clip(entry);
+            self.resolve_timeline_clip(entry, pictures);
             Self::resolve_timeline_link(entry);
         }
         Ok(page)
@@ -391,7 +411,7 @@ impl Node {
         Ok(())
     }
 
-    fn resolve_timeline_clip(&self, entry: &mut crate::TimelineEntry) {
+    fn resolve_timeline_clip(&self, entry: &mut crate::TimelineEntry, pictures: bool) {
         if entry.kind != crate::TimelineKind::Clip {
             return;
         }
@@ -407,7 +427,8 @@ impl Node {
                 crate::ClipboardItemKind::Image => {
                     entry.title = "Image clip".into();
                     entry.detail = clip.mime.unwrap_or_else(|| "image/png".into());
-                    if let Some((mime, bytes)) = self.shared.clipboard_history.image_bytes(ref_id) {
+                    if pictures && let Some((mime, bytes)) = self.shared.clipboard_history.image_bytes(ref_id)
+                    {
                         entry.image_data_url = Some(crate::timeline::encode_data_url(&mime, &bytes));
                     }
                 }
