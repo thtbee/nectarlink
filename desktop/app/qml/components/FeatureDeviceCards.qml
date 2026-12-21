@@ -12,9 +12,10 @@ Column {
     id: cards
     property var logic
     // The switches: { toggle, feature, pcFeature, title, description,
-    // icon, kinds, platforms, newKey }. `feature` (or a list of them) is
-    // read for a phone or tablet, `pcFeature` for another PC; `kinds` are
-    // the device roles the row is for.
+    // icon, kinds, platforms, newKey, anyFeature }. `feature` (or a list of
+    // them) is read for a phone or tablet, `pcFeature` for another PC; a
+    // list needs all of its features, or with `anyFeature` any one of them.
+    // `kinds` are the device roles the row is for.
     property var rows: []
     // Which roles get a card at all, also with no row for them (an extra).
     property var kinds: ["phone", "tablet", "pc"]
@@ -45,7 +46,7 @@ Column {
         for (let d = 0; d < shown.length; d++)
             for (let r = 0; r < rows.length; r++) {
                 if (!logic.applies(rows[r], shown[d].role)) continue
-                const b = logic.blocker(shown[d].id, shown[d].name, logic.featureFor(rows[r], shown[d].role))
+                const b = logic.rowBlocker(rows[r], shown[d].id, shown[d].name, shown[d].role)
                 if (b && (b.kind === "permission" || b.kind === "power")) return true
             }
         return false
@@ -128,8 +129,7 @@ Column {
                         readonly property var row: cards.rows[Number(modelData)] || ({})
                         readonly property var item: card.toggles.find(t => t.name === row.toggle)
                         readonly property bool on: item !== undefined && Boolean(item.on)
-                        readonly property var block: cards.logic.blocker(card.deviceId, card.deviceName,
-                                                                         cards.logic.featureFor(row, card.role))
+                        readonly property var block: cards.logic.rowBlocker(row, card.deviceId, card.deviceName, card.role)
                         readonly property bool blocked: block !== null && block.blocked
                         readonly property bool unsupported: block !== null && block.kind === "unsupported"
                         readonly property bool asked: block !== null && block.ask.length > 0

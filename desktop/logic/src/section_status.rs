@@ -33,6 +33,10 @@ pub struct Row {
     pub feature: Vec<String>,
     /// The same on another PC.
     pub pc_feature: Vec<String>,
+    /// The features are alternatives: the row works when any one of them
+    /// does (Talk through this PC: call sound, or an app's voice chat).
+    /// Otherwise it needs all of them.
+    pub any_feature: bool,
 }
 
 /// What a section's chip says.
@@ -106,6 +110,22 @@ fn first_block(features: &[String], state: impl Fn(&str) -> Option<FeatureState>
     limit
 }
 
+/// Of a row's alternative features, nothing when one of them works, else a
+/// limit when one works with it, else an ask when the device can fix one,
+/// else what holds them all back. As `SettingsLogic.blocker` with `any`.
+fn any_block(features: &[String], state: impl Fn(&str) -> Option<FeatureState>) -> Option<Block> {
+    let mut found = None;
+    for feature in features.iter().filter(|f| !f.is_empty()) {
+        let block = block(state(feature))?;
+        found = Some(match (found, block) {
+            (Some(Block::Limit), _) | (_, Block::Limit) => Block::Limit,
+            (Some(Block::Ask), _) | (_, Block::Ask) => Block::Ask,
+            _ => Block::Other,
+        });
+    }
+    found
+}
+
 /// A section's chip: "need" when a switch that's on can't work on one of
 /// `devices` until it grants a permission or allows it, "limited" when one
 /// works with a limit. Rows that are off, and rows held back only by the
@@ -126,7 +146,13 @@ pub fn section_status(
                 continue;
             }
             let features = if device.role == "pc" { &row.pc_feature } else { &row.feature };
-            let Some(block) = first_block(features, |f| state(&device.id, f)) else { continue };
+            let feature_state = |f: &str| state(&device.id, f);
+            let block = if row.any_feature {
+                any_block(features, feature_state)
+            } else {
+                first_block(features, feature_state)
+            };
+            let Some(block) = block else { continue };
             if !toggle_on(&device.id, &row.toggle) {
                 continue;
             }
@@ -173,7 +199,16 @@ mod tests {
             kinds: list(kinds),
             feature: list(feature),
             pc_feature: list(pc_feature),
+            any_feature: false,
         }
+    }
+
+    /// Talk through this PC: call sound or an app's voice chat, either one.
+    fn call_audio_rows() -> Vec<Row> {
+        vec![Row {
+            any_feature: true,
+            ..row("call_audio", &["phone", "tablet"], &["calls.audio", "calls.audio_app"], &[])
+        }]
     }
 
     fn device(id: &str, role: &str) -> Device {
@@ -266,6 +301,47 @@ mod tests {
     }
 
     #[test]
+    fn a_row_of_alternatives_is_clear_while_any_of_them_works() {
+        let phone = [device("p1", "phone")];
+        let on = ["p1:call_audio"];
+        let no_phone = locked(UpgradeAction::GrantPermission(Permission::Phone));
+        let unsupported = FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds };
+        // Voice chats only: call sound waits for a permission, or can't work at all.
+        for audio in [no_phone, unsupported] {
+            let states = [("p1:calls.audio", audio), ("p1:calls.audio_app", FeatureState::Available)];
+            assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Clear, "{audio:?}");
+        }
+        // The same states read as all needed raise the chip.
+        let all_of = [row("call_audio", &["phone"], &["calls.audio", "calls.audio_app"], &[])];
+        let states = [("p1:calls.audio", no_phone), ("p1:calls.audio_app", FeatureState::Available)];
+        assert_eq!(status(&all_of, &phone, &states, &on), Status::Need);
+        // A limit on the one that works shows as a limit.
+        let partial = FeatureState::Partial { limit: "calls.limit", upgrade: None };
+        let states = [("p1:calls.audio", no_phone), ("p1:calls.audio_app", partial)];
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Limited);
+    }
+
+    #[test]
+    fn a_row_of_alternatives_all_blocked_shows_the_one_the_device_can_fix() {
+        let phone = [device("p1", "phone")];
+        let on = ["p1:call_audio"];
+        let no_phone = locked(UpgradeAction::GrantPermission(Permission::Phone));
+        let unsupported = FeatureState::Unsupported { reason: UnsupportedReason::DeviceKinds };
+        // The ask wins over a pair that can't, in either order.
+        let states = [("p1:calls.audio", no_phone), ("p1:calls.audio_app", unsupported)];
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Need);
+        let states = [("p1:calls.audio", unsupported), ("p1:calls.audio_app", no_phone)];
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Need);
+        // Neither can work here: nothing the device can do, so no chip.
+        let states = [("p1:calls.audio", unsupported), ("p1:calls.audio_app", unsupported)];
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Clear);
+        // Off: quiet.
+        let states = [("p1:calls.audio", no_phone), ("p1:calls.audio_app", no_phone)];
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &[]), Status::Clear);
+        assert_eq!(status(&call_audio_rows(), &phone, &states, &on), Status::Need);
+    }
+
+    #[test]
     fn another_pc_reads_its_own_features_and_only_its_rows() {
         let pc = [device("pc1", "pc")];
         // The phone's feature means nothing on a PC.
@@ -312,6 +388,12 @@ mod tests {
         );
         assert_eq!(rows["files"][0].pc_feature, ["pc.files"]);
         assert!(rows["lock_wake"][0].pc_feature.is_empty());
+        assert!(!rows["files"][0].any_feature);
+        let rows = parse_rows(
+            r#"{ "calls": [{ "toggle": "call_audio", "kinds": ["phone"],
+                             "feature": ["calls.audio", "calls.audio_app"], "anyFeature": true }] }"#,
+        );
+        assert!(rows["calls"][0].any_feature);
         let devices = parse_devices(r#"[{ "id": "p1", "role": "phone" }]"#);
         assert_eq!((devices[0].id.as_str(), devices[0].role.as_str()), ("p1", "phone"));
         assert!(parse_rows("not json").is_empty());

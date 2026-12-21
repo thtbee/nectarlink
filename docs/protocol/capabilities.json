@@ -53,6 +53,12 @@
       "needed_by": ["calls.audio: phone"]
     },
     {
+      "id": "call.audio.app",
+      "doc": "Carries an app's voice chat to a PC (`call.audio.app.start`, `call.audio.apps`), or plays it on a PC",
+      "sent_by": ["phone/android", "pc/windows", "pc/macos"],
+      "needed_by": ["calls.audio_app: phone", "calls.audio_app: desktop"]
+    },
+    {
       "id": "call.audio.test",
       "doc": "Plays a PC's test sound and sends it back, with no call (`call.audio.test.start`): the PC's \"Test call audio\"",
       "sent_by": ["phone/android"],

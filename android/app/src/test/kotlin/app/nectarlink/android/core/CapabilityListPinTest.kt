@@ -243,6 +243,7 @@ class CapabilityListPinTest {
                 "call.control",
                 "call.incall",
                 "call.audio",
+                "call.audio.app",
                 "call.audio.test",
                 "call.log",
                 "call.dial",
@@ -374,7 +375,7 @@ class CapabilityListPinTest {
             listOf(
                 "media.watch", "notify.show", "mic.stream", "notify.sensitive", "photos.trash",
                 "photos.delete.ask", "call.state", "call.control", "call.incall", "call.audio",
-                "call.audio.test", "call.log", "call.dial", "call.sims", "contacts.read",
+                "call.audio.app", "call.audio.test", "call.log", "call.dial", "call.sims", "contacts.read",
                 "sms.read", "sms.send", "sms.sims", "sms.group", "sms.mark_read",
                 "sms.mark_unread", "sms.delete", "unlock.key", "unlock.linux.key", "camera.stream",
                 "camera.capture", "mirror.input", "input.inject", "clip.read.auto", "mirror.virtual_display",

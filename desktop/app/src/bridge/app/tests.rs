@@ -80,6 +80,7 @@ const APP_CONTROLLER_PROPERTIES: &[&str] = &[
     "phoneTogglesRevision: i32",
     "version: QString",
     "onNiri: bool",
+    "onHyprland: bool",
     "layerShellSupported: bool",
     "currentPage: QString",
     "currentDevice: i32",
@@ -100,8 +101,8 @@ fn app_controller_keeps_every_property_qml_reads() {
     // (pins::BEFORE_SPLIT_PROPERTIES). Moved out since: Updater's 8,
     // Appearance's 7, Diagnostics' 11, Prompts' 12, HomeDiscovery's 13,
     // ClipboardOverlays' 19 (18 since shelfItems became the ShelfItems
-    // model).
-    assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 21);
+    // model). onHyprland came after the split.
+    assert_eq!(APP_CONTROLLER_PROPERTIES.len(), 22);
     assert_eq!(sorted(members.properties), sorted(owned(APP_CONTROLLER_PROPERTIES)));
 }
 
@@ -118,6 +119,7 @@ fn app_controller_keeps_every_invokable_and_signal_qml_calls() {
         "showIslandTransferMenu(i32, i32) -> QString",
         "workArea() -> QMap_QString_QVariant",
         "lookUnderIsland(i32, i32, i32, i32)",
+        "placeIslandOnHyprland(&QString, i32, i32, &QString, &QString)",
         "pointerInside(i32, i32, i32, i32) -> bool",
         "islandAware() -> bool",
         "setIslandTakesAlerts(bool)",
@@ -191,8 +193,8 @@ fn app_controller_keeps_every_invokable_and_signal_qml_calls() {
     ];
     // 140 and 21 before the split. Moved out since: Updater's 5 and 1,
     // Appearance's 1, Diagnostics' 19 and 1, Prompts' 11, HomeDiscovery's 11,
-    // ClipboardOverlays' 33 and 2.
-    assert_eq!((invokables.len(), signals.len()), (60, 17));
+    // ClipboardOverlays' 33 and 2. placeIslandOnHyprland came after the split.
+    assert_eq!((invokables.len(), signals.len()), (61, 17));
     assert_eq!(sorted(members.invokables), sorted(owned(&invokables)));
     assert_eq!(sorted(members.signals), sorted(owned(&signals)));
 }
@@ -221,6 +223,7 @@ fn app_controller_properties_start_empty() {
         ("has_devices", c.has_devices),
         ("notifications_paused", c.notifications_paused),
         ("on_niri", c.on_niri),
+        ("on_hyprland", c.on_hyprland),
         ("layer_shell_supported", c.layer_shell_supported),
         ("command_palette_open", c.command_palette_open),
         ("guide_doc_open", c.guide_doc_open),
@@ -257,6 +260,7 @@ fn app_controller_initialize_sets_the_start_values_qml_reads() {
         sorted(owned(&[
             "version",
             "on_niri",
+            "on_hyprland",
             "layer_shell_supported",
             "notifications_paused",
             "current_page",

@@ -196,6 +196,13 @@ pub struct CallSim {
     pub is_default: bool,
 }
 
+/// An app in a voice chat on this phone now (docs/protocol/calls.md §2.7).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct VoiceChatApp {
+    pub pkg: String,
+    pub name: String,
+}
+
 /// One call in this phone's call history (docs/protocol/calls.md).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct CallLogEntry {

@@ -120,7 +120,8 @@ Item {
         calls: [
             { toggle: "calls", feature: "calls.alerts", icon: StrokeIcons.settingsCall, kinds: ["phone", "tablet"],
               title: qsTr("Calls"), description: qsTr("Ring here and answer from this PC.") },
-            { toggle: "call_audio", feature: "calls.audio", icon: StrokeIcons.desktop, kinds: ["phone", "tablet"],
+            // Call sound or an app's voice chat: either one is enough.
+            { toggle: "call_audio", feature: ["calls.audio", "calls.audio_app"], anyFeature: true, icon: StrokeIcons.desktop, kinds: ["phone", "tablet"],
               title: qsTr("Talk through this PC"), description: qsTr("Move a call's sound to this PC: its speakers and microphone.") },
             { toggle: "contacts", feature: "contacts.read", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
               title: qsTr("Contacts"), description: qsTr("Names and photos for calls and messages.") }
@@ -248,16 +249,19 @@ Item {
     }
 
     // Opening Settings builds only the section on screen; the others build
-    // in the background once it has drawn (SettingsSection.prefetch).
+    // in the background once it has drawn (SettingsSection.prefetch). Built
+    // ahead in idle time (PageHost.preload), it waits until it's first shown:
+    // every section built at startup cost tens of MB for a page that may
+    // never open.
     property bool buildRest: false
     Connections {
         target: page.Window.window
-        enabled: !page.buildRest
+        enabled: !page.buildRest && page.active
         function onFrameSwapped() { page.buildRest = true }
     }
     // A window that never draws (hidden) still gets there.
     Timer {
-        running: !page.buildRest
+        running: !page.buildRest && page.active
         interval: 500
         onTriggered: page.buildRest = true
     }

@@ -67,6 +67,10 @@ impl qobject::Preferences {
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
+        self.as_mut().set_open_notifications_in_app(settings.open_notifications_in_app);
+        crate::notifications::set_open_in_app(settings.open_notifications_in_app);
+        self.as_mut().set_app_icon_badge(settings.app_icon_badge);
+        crate::app_badge::set_enabled(settings.app_icon_badge);
         self.as_mut().set_clear_copied_otp(settings.clear_copied_otp);
         crate::otp::set_clear_copied(settings.clear_copied_otp);
         self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
@@ -453,6 +457,18 @@ impl qobject::Preferences {
         self.as_mut()
             .on_auto_copy_otp_changed(|p| {
                 crate::notifications::set_auto_copy_otp(p.auto_copy_otp);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_open_notifications_in_app_changed(|p| {
+                crate::notifications::set_open_in_app(p.open_notifications_in_app);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_app_icon_badge_changed(|p| {
+                crate::app_badge::set_enabled(p.app_icon_badge);
                 p.save();
             })
             .release();

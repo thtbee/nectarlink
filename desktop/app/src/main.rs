@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agents;
+mod app_badge;
 #[cfg(test)]
 mod app_links;
 mod app_shortcuts;
@@ -534,6 +535,7 @@ fn main() -> ExitCode {
     clipboard::set_move_to_top(settings.clipboard_move_to_top);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
+    notifications::set_open_in_app(settings.open_notifications_in_app);
     otp::set_clear_copied(settings.clear_copied_otp);
     messages::set_mark_read_on_phone(settings.mark_read_on_phone);
     messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
