@@ -50,6 +50,33 @@ class InputServerCommandsTest {
     }
 
     @Test
+    fun notificationAccessTurnsOffAndOnForItsOwnUserAndNothingElse() {
+        // #1625: the line the app sends, for the personal user and a work profile.
+        for (user in listOf(0, 10)) {
+            val line = InputServer.listenerReconnectCommand(user)
+            assertTrue(InputServer.isAllowedCommand(line))
+            assertEquals(user, InputServer.listenerReconnectUser(line))
+        }
+        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect "))
+        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect -1"))
+        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0; reboot"))
+        assertNull(InputServer.listenerReconnectUser("notification-listener reconnect 0 com.other/.Listener"))
+        assertFalse(InputServer.isAllowedCommand("notification-listener reconnect 0 && reboot"))
+        assertFalse(InputServer.isAllowedCommand("cmd notification allow_listener com.other/.Listener"))
+
+        // Off, then on, for NectarLink's own listener and that user only.
+        val component = "${BuildConfig.APPLICATION_ID}/${app.nectarlink.android.notifications.NotificationListener::class.java.name}"
+        assertEquals(InputServer.LISTENER, app.nectarlink.android.notifications.NotificationListener::class.java.name)
+        assertEquals(
+            listOf(
+                listOf("cmd", "notification", "disallow_listener", component, "10"),
+                listOf("cmd", "notification", "allow_listener", component, "10"),
+            ),
+            InputServer.listenerReconnectCommands(10).map { it.toList() },
+        )
+    }
+
+    @Test
     fun locationTurnsOnAndOffAndNothingElse() {
         // Both ways for each, as the app picks one by Android version (#746).
         for (on in listOf(true, false)) {

@@ -251,6 +251,46 @@ object InputServer {
         setOf(app.nectarlink.android.service.PcAutoStart.OPEN_COMMAND)
     }
 
+    /**
+     * The app's notification listener, by its class name (the same in every build), which
+     * [listenerReconnectCommands] turns off and on.
+     */
+    internal const val LISTENER = "app.nectarlink.android.notifications.NotificationListener"
+
+    /**
+     * `notification-listener reconnect <user>`: NectarLink's own notification access
+     * off and on again for that Android user, as the user does in Android's settings
+     * (#1625). Some phones (HyperOS 3) keep the access granted but never connect the
+     * listener, and Android counts it as bound: asking it to bind again does nothing.
+     */
+    private const val LISTENER_RECONNECT_PREFIX = "notification-listener reconnect "
+
+    /** One [listenerReconnectCommand] at a time, so the last word is always "on". */
+    private val listenerReconnectLock = Any()
+
+    /** The [LISTENER_RECONNECT_PREFIX] line for Android user [user]. */
+    internal fun listenerReconnectCommand(user: Int): String = "$LISTENER_RECONNECT_PREFIX$user"
+
+    /** The Android user a [listenerReconnectCommand] line is for, or null when [cmd] is anything else. */
+    internal fun listenerReconnectUser(cmd: String): Int? {
+        if (!cmd.startsWith(LISTENER_RECONNECT_PREFIX)) return null
+        val user = cmd.removePrefix(LISTENER_RECONNECT_PREFIX)
+        return user.takeIf { it.length in 1..9 && it.all { c -> c in '0'..'9' } }?.toIntOrNull()
+    }
+
+    /**
+     * What [listenerReconnectCommand] runs for Android user [user]: off, then on, both with
+     * the user, so a work profile's NectarLink changes its own access and not the
+     * personal one's (`cmd notification` takes the user from Android 10).
+     */
+    internal fun listenerReconnectCommands(user: Int): List<Array<String>> {
+        val component = "$PKG/$LISTENER"
+        return listOf(
+            arrayOf("cmd", "notification", "disallow_listener", component, user.toString()),
+            arrayOf("cmd", "notification", "allow_listener", component, user.toString()),
+        )
+    }
+
     /** NectarLink granting itself WRITE_SECURE_SETTINGS through the helper (the Play build). */
     internal const val SECURE_SETTINGS_GRANT = "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS"
 
@@ -290,11 +330,13 @@ object InputServer {
 
     /**
      * Whether the app may run [cmd] through the helper: one of [allowedCommands],
-     * a screen brightness, the screen's rotation, or uninstalling another app (a PC asked, D349), never
+     * a screen brightness, the screen's rotation, NectarLink's own notification access off and
+     * on ([listenerReconnectCommand]), or uninstalling another app (a PC asked, D349), never
      * NectarLink itself.
      */
     internal fun isAllowedCommand(cmd: String): Boolean {
         if (cmd in allowedCommands) return true
+        if (listenerReconnectUser(cmd) != null) return true
         if (cmd.startsWith(BRIGHTNESS_PREFIX)) {
             val v = cmd.removePrefix(BRIGHTNESS_PREFIX).toIntOrNull()
             return v != null && v in 0..255
@@ -3257,7 +3299,15 @@ object InputServer {
                         "hotspot off" -> setHotspot(false)
                         // Takes up to a minute: off this thread, which also carries input.
                         COMPILE_APP_COMMAND -> Thread { runCatching { Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor() } }.start()
-                        else -> Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
+                        else -> {
+                            val listenerUser = listenerReconnectUser(rest)
+                            // Off this thread too: each takes a moment, and it carries input.
+                            if (listenerUser != null) {
+                                Thread { reconnectListener(listenerUser) }.start()
+                            } else {
+                                Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
+                            }
+                        }
                     }
                 }
                 // `CW <seq> <command>`: what turning Elevated off gives back, saying when it ran
@@ -3571,6 +3621,30 @@ object InputServer {
         }
 
         private fun allowedCommand(cmd: String): Boolean = isAllowedCommand(cmd)
+
+        /**
+         * Turns NectarLink's notification access off and on for Android user [user]
+         * ([listenerReconnectCommands]), only while it's on: never grants access the user
+         * didn't give. On again even when off didn't work. One at a time.
+         */
+        private fun reconnectListener(user: Int) = synchronized(listenerReconnectLock) {
+            val granted = runCatching {
+                val proc = Runtime.getRuntime().exec(
+                    arrayOf("settings", "--user", user.toString(), "get", "secure", "enabled_notification_listeners"),
+                )
+                val enabled = proc.inputStream.bufferedReader().readText()
+                proc.waitFor()
+                enabled.split(':').any { it.trim().startsWith("$PKG/") }
+            }.getOrDefault(false)
+            if (!granted) {
+                diag("notification listener: access isn't on, left as it is")
+                return@synchronized
+            }
+            val exits = listenerReconnectCommands(user).map { cmd ->
+                runCatching { Runtime.getRuntime().exec(cmd).waitFor() }.getOrDefault(-1)
+            }
+            diag("notification listener: turned access off and on again, exits ${exits.joinToString(" ")}")
+        }
 
         /**
          * Runs the commands [build] makes (from the mode the SMS write app-op had) as the one

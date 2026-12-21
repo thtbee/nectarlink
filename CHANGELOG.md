@@ -235,6 +235,14 @@ change things that need a step from you, and its notes say so.
   and a page you scrolled down stays where you left it. Thanks to
   [@jed84](https://github.com/jed84) for reporting it
   ([#1627](https://github.com/thtbee/nectarlink/issues/1627)).
+- **Phone notifications reach your PC again on phones that don't connect NectarLink's notification
+  access.** Some phones (Xiaomi HyperOS 3) keep **Notification access** turned on for NectarLink but
+  never connect it, so no notification went to the PC until you turned the access off and on in the
+  phone's settings, again after every restart. A few seconds after it starts, the phone app now asks
+  Android to connect it, and when that isn't enough and Elevated is running, Elevated turns the
+  access off and on for you, once each time the app starts. It's never turned on when you turned it
+  off, and nothing happens after **Quit**. Thanks to [@Xiaosenbei](https://github.com/Xiaosenbei)
+  for reporting it in [#1625](https://github.com/thtbee/nectarlink/issues/1625).
 - **The phone app no longer runs out of memory after you copy pictures.** Every picture still in
   clipboard history (up to 50, for a week) was kept in memory with the Timeline, whole, and read
   and decrypted again each time the Timeline changed. A phone that copied screenshots or photos

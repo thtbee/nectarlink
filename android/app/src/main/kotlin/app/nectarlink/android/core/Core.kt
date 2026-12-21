@@ -596,6 +596,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             app.nectarlink.android.diag.Crashes.noteExits(context)
             // Today's count, and a report that couldn't be sent before; off the start path.
             currentRunScope.launch(Dispatchers.IO) { runCatching { app.nectarlink.android.diag.Reports.followUp(context) } }
+            // Notification access on but the listener never connected (HyperOS, #1625).
+            currentRunScope.launch(Dispatchers.IO) {
+                runCatching { app.nectarlink.android.notifications.ListenerReconnect.watch(context) }
+                    .onFailure { if (it !is CancellationException) Log.i(TAG, "the notification listener check failed", it) }
+            }
             // The Elevated helper watches the clipboard only while some device takes
             // this phone's copies by itself (#655).
             currentRunScope.launch {

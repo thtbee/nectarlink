@@ -2366,6 +2366,18 @@ object Elevated {
         }
     }
 
+    /**
+     * Has the shell helper turn NectarLink's notification access off and on again for
+     * this Android user, as the user would in Android's settings (#1625): the one thing
+     * that connects a listener Android holds as bound but never connected. The helper
+     * does it only while access is on. False when the helper isn't running.
+     */
+    fun reconnectNotificationListener(): Boolean {
+        val writer = input ?: return false
+        val user = android.os.Process.myUid() / PER_USER_RANGE
+        return send(writer, "C ${InputServer.listenerReconnectCommand(user)}")
+    }
+
     /** Runs an allowed shell command through the Elevated helper or system service. */
     fun runCommand(command: String): Boolean {
         if (BuildConfig.SERVICES_ADDON) {
