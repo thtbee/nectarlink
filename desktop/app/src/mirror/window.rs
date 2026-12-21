@@ -223,13 +223,22 @@ const BASE_DPI: f64 = 160.0;
 /// `zoom` percent (50..=200), capped to `max_size` pixels on the long side.
 /// When `max_size` caps the pixels, density scales down by the same factor so
 /// text and controls keep their physical size on screen.
+///
+/// Only a phone that `reads_dpi` (`mirror.resize.dpi`) gets real pixels and
+/// a density. Any other keeps its own density whatever the PC says, so it gets
+/// twice the logical size and no density, as PCs sent before #1590.
 pub(super) fn resize_target(
     width: u32,
     height: u32,
     scale: f64,
     zoom: u32,
     max_size: u32,
-) -> (u32, u32, u32) {
+    reads_dpi: bool,
+) -> (u32, u32, Option<u32>) {
+    if !reads_dpi {
+        let (w, h) = doubled_target(width, height, max_size);
+        return (w, h, None);
+    }
     let scale = if scale.is_finite() && scale > 0.0 { scale.clamp(0.5, 8.0) } else { 1.0 };
     let zoom_range = nectarlink_core::MirrorResize::ZOOM;
     let zoom = zoom.clamp(*zoom_range.start(), *zoom_range.end());
@@ -244,7 +253,20 @@ pub(super) fn resize_target(
     let dpi = (BASE_DPI * scale * (f64::from(zoom) / 100.0) * cap_ratio)
         .round()
         .clamp(f64::from(*dpi_range.start()), f64::from(*dpi_range.end())) as u32;
-    (w, h, dpi)
+    (w, h, Some(dpi))
+}
+
+/// Twice an app window's logical size, capped to `max_size` on the long side:
+/// what a phone without `mirror.resize.dpi` is sent, which draws its app at its
+/// own density scaled by the zoom.
+fn doubled_target(width: u32, height: u32, max_size: u32) -> (u32, u32) {
+    let (mut w, mut h) = (width.saturating_mul(2), height.saturating_mul(2));
+    let longest = w.max(h);
+    if longest > max_size {
+        w = (u64::from(w) * u64::from(max_size) / u64::from(longest)) as u32;
+        h = (u64::from(h) * u64::from(max_size) / u64::from(longest)) as u32;
+    }
+    ((w & !1).clamp(240, 4096), (h & !1).clamp(240, 4096))
 }
 
 /// Resizes an app window's display on the phone (`width` and `height` are the
@@ -254,10 +276,11 @@ pub fn resize(window: Window, width: u32, height: u32, scale: f64) {
         return;
     }
     let zoom = zoom(&window);
-    let (w, h, dpi) = resize_target(width, height, scale, zoom, OPTIONS.max_size);
     let Some(node) = core_host::node() else { return };
+    let reads_dpi = node.peer_offers(window.device, nectarlink_core::MIRROR_RESIZE_DPI);
+    let (w, h, dpi) = resize_target(width, height, scale, zoom, OPTIONS.max_size, reads_dpi);
     core_host::spawn(async move {
-        if let Err(e) = node.mirror_resize(window.device, window.session, w, h, zoom, Some(dpi)).await {
+        if let Err(e) = node.mirror_resize(window.device, window.session, w, h, zoom, dpi).await {
             tracing::debug!(error = %e, "resize didn't reach the phone");
         }
     });

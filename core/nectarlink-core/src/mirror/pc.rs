@@ -188,6 +188,12 @@ pub(crate) async fn resize(
     if !msg.is_valid() {
         return Err(Error::Protocol("invalid resize".into()));
     }
+    // A phone from before it drops `dpi` and keeps its own density, so pixels
+    // sized for `dpi` would draw its app too big: the caller sends it twice the
+    // window's logical size and no `dpi` instead.
+    if dpi.is_some() && !peer_offers(shared, &session.peer, mirror::RESIZE_DPI) {
+        return Err(Error::Unsupported);
+    }
     session.send(Envelope::new(types::MIRROR_RESIZE, &msg)?).await
 }
 

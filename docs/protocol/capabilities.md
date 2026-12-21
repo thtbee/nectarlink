@@ -101,6 +101,7 @@ rest on a server.
 | `mirror.screen.pickup` | Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`, [mirroring](mirror.md)) | Elevated |
 | `mirror.virtual_display` | Runs apps on displays of their own, shown in windows on the PC ([mirroring](mirror.md)) | Elevated, Android 11+ |
 | `mirror.notification_link` | Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`, [mirroring](mirror.md) §6) | Elevated, Android 12+ |
+| `mirror.resize.dpi` | Sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels; a PC sends a phone without it twice the window's logical size and no `dpi` ([mirroring](mirror.md) §2) | app update; offered with `mirror.virtual_display` |
 | `mirror.audio` | Streams all audio while mirrored | Elevated |
 | `mirror.audio.playback` | Streams audio from apps that allow playback capture | app update |
 | `mirror.sound` | Streams its sound on its own, without the screen ([mirroring](mirror.md) §5) | app update |

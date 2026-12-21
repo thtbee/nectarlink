@@ -295,6 +295,11 @@ pub const MIRROR_PEN: &str = "mirror.pen";
 /// pc/linux, pc/macos.
 pub const MIRROR_POINTER: &str = "mirror.pointer";
 
+/// With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
+/// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice
+/// the window's logical size and no `dpi`. Sent by phone/android.
+pub const MIRROR_RESIZE_DPI: &str = "mirror.resize.dpi";
+
 /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
 /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
 pub const MIRROR_SCREEN_PICKUP: &str = "mirror.screen.pickup";
@@ -618,6 +623,7 @@ pub const ALL: &[&str] = &[
     MIRROR_PACE,
     MIRROR_PEN,
     MIRROR_POINTER,
+    MIRROR_RESIZE_DPI,
     MIRROR_SCREEN_PICKUP,
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,

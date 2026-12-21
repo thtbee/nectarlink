@@ -428,6 +428,13 @@ object CapabilityIds {
     const val MIRROR_POINTER = "mirror.pointer"
 
     /**
+     * With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in
+     * `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
+     * twice the window's logical size and no `dpi`. Sent by phone/android.
+     */
+    const val MIRROR_RESIZE_DPI = "mirror.resize.dpi"
+
+    /**
      * Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
      * (`mirror.notice` `screen_lit_here`). Sent by phone/android.
      */
@@ -859,6 +866,7 @@ object CapabilityIds {
         MIRROR_PACE,
         MIRROR_PEN,
         MIRROR_POINTER,
+        MIRROR_RESIZE_DPI,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,

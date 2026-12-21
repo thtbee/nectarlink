@@ -427,6 +427,11 @@
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
+      "id": "mirror.resize.dpi",
+      "doc": "With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice the window's logical size and no `dpi`",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.screen.pickup",
       "doc": "Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`)",
       "sent_by": ["phone/android"]

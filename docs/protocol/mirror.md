@@ -24,6 +24,7 @@ windows of their own (§6).
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
 | `mirror.virtual_display` | phone | Runs apps on displays of their own, shown in windows on the PC (Elevated, Android 11+) |
 | `mirror.notification_link` | phone | Opens a notification's own screen in its app's window (`notification_key`, `mirror.open_notification`, §6; Elevated, Android 12+) |
+| `mirror.resize.dpi` | phone | With `mirror.virtual_display`: takes `dpi` on `mirror.resize`, so a PC sizes app windows in real pixels at its own display scaling (§2) |
 | `mirror.apps.manage` | phone | Looks after its apps for a PC: App info, Force stop, Clear storage, Turn off and on (Elevated, the main user only; §6.1) |
 | `mirror.apps.all` | phone | With `mirror.apps.manage`: lists every app of its main user when asked (`all`), and removes (keeping the data or not) and restores them (§6.1) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
@@ -133,9 +134,13 @@ means 0, so PCs and phones that predate sessions work as before.
   it as the display density, scaled down with the pixels if encoder limits cap
   the size. When `dpi` is omitted (older PCs or Flex mode off), the app draws
   at `zoom` percent (50 to 200; 100 when missing) of the display's usual
-  density. Older phones ignore `dpi`. Not answered; the phone sends a new
-  `config` packet on the video stream once its encoder restarts at the new
-  size.
+  density. A PC sends `dpi` only to a phone offering `mirror.resize.dpi`,
+  with its window's size in real pixels (logical size × display scaling). A
+  phone without it sizes the display at its own density, so the PC sends it
+  twice the window's logical size and no `dpi`, as PCs did before (the core
+  refuses a `dpi` to such a phone with `Unsupported`). Not answered; the
+  phone sends a new `config` packet on the video stream once its encoder
+  restarts at the new size.
 - `mirror.listen.ask` (phone → PC): play my sound. Only to a PC offering
   `mirror.listen.ask`, with the phone's `mirroring` switch on there. The PC
   answers `ok` and starts a sound-only `mirror.start` as if its own user had,

@@ -936,6 +936,31 @@ async fn phone_apps_open_in_windows_of_their_own() {
         Err(Error::Protocol(_))
     ));
     pc.node.mirror_resize(phone_id, 7, 1024, 768, 100, None).await.unwrap();
+    // A phone that doesn't read `dpi` would keep its own density for pixels
+    // sized by it, so it's never sent one (#1590).
+    assert!(!pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_RESIZE_DPI));
+    assert!(matches!(
+        pc.node.mirror_resize(phone_id, 7, 1800, 1200, 100, Some(240)).await,
+        Err(Error::Unsupported)
+    ));
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_RESIZE_DPI.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+                nectarlink_core::MIRROR_NOTIFICATION_LINK.into(),
+            ],
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while !pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_RESIZE_DPI) {
+        assert!(tokio::time::Instant::now() < deadline, "phone resize.dpi missing");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
     pc.node.mirror_resize(phone_id, 7, 1800, 1200, 100, Some(240)).await.unwrap();
     assert!(matches!(
         pc.node.mirror_open_notification(phone_id, 0, "synthetic-key".into()).await,

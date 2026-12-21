@@ -60,6 +60,11 @@ pub mod mirror {
     /// `mirror.open_notification` (#879). A PC sends neither to a phone
     /// without it.
     pub const NOTIFICATION_LINK: &str = "mirror.notification_link";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones that size an app window's
+    /// display by the `dpi` on `mirror.resize` (#1590). A PC sends such a
+    /// phone its window's real pixels and `dpi`; any other phone gets twice
+    /// the window's logical size and no `dpi`, as before.
+    pub const RESIZE_DPI: &str = "mirror.resize.dpi";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -628,8 +633,9 @@ pub struct MirrorResize {
     #[serde(default = "MirrorResize::usual_zoom")]
     pub zoom: u32,
     /// Display density in dots per inch, matched to the PC's display scaling
-    /// and zoom. Omitted by older PCs and when Flex mode is off; the phone
-    /// then uses its own density scaled by `zoom`. Older phones ignore it.
+    /// and zoom. Only to a phone offering [`mirror::RESIZE_DPI`]. Omitted by
+    /// older PCs and when Flex mode is off; the phone then uses its own
+    /// density scaled by `zoom`. Older phones ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dpi: Option<u32>,
 }

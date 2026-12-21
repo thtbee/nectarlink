@@ -21,27 +21,54 @@ fn zoom_moves_in_steps_and_stops_at_what_the_phone_takes() {
 
 #[test]
 fn app_window_resize_uses_pc_scaling_and_zoom() {
-    assert_eq!(resize_target(1200, 800, 1.0, 100, 1920), (1200, 800, 160));
-    assert_eq!(resize_target(1200, 800, 1.25, 100, 1920), (1500, 1000, 200));
-    assert_eq!(resize_target(1200, 800, 1.5, 100, 1920), (1800, 1200, 240));
-    assert_eq!(resize_target(1200, 800, 1.5, 120, 1920), (1800, 1200, 288));
-    assert_eq!(resize_target(1200, 800, 1.5, 50, 1920), (1800, 1200, 120));
-    assert_eq!(resize_target(1200, 800, 1.0, 50, 1920), (1200, 800, 80));
+    assert_eq!(resize_target(1200, 800, 1.0, 100, 1920, true), (1200, 800, Some(160)));
+    assert_eq!(resize_target(1200, 800, 1.25, 100, 1920, true), (1500, 1000, Some(200)));
+    assert_eq!(resize_target(1200, 800, 1.5, 100, 1920, true), (1800, 1200, Some(240)));
+    assert_eq!(resize_target(1200, 800, 1.5, 120, 1920, true), (1800, 1200, Some(288)));
+    assert_eq!(resize_target(1200, 800, 1.5, 50, 1920, true), (1800, 1200, Some(120)));
+    assert_eq!(resize_target(1200, 800, 1.0, 50, 1920, true), (1200, 800, Some(80)));
 }
 
 #[test]
 fn app_window_resize_caps_pixels_and_keeps_density_proportional() {
     // 1200x800 logical at 200% wants 2400x1600; cap at 1920 (0.8x) scales 320 dpi to 256.
-    assert_eq!(resize_target(1200, 800, 2.0, 100, 1920), (1920, 1280, 256));
+    assert_eq!(resize_target(1200, 800, 2.0, 100, 1920, true), (1920, 1280, Some(256)));
     // 2000x1200 logical at 150% wants 3000x1800; cap at 1920 (0.64x) scales 240 dpi to 154.
-    assert_eq!(resize_target(2000, 1200, 1.5, 100, 1920), (1920, 1152, 154));
+    assert_eq!(resize_target(2000, 1200, 1.5, 100, 1920, true), (1920, 1152, Some(154)));
     // Density clamps to protocol bounds (72..=1000) and invalid scales fall back to 1.0.
-    assert_eq!(resize_target(3000, 2000, 1.0, 50, 1920), (1920, 1280, 72));
-    assert_eq!(resize_target(400, 600, 4.0, 200, 4096), (1600, 2400, 1000));
-    assert_eq!(resize_target(1200, 800, 0.0, 100, 1920), (1200, 800, 160));
-    assert_eq!(resize_target(1200, 800, f64::NAN, 100, 1920), (1200, 800, 160));
+    assert_eq!(resize_target(3000, 2000, 1.0, 50, 1920, true), (1920, 1280, Some(72)));
+    assert_eq!(resize_target(400, 600, 4.0, 200, 4096, true), (1600, 2400, Some(1000)));
+    assert_eq!(resize_target(1200, 800, 0.0, 100, 1920, true), (1200, 800, Some(160)));
+    assert_eq!(resize_target(1200, 800, f64::NAN, 100, 1920, true), (1200, 800, Some(160)));
     // Odd physical pixels stay even for hardware encoders.
-    assert_eq!(resize_target(401, 601, 1.0, 100, 1920), (400, 600, 160));
+    assert_eq!(resize_target(401, 601, 1.0, 100, 1920, true), (400, 600, Some(160)));
+}
+
+#[test]
+fn app_window_resize_keeps_the_old_sizing_for_phones_that_dont_read_dpi() {
+    // A phone without `mirror.resize.dpi` keeps its own density, so whatever
+    // the PC's scaling it gets twice the logical size and no density.
+    for scale in [1.0, 1.25, 1.5, 2.0, f64::NAN] {
+        assert_eq!(resize_target(1200, 800, scale, 100, 1920, false), (1920, 1280, None));
+        assert_eq!(resize_target(800, 600, scale, 150, 1920, false), (1600, 1200, None));
+    }
+    // Capped on the long side as before, kept even and within what encoders take.
+    assert_eq!(resize_target(2000, 1200, 1.5, 100, 1920, false), (1920, 1152, None));
+    assert_eq!(resize_target(601, 401, 1.0, 100, 1920, false), (1202, 802, None));
+    assert_eq!(resize_target(120, 300, 1.0, 100, 1920, false), (240, 600, None));
+    assert_eq!(resize_target(4000, 200, 1.0, 100, 4096, false), (4096, 240, None));
+}
+
+#[test]
+fn app_window_resize_sends_real_pixels_only_to_phones_that_read_dpi() {
+    // 800x600 logical on a PC at 100%: before #1590 every phone got 1600x1200
+    // at its own density. A phone that reads dpi now gets the real 800x600 at
+    // 160 dpi; any other still gets 1600x1200, so its app draws as before.
+    assert_eq!(resize_target(800, 600, 1.0, 100, 1920, true), (800, 600, Some(160)));
+    assert_eq!(resize_target(800, 600, 1.0, 100, 1920, false), (1600, 1200, None));
+    // At 200% the two agree on the pixels; only the new phone is told the density.
+    assert_eq!(resize_target(800, 600, 2.0, 100, 1920, true), (1600, 1200, Some(320)));
+    assert_eq!(resize_target(800, 600, 2.0, 100, 1920, false), (1600, 1200, None));
 }
 
 #[test]
