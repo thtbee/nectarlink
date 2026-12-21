@@ -56,6 +56,8 @@ Item {
         function shown(name) { return button(name).visible }
 
         function init() {
+            page.visible = true
+            page.deviceId = "dev-1"
             Mirror.reset()
             page.actionApp = null
             page.confirming = ""
@@ -447,6 +449,115 @@ Item {
             // Nothing hidden any more: the page lists as before.
             verify(!page.showHidden)
             compare(page.viewEntries()[1].enabled, false)
+        }
+
+        // ---- Opening at the top (#1627) ----
+
+        function manyApps(device) {
+            const list = []
+            for (let i = 0; i < 80; ++i)
+                list.push({ key: device + ".app" + i, pkg: device + ".app" + i, label: "App " + i, icon: "" })
+            return list
+        }
+        // The page's apps as they come in: nothing yet, then the list, pins and recent apps.
+        function loadPage(device, recentLater) {
+            const list = manyApps(device)
+            Preferences.setAppPinned(device, list[3].key, true)
+            Preferences.setAppPinned(device, list[7].key, true)
+            Mirror.apps = JSON.stringify(list)
+            Mirror.appsDevice = device
+            Mirror.appsState = "ready"
+            if (!recentLater)
+                Mirror.recentApps = JSON.stringify([list[1], list[2]])
+            return list
+        }
+        function grid() {
+            const g = findChild(page, "appsGrid")
+            verify(g !== null, "appsGrid")
+            return g
+        }
+        // The pinned and recent rows are on show, above All apps.
+        function settle(g) {
+            if (g.headerItem)
+                waitForItemPolished(g.headerItem)
+            g.forceLayout()
+            wait(0)
+        }
+        function verifyAtTop(g, why) {
+            settle(g)
+            verify(g.visible, why)
+            verify(g.headerItem.height > 0, why + ": header shown")
+            compare(g.contentY, g.originY, why + ": at the top")
+            compare(g.headerItem.y, g.contentY, why + ": header at the top of the view")
+        }
+
+        function test_opensAtTheTopWithPinnedAndRecent() {
+            Mirror.reset()
+            wait(0)
+            loadPage("dev-1", false)
+            verifyAtTop(grid(), "first load")
+        }
+
+        // Recent apps arriving after the grid is laid out don't push the pinned row out of view.
+        function test_staysAtTheTopWhenTheRowsFillInLater() {
+            Mirror.reset()
+            wait(0)
+            const list = loadPage("dev-1", true)
+            const g = grid()
+            settle(g)
+            Mirror.recentApps = JSON.stringify([list[1], list[2]])
+            verifyAtTop(g, "recent came later")
+        }
+
+        // Going to another page and back (the page is hidden meanwhile) keeps it at the top.
+        function test_staysAtTheTopAfterLeavingAndComingBack() {
+            loadPage("dev-1", false)
+            const g = grid()
+            verifyAtTop(g, "before leaving")
+            page.active = false
+            page.visible = false
+            wait(0)
+            g.forceLayout()
+            page.visible = true
+            page.active = true
+            verifyAtTop(g, "came back")
+        }
+
+        // Switching phones opens the other phone's apps at the top.
+        function test_anotherPhoneOpensAtTheTop() {
+            const states = Object.assign({}, AppController.featureStates)
+            states["dev-2:mirroring.app_windows"] = { state: "available" }
+            AppController.featureStates = states
+            AppController.capsRevision++
+            loadPage("dev-1", false)
+            const g = grid()
+            verifyAtTop(g, "first phone")
+            page.deviceId = "dev-2"
+            wait(0)
+            loadPage("dev-2", false)
+            verifyAtTop(g, "second phone")
+            page.deviceId = "dev-1"
+            wait(0)
+            loadPage("dev-1", false)
+            verifyAtTop(g, "back to the first phone")
+        }
+
+        // Scrolled down, the rows changing above leave the view where the user put it.
+        function test_scrolledDownTheViewStays() {
+            const list = loadPage("dev-1", true)
+            const g = grid()
+            verifyAtTop(g, "loaded")
+            const headerBefore = g.headerItem.height
+            g.contentY = g.originY + 900
+            wait(0)
+            const item = g.itemAtIndex(40)
+            verify(item !== null)
+            const before = item.y - g.contentY
+            Mirror.recentApps = JSON.stringify([list[1]])
+            tryVerify(() => g.headerItem.height > headerBefore)
+            settle(g)
+            verify(g.contentY > g.originY + 500)
+            compare(g.itemAtIndex(40).y - g.contentY, before)
         }
 
         // Hidden apps are kept for each phone, and System apps lists them all.

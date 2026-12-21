@@ -500,6 +500,7 @@ Item {
         ScrollRail { flick: grid }
         GridView {
             id: grid
+            objectName: "appsGrid"
             anchors.top: windowsNote.bottom
             anchors.topMargin: 12
             anchors.bottom: parent.bottom
@@ -513,10 +514,27 @@ Item {
             reuseItems: true
             cacheBuffer: 400
 
+            // Opens at the top, with the pinned and recent rows on show (#1627).
+            // The rows above All apps fill in, change and go after the grid is
+            // laid out, and a GridView keeps its first app where it was: while
+            // the view is at the top it follows the top; scrolled down, it stays.
+            property bool atTop: true
+            onContentYChanged: atTop = contentY <= originY + 1
+            onOriginYChanged: {
+                if (atTop)
+                    contentY = originY
+                else
+                    atTop = contentY <= originY + 1
+            }
+
             header: Column {
+                // What the rows show, not whether they're seen: the page or the
+                // grid being hidden mustn't fold them away (#1627).
+                readonly property bool shown: page.query.length === 0
+                    && (page.recentShown.length > 0 || page.pinned.length > 0)
                 width: grid.width
-                visible: page.query.length === 0 && (page.recentShown.length > 0 || page.pinned.length > 0)
-                height: visible ? implicitHeight : 0
+                visible: shown
+                height: shown ? implicitHeight : 0
                 spacing: 8
                 bottomPadding: 8
 

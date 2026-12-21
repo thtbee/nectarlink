@@ -229,6 +229,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
+  apps, with the pinned and recent apps above it out of view until you scrolled up. It happened
+  each time the apps loaded and each time you came back to the page. Apps now opens at the top,
+  and a page you scrolled down stays where you left it. Thanks to
+  [@jed84](https://github.com/jed84) for reporting it
+  ([#1627](https://github.com/thtbee/nectarlink/issues/1627)).
 - **The phone app no longer runs out of memory after you copy pictures.** Every picture still in
   clipboard history (up to 50, for a week) was kept in memory with the Timeline, whole, and read
   and decrypted again each time the Timeline changed. A phone that copied screenshots or photos
