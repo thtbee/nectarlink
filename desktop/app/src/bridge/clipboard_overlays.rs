@@ -289,18 +289,25 @@ fn unix_now_secs() -> u64 {
 /// has the Shelf and Settings show it; whether it did. Incognito turned off
 /// meanwhile only loses its end.
 pub(crate) fn end_incognito_if_due(node: &nectarlink_core::Node) -> bool {
-    let until = crate::settings::incognito_until();
-    if !crate::settings::incognito_is_due(until, unix_now_secs()) {
-        return false;
+    end_incognito(node, crate::settings::incognito_until())
+}
+
+/// Ends timed incognito whose end was `checked` if it's due, and only if
+/// that's still its end: incognito started again meanwhile stays on.
+fn end_incognito(node: &nectarlink_core::Node, checked: Option<u64>) -> bool {
+    let ended = crate::settings::end_incognito_at(checked, unix_now_secs(), || {
+        let (incognito, items, seconds) = node.clipboard_history_policy();
+        if incognito && let Err(e) = node.set_clipboard_history_policy(false, items, seconds) {
+            tracing::warn!(error = %e, "can't end timed incognito");
+            return false;
+        }
+        crate::settings::remember_incognito_until(None);
+        true
+    });
+    if ended {
+        with_overlays(|object| object.refresh_clipboard_history_policy());
     }
-    let (incognito, items, seconds) = node.clipboard_history_policy();
-    if incognito && let Err(e) = node.set_clipboard_history_policy(false, items, seconds) {
-        tracing::warn!(error = %e, "can't end timed incognito");
-        return false;
-    }
-    crate::settings::remember_incognito_until(None);
-    with_overlays(|object| object.refresh_clipboard_history_policy());
-    true
+    ended
 }
 
 /// The end of timed incognito being watched, so there's one watcher for it.
@@ -328,7 +335,7 @@ fn watch_incognito() {
             }
             match core_host::node() {
                 Some(node) => {
-                    end_incognito_if_due(&node);
+                    end_incognito(&node, Some(until));
                     break;
                 }
                 None => std::thread::sleep(std::time::Duration::from_secs(5)),
@@ -506,26 +513,39 @@ impl qobject::ClipboardOverlays {
         seconds: i32,
     ) {
         let Some(node) = core_host::node() else { return };
-        let was_incognito = node.clipboard_history_policy().0;
-        if let Err(error) =
-            node.set_clipboard_history_policy(incognito, items.max(1) as usize, i64::from(seconds.max(0)))
-        {
+        let changed = crate::settings::change_incognito(|| {
+            let was_incognito = node.clipboard_history_policy().0;
+            let changed = node.set_clipboard_history_policy(
+                incognito,
+                items.max(1) as usize,
+                i64::from(seconds.max(0)),
+            );
+            if changed.is_ok() && (!incognito || !was_incognito) {
+                // Turned off, or on from Settings' switch: no end (#1611).
+                // Only new limits keep a timed incognito's end.
+                crate::settings::remember_incognito_until(None);
+            }
+            changed
+        });
+        if let Err(error) = changed {
             show_message(describe(&error));
-        } else if !incognito || !was_incognito {
-            // Turned off, or on from Settings' switch: no end (#1611). Only
-            // new limits keep a timed incognito's end.
-            crate::settings::remember_incognito_until(None);
         }
         self.as_mut().refresh_clipboard_history_policy();
     }
 
     pub fn start_incognito(mut self: Pin<&mut Self>, minutes: i32) {
         let Some(node) = core_host::node() else { return };
-        let (_, items, seconds) = node.clipboard_history_policy();
-        let until = crate::settings::incognito_until_after(unix_now_secs(), minutes);
-        crate::settings::remember_incognito_until(until);
-        if let Err(error) = node.set_clipboard_history_policy(true, items, seconds) {
-            crate::settings::remember_incognito_until(None);
+        let started = crate::settings::change_incognito(|| {
+            let (_, items, seconds) = node.clipboard_history_policy();
+            let until = crate::settings::incognito_until_after(unix_now_secs(), minutes);
+            crate::settings::remember_incognito_until(until);
+            let started = node.set_clipboard_history_policy(true, items, seconds);
+            if started.is_err() {
+                crate::settings::remember_incognito_until(None);
+            }
+            started
+        });
+        if let Err(error) = started {
             show_message(describe(&error));
         }
         self.as_mut().refresh_clipboard_history_policy();

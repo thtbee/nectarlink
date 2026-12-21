@@ -262,3 +262,76 @@ fn timed_incognito_keeps_its_end_time_not_a_countdown() {
     set_incognito_until(None);
     assert_eq!(incognito_until(), None);
 }
+
+#[test]
+fn timed_incognito_ends_only_the_session_whose_end_was_checked() {
+    let _store = ScopedStore::new();
+    let ended = std::cell::Cell::new(0);
+    let end = || {
+        ended.set(ended.get() + 1);
+        set_incognito_until(None);
+        true
+    };
+    // The end read at 100 is due at 200, but incognito was started again
+    // for a later end before it ended: that one stays.
+    set_incognito_until(Some(10_000));
+    assert!(!end_incognito_at(Some(100), 200, end));
+    assert_eq!((ended.get(), incognito_until()), (0, Some(10_000)));
+    // Or turned on with no end.
+    set_incognito_until(None);
+    assert!(!end_incognito_at(Some(100), 200, end));
+    assert_eq!(ended.get(), 0);
+    // Not due yet.
+    set_incognito_until(Some(100));
+    assert!(!end_incognito_at(Some(100), 99, end));
+    assert_eq!((ended.get(), incognito_until()), (0, Some(100)));
+    // The end that was checked, and due.
+    assert!(end_incognito_at(Some(100), 200, end));
+    assert_eq!((ended.get(), incognito_until()), (1, None));
+    // Turning it off didn't work: it stays, end and all.
+    set_incognito_until(Some(100));
+    assert!(!end_incognito_at(Some(100), 200, || false));
+    assert_eq!(incognito_until(), Some(100));
+}
+
+#[test]
+fn incognito_started_while_one_ends_waits_and_stays_on() {
+    use std::sync::mpsc;
+    use std::time::Duration;
+    let _store = ScopedStore::new();
+    set_incognito_until(Some(100));
+    let (ending_tx, ending) = mpsc::channel();
+    let (go, go_rx) = mpsc::channel::<()>();
+    let (started_tx, started) = mpsc::channel();
+
+    // The timer ends the session that ended at 100, and is held between
+    // its check and turning incognito off.
+    let store = current_store();
+    let timer = std::thread::spawn(move || {
+        let _store = ScopedStore::using(store);
+        end_incognito_at(Some(100), 200, || {
+            ending_tx.send(()).unwrap();
+            go_rx.recv().unwrap();
+            set_incognito_until(None);
+            true
+        })
+    });
+    ending.recv().unwrap();
+
+    // Meanwhile the Shelf starts a new session, which waits for that end.
+    let store = current_store();
+    let shelf = std::thread::spawn(move || {
+        let _store = ScopedStore::using(store);
+        change_incognito(|| set_incognito_until(Some(10_000)));
+        started_tx.send(()).unwrap();
+    });
+    assert!(
+        started.recv_timeout(Duration::from_millis(200)).is_err(),
+        "a new session doesn't start in the middle of an end"
+    );
+    go.send(()).unwrap();
+    assert!(timer.join().unwrap(), "the old session ended");
+    shelf.join().unwrap();
+    started.recv().unwrap();
+    assert_eq!(incognito_until(), Some(10_000), "the new session is still on");
+}

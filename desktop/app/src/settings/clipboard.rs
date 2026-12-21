@@ -35,6 +35,28 @@ pub fn remember_incognito_until(until: Option<u64>) {
     });
 }
 
+/// Held while incognito starts, turns on or off, or ends when due (#1611),
+/// so an end checked before a change can't land after it.
+static INCOGNITO_CHANGES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Runs `change`, which starts incognito or turns it on or off, with no
+/// end of timed incognito in between.
+pub fn change_incognito<T>(change: impl FnOnce() -> T) -> T {
+    let _held = INCOGNITO_CHANGES.lock().unwrap_or_else(|e| e.into_inner());
+    change()
+}
+
+/// Ends timed incognito whose end was `checked`, if that's still its end and
+/// it's due at `now_secs`: `end` turns it off and forgets the end, and says
+/// whether it did. Incognito started or changed since `checked` was read has
+/// another end, or none, and is left alone. Whether it ended.
+pub fn end_incognito_at(checked: Option<u64>, now_secs: u64, end: impl FnOnce() -> bool) -> bool {
+    change_incognito(|| {
+        let until = incognito_until();
+        until == checked && incognito_is_due(until, now_secs) && end()
+    })
+}
+
 /// Most apps kept out of clipboard history (#1279).
 pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
 

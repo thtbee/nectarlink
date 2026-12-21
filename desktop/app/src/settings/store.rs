@@ -663,7 +663,12 @@ pub(super) struct ScopedStore {
 #[cfg(test)]
 impl ScopedStore {
     pub(super) fn new() -> Self {
-        let store = std::sync::Arc::new(SettingsStore::new());
+        Self::using(std::sync::Arc::new(SettingsStore::new()))
+    }
+
+    /// `store` for this thread too: another thread of a test shares the
+    /// store of the thread that made it, from [`current_store`].
+    pub(super) fn using(store: std::sync::Arc<SettingsStore>) -> Self {
         let previous = SCOPED_STORE.with(|scoped| scoped.borrow_mut().replace(store));
         ScopedStore { previous }
     }
