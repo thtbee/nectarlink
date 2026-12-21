@@ -170,6 +170,10 @@ NectarLink includes a built-in LocalSend v2.1 client and server so you can excha
 2. Nearby LocalSend devices on the same Wi-Fi network (UDP multicast `224.0.0.167:53317` and TCP port `53317`) appear automatically in NectarLink's LocalSend list, and your device appears in theirs.
 3. Because LocalSend is an unauthenticated LAN protocol, **every incoming LocalSend transfer requires your explicit approval** (`Accept` or `Decline`) before a single byte is written to disk.
 
+Your paired devices aren't in the LocalSend list, even with LocalSend on at both ends. They already send to each other through NectarLink, which is encrypted end to end and keeps transfers going after a dropped connection, so a second entry for the same device would only get in the way. When a paired device is near and answers LocalSend, the **LocalSend nearby** card on Home says so. Send to it from its own device card instead.
+
+A LocalSend device that stops answering, for example because its LocalSend app was closed, drops off the list. NectarLink checks a device that has been quiet for a minute, and right after a send to it fails. A device that still answers stays listed, however rarely it announces itself.
+
 ### Share by QR Code
 
 To swap files, folders or text with a phone or computer that doesn't have NectarLink, such as a friend's phone, share them by QR code. The other device opens a page in its browser; it needs no app and no pairing.

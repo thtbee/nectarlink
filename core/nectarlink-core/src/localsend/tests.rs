@@ -350,6 +350,37 @@ fn the_peer_list_has_a_ceiling() {
 }
 
 #[test]
+fn only_peers_quiet_for_a_while_are_checked() {
+    let start = Instant::now();
+    let now = start + PEER_STALE;
+    let mut map = HashMap::new();
+    for (n, seen) in [(1, start), (2, now - Duration::from_secs(10)), (3, now)] {
+        let (id, known) = listed_peer(n, "192.168.1.5", seen);
+        map.insert(id, known);
+    }
+    let stale: Vec<DeviceId> = stale_peers(&map, now, PEER_STALE).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(stale, vec![DeviceId([1; 32])], "only the one quiet for a minute is asked");
+}
+
+#[test]
+fn a_checked_peer_stays_if_it_was_heard_from_meanwhile() {
+    let start = Instant::now();
+    let mut map = HashMap::new();
+    let (quiet, known) = listed_peer(1, "192.168.1.5", start);
+    map.insert(quiet, known);
+    let (answered, known) = listed_peer(2, "192.168.1.6", start);
+    map.insert(answered, known);
+    // Its answer (or an announce) while it was being checked marks it heard from.
+    map.get_mut(&answered).unwrap().seen = start + Duration::from_secs(1);
+
+    assert!(drop_if_unheard(&mut map, &quiet, start), "no answer: it drops off");
+    assert!(!drop_if_unheard(&mut map, &answered, start), "it answered: it stays");
+    assert!(map.contains_key(&answered));
+    assert!(!map.contains_key(&quiet));
+    assert!(!drop_if_unheard(&mut map, &quiet, start), "already gone");
+}
+
+#[test]
 fn peer_text_is_cut_on_a_character_boundary() {
     let long = "é".repeat(MAX_PEER_TEXT + 10);
     let cut = bounded_text(long);

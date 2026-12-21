@@ -318,3 +318,113 @@ async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
     }
     assert!(finished.exists(), "disarmed part file is left alone");
 }
+
+#[test]
+fn save_resume_rejects_modified_same_size_file() {
+    let same = StorageReadMeta { size: 4096, modified: 1_700_000_000_000, length: 2048 };
+    assert!(save_resume_matches(&same, 4096, 1_700_000_000_000, 10_000));
+
+    // Same size but newer mtime (in-place overwrite) must fail instead of stitching bytes.
+    let edited_same_size = StorageReadMeta { size: 4096, modified: 1_700_000_005_000, length: 2048 };
+    assert!(!save_resume_matches(&edited_same_size, 4096, 1_700_000_000_000, 10_000));
+
+    // Size mismatch or exceeding max_size must fail.
+    let grown = StorageReadMeta { size: 4097, modified: 1_700_000_000_000, length: 2049 };
+    assert!(!save_resume_matches(&grown, 4096, 1_700_000_000_000, 10_000));
+    assert!(!save_resume_matches(&same, 4096, 1_700_000_000_000, 2048));
+
+    // Platforms reporting 0 for modified still resume when unchanged.
+    let zero_mtime = StorageReadMeta { size: 512, modified: 0, length: 256 };
+    assert!(save_resume_matches(&zero_mtime, 512, 0, 1024));
+}
+
+#[test]
+fn forgotten_save_is_not_resurrected_by_late_updates() {
+    let peer_a = DeviceId([1; 32]);
+    let peer_b = DeviceId([2; 32]);
+    let make = |id: &str, device: DeviceId, state: TransferState| Transfer {
+        id: id.into(),
+        device,
+        direction: Direction::Incoming,
+        names: vec!["report.pdf".into()],
+        files: 1,
+        total: 1024,
+        done: 0,
+        state,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
+    };
+
+    let mut state = StorageState::default();
+    state.begin_save(make("save-a", peer_a, TransferState::Running));
+    state.begin_save(make("save-b", peer_b, TransferState::Running));
+
+    let mut progress_a = make("save-a", peer_a, TransferState::Running);
+    progress_a.done = 512;
+    assert!(state.update_save(progress_a));
+    assert_eq!(state.save("save-a").unwrap().done, 512);
+
+    // Unpairing peer A removes its save; late Cancelled/Done updates from the
+    // unwinding run_save task must not resurrect it or emit further events.
+    state.forget_saves(&peer_a);
+    assert!(state.save("save-a").is_none());
+    assert!(!update_save_if_paired(&mut state, make("save-a", peer_a, TransferState::Cancelled), true));
+    assert!(!update_save_if_paired(
+        &mut state,
+        make("save-a", peer_a, TransferState::Done { saved: vec![] }),
+        false,
+    ));
+    assert!(state.save("save-a").is_none());
+    assert_eq!(state.saves().len(), 1);
+    assert_eq!(state.saves()[0].id, "save-b");
+
+    // Even before forget_saves runs, an update for a peer already removed from
+    // the store clears its saves and suppresses further transfer events.
+    let peer_c = DeviceId([3; 32]);
+    state.begin_save(make("save-c", peer_c, TransferState::Running));
+    assert!(!update_save_if_paired(&mut state, make("save-c", peer_c, TransferState::Cancelled), false));
+    assert!(state.save("save-c").is_none());
+
+    // Discarding an aborted start_save removes only that transfer.
+    state.begin_save(make("save-b-aborted", peer_b, TransferState::Running));
+    state.discard_save("save-b-aborted");
+    assert!(state.save("save-b-aborted").is_none());
+
+    // Peer B's active save continues updating normally.
+    assert!(update_save_if_paired(
+        &mut state,
+        make("save-b", peer_b, TransferState::Done { saved: vec![] }),
+        true,
+    ));
+    assert!(matches!(state.save("save-b").unwrap().state, TransferState::Done { .. }));
+}
+
+#[test]
+fn a_late_unpaired_update_drops_only_its_own_save() {
+    // The peer was unpaired, paired again, and started a new save. A late
+    // update from the old save must not take the new one with it.
+    let peer = DeviceId([4; 32]);
+    let make = |id: &str, state: TransferState| Transfer {
+        id: id.into(),
+        device: peer,
+        direction: Direction::Incoming,
+        names: vec!["photo.jpg".into()],
+        files: 1,
+        total: 2048,
+        done: 0,
+        state,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
+    };
+    let mut state = StorageState::default();
+    state.begin_save(make("save-old", TransferState::Running));
+    state.begin_save(make("save-new", TransferState::Running));
+    assert!(!update_save_if_paired(&mut state, make("save-old", TransferState::Cancelled), false));
+    assert!(state.save("save-old").is_none());
+    assert!(state.save("save-new").is_some());
+    assert!(update_save_if_paired(&mut state, make("save-new", TransferState::Running), true));
+}

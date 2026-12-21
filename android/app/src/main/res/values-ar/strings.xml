@@ -773,6 +773,7 @@
     <string name="settings_localsend_subtitle">أرسل الملفات واستقبلها مع أجهزة LocalSend القريبة. متوقف افتراضيًا. يُطلب إذنك دائمًا قبل استلام الملفات الواردة.</string>
     <string name="localsend_card_title">أجهزة LocalSend القريبة</string>
     <string name="localsend_card_empty">لم يتم العثور على أجهزة LocalSend على شبكة Wi-Fi هذه حتى الآن.</string>
+    <string name="localsend_card_paired_note">أجهزتك المقترنة ترسل عبر NectarLink ولا تظهر هنا.</string>
     <string name="localsend_nearby_device">جهاز قريب</string>
     <string name="action_accept">قبول</string>
     <string name="action_decline">رفض</string>

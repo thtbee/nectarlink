@@ -775,6 +775,7 @@
     <string name="settings_localsend_subtitle">Envie e receba arquivos com dispositivos LocalSend próximos. Desativado por padrão. Toda transferência recebida pede sua confirmação.</string>
     <string name="localsend_card_title">LocalSend por perto</string>
     <string name="localsend_card_empty">Nenhum dispositivo LocalSend encontrado nesta rede Wi-Fi ainda.</string>
+    <string name="localsend_card_paired_note">Seus dispositivos pareados enviam pelo NectarLink e não aparecem aqui.</string>
     <string name="localsend_nearby_device">Dispositivo por perto</string>
     <string name="action_accept">Aceitar</string>
     <string name="action_decline">Recusar</string>

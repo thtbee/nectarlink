@@ -123,6 +123,7 @@ async fn a_paired_device_is_left_out_of_localsend_nearby() {
         !pc.node.localsend_peers().iter().any(|p| p.id == found.id),
         "the paired phone is reached as itself, not listed again as LocalSend"
     );
+    assert_eq!(pc.node.localsend_paired_hidden(), 1, "the apps can say why the phone isn't listed");
 
     pc.node.unpair(phone_id).await.unwrap();
     wait_for(&mut pc, "device removed", |e| matches!(e, NodeEvent::DeviceRemoved(_)).then_some(())).await;
@@ -130,9 +131,174 @@ async fn a_paired_device_is_left_out_of_localsend_nearby() {
         pc.node.localsend_peers().iter().any(|p| p.id == found.id),
         "once unpaired, it's a LocalSend device like any other"
     );
+    assert_eq!(pc.node.localsend_paired_hidden(), 0);
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
+}
+
+/// Waits until `id` is off `dev`'s LocalSend list, asking the listed peers
+/// whether they still answer each time round.
+async fn wait_localsend_peer_gone(dev: &TestDevice, id: DeviceId) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        dev.node.check_localsend_peers().await;
+        if !dev.node.localsend_peers().iter().any(|p| p.id == id) {
+            return;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "{}: a peer that stopped answering stays listed",
+            dev.name
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+/// A LocalSend peer that is quiet but still answers stays listed. Once it
+/// stops answering (its LocalSend app closed), it drops off the list.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_localsend_peer_stays_while_it_answers_and_drops_off_when_it_stops() {
+    let pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    let phone = start_localsend_in(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    phone.node.set_localsend_enabled(true).unwrap();
+    let phone_port = wait_localsend_receiving(&phone).await;
+    let found = pc.node.probe_localsend_peer("127.0.0.1", phone_port).await.expect("probe the phone");
+
+    pc.node.check_localsend_peers().await;
+    assert!(
+        pc.node.localsend_peers().iter().any(|p| p.id == found.id),
+        "a peer that answers when asked stays listed"
+    );
+
+    phone.node.shutdown().await;
+    wait_localsend_peer_gone(&pc, found.id).await;
+    pc.node.shutdown().await;
+}
+
+/// A LocalSend server over plain HTTP that answers while `answering` is set.
+/// After that it takes each connection and never says a word, as a port left
+/// open by an app that is gone does.
+async fn start_silent_localsend(answering: Arc<std::sync::atomic::AtomicBool>) -> u16 {
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        loop {
+            let Ok((tcp, _)) = listener.accept().await else { return };
+            if answering.load(std::sync::atomic::Ordering::SeqCst) {
+                tokio::spawn(answer_localsend_info(tcp, port));
+            } else {
+                held.push(tcp);
+            }
+        }
+    });
+    port
+}
+
+/// Reads one HTTP request and answers with this server's LocalSend info.
+/// A TLS hello is dropped at once, so the client goes on to plain HTTP.
+async fn answer_localsend_info(mut tcp: tokio::net::TcpStream, port: u16) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 4096];
+    let head_end = loop {
+        let Ok(n) = tcp.read(&mut chunk).await else { return };
+        if n == 0 || (buf.is_empty() && chunk[0] == 0x16) {
+            return;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i + 4;
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..head_end]).to_ascii_lowercase();
+    let length: usize = head
+        .lines()
+        .find_map(|l| l.strip_prefix("content-length:"))
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    while buf.len() < head_end + length {
+        let Ok(n) = tcp.read(&mut chunk).await else { return };
+        if n == 0 {
+            return;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+    }
+    let body = serde_json::json!({
+        "alias": "Silent", "version": "2.1", "deviceType": "desktop",
+        "fingerprint": "silent-fp", "port": port, "protocol": "http", "download": false,
+    })
+    .to_string();
+    let response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = tcp.write_all(response.as_bytes()).await;
+    let _ = tcp.shutdown().await;
+}
+
+/// A listed peer whose port still takes connections but never answers (the
+/// app behind it is gone) drops off when checked, within the check's own
+/// time limit rather than after every read timeout runs out.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_localsend_peer_that_takes_connections_but_never_answers_drops_off() {
+    let pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    let _ = wait_localsend_receiving(&pc).await;
+    let answering = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let port = start_silent_localsend(answering.clone()).await;
+    let found = pc.node.probe_localsend_peer("127.0.0.1", port).await.expect("probe the server");
+    assert_eq!(found.protocol, "http");
+    assert!(pc.node.localsend_peers().iter().any(|p| p.id == found.id));
+
+    answering.store(false, std::sync::atomic::Ordering::SeqCst);
+    tokio::time::timeout(WAIT, pc.node.check_localsend_peers())
+        .await
+        .expect("a check of a silent peer ends within its time limit");
+    assert!(
+        !pc.node.localsend_peers().iter().any(|p| p.id == found.id),
+        "a peer that never answers drops off the list"
+    );
+    pc.node.shutdown().await;
+}
+
+/// A send that can't reach a listed LocalSend peer checks it, and a peer
+/// that doesn't answer drops off the list instead of failing again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_that_cant_reach_a_localsend_peer_drops_it_off_the_list() {
+    let mut pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    let phone = start_localsend_in(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    phone.node.set_localsend_enabled(true).unwrap();
+    let phone_port = wait_localsend_receiving(&phone).await;
+    let found = pc.node.probe_localsend_peer("127.0.0.1", phone_port).await.expect("probe the phone");
+    phone.node.shutdown().await;
+
+    let file = pc.dir.path().join("note.txt");
+    std::fs::write(&file, b"hello").unwrap();
+    let id = pc
+        .node
+        .send_files(
+            found.id,
+            vec![OutgoingFile { name: "note.txt".into(), folder: None, source: FileSource::Path(file) }],
+        )
+        .await
+        .expect("start the send");
+    wait_for(&mut pc, "the send fails", |e| match e {
+        NodeEvent::Transfer(t) if t.id == id => {
+            (t.state == TransferState::Failed(TransferFailure::Unreachable)).then_some(())
+        }
+        _ => None,
+    })
+    .await;
+    // No periodic check here: the failed send is what drops it.
+    eventually("the unreachable peer drops off", || {
+        !pc.node.localsend_peers().iter().any(|p| p.id == found.id)
+    })
+    .await;
+    pc.node.shutdown().await;
 }
 
 #[tokio::test]

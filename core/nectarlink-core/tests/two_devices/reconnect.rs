@@ -263,47 +263,59 @@ async fn a_device_shutting_down_takes_no_new_session() {
 /// session, and the tie-break would close one of the two with whatever was
 /// on its way over it. The CLI dispatch tests hit this: a long-lived PC's
 /// dial, still retrying from before, landed on each new short-lived CLI run.
+///
+/// The dial held is the lower ID's first one, as the pair is made, and the
+/// other device's dial waits until it's held: nothing from pairing is still
+/// on its way when the test starts. Turning Reconnect off and on after
+/// pairing to get a late dial left that to chance: a dial from pairing could
+/// pass the hold before it was set and greet after Reconnect came back on, or
+/// both devices' dials from pairing could leave an "offline" and "online" in
+/// the events, read as the ones the test was waiting for.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
-    let mut phone = device("Pixel", DeviceKind::Phone).await;
-    pair_qr(&mut pc, &mut phone).await;
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    let phone = device("Pixel", DeviceKind::Phone).await;
     // The late dial comes from the lower ID: the tie-break keeps its
     // connection, so a hello from it replaces the session already there.
-    let (mut low, high) =
-        if pc.node.device_id() < phone.node.device_id() { (pc, phone) } else { (phone, pc) };
-    let high_id = high.node.device_id();
+    let pc_is_low = pc.node.device_id() < phone.node.device_id();
+    let (low_node, high_node) = if pc_is_low { (&pc.node, &phone.node) } else { (&phone.node, &pc.node) };
+    let mut dial = low_node.hold_at("dial.connected");
+    let mut deferred = high_node.hold_at("dial.deferred");
 
-    let mut hold = low.node.hold_at("dial.connected");
-    low.node.set_reconnect(high_id, false).unwrap();
-    wait_for(&mut low, "the other device offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == high_id => Some(()),
-        _ => None,
-    })
-    .await;
-    low.node.set_reconnect(high_id, true).unwrap();
-    with_timeout("the late dial to connect", hold.reached()).await;
-    // The other device dials back after its backoff, and gets in first.
+    let uri = pc.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    let (mut low, mut high) = if pc_is_low { (pc, phone) } else { (phone, pc) };
+    let (low_id, high_id) = (low.node.device_id(), high.node.device_id());
+    // The lower ID dials at once and its connection comes up; the higher one
+    // is about to wait `DEFER_DIAL` before its own dial.
+    with_timeout("the late dial to connect", dial.reached()).await;
+    with_timeout("the other device to defer its dial", deferred.reached()).await;
+    deferred.release();
+    // Its dial is the only one that can greet, and gets in first.
     wait_online(&mut low, high_id).await;
+    wait_online(&mut high, low_id).await;
     let epoch = low.node.session_epoch(&high_id).expect("connected");
 
-    hold.release();
+    dial.release();
     // Nothing marks a dial dropped before its hello: a window for a second
     // session to replace the first, which takes milliseconds.
     let node = low.node.clone();
-    let replaced = tokio::time::timeout(
+    let changed = tokio::time::timeout(
         Duration::from_secs(2),
         wait_for(&mut low, "a second session", |e| match e {
-            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
-                if *device == high_id && node.session_epoch(&high_id) != Some(epoch) =>
-            {
-                Some(())
+            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if *device == high_id => {
+                let now = node.session_epoch(&high_id);
+                (now != Some(epoch)).then_some(now)
             }
             _ => None,
         }),
     )
     .await;
-    assert!(replaced.is_err(), "the late dial made a second session that replaced the first");
+    match changed {
+        Err(_) => {}
+        Ok(Some(_)) => panic!("the late dial made a second session that replaced the first"),
+        Ok(None) => panic!("the first session ended"),
+    }
     assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
 }
 
