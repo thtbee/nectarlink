@@ -1584,3 +1584,36 @@ fn camera_capture_gate_serializes_restarts_and_skips_superseded_workers() {
     assert!(!superseded_ran.load(Ordering::SeqCst));
     assert_eq!(max_active.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn says_why_a_phones_input_is_not_applied() {
+    let viewer = DeviceId([1; 32]);
+    let other = DeviceId([2; 32]);
+    let session = |change: fn(&mut ActiveSession)| {
+        let mut active = ActiveSession {
+            peer: viewer,
+            stop: Arc::default(),
+            force_keyframe: Arc::default(),
+            watching: false,
+            window: None,
+            camera: false,
+            video_ready: true,
+            #[cfg(windows)]
+            area: None,
+            #[cfg(target_os = "linux")]
+            input_portal: None,
+            #[cfg(target_os = "linux")]
+            wayland: None,
+        };
+        change(&mut active);
+        active
+    };
+    // The whole screen, its video under way: input goes to it (#1631).
+    assert_eq!(input_refusal(Some(&session(|_| {})), &viewer), None);
+    assert_eq!(input_refusal(None, &viewer), Some("no_share"));
+    assert_eq!(input_refusal(Some(&session(|_| {})), &other), Some("other_viewer"));
+    assert_eq!(input_refusal(Some(&session(|s| s.watching = true)), &viewer), Some("watching"));
+    assert_eq!(input_refusal(Some(&session(|s| s.window = Some("w".into()))), &viewer), Some("window"));
+    assert_eq!(input_refusal(Some(&session(|s| s.camera = true)), &viewer), Some("camera"));
+    assert_eq!(input_refusal(Some(&session(|s| s.video_ready = false)), &viewer), Some("video_not_ready"));
+}

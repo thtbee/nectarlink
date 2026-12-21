@@ -94,6 +94,34 @@ struct ActiveSession {
 
 static ACTIVE: Mutex<Option<ActiveSession>> = Mutex::new(None);
 
+/// What `nectarlink_core::input_drops` calls a phone's input on this PC's screen.
+const DROP_KIND: &str = "screen";
+/// ... and its stylus there.
+const PEN_DROP_KIND: &str = "pen";
+
+/// Why `peer`'s taps, keys or pen can't go to the screen shared now, as
+/// `nectarlink_core::input_drops` logs it (#1631), or `None` when they can.
+fn input_refusal(active: Option<&ActiveSession>, peer: &DeviceId) -> Option<&'static str> {
+    let Some(active) = active else { return Some("no_share") };
+    if active.peer != *peer {
+        Some("other_viewer")
+    } else if active.watching {
+        Some("watching")
+    } else if active.window.is_some() {
+        Some("window")
+    } else if active.camera {
+        Some("camera")
+    } else if !active.video_ready {
+        Some("video_not_ready")
+    } else {
+        None
+    }
+}
+
+fn dropped(peer: &DeviceId, reason: &'static str) {
+    nectarlink_core::input_drops::dropped(peer, DROP_KIND, reason);
+}
+
 impl ActiveSession {
     #[cfg(target_os = "linux")]
     fn displays_for(&self, peer: &DeviceId) -> &[nectarlink_core::MirrorDisplay] {
@@ -457,21 +485,22 @@ pub fn request_keyframe(peer: &DeviceId) {
 /// Injects touch, scroll, key, or text input from a phone viewing the PC screen.
 pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     if session != nectarlink_core::MIRROR_SCREEN {
+        dropped(peer, "other_session");
         return;
     }
     #[cfg(target_os = "linux")]
     let (input_portal, scoped_pointer);
     {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(active) = guard
-            .as_ref()
-            .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready)
-        else {
+        let refused = input_refusal(guard.as_ref(), peer);
+        let (Some(active), None) = (guard.as_ref(), refused) else {
+            dropped(peer, refused.unwrap_or("no_share"));
             return;
         };
         #[cfg(target_os = "linux")]
         {
             if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+                dropped(peer, "view_only");
                 return;
             }
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
@@ -486,6 +515,7 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     #[cfg(target_os = "linux")]
     if scoped_pointer {
         if !remote_input_allowed(*peer) {
+            dropped(peer, "remote_input_off");
             return;
         }
         // The phone has this PC's input now, as with any other input.
@@ -504,12 +534,14 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         return;
     }
     if !remote_input_allowed(*peer) {
+        dropped(peer, "remote_input_off");
         return;
     }
     // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
     // lock screen, #1110): input waits, and carries on once it's gone.
     #[cfg(windows)]
     if !platform::input::desktop_ready() {
+        dropped(peer, "secure_desktop");
         return;
     }
     let _ = crate::input_share::enter_remote(*peer);
@@ -555,20 +587,19 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
 /// screen (`mirror.pen`, `Platform::mirror_pen`): only while it views the
 /// whole screen, not a player or one window.
 pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
-    let viewing = {
+    let refused = {
         let guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        let active = guard
-            .as_ref()
-            .filter(|s| s.peer == *peer && !s.watching && s.window.is_none() && !s.camera && s.video_ready);
+        let refused = input_refusal(guard.as_ref(), peer);
         // The pen draws on the screen this session shows, whatever
         // another session set before it.
         #[cfg(windows)]
-        if let Some(active) = active {
+        if let (None, Some(active)) = (refused, guard.as_ref()) {
             platform::input::set_absolute_area(active.area);
         }
-        active.is_some()
+        refused
     };
-    if !viewing {
+    if let Some(reason) = refused {
+        nectarlink_core::input_drops::dropped(peer, PEN_DROP_KIND, reason);
         return;
     }
     // Not on Windows' secure desktop, which takes no input from this app
@@ -576,6 +607,7 @@ pub fn handle_pen(peer: &DeviceId, samples: &[nectarlink_core::PenSample]) {
     // when the desktop comes back.
     #[cfg(windows)]
     if !platform::input::desktop_ready() {
+        nectarlink_core::input_drops::dropped(peer, PEN_DROP_KIND, "secure_desktop");
         crate::pen_player::take_away();
         return;
     }

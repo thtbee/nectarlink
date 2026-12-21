@@ -30,6 +30,7 @@ mod events;
 pub mod features;
 pub mod handoff;
 mod identity;
+pub mod input_drops;
 mod link_test;
 pub mod linux_unlock;
 pub mod localsend;

@@ -32,6 +32,24 @@ pub fn log_bluetooth_link_state(state: String) {
     tracing::info!(state = %state, "Bluetooth link");
 }
 
+/// Writes input for a PC that this phone didn't send, and why, to the
+/// activity log at info level (#1631), so a report shows it. The app sends
+/// at most one line per PC and reason every 10 s, `count` being how many
+/// since the last. `kind` and `reason` are fixed words from the app
+/// (`control`, `screen`; `no_frame`, `pc_offline`, `denied`...); anything
+/// else in them is left out.
+#[uniffi::export]
+pub fn log_input_not_sent(pc_id: String, kind: String, reason: String, count: u64) {
+    let peer: String = pc_id.chars().take(8).filter(char::is_ascii_alphanumeric).collect();
+    tracing::info!(peer = %peer, kind = %log_word(&kind), reason = %log_word(&reason), count, "input for a device was not sent");
+}
+
+/// A fixed word from the app for a log field: lowercase letters, digits and
+/// `_`, at most 32 of them.
+fn log_word(word: &str) -> String {
+    word.chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_').take(32).collect()
+}
+
 /// The update feed inside a signed envelope (`<channel>.sig.json`), or `None`
 /// unless its Ed25519 and ML-DSA-65 signatures hold against the keys built
 /// into the app.
@@ -293,4 +311,16 @@ pub extern "system" fn Java_app_nectarlink_android_core_AndroidContext_nativeIns
         nectarlink_core::install_android_context(vm.cast(), global.cast());
     }
     *installed = true;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn log_words_keep_only_fixed_words() {
+        assert_eq!(log_word("no_frame"), "no_frame");
+        assert_eq!(log_word("PC offline: Bob's phone"), "offlineobsphone");
+        assert_eq!(log_word(&"a".repeat(40)).len(), 32);
+    }
 }

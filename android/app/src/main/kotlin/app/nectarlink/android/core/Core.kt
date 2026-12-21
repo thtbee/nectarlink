@@ -331,13 +331,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    private fun enqueueRemoteOp(op: suspend (NectarlinkNode) -> Unit) {
+    /** Queues [op] for the node's run; false when no run is up to take it. */
+    private fun enqueueRemoteOp(op: suspend (NectarlinkNode) -> Unit): Boolean =
         synchronized(opsLock) {
-            if (isRunning && node != null) {
-                remoteOps.trySend(op)
-            }
+            isRunning && node != null && remoteOps.trySend(op).isSuccess
         }
-    }
 
     private val _state = MutableStateFlow(CoreState())
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -892,6 +890,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcMirror.forgetRequests()
                     // Drain any pending operations so they don't replay on the next run.
                     while (notificationOps.tryReceive().isSuccess) {}
+                    // A touchpad move still waiting goes with them (#1631).
+                    synchronized(pendingMoveLock) { pendingMovePcId.takeIf { pendingMoveQueued } }
+                        ?.let { InputDrops.note(it, InputDrops.CONTROL, "dropped_at_stop") }
                     while (remoteOps.tryReceive().isSuccess) {}
                 }
                 startJob = null
@@ -3033,7 +3034,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
         }
         if (shouldQueue) {
-            enqueueRemoteOp { node ->
+            val queued = enqueueRemoteOp { node ->
                 val (targetId, totalDx, totalDy) = synchronized(pendingMoveLock) {
                     val t = pendingMovePcId
                     val x = pendingMoveDx
@@ -3045,23 +3046,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
                 if (targetId != null && (totalDx != 0f || totalDy != 0f)) {
                     runCatching { node.remoteMove(targetId, totalDx, totalDy) }
+                        .onFailure { InputDrops.failed(targetId, InputDrops.CONTROL, it) }
                 }
             }
+            if (!queued) InputDrops.note(id, InputDrops.CONTROL, "not_running")
         }
     }
 
     /** Scrolls on a PC (`dy` > 0 scrolls down, `dx` > 0 scrolls right, in wheel notches). */
     fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean = true) {
-        enqueueRemoteOp { runCatching { it.remoteScroll(id, dx, dy, fast) } }
+        val queued = enqueueRemoteOp {
+            runCatching { it.remoteScroll(id, dx, dy, fast) }.onFailure { e -> InputDrops.failed(id, InputDrops.CONTROL, e) }
+        }
+        if (!queued) InputDrops.note(id, InputDrops.CONTROL, "not_running")
     }
 
     /** Presses, releases or clicks a mouse button (`"left"`, `"right"` or `"middle"`). */
     fun remoteButton(id: String, button: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteButton(id, button, action) }
+        remoteCommand(id, onStatus) { it.remoteButton(id, button, action) }
 
     /** Types Unicode text on a PC, splitting long strings into 256-byte chunks. */
     fun remoteText(id: String, text: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { node ->
+        remoteCommand(id, onStatus) { node ->
             for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
                 node.remoteText(id, chunk)
             }
@@ -3069,22 +3075,22 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Presses a named key or shortcut with optional modifiers on a PC. */
     fun remoteKey(id: String, key: String, mods: List<String> = emptyList(), onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteKey(id, key, mods) }
+        remoteCommand(id, onStatus) { it.remoteKey(id, key, mods) }
 
     /** Sends a touchpad gesture (`"task_view"`, `"switcher_next"`...) to a PC that offers `input.gestures`. */
     fun remoteGesture(id: String, gesture: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteGesture(id, gesture) }
+        remoteCommand(id, onStatus) { it.remoteGesture(id, gesture) }
 
     /**
      * Steps the screen magnifier (`"in"`, `"out"` or `"off"`) of a PC that offers
      * `input.magnifier`. [RemoteAccess.Unsupported] when that PC can't zoom right now.
      */
     fun remoteMagnify(id: String, action: String, onStatus: (RemoteAccess) -> Unit) =
-        remoteCommand(onStatus) { it.remoteMagnify(id, action) }
+        remoteCommand(id, onStatus) { it.remoteMagnify(id, action) }
 
     /** Sends a presentation slide command (`"next"`, `"previous"`, `"start"`, `"stop"`, `"black"`). */
     fun remoteSlide(id: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
-        remoteCommand(onStatus) { it.remoteSlide(id, action) }
+        remoteCommand(id, onStatus) { it.remoteSlide(id, action) }
 
     /** Moves or hides the laser pointer on a PC (`x`, `y` in `0..1`). */
     fun remoteLaser(id: String, on: Boolean, x: Float = 0.5f, y: Float = 0.5f) {
@@ -3210,12 +3216,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the calling thread. */
     fun sendPcMirrorPen(id: String, samples: List<app.nectarlink.core.PenSample>) = pcMirror.sendPcMirrorPen(id, samples)
 
-    private fun remoteCommand(onStatus: ((RemoteAccess) -> Unit)?, block: suspend (NectarlinkNode) -> Unit) {
-        enqueueRemoteOp { node ->
+    private fun remoteCommand(
+        pcId: String,
+        onStatus: ((RemoteAccess) -> Unit)?,
+        block: suspend (NectarlinkNode) -> Unit,
+    ) {
+        val queued = enqueueRemoteOp { node ->
             try {
                 block(node)
                 onStatus?.invoke(RemoteAccess.Allowed)
             } catch (e: NectarlinkException) {
+                InputDrops.failed(pcId, InputDrops.CONTROL, e)
                 val status = when (e) {
                     is NectarlinkException.Denied -> RemoteAccess.Denied
                     is NectarlinkException.Unsupported -> RemoteAccess.Unsupported
@@ -3224,6 +3235,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 onStatus?.invoke(status)
             }
         }
+        if (!queued) InputDrops.note(pcId, InputDrops.CONTROL, "not_running")
     }
 
     // ---- Deck (phone -> PC) ----

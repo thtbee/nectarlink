@@ -465,3 +465,19 @@ fn a_phones_refusals_reach_the_pc_as_themselves() {
         Err(AppManageError::Other(Error::Unsupported))
     ));
 }
+
+#[test]
+fn mirror_input_says_why_it_was_not_applied() {
+    use phone::input_refusal;
+    // On a PC: the phone's taps on its screen (#1631).
+    assert_eq!(input_refusal(true, true, true, true, true), None);
+    assert_eq!(input_refusal(true, false, true, true, true), Some("screen_not_allowed"));
+    assert_eq!(input_refusal(true, true, false, true, true), Some("remote_input_off"));
+    assert_eq!(input_refusal(true, true, true, false, true), Some("input_not_offered"));
+    assert_eq!(input_refusal(true, true, true, true, false), Some("invalid"));
+    // The first gate that refuses is the one named.
+    assert_eq!(input_refusal(true, false, false, false, false), Some("screen_not_allowed"));
+    // On a phone: a PC's mouse and keys on its screen.
+    assert_eq!(input_refusal(false, false, true, true, true), Some("mirroring_off"));
+    assert_eq!(input_refusal(false, true, false, true, true), Some("not_near"));
+}

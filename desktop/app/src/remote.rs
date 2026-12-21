@@ -414,6 +414,10 @@ pub fn clear_held_ownership() {
     SWITCHER_DRIVERS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
+/// What `nectarlink_core::input_drops` calls a phone's touchpad, keys and remote.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+const DROP_KIND: &str = "control";
+
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
     // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
     // lock screen, #1110): input waits, and carries on once it's gone.
@@ -421,10 +425,12 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
     if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
         && !platform::input::desktop_ready()
     {
+        nectarlink_core::input_drops::dropped(peer, DROP_KIND, "secure_desktop");
         return Ok(());
     }
     #[cfg(target_os = "macos")]
     if needs_input_permission(&input) && !input_permission_ready() {
+        nectarlink_core::input_drops::dropped(peer, DROP_KIND, "no_accessibility");
         notify_accessibility_needed_once();
         return Err(nectarlink_core::ACCESSIBILITY_REQUIRED.into());
     }
@@ -505,6 +511,7 @@ pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
 pub fn magnify(peer: &DeviceId, action: nectarlink_core::MagnifyAction) -> Result<(), String> {
     #[cfg(windows)]
     if !platform::input::desktop_ready() {
+        nectarlink_core::input_drops::dropped(peer, DROP_KIND, "secure_desktop");
         return Ok(());
     }
     tracing::debug!(peer = %peer.short(), kind = ?action, "magnifier step from the phone");

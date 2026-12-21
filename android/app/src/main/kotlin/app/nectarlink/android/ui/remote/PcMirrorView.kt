@@ -106,6 +106,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.InputDrops
 import app.nectarlink.android.ui.deck.deckTileIcon
 import app.nectarlink.android.ui.deck.deckTileLabel
 import app.nectarlink.android.ui.deck.isLiveHighlighted
@@ -1074,6 +1075,22 @@ internal fun PcMirrorView(
     val currentCanZoom by rememberUpdatedState(canUseVideo)
     val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
     val currentCanSendInput by rememberUpdatedState(canSendInput)
+    // Why a touch on the picture goes nowhere, for the activity log (#1631).
+    val blockedReason = InputDrops.screenBlockedReason(
+        controlsEnabled = controlsEnabled,
+        viewing = session != null,
+        pcOnline = watch != null || pcInfo.online,
+        captureFailed = captureFailed,
+        hasRenderedFrame = hasRenderedFrame,
+        awaitingFrame = swipe.awaitingFrame,
+        secureScreen = secureScreen != null,
+    )
+    val currentBlockedReason by rememberUpdatedState(blockedReason)
+    val canSendInputNow = {
+        currentCanSendInput.also { can ->
+            if (!can) InputDrops.note(pcId, InputDrops.SCREEN, currentBlockedReason ?: "blocked")
+        }
+    }
     // Input stopped (a secure screen on the PC, the picture lost, the app in
     // the background): a pen near goes away now, not at its next event,
     // which may never come, so fingers work again and the repeats stop.
@@ -1385,7 +1402,7 @@ internal fun PcMirrorView(
                                 aspect = { currentAspect },
                                 zoomSpills = { currentZoomSpills },
                                 canZoom = { currentCanZoom },
-                                canSendInput = { currentCanSendInput },
+                                canSendInput = canSendInputNow,
                                 penTakenNow = { currentPenTaken },
                                 adjustPen = { PenMath.withPrefs(it, currentStylusPrefs) },
                                 isFullScreen = { currentIsFullScreen },

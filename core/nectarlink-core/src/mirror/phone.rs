@@ -280,6 +280,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             let has_cap = shared.we_offer(needs);
             let allowed = mirror_on && remote_input_on && has_cap;
+            if let Some(reason) =
+                input_refusal(desktop, mirror_on, remote_input_on, has_cap, input.is_valid())
+            {
+                let kind = if mirroring == mirror::SCREEN { "screen" } else { "app_window" };
+                crate::input_drops::dropped(&peer, kind, reason);
+            }
             if allowed && input.is_valid() {
                 let _ =
                     tokio::task::spawn_blocking(move || platform.mirror_input(&peer, mirroring, input)).await;
@@ -510,6 +516,29 @@ fn pointer_taken(
 fn we_are_desktop(shared: &Shared) -> bool {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     crate::features::role_of(&local.device) == Some(crate::features::Role::Desktop)
+}
+
+/// Why a `mirror.input` isn't applied, as [`crate::input_drops`] logs it, or
+/// `None` when it is. On a PC: its screen not shared with the phone, or its
+/// `remote_input` off; on a phone: mirroring off, or the PC not near (#862).
+pub(super) fn input_refusal(
+    desktop: bool,
+    mirror_on: bool,
+    remote_input_on: bool,
+    has_cap: bool,
+    valid: bool,
+) -> Option<&'static str> {
+    if !mirror_on {
+        Some(if desktop { "screen_not_allowed" } else { "mirroring_off" })
+    } else if !remote_input_on {
+        Some(if desktop { "remote_input_off" } else { "not_near" })
+    } else if !has_cap {
+        Some("input_not_offered")
+    } else if !valid {
+        Some("invalid")
+    } else {
+        None
+    }
 }
 
 /// Normalizes main user `0` -> `None`, drops invalid packages/users, clears

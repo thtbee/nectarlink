@@ -135,7 +135,7 @@ internal class CoreMirror(
     fun sendPcMirrorInput(id: String, input: MirrorInputEvent) {
         remoteOp { node ->
             runCatching { node.sendPcMirrorInput(id, input) }
-                .onFailure { Log.w(TAG, "screen input not sent", it) }
+                .onFailure { InputDrops.failed(id, InputDrops.SCREEN, it) }
         }
     }
 
