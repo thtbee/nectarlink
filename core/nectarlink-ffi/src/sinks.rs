@@ -205,8 +205,16 @@ impl core::Platform for PlatformAdapter {
     fn mirror_open_notification(&self, peer: &DeviceId, session: u32, key: &str) {
         self.0.mirror_open_notification(peer.to_string(), session, key.to_owned());
     }
-    fn mirror_resize_requested(&self, peer: &DeviceId, session: u32, width: u32, height: u32, zoom: u32) {
-        self.0.mirror_resize_requested(peer.to_string(), session, width, height, zoom);
+    fn mirror_resize_requested(
+        &self,
+        peer: &DeviceId,
+        session: u32,
+        width: u32,
+        height: u32,
+        zoom: u32,
+        dpi: Option<u32>,
+    ) {
+        self.0.mirror_resize_requested(peer.to_string(), session, width, height, zoom, dpi);
     }
     fn mirror_power_requested(&self, peer: &DeviceId, stay_awake: bool, screen_off: bool) {
         self.0.mirror_power_requested(peer.to_string(), stay_awake, screen_off);
@@ -279,6 +287,25 @@ impl core::Platform for PlatformAdapter {
             Ok(())
         } else {
             Err("the phone can't reach the call's sound".into())
+        }
+    }
+    fn call_audio_apps(&self, peer: &DeviceId) -> core::CallAudioApps {
+        let apps = self.0.call_audio_apps(peer.to_string());
+        core::CallAudioApps {
+            apps: apps.into_iter().map(|a| core::CallAudioApp { package: a.pkg, name: a.name }).collect(),
+        }
+    }
+    fn call_audio_app_requested(
+        &self,
+        peer: &DeviceId,
+        package: Option<&str>,
+        call_id: Option<&str>,
+    ) -> Result<(), String> {
+        let (package, call_id) = (package.map(str::to_owned), call_id.map(str::to_owned));
+        if self.0.call_audio_app_requested(peer.to_string(), package, call_id) {
+            Ok(())
+        } else {
+            Err("the phone can't reach the app's sound".into())
         }
     }
     fn call_audio_stop_requested(&self, peer: &DeviceId) {

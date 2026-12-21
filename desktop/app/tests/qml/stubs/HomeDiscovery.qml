@@ -18,6 +18,7 @@ QtObject {
     property bool localsendEnabled: false
     property bool localsendReceiving: false
     property string localsendPeersJson: "[]"
+    property int localsendPairedHidden: 0
     function watchHomeSummary(device) {}
     function homeSummary(device) { return "{}" }
     function watchBadges(device) {}

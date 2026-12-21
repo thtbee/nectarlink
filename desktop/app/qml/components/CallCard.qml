@@ -129,16 +129,19 @@ Card {
 
         // ---- What the phone does on the call ----
         Row {
-            visible: PhoneCall.controls
+            // App calls come with no controls of the phone's: On PC stands alone then.
+            visible: PhoneCall.controls || PhoneCall.callAudioAvailable
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 6
             Control {
+                visible: PhoneCall.controls
                 iconPath: PhoneCall.muted ? Icons.micOff : Icons.mic
                 label: PhoneCall.muted ? qsTr("Muted") : qsTr("Mute")
                 on: PhoneCall.muted
                 onClicked: PhoneCall.setMute(!PhoneCall.muted)
             }
             Control {
+                visible: PhoneCall.controls
                 iconPath: Icons.speaker
                 label: qsTr("Speaker")
                 on: PhoneCall.speaker
@@ -160,6 +163,7 @@ Card {
                 onClicked: PhoneCall.setHold(!PhoneCall.held)
             }
             Control {
+                visible: PhoneCall.controls
                 iconPath: Icons.dialpad
                 label: qsTr("Keypad")
                 on: card.keypad

@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import app.nectarlink
 
 // The nearby LocalSend devices with a Send button each, or why there are none.
+// Paired devices aren't listed: they send through NectarLink, and a line says so.
 Column {
     required property Item page
     required property FileDialog localsendFilePicker
@@ -18,6 +19,15 @@ Column {
         text: HomeDiscovery.localsendReceiving
             ? qsTranslate("HomePage", "Listening for LocalSend devices on your Wi‑Fi network.")
             : qsTranslate("HomePage", "LocalSend port 53317 is busy on this PC (another LocalSend app may be running).")
+    }
+    Txt {
+        objectName: "localsendPairedNote"
+        width: parent.width
+        visible: HomeDiscovery.localsendPairedHidden > 0
+        role: "bodySmall"
+        muted: true
+        wrapMode: Text.WordWrap
+        text: qsTranslate("HomePage", "Your paired devices send through NectarLink and aren't listed here.")
     }
     Repeater {
         model: page.localsendPeers

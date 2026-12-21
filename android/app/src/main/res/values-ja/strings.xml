@@ -768,6 +768,7 @@
     <string name="settings_localsend_subtitle">近くにあるLocalSendデバイスとファイルを送受信します。デフォルトではオフです。受信ファイルについては、常に事前に確認を求めます。</string>
     <string name="localsend_card_title">近くのLocalSend</string>
     <string name="localsend_card_empty">このWi-Fiネットワーク上にはまだLocalSendデバイスが検出されていません。</string>
+    <string name="localsend_card_paired_note">ペアリング済みのデバイスはNectarLinkで送信するため、ここには表示されません。</string>
     <string name="localsend_nearby_device">近くのデバイス</string>
     <string name="action_accept">承諾</string>
     <string name="action_decline">拒否</string>

@@ -1491,6 +1491,7 @@ Calls
   calls.log                      ✓ available
   calls.dial                     ✓ available
   calls.audio                    🔒 raise the phone to Elevated · ~2 min
+  calls.audio_app                🔒 raise the phone to Elevated · ~2 min
   calls.audio_test               🔒 update the app on the phone · ~2 min
   contacts.read                  ✓ available
 

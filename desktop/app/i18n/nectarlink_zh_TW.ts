@@ -1133,8 +1133,8 @@
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="497"/>
-        <location filename="../qml/ShelfWindow.qml" line="269"/>
-        <location filename="../qml/ShelfWindow.qml" line="1832"/>
+        <location filename="../qml/ShelfWindow.qml" line="270"/>
+        <location filename="../qml/ShelfWindow.qml" line="1761"/>
         <source>Recent</source>
         <translation>最近</translation>
     </message>
@@ -1426,54 +1426,62 @@
     </message>
 </context>
 <context>
+    <name>Badge</name>
+    <message>
+        <location filename="rust_strings.h" line="91"/>
+        <source>Texts and missed calls waiting: %1</source>
+        <translation>等待中的訊息和未接來電：%1</translation>
+    </message>
+</context>
+<context>
     <name>Battery</name>
     <message>
-        <location filename="rust_strings.h" line="93"/>
+        <location filename="rust_strings.h" line="94"/>
         <source>%1 is fully charged</source>
         <translation>%1 已充滿電</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="94"/>
+        <location filename="rust_strings.h" line="95"/>
         <source>%1 reached %2%</source>
         <translation>%1 已達到 %2%</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="97"/>
+        <location filename="rust_strings.h" line="98"/>
         <source>Plug it in soon.</source>
         <translation>請盡快接上充電器。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="98"/>
+        <location filename="rust_strings.h" line="99"/>
         <source>Unplug it to protect the battery.</source>
         <translation>拔掉充電器以保護電池。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="99"/>
+        <location filename="rust_strings.h" line="100"/>
         <source>You can unplug it.</source>
         <translation>可以拔下充電器了。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="100"/>
+        <location filename="rust_strings.h" line="101"/>
         <source>Your phone</source>
         <translation>你的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="91"/>
+        <location filename="rust_strings.h" line="92"/>
         <source>%1 has reached %2% charge</source>
         <translation>%1 已充至 %2%</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="92"/>
+        <location filename="rust_strings.h" line="93"/>
         <source>%1 is at %2%</source>
         <translation>%1 電量為 %2%</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="96"/>
+        <location filename="rust_strings.h" line="97"/>
         <source>%1&apos;s battery is low</source>
         <translation>%1 的電量不足</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="95"/>
+        <location filename="rust_strings.h" line="96"/>
         <source>%1% left. Charge it soon.</source>
         <translation>剩餘 %1%，請儘快充電。</translation>
     </message>
@@ -1787,67 +1795,67 @@
         <translation>%1 通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="137"/>
+        <location filename="../qml/components/CallCard.qml" line="139"/>
         <source>Muted</source>
         <translation>已靜音</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="137"/>
+        <location filename="../qml/components/CallCard.qml" line="139"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="143"/>
+        <location filename="../qml/components/CallCard.qml" line="146"/>
         <source>Speaker</source>
         <translation>喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="151"/>
+        <location filename="../qml/components/CallCard.qml" line="154"/>
         <source>On PC</source>
         <translation>電腦</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="158"/>
+        <location filename="../qml/components/CallCard.qml" line="161"/>
         <source>Resume</source>
         <translation>繼續</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="158"/>
+        <location filename="../qml/components/CallCard.qml" line="161"/>
         <source>Hold</source>
         <translation>保留</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="164"/>
+        <location filename="../qml/components/CallCard.qml" line="168"/>
         <source>Keypad</source>
         <translation>撥號盤</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="226"/>
+        <location filename="../qml/components/CallCard.qml" line="230"/>
         <source>Mute, speaker and keypad need Elevated on the phone (Android 12 or later).</source>
         <translation>靜音、喇叭和撥號盤需要在手機上開啟 Elevated（Android 12 或更高版本）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="249"/>
+        <location filename="../qml/components/CallCard.qml" line="253"/>
         <source>Connect PC audio</source>
         <translation>連線電腦音訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="249"/>
+        <location filename="../qml/components/CallCard.qml" line="253"/>
         <source>Bluetooth settings</source>
         <translation>藍牙設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="267"/>
+        <location filename="../qml/components/CallCard.qml" line="271"/>
         <source>Call volume down</source>
         <translation>降低通話音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="276"/>
+        <location filename="../qml/components/CallCard.qml" line="280"/>
         <source>End call</source>
         <translation>結束通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/CallCard.qml" line="319"/>
+        <location filename="../qml/components/CallCard.qml" line="323"/>
         <source>Call volume up</source>
         <translation>提高通話音量</translation>
     </message>
@@ -1903,143 +1911,153 @@
 <context>
     <name>Calls</name>
     <message>
-        <location filename="rust_strings.h" line="101"/>
+        <location filename="rust_strings.h" line="102"/>
         <source>%1 call on %2</source>
         <translation>%2 上的 %1 通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="104"/>
+        <location filename="rust_strings.h" line="105"/>
         <source>Calling %1</source>
         <translation>正在撥打 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="109"/>
+        <location filename="rust_strings.h" line="110"/>
         <source>Missed call from %1</source>
         <translation>%1 的未接來電</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="111"/>
+        <location filename="rust_strings.h" line="112"/>
         <source>No microphone on this PC to talk with.</source>
         <translation>此電腦沒有可用於通話的麥克風。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="113"/>
+        <location filename="rust_strings.h" line="114"/>
         <source>On a call with %1</source>
         <translation>正在與 %1 通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="116"/>
+        <location filename="rust_strings.h" line="117"/>
         <source>That call is over.</source>
         <translation>該通話已結束。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="119"/>
+        <location filename="rust_strings.h" line="120"/>
         <source>The call&apos;s sound went back to the phone because the phone stopped sending it. Some phones don&apos;t let apps keep a call&apos;s sound.</source>
         <translation>手機停止傳送通話聲音，所以通話聲音回到了手機上。有些手機不允許應用程式一直接管通話聲音。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="120"/>
+        <location filename="rust_strings.h" line="121"/>
         <source>The phone couldn&apos;t hang up. End the call on the phone.</source>
         <translation>手機無法掛斷。請在手機上結束通話。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="124"/>
+        <location filename="rust_strings.h" line="122"/>
+        <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
+        <translation>手機無法把該 App 的聲音移到這裡。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="126"/>
+        <source>The voice chat&apos;s sound went back to the phone: the app left the chat, or the phone stopped sending it.</source>
+        <translation>語音聊天的聲音已回到手機：App 離開了聊天，或手機停止傳送。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="127"/>
         <source>This phone doesn&apos;t let NectarLink reach its calls&apos; sound.</source>
         <translation>此手機不允許 NectarLink 取得通話聲音。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="125"/>
+        <location filename="rust_strings.h" line="128"/>
         <source>Unknown caller</source>
         <translation>未知來電</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="127"/>
+        <location filename="rust_strings.h" line="130"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows 不允許 NectarLink 使用麥克風。請開啟 設定 › 隱私權與安全性 › 麥克風 › 允許桌面應用程式存取你的麥克風，然後再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="128"/>
+        <location filename="rust_strings.h" line="131"/>
         <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
         <translation>macOS 不允許 NectarLink 使用麥克風。請開啟 系統設定 › 隱私權與安全性 › 麥克風 › NectarLink，然後再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="117"/>
+        <location filename="rust_strings.h" line="118"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Calls › Microphone for calls, or try again.</source>
         <oldsource>The PC&apos;s microphone couldn&apos;t be started. Pick another one in Settings › Camera &amp; Audio › Microphone for calls, or try again.</oldsource>
         <translation>無法啟動電腦的麥克風。請在 設定 › 通話 › 通話麥克風 中選擇其他麥克風，或再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="118"/>
+        <location filename="rust_strings.h" line="119"/>
         <source>The PC&apos;s speakers couldn&apos;t be started.</source>
         <translation>無法啟動電腦的喇叭。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="102"/>
+        <location filename="rust_strings.h" line="103"/>
         <source>%1 · on %2</source>
         <translation>%1 · 在 %2 上</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="103"/>
+        <location filename="rust_strings.h" line="104"/>
         <source>Answer</source>
         <translation>接聽</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="106"/>
+        <location filename="rust_strings.h" line="107"/>
         <source>Decline</source>
         <translation>拒接</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="107"/>
+        <location filename="rust_strings.h" line="108"/>
         <source>Earpiece</source>
         <translation>聽筒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="108"/>
+        <location filename="rust_strings.h" line="109"/>
         <source>End</source>
         <translation>結束通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="110"/>
+        <location filename="rust_strings.h" line="111"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="112"/>
+        <location filename="rust_strings.h" line="113"/>
         <source>On %1</source>
         <translation>在 %1 上</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="114"/>
+        <location filename="rust_strings.h" line="115"/>
         <source>Silence</source>
         <translation>關閉鈴聲</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="115"/>
+        <location filename="rust_strings.h" line="116"/>
         <source>Speaker</source>
         <translation>喇叭</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="126"/>
+        <location filename="rust_strings.h" line="129"/>
         <source>Unmute</source>
         <translation>取消靜音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="105"/>
+        <location filename="rust_strings.h" line="106"/>
         <source>Calls are turned off for this phone.</source>
         <translation>此手機的通話功能已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="121"/>
+        <location filename="rust_strings.h" line="123"/>
         <source>The phone couldn&apos;t place that call.</source>
         <translation>手機無法撥打該電話。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="122"/>
+        <location filename="rust_strings.h" line="124"/>
         <source>The phone doesn&apos;t place calls for this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>手機不允許此電腦撥打電話。請在手機上的 NectarLink 應用程式中允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="123"/>
+        <location filename="rust_strings.h" line="125"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
@@ -2091,7 +2109,7 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="224"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1159"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1165"/>
         <source>Contacts</source>
         <translation>聯絡人</translation>
     </message>
@@ -2214,151 +2232,151 @@
         <translation>此手機上沒有聯絡人。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="565"/>
+        <location filename="../qml/pages/CallsPage.qml" line="571"/>
         <source>Close contact</source>
         <translation>關閉聯絡人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="605"/>
+        <location filename="../qml/pages/CallsPage.qml" line="611"/>
         <source>Copy number</source>
         <translation>複製號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="611"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1088"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1259"/>
+        <location filename="../qml/pages/CallsPage.qml" line="617"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1094"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1265"/>
         <source>Text %1</source>
         <translation>傳簡訊給%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="619"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1096"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1268"/>
+        <location filename="../qml/pages/CallsPage.qml" line="625"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1102"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1274"/>
         <source>Call %1</source>
         <translation>呼叫%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="673"/>
+        <location filename="../qml/pages/CallsPage.qml" line="679"/>
         <source>Phone number to call</source>
         <translation>要撥打的電話號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="683"/>
+        <location filename="../qml/pages/CallsPage.qml" line="689"/>
         <source>Enter a number</source>
         <translation>輸入號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="710"/>
+        <location filename="../qml/pages/CallsPage.qml" line="716"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="812"/>
+        <location filename="../qml/pages/CallsPage.qml" line="818"/>
         <source>Text</source>
         <translation>簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="824"/>
+        <location filename="../qml/pages/CallsPage.qml" line="830"/>
         <source>Calling…</source>
         <translation>正在撥打…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="824"/>
+        <location filename="../qml/pages/CallsPage.qml" line="830"/>
         <source>Call</source>
         <translation>呼叫</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="833"/>
+        <location filename="../qml/pages/CallsPage.qml" line="839"/>
         <source>Clear number</source>
         <translation>清除號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="857"/>
+        <location filename="../qml/pages/CallsPage.qml" line="863"/>
         <source>Call with</source>
         <translation>撥號方式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="916"/>
+        <location filename="../qml/pages/CallsPage.qml" line="922"/>
         <source>PC call audio connected</source>
         <translation>電腦通話音訊已連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="917"/>
+        <location filename="../qml/pages/CallsPage.qml" line="923"/>
         <source>PC call audio ready</source>
         <translation>電腦通話音訊已就緒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="918"/>
+        <location filename="../qml/pages/CallsPage.qml" line="924"/>
         <source>PC call audio (Bluetooth)</source>
         <translation>電腦通話音訊（藍牙）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="932"/>
+        <location filename="../qml/pages/CallsPage.qml" line="938"/>
         <source>Connect PC audio</source>
         <translation>連線電腦音訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="932"/>
+        <location filename="../qml/pages/CallsPage.qml" line="938"/>
         <source>Open Bluetooth settings</source>
         <translation>開啟藍牙設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="954"/>
+        <location filename="../qml/pages/CallsPage.qml" line="960"/>
         <source>Unknown caller</source>
         <translation>未知來電</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="957"/>
+        <location filename="../qml/pages/CallsPage.qml" line="963"/>
         <source>Missed</source>
         <translation>未接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="958"/>
+        <location filename="../qml/pages/CallsPage.qml" line="964"/>
         <source>Outgoing</source>
         <translation>撥出</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="959"/>
+        <location filename="../qml/pages/CallsPage.qml" line="965"/>
         <source>Declined</source>
         <translation>已拒接</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="960"/>
+        <location filename="../qml/pages/CallsPage.qml" line="966"/>
         <source>Incoming</source>
         <translation>來電</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1159"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1165"/>
         <source>Favorites</source>
         <translation>我的最愛</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1243"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1249"/>
         <source>+%1 more</source>
         <translation>另有%1項</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="129"/>
+        <location filename="rust_strings.h" line="132"/>
         <source>Bluetooth connected (%1).</source>
         <translation>藍牙已連線（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="130"/>
+        <location filename="rust_strings.h" line="133"/>
         <source>Bluetooth paired with %1 (not currently connected).</source>
         <translation>已透過藍牙與 %1 配對（目前未連線）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="131"/>
+        <location filename="rust_strings.h" line="134"/>
         <source>Call sound connected over Bluetooth (%1).</source>
         <translation>通話聲音已透過藍牙連線（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="132"/>
+        <location filename="rust_strings.h" line="135"/>
         <source>No phone is paired with this PC over Bluetooth.</source>
         <translation>沒有手機透過藍牙與這台電腦配對。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="133"/>
+        <location filename="rust_strings.h" line="136"/>
         <source>Pair your phone in this PC&apos;s Bluetooth settings to hear calls on this PC.</source>
         <translation>在這台電腦的藍牙設定中配對手機，即可在電腦上聽通話。</translation>
     </message>
@@ -2465,42 +2483,42 @@
 <context>
     <name>Chat</name>
     <message>
-        <location filename="rust_strings.h" line="134"/>
+        <location filename="rust_strings.h" line="137"/>
         <source>A note can have up to 8192 characters.</source>
         <translation>一則訊息最多 8192 個字元。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="135"/>
+        <location filename="rust_strings.h" line="138"/>
         <source>Couldn&apos;t clear chat.</source>
         <translation>無法清除聊天。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="136"/>
+        <location filename="rust_strings.h" line="139"/>
         <source>New note</source>
         <translation>新訊息</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="139"/>
+        <location filename="rust_strings.h" line="142"/>
         <source>That note was deleted.</source>
         <translation>這則訊息已被刪除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="141"/>
+        <location filename="rust_strings.h" line="144"/>
         <source>Update NectarLink on the device to chat.</source>
         <translation>請更新裝置上的 NectarLink 以使用聊天。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="137"/>
+        <location filename="rust_strings.h" line="140"/>
         <source>Saved %1.</source>
         <translation>已儲存 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="138"/>
+        <location filename="rust_strings.h" line="141"/>
         <source>That file was moved or deleted.</source>
         <translation>該檔案已被移動或刪除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="140"/>
+        <location filename="rust_strings.h" line="143"/>
         <source>The file couldn&apos;t be saved there. Choose another folder.</source>
         <translation>無法將檔案儲存到那裡。請選擇其他資料夾。</translation>
     </message>
@@ -2711,72 +2729,72 @@
 <context>
     <name>Clipboard</name>
     <message>
-        <location filename="rust_strings.h" line="142"/>
+        <location filename="rust_strings.h" line="145"/>
         <source>Copied from %1</source>
         <translation>已從 %1 複製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="143"/>
+        <location filename="rust_strings.h" line="146"/>
         <source>Copied from %1.</source>
         <translation>已從 %1 複製。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="144"/>
+        <location filename="rust_strings.h" line="147"/>
         <source>Copied to clipboard</source>
         <translation>已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="145"/>
+        <location filename="rust_strings.h" line="148"/>
         <source>Sending copied files to %1…</source>
         <translation>正在將複製的檔案傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="146"/>
+        <location filename="rust_strings.h" line="149"/>
         <source>Sent to %1.</source>
         <translation>已傳送到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="147"/>
+        <location filename="rust_strings.h" line="150"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>該剪貼內容已不在剪貼簿歷史中。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="148"/>
+        <location filename="rust_strings.h" line="151"/>
         <source>That image can&apos;t be read.</source>
         <translation>無法讀取該圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="149"/>
+        <location filename="rust_strings.h" line="152"/>
         <source>That image is too large to send.</source>
         <translation>該圖片太大，無法傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="150"/>
+        <location filename="rust_strings.h" line="153"/>
         <source>That&apos;s too much text to send at once.</source>
         <translation>文字太多，無法一次傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="151"/>
+        <location filename="rust_strings.h" line="154"/>
         <source>The clipboard is turned off for %1.</source>
         <translation>已為 %1 關閉剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="152"/>
+        <location filename="rust_strings.h" line="155"/>
         <source>There&apos;s no text, image, or file on the clipboard.</source>
         <translation>剪貼簿上沒有文字、圖片或檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="153"/>
+        <location filename="rust_strings.h" line="156"/>
         <source>Update NectarLink on %1 to send it images.</source>
         <translation>請更新 %1 上的 NectarLink 以向其傳送圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="154"/>
+        <location filename="rust_strings.h" line="157"/>
         <source>What you copied came from an excluded app, so it wasn&apos;t sent.</source>
         <translation>複製的內容來自已排除的應用程式，因此沒有傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="155"/>
+        <location filename="rust_strings.h" line="158"/>
         <source>What you copied is marked private by its app, so it wasn&apos;t sent.</source>
         <translation>你複製的內容被其應用程式標記為私密，因此未傳送。</translation>
     </message>
@@ -2970,862 +2988,862 @@
 <context>
     <name>CommandPalette</name>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="152"/>
+        <location filename="../qml/components/CommandPalette.qml" line="143"/>
         <source>Type a command, contact, or app…</source>
         <translation>輸入指令、聯絡人或應用程式…</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="170"/>
+        <location filename="../qml/components/CommandPalette.qml" line="161"/>
         <source>Command palette search</source>
         <translation>指令面板搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="224"/>
+        <location filename="../qml/components/CommandPalette.qml" line="215"/>
         <source>Clear search</source>
         <translation>清除搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="224"/>
+        <location filename="../qml/components/CommandPalette.qml" line="215"/>
         <source>Close command palette</source>
         <translation>關閉指令面板</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="247"/>
+        <location filename="../qml/components/CommandPalette.qml" line="238"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="247"/>
+        <location filename="../qml/components/CommandPalette.qml" line="238"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="393"/>
+        <location filename="../qml/components/CommandPalette.qml" line="385"/>
         <source>No matching commands</source>
         <translation>沒有符合的指令</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="410"/>
+        <location filename="../qml/components/CommandPalette.qml" line="402"/>
         <source>↑↓ to navigate · Enter to run · Esc to close</source>
         <translation>↑↓ 導覽 · Enter 執行 · Esc 關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/CommandPalette.qml" line="429"/>
+        <location filename="../qml/components/CommandPalette.qml" line="421"/>
         <source>%1 · %2 ms</source>
         <translation>%1 · %2 毫秒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="163"/>
+        <location filename="rust_strings.h" line="166"/>
         <source>Browse all 28 features, live capability status, and where to find them</source>
         <translation>瀏覽全部 28 項功能、即時可用狀態以及它們的位置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="164"/>
+        <location filename="rust_strings.h" line="167"/>
         <source>Browse phone storage in File Explorer</source>
         <translation>在檔案總管中瀏覽手機儲存</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="165"/>
+        <location filename="rust_strings.h" line="168"/>
         <source>Call %1</source>
         <translation>呼叫 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="167"/>
+        <location filename="rust_strings.h" line="170"/>
         <source>Calling %1 on %2…</source>
         <translation>正在透過 %2 呼叫 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="171"/>
+        <location filename="rust_strings.h" line="174"/>
         <source>Capture a photo on your phone and paste it into the active window</source>
         <translation>用手機拍照並貼上到目前視窗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="172"/>
+        <location filename="rust_strings.h" line="175"/>
         <source>Check Wake-on-LAN status in Settings</source>
         <translation>在設定中檢視網路喚醒狀態</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="175"/>
+        <location filename="rust_strings.h" line="178"/>
         <source>Connection Doctor</source>
         <translation>連線診斷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="176"/>
+        <location filename="rust_strings.h" line="179"/>
         <source>Continue copied video on phone</source>
         <translation>在手機上繼續播放複製的影片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="178"/>
+        <location filename="rust_strings.h" line="181"/>
         <source>Copied image</source>
         <translation>已複製的圖片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="179"/>
+        <location filename="rust_strings.h" line="182"/>
         <source>Copied number</source>
         <translation>已複製的號碼</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="180"/>
+        <location filename="rust_strings.h" line="183"/>
         <source>Copy: %1</source>
         <translation>複製：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="182"/>
+        <location filename="rust_strings.h" line="185"/>
         <source>Customize Home</source>
         <translation>自訂首頁</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="185"/>
+        <location filename="rust_strings.h" line="188"/>
         <source>Diagnose and fix firewall, discovery, or network issues</source>
         <translation>診斷並修復防火牆、裝置探索或網路問題</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="189"/>
+        <location filename="rust_strings.h" line="192"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="191"/>
+        <location filename="rust_strings.h" line="194"/>
         <source>Find %1</source>
         <translation>尋找 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="192"/>
+        <location filename="rust_strings.h" line="195"/>
         <source>Find my phone</source>
         <translation>尋找我的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="195"/>
+        <location filename="rust_strings.h" line="198"/>
         <source>From %1</source>
         <translation>來自 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="207"/>
+        <location filename="rust_strings.h" line="210"/>
         <source>Hand off document to phone</source>
         <translation>將文件接力到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="209"/>
+        <location filename="rust_strings.h" line="212"/>
         <source>Handoff · Doc</source>
         <translation>接力 · 文件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="210"/>
+        <location filename="rust_strings.h" line="213"/>
         <source>Handoff · Map</source>
         <translation>接力 · 地圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="211"/>
+        <location filename="rust_strings.h" line="214"/>
         <source>Handoff · Video</source>
         <translation>接力 · 影片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="212"/>
+        <location filename="rust_strings.h" line="215"/>
         <source>Hide Shelf</source>
         <translation>隱藏 Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="213"/>
+        <location filename="rust_strings.h" line="216"/>
         <source>Make %1 ring at full volume</source>
         <translation>讓 %1 以最大音量響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="214"/>
+        <location filename="rust_strings.h" line="217"/>
         <source>Make phone ring at full volume</source>
         <translation>讓手機以最大音量響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="216"/>
+        <location filename="rust_strings.h" line="219"/>
         <source>Mirror %1</source>
         <translation>鏡射 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="217"/>
+        <location filename="rust_strings.h" line="220"/>
         <source>Mirror Apps</source>
         <translation>鏡射應用程式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="218"/>
+        <location filename="rust_strings.h" line="221"/>
         <source>Mirror phone screen</source>
         <translation>鏡射手機螢幕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="220"/>
+        <location filename="rust_strings.h" line="223"/>
         <source>Move, resize, hide or add the cards on Home</source>
         <translation>移動、調整大小、隱藏或新增首頁上的卡片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="221"/>
+        <location filename="rust_strings.h" line="224"/>
         <source>Mute %1&apos;s ringer</source>
         <translation>將 %1 的鈴聲靜音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="224"/>
+        <location filename="rust_strings.h" line="227"/>
         <source>No physical network adapter found for Wake-on-LAN.</source>
         <translation>沒有找到可用於網路喚醒的實體網路卡。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="229"/>
+        <location filename="rust_strings.h" line="232"/>
         <source>Open %1</source>
         <translation>開啟 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="230"/>
+        <location filename="rust_strings.h" line="233"/>
         <source>Open %1 in a window from %2</source>
         <translation>在視窗中開啟 %2 上的 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="231"/>
+        <location filename="rust_strings.h" line="234"/>
         <source>Open %1&apos;s Cloud Files folder in Explorer</source>
         <translation>在檔案總管中開啟 %1 的雲檔案資料夾</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="232"/>
+        <location filename="rust_strings.h" line="235"/>
         <source>Open Shelf</source>
         <translation>開啟 Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="233"/>
+        <location filename="rust_strings.h" line="236"/>
         <source>Open conversation on %1</source>
         <translation>在 %1 上開啟對話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="234"/>
+        <location filename="rust_strings.h" line="237"/>
         <source>Open copied link on phone</source>
         <translation>在手機上開啟複製的連結</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="235"/>
+        <location filename="rust_strings.h" line="238"/>
         <source>Open copied location in Maps on phone</source>
         <translation>在手機地圖中開啟複製的位置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="236"/>
+        <location filename="rust_strings.h" line="239"/>
         <source>Open last photo</source>
         <translation>開啟最新照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="237"/>
+        <location filename="rust_strings.h" line="240"/>
         <source>Open last photo from %1</source>
         <translation>開啟 %1 的最新照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="238"/>
+        <location filename="rust_strings.h" line="241"/>
         <source>Open newest photo or screenshot</source>
         <translation>開啟最新的照片或截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="239"/>
+        <location filename="rust_strings.h" line="242"/>
         <source>Open the newest photo or screenshot from %1</source>
         <translation>開啟 %1 最新的照片或截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="240"/>
+        <location filename="rust_strings.h" line="243"/>
         <source>Open voice recordings folder for %1</source>
         <translation>開啟 %1 的錄音資料夾</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="241"/>
+        <location filename="rust_strings.h" line="244"/>
         <source>Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.</source>
         <translation>已開啟錄音資料夾。在 %1 上的 NectarLink 中開始語音備忘，即可傳送到這裡。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="243"/>
+        <location filename="rust_strings.h" line="246"/>
         <source>Pair a new phone</source>
         <translation>配對新手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="244"/>
+        <location filename="rust_strings.h" line="247"/>
         <source>Pause phone notifications</source>
         <translation>暫停手機通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="247"/>
+        <location filename="rust_strings.h" line="250"/>
         <source>Place a phone call or open in dialer</source>
         <translation>撥打電話或在撥號程式中開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="248"/>
+        <location filename="rust_strings.h" line="251"/>
         <source>Place call on %1</source>
         <translation>透過 %1 撥打電話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="249"/>
+        <location filename="rust_strings.h" line="252"/>
         <source>Quick Toggles</source>
         <translation>快速開關</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="251"/>
+        <location filename="rust_strings.h" line="254"/>
         <source>Re-open the step-by-step setup walkthrough</source>
         <translation>重新開啟逐步設定導覽</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="252"/>
+        <location filename="rust_strings.h" line="255"/>
         <source>Ready on %1</source>
         <translation>已在 %1 上就緒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="253"/>
+        <location filename="rust_strings.h" line="256"/>
         <source>Recent Activity</source>
         <translation>最近活動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="255"/>
+        <location filename="rust_strings.h" line="258"/>
         <source>Reconnect paired phones and refresh notifications and media</source>
         <translation>重新連線已配對的手機並重新整理通知和媒體</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="256"/>
+        <location filename="rust_strings.h" line="259"/>
         <source>Record voice</source>
         <translation>錄音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="258"/>
+        <location filename="rust_strings.h" line="261"/>
         <source>Resume phone notifications</source>
         <translation>恢復手機通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="262"/>
+        <location filename="rust_strings.h" line="265"/>
         <source>Ringer: Silent</source>
         <translation>鈴聲：靜音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="263"/>
+        <location filename="rust_strings.h" line="266"/>
         <source>Ringer: Sound</source>
         <translation>鈴聲：響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="264"/>
+        <location filename="rust_strings.h" line="267"/>
         <source>Ringer: Vibrate</source>
         <translation>鈴聲：震動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="265"/>
+        <location filename="rust_strings.h" line="268"/>
         <source>Ringing %1…</source>
         <translation>正在讓 %1 響鈴…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="267"/>
+        <location filename="rust_strings.h" line="270"/>
         <source>Scan a document on your phone and paste it into the active window</source>
         <translation>用手機掃描文件並貼上到目前視窗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="268"/>
+        <location filename="rust_strings.h" line="271"/>
         <source>Scan document with phone</source>
         <translation>用手機掃描文件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="270"/>
+        <location filename="rust_strings.h" line="273"/>
         <source>Send a document to %1 and open it automatically upon arrival</source>
         <translation>將文件傳送到 %1，到達後自動開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="272"/>
+        <location filename="rust_strings.h" line="275"/>
         <source>Send clipboard</source>
         <translation>傳送剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="273"/>
+        <location filename="rust_strings.h" line="276"/>
         <source>Send clipboard to %1</source>
         <translation>將剪貼簿傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="274"/>
+        <location filename="rust_strings.h" line="277"/>
         <source>Send copied text or image</source>
         <translation>傳送複製的文字或圖片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="275"/>
+        <location filename="rust_strings.h" line="278"/>
         <source>Send copied text or image to %1</source>
         <translation>將複製的文字或圖片傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="276"/>
+        <location filename="rust_strings.h" line="279"/>
         <source>Send live keystrokes and text to %1 without screen mirroring</source>
         <translation>無需螢幕鏡射，將即時按鍵和文字傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="277"/>
+        <location filename="rust_strings.h" line="280"/>
         <source>Set %1&apos;s ringer mode to normal sound</source>
         <translation>將 %1 的鈴聲模式設為響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="278"/>
+        <location filename="rust_strings.h" line="281"/>
         <source>Set %1&apos;s ringer mode to vibrate</source>
         <translation>將 %1 的鈴聲模式設為震動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="280"/>
+        <location filename="rust_strings.h" line="283"/>
         <source>Setup walkthrough</source>
         <translation>設定導覽</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="281"/>
+        <location filename="rust_strings.h" line="284"/>
         <source>Share by QR code</source>
         <translation>透過 QR 碼分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="282"/>
+        <location filename="rust_strings.h" line="285"/>
         <source>Share files with a phone or computer nearby through its browser</source>
         <translation>透過瀏覽器與附近的手機或電腦分享檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="284"/>
+        <location filename="rust_strings.h" line="287"/>
         <source>Show QR code and pairing code to link another phone</source>
         <translation>顯示 QR Code 和配對碼以連線另一部手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="285"/>
+        <location filename="rust_strings.h" line="288"/>
         <source>Slide-out edge panel with latest photo, screenshot, clipboard, and recent files</source>
         <translation>從螢幕邊緣滑出的面板，含最新照片、截圖、剪貼簿和最近檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="286"/>
+        <location filename="rust_strings.h" line="289"/>
         <source>Start a new message conversation</source>
         <translation>開始新的簡訊對話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="287"/>
+        <location filename="rust_strings.h" line="290"/>
         <source>Starting phone webcam…</source>
         <translation>正在啟動手機攝影機…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="288"/>
+        <location filename="rust_strings.h" line="291"/>
         <source>Stop phone webcam</source>
         <translation>停止手機攝影機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="289"/>
+        <location filename="rust_strings.h" line="292"/>
         <source>Stop pop-ups for a while. They still collect on Home.</source>
         <translation>暫時停止快顯通知。通知仍會收集在首頁。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="291"/>
+        <location filename="rust_strings.h" line="294"/>
         <source>Stop typing on phone</source>
         <translation>停止在手機上輸入</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="292"/>
+        <location filename="rust_strings.h" line="295"/>
         <source>Stopped phone webcam.</source>
         <translation>已停止手機攝影機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="293"/>
+        <location filename="rust_strings.h" line="296"/>
         <source>Stream %1&apos;s camera into the NectarLink virtual webcam</source>
         <translation>將 %1 的攝影機畫面傳入 NectarLink 虛擬攝影機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="294"/>
+        <location filename="rust_strings.h" line="297"/>
         <source>Stream %1&apos;s screen in a desktop window</source>
         <translation>在桌面視窗中顯示 %1 的螢幕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="295"/>
+        <location filename="rust_strings.h" line="298"/>
         <source>Switch Bluetooth on %1</source>
         <translation>切換 %1 的藍牙</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="296"/>
+        <location filename="rust_strings.h" line="299"/>
         <source>Switch Do Not Disturb on %1</source>
         <translation>切換 %1 的勿擾模式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="297"/>
+        <location filename="rust_strings.h" line="300"/>
         <source>Switch Wi-Fi on %1</source>
         <translation>切換 %1 的 Wi-Fi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="298"/>
+        <location filename="rust_strings.h" line="301"/>
         <source>Switch to %1</source>
         <translation>切換到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="299"/>
+        <location filename="rust_strings.h" line="302"/>
         <source>Switch torch / flashlight on %1</source>
         <translation>切換 %1 的手電筒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="300"/>
+        <location filename="rust_strings.h" line="303"/>
         <source>Sync now</source>
         <translation>立即同步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="301"/>
+        <location filename="rust_strings.h" line="304"/>
         <source>Syncing devices…</source>
         <translation>正在同步裝置…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="302"/>
+        <location filename="rust_strings.h" line="305"/>
         <source>Take photo with phone</source>
         <translation>用手機拍照</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="303"/>
+        <location filename="rust_strings.h" line="306"/>
         <source>Text %1</source>
         <translation>傳簡訊給 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="304"/>
+        <location filename="rust_strings.h" line="307"/>
         <source>That file is no longer in its saved location.</source>
         <translation>該檔案已不在儲存的位置。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="305"/>
+        <location filename="rust_strings.h" line="308"/>
         <source>Toggle Bluetooth</source>
         <translation>切換藍牙</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="306"/>
+        <location filename="rust_strings.h" line="309"/>
         <source>Toggle Do Not Disturb</source>
         <translation>切換勿擾模式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="307"/>
+        <location filename="rust_strings.h" line="310"/>
         <source>Toggle Flashlight</source>
         <translation>切換手電筒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="308"/>
+        <location filename="rust_strings.h" line="311"/>
         <source>Toggle Wi-Fi</source>
         <translation>切換 Wi-Fi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="309"/>
+        <location filename="rust_strings.h" line="312"/>
         <source>Type on phone with PC keyboard</source>
         <translation>用電腦鍵盤在手機上輸入</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="311"/>
+        <location filename="rust_strings.h" line="314"/>
         <source>Use phone as webcam</source>
         <translation>將手機用作攝影機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="316"/>
+        <location filename="rust_strings.h" line="319"/>
         <source>Wake-on-LAN is ready on %1 (phones can wake this PC).</source>
         <translation>已在 %1 上就緒網路喚醒（手機可以喚醒此電腦）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="157"/>
+        <location filename="rust_strings.h" line="160"/>
         <source>%1 · Clone</source>
         <translation>%1 · 分身</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="158"/>
+        <location filename="rust_strings.h" line="161"/>
         <source>%1 · Work</source>
         <translation>%1 · 工作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="156"/>
+        <location filename="rust_strings.h" line="159"/>
         <source>%1 (offline)</source>
         <translation>%1（離線）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="159"/>
+        <location filename="rust_strings.h" line="162"/>
         <source>Actions</source>
         <translation>操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="160"/>
+        <location filename="rust_strings.h" line="163"/>
         <source>Appearance, hotkeys, webcam, recordings, and permissions</source>
         <translation>外觀、快速鍵、攝影機、錄製和權限</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="161"/>
+        <location filename="rust_strings.h" line="164"/>
         <source>Bluetooth turned off</source>
         <translation>藍牙已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="162"/>
+        <location filename="rust_strings.h" line="165"/>
         <source>Bluetooth turned on</source>
         <translation>藍牙已開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="166"/>
+        <location filename="rust_strings.h" line="169"/>
         <source>Call history, contacts, and dialpad</source>
         <translation>通話紀錄、聯絡人和撥號盤</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="168"/>
+        <location filename="rust_strings.h" line="171"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="169"/>
+        <location filename="rust_strings.h" line="172"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1</source>
         <translation>無法確定 %1 上是否已開啟網路喚醒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="170"/>
+        <location filename="rust_strings.h" line="173"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1. Check Settings.</source>
         <translation>無法確定 %1 上是否已開啟網路喚醒。請檢查設定。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="173"/>
+        <location filename="rust_strings.h" line="176"/>
         <source>Clipboard</source>
         <translation>剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="174"/>
+        <location filename="rust_strings.h" line="177"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="177"/>
+        <location filename="rust_strings.h" line="180"/>
         <source>Continuity</source>
         <translation>接續</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="181"/>
+        <location filename="rust_strings.h" line="184"/>
         <source>Current phone notifications, inline replies, and actions</source>
         <translation>手機的目前通知、快速回覆和操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="183"/>
+        <location filename="rust_strings.h" line="186"/>
         <source>Device</source>
         <translation>裝置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="184"/>
+        <location filename="rust_strings.h" line="187"/>
         <source>Device status, quick toggles, transfers, and notifications</source>
         <translation>裝置狀態、快速開關、傳輸和通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="186"/>
+        <location filename="rust_strings.h" line="189"/>
         <source>Dial</source>
         <translation>撥號</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="187"/>
+        <location filename="rust_strings.h" line="190"/>
         <source>Do Not Disturb turned off</source>
         <translation>勿擾模式已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="188"/>
+        <location filename="rust_strings.h" line="191"/>
         <source>Do Not Disturb turned on</source>
         <translation>勿擾模式已開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="190"/>
+        <location filename="rust_strings.h" line="193"/>
         <source>File</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="193"/>
+        <location filename="rust_strings.h" line="196"/>
         <source>Flashlight turned off</source>
         <translation>手電筒已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="194"/>
+        <location filename="rust_strings.h" line="197"/>
         <source>Flashlight turned on</source>
         <translation>手電筒已開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="196"/>
+        <location filename="rust_strings.h" line="199"/>
         <source>Go to Apps &amp; Mirroring</source>
         <translation>轉到應用程式與鏡射</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="197"/>
+        <location filename="rust_strings.h" line="200"/>
         <source>Go to Calls</source>
         <translation>轉到通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="198"/>
+        <location filename="rust_strings.h" line="201"/>
         <source>Go to Features guide</source>
         <translation>轉到功能指南</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="199"/>
+        <location filename="rust_strings.h" line="202"/>
         <source>Go to Home</source>
         <translation>轉到首頁</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="200"/>
+        <location filename="rust_strings.h" line="203"/>
         <source>Go to Media &amp; Deck</source>
         <translation>轉到媒體與 Deck</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="201"/>
+        <location filename="rust_strings.h" line="204"/>
         <source>Go to Messages</source>
         <translation>轉到訊息</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="202"/>
+        <location filename="rust_strings.h" line="205"/>
         <source>Go to Notifications</source>
         <translation>轉到通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="203"/>
+        <location filename="rust_strings.h" line="206"/>
         <source>Go to Photos</source>
         <translation>轉到照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="204"/>
+        <location filename="rust_strings.h" line="207"/>
         <source>Go to Settings</source>
         <translation>轉到設定</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="205"/>
+        <location filename="rust_strings.h" line="208"/>
         <source>Go to Timeline</source>
         <translation>轉到 Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="206"/>
+        <location filename="rust_strings.h" line="209"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="208"/>
+        <location filename="rust_strings.h" line="211"/>
         <source>Handoff</source>
         <translation>接力</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="215"/>
+        <location filename="rust_strings.h" line="218"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="219"/>
+        <location filename="rust_strings.h" line="222"/>
         <source>Mirror your phone screen or open individual apps</source>
         <translation>鏡射手機螢幕或單獨開啟應用程式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="222"/>
+        <location filename="rust_strings.h" line="225"/>
         <source>Navigation</source>
         <translation>導覽</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="223"/>
+        <location filename="rust_strings.h" line="226"/>
         <source>New</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="225"/>
+        <location filename="rust_strings.h" line="228"/>
         <source>Now Playing controls and audio output switcher</source>
         <translation>正在播放控制和音訊輸出切換</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="226"/>
+        <location filename="rust_strings.h" line="229"/>
         <source>Off</source>
         <translation>關</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="227"/>
+        <location filename="rust_strings.h" line="230"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="228"/>
+        <location filename="rust_strings.h" line="231"/>
         <source>On</source>
         <translation>開</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="242"/>
+        <location filename="rust_strings.h" line="245"/>
         <source>Page</source>
         <translation>頁面</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="245"/>
+        <location filename="rust_strings.h" line="248"/>
         <source>Photo</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="246"/>
+        <location filename="rust_strings.h" line="249"/>
         <source>Pinned</source>
         <translation>已釘選</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="254"/>
+        <location filename="rust_strings.h" line="257"/>
         <source>Recent photos, screenshots, and videos from your phone</source>
         <translation>手機中最近的照片、截圖和影片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="257"/>
+        <location filename="rust_strings.h" line="260"/>
         <source>Recording</source>
         <translation>錄音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="259"/>
+        <location filename="rust_strings.h" line="262"/>
         <source>Ringer set to silent</source>
         <translation>鈴聲已設為靜音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="260"/>
+        <location filename="rust_strings.h" line="263"/>
         <source>Ringer set to sound</source>
         <translation>鈴聲已設為響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="261"/>
+        <location filename="rust_strings.h" line="264"/>
         <source>Ringer set to vibrate</source>
         <translation>鈴聲已設為震動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="266"/>
+        <location filename="rust_strings.h" line="269"/>
         <source>SMS, MMS, RCS, and chat conversations</source>
         <translation>簡訊、多媒體簡訊、RCS 和聊天對話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="269"/>
+        <location filename="rust_strings.h" line="272"/>
         <source>Searchable guide to every feature, status badge, and shortcut</source>
         <translation>可搜尋的指南，涵蓋每項功能、狀態標記和快速鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="271"/>
+        <location filename="rust_strings.h" line="274"/>
         <source>Send a web URL, video with timestamp, or map location on your clipboard to your phone</source>
         <translation>將剪貼簿中的網址、帶時間點的影片或地圖位置傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="279"/>
+        <location filename="rust_strings.h" line="282"/>
         <source>Setup</source>
         <translation>初始設定</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="283"/>
+        <location filename="rust_strings.h" line="286"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="310"/>
+        <location filename="rust_strings.h" line="313"/>
         <source>Unified history of files, photos, clips, and calls</source>
         <translation>檔案、照片、剪貼內容和通話的統一歷史紀錄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="312"/>
+        <location filename="rust_strings.h" line="315"/>
         <source>Wake PC</source>
         <translation>喚醒電腦</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="313"/>
+        <location filename="rust_strings.h" line="316"/>
         <source>Wake-on-LAN</source>
         <translation>網路喚醒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="314"/>
+        <location filename="rust_strings.h" line="317"/>
         <source>Wake-on-LAN is off on %1</source>
         <translation>%1 上的網路喚醒已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="315"/>
+        <location filename="rust_strings.h" line="318"/>
         <source>Wake-on-LAN is off on %1. Check Settings.</source>
         <translation>%1 上的網路喚醒已關閉。請檢查設定。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="317"/>
+        <location filename="rust_strings.h" line="320"/>
         <source>Wi-Fi turned off</source>
         <translation>Wi-Fi 已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="318"/>
+        <location filename="rust_strings.h" line="321"/>
         <source>Wi-Fi turned on</source>
         <translation>Wi-Fi 已開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="250"/>
+        <location filename="rust_strings.h" line="253"/>
         <source>Quit NectarLink</source>
         <translation>結束 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="290"/>
+        <location filename="rust_strings.h" line="293"/>
         <source>Stop running on this PC until you open it again</source>
         <translation>在你再次開啟之前，停止在這台電腦上執行</translation>
     </message>
@@ -3841,127 +3859,127 @@
 <context>
     <name>ContinuityCamera</name>
     <message>
-        <location filename="rust_strings.h" line="321"/>
+        <location filename="rust_strings.h" line="324"/>
         <source>Allow Photos access for %1 in Settings first.</source>
         <translation>請先在設定中允許 %1 存取照片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="322"/>
+        <location filename="rust_strings.h" line="325"/>
         <source>Camera capture cancelled on %1.</source>
         <translation>已在 %1 上取消拍攝。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="323"/>
+        <location filename="rust_strings.h" line="326"/>
         <source>Camera is busy on %1.</source>
         <translation>%1 上的相機正忙。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="324"/>
+        <location filename="rust_strings.h" line="327"/>
         <source>Camera permission was denied on %1.</source>
         <translation>%1 上的相機權限被拒絕。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="325"/>
+        <location filename="rust_strings.h" line="328"/>
         <source>Couldn’t copy image to clipboard: %1</source>
         <translation>無法將圖片複製到剪貼簿：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="326"/>
+        <location filename="rust_strings.h" line="329"/>
         <source>Couldn’t open camera on %1: %2</source>
         <translation>無法開啟 %1 上的相機：%2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="327"/>
+        <location filename="rust_strings.h" line="330"/>
         <source>Image is on your clipboard. Press Ctrl+V in your target app.</source>
         <translation>圖片已在剪貼簿上。在目標應用程式中按 Ctrl+V。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="328"/>
+        <location filename="rust_strings.h" line="331"/>
         <source>Opening camera on %1…</source>
         <translation>正在開啟 %1 上的相機…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="329"/>
+        <location filename="rust_strings.h" line="332"/>
         <source>Opening document scanner on %1…</source>
         <translation>正在開啟 %1 上的文件掃描…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="330"/>
+        <location filename="rust_strings.h" line="333"/>
         <source>Pair your phone first to take a photo or scan a document.</source>
         <translation>請先配對手機，再拍照或掃描文件。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="331"/>
+        <location filename="rust_strings.h" line="334"/>
         <source>Pasted into %1</source>
         <translation>已貼上到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="336"/>
+        <location filename="rust_strings.h" line="339"/>
         <source>Scan a document on %1…</source>
         <translation>在 %1 上掃描文件…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="340"/>
+        <location filename="rust_strings.h" line="343"/>
         <source>Take a photo on %1…</source>
         <translation>在 %1 上拍照…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="319"/>
+        <location filename="rust_strings.h" line="322"/>
         <source>%1 doesn’t support Continuity Camera yet.</source>
         <translation>%1 暫不支援接續相機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="320"/>
+        <location filename="rust_strings.h" line="323"/>
         <source>%1 is not connected.</source>
         <translation>%1 未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="332"/>
+        <location filename="rust_strings.h" line="335"/>
         <source>Pasted into the active window</source>
         <translation>已貼上到目前視窗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="333"/>
+        <location filename="rust_strings.h" line="336"/>
         <source>Photo from %1 copied to clipboard</source>
         <translation>來自 %1 的照片已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="334"/>
+        <location filename="rust_strings.h" line="337"/>
         <source>Photo from %1 pasted into %2</source>
         <translation>來自 %1 的照片已貼上到 %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="335"/>
+        <location filename="rust_strings.h" line="338"/>
         <source>Photo ready on clipboard</source>
         <translation>照片已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="337"/>
+        <location filename="rust_strings.h" line="340"/>
         <source>Scanned document from %1 copied to clipboard</source>
         <translation>來自 %1 的掃描文件已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="338"/>
+        <location filename="rust_strings.h" line="341"/>
         <source>Scanned document from %1 pasted into %2</source>
         <translation>來自 %1 的掃描文件已貼上到 %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="339"/>
+        <location filename="rust_strings.h" line="342"/>
         <source>Scanned document ready on clipboard</source>
         <translation>掃描文件已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="341"/>
+        <location filename="rust_strings.h" line="344"/>
         <source>your previous window</source>
         <translation>之前的視窗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="342"/>
+        <location filename="rust_strings.h" line="345"/>
         <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
         <translation>「%1」已關閉，所以 NectarLink 沒有自動貼上。請切換到要放入來自 %2 的照片的視窗，然後點選「貼上到目前視窗」，或在任意位置按 Ctrl+V。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="343"/>
+        <location filename="rust_strings.h" line="346"/>
         <source>“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.</source>
         <translation>「%1」已關閉，所以 NectarLink 沒有自動貼上。請切換到要放入來自 %2 的掃描文件的視窗，然後點選「貼上到目前視窗」，或在任意位置按 Ctrl+V。</translation>
     </message>
@@ -3969,7 +3987,7 @@
 <context>
     <name>CoreHost</name>
     <message>
-        <location filename="rust_strings.h" line="344"/>
+        <location filename="rust_strings.h" line="347"/>
         <source>Dropped %1 queued item(s) for %2 (device unpaired).</source>
         <translation>已為 %2 捨棄 %1 個排隊項目（裝置已取消配對）。</translation>
     </message>
@@ -4034,227 +4052,227 @@
 <context>
     <name>Deck</name>
     <message>
-        <location filename="rust_strings.h" line="352"/>
+        <location filename="rust_strings.h" line="355"/>
         <source>Alt + Tab</source>
         <translation>Alt + Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="353"/>
+        <location filename="rust_strings.h" line="356"/>
         <source>Application path must end with .exe or .lnk.</source>
         <translation>應用程式路徑必須以 .exe 或 .lnk 結尾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="358"/>
+        <location filename="rust_strings.h" line="361"/>
         <source>Choose a key for the shortcut.</source>
         <translation>請為快速鍵選擇一個鍵。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="354"/>
+        <location filename="rust_strings.h" line="357"/>
         <source>Asks on the phone first</source>
         <translation>先在手機上確認</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="348"/>
+        <location filename="rust_strings.h" line="351"/>
         <source>1 step</source>
         <translation>1 步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="345"/>
+        <location filename="rust_strings.h" line="348"/>
         <source>%1 steps</source>
         <translation>%1 步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="351"/>
+        <location filename="rust_strings.h" line="354"/>
         <source>Add the macro&apos;s steps.</source>
         <translation>請新增巨集的步驟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="349"/>
+        <location filename="rust_strings.h" line="352"/>
         <source>A macro can have up to %1 steps.</source>
         <translation>一個巨集最多可以有 %1 步。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="376"/>
+        <location filename="rust_strings.h" line="379"/>
         <source>Step %1: %2</source>
         <translation>第 %1 步：%2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="377"/>
+        <location filename="rust_strings.h" line="380"/>
         <source>Step %1: restart, shut down and macros can&apos;t be steps.</source>
         <translation>第 %1 步：重新啟動、關機和巨集不能作為步驟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="378"/>
+        <location filename="rust_strings.h" line="381"/>
         <source>Step %1: wait at most 10 seconds.</source>
         <translation>第 %1 步：最多等待 10 秒。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="350"/>
+        <location filename="rust_strings.h" line="353"/>
         <source>A macro can wait 30 seconds in all.</source>
         <translation>一個巨集總共最多等待 30 秒。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="359"/>
+        <location filename="rust_strings.h" line="362"/>
         <source>Choose an application (.exe or .lnk) on this PC.</source>
         <translation>請選擇此電腦上的應用程式（.exe 或 .lnk）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="361"/>
+        <location filename="rust_strings.h" line="364"/>
         <source>Could not run the tile: %1</source>
         <translation>無法執行圖磚：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="362"/>
+        <location filename="rust_strings.h" line="365"/>
         <source>Deck is not ready.</source>
         <translation>Deck 尚未就緒。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="363"/>
+        <location filename="rust_strings.h" line="366"/>
         <source>Enter a command to run on this PC.</source>
         <translation>請輸入要在此電腦上執行的指令。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="364"/>
+        <location filename="rust_strings.h" line="367"/>
         <source>Enter an application path (/usr/bin/..., .desktop, or .AppImage).</source>
         <translation>輸入應用程式路徑（/usr/bin/...、.desktop 或 .AppImage）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="365"/>
+        <location filename="rust_strings.h" line="368"/>
         <source>Enter an http:// or https:// web address.</source>
         <translation>請輸入以 http:// 或 https:// 開頭的網址。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="366"/>
+        <location filename="rust_strings.h" line="369"/>
         <source>Enter the text snippet to type.</source>
         <translation>請輸入要自動輸入的文字片段。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="367"/>
+        <location filename="rust_strings.h" line="370"/>
         <source>Invalid action configuration.</source>
         <translation>操作設定無效。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="368"/>
+        <location filename="rust_strings.h" line="371"/>
         <source>Invalid tile properties.</source>
         <translation>圖磚屬性無效。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="369"/>
+        <location filename="rust_strings.h" line="372"/>
         <source>Media key</source>
         <translation>媒體鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="373"/>
+        <location filename="rust_strings.h" line="376"/>
         <source>Page not found.</source>
         <translation>未找到頁面。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="374"/>
+        <location filename="rust_strings.h" line="377"/>
         <source>Run the toggle from its tile.</source>
         <translation>請透過對應的圖磚操作開關。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="375"/>
+        <location filename="rust_strings.h" line="378"/>
         <source>Screen magnifier</source>
         <translation>螢幕放大鏡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="382"/>
+        <location filename="rust_strings.h" line="385"/>
         <source>This page already has the maximum number of tiles (24).</source>
         <translation>此頁面的圖磚已達上限（24 個）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="383"/>
+        <location filename="rust_strings.h" line="386"/>
         <source>Tile not found.</source>
         <translation>未找到圖磚。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="386"/>
+        <location filename="rust_strings.h" line="389"/>
         <source>Turning the screens off isn&apos;t available on this PC.</source>
         <translation>這台電腦不支援關閉螢幕。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="387"/>
+        <location filename="rust_strings.h" line="390"/>
         <source>Unknown action type: %1</source>
         <translation>未知的動作類型：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="388"/>
+        <location filename="rust_strings.h" line="391"/>
         <source>Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.).</source>
         <translation>請使用單一鍵（a-z、0-9、f1-f12、enter、tab、space、escape、方向鍵等）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="389"/>
+        <location filename="rust_strings.h" line="392"/>
         <source>Web address must start with http:// or https://.</source>
         <translation>網址必須以 http:// 或 https:// 開頭。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="360"/>
+        <location filename="rust_strings.h" line="363"/>
         <source>Choose what turning it on does, and what turning it off does.</source>
         <translation>選擇開啟和關閉時各要做的事。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="346"/>
+        <location filename="rust_strings.h" line="349"/>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="347"/>
+        <location filename="rust_strings.h" line="350"/>
         <source>%1: restart, shut down, macros and toggles can&apos;t be used here.</source>
         <translation>%1：此處不能使用重新啟動、關機、巨集和開關。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="385"/>
+        <location filename="rust_strings.h" line="388"/>
         <source>Turning on</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="384"/>
+        <location filename="rust_strings.h" line="387"/>
         <source>Turning off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="372"/>
+        <location filename="rust_strings.h" line="375"/>
         <source>On / off</source>
         <translation>開 / 關</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="371"/>
+        <location filename="rust_strings.h" line="374"/>
         <source>On</source>
         <translation>開</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="370"/>
+        <location filename="rust_strings.h" line="373"/>
         <source>Off</source>
         <translation>關</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="355"/>
+        <location filename="rust_strings.h" line="358"/>
         <source>Can&apos;t open that picture.</source>
         <translation>無法開啟該圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="380"/>
+        <location filename="rust_strings.h" line="383"/>
         <source>That picture is over 20 MB. Choose a smaller one.</source>
         <translation>該圖片超過 20 MB。請選擇更小的圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="356"/>
+        <location filename="rust_strings.h" line="359"/>
         <source>Can&apos;t read that picture. Try a PNG or JPEG.</source>
         <translation>無法讀取該圖片。請試試 PNG 或 JPEG。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="379"/>
+        <location filename="rust_strings.h" line="382"/>
         <source>That picture has too much detail to send to a phone. Try a simpler one.</source>
         <translation>該圖片細節太多，無法傳送到手機。請試試更簡單的圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="357"/>
+        <location filename="rust_strings.h" line="360"/>
         <source>Can&apos;t save the picture.</source>
         <translation>無法儲存圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="381"/>
+        <location filename="rust_strings.h" line="384"/>
         <source>The picture is missing. Choose it again.</source>
         <translation>圖片不見了。請重新選擇。</translation>
     </message>
@@ -4437,68 +4455,68 @@
         <translation>關閉電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="986"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1215"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="291"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="520"/>
         <source>Settings › Control › Run Deck shell commands</source>
         <translation>設定 › 控制 › 執行 Deck shell 指令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1005"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="310"/>
         <source>The steps run in order. Up to 16, with up to 10 seconds of waiting after each and 30 in all.</source>
         <translation>步驟按順序執行。最多 16 步，每步之後最多等待 10 秒，總共最多 30 秒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1042"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="347"/>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1053"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="358"/>
         <source>Move step up</source>
         <translation>上移步驟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1060"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="365"/>
         <source>Move step down</source>
         <translation>下移步驟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1066"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="371"/>
         <source>Remove step</source>
         <translation>刪除步驟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1131"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="436"/>
         <source>Step %1 value</source>
         <translation>第 %1 步的值</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1142"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="447"/>
         <source>then wait</source>
         <translation>然後等待</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1179"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="484"/>
         <source>seconds</source>
         <translation>秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1172"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="477"/>
         <source>Seconds to wait after step %1</source>
         <translation>第 %1 步之後等待的秒數</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1191"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="496"/>
         <source>Add a step:</source>
         <translation>新增步驟：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1191"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="496"/>
         <source>Add another step:</source>
         <translation>再新增一步：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1225"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="530"/>
         <source>The phone asks before it does it. Apps with unsaved work can still stop it.</source>
         <translation>手機會先詢問。有未儲存內容的應用程式仍可能阻止此操作。</translation>
     </message>
@@ -4539,179 +4557,179 @@
         <translation>應用程式和捷徑 (*.exe *.lnk)</translation>
     </message>
     <message>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="238"/>
         <location filename="../qml/pages/DeckPage.qml" line="135"/>
         <location filename="../qml/pages/DeckPage.qml" line="249"/>
-        <location filename="../qml/pages/DeckPage.qml" line="933"/>
         <source>Launch app</source>
         <translation>啟動應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="288"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="21"/>
         <source>Control Deck</source>
         <translation>控制 Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="294"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="27"/>
         <source>Drag to reorder · click to edit.</source>
         <translation>拖曳排序 · 點選編輯。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="305"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="38"/>
         <source>Reset defaults</source>
         <translation>恢復預設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="312"/>
-        <location filename="../qml/pages/DeckPage.qml" line="673"/>
-        <location filename="../qml/pages/DeckPage.qml" line="693"/>
-        <location filename="../qml/pages/DeckPage.qml" line="816"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="121"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="45"/>
+        <location filename="../qml/components/DeckTileGrid.qml" line="236"/>
+        <location filename="../qml/components/DeckTileGrid.qml" line="256"/>
         <source>Add tile</source>
         <translation>新增圖磚</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="338"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="71"/>
         <source>Speaker muted (%1%)</source>
         <translation>喇叭已靜音 (%1%)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="339"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="72"/>
         <source>Speaker %1%</source>
         <translation>喇叭 %1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="354"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="87"/>
         <source>Mic muted</source>
         <translation>麥克風已靜音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="355"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="88"/>
         <source>Mic live</source>
         <translation>麥克風已開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="356"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="89"/>
         <source>No mic</source>
         <translation>無麥克風</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="373"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="106"/>
         <source>Media playing</source>
         <translation>媒體播放中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="373"/>
+        <location filename="../qml/components/DeckHeaderCard.qml" line="106"/>
         <source>Media paused</source>
         <translation>媒體已暫停</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="408"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1449"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="31"/>
+        <location filename="../qml/components/DeckPageTabs.qml" line="36"/>
         <source>New page</source>
         <translation>新增頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="411"/>
+        <location filename="../qml/components/DeckPageTabs.qml" line="39"/>
         <source>Page %1</source>
         <translation>頁面 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="426"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1449"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="31"/>
+        <location filename="../qml/components/DeckPageTabs.qml" line="54"/>
         <source>Rename page</source>
         <translation>重新命名頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="438"/>
+        <location filename="../qml/components/DeckPageTabs.qml" line="66"/>
         <source>Delete page</source>
         <translation>刪除頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="550"/>
+        <location filename="../qml/components/DeckTileGrid.qml" line="113"/>
         <source>Test %1</source>
         <translation>測試 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="816"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="121"/>
         <source>Edit tile</source>
         <translation>編輯圖磚</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="824"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="129"/>
         <source>Phones see only each tile&apos;s label, icon and picture. Paths and commands stay on this PC.</source>
         <translation>手機只能看到每個圖磚的標籤、圖示和圖片。路徑和指令保留在本機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="868"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="173"/>
         <source>Action</source>
         <translation>操作</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="904"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1078"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="209"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="383"/>
         <source>Ctrl</source>
         <translation>Ctrl</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="910"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1084"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="215"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="389"/>
         <source>Alt</source>
         <translation>Alt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="916"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1090"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="221"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="395"/>
         <source>Shift</source>
         <translation>Shift</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="922"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1096"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="227"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="401"/>
         <source>Win</source>
         <translation>Win</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="922"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1096"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="227"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="401"/>
         <source>Super</source>
         <translation>Super</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="930"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="235"/>
         <source>Key (e.g. c, v, z, f5, tab, enter, space, escape, up, down):</source>
         <translation>按鍵（例如 c、v、z、f5、tab、enter、space、escape、up、down）：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="931"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="236"/>
         <source>Website address (https://…):</source>
         <translation>網站網址 (https://…)：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="932"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="237"/>
         <source>Text snippet to type:</source>
         <translation>要輸入的文字片段：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="933"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="238"/>
         <source>Application or shortcut path (.exe or .lnk):</source>
         <translation>應用程式或捷徑路徑（.exe 或 .lnk）：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="933"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="238"/>
         <source>Application or launcher path (/usr/bin/…, .desktop, or .AppImage):</source>
         <translation>應用程式或啟動器路徑（/usr/bin/…、.desktop 或 .AppImage）：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="934"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="239"/>
         <source>Shell command to run on this PC:</source>
         <translation>要在本機執行的 shell 指令：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="965"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="270"/>
         <source>Action parameter</source>
         <translation>操作參數</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="975"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="280"/>
         <source>Browse…</source>
         <translation>瀏覽…</translation>
     </message>
@@ -4720,65 +4738,65 @@
         <translation type="vanished">需要在設定 → 裝置中為手機開啟「允許執行 Deck 指令」。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1232"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="537"/>
         <source>Label</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1260"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="565"/>
         <source>Tile label</source>
         <translation>圖磚標籤</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1269"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="574"/>
         <source>Icon</source>
         <translation>圖示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1367"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="672"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1379"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="684"/>
         <source>Test</source>
         <translation>測試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1391"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1484"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1512"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="696"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="66"/>
+        <location filename="../qml/components/DeckResetSheet.qml" line="25"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1396"/>
-        <location filename="../qml/pages/DeckPage.qml" line="1487"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="701"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="69"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1475"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="57"/>
         <source>Page name</source>
         <translation>頁面名稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1487"/>
+        <location filename="../qml/components/DeckPageNameSheet.qml" line="69"/>
         <source>Create</source>
         <translation>建立</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1501"/>
+        <location filename="../qml/components/DeckResetSheet.qml" line="14"/>
         <source>Reset Deck to defaults?</source>
         <translation>將 Deck 恢復為預設設定？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1507"/>
+        <location filename="../qml/components/DeckResetSheet.qml" line="20"/>
         <source>This replaces your custom pages and tiles with the default 11-tile Deck.</source>
         <translation>這會將你的自訂頁面和圖磚取代為預設的 11 圖磚 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1515"/>
+        <location filename="../qml/components/DeckResetSheet.qml" line="28"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
@@ -4788,32 +4806,32 @@
         <translation>開 / 關（兩個操作輪流）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1004"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="309"/>
         <source>Each press runs one, then the other the next time. The tile on the phone shows whether it&apos;s on.</source>
         <translation>每次按下執行其中一個，下次執行另一個。手機上的圖磚會顯示是否已開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1044"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="349"/>
         <source>Turning on: %1</source>
         <translation>開啟：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1045"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="350"/>
         <source>Turning off: %1</source>
         <translation>關閉：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1066"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="371"/>
         <source>Choose another action</source>
         <translation>選擇其他操作</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1190"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="495"/>
         <source>Choose what turning it on does:</source>
         <translation>選擇開啟時要做的事：</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1190"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="495"/>
         <source>Choose what turning it off does:</source>
         <translation>選擇關閉時要做的事：</translation>
     </message>
@@ -4828,32 +4846,32 @@
         <translation>圖片 (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1312"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="617"/>
         <source>Picture</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1318"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="623"/>
         <source>Choose…</source>
         <translation>選擇…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1326"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="631"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1336"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="641"/>
         <source>Getting the picture ready…</source>
         <translation>正在準備圖片…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1337"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="642"/>
         <source>Shown instead of the icon, here and on phones.</source>
         <translation>在這裡和手機上代替圖示顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DeckPage.qml" line="1338"/>
+        <location filename="../qml/components/DeckEditorSheet.qml" line="643"/>
         <source>Optional. Square pictures look best.</source>
         <translation>可選。方形圖片效果最好。</translation>
     </message>
@@ -4949,17 +4967,17 @@
 <context>
     <name>DisconnectAlerts</name>
     <message>
-        <location filename="rust_strings.h" line="390"/>
+        <location filename="rust_strings.h" line="393"/>
         <source>%1 disconnected</source>
         <translation>%1 已中斷連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="391"/>
+        <location filename="rust_strings.h" line="394"/>
         <source>Lost connection to this PC.</source>
         <translation>與這台電腦的連線已中斷。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="392"/>
+        <location filename="rust_strings.h" line="395"/>
         <source>Your phone</source>
         <translation>你的手機</translation>
     </message>
@@ -4967,7 +4985,7 @@
 <context>
     <name>DiscordPresence</name>
     <message>
-        <location filename="rust_strings.h" line="393"/>
+        <location filename="rust_strings.h" line="396"/>
         <source>via NectarLink</source>
         <translation>透過 NectarLink</translation>
     </message>
@@ -5011,77 +5029,77 @@
 <context>
     <name>Doctor</name>
     <message>
-        <location filename="rust_strings.h" line="395"/>
+        <location filename="rust_strings.h" line="398"/>
         <source>%1 Open NectarLink on the phone and keep both on the same network. If the phone asks to run in the background, allow it.</source>
         <translation>%1 在手機上開啟 NectarLink，並讓兩台裝置處於同一網路。如果手機詢問是否允許在背景執行，請允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="396"/>
+        <location filename="rust_strings.h" line="399"/>
         <source>%1 announces itself at %2, which isn&apos;t in a private range such as 192.168.x.x. NectarLink connects on such a network once both apps are up to date. Until then, turn on Connect over mobile data on both, or connect with a USB cable.</source>
         <translation>%1 在 %2 上廣播自己，該地址不在 192.168.x.x 這樣的私有範圍內。兩端的應用程式都更新到最新後，NectarLink 就能在這種網路上連線。在此之前，請在兩端都開啟「透過行動數據連線」，或用 USB 傳輸線連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="397"/>
+        <location filename="rust_strings.h" line="400"/>
         <source>%1 days ago</source>
         <translation>%1 天前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="398"/>
+        <location filename="rust_strings.h" line="401"/>
         <source>%1 hours ago</source>
         <translation>%1 小時前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="399"/>
+        <location filename="rust_strings.h" line="402"/>
         <source>%1 is connected</source>
         <translation>%1 已連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="400"/>
+        <location filename="rust_strings.h" line="403"/>
         <source>%1 is on this Wi-Fi at an address outside the usual home ranges</source>
         <translation>%1 在此 Wi-Fi 上，但地址不在常見的家庭網路範圍內</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="401"/>
+        <location filename="rust_strings.h" line="404"/>
         <source>%1 is on this Wi-Fi, but the router blocks direct connections (AP isolation)</source>
         <translation>%1 在此 Wi-Fi 上，但路由器阻止了直接連線（AP 隔離）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="402"/>
+        <location filename="rust_strings.h" line="405"/>
         <source>%1 is set as a public network</source>
         <translation>%1 被設為公用網路</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="403"/>
+        <location filename="rust_strings.h" line="406"/>
         <source>%1 is this PC&apos;s router, so no router setting is keeping them apart. Another network on this PC can get in the way, such as a hotspot this PC shares. Turn it off, or connect with a USB cable.</source>
         <translation>%1 就是這台電腦的路由器，所以沒有路由器設定在隔開它們。這台電腦上的其他網路可能會造成阻礙，例如這台電腦分享的熱點。請把它關掉，或用 USB 線連接。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="404"/>
+        <location filename="rust_strings.h" line="407"/>
         <source>%1 is turning this PC away</source>
         <translation>%1 拒絕了這台電腦</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="405"/>
+        <location filename="rust_strings.h" line="408"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 未連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="406"/>
+        <location filename="rust_strings.h" line="409"/>
         <source>%1 minutes ago</source>
         <translation>%1 分鐘前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="407"/>
+        <location filename="rust_strings.h" line="410"/>
         <source>%1 of %2 pings lost</source>
         <translation>%2 個 ping 中遺失 %1 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="408"/>
+        <location filename="rust_strings.h" line="411"/>
         <source>%1 · %2 ms</source>
         <translation>%1 · %2 毫秒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="409"/>
+        <location filename="rust_strings.h" line="412"/>
         <source>%1 · round trip %2 ms</source>
         <translation>%1 · 往返 %2 毫秒</translation>
     </message>
@@ -5090,343 +5108,343 @@
         <translation type="vanished">USB 傳輸線連線需要 adb</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="411"/>
+        <location filename="rust_strings.h" line="414"/>
         <source>A firewall rule blocks incoming NectarLink connections. Allow it, and your phone can connect.</source>
         <translation>一項防火牆規則阻止了傳入的 NectarLink 連線。允許後，手機即可連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="412"/>
+        <location filename="rust_strings.h" line="415"/>
         <source>Android&apos;s USB tools aren&apos;t installed</source>
         <translation>尚未安裝 Android USB 工具</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="413"/>
+        <location filename="rust_strings.h" line="416"/>
         <source>Calls and alerts can&apos;t play sound yet</source>
         <translation>通話和提醒還無法播放聲音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="414"/>
+        <location filename="rust_strings.h" line="417"/>
         <source>Connect it to the same Wi-Fi or wired network as your phone.</source>
         <translation>請將它連線到與手機相同的 Wi-Fi 或有線網路。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="415"/>
+        <location filename="rust_strings.h" line="418"/>
         <source>Connect your phone, then test again.</source>
         <translation>請連線手機，然後再測試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="416"/>
+        <location filename="rust_strings.h" line="419"/>
         <source>Connected to %1</source>
         <translation>已連線到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="417"/>
+        <location filename="rust_strings.h" line="420"/>
         <source>Connected to a network</source>
         <translation>已連線到網路</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="418"/>
+        <location filename="rust_strings.h" line="421"/>
         <source>Connecting to %1…</source>
         <translation>正在連線 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="419"/>
+        <location filename="rust_strings.h" line="422"/>
         <source>Disconnect or Stop reconnecting was used for %1, so this PC doesn&apos;t connect to it and turns it away when it tries. Select Reconnect on Home to connect again.</source>
         <translation>已對 %1 使用「中斷連線」或「停止自動重連」，所以這台電腦不會連線它，它嘗試連線時也會被拒絕。在首頁選擇「重新連線」即可再次連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="420"/>
+        <location filename="rust_strings.h" line="423"/>
         <source>GNOME shows app icons there only with the AppIndicator extension. Install it (gnome-shell-extension-appindicator) and turn it on in Extensions.</source>
         <translation>GNOME 只有安裝 AppIndicator 擴充套件後才會在那裡顯示應用程式圖示。請安裝它（gnome-shell-extension-appindicator），並在「擴充套件」中啟用。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="422"/>
+        <location filename="rust_strings.h" line="425"/>
         <source>Install fuse3 to browse your phone&apos;s files in your file manager.</source>
         <translation>安裝 fuse3，即可在檔案管理員中瀏覽手機上的檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="423"/>
+        <location filename="rust_strings.h" line="426"/>
         <source>Install gstreamer1.0-pipewire and gstreamer1.0-tools, and the desktop portal (xdg-desktop-portal) if it&apos;s missing.</source>
         <translation>安裝 gstreamer1.0-pipewire 和 gstreamer1.0-tools；如果缺少桌面門戶（xdg-desktop-portal），也請一併安裝。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="424"/>
+        <location filename="rust_strings.h" line="427"/>
         <source>Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC.</source>
         <translation>安裝 pipewire-pulse（或 pulseaudio-utils），用於通話聲音和尋找電腦的提示音。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="425"/>
+        <location filename="rust_strings.h" line="428"/>
         <source>Install them from Settings › Install on a phone. Turn on USB debugging on the phone.</source>
         <translation>請從「設定 › 安裝到手機」安裝這些工具，並在手機上開啟 USB 除錯。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="426"/>
+        <location filename="rust_strings.h" line="429"/>
         <source>Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera.</source>
         <translation>安裝 v4l2loopback-dkms 並重新啟動電腦，應用程式即可把手機用作攝影機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="427"/>
+        <location filename="rust_strings.h" line="430"/>
         <source>It hasn&apos;t connected yet.</source>
         <translation>它還沒有連線過。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="428"/>
+        <location filename="rust_strings.h" line="431"/>
         <source>Keep %1 reachable in the background (%2)</source>
         <translation>讓 %1 在背景保持可連線（%2）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="429"/>
+        <location filename="rust_strings.h" line="432"/>
         <source>Last seen %1.</source>
         <translation>上次線上：%1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="430"/>
+        <location filename="rust_strings.h" line="433"/>
         <source>NectarLink can&apos;t show its icon in the top bar</source>
         <translation>NectarLink 無法在頂端列中顯示圖示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="431"/>
+        <location filename="rust_strings.h" line="434"/>
         <source>NectarLink is in the top bar</source>
         <translation>NectarLink 已顯示在頂端列中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="432"/>
+        <location filename="rust_strings.h" line="435"/>
         <source>NectarLink isn&apos;t allowed through Windows Firewall</source>
         <translation>Windows 防火牆未允許 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="433"/>
+        <location filename="rust_strings.h" line="436"/>
         <source>NectarLink isn&apos;t allowed through the firewall</source>
         <translation>防火牆未允許 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="434"/>
+        <location filename="rust_strings.h" line="437"/>
         <source>No answer. The connection may have just dropped.</source>
         <translation>沒有回應。連線可能剛剛中斷。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="435"/>
+        <location filename="rust_strings.h" line="438"/>
         <source>No phone is connected</source>
         <translation>沒有已連線的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="436"/>
+        <location filename="rust_strings.h" line="439"/>
         <source>Not connected right now.</source>
         <translation>目前未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="437"/>
+        <location filename="rust_strings.h" line="440"/>
         <source>Not reconnecting to %1</source>
         <translation>不自動重連 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="438"/>
+        <location filename="rust_strings.h" line="441"/>
         <source>On Huawei / Honor: open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
         <translation>華為 / 榮耀：開啟 設定 → 電池 → 應用程式啟動管理，為 NectarLink 關閉「自動管理」，並保持「允許自啟動」「允許關聯啟動」和「允許背景活動」開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="439"/>
+        <location filename="rust_strings.h" line="442"/>
         <source>On Infinix / Tecno / itel: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control.</source>
         <translation>Infinix / Tecno / itel：開啟 設定 → 應用程式 → NectarLink → 電池 並選擇「不受限制」，再開啟 設定 → 電池 → 耗電排行（Power Consumption Ranking） → NectarLink，在耗電行為控制（Power Consumption Behavior Control）下選擇「無限制（No Restrictions）」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="440"/>
+        <location filename="rust_strings.h" line="443"/>
         <source>On OnePlus / OxygenOS: open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
         <translation>一加 / OxygenOS：開啟 設定 → 應用程式 → 應用程式管理 → NectarLink → 耗電管理，開啟「允許背景活動」和「允許自啟動」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="441"/>
+        <location filename="rust_strings.h" line="444"/>
         <source>On Oppo / Realme: open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
         <translation>OPPO / 真我：開啟 設定 → 應用程式 → 應用程式管理 → NectarLink → 耗電管理，開啟「允許背景活動」和「允許自啟動」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="442"/>
+        <location filename="rust_strings.h" line="445"/>
         <source>On Pixel: open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
         <translation>Pixel：開啟 設定 → 應用程式 → 檢視所有應用程式 → NectarLink → 應用程式的電池用量，點按「允許背景使用」，然後選擇「無限制」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="443"/>
+        <location filename="rust_strings.h" line="446"/>
         <source>On Samsung: open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
         <translation>三星：開啟 設定 → 應用程式 → NectarLink → 電池，選擇「不受限制」，然後在 裝置維護 → 電池 → 背景使用限制 中確保 NectarLink 不會被設為休眠。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="444"/>
+        <location filename="rust_strings.h" line="447"/>
         <source>On USB</source>
         <translation>透過 USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="445"/>
+        <location filename="rust_strings.h" line="448"/>
         <source>On Vivo / OriginOS / Funtouch: open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart.</source>
         <translation>vivo / OriginOS / Funtouch：開啟 設定 → 電池 → 背景耗電管理 → NectarLink，選擇「允許背景高耗電」，並允許自啟動。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="446"/>
+        <location filename="rust_strings.h" line="449"/>
         <source>On Xiaomi / HyperOS / MIUI: open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions.</source>
         <translation>小米 / HyperOS / MIUI：開啟 設定 → 應用程式設定 → 應用程式管理 → NectarLink，開啟「自啟動」，並將省電策略設為「無限制」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="447"/>
+        <location filename="rust_strings.h" line="450"/>
         <source>On a USB network</source>
         <translation>透過 USB 網路</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="448"/>
+        <location filename="rust_strings.h" line="451"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>在公用網路上，Windows 會阻止其他裝置找到此電腦。如果這是你的家庭或工作網路，請將其設為私人網路。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="449"/>
+        <location filename="rust_strings.h" line="452"/>
         <source>On public networks the firewall keeps other devices from finding this PC. If it&apos;s your home or work network, open network settings and set its firewall zone to Home or Trusted.</source>
         <translation>在公用網路上，防火牆會阻止其他裝置找到此電腦。如果這是你的家庭或工作網路，請開啟網路設定，將其防火牆區域設為「Home」或「Trusted」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="450"/>
+        <location filename="rust_strings.h" line="453"/>
         <source>On this network</source>
         <translation>在此網路上</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="453"/>
+        <location filename="rust_strings.h" line="456"/>
         <source>Phone as speaker records this PC&apos;s sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin.</source>
         <translation>「手機作為喇叭」透過 parec 或 pw-record 錄製此電腦的聲音。請安裝 pulseaudio-utils 或 pipewire-bin。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="454"/>
+        <location filename="rust_strings.h" line="457"/>
         <source>Phone as webcam is ready</source>
         <translation>「手機作為攝影機」已就緒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="455"/>
+        <location filename="rust_strings.h" line="458"/>
         <source>Phone as webcam needs one more step</source>
         <translation>「手機作為攝影機」還差一步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="456"/>
+        <location filename="rust_strings.h" line="459"/>
         <source>Phone storage can open in your file manager</source>
         <translation>手機儲存可以在檔案管理員中開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="457"/>
+        <location filename="rust_strings.h" line="460"/>
         <source>Phone storage needs one more step</source>
         <translation>手機儲存還差一步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="458"/>
+        <location filename="rust_strings.h" line="461"/>
         <source>Phones on a USB cable connect through adb. NectarLink starts it every minute or so; start it now if a phone on a cable isn&apos;t showing up.</source>
         <translation>透過 USB 傳輸線連線的手機需要 adb。NectarLink 大約每分鐘會啟動一次；如果連著傳輸線的手機沒有出現，可以現在啟動。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="459"/>
+        <location filename="rust_strings.h" line="462"/>
         <source>Ready for a USB cable</source>
         <translation>已可透過 USB 傳輸線連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="460"/>
+        <location filename="rust_strings.h" line="463"/>
         <source>Showing this PC&apos;s screen needs one more step</source>
         <translation>顯示此電腦的螢幕還差一步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="461"/>
+        <location filename="rust_strings.h" line="464"/>
         <source>Someone chose not to allow it when Windows asked. Allow it, and your phone can connect.</source>
         <translation>Windows 詢問時有人選擇了不允許。允許後，手機即可連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="462"/>
+        <location filename="rust_strings.h" line="465"/>
         <source>Sound is ready</source>
         <translation>聲音已就緒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="463"/>
+        <location filename="rust_strings.h" line="466"/>
         <source>Speed not tested over Bluetooth</source>
         <translation>透過藍牙時不測試速度</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="464"/>
+        <location filename="rust_strings.h" line="467"/>
         <source>Speed not tested: a test is already running</source>
         <translation>未測試速度：已有測試正在進行</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="465"/>
+        <location filename="rust_strings.h" line="468"/>
         <source>Speed not tested: the connection goes over the internet, which can use mobile data</source>
         <translation>未測試速度：連線經過網際網路，可能會使用行動數據</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="466"/>
+        <location filename="rust_strings.h" line="469"/>
         <source>Speed not tested: the connection goes through a relay, which can use mobile data</source>
         <translation>未測試速度：連線經過中繼，可能會使用行動數據</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="467"/>
+        <location filename="rust_strings.h" line="470"/>
         <source>Testing the speed needs a newer NectarLink on %1</source>
         <translation>測試速度需要 %1 上安裝更新版本的 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="468"/>
+        <location filename="rust_strings.h" line="471"/>
         <source>The firewall blocks NectarLink</source>
         <translation>防火牆阻止了 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="469"/>
+        <location filename="rust_strings.h" line="472"/>
         <source>The firewall is off for this network</source>
         <translation>此網路的防火牆已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="470"/>
+        <location filename="rust_strings.h" line="473"/>
         <source>The firewall lets your phone connect</source>
         <translation>防火牆允許手機連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="471"/>
+        <location filename="rust_strings.h" line="474"/>
         <source>The speed test broke off. Try again.</source>
         <translation>速度測試中斷了。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="472"/>
+        <location filename="rust_strings.h" line="475"/>
         <source>The test couldn&apos;t run. Try again.</source>
         <translation>無法執行測試。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="473"/>
+        <location filename="rust_strings.h" line="476"/>
         <source>The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
         <translation>手機上的觸控板和鍵盤需要桌面門戶（xdg-desktop-portal）或 /dev/uinput 的存取權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="474"/>
+        <location filename="rust_strings.h" line="477"/>
         <source>This PC can see %1 announce itself on the network, but the router is blocking devices from talking directly to each other (often called AP Isolation, Client Isolation, or Guest Wi-Fi). Move both devices off any Guest Wi-Fi network, turn off AP / Client Isolation in your router&apos;s Wi-Fi settings, or connect with a USB cable.</source>
         <translation>此電腦能看到 %1 在網路上發出的廣播，但路由器阻止了裝置之間直接通訊（通常稱為 AP 隔離、用戶端隔離或訪客 Wi-Fi）。請讓兩台裝置離開訪客 Wi-Fi，在路由器的 Wi-Fi 設定中關閉 AP / 用戶端隔離，或改用 USB 傳輸線連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="475"/>
+        <location filename="rust_strings.h" line="478"/>
         <source>This PC is on %1&apos;s hotspot but can&apos;t reach it</source>
         <translation>這台電腦連著 %1 的熱點，但無法連線到它</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="476"/>
+        <location filename="rust_strings.h" line="479"/>
         <source>This PC isn&apos;t on a network</source>
         <translation>此電腦未連線網路</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="477"/>
+        <location filename="rust_strings.h" line="480"/>
         <source>This PC reaches %1, but reconnecting to this PC is off on it. On the phone, open NectarLink and tap Reconnect for this PC.</source>
         <translation>這台電腦能連到 %1，但它那邊關閉了對這台電腦的自動重連。請在手機上開啟 NectarLink，為這台電腦點「重新連線」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="478"/>
+        <location filename="rust_strings.h" line="481"/>
         <source>This network</source>
         <translation>此網路</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="479"/>
+        <location filename="rust_strings.h" line="482"/>
         <source>This usually takes a few seconds.</source>
         <translation>通常只需幾秒鐘。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="480"/>
+        <location filename="rust_strings.h" line="483"/>
         <source>Turn it on in Settings › Connection, then restart NectarLink.</source>
         <oldsource>Turn it on in Settings › Connection &amp; About, then restart NectarLink.</oldsource>
         <translation>請在「設定 › 連線」中開啟此選項，然後重新啟動 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="481"/>
+        <location filename="rust_strings.h" line="484"/>
         <source>Use USB debugging is off</source>
         <translation>「使用 USB 除錯」已關閉</translation>
     </message>
@@ -5436,107 +5454,107 @@
         <translation type="vanished">要透過傳輸線連線，NectarLink 可以為你從 Google 下載 Android 的 USB 工具，手機也需要開啟 USB 除錯。Wi-Fi 連線不需要它們。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="482"/>
+        <location filename="rust_strings.h" line="485"/>
         <source>VPNs often keep devices on your network from reaching this PC. If your phone can&apos;t connect, try turning it off.</source>
         <translation>VPN 常會阻止同一網路上的裝置存取此電腦。如果手機無法連線，請嘗試關閉 VPN。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="483"/>
+        <location filename="rust_strings.h" line="486"/>
         <source>While away</source>
         <translation>離開時</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="484"/>
+        <location filename="rust_strings.h" line="487"/>
         <source>Windows Firewall blocks NectarLink</source>
         <translation>Windows 防火牆阻止了 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="485"/>
+        <location filename="rust_strings.h" line="488"/>
         <source>Windows Firewall is off for this network</source>
         <translation>此網路的 Windows 防火牆已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="486"/>
+        <location filename="rust_strings.h" line="489"/>
         <source>Windows Firewall lets your phone connect</source>
         <translation>Windows 防火牆允許手機連線</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="487"/>
+        <location filename="rust_strings.h" line="490"/>
         <source>Your phone can control this PC</source>
         <translation>手機可以控制此電腦</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="488"/>
+        <location filename="rust_strings.h" line="491"/>
         <source>Your phone can play this PC&apos;s sound</source>
         <translation>手機可以播放此電腦的聲音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="489"/>
+        <location filename="rust_strings.h" line="492"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>手機可以顯示此電腦的螢幕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="490"/>
+        <location filename="rust_strings.h" line="493"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>手機還無法控制此電腦</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="491"/>
+        <location filename="rust_strings.h" line="494"/>
         <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
         <translation>手機還無法播放此電腦的聲音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="492"/>
+        <location filename="rust_strings.h" line="495"/>
         <source>Your phone may not be able to connect. Allow it once here.</source>
         <translation>手機可能無法連線。在這裡允許一次即可。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="493"/>
+        <location filename="rust_strings.h" line="496"/>
         <source>a minute ago</source>
         <translation>1 分鐘前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="494"/>
+        <location filename="rust_strings.h" line="497"/>
         <source>adb is running, so a phone with USB debugging on connects over a cable.</source>
         <translation>adb 正在執行，開啟 USB 除錯的手機可以透過傳輸線連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="495"/>
+        <location filename="rust_strings.h" line="498"/>
         <source>adb isn&apos;t running</source>
         <translation>adb 未執行</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="496"/>
+        <location filename="rust_strings.h" line="499"/>
         <source>an hour ago</source>
         <translation>1 小時前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="497"/>
+        <location filename="rust_strings.h" line="500"/>
         <source>just now</source>
         <translation>剛剛</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="452"/>
+        <location filename="rust_strings.h" line="455"/>
         <source>Over Bluetooth</source>
         <translation>透過藍牙</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="394"/>
+        <location filename="rust_strings.h" line="397"/>
         <source>%1 Mbit/s up, %2 Mbit/s down</source>
         <translation>上傳 %1 Mbit/s，下載 %2 Mbit/s</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="410"/>
+        <location filename="rust_strings.h" line="413"/>
         <source>A VPN is on: %1</source>
         <translation>VPN 已開啟：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="421"/>
+        <location filename="rust_strings.h" line="424"/>
         <source>Install %1 with your package manager for background clipboard sync and opening files or links.</source>
         <translation>請用套件管理員安裝 %1，以便在背景同步剪貼簿並開啟檔案或連結。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="451"/>
+        <location filename="rust_strings.h" line="454"/>
         <source>Optional helper tools not found: %1</source>
         <translation>未找到可選的輔助工具：%1</translation>
     </message>
@@ -5670,62 +5688,62 @@
 <context>
     <name>Errors</name>
     <message>
-        <location filename="rust_strings.h" line="500"/>
+        <location filename="rust_strings.h" line="503"/>
         <source>Something went wrong: %1</source>
         <translation>出現問題：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="501"/>
+        <location filename="rust_strings.h" line="504"/>
         <source>That device isn&apos;t paired anymore.</source>
         <translation>該裝置已不再配對。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="502"/>
+        <location filename="rust_strings.h" line="505"/>
         <source>That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings.</source>
         <translation>這需要 Wi-Fi 或傳輸線。藍牙只傳送通知、簡訊、通話、剪貼簿文字和快速設定。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="503"/>
+        <location filename="rust_strings.h" line="506"/>
         <source>The device declined.</source>
         <translation>裝置已拒絕。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="504"/>
+        <location filename="rust_strings.h" line="507"/>
         <source>The device didn&apos;t answer in time.</source>
         <translation>裝置未及時回應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="505"/>
+        <location filename="rust_strings.h" line="508"/>
         <source>The device isn&apos;t connected right now.</source>
         <translation>裝置目前未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="506"/>
+        <location filename="rust_strings.h" line="509"/>
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>裝置上的應用程式尚不支援此功能。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="507"/>
+        <location filename="rust_strings.h" line="510"/>
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>手機離這台電腦太遠。請靠近後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="499"/>
+        <location filename="rust_strings.h" line="502"/>
         <source>Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.</source>
         <translation>已選取 %1，超過傳送佇列中複製檔案的 %2 上限。請分批傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="498"/>
+        <location filename="rust_strings.h" line="501"/>
         <source>Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.</source>
         <translation>已選取 %1，但傳送佇列最多只能暫存 %2 的複製檔案（已有 %3 等待中）。請等待佇列中的項目完成或清除後再試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="508"/>
+        <location filename="rust_strings.h" line="511"/>
         <source>The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.</source>
         <translation>傳送佇列中已有 %1 個項目等待中（上限 %2 個）。請等待完成或清除後再傳送更多內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="509"/>
+        <location filename="rust_strings.h" line="512"/>
         <source>This clipboard image is %1, which exceeds the %2 offline queue limit.</source>
         <translation>此剪貼簿圖片大小為 %1，超過 %2 的離線佇列上限。</translation>
     </message>
@@ -5733,17 +5751,17 @@
 <context>
     <name>FeatureDeviceCards</name>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="60"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="61"/>
         <source>Pair a device to use this</source>
         <translation>配對一台裝置即可使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="114"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="115"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/FeatureDeviceCards.qml" line="114"/>
+        <location filename="../qml/components/FeatureDeviceCards.qml" line="115"/>
         <source>Not connected</source>
         <translation>未連線</translation>
     </message>
@@ -6669,47 +6687,47 @@
 <context>
     <name>FolderSync</name>
     <message>
-        <location filename="rust_strings.h" line="510"/>
+        <location filename="rust_strings.h" line="513"/>
         <source>%1 of %2 files</source>
         <translation>%1 / %2 個檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="511"/>
+        <location filename="rust_strings.h" line="514"/>
         <source>Couldn&apos;t copy %1 of %2 file(s).</source>
         <translation>%2 個檔案中有 %1 個無法複製。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="512"/>
+        <location filename="rust_strings.h" line="515"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>無法讀取手機上的資料夾。請檢查手機是否已連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="513"/>
+        <location filename="rust_strings.h" line="516"/>
         <source>Folders are up to date.</source>
         <translation>資料夾已是最新。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="514"/>
+        <location filename="rust_strings.h" line="517"/>
         <source>Invalid ignore pattern on line %1.</source>
         <translation>第 %1 行的忽略規則無效。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="515"/>
+        <location filename="rust_strings.h" line="518"/>
         <source>Synced %1 file(s).</source>
         <translation>已同步 %1 個檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="516"/>
+        <location filename="rust_strings.h" line="519"/>
         <source>Syncing with %1</source>
         <translation>正在與 %1 同步</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="517"/>
+        <location filename="rust_strings.h" line="520"/>
         <source>The phone hasn&apos;t let this PC into its files yet. Allow it on the phone.</source>
         <translation>手機尚未允許這台電腦存取其檔案。請在手機上允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="518"/>
+        <location filename="rust_strings.h" line="521"/>
         <source>Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.</source>
         <translation>正在等待 Wi-Fi。「僅在 Wi-Fi 下同步」已開啟，而手機不在附近。</translation>
     </message>
@@ -6717,7 +6735,7 @@
 <context>
     <name>Guide</name>
     <message>
-        <location filename="rust_strings.h" line="519"/>
+        <location filename="rust_strings.h" line="522"/>
         <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
 2. Connect both devices to the same Wi-Fi network, or plug your phone into your PC with a USB cable.
 3. Open the Pair step in the setup walkthrough, or click + (Pair a new device) at the bottom of the left rail.
@@ -6730,42 +6748,42 @@
 5. 選擇要為這部手機分享的功能，只授予你想使用的 Android 權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="520"/>
+        <location filename="rust_strings.h" line="523"/>
         <source>Android permissions and why each is optional</source>
         <translation>Android 權限及為何每項都是可選的</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="521"/>
+        <location filename="rust_strings.h" line="524"/>
         <source>Automations</source>
         <translation>自動化</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="522"/>
+        <location filename="rust_strings.h" line="525"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="523"/>
+        <location filename="rust_strings.h" line="526"/>
         <source>Clipboard</source>
         <translation>剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="524"/>
+        <location filename="rust_strings.h" line="527"/>
         <source>Command palette</source>
         <translation>指令面板</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="525"/>
+        <location filename="rust_strings.h" line="528"/>
         <source>Connection Doctor</source>
         <translation>連線診斷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="526"/>
+        <location filename="rust_strings.h" line="529"/>
         <source>Continuity camera</source>
         <translation>接續相機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="527"/>
+        <location filename="rust_strings.h" line="530"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
@@ -6774,22 +6792,22 @@
         <translation type="vanished">Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="528"/>
+        <location filename="rust_strings.h" line="531"/>
         <source>Elevated and Assist modes</source>
         <translation>Elevated 模式與 Assist 模式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="529"/>
+        <location filename="rust_strings.h" line="532"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="530"/>
+        <location filename="rust_strings.h" line="533"/>
         <source>Features reference</source>
         <translation>功能參考</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="531"/>
+        <location filename="rust_strings.h" line="534"/>
         <source>Handoff</source>
         <translation>接力</translation>
     </message>
@@ -6808,7 +6826,7 @@
 4. 你也可以在開啟 USB 除錯後用 USB 傳輸線連線；NectarLink 會自動建立本機通道。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="532"/>
+        <location filename="rust_strings.h" line="535"/>
         <source>If your phone and PC do not see each other:
 
 1. Open Connection Doctor from Settings › Connection or the Command Palette.
@@ -6823,17 +6841,17 @@
 4. 你也可以在開啟 USB 除錯後用 USB 傳輸線連線；NectarLink 會自動建立本機通道。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="533"/>
+        <location filename="rust_strings.h" line="536"/>
         <source>Install and first-time setup</source>
         <translation>安裝與首次設定</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="534"/>
+        <location filename="rust_strings.h" line="537"/>
         <source>Local HTTP API</source>
         <translation>本機 HTTP API</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="535"/>
+        <location filename="rust_strings.h" line="538"/>
         <source>Local by default
 Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.
 
@@ -6852,17 +6870,17 @@ Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC sc
 「分享電腦資料夾」「遠端輸入」和「反向電腦螢幕鏡射」等敏感功能，對每台已配對裝置預設關閉，直到你開啟它們。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="536"/>
+        <location filename="rust_strings.h" line="539"/>
         <source>LocalSend</source>
         <translation>LocalSend</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="537"/>
+        <location filename="rust_strings.h" line="540"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="538"/>
+        <location filename="rust_strings.h" line="541"/>
         <source>Most NectarLink features work in Standard mode with regular Android permissions. Two optional modes unlock deeper system integration:
 
 Elevated mode (Wireless debugging or root)
@@ -6885,12 +6903,12 @@ Assist 模式（Android 無障礙服務）
 - NectarLink 絕不會透過無障礙服務讀取螢幕文字或紀錄按鍵。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="539"/>
+        <location filename="rust_strings.h" line="542"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="540"/>
+        <location filename="rust_strings.h" line="543"/>
         <source>NectarLink links your Android phone and your PC directly on your local network or over a USB cable.
 
 How it works
@@ -6915,7 +6933,7 @@ Android 上的功能層級
 - Assist 模式（可選）：僅在你開啟「遠端輸入」時使用 Android 無障礙服務，讓電腦的滑鼠和鍵盤能夠控制手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="541"/>
+        <location filename="rust_strings.h" line="544"/>
         <source>NectarLink never asks for every permission up front. Each feature works independently:
 
 - Notification Access: Required only if you want phone notifications, inline replies, and notification-backed chat threads on your PC.
@@ -6932,102 +6950,102 @@ Android 上的功能層級
 - 相機和麥克風：僅在將手機用作攝影機、拍攝接續相機照片或錄製語音備忘時才需要。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="542"/>
+        <location filename="rust_strings.h" line="545"/>
         <source>NectarLink overview</source>
         <translation>NectarLink 概覽</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="543"/>
+        <location filename="rust_strings.h" line="546"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="544"/>
+        <location filename="rust_strings.h" line="547"/>
         <source>Phone as speaker</source>
         <translation>手機作為喇叭</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="545"/>
+        <location filename="rust_strings.h" line="548"/>
         <source>Phone as webcam</source>
         <translation>手機作為攝影機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="546"/>
+        <location filename="rust_strings.h" line="549"/>
         <source>Phone controls</source>
         <translation>手機控制</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="547"/>
+        <location filename="rust_strings.h" line="550"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="548"/>
+        <location filename="rust_strings.h" line="551"/>
         <source>Privacy and security</source>
         <translation>隱私與安全</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="549"/>
+        <location filename="rust_strings.h" line="552"/>
         <source>Remote input</source>
         <translation>遠端輸入</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="550"/>
+        <location filename="rust_strings.h" line="553"/>
         <source>Screen mirroring</source>
         <translation>螢幕鏡射</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="551"/>
+        <location filename="rust_strings.h" line="554"/>
         <source>Select any feature card in the Features guide to inspect its live status, jump directly to its control with Show me, or read how it works and what permissions it uses.</source>
         <translation>在功能指南中選擇任意功能卡片，即可檢視其即時狀態，用「帶我去」直接跳到對應的控制，或了解它的工作方式和所用的權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="552"/>
+        <location filename="rust_strings.h" line="555"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="553"/>
+        <location filename="rust_strings.h" line="556"/>
         <source>Share PC folders</source>
         <translation>分享電腦資料夾</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="554"/>
+        <location filename="rust_strings.h" line="557"/>
         <source>Share PC screen</source>
         <translation>分享電腦螢幕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="555"/>
+        <location filename="rust_strings.h" line="558"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="556"/>
+        <location filename="rust_strings.h" line="559"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="557"/>
+        <location filename="rust_strings.h" line="560"/>
         <source>Troubleshooting and Connection Doctor</source>
         <translation>疑難排解與連線診斷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="558"/>
+        <location filename="rust_strings.h" line="561"/>
         <source>Type on phone</source>
         <translation>在手機上輸入</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="559"/>
+        <location filename="rust_strings.h" line="562"/>
         <source>Voice recorder</source>
         <translation>錄音機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="560"/>
+        <location filename="rust_strings.h" line="563"/>
         <source>Wake PC</source>
         <translation>喚醒電腦</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="561"/>
+        <location filename="rust_strings.h" line="564"/>
         <source>What it does
 Browses recent photos, camera shots, and screenshots on your phone without copying your entire library first. You can view full-resolution images, copy them to the clipboard, save them to disk, or drag them directly into other Windows apps.
 
@@ -7057,7 +7075,7 @@ What it needs
 - 在 Android 手機上授予照片和媒體權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="562"/>
+        <location filename="rust_strings.h" line="565"/>
         <source>What it does
 Clipboard history, photos and files. On Windows, you can open the Shelf from the left or right screen edge.
 
@@ -7078,7 +7096,7 @@ What it needs
 - 已配對的手機；最新照片和截圖卡片需要手機上的照片權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="563"/>
+        <location filename="rust_strings.h" line="566"/>
         <source>What it does
 Controls your phone&apos;s Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find My Phone ring from your PC.
 
@@ -7099,7 +7117,7 @@ What it needs
 - 音量、手電筒和尋找手機在標準模式下即可使用；勿擾模式需要「勿擾權限」；在較新的 Android 版本上，Wi-Fi 和藍牙開關需要 Elevated 模式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="564"/>
+        <location filename="rust_strings.h" line="567"/>
         <source>What it does
 Discovers and exchanges files with nearby devices running LocalSend v2 on your local network without requiring pairing.
 
@@ -7120,7 +7138,7 @@ What it needs
 - 在 設定 › 檔案 中開啟「區域網路內的 LocalSend」，並讓兩台裝置處於同一區域網路。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="565"/>
+        <location filename="rust_strings.h" line="568"/>
         <source>What it does
 Displays a compact pill at the top center of your primary monitor for incoming calls, live file transfer progress, media playback, and optional notification previews.
 
@@ -7139,7 +7157,7 @@ What it needs
 - 在 設定 › 一般 中開啟 Nectar Island，並選擇要顯示哪些事件。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="566"/>
+        <location filename="rust_strings.h" line="569"/>
         <source>What it does
 Exposes an opt-in localhost HTTP/JSON and Server-Sent Events API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.
 
@@ -7158,7 +7176,7 @@ What it needs
 - 在 設定 › 連線 中開啟本機自動化 API，並從 api-token.json 讀取持有人權杖。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="567"/>
+        <location filename="rust_strings.h" line="570"/>
         <source>What it does
 Forwards keystrokes and pasted text from your PC keyboard directly to your phone without needing to mirror the phone screen.
 
@@ -7179,7 +7197,7 @@ What it needs
 - 手機上的 Assist 模式（無障礙服務）或 Elevated 模式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="568"/>
+        <location filename="rust_strings.h" line="571"/>
         <source>What it does
 Inspects Windows Firewall rules, network profile type (Private vs Public), UDP discovery sockets, and paired phone reachability, and offers one-click fixes.
 
@@ -7209,7 +7227,7 @@ What it needs
 - 在電腦上隨時可用。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="569"/>
+        <location filename="rust_strings.h" line="572"/>
         <source>What it does
 Keeps selected folders on your phone (such as DCIM/Camera or Download) and folders on your PC in sync in one-way or two-way mode, and lets your phone browse shared PC folders.
 
@@ -7240,7 +7258,7 @@ What it needs
 - 手機上的檔案和媒體存取權限，並在設定中設定至少一則資料夾同步規則。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="570"/>
+        <location filename="rust_strings.h" line="573"/>
         <source>What it does
 Lets you read and send SMS and MMS conversations, plus reply to notification-backed chat threads from messaging apps such as WhatsApp, Signal, and Telegram.
 
@@ -7272,7 +7290,7 @@ What it needs
 - 手機上的通知存取權（用於訊息應用程式的對話）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="571"/>
+        <location filename="rust_strings.h" line="574"/>
         <source>What it does
 Lets your paired phone wake this PC from sleep or soft power-off over your local network using a Wake-on-LAN packet.
 
@@ -7302,7 +7320,7 @@ What it needs
 - 在 Windows 裝置管理器和 BIOS/UEFI 中開啟了網路喚醒的網路卡（有線乙太網路最可靠）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="572"/>
+        <location filename="rust_strings.h" line="575"/>
         <source>What it does
 Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.
 
@@ -7334,7 +7352,7 @@ What it needs
 - 在電腦上為該裝置開啟「遠端滑鼠、鍵盤與 Deck」開關（或在手機請求控制時透過一次性提示批准）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="573"/>
+        <location filename="rust_strings.h" line="576"/>
         <source>What it does
 Mirrors your phone notifications to the Home feed and Windows notification pop-ups. You can reply inline to messages, click action buttons, dismiss individual notifications or groups, and undo a recent dismissal.
 
@@ -7370,7 +7388,7 @@ What it needs
 - 在電腦上為該裝置開啟「通知」開關。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="574"/>
+        <location filename="rust_strings.h" line="577"/>
         <source>What it does
 Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.
 
@@ -7413,7 +7431,7 @@ What it needs
 - 已配對的手機；最新照片和截圖卡片需要手機上的照片權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="575"/>
+        <location filename="rust_strings.h" line="578"/>
         <source>What it does
 Provides a unified, searchable chronological feed of files, photos, clipboard items, calls, messages, and voice recordings shared between your phone and PC.
 
@@ -7443,7 +7461,7 @@ What it needs
 - 對所有已配對裝置自動生效；保留時長可在 設定 › 儲存和隱私 中調整。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="576"/>
+        <location filename="rust_strings.h" line="579"/>
         <source>What it does
 Receives voice notes recorded on your phone and saves them to your PC in your chosen audio format (M4A, MP3, WAV, or FLAC).
 
@@ -7473,7 +7491,7 @@ What it needs
 - 錄製語音備忘時需要手機上的麥克風權限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="577"/>
+        <location filename="rust_strings.h" line="580"/>
         <source>What it does
 Runs automatic trigger-action rules such as locking your PC when your phone disconnects, pausing media when a call arrives, or running a command when your phone connects.
 
@@ -7500,7 +7518,7 @@ What it needs
 - 在那裡新增並開啟一則或多條規則。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="578"/>
+        <location filename="rust_strings.h" line="581"/>
         <source>What it does
 Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, NectarLink places the item in the Waiting to send queue and delivers it automatically as soon as your phone reconnects.
 
@@ -7521,7 +7539,7 @@ What it needs
 - 已配對的手機，並為該裝置開啟「檔案」開關。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="579"/>
+        <location filename="rust_strings.h" line="582"/>
         <source>What it does
 Sends web links, video links with their current playback timestamp, map coordinates or street addresses, and documents to your phone so they open immediately in the right app.
 
@@ -7540,7 +7558,7 @@ What it needs
 - 已配對的手機；線上時立即傳送，手機離線時自動排隊。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="580"/>
+        <location filename="rust_strings.h" line="583"/>
         <source>What it does
 Shares copied text, rich HTML/RTF text, images, and small copied file sets between your PC and phone. Keeps an encrypted local history of up to 50 items with pinning and smart context chips for links, phone numbers, addresses, and tracking codes.
 
@@ -7573,7 +7591,7 @@ What it needs
 - 在 Android 10 及以上版本上，手機到電腦的背景剪貼簿同步透過通知、NectarLink 快速設定圖磚或 Elevated 模式實現。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="581"/>
+        <location filename="rust_strings.h" line="584"/>
         <source>What it does
 Shows incoming and active phone calls on your PC with Answer, Decline, and Reject with SMS actions, plus browsable call history, contacts, and a dialpad.
 
@@ -7596,7 +7614,7 @@ What it needs
 - 通話音訊仍在手機上（或與手機配對的耳機上）；在 Android 12 及以上版本，Elevated 模式可解鎖靜音、擴音、保留通話和撥號鍵盤控制。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="582"/>
+        <location filename="rust_strings.h" line="585"/>
         <source>What it does
 Streams your PC system audio to your connected phone in real time over the encrypted connection so you can listen through your phone speakers or headphones.
 
@@ -7626,7 +7644,7 @@ What it needs
 - 透過區域網路 Wi-Fi 或 USB 連線的已配對手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="583"/>
+        <location filename="rust_strings.h" line="586"/>
         <source>What it does
 Streams your PC&apos;s screen to your phone so you can view your desktop from across the room and use your phone as a trackpad or laser pointer.
 
@@ -7656,7 +7674,7 @@ What it needs
 - 在電腦上為該裝置開啟「將電腦螢幕分享到手機」開關，或在手機請求檢視螢幕時一次性批准。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="584"/>
+        <location filename="rust_strings.h" line="587"/>
         <source>What it does
 Streams your phone camera into the NectarLink Virtual Camera on Windows so Zoom, Teams, Meet, Discord, and OBS can use your phone&apos;s rear or front camera at up to 4K.
 
@@ -7689,7 +7707,7 @@ What it needs
 - 讓其他應用程式看到它：設定 › 攝影機 中的虛擬攝影機附加元件。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="585"/>
+        <location filename="rust_strings.h" line="588"/>
         <source>What it does
 Streams your phone screen into a low-latency desktop window with hardware-accelerated decoding, or opens individual Android apps in their own windows on your PC.
 
@@ -7714,7 +7732,7 @@ What it needs
 - Assist 模式或 Elevated 模式讓你可以在鏡射視窗中點選、捲動和輸入。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="586"/>
+        <location filename="rust_strings.h" line="589"/>
         <source>What it does
 Syncs media playback between your phone and PC, switches Windows audio output and microphone devices, and turns your phone into a customizable grid of shortcut tiles, macros, and volume sliders.
 
@@ -7733,7 +7751,7 @@ What it needs
 - 透過任意活動連線相連的已配對手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="587"/>
+        <location filename="rust_strings.h" line="590"/>
         <source>What it does
 Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.
 
@@ -7764,52 +7782,52 @@ What it needs
 <context>
     <name>Hdc</name>
     <message>
-        <location filename="rust_strings.h" line="588"/>
+        <location filename="rust_strings.h" line="591"/>
         <source>Choose the phone first.</source>
         <translation>請先選擇手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="589"/>
+        <location filename="rust_strings.h" line="592"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
         <translation>找不到該程式。請重新選擇 hdc 程式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="590"/>
+        <location filename="rust_strings.h" line="593"/>
         <source>Couldn&apos;t run the hdc program.</source>
         <translation>無法執行 hdc 程式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="591"/>
+        <location filename="rust_strings.h" line="594"/>
         <source>HDC couldn&apos;t reach the phone.</source>
         <translation>HDC 無法連上手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="592"/>
+        <location filename="rust_strings.h" line="595"/>
         <source>HDC didn&apos;t answer in time.</source>
         <translation>HDC 沒有及時回應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="593"/>
+        <location filename="rust_strings.h" line="596"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
         <translation>請選擇這台電腦上的 hdc 程式，不要選網路共用資料夾中的。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="594"/>
+        <location filename="rust_strings.h" line="597"/>
         <source>Pick the hdc program first.</source>
         <translation>請先選擇 hdc 程式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="595"/>
+        <location filename="rust_strings.h" line="598"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
         <translation>這不是 hdc 程式。請從華為的命令列工具中選擇 hdc。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="596"/>
+        <location filename="rust_strings.h" line="599"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
         <translation>請依手機顯示的格式輸入位址，例如 192.168.1.20:5555。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="597"/>
+        <location filename="rust_strings.h" line="600"/>
         <source>Worked</source>
         <translation>成功</translation>
     </message>
@@ -8760,134 +8778,134 @@ What it needs
         <translation>透過 LocalSend 傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="134"/>
+        <location filename="../qml/pages/HomePage.qml" line="152"/>
         <source>never</source>
         <translation>從未</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="136"/>
+        <location filename="../qml/pages/HomePage.qml" line="154"/>
         <source>just now</source>
         <translation>剛剛</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="137"/>
+        <location filename="../qml/pages/HomePage.qml" line="155"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%n 分鐘前</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="139"/>
+        <location filename="../qml/pages/HomePage.qml" line="157"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%n 小時前</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="147"/>
+        <location filename="../qml/pages/HomePage.qml" line="165"/>
         <source>~%1 min to full</source>
         <translation>約 %1 分鐘充滿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="150"/>
+        <location filename="../qml/pages/HomePage.qml" line="168"/>
         <source>~%1h %2m to full</source>
         <translation>約 %1 小時 %2 分鐘充滿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="150"/>
+        <location filename="../qml/pages/HomePage.qml" line="168"/>
         <source>~%1h to full</source>
         <translation>約 %1 小時充滿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="188"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="24"/>
         <source>New: Features guide</source>
         <translation>新增：功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="195"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="31"/>
         <source>See what each feature needs and where to find it.</source>
         <translation>了解每項功能需要什麼，以及在哪裡找到它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="207"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="43"/>
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="214"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="50"/>
         <source>Open features guide</source>
         <translation>開啟功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="288"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="73"/>
         <source>Try Hive, the new theme</source>
         <translation>試試新主題「蜂巢」</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="295"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="80"/>
         <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
         <translation>炭黑底色上的蜜色，或溫暖的蠟色，應用程式背後還有鮮活的蜂巢。可隨時在設定 › 外觀中更換。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="307"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="92"/>
         <source>Not now</source>
         <translation>稍後再說</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="314"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="99"/>
         <source>Try Hive</source>
         <translation>試用蜂巢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="342"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="25"/>
         <source>No phone paired yet</source>
         <translation>尚未配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="349"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="32"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
         <translation>透過 Wi-Fi 或 USB 配對你的 Android 手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="362"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="45"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="369"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="52"/>
         <source>Setup walkthrough</source>
         <translation>設定導覽</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="375"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="58"/>
         <source>Pair a phone</source>
         <translation>配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="507"/>
-        <location filename="../qml/pages/HomePage.qml" line="3435"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="20"/>
+        <location filename="../qml/pages/HomePage.qml" line="1071"/>
         <source>Transfers</source>
         <translation>傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="516"/>
-        <location filename="../qml/pages/HomePage.qml" line="1122"/>
-        <location filename="../qml/pages/HomePage.qml" line="3452"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="29"/>
+        <location filename="../qml/components/HomeTransfersCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="1088"/>
         <source>Clear finished</source>
         <translation>清除已完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="582"/>
+        <location filename="../qml/pages/HomePage.qml" line="372"/>
         <source>Drop to send to %1</source>
         <translation>拖放到此處傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="589"/>
+        <location filename="../qml/pages/HomePage.qml" line="379"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>拖放文件時按住 Shift，可在送達後立即開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="708"/>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
         <source>%1% · %2</source>
         <translation>%1% · %2</translation>
     </message>
@@ -8900,83 +8918,83 @@ What it needs
         <translation type="vanished">電量低</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1303"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="181"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="685"/>
-        <location filename="../qml/pages/HomePage.qml" line="3328"/>
+        <location filename="../qml/pages/HomePage.qml" line="475"/>
+        <location filename="../qml/pages/HomePage.qml" line="964"/>
         <source>Away · %1 ms</source>
         <translation>離開 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="685"/>
-        <location filename="../qml/pages/HomePage.qml" line="3328"/>
+        <location filename="../qml/pages/HomePage.qml" line="475"/>
+        <location filename="../qml/pages/HomePage.qml" line="964"/>
         <source>Away</source>
         <translation>離開</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="690"/>
+        <location filename="../qml/pages/HomePage.qml" line="480"/>
         <source>USB · %1 ms</source>
         <translation>USB · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="690"/>
+        <location filename="../qml/pages/HomePage.qml" line="480"/>
         <source>USB</source>
         <translation>USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="692"/>
-        <location filename="../qml/pages/HomePage.qml" line="697"/>
+        <location filename="../qml/pages/HomePage.qml" line="482"/>
+        <location filename="../qml/pages/HomePage.qml" line="487"/>
         <source>Wi‑Fi · %1 ms</source>
         <translation>Wi-Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="692"/>
-        <location filename="../qml/pages/HomePage.qml" line="697"/>
-        <location filename="../qml/pages/HomePage.qml" line="1522"/>
-        <location filename="../qml/pages/HomePage.qml" line="1528"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="102"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/pages/HomePage.qml" line="482"/>
+        <location filename="../qml/pages/HomePage.qml" line="487"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1375"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="253"/>
         <source>Cellular</source>
         <translation>行動網路</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="696"/>
+        <location filename="../qml/pages/HomePage.qml" line="486"/>
         <source> · %1 ms</source>
         <translation> · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="698"/>
-        <location filename="../qml/pages/HomePage.qml" line="3330"/>
+        <location filename="../qml/pages/HomePage.qml" line="488"/>
+        <location filename="../qml/pages/HomePage.qml" line="966"/>
         <source>Not reconnecting</source>
         <translation>不自動重連</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="699"/>
-        <location filename="../qml/pages/HomePage.qml" line="3331"/>
+        <location filename="../qml/pages/HomePage.qml" line="489"/>
+        <location filename="../qml/pages/HomePage.qml" line="967"/>
         <source>Offline · %1</source>
         <translation>離線 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="700"/>
-        <location filename="../qml/pages/HomePage.qml" line="3332"/>
+        <location filename="../qml/pages/HomePage.qml" line="490"/>
+        <location filename="../qml/pages/HomePage.qml" line="968"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1204"/>
-        <location filename="../qml/pages/HomePage.qml" line="1356"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="82"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="234"/>
         <source>Troubleshoot</source>
         <translation>疑難排解</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1673"/>
-        <location filename="../qml/pages/HomePage.qml" line="1688"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="253"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="268"/>
         <source>Phone sound volume</source>
         <translation>手機聲音音量</translation>
     </message>
@@ -8985,28 +9003,28 @@ What it needs
         <translation type="vanished">聊天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2509"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="34"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2510"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="35"/>
         <source>Chat with %1</source>
         <translation>與 %1 聊天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2574"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="99"/>
         <source>Write a note to %1</source>
         <translation>寫則訊息給 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2585"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="110"/>
         <source>From %1 · %2</source>
         <translation>來自 %1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2572"/>
-        <location filename="../qml/pages/HomePage.qml" line="2586"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="97"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="111"/>
         <source>You · %1</source>
         <translation>你 · %1</translation>
     </message>
@@ -9019,25 +9037,25 @@ What it needs
         <translation type="vanished">複製標題和文字</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3402"/>
+        <location filename="../qml/pages/HomePage.qml" line="1038"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>設定中已關閉「同步剪貼簿」，複製的內容只能透過「傳送剪貼簿」傳過去。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1196"/>
-        <location filename="../qml/pages/HomePage.qml" line="1348"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="74"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="226"/>
         <source>Stop reconnecting</source>
         <translation>停止自動重連</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1196"/>
-        <location filename="../qml/pages/HomePage.qml" line="1325"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="74"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="203"/>
         <source>Disconnect</source>
         <translation>中斷連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1204"/>
-        <location filename="../qml/pages/HomePage.qml" line="1356"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="82"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="234"/>
         <source>Reconnect</source>
         <translation>重新連線</translation>
     </message>
@@ -9052,67 +9070,67 @@ What it needs
         <translation>沒有正在播放的內容</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1839"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="25"/>
         <source>Mirror screen</source>
         <translation>鏡射</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1845"/>
-        <location filename="../qml/pages/HomePage.qml" line="1920"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="31"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="106"/>
         <source>Open an app</source>
         <translation>開啟應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1840"/>
-        <location filename="../qml/pages/HomePage.qml" line="3354"/>
-        <location filename="../qml/pages/HomePage.qml" line="3915"/>
+        <location filename="../qml/components/HomeLocalSendPeers.qml" line="87"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="990"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1846"/>
-        <location filename="../qml/pages/HomePage.qml" line="1921"/>
-        <location filename="../qml/pages/HomePage.qml" line="3360"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="32"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="107"/>
+        <location filename="../qml/pages/HomePage.qml" line="996"/>
         <source>Send a folder</source>
         <translation>傳送資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1841"/>
-        <location filename="../qml/pages/HomePage.qml" line="3366"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
+        <location filename="../qml/pages/HomePage.qml" line="1002"/>
         <source>Send clipboard</source>
         <translation>傳送剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1922"/>
-        <location filename="../qml/pages/HomePage.qml" line="2998"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="19"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
         <source>Clipboard history</source>
         <translation>剪貼簿歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1842"/>
-        <location filename="../qml/pages/HomePage.qml" line="3385"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
+        <location filename="../qml/pages/HomePage.qml" line="1021"/>
         <source>Stop ringing</source>
         <translation>停止響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1842"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
         <source>Find phone</source>
         <translation>尋找手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="732"/>
-        <location filename="../qml/pages/HomePage.qml" line="3409"/>
+        <location filename="../qml/pages/HomePage.qml" line="522"/>
+        <location filename="../qml/pages/HomePage.qml" line="1045"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="746"/>
+        <location filename="../qml/pages/HomePage.qml" line="536"/>
         <source>Hand off &amp; open on %1</source>
         <translation>接力並在 %1 上開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="762"/>
-        <location filename="../qml/pages/HomePage.qml" line="3415"/>
+        <location filename="../qml/pages/HomePage.qml" line="552"/>
+        <location filename="../qml/pages/HomePage.qml" line="1051"/>
         <source>Send a folder to %1</source>
         <translation>傳送資料夾到 %1</translation>
     </message>
@@ -9165,52 +9183,52 @@ What it needs
         <translation type="vanished">重試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1733"/>
-        <location filename="../qml/pages/HomePage.qml" line="1923"/>
-        <location filename="../qml/pages/HomePage.qml" line="2837"/>
-        <location filename="../qml/ShelfWindow.qml" line="2569"/>
-        <location filename="../qml/ShelfWindow.qml" line="2611"/>
+        <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="313"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="36"/>
+        <location filename="../qml/components/ShelfEditSheet.qml" line="58"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1114"/>
-        <location filename="../qml/pages/HomePage.qml" line="3444"/>
+        <location filename="../qml/components/HomeTransfersCard.qml" line="18"/>
+        <location filename="../qml/pages/HomePage.qml" line="1080"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2286"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="20"/>
         <source>Notifications · %1</source>
         <translation>通知 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2286"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="20"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2293"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="27"/>
         <source>Resume pop-ups</source>
         <translation>恢復快顯通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2293"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="27"/>
         <source>Pause pop-ups</source>
         <translation>暫停快顯通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2301"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="35"/>
         <source>History</source>
         <translation>歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2302"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="36"/>
         <source>Notification history (last 24 hours)</source>
         <translation>通知歷史紀錄（最近 24 小時）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2315"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="49"/>
         <source>Clear all</source>
         <translation>全部清除</translation>
     </message>
@@ -9220,63 +9238,63 @@ What it needs
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2432"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="166"/>
         <source>No notifications</source>
         <translation>沒有通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2434"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="168"/>
         <source>Notifications unavailable</source>
         <translation>通知不可用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2435"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="169"/>
         <source>Connect %1 to view notifications</source>
         <translation>連線 %1 以檢視通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2463"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="197"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>桌面通知已關閉。請在系統的通知設定中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2462"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="196"/>
         <source>Windows notifications are off.</source>
         <translation>Windows 通知已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2470"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="204"/>
         <source>Turn on</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1005"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="63"/>
         <source>Webcam</source>
         <translation>攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1016"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="74"/>
         <source>Streaming from %1</source>
         <translation>正在從 %1 傳輸畫面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1040"/>
-        <location filename="../qml/pages/HomePage.qml" line="2099"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="49"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="98"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1076"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="134"/>
         <source>Back</source>
         <translation>後置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1077"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="135"/>
         <source>Front</source>
         <translation>前置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1095"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="153"/>
         <source>Mirror</source>
         <translation>鏡射</translation>
     </message>
@@ -9285,59 +9303,59 @@ What it needs
         <translation type="vanished">手機控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1449"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="29"/>
         <source>Less</source>
         <translation>收起</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1449"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="29"/>
         <source>Sound &amp; display</source>
         <translation>聲音與顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1522"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="102"/>
         <source>DND</source>
         <translation>勿擾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1528"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
         <source>Do Not Disturb</source>
         <translation>勿擾模式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1522"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="102"/>
         <source>Torch</source>
         <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1528"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
         <source>Flashlight</source>
         <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1523"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="103"/>
         <source>BT</source>
         <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1523"/>
-        <location filename="../qml/pages/HomePage.qml" line="1529"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="103"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="109"/>
         <source>Location</source>
         <translation>位置資訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1529"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="109"/>
         <source>Bluetooth</source>
         <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="696"/>
-        <location filename="../qml/pages/HomePage.qml" line="1523"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="103"/>
+        <location filename="../qml/pages/HomePage.qml" line="486"/>
         <source>Hotspot</source>
         <translation>熱點</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1529"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="109"/>
         <source>Instant Hotspot</source>
         <translation>即時熱點</translation>
     </message>
@@ -9378,67 +9396,67 @@ What it needs
         <translation type="vanished">請在 %1 上允許</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1724"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="304"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>關閉 Wi-Fi 可能會中斷 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1739"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="319"/>
         <source>Turn off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1764"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="344"/>
         <source>Ring</source>
         <translation>響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1765"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="345"/>
         <source>Vibrate</source>
         <translation>震動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1766"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
         <source>Silent</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1783"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="363"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1794"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="374"/>
         <source>Brightness</source>
         <translation>亮度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1843"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
         <source>Continuity Camera</source>
         <translation>接續相機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1923"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <source>Scan document</source>
         <translation>掃描文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1844"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="30"/>
         <source>Phone as webcam</source>
         <translation>手機作為攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1880"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="66"/>
         <source>Streaming</source>
         <translation>正在傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2155"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="105"/>
         <source>Type on phone</source>
         <translation>在手機上輸入</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2124"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="74"/>
         <source>Sent: %1</source>
         <translation>已傳送：%1</translation>
     </message>
@@ -9447,50 +9465,50 @@ What it needs
         <translation type="vanished">正在監聽按鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1579"/>
-        <location filename="../qml/pages/HomePage.qml" line="2126"/>
-        <location filename="../qml/pages/HomePage.qml" line="3598"/>
+        <location filename="../qml/components/HomeActionTile.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="159"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="76"/>
         <source>When connected</source>
         <translation>連線後</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2099"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="49"/>
         <source>Start</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2170"/>
-        <location filename="../qml/pages/HomePage.qml" line="2265"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="120"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="215"/>
         <source>Clipboard</source>
         <translation>剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2245"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="195"/>
         <source>Type here: keys go to %1</source>
         <translation>在此輸入：按鍵將傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2246"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="196"/>
         <source>Click to focus keyboard</source>
         <translation>點選以聚焦鍵盤</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2253"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="203"/>
         <source>Ctrl+V pastes · Esc stops</source>
         <translation>Ctrl+V 貼上 · Esc 停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2262"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="212"/>
         <source>Paste</source>
         <translation>貼上</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2614"/>
+        <location filename="../qml/components/HomeTimelineCard.qml" line="23"/>
         <source>View all</source>
         <translation>檢視全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2628"/>
+        <location filename="../qml/components/HomeTimelineCard.qml" line="37"/>
         <source>No recent activity</source>
         <translation>沒有最近活動</translation>
     </message>
@@ -9527,40 +9545,40 @@ What it needs
         <translation type="vanished">在動態中顯示，並以 Windows 快顯通知呈現。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2974"/>
-        <location filename="../qml/pages/HomePage.qml" line="3241"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="269"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="129"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2842"/>
-        <location filename="../qml/ShelfWindow.qml" line="2571"/>
+        <location filename="../qml/components/HomeNicknameSheet.qml" line="73"/>
+        <location filename="../qml/components/ShelfEditSheet.qml" line="60"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="688"/>
+        <location filename="../qml/pages/HomePage.qml" line="478"/>
         <source>USB network · %1 ms</source>
         <translation>USB 網路 · %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="688"/>
+        <location filename="../qml/pages/HomePage.qml" line="478"/>
         <source>USB network</source>
         <translation>USB 網路</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="942"/>
+        <location filename="../qml/components/HomeCallCard.qml" line="12"/>
         <source>Shows during a call</source>
         <translation>通話時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="960"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="18"/>
         <source>Shows while the phone is this PC&apos;s webcam</source>
         <translation>手機用作這台電腦的攝影機時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="843"/>
-        <location filename="../qml/pages/HomePage.qml" line="1030"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="88"/>
+        <location filename="../qml/pages/HomePage.qml" line="633"/>
         <source>Open in a window</source>
         <translation>在視窗中開啟</translation>
     </message>
@@ -9577,115 +9595,115 @@ What it needs
         <translation type="vanished">等待 Wi-Fi 或傳輸線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1108"/>
+        <location filename="../qml/components/HomeTransfersCard.qml" line="12"/>
         <source>Shows while files are on their way</source>
         <translation>傳輸檔案時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1318"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="196"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>透過手機的 USB 網路共用連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1372"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="250"/>
         <source>Battery</source>
         <translation>電池</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1374"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="252"/>
         <source>Mobile signal</source>
         <translation>行動訊號</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1375"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="253"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · %2 格（共 4 格）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1377"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
         <source>Wi‑Fi signal</source>
         <translation>Wi-Fi 訊號</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1377"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
         <source>%1 of 4 bars</source>
         <translation>%1 格（共 4 格）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1379"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="257"/>
         <source>Paired</source>
         <translation>已配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1810"/>
+        <location filename="../qml/components/HomeNowPlayingCard.qml" line="13"/>
         <source>Shows when something plays</source>
         <translation>有內容播放時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2039"/>
+        <location filename="../qml/components/HomeLocalSendCard.qml" line="16"/>
         <source>Shows while a LocalSend device is near</source>
         <translation>附近有 LocalSend 裝置時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2127"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="77"/>
         <source>Keys you type here go to %1</source>
         <translation>在這裡輸入的按鍵會傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2571"/>
+        <location filename="../qml/components/HomeChatCard.qml" line="96"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2741"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="50"/>
         <source>Nothing on Home yet</source>
         <translation>首頁上還沒有內容</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2749"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="58"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>新增卡片，或重設為預設版面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2757"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="66"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2762"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="71"/>
         <source>Add cards</source>
         <translation>新增卡片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2863"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="18"/>
         <source>Notification history</source>
         <translation>通知歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2871"/>
-        <location filename="../qml/pages/HomePage.qml" line="3009"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="30"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="26"/>
         <source>Clear history</source>
         <translation>清除歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2881"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="36"/>
         <source>Dismissed notifications from the last 24 hours.</source>
         <translation>最近 24 小時內已忽略的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2882"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="37"/>
         <source>No recent notifications.</source>
         <translation>沒有最近的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2926"/>
-        <location filename="../qml/pages/HomePage.qml" line="2933"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="81"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="88"/>
         <source>Search notification history</source>
         <translation>搜尋通知歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2970"/>
-        <location filename="../qml/pages/HomePage.qml" line="3237"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="265"/>
+        <location filename="../qml/components/HomeHistorySheet.qml" line="125"/>
         <source>Nothing matches “%1”.</source>
         <translation>沒有符合「%1」的內容。</translation>
     </message>
@@ -9694,170 +9712,175 @@ What it needs
         <translation type="vanished">最近 50 筆分享剪貼內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3020"/>
-        <location filename="../qml/ShelfWindow.qml" line="1863"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="41"/>
+        <location filename="../qml/ShelfWindow.qml" line="1792"/>
         <source>No shared clips yet.</source>
         <translation>還沒有分享的剪貼內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3062"/>
-        <location filename="../qml/pages/HomePage.qml" line="3069"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="83"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="90"/>
         <source>Search clipboard history</source>
         <translation>搜尋剪貼簿歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3092"/>
-        <location filename="../qml/ShelfWindow.qml" line="248"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
+        <location filename="../qml/ShelfWindow.qml" line="249"/>
         <source>From %1</source>
         <translation>來自 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3092"/>
-        <location filename="../qml/ShelfWindow.qml" line="249"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="120"/>
+        <location filename="../qml/ShelfWindow.qml" line="250"/>
         <source>From phone</source>
         <translation>來自手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3093"/>
-        <location filename="../qml/ShelfWindow.qml" line="250"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
+        <location filename="../qml/ShelfWindow.qml" line="251"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3093"/>
-        <location filename="../qml/ShelfWindow.qml" line="251"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="121"/>
+        <location filename="../qml/ShelfWindow.qml" line="252"/>
         <source>From this PC</source>
         <translation>來自本機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3099"/>
-        <location filename="../qml/ShelfWindow.qml" line="295"/>
-        <location filename="../qml/ShelfWindow.qml" line="1570"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="127"/>
+        <location filename="../qml/ShelfWindow.qml" line="296"/>
+        <location filename="../qml/ShelfWindow.qml" line="1499"/>
         <source>Image</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3150"/>
-        <location filename="../qml/ShelfWindow.qml" line="262"/>
-        <location filename="../qml/ShelfWindow.qml" line="1707"/>
-        <location filename="../qml/ShelfWindow.qml" line="1756"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="178"/>
+        <location filename="../qml/ShelfWindow.qml" line="263"/>
+        <location filename="../qml/ShelfWindow.qml" line="1636"/>
+        <location filename="../qml/ShelfWindow.qml" line="1685"/>
         <source>Pinned</source>
         <translation>已釘選</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3195"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="223"/>
         <source>Open on phone</source>
         <translation>在手機上開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3204"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="232"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3212"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="240"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3218"/>
-        <location filename="../qml/ShelfWindow.qml" line="1669"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
+        <location filename="../qml/ShelfWindow.qml" line="1598"/>
         <source>Unpin</source>
         <translation>取消釘選</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3218"/>
-        <location filename="../qml/ShelfWindow.qml" line="1670"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="246"/>
+        <location filename="../qml/ShelfWindow.qml" line="1599"/>
         <source>Pin</source>
         <translation>釘選</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3223"/>
-        <location filename="../qml/ShelfWindow.qml" line="1680"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="251"/>
+        <location filename="../qml/ShelfWindow.qml" line="1609"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3329"/>
+        <location filename="../qml/pages/HomePage.qml" line="965"/>
         <source>Connected · %1 ms</source>
         <translation>已連線 · %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3329"/>
+        <location filename="../qml/pages/HomePage.qml" line="965"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="708"/>
-        <location filename="../qml/pages/HomePage.qml" line="3334"/>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
+        <location filename="../qml/pages/HomePage.qml" line="970"/>
         <source>%1% · charging</source>
         <translation>%1% · 正在充電</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="706"/>
-        <location filename="../qml/pages/HomePage.qml" line="1681"/>
-        <location filename="../qml/pages/HomePage.qml" line="1689"/>
-        <location filename="../qml/pages/HomePage.qml" line="3335"/>
-        <location filename="../qml/pages/HomePage.qml" line="3677"/>
-        <location filename="../qml/pages/HomePage.qml" line="3688"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="261"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="269"/>
+        <location filename="../qml/components/HomeToggleSlider.qml" line="58"/>
+        <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
+        <location filename="../qml/pages/HomePage.qml" line="496"/>
+        <location filename="../qml/pages/HomePage.qml" line="971"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3376"/>
+        <location filename="../qml/pages/HomePage.qml" line="1012"/>
         <source>Open a link</source>
         <translation>開啟連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3385"/>
+        <location filename="../qml/pages/HomePage.qml" line="1021"/>
         <source>Ring PC</source>
         <translation>讓電腦響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3401"/>
+        <location filename="../qml/pages/HomePage.qml" line="1037"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>在這裡複製的內容也會傳送到 %1，在那邊複製的內容會傳到這裡。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2041"/>
-        <location filename="../qml/pages/HomePage.qml" line="3829"/>
+        <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
+        <location filename="../qml/pages/HomePage.qml" line="1120"/>
         <source>LocalSend nearby · %1</source>
         <translation>LocalSend 附近 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2042"/>
-        <location filename="../qml/pages/HomePage.qml" line="3830"/>
+        <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
+        <location filename="../qml/pages/HomePage.qml" line="1121"/>
         <source>LocalSend nearby</source>
         <translation>LocalSend 附近</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2048"/>
-        <location filename="../qml/pages/HomePage.qml" line="3839"/>
+        <location filename="../qml/components/HomeLocalSendCard.qml" line="25"/>
+        <location filename="../qml/pages/HomePage.qml" line="1130"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3019"/>
+        <location filename="../qml/components/HomeClipboardSheet.qml" line="40"/>
         <source>Recent shared clips.</source>
         <translation>最近分享的剪貼內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3498"/>
+        <location filename="../qml/components/HomeTransferRows.qml" line="43"/>
         <source>+%1 more</source>
         <translation>還有 %1 項</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3857"/>
+        <location filename="../qml/components/HomeLocalSendPeers.qml" line="20"/>
         <source>Listening for LocalSend devices on your Wi‑Fi network.</source>
         <translation>正在你的 Wi-Fi 網路上監聽 LocalSend 裝置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3858"/>
+        <location filename="../qml/components/HomeLocalSendPeers.qml" line="21"/>
         <source>LocalSend port 53317 is busy on this PC (another LocalSend app may be running).</source>
         <translation>本機的 LocalSend 連接埠 53317 已被佔用（可能正在執行另一個 LocalSend 應用程式）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="3897"/>
+        <location filename="../qml/components/HomeLocalSendPeers.qml" line="30"/>
+        <source>Your paired devices send through NectarLink and aren&apos;t listed here.</source>
+        <translation>已配對的裝置透過 NectarLink 傳送，不會顯示在這裡。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/HomeLocalSendPeers.qml" line="69"/>
         <source>Nearby device</source>
         <translation>附近裝置</translation>
     </message>
@@ -9874,141 +9897,141 @@ What it needs
         <translation type="vanished">用外部程式開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1291"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="169"/>
         <source>Set nickname</source>
         <translation>設定暱稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1291"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="169"/>
         <source>Change nickname</source>
         <translation>更改暱稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2125"/>
+        <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="75"/>
         <source>Tap a text box on the phone, then type</source>
         <translation>先在手機上點一下文字框，然後輸入</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2799"/>
-        <location filename="../qml/pages/HomePage.qml" line="2829"/>
+        <location filename="../qml/components/HomeNicknameSheet.qml" line="30"/>
+        <location filename="../qml/components/HomeNicknameSheet.qml" line="60"/>
         <source>Phone nickname</source>
         <translation>手機暱稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2807"/>
+        <location filename="../qml/components/HomeNicknameSheet.qml" line="38"/>
         <source>Set a custom name for this phone on your PC. Leave blank to use &quot;%1&quot;.</source>
         <translation>在你的電腦上為此手機設定自訂名稱。留空以使用「%1」。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="686"/>
+        <location filename="../qml/pages/HomePage.qml" line="476"/>
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>藍牙：通知、簡訊和通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2420"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="154"/>
         <source>See all</source>
         <translation>檢視全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2421"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="155"/>
         <source>See all notifications</source>
         <translation>檢視全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2353"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="87"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1 不在附近，通知已暫緩</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2362"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="96"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>無法判斷：%1 的藍牙已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2363"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="97"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>無法判斷：%1 無權尋找附近的裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2364"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="98"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>無法判斷：這台電腦沒有發出藍牙訊號</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="2365"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="99"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>無法判斷 %1 是否在附近</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="784"/>
-        <location filename="../qml/pages/HomePage.qml" line="832"/>
+        <location filename="../qml/pages/HomePage.qml" line="574"/>
+        <location filename="../qml/pages/HomePage.qml" line="622"/>
         <source>Phone screen</source>
         <translation>手機畫面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="785"/>
+        <location filename="../qml/pages/HomePage.qml" line="575"/>
         <source>Window: %1</source>
         <translation>視窗：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="786"/>
+        <location filename="../qml/pages/HomePage.qml" line="576"/>
         <source>A window on this PC</source>
         <translation>這台電腦上的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="787"/>
+        <location filename="../qml/pages/HomePage.qml" line="577"/>
         <source>Video: %1</source>
         <translation>影片：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="788"/>
+        <location filename="../qml/pages/HomePage.qml" line="578"/>
         <source>A video file</source>
         <translation>影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="789"/>
-        <location filename="../qml/pages/HomePage.qml" line="829"/>
+        <location filename="../qml/pages/HomePage.qml" line="579"/>
+        <location filename="../qml/pages/HomePage.qml" line="619"/>
         <source>Phone camera</source>
         <translation>手機相機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="834"/>
+        <location filename="../qml/pages/HomePage.qml" line="624"/>
         <source>A window on this PC…</source>
         <translation>這台電腦上的視窗…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="839"/>
+        <location filename="../qml/pages/HomePage.qml" line="629"/>
         <source>Choose a video file…</source>
         <translation>選擇影片檔案…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="844"/>
+        <location filename="../qml/pages/HomePage.qml" line="634"/>
         <source>Webcam settings</source>
         <translation>攝影機設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="851"/>
+        <location filename="../qml/pages/HomePage.qml" line="641"/>
         <source>No open windows found</source>
         <translation>找不到開啟的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="894"/>
+        <location filename="../qml/pages/HomePage.qml" line="684"/>
         <source>Choose a video file</source>
         <translation>選擇影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="897"/>
+        <location filename="../qml/pages/HomePage.qml" line="687"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>影片 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="898"/>
+        <location filename="../qml/pages/HomePage.qml" line="688"/>
         <source>All files (*)</source>
         <translation>所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1069"/>
-        <location filename="../qml/pages/HomePage.qml" line="1924"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
+        <location filename="../qml/components/HomeWebcamCard.qml" line="127"/>
         <source>Webcam source</source>
         <translation>攝影機來源</translation>
     </message>
@@ -10016,17 +10039,17 @@ What it needs
 <context>
     <name>Hotspot</name>
     <message>
-        <location filename="rust_strings.h" line="598"/>
+        <location filename="rust_strings.h" line="601"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>沒有找到 %1 的熱點。請確認熱點已開啟，然後在 Windows 的 Wi-Fi 清單中選擇 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="599"/>
+        <location filename="rust_strings.h" line="602"/>
         <source>Connected to %1&apos;s hotspot.</source>
         <translation>已連線到 %1 的熱點。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="600"/>
+        <location filename="rust_strings.h" line="603"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>無法連線到 %1 的熱點。請在 Windows 的 Wi-Fi 清單中選擇 %2。</translation>
     </message>
@@ -10053,233 +10076,233 @@ What it needs
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="744"/>
+        <location filename="../qml/IslandWindow.qml" line="903"/>
         <source>Open Now playing</source>
         <translation>開啟「正在播放」</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="751"/>
+        <location filename="../qml/IslandWindow.qml" line="910"/>
         <source>Phone as speaker</source>
         <translation>手機作為喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="764"/>
+        <location filename="../qml/IslandWindow.qml" line="923"/>
         <source>Phone sound on this PC</source>
         <translation>在此電腦上播放手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="774"/>
+        <location filename="../qml/IslandWindow.qml" line="933"/>
         <source>Hide until the next song</source>
         <translation>隱藏直到下一首歌曲</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="833"/>
+        <location filename="../qml/IslandWindow.qml" line="992"/>
         <source>Hide during this call</source>
         <translation>在此通話期間隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="843"/>
-        <location filename="../qml/IslandWindow.qml" line="879"/>
+        <location filename="../qml/IslandWindow.qml" line="1002"/>
+        <location filename="../qml/IslandWindow.qml" line="1038"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="848"/>
+        <location filename="../qml/IslandWindow.qml" line="1007"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="855"/>
-        <location filename="../qml/IslandWindow.qml" line="869"/>
+        <location filename="../qml/IslandWindow.qml" line="1014"/>
+        <location filename="../qml/IslandWindow.qml" line="1028"/>
         <source>Hide</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="862"/>
+        <location filename="../qml/IslandWindow.qml" line="1021"/>
         <source>Cancel transfer</source>
         <translation>取消傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="884"/>
+        <location filename="../qml/IslandWindow.qml" line="1043"/>
         <source>Dismiss</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <location filename="../qml/IslandWindow.qml" line="1050"/>
         <source>Open NectarLink</source>
         <translation>開啟 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="898"/>
+        <location filename="../qml/IslandWindow.qml" line="1057"/>
         <source>Resume phone notifications</source>
         <translation>恢復手機通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="899"/>
+        <location filename="../qml/IslandWindow.qml" line="1058"/>
         <source>Pause phone notifications</source>
         <translation>暫停手機通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="909"/>
+        <location filename="../qml/IslandWindow.qml" line="1068"/>
         <source>Hide for 1 hour</source>
         <translation>隱藏 1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="915"/>
+        <location filename="../qml/IslandWindow.qml" line="1074"/>
         <source>Island settings…</source>
         <translation>Island 設定…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1601"/>
+        <location filename="../qml/IslandWindow.qml" line="1793"/>
         <source>Phone call</source>
         <translation>手機通話</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1604"/>
+        <location filename="../qml/IslandWindow.qml" line="1796"/>
         <source>Transfer complete</source>
         <translation>傳輸完成</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1604"/>
+        <location filename="../qml/IslandWindow.qml" line="1796"/>
         <source>Transfer failed</source>
         <translation>傳輸失敗</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1607"/>
+        <location filename="../qml/IslandWindow.qml" line="1799"/>
         <source>Transferring %1 file(s)…</source>
         <translation>正在傳輸 %1 個檔案…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1610"/>
+        <location filename="../qml/IslandWindow.qml" line="1802"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1616"/>
+        <location filename="../qml/IslandWindow.qml" line="1808"/>
         <source>%1 phone notification(s)</source>
         <translation>%1 條手機通知</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1618"/>
-        <location filename="../qml/IslandWindow.qml" line="1662"/>
-        <location filename="../qml/IslandWindow.qml" line="1671"/>
+        <location filename="../qml/IslandWindow.qml" line="1810"/>
+        <location filename="../qml/IslandWindow.qml" line="1854"/>
+        <location filename="../qml/IslandWindow.qml" line="1863"/>
         <source>%1 waiting</source>
         <translation>%1 個等待中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1620"/>
+        <location filename="../qml/IslandWindow.qml" line="1812"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1621"/>
+        <location filename="../qml/IslandWindow.qml" line="1813"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · 就緒</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1645"/>
+        <location filename="../qml/IslandWindow.qml" line="1837"/>
         <source>Incoming call</source>
         <translation>來電</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1649"/>
+        <location filename="../qml/IslandWindow.qml" line="1841"/>
         <source>On hold</source>
         <translation>通話保留中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="815"/>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
-        <location filename="../qml/IslandWindow.qml" line="2499"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="278"/>
+        <location filename="../qml/IslandWindow.qml" line="974"/>
+        <location filename="../qml/IslandWindow.qml" line="1843"/>
         <source>On PC</source>
         <translation>電腦</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1651"/>
+        <location filename="../qml/IslandWindow.qml" line="1843"/>
         <source>On phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1652"/>
+        <location filename="../qml/IslandWindow.qml" line="1844"/>
         <source>Mic off</source>
         <translation>麥克風已關</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1652"/>
+        <location filename="../qml/IslandWindow.qml" line="1844"/>
         <source>Mic on</source>
         <translation>麥克風已開</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1678"/>
+        <location filename="../qml/IslandWindow.qml" line="1870"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · %n 則通知</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="731"/>
-        <location filename="../qml/IslandWindow.qml" line="2093"/>
-        <location filename="../qml/IslandWindow.qml" line="2597"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="215"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="376"/>
+        <location filename="../qml/IslandWindow.qml" line="890"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="731"/>
-        <location filename="../qml/IslandWindow.qml" line="2093"/>
-        <location filename="../qml/IslandWindow.qml" line="2597"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="215"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="376"/>
+        <location filename="../qml/IslandWindow.qml" line="890"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="738"/>
-        <location filename="../qml/IslandWindow.qml" line="2132"/>
-        <location filename="../qml/IslandWindow.qml" line="2636"/>
+        <location filename="../qml/components/IslandCompactView.qml" line="254"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="415"/>
+        <location filename="../qml/IslandWindow.qml" line="897"/>
         <source>Next track</source>
         <translation>下一首</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="785"/>
-        <location filename="../qml/IslandWindow.qml" line="2426"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="205"/>
+        <location filename="../qml/IslandWindow.qml" line="944"/>
         <source>Answer call</source>
         <translation>接聽來電</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="792"/>
-        <location filename="../qml/IslandWindow.qml" line="2451"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="230"/>
+        <location filename="../qml/IslandWindow.qml" line="951"/>
         <source>Silence</source>
         <translation>關閉鈴聲</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="808"/>
-        <location filename="../qml/IslandWindow.qml" line="2474"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="253"/>
+        <location filename="../qml/IslandWindow.qml" line="967"/>
         <source>Unmute microphone</source>
         <translation>取消麥克風靜音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="808"/>
-        <location filename="../qml/IslandWindow.qml" line="2474"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="253"/>
+        <location filename="../qml/IslandWindow.qml" line="967"/>
         <source>Mute microphone</source>
         <translation>麥克風靜音</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="815"/>
-        <location filename="../qml/IslandWindow.qml" line="2499"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="278"/>
+        <location filename="../qml/IslandWindow.qml" line="974"/>
         <source>Back to phone</source>
         <translation>切回手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="799"/>
-        <location filename="../qml/IslandWindow.qml" line="2523"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="302"/>
+        <location filename="../qml/IslandWindow.qml" line="958"/>
         <source>Decline call</source>
         <translation>拒接來電</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="822"/>
-        <location filename="../qml/IslandWindow.qml" line="2523"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="302"/>
+        <location filename="../qml/IslandWindow.qml" line="981"/>
         <source>End call</source>
         <translation>結束通話</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2548"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="327"/>
         <source>Switch to the next player</source>
         <translation>切換到下一個播放器</translation>
     </message>
@@ -10288,47 +10311,47 @@ What it needs
         <translation type="vanished">通話中</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1666"/>
+        <location filename="../qml/IslandWindow.qml" line="1858"/>
         <source>This PC</source>
         <translation>本機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1666"/>
+        <location filename="../qml/IslandWindow.qml" line="1858"/>
         <source>Phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1676"/>
+        <location filename="../qml/IslandWindow.qml" line="1868"/>
         <source>Click to view in NectarLink</source>
         <translation>點選在 NectarLink 中檢視</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1683"/>
+        <location filename="../qml/IslandWindow.qml" line="1875"/>
         <source>Will send when %1 is back</source>
         <translation>%1 恢復後傳送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1684"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Will send when connected</source>
         <translation>連線後傳送</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1686"/>
+        <location filename="../qml/IslandWindow.qml" line="1878"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>即時通話、傳輸與媒體</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2571"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="350"/>
         <source>Previous track</source>
         <translation>上一首</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2662"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="441"/>
         <source>Hide media</source>
         <translation>隱藏媒體</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="2687"/>
+        <location filename="../qml/components/IslandExpandedView.qml" line="466"/>
         <source>Transfer options</source>
         <translation>傳輸選項</translation>
     </message>
@@ -10336,87 +10359,87 @@ What it needs
 <context>
     <name>JumpList</name>
     <message>
-        <location filename="rust_strings.h" line="601"/>
+        <location filename="rust_strings.h" line="604"/>
         <source>Capture a photo with your phone camera and paste it here</source>
         <translation>用手機相機拍照並貼上到這裡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="602"/>
+        <location filename="rust_strings.h" line="605"/>
         <source>Choose files to send to your phone</source>
         <translation>選擇要傳送到手機的檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="603"/>
+        <location filename="rust_strings.h" line="606"/>
         <source>Find my phone</source>
         <translation>尋找我的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="604"/>
+        <location filename="rust_strings.h" line="607"/>
         <source>Make your paired phone ring</source>
         <translation>讓已配對的手機響鈴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="605"/>
+        <location filename="rust_strings.h" line="608"/>
         <source>Make your phone ring, even on silent</source>
         <translation>讓手機響鈴，即使處於靜音狀態</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="606"/>
+        <location filename="rust_strings.h" line="609"/>
         <source>Open Timeline</source>
         <translation>開啟 Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="607"/>
+        <location filename="rust_strings.h" line="610"/>
         <source>Open the chronological activity feed in NectarLink</source>
         <translation>在 NectarLink 中開啟按時間排列的活動紀錄</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="608"/>
+        <location filename="rust_strings.h" line="611"/>
         <source>Open the file picker to send files to your phone</source>
         <translation>開啟檔案選擇器，將檔案傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="609"/>
+        <location filename="rust_strings.h" line="612"/>
         <source>Open your cross-device Timeline</source>
         <translation>開啟跨裝置的 Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="610"/>
+        <location filename="rust_strings.h" line="613"/>
         <source>Send clipboard</source>
         <translation>傳送剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="611"/>
+        <location filename="rust_strings.h" line="614"/>
         <source>Send clipboard to phone</source>
         <translation>將剪貼簿傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="612"/>
+        <location filename="rust_strings.h" line="615"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="613"/>
+        <location filename="rust_strings.h" line="616"/>
         <source>Send files to phone</source>
         <translation>將檔案傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="614"/>
+        <location filename="rust_strings.h" line="617"/>
         <source>Send what&apos;s copied on this PC to your phone</source>
         <translation>將此電腦上複製的內容傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="615"/>
+        <location filename="rust_strings.h" line="618"/>
         <source>Send what&apos;s currently copied on this PC to your phone</source>
         <translation>將此電腦上目前複製的內容傳送到手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="616"/>
+        <location filename="rust_strings.h" line="619"/>
         <source>Take a photo with your phone&apos;s camera and paste it here</source>
         <translation>用手機相機拍照並貼上到這裡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="617"/>
+        <location filename="rust_strings.h" line="620"/>
         <source>Take photo with phone</source>
         <translation>用手機拍照</translation>
     </message>
@@ -10424,187 +10447,187 @@ What it needs
 <context>
     <name>Keymap</name>
     <message>
-        <location filename="rust_strings.h" line="618"/>
+        <location filename="rust_strings.h" line="621"/>
         <source>Back button</source>
         <translation>後退鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="619"/>
+        <location filename="rust_strings.h" line="622"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="620"/>
+        <location filename="rust_strings.h" line="623"/>
         <source>Caps Lock</source>
         <translation>大寫鎖定</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="621"/>
+        <location filename="rust_strings.h" line="624"/>
         <source>Couldn&apos;t make a new key mapping.</source>
         <translation>無法建立按鍵對應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="622"/>
+        <location filename="rust_strings.h" line="625"/>
         <source>Couldn&apos;t save the key mapping.</source>
         <translation>無法儲存按鍵對應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="623"/>
+        <location filename="rust_strings.h" line="626"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="624"/>
+        <location filename="rust_strings.h" line="627"/>
         <source>Down</source>
         <translation>下箭頭</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="625"/>
+        <location filename="rust_strings.h" line="628"/>
         <source>End</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="626"/>
+        <location filename="rust_strings.h" line="629"/>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="627"/>
+        <location filename="rust_strings.h" line="630"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="628"/>
+        <location filename="rust_strings.h" line="631"/>
         <source>Forward button</source>
         <translation>前進鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="629"/>
+        <location filename="rust_strings.h" line="632"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="630"/>
+        <location filename="rust_strings.h" line="633"/>
         <source>Insert</source>
         <translation>Insert</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="631"/>
+        <location filename="rust_strings.h" line="634"/>
         <source>Key mapping saved.</source>
         <translation>按鍵對應已儲存。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="632"/>
+        <location filename="rust_strings.h" line="635"/>
         <source>Left</source>
         <translation>左箭頭</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="633"/>
+        <location filename="rust_strings.h" line="636"/>
         <source>Left Alt</source>
         <translation>左 Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="634"/>
+        <location filename="rust_strings.h" line="637"/>
         <source>Left Cmd</source>
         <translation>左 Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="635"/>
+        <location filename="rust_strings.h" line="638"/>
         <source>Left Ctrl</source>
         <translation>左 Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="636"/>
+        <location filename="rust_strings.h" line="639"/>
         <source>Left Shift</source>
         <translation>左 Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="637"/>
+        <location filename="rust_strings.h" line="640"/>
         <source>Left Win</source>
         <translation>左 Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="638"/>
+        <location filename="rust_strings.h" line="641"/>
         <source>Left click</source>
         <translation>滑鼠左鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="639"/>
+        <location filename="rust_strings.h" line="642"/>
         <source>Middle click</source>
         <translation>滑鼠中鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="640"/>
+        <location filename="rust_strings.h" line="643"/>
         <source>Num %1</source>
         <translation>小鍵盤 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="641"/>
+        <location filename="rust_strings.h" line="644"/>
         <source>Num Enter</source>
         <translation>數字鍵盤 Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="642"/>
+        <location filename="rust_strings.h" line="645"/>
         <source>Page Down</source>
         <translation>Page Down</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="643"/>
+        <location filename="rust_strings.h" line="646"/>
         <source>Page Up</source>
         <translation>Page Up</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="644"/>
+        <location filename="rust_strings.h" line="647"/>
         <source>Right</source>
         <translation>右箭頭</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="645"/>
+        <location filename="rust_strings.h" line="648"/>
         <source>Right Alt</source>
         <translation>右 Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="646"/>
+        <location filename="rust_strings.h" line="649"/>
         <source>Right Cmd</source>
         <translation>右 Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="647"/>
+        <location filename="rust_strings.h" line="650"/>
         <source>Right Ctrl</source>
         <translation>右 Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="648"/>
+        <location filename="rust_strings.h" line="651"/>
         <source>Right Shift</source>
         <translation>右 Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="649"/>
+        <location filename="rust_strings.h" line="652"/>
         <source>Right Win</source>
         <translation>右 Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="650"/>
+        <location filename="rust_strings.h" line="653"/>
         <source>Right click</source>
         <translation>滑鼠右鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="651"/>
+        <location filename="rust_strings.h" line="654"/>
         <source>Space</source>
         <translation>空白鍵</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="652"/>
+        <location filename="rust_strings.h" line="655"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="653"/>
+        <location filename="rust_strings.h" line="656"/>
         <source>This isn&apos;t a key mapping NectarLink can read.</source>
         <translation>這不是 NectarLink 能讀取的按鍵對應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="654"/>
+        <location filename="rust_strings.h" line="657"/>
         <source>Up</source>
         <translation>上箭頭</translation>
     </message>
@@ -10725,67 +10748,67 @@ What it needs
 <context>
     <name>Links</name>
     <message>
-        <location filename="rust_strings.h" line="655"/>
+        <location filename="rust_strings.h" line="658"/>
         <source>%1: tap the notification on your phone to continue watching.</source>
         <translation>%1：輕觸手機上的通知以繼續觀看。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="656"/>
+        <location filename="rust_strings.h" line="659"/>
         <source>%1: tap the notification on your phone to open in Maps.</source>
         <translation>%1：輕觸手機上的通知以在地圖中開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="657"/>
+        <location filename="rust_strings.h" line="660"/>
         <source>Copy a link or address first</source>
         <translation>請先複製連結或地址</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="658"/>
+        <location filename="rust_strings.h" line="661"/>
         <source>Copy a web link (https://…), geo: URI, or street address, then choose this again.</source>
         <translation>複製網頁連結（https://…）、geo: URI 或街道地址，然後再次選擇此項。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="659"/>
+        <location filename="rust_strings.h" line="662"/>
         <source>Copy a web link, video URL, or street address, then choose this again to open it on your phone.</source>
         <translation>複製網頁連結、影片網址或街道地址，然後再次選擇此項，即可在手機上開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="660"/>
+        <location filename="rust_strings.h" line="663"/>
         <source>Couldn&apos;t send it</source>
         <translation>無法傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="661"/>
+        <location filename="rust_strings.h" line="664"/>
         <source>It opened in the browser there.</source>
         <translation>已在該裝置的瀏覽器中開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="662"/>
+        <location filename="rust_strings.h" line="665"/>
         <source>No phone to open it on</source>
         <translation>沒有可開啟它的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="663"/>
+        <location filename="rust_strings.h" line="666"/>
         <source>Pair a phone first, or enable opening links on your phone.</source>
         <translation>請先配對手機，或在手機上啟用開啟連結。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="664"/>
+        <location filename="rust_strings.h" line="667"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="665"/>
+        <location filename="rust_strings.h" line="668"/>
         <source>Tap the notification on your phone to open it.</source>
         <translation>輕觸手機上的通知以開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="666"/>
+        <location filename="rust_strings.h" line="669"/>
         <source>That&apos;s not a link or address</source>
         <translation>這不是連結或地址</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="667"/>
+        <location filename="rust_strings.h" line="670"/>
         <source>Update NectarLink on %1.</source>
         <translation>請更新 %1 上的 NectarLink。</translation>
     </message>
@@ -10968,32 +10991,32 @@ What it needs
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../qml/MainWindow.qml" line="957"/>
+        <location filename="../qml/components/MainTopBar.qml" line="29"/>
         <source>Home</source>
         <translation>首頁</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="961"/>
+        <location filename="../qml/components/MainTopBar.qml" line="33"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="962"/>
+        <location filename="../qml/components/MainTopBar.qml" line="34"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="964"/>
+        <location filename="../qml/components/MainTopBar.qml" line="36"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="965"/>
+        <location filename="../qml/components/MainTopBar.qml" line="37"/>
         <source>Apps</source>
         <translation>應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="966"/>
+        <location filename="../qml/components/MainTopBar.qml" line="38"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
@@ -11002,7 +11025,7 @@ What it needs
         <translation type="vanished">指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="968"/>
+        <location filename="../qml/components/MainTopBar.qml" line="40"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
@@ -11012,188 +11035,188 @@ What it needs
         <translation>配對新的裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="948"/>
+        <location filename="../qml/components/MainTopBar.qml" line="20"/>
         <source>Back to Home</source>
         <translation>返回首頁</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="959"/>
-        <location filename="../qml/MainWindow.qml" line="1099"/>
+        <location filename="../qml/components/MainTopBar.qml" line="31"/>
+        <location filename="../qml/MainWindow.qml" line="860"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="964"/>
+        <location filename="../qml/components/MainTopBar.qml" line="36"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="967"/>
+        <location filename="../qml/components/MainTopBar.qml" line="39"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="988"/>
+        <location filename="../qml/components/MainTopBar.qml" line="60"/>
         <source>Sharing webcam with %1</source>
         <translation>正在與 %1 分享網路攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="989"/>
+        <location filename="../qml/components/MainTopBar.qml" line="61"/>
         <source>Sharing webcam</source>
         <translation>正在分享網路攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="991"/>
+        <location filename="../qml/components/MainTopBar.qml" line="63"/>
         <source>Sharing screen with %1</source>
         <translation>正在與 %1 分享螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="992"/>
+        <location filename="../qml/components/MainTopBar.qml" line="64"/>
         <source>Sharing screen</source>
         <translation>正在分享螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1068"/>
+        <location filename="../qml/components/MainTopBar.qml" line="140"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1070"/>
+        <location filename="../qml/components/MainTopBar.qml" line="142"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>停止分享本機網路攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1071"/>
+        <location filename="../qml/components/MainTopBar.qml" line="143"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>停止分享本機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1087"/>
+        <location filename="../qml/MainWindow.qml" line="848"/>
         <source>Commands</source>
         <translation>指令</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1089"/>
+        <location filename="../qml/MainWindow.qml" line="850"/>
         <source>Command palette (%1)</source>
         <translation>指令面板（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1090"/>
+        <location filename="../qml/MainWindow.qml" line="851"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>指令面板（Ctrl+K）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1101"/>
+        <location filename="../qml/MainWindow.qml" line="862"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>檔案、剪貼內容、連結、照片、錄製和對話</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1114"/>
+        <location filename="../qml/MainWindow.qml" line="875"/>
         <source>Clear chat</source>
         <translation>清除聊天</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1128"/>
+        <location filename="../qml/MainWindow.qml" line="889"/>
         <source>Customize</source>
         <translation>自訂</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1129"/>
+        <location filename="../qml/MainWindow.qml" line="890"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>自訂首頁 (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1148"/>
+        <location filename="../qml/MainWindow.qml" line="909"/>
         <source>Pending sends (%1)</source>
         <translation>待傳送（%1）</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1149"/>
+        <location filename="../qml/MainWindow.qml" line="910"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1176"/>
+        <location filename="../qml/MainWindow.qml" line="937"/>
         <source>What&apos;s new</source>
         <translation>新功能</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="960"/>
+        <location filename="../qml/components/MainTopBar.qml" line="32"/>
         <source>Chat with %1</source>
         <translation>與 %1 聊天</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1382"/>
+        <location filename="../qml/components/MainRingingSheet.qml" line="18"/>
         <source>%1 is ringing this PC</source>
         <translation>%1 正在讓本機響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1388"/>
+        <location filename="../qml/components/MainRingingSheet.qml" line="24"/>
         <source>Stop ringing</source>
         <translation>停止響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1414"/>
+        <location filename="../qml/components/MainRemotePromptSheet.qml" line="26"/>
         <source>Allow %1 to control this PC?</source>
         <translation>允許 %1 控制本機嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1421"/>
+        <location filename="../qml/components/MainRemotePromptSheet.qml" line="33"/>
         <source>%1 wants to use this PC&apos;s mouse and keyboard. You can change this in Settings.</source>
         <translation>%1 想要使用本機的滑鼠和鍵盤。你可以在設定中更改。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1431"/>
-        <location filename="../qml/MainWindow.qml" line="1483"/>
-        <location filename="../qml/MainWindow.qml" line="1536"/>
+        <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="43"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="47"/>
+        <location filename="../qml/components/MainRemotePromptSheet.qml" line="43"/>
         <source>Not now</source>
         <translation>稍後再說</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1435"/>
-        <location filename="../qml/MainWindow.qml" line="1488"/>
-        <location filename="../qml/MainWindow.qml" line="1541"/>
+        <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="48"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="52"/>
+        <location filename="../qml/components/MainRemotePromptSheet.qml" line="47"/>
         <source>Allow</source>
         <translation>允許</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1463"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="27"/>
         <source>Allow %1 to view this PC&apos;s webcam?</source>
         <translation>允許 %1 查看這台電腦的網路攝影機嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1464"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="28"/>
         <source>Allow %1 to view this PC&apos;s screen?</source>
         <translation>允許 %1 檢視本機螢幕嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1472"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="36"/>
         <source>%1 wants to see the video from this PC&apos;s webcam. It can only watch: no sound, no control.</source>
         <translation>%1 想查看這台電腦網路攝影機的畫面。只能觀看：沒有聲音，也無法控制。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1473"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="37"/>
         <source>%1 wants to view this PC&apos;s screen. Control needs Remote mouse, keyboard &amp; Deck in Settings.</source>
         <translation>%1 想要檢視本機螢幕。如需控制，請在設定中開啟遠端滑鼠、鍵盤與 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1492"/>
-        <location filename="../qml/MainWindow.qml" line="1545"/>
+        <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="52"/>
+        <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="56"/>
         <source>Allow for this device</source>
         <translation>允許此裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1574"/>
+        <location filename="../qml/components/MainContinuityPasteSheet.qml" line="29"/>
         <source>Photo ready on clipboard</source>
         <translation>照片已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1591"/>
+        <location filename="../qml/components/MainContinuityPasteSheet.qml" line="46"/>
         <source>Keep on clipboard</source>
         <translation>保留在剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1595"/>
+        <location filename="../qml/components/MainContinuityPasteSheet.qml" line="50"/>
         <source>Paste into active window</source>
         <translation>貼上到目前視窗</translation>
     </message>
@@ -11210,17 +11233,17 @@ What it needs
         <translation>裝置：%1。切換裝置</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1519"/>
+        <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="26"/>
         <source>Play this PC&apos;s sound on %1?</source>
         <translation>在 %1 上播放這台電腦的聲音？</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="1526"/>
+        <location filename="../qml/components/MainPcAudioPromptSheet.qml" line="33"/>
         <source>%1 asked to play everything this PC plays, calls included, on itself.</source>
         <translation>%1 請求在自身播放這台電腦播放的所有聲音，包括通話。</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="958"/>
+        <location filename="../qml/components/MainTopBar.qml" line="30"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
@@ -11233,17 +11256,17 @@ What it needs
 <context>
     <name>Media</name>
     <message>
-        <location filename="rust_strings.h" line="668"/>
+        <location filename="rust_strings.h" line="671"/>
         <source>Media is turned off for that device.</source>
         <translation>已為該裝置關閉媒體。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="669"/>
+        <location filename="rust_strings.h" line="672"/>
         <source>That player can&apos;t do that.</source>
         <translation>該播放器無法執行此操作。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="670"/>
+        <location filename="rust_strings.h" line="673"/>
         <source>That player isn&apos;t playing anymore.</source>
         <translation>該播放器已不再播放。</translation>
     </message>
@@ -11345,57 +11368,62 @@ What it needs
 <context>
     <name>MediaTray</name>
     <message>
-        <location filename="rust_strings.h" line="671"/>
+        <location filename="rust_strings.h" line="674"/>
         <source>%1 on %2</source>
         <translation>%2 上的 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="672"/>
+        <location filename="rust_strings.h" line="675"/>
         <source>%1 on this PC</source>
         <translation>本機上的 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="673"/>
+        <location filename="rust_strings.h" line="676"/>
         <source>%1 on your phone</source>
         <translation>手機上的 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="674"/>
+        <location filename="rust_strings.h" line="677"/>
         <source>A player</source>
         <translation>播放器</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="675"/>
+        <location filename="rust_strings.h" line="678"/>
+        <source>NectarLink media</source>
+        <translation>NectarLink 媒體</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="679"/>
         <source>Next</source>
         <translation>下一首</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="676"/>
+        <location filename="rust_strings.h" line="680"/>
         <source>Nothing playing</source>
         <translation>沒有正在播放的內容</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="677"/>
+        <location filename="rust_strings.h" line="681"/>
         <source>Open Now playing</source>
         <translation>開啟「正在播放」</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="678"/>
+        <location filename="rust_strings.h" line="682"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="679"/>
+        <location filename="rust_strings.h" line="683"/>
         <source>Paused</source>
         <translation>已暫停</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="680"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="681"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Previous</source>
         <translation>上一首</translation>
     </message>
@@ -11472,7 +11500,7 @@ What it needs
 <context>
     <name>Messages</name>
     <message>
-        <location filename="rust_strings.h" line="682"/>
+        <location filename="rust_strings.h" line="686"/>
         <source>Attachment is %1 (MMS supports up to 900 KB)</source>
         <translation>附件大小為 %1（多媒體簡訊最多支援 900 KB）</translation>
     </message>
@@ -11481,97 +11509,97 @@ What it needs
         <translation type="vanished">暫不支援從電腦傳送群組簡訊。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="691"/>
+        <location filename="rust_strings.h" line="695"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>只能附加圖片或語音備忘音訊檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="699"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>The text wasn&apos;t sent: this conversation isn&apos;t loaded yet. Try again in a moment.</source>
         <translation>未傳送：此對話尚未載入。請稍後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
+        <location filename="rust_strings.h" line="696"/>
         <source>Picture saved.</source>
         <translation>圖片已儲存。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="697"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>無法儲存圖片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="698"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>無法開啟共用面板。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="691"/>
         <source>Couldn&apos;t send that reply. The notification may have been dismissed on your phone.</source>
         <translation>無法傳送該回覆。手機上的通知可能已被清除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="683"/>
+        <location filename="rust_strings.h" line="687"/>
         <source>Couldn&apos;t delete on the phone: it doesn&apos;t delete texts for this PC. It was removed from this PC only.</source>
         <translation>無法在手機上刪除：手機不為此電腦刪除簡訊。僅已從此電腦移除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="684"/>
+        <location filename="rust_strings.h" line="688"/>
         <source>Couldn&apos;t delete on the phone: it isn&apos;t connected. It was removed from this PC only.</source>
         <translation>無法在手機上刪除：手機未連線。僅已從此電腦移除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Couldn&apos;t delete on the phone: its messages refused the change (some phones don&apos;t allow it). It was removed from this PC only.</source>
         <translation>無法在手機上刪除：其簡訊拒絕了此更改（有些手機不允許）。僅已從此電腦移除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
+        <location filename="rust_strings.h" line="690"/>
         <source>Couldn&apos;t delete on the phone: messages are turned off for this PC there. It was removed from this PC only.</source>
         <translation>無法在手機上刪除：手機上已對此電腦關閉簡訊。僅已從此電腦移除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="688"/>
+        <location filename="rust_strings.h" line="692"/>
         <source>Messages are turned off for this phone.</source>
         <translation>此手機的訊息功能已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>No phone can send texts from this PC right now.</source>
         <translation>目前沒有手機可以從這台電腦傳送簡訊。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="694"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>此手機的通知功能已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="693"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>That attachment or message is too large (MMS supports up to 900 KB).</source>
         <translation>附件或訊息太大（多媒體簡訊最大支援 900 KB）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="694"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>手機無法傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="699"/>
         <source>The phone doesn&apos;t send texts for this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>手機不允許此電腦傳送簡訊。請在手機上的 NectarLink 應用程式中允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="696"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="700"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>要回覆群組，請更新手機上的 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>要傳簡訊給群組，請更新手機上的 NectarLink。</translation>
     </message>
@@ -11579,222 +11607,222 @@ What it needs
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="216"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="226"/>
         <source>Attach image or voice note</source>
         <translation>新增圖片或語音留言</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="218"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="228"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>媒體 (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="219"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="229"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>圖片 (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="220"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="230"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>音訊 (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="359"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
         <source>Mark %n as read</source>
         <translation>
             <numerusform>將 %n 個標為已讀</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="359"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="369"/>
         <source>Mark as read</source>
         <translation>標為已讀</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="373"/>
         <source>Archive %n conversation(s)</source>
         <translation>
             <numerusform>封存 %n 個對話</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="363"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="411"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="846"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="373"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="421"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="856"/>
         <source>Archive</source>
         <translation>封存</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="375"/>
         <source>Unarchive %n conversation(s)</source>
         <translation>
             <numerusform>取消封存 %n 個對話</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="365"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="410"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="854"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="375"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="420"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="864"/>
         <source>Unarchive</source>
         <translation>取消封存</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1333"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="140"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="395"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>將 %n 則訊息標為未讀</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="451"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="461"/>
         <source>Today</source>
         <translation>今天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="452"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="683"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="462"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="693"/>
         <source>Yesterday</source>
         <translation>昨天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="706"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="716"/>
         <source>Text from your PC</source>
         <translation>從電腦傳簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="707"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="717"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1未連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="708"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
         <source>Messages are off for %1</source>
         <translation>%1的訊息功能已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="709"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
         <source>Allow texting on %1</source>
         <translation>在%1上允許收發簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="710"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
         <source>Couldn&apos;t load messages</source>
         <translation>無法載入訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="718"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="728"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>配對手機以閱讀和傳送簡訊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="719"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="729"/>
         <source>Connect %1 to view messages.</source>
         <translation>連線%1以檢視訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="720"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="730"/>
         <source>Enable Messages in Settings.</source>
         <translation>請在設定中啟用訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="721"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="731"/>
         <source>Grant SMS permission on %1.</source>
         <translation>請在%1上授予簡訊權限。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="722"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="732"/>
         <source>Unable to load messages.</source>
         <translation>無法載入訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="728"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="738"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="758"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="768"/>
         <source>Conversations</source>
         <translation>對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="768"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="778"/>
         <source>New message (Ctrl+N)</source>
         <translation>新增訊息 (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="779"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="789"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="790"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="792"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="800"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="802"/>
         <source>Mark all as read</source>
         <translation>全部標為已讀</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="791"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="801"/>
         <source>Mark all %1 conversations as read</source>
         <translation>將所有 %1 對話標為已讀</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="905"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="915"/>
         <source>Search conversations</source>
         <translation>搜尋對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="916"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="926"/>
         <source>Search</source>
         <translation>搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="927"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="937"/>
         <source>Clear search</source>
         <translation>清除搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1055"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1065"/>
         <source>Archived (%1)</source>
         <translation>已封存 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1134"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1148"/>
         <source>No conversations match.</source>
         <translation>沒有符合的對話。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1134"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1148"/>
         <source>No conversations yet.</source>
         <translation>目前沒有對話。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1185"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1199"/>
         <source>Drop image to attach (MMS)</source>
         <translation>拖入圖片以新增 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1191"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1205"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>PNG、JPEG、WebP、GIF 或 BMP，最大 900 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1201"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1215"/>
         <source>Select a conversation</source>
         <translation>選擇一個對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1216"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="23"/>
         <source>Back to conversations (Esc)</source>
         <translation>返回對話清單 (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1282"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="89"/>
         <source>Call %1</source>
         <translation>呼叫%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1282"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="89"/>
         <source>Call</source>
         <translation>呼叫</translation>
     </message>
@@ -11803,68 +11831,68 @@ What it needs
         <translation type="vanished">從電腦移除對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1360"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="167"/>
         <source>To</source>
         <translation>收件人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1486"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="293"/>
         <source>Name or phone number</source>
         <translation>姓名或電話號碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1490"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="297"/>
         <source>Up to %1 people in a group text</source>
         <translation>群組簡訊最多 %1 人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1685"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1303"/>
         <source>No mirrored messages yet</source>
         <translation>目前沒有同步的訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1686"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1304"/>
         <source>No messages</source>
         <translation>目前沒有訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1737"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1355"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · 以多媒體簡訊傳送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1747"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1365"/>
         <source>Remove attachment</source>
         <translation>移除附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1811"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="69"/>
         <source>Attach image (MMS)</source>
         <translation>新增圖片 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1837"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="97"/>
         <source>Sending from %1. Switch SIM</source>
         <translation>從 %1 傳送。切換 SIM 卡</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1869"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="129"/>
         <source>Reply in %1</source>
         <translation>在%1中回覆</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1870"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1908"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="130"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="168"/>
         <source>Text message</source>
         <translation>簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1899"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="159"/>
         <source>Replies are available while the notification is active on your phone</source>
         <translation>手機上的通知處於活動狀態時才能回覆</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1901"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="161"/>
         <source>Reply in %1…</source>
         <translation>在%1中回覆…</translation>
     </message>
@@ -11873,111 +11901,111 @@ What it needs
         <translation type="vanished">目前無法從電腦傳送群組簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1905"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="165"/>
         <source>Add a caption (optional)…</source>
         <translation>新增說明文字（可選）…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1920"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="180"/>
         <source>Send</source>
         <translation>傳送</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="1938"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="198"/>
         <source>%1 characters · %n text(s)</source>
         <translation>
             <numerusform>%1 個字元 · %n 則簡訊</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2252"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="99"/>
         <source>Open image attachment</source>
         <translation>開啟圖片附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2325"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="172"/>
         <source>Voice note</source>
         <translation>語音留言</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2331"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="178"/>
         <source> · Click to play</source>
         <translation> · 點選播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2331"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="178"/>
         <source> · Loading…</source>
         <translation> · 載入中…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2355"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="202"/>
         <source>Attachment (open it on the phone)</source>
         <translation>附件（請在手機上開啟）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2451"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="298"/>
         <source>Not sent</source>
         <translation>未傳送</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2452"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="299"/>
         <source>Sending…</source>
         <translation>正在傳送…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="384"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1322"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2467"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="314"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="129"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Copy text</source>
         <translation>複製文字</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2486"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="333"/>
         <source>Copied</source>
         <translation>已複製</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2486"/>
+        <location filename="../qml/components/MessagesBubble.qml" line="333"/>
         <source>Copy code %1</source>
         <translation>複製驗證碼 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2519"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="30"/>
         <source>Image attachment</source>
         <translation>圖片附件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2526"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="37"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2563"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="74"/>
         <source>Open externally</source>
         <translation>用外部程式開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2557"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="68"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2628"/>
+        <location filename="../qml/components/MessagesAttachMenu.qml" line="44"/>
         <source>Attach from</source>
         <translation>附加自</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2642"/>
+        <location filename="../qml/components/MessagesAttachMenu.qml" line="58"/>
         <source>From this computer</source>
         <translation>從這台電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2643"/>
+        <location filename="../qml/components/MessagesAttachMenu.qml" line="59"/>
         <source>From the phone</source>
         <translation>從手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="250"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="260"/>
         <source>Save picture</source>
         <translation>儲存圖片</translation>
     </message>
@@ -11987,55 +12015,55 @@ What it needs
         <translation>簡訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="252"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="262"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>圖片 (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="252"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="262"/>
         <source>All files (*)</source>
         <translation>所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="357"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="382"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="367"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="392"/>
         <source>Select</source>
         <translation>選擇</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="361"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>將 %n 個對話標為未讀</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="361"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="385"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="409"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="836"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1333"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="140"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="395"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="419"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="846"/>
         <source>Mark as unread</source>
         <translation>標為未讀</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="368"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="378"/>
         <source>Delete %n conversation(s)</source>
         <translation>
             <numerusform>刪除 %n 個對話</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="368"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="412"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="862"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1341"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="2774"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="148"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="85"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="378"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="422"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="872"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="384"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="394"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>複製 %n 則訊息的文字</numerusform>
@@ -12046,143 +12074,143 @@ What it needs
         <translation type="vanished">將對話標為未讀</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>刪除 %n 則訊息</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="388"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="398"/>
         <source>Delete message</source>
         <translation>刪除訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="408"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1273"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="80"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="418"/>
         <source>Select messages</source>
         <translation>選擇訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="803"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="813"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>選擇對話（或按住 Ctrl 並點選）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="819"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1306"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="113"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="829"/>
         <source>Cancel selection (Esc)</source>
         <translation>取消選擇 (Esc)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="829"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1315"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="122"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="839"/>
         <source>%n selected</source>
         <translation>
             <numerusform>已選擇 %n 項</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1491"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="298"/>
         <source>Update NectarLink on the phone to text a group</source>
         <translation>更新手機上的 NectarLink 即可傳簡訊給群組</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1903"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="163"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>更新手機上的 NectarLink 即可回覆群組</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1907"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="167"/>
         <source>Group text (MMS)</source>
         <translation>群組簡訊 (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2572"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="83"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2579"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="90"/>
         <source>Save as…</source>
         <translation>另存為…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2589"/>
+        <location filename="../qml/components/MessagesImagePreviewSheet.qml" line="100"/>
         <source>Copy image</source>
         <translation>複製圖片</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2714"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="25"/>
         <source>Delete %n conversation(s)?</source>
         <translation>
             <numerusform>刪除 %n 個對話？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="2715"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="26"/>
         <source>Delete %n message(s)?</source>
         <translation>
             <numerusform>刪除 %n 則訊息？</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2722"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="33"/>
         <source>Choose where to delete. Deleting on the phone can&apos;t be undone.</source>
         <translation>選擇刪除的位置。在手機上刪除無法復原。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2723"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="34"/>
         <source>Removes them from this PC. They stay on your phone.</source>
         <translation>將從這台電腦上移除。手機上仍會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2724"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="35"/>
         <source>Removes it from this PC. It stays on your phone.</source>
         <translation>將從這台電腦上移除。手機上仍會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2735"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="46"/>
         <source>Delete here and on the phone</source>
         <translation>在此處和手機上刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2744"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="55"/>
         <source>Also deletes it from your phone&apos;s messages. This can&apos;t be undone.</source>
         <translation>同時從手機的簡訊中刪除。此操作無法復原。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2751"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="62"/>
         <source>Remove from this PC only</source>
         <translation>僅從此電腦移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2759"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="70"/>
         <source>It stays on your phone.</source>
         <translation>仍保留在手機上。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="2768"/>
+        <location filename="../qml/components/MessagesDeleteSheet.qml" line="79"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1289"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="96"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1411"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="218"/>
         <source>Remove %1</source>
         <translation>移除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1488"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="295"/>
         <source>Add another recipient</source>
         <translation>新增其他收件人</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1501"/>
+        <location filename="../qml/components/MessagesChatHeader.qml" line="308"/>
         <source>Add recipient</source>
         <translation>新增收件人</translation>
     </message>
@@ -12190,272 +12218,272 @@ What it needs
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>無法開始錄製。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC 找不到 %1。請在設定中檢查傳輸線或無線位址。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC 未接受：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="716"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>正在降低畫質，以便這台電腦跟得上</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="717"/>
         <source>Mirror recording</source>
         <translation>鏡射錄製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Mirror screenshot</source>
         <translation>鏡射截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="719"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>已為此手機關閉鏡射。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>Phone screen off while this mirror is open. To keep it off every time, turn on Keep phone screen off in this phone&apos;s settings.</source>
         <translation>此鏡射開啟期間手機螢幕保持關閉。若要每次都關閉，請在這支手機的設定中開啟「保持手機螢幕關閉」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>Phone screen off, as set for this phone in Settings. The phone screen button in the toolbar turns it back on.</source>
         <translation>依這支手機的設定，手機螢幕已關閉。工具列中的螢幕按鈕可以重新點亮。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>Phone screen off, as set for this phone in Settings. Touch the phone or press a volume key to light it.</source>
         <translation>依這支手機的設定，手機螢幕已關閉。觸碰手機或按音量鍵即可點亮。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>因來電或鬧鐘，手機螢幕已點亮。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="723"/>
+        <location filename="rust_strings.h" line="727"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>手機螢幕已點亮：手機被拿起了。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="727"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>來自 %1 的錄製，已儲存到 Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="728"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>來自 %1 的錄製，已儲存到 Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Saved %1</source>
         <translation>已儲存 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="731"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>已將 %1 儲存到 Downloads/Nectarlink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="732"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>已將 %1 儲存到 Downloads\Nectarlink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="734"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>截圖已複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="735"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>來自 %1 的截圖，已儲存到 Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="736"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>來自 %1 的截圖，已儲存到 Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="737"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>Sending %1 files…</source>
         <translation>正在傳送 %1 個檔案…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="738"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>Sending %1…</source>
         <translation>正在傳送 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="739"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>在手機上的 NectarLink 中設定無線除錯，即可在這裡開啟其應用程式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
         <translation>應用程式未在手機上開啟。請重試，或在手機上開啟 NectarLink 檢查無線除錯。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>手機忽略了來自這台電腦的點按。請在手機的開發者選項中開啟「USB除錯（安全設定）」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="746"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>無法將截圖複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>無法儲存截圖。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="748"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>此電腦無法解碼手機的影片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="741"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>顯示手機的影片需要 Windows 的 Media Feature Pack。請在「設定 › 系統 › 可選功能」中新增。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>這台電腦又跟得上了：畫面更清晰</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>This phone&apos;s app doesn&apos;t share its screen yet. Update NectarLink on the phone.</source>
         <translation>此手機上的應用程式尚不能分享螢幕。請更新手機上的 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>Turning the phone to landscape</source>
         <translation>正在將手機轉為橫向</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>Turning the phone to portrait</source>
         <translation>正在將手機轉為直向</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Wait for the screen to appear first.</source>
         <translation>請等待螢幕先顯示出來。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="718"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="743"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>手機無法啟動該應用程式：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="708"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>無法複製截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="707"/>
         <source>Controlling through HDC</source>
         <translation>正在透過 HDC 控制</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>無法透過 HDC 讀取手機的螢幕尺寸。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>無法儲存截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>Couldn&apos;t start recording</source>
         <translation>無法開始錄製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>鏡射時保持手機喚醒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="717"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>On your phone, tap Allow / turn on Control from your PC in NectarLink</source>
         <translation>請在手機上點按「允許」，或在 NectarLink 中開啟「從電腦控制」</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>Phone screen turned back on</source>
         <translation>手機螢幕已重新開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="725"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>Phone screen turned off</source>
         <translation>手機螢幕已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>Phone sleep timeout restored</source>
         <translation>已恢復手機的休眠時間</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Recording started</source>
         <translation>已開始錄製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="733"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>Screenshot copied to clipboard</source>
         <translation>截圖已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>此手機無法以該畫質鏡射，因此正在使用「均衡」</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>Wait for the screen to appear first</source>
         <translation>請等待畫面出現</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="720"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>%1 已離開，鏡射已停止。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 離這台電腦太遠。請靠近後再鏡射其螢幕。</translation>
     </message>
@@ -12463,32 +12491,32 @@ What it needs
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>無法將該檔案儲存在這台電腦上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>That file is gone from the phone.</source>
         <translation>該檔案已不在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>手機無法傳送該檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>手機未與這台電腦分享該內容。請在手機上的 NectarLink 中允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>The phone is away from this PC.</source>
         <translation>手機離這台電腦太遠。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
@@ -12634,94 +12662,94 @@ What it needs
         <translation>手機螢幕已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="978"/>
+        <location filename="../qml/MirrorWindow.qml" line="996"/>
         <source>Import a key mapping</source>
         <translation>匯入按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="980"/>
-        <location filename="../qml/MirrorWindow.qml" line="988"/>
+        <location filename="../qml/MirrorWindow.qml" line="998"/>
+        <location filename="../qml/MirrorWindow.qml" line="1006"/>
         <source>Key mappings (*.json)</source>
         <translation>按鍵對應 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="985"/>
+        <location filename="../qml/MirrorWindow.qml" line="1003"/>
         <source>Export the key mapping</source>
         <translation>匯出按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1085"/>
+        <location filename="../qml/MirrorWindow.qml" line="1103"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>工具列已隱藏。按 Ctrl+Shift+T 可再次顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1213"/>
+        <location filename="../qml/MirrorWindow.qml" line="1231"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>拖曳可將工具列移到其他角落</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1304"/>
+        <location filename="../qml/MirrorWindow.qml" line="1322"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>複製截圖 (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1314"/>
+        <location filename="../qml/MirrorWindow.qml" line="1332"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>儲存截圖 (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1325"/>
+        <location filename="../qml/MirrorWindow.qml" line="1343"/>
         <source>Drag files to your PC</source>
         <translation>將檔案拖到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1332"/>
+        <location filename="../qml/MirrorWindow.qml" line="1350"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>停止錄製 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1332"/>
+        <location filename="../qml/MirrorWindow.qml" line="1350"/>
         <source>Record video (Ctrl+R)</source>
         <translation>錄製影片 (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1357"/>
-        <location filename="../qml/MirrorWindow.qml" line="1683"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="102"/>
+        <location filename="../qml/MirrorWindow.qml" line="1375"/>
         <source>Key mapping</source>
         <translation>按鍵對應</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1368"/>
+        <location filename="../qml/MirrorWindow.qml" line="1386"/>
         <source>Show the picture as it is</source>
         <translation>按原樣顯示畫面</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1368"/>
+        <location filename="../qml/MirrorWindow.qml" line="1386"/>
         <source>Dark picture: swap light and dark</source>
         <translation>深色畫面：明暗互換</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1378"/>
+        <location filename="../qml/MirrorWindow.qml" line="1396"/>
         <source>Flex mode</source>
         <translation>彈性模式</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1389"/>
+        <location filename="../qml/MirrorWindow.qml" line="1407"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>鏡射時手機保持喚醒（點選關閉）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1390"/>
+        <location filename="../qml/MirrorWindow.qml" line="1408"/>
         <source>Keep phone awake while mirroring</source>
         <translation>鏡射時保持手機喚醒</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1403"/>
+        <location filename="../qml/MirrorWindow.qml" line="1421"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>暫時重新點亮手機螢幕。這支手機在設定中開啟了「保持手機螢幕關閉」。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1404"/>
+        <location filename="../qml/MirrorWindow.qml" line="1422"/>
         <source>Turn phone screen back on</source>
         <translation>重新點亮手機螢幕</translation>
     </message>
@@ -12730,48 +12758,48 @@ What it needs
         <translation type="vanished">鏡射時關閉手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1415"/>
+        <location filename="../qml/MirrorWindow.qml" line="1433"/>
         <source>Turn the phone to portrait</source>
         <translation>將手機轉為直向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1415"/>
+        <location filename="../qml/MirrorWindow.qml" line="1433"/>
         <source>Turn the phone to landscape</source>
         <translation>將手機轉為橫向</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1442"/>
+        <location filename="../qml/MirrorWindow.qml" line="1460"/>
         <source>Enter fullscreen (F11)</source>
         <translation>進入全螢幕 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1442"/>
+        <location filename="../qml/MirrorWindow.qml" line="1460"/>
         <source>Exit fullscreen (F11)</source>
         <translation>結束全螢幕 (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1460"/>
+        <location filename="../qml/MirrorWindow.qml" line="1478"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>隱藏工具列 (Ctrl+Shift+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1513"/>
+        <location filename="../qml/components/MirrorNavPill.qml" line="49"/>
         <source>Back (right-click)</source>
         <translation>返回（滑鼠右鍵）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1521"/>
+        <location filename="../qml/components/MirrorNavPill.qml" line="57"/>
         <source>Home (middle-click)</source>
         <translation>主螢幕（滑鼠中鍵）</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1530"/>
+        <location filename="../qml/components/MirrorNavPill.qml" line="66"/>
         <source>Recent apps</source>
         <translation>最近任務</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
-        <location filename="../qml/MirrorWindow.qml" line="1923"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
+        <location filename="../qml/MirrorWindow.qml" line="1545"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>在本機播放手機聲音</translation>
     </message>
@@ -12780,183 +12808,183 @@ What it needs
         <translation type="vanished">在本機靜音手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1425"/>
+        <location filename="../qml/MirrorWindow.qml" line="1443"/>
         <source>Lock phone</source>
         <translation>鎖定手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1435"/>
+        <location filename="../qml/MirrorWindow.qml" line="1453"/>
         <source>Don&apos;t keep on top</source>
         <translation>取消置頂</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1435"/>
+        <location filename="../qml/MirrorWindow.qml" line="1453"/>
         <source>Keep on top</source>
         <translation>置頂</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1451"/>
+        <location filename="../qml/MirrorWindow.qml" line="1469"/>
         <source>Play the sound on the phone</source>
         <translation>在手機上播放聲音</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1514"/>
+        <location filename="../qml/components/MirrorNavPill.qml" line="50"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1514"/>
+        <location filename="../qml/components/MirrorNavPill.qml" line="50"/>
         <source>Back (Esc)</source>
         <translation>返回 (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1781"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="200"/>
         <source>Use key mapping (%1)</source>
         <translation>使用按鍵對應 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1788"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="207"/>
         <source>Show keys on the picture</source>
         <translation>在畫面上顯示按鍵</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1804"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="223"/>
         <source>Profiles</source>
         <translation>設定檔</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1829"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="248"/>
         <source>New profile</source>
         <translation>新增設定檔</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1835"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="254"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1840"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="259"/>
         <source>Import…</source>
         <translation>匯入…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1846"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="265"/>
         <source>Export…</source>
         <translation>匯出…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1852"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="271"/>
         <source>Delete %1</source>
         <translation>刪除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1856"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="275"/>
         <source>Deleted %1.</source>
         <translation>已刪除 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1970"/>
+        <location filename="../qml/components/MirrorNoticePill.qml" line="17"/>
         <source>Release to send files to %1</source>
         <translation>放開即可傳送檔案到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1970"/>
+        <location filename="../qml/components/MirrorNoticePill.qml" line="17"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2073"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="59"/>
         <source>%1 runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>%1 執行的是 HarmonyOS，它不允許 NectarLink 控制螢幕。你仍然可以檢視。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2074"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="60"/>
         <source>This phone runs on HarmonyOS, which doesn&apos;t let NectarLink control its screen. You can still view it.</source>
         <translation>這部手機執行的是 HarmonyOS，它不允許 NectarLink 控制螢幕。你仍然可以檢視。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2076"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="62"/>
         <source>To control it through Huawei&apos;s HDC tool, see Settings › Control.</source>
         <translation>如需透過華為的 HDC 工具控制，請前往 設定 › 控制。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2077"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="63"/>
         <source>To control the phone, turn on Control from your PC in NectarLink&apos;s settings on the phone.</source>
         <translation>要控制手機，請在手機上的 NectarLink 設定中開啟「從電腦控制」。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2089"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="75"/>
         <source>Notify phone</source>
         <translation>通知手機</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2100"/>
+        <location filename="../qml/components/MirrorHintBanner.qml" line="86"/>
         <source>Hide</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2140"/>
+        <location filename="../qml/components/MirrorKeymapWarning.qml" line="44"/>
         <source>Some online games don&apos;t allow key mapping and may treat it as cheating. Check the game&apos;s rules before using it there.</source>
         <translation>部分線上遊戲不允許按鍵對應，可能會被視為作弊。使用前請先查看該遊戲的規則。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2146"/>
+        <location filename="../qml/components/MirrorKeymapWarning.qml" line="50"/>
         <source>OK</source>
         <translation>確定</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2196"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
         <source>Opening %1</source>
         <translation>正在開啟 %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2196"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
         <source>Allow it on your phone</source>
         <translation>請在手機上允許</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2197"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="44"/>
         <source>%1 closed</source>
         <translation>%1 已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2197"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="44"/>
         <source>Mirroring stopped</source>
         <translation>鏡射已停止</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2198"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="45"/>
         <source>Starting…</source>
         <translation>正在啟動…</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2207"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="54"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>點選 %1 上的通知，然後選擇分享整個螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2209"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="56"/>
         <source>The app closed on %1.</source>
         <translation>%1 上的應用程式已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2210"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="57"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>手機已停止分享螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2217"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
         <source>Open again</source>
         <translation>重新開啟</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="2217"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="64"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1468"/>
-        <location filename="../qml/MirrorWindow.qml" line="1684"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
+        <location filename="../qml/MirrorWindow.qml" line="1486"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
@@ -12972,13 +13000,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="74"/>
-        <location filename="../qml/MirrorWindow.qml" line="469"/>
+        <location filename="../qml/MirrorWindow.qml" line="481"/>
         <source>This mapping is for landscape</source>
         <translation>此對應適用於橫向</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="75"/>
-        <location filename="../qml/MirrorWindow.qml" line="470"/>
+        <location filename="../qml/MirrorWindow.qml" line="482"/>
         <source>This mapping is for portrait</source>
         <translation>此對應適用於直向</translation>
     </message>
@@ -12994,33 +13022,33 @@ What it needs
         <translation>遊戲</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1405"/>
+        <location filename="../qml/MirrorWindow.qml" line="1423"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>此鏡射開啟期間關閉手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1684"/>
-        <location filename="../qml/MirrorWindow.qml" line="1873"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="292"/>
         <source>Toolbar layout</source>
         <translation>工具列版面</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1879"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="298"/>
         <source>Top bar</source>
         <translation>頂端列</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1880"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="299"/>
         <source>Side bar</source>
         <translation>側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1881"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="300"/>
         <source>Compact</source>
         <translation>緊湊</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1893"/>
+        <location filename="../qml/components/MirrorToolbarMenu.qml" line="312"/>
         <source>Toolbar beside the picture</source>
         <translation>工具列放在畫面旁邊</translation>
     </message>
@@ -13028,7 +13056,7 @@ What it needs
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>No video frames were recorded yet.</source>
         <translation>尚未錄製任何影片影格。</translation>
     </message>
@@ -13036,19 +13064,19 @@ What it needs
 <context>
     <name>NavItem</name>
     <message numerus="yes">
-        <location filename="../qml/components/NavItem.qml" line="44"/>
+        <location filename="../qml/components/NavItem.qml" line="45"/>
         <source>%1, %n new</source>
         <translation>
             <numerusform>%1，%n 則新內容</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NavItem.qml" line="47"/>
+        <location filename="../qml/components/NavItem.qml" line="48"/>
         <source>Option+Up or Option+Down moves it.</source>
         <translation>按 Option+↑ 或 Option+↓ 可移動。</translation>
     </message>
     <message>
-        <location filename="../qml/components/NavItem.qml" line="48"/>
+        <location filename="../qml/components/NavItem.qml" line="49"/>
         <source>Alt+Up or Alt+Down moves it.</source>
         <translation>按 Alt+↑ 或 Alt+↓ 可移動。</translation>
     </message>
@@ -13168,85 +13196,90 @@ What it needs
         <translation>即時</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="104"/>
+        <location filename="../qml/components/NotificationItem.qml" line="109"/>
+        <source>Open %1 here</source>
+        <translation>在這裡開啟%1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationItem.qml" line="110"/>
         <source>Open %1 in an app window</source>
         <translation>在應用程式視窗中開啟 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="178"/>
+        <location filename="../qml/components/NotificationItem.qml" line="184"/>
         <source>now</source>
         <translation>剛剛</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="179"/>
+        <location filename="../qml/components/NotificationItem.qml" line="185"/>
         <source>%n min</source>
         <translation>
             <numerusform>%n 分鐘</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="566"/>
+        <location filename="../qml/components/NotificationItem.qml" line="574"/>
         <source>Sending: %1</source>
         <translation>正在傳送：%1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="566"/>
+        <location filename="../qml/components/NotificationItem.qml" line="574"/>
         <source>You: %1</source>
         <translation>你：%1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="581"/>
+        <location filename="../qml/components/NotificationItem.qml" line="589"/>
         <source>Copy code</source>
         <translation>複製驗證碼</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="589"/>
+        <location filename="../qml/components/NotificationItem.qml" line="597"/>
         <source>Reply</source>
         <translation>回覆</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="633"/>
         <location filename="../qml/components/NotificationItem.qml" line="641"/>
+        <location filename="../qml/components/NotificationItem.qml" line="649"/>
         <source>Reply to %1</source>
         <translation>回覆 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="650"/>
+        <location filename="../qml/components/NotificationItem.qml" line="658"/>
         <source>Send</source>
         <translation>傳送</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="671"/>
+        <location filename="../qml/components/NotificationItem.qml" line="679"/>
         <source>Show less</source>
         <translation>收起</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="672"/>
+        <location filename="../qml/components/NotificationItem.qml" line="680"/>
         <source>+%1 more</source>
         <translation>還有 %1 則</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="682"/>
+        <location filename="../qml/components/NotificationItem.qml" line="690"/>
         <source>Clear %1</source>
         <translation>清除 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="709"/>
+        <location filename="../qml/components/NotificationItem.qml" line="717"/>
         <source>Options for %1</source>
         <translation>%1 的選項</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="730"/>
         <source>Dismiss %1 notifications from %2</source>
         <translation>忽略來自 %2 的 %1 則通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="723"/>
+        <location filename="../qml/components/NotificationItem.qml" line="731"/>
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="700"/>
+        <location filename="../qml/components/NotificationItem.qml" line="708"/>
         <source>Copy text</source>
         <translation>複製文字</translation>
     </message>
@@ -13267,72 +13300,72 @@ What it needs
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>Code copied</source>
         <translation>已複製驗證碼</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>Copied</source>
         <translation>已複製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>Copy code</source>
         <translation>複製驗證碼</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>Dismiss</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>Dismissed %1 from %2</source>
         <translation>已清除 %2 的 %1 則通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>Dismissed %1 notifications</source>
         <translation>已清除 %1 則通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>Dismissed from %1</source>
         <translation>已清除來自 %1 的通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Notification dismissed</source>
         <translation>已清除通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>Reply</source>
         <translation>回覆</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>That notification is gone from the phone.</source>
         <translation>該通知已不在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>Send</source>
         <translation>傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>No code from the last 2 minutes.</source>
         <translation>最近 2 分鐘內沒有驗證碼。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>放開快速鍵後才能輸入驗證碼。</translation>
     </message>
@@ -13528,57 +13561,57 @@ What it needs
 <context>
     <name>NowPlaying</name>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="461"/>
-        <location filename="../qml/components/NowPlaying.qml" line="529"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1504"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="95"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="163"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="57"/>
         <source>This PC</source>
         <translation>本機</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="461"/>
-        <location filename="../qml/components/NowPlaying.qml" line="482"/>
-        <location filename="../qml/components/NowPlaying.qml" line="512"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1505"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="95"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="116"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="146"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="58"/>
         <source>Phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="558"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="192"/>
         <source>PC</source>
         <translation>電腦</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="139"/>
-        <location filename="../qml/components/NowPlaying.qml" line="576"/>
-        <location filename="../qml/components/NowPlaying.qml" line="693"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1501"/>
+        <location filename="../qml/components/NowPlayingChips.qml" line="44"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="210"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="54"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="607"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="241"/>
         <source>Play on %1</source>
         <translation>在 %1 上播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="621"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="255"/>
         <source>Artwork color sync is on (click to turn off)</source>
         <translation>封面配色同步已開啟（點選關閉）</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="622"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="256"/>
         <source>Sync app colors &amp; blur to playing artwork</source>
         <translation>讓應用程式配色與模糊效果跟隨播放封面</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="650"/>
-        <location filename="../qml/components/NowPlaying.qml" line="861"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="284"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="48"/>
         <source>Compact player</source>
         <translation>緊湊播放器</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="650"/>
-        <location filename="../qml/components/NowPlaying.qml" line="861"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="284"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="48"/>
         <source>More controls</source>
         <translation>更多控制</translation>
     </message>
@@ -13593,145 +13626,145 @@ What it needs
         <translation>開啟應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="649"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="283"/>
         <source>Hide volume</source>
         <translation>隱藏音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="649"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="283"/>
         <source>Show volume</source>
         <translation>顯示音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="959"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1164"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="43"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="146"/>
         <source>Previous</source>
         <translation>上一首</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="971"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1177"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="56"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="158"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="971"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1177"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="56"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="158"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="981"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1187"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="66"/>
+        <location filename="../qml/components/NowPlayingTrack.qml" line="168"/>
         <source>Next</source>
         <translation>下一首</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1008"/>
+        <location filename="../qml/components/NowPlayingProgress.qml" line="26"/>
         <source>Playback position</source>
         <translation>播放進度</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1154"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="33"/>
         <source>Rewind 10 seconds</source>
         <translation>後退 10 秒</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1197"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="76"/>
         <source>Forward 10 seconds</source>
         <translation>前進 10 秒</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1218"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="97"/>
         <source>Unmute</source>
         <translation>取消靜音</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1218"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="97"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1313"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1345"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="192"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="224"/>
         <source>Phone speaker</source>
         <translation>手機喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1313"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1345"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="192"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="224"/>
         <source>PC speaker</source>
         <translation>電腦喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1112"/>
+        <location filename="../qml/components/NowPlayingProgress.qml" line="130"/>
         <source>Time shown: %1. Click to switch</source>
         <translation>顯示的時間：%1。點選切換</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1519"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="72"/>
         <source>Playing</source>
         <translation>播放中</translation>
     </message>
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="141"/>
-        <location filename="../qml/components/NowPlaying.qml" line="1519"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="72"/>
         <source>Paused</source>
         <translation>已暫停</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1232"/>
+        <location filename="../qml/components/NowPlayingExpandedControls.qml" line="111"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="636"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="270"/>
         <source>Show one player</source>
         <translation>只顯示一個播放器</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="636"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="270"/>
         <source>Show all players</source>
         <translation>顯示所有播放器</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1370"/>
+        <location filename="../qml/components/NowPlayingSourceDots.qml" line="21"/>
         <source>Show phone media</source>
         <translation>顯示手機媒體</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1416"/>
+        <location filename="../qml/components/NowPlayingSourceDots.qml" line="67"/>
         <source>Show PC media</source>
         <translation>顯示電腦媒體</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1487"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="40"/>
         <source>Other players</source>
         <translation>其他播放器</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1518"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="71"/>
         <source>%1 on %2</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1606"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="159"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1623"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="176"/>
         <source>Pause %1</source>
         <translation>暫停 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="1623"/>
+        <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="176"/>
         <source>Play %1</source>
         <translation>播放 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlaying.qml" line="706"/>
+        <location filename="../qml/components/NowPlayingChips.qml" line="57"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>拖曳，或按 Ctrl 和方向鍵來移動。</translation>
     </message>
@@ -13739,74 +13772,74 @@ What it needs
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS asks for a password. Add it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS 需要密碼。請在「設定 › 控制 › OBS Studio」中新增。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>OBS closed the connection.</source>
         <translation>OBS 已關閉連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS 未接受連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS 未及時回應。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>無法透過連接埠 %1 連線 OBS。請開啟其 WebSocket 伺服器。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>OBS refused the connection.</source>
         <translation>OBS 拒絕了連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <oldsource>OBS rejected the password. Check it in Settings › Shortcuts &amp; Rules › OBS Studio.</oldsource>
         <translation>OBS 拒絕了密碼。請在「設定 › 控制 › OBS Studio」中檢查密碼。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS 傳送的訊息過大。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS 傳送了非預期的問候訊息。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>無法讀取 OBS 傳送的登入驗證要求。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>OBS sent unreadable data.</source>
         <translation>無法讀取 OBS 傳送的資料。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>OBS: %1</source>
         <translation>OBS：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>該連接埠上的服務不是 OBS。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>the request failed</source>
         <translation>要求失敗</translation>
     </message>
@@ -14024,12 +14057,12 @@ What it needs
 <context>
     <name>PcAudio</name>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Phone as speaker turned off: it needs parec or pw-record to record this PC&apos;s sound. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>「手機作為喇叭」已關閉：錄製此電腦的聲音需要 parec 或 pw-record。請安裝 pulseaudio-utils 或 pipewire-bin，然後重新開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>Phone as speaker turned off: this PC&apos;s sound couldn&apos;t be recorded. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>「手機作為喇叭」已關閉：無法錄製此電腦的聲音。請檢查 PipeWire 或 PulseAudio 是否正在執行，然後重新開啟。</translation>
     </message>
@@ -14037,7 +14070,7 @@ What it needs
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>找不到播放器的視窗。請在此電腦上重新播放影片，然後開啟「在手機上播放」。</translation>
     </message>
@@ -14045,124 +14078,124 @@ What it needs
 <context>
     <name>PendingQueuePanel</name>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="28"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="30"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="30"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="30"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="29"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="30"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="52"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="53"/>
         <source>Sending · %1%</source>
         <translation>正在傳送 · %1%</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="54"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="55"/>
         <source>Sending…</source>
         <translation>正在傳送…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="58"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="59"/>
         <source>Failed · %1</source>
         <translation>失敗 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="58"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="59"/>
         <source>Failed</source>
         <translation>失敗</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="62"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="63"/>
         <source>Expired</source>
         <translation>已過期</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="66"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="67"/>
         <source>Waits for Wi-Fi or a cable · %1</source>
         <translation>等待 Wi-Fi 或傳輸線 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="67"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="68"/>
         <source>Waits for Wi-Fi or a cable</source>
         <translation>等待 Wi-Fi 或傳輸線</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="72"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="73"/>
         <source>Queued %1</source>
         <translation>%1 加入佇列</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="74"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="75"/>
         <source>Waiting to send</source>
         <translation>等待傳送</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="98"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="102"/>
         <source>Device</source>
         <translation>裝置</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="203"/>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="224"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="208"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="229"/>
         <source>Pending sends</source>
         <translation>待傳送</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="249"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="254"/>
         <source>Sync now</source>
         <translation>立即同步</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="261"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="266"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="314"/>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="441"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="319"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="447"/>
         <source>Cancel all</source>
         <translation>全部取消</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="385"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="390"/>
         <source>Retry</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="393"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="398"/>
         <source>Dismiss</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="393"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="398"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="406"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="411"/>
         <source>Nothing waiting to send.</source>
         <translation>沒有等待傳送的項目。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PendingQueuePanel.qml" line="433"/>
+        <location filename="../qml/components/PendingQueuePanel.qml" line="439"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
@@ -14294,202 +14327,202 @@ What it needs
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1 可能會在這台電腦上執行程式，因此無法從這裡開啟。如果你信任它，請先將它儲存到電腦。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>%1 個項目無法取回。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>%1 個項目無法刪除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>%1 個項目無法移動。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>%1 個檔案無法傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1 太大，無法從這裡開啟。請改為儲存到電腦。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>名稱不能包含 / 或 \，也不能是 . 或 ..</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Deleted %1 items.</source>
         <translation>已刪除 %1 個項目。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>Deleted %1.</source>
         <translation>已刪除 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>Deleted 1 item.</source>
         <translation>已刪除 1 個項目。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>Moved %1 items to %2.</source>
         <translation>已將 %1 個項目移到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>已將 %1 個項目移到手機垃圾桶，並永久刪除了 %2 個。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>已將 %1 個項目移到手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>Moved %1 to %2.</source>
         <translation>已將 %1 移到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>已將 %1 移到手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>Moved 1 item to %1.</source>
         <translation>已將 1 個項目移到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>已將 1 個項目移到手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>New folder</source>
         <translation>新增資料夾</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>Nothing was saved.</source>
         <translation>未儲存任何內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>Nothing was sent.</source>
         <translation>未傳送任何內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="819"/>
         <source>Saved %1 files to %2.</source>
         <translation>已將 %1 個檔案儲存到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="820"/>
         <source>Saved %1 to %2.</source>
         <translation>已將 %1 儲存到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="821"/>
         <source>Saved 1 file to %1.</source>
         <translation>已將 1 個檔案儲存到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>Sent %1 files to the phone.</source>
         <translation>已向手機傳送 %1 個檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="823"/>
         <source>Sent %1 to the phone.</source>
         <translation>已將 %1 傳送到手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>Sent 1 file to the phone.</source>
         <translation>已向手機傳送 1 個檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="821"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>部分項目未儲存：每次儲存最多 %1 個檔案、%2 層資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>這不是手機上的路徑。請試試 /DCIM/Camera 這類路徑。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>它已不在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>手機無法完成此操作。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>手機不允許這台電腦更改其檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>手機未與這台電腦分享其檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>這裡已有名為 %1 的項目。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>手機上的 %1 沒有資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>這台電腦無法寫入該檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>Type a name.</source>
         <translation>請輸入名稱。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>無法取回任何可拖曳的內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>部分項目未包含：每次拖曳最多 %1 個檔案、%2 層資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>There isn&apos;t room on this PC to bring them over to drag: they need %1. Free up some space and drag again.</source>
         <translation>這台電腦沒有足夠空間取回它們以便拖曳：需要 %1。請釋放一些空間後再拖曳。</translation>
     </message>
@@ -14587,274 +14620,274 @@ What it needs
         <translation>向手機傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="535"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="575"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="487"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="527"/>
         <source>Phone storage</source>
         <translation>手機儲存</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="593"/>
+        <location filename="../qml/components/PhoneFilesHeads.qml" line="49"/>
         <source>%1, sorted down</source>
         <translation>%1，降序</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="593"/>
+        <location filename="../qml/components/PhoneFilesHeads.qml" line="49"/>
         <source>%1, sorted up</source>
         <translation>%1，升序</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="655"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="560"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="670"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="575"/>
         <source>Places</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="737"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="43"/>
         <source>Up one folder</source>
         <translation>上一層資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="796"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="102"/>
         <source>Folder path</source>
         <translation>資料夾路徑</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="973"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="996"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1010"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="279"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="302"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="316"/>
         <source>Search this folder</source>
         <translation>搜尋此資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1021"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="327"/>
         <source>Clear search</source>
         <translation>清除搜尋</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1029"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="335"/>
         <source>Sort</source>
         <translation>排序</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1037"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1152"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="343"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="458"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1048"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="354"/>
         <source>Add files</source>
         <translation>新增檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1064"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="370"/>
         <source>Cancel selection</source>
         <translation>取消選擇</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1071"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="377"/>
         <source>%1 selected</source>
         <translation>已選擇 %1 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1078"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1896"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="837"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="384"/>
         <source>Select all</source>
         <translation>全選</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1097"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1912"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="853"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="403"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1105"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1920"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2001"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2052"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Rename</source>
         <translation>重新命名</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1130"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="436"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>移到手機垃圾桶？</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1130"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="436"/>
         <source>Delete for good?</source>
         <translation>永久刪除？</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1131"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1132"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="437"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="438"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1143"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1913"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="854"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="449"/>
         <source>Save to PC</source>
         <translation>儲存到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1681"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
         <translation>請在手機的設定 › 檔案與照片中允許「所有檔案存取權限」（或選擇資料夾），然後在設定 › 你的裝置中為這台電腦開啟「在檔案總管中瀏覽此手機的儲存」。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1683"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
         <translation>請在手機上開啟設定 › 你的裝置，為這台電腦開啟「在檔案總管中瀏覽此手機的儲存」。手機可能會請你允許。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1684"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="330"/>
         <source>On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.</source>
         <translation>請在手機上開啟設定 › 檔案與照片，允許「所有檔案存取權限」，或在「僅選定的資料夾」中新增資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1914"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="855"/>
         <source>Save to folder…</source>
         <translation>儲存到資料夾…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1179"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="643"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>%1 未連線。這是該資料夾之前的內容。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="807"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="113"/>
         <source>Folders before this one</source>
         <translation>上層資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="884"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="190"/>
         <source>Path on the phone</source>
         <translation>手機上的路徑</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="903"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="209"/>
         <source>A path on the phone, like /DCIM/Camera</source>
         <translation>手機上的路徑，例如 /DCIM/Camera</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="916"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1893"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1916"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="834"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="857"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="222"/>
         <source>Copy path</source>
         <translation>複製路徑</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1116"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1918"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="859"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="422"/>
         <source>Move to…</source>
         <translation>移動到…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1117"/>
+        <location filename="../qml/components/PhoneFilesToolbar.qml" line="423"/>
         <source>Move to another folder on the phone</source>
         <translation>移動到手機上的其他資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1258"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="722"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>正在移動 %1。開啟目標資料夾，再按「移到這裡」。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1260"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="724"/>
         <source>Moving %1 items. Open the folder they go to, then Move here.</source>
         <translation>正在移動 %1 個項目。開啟目標資料夾，再按「移到這裡」。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1280"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="744"/>
         <source>Move here</source>
         <translation>移到這裡</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1304"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="768"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>手機上有 1 個檔案無法移到垃圾桶。要永久刪除它嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1305"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="769"/>
         <source>The phone has no trash for %1 files. Delete them for good?</source>
         <translation>手機上有 %1 個檔案無法移到垃圾桶。要永久刪除它們嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1317"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
         <source>Keep</source>
         <translation>保留</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1324"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1921"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="788"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Delete for good</source>
         <translation>永久刪除</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1345"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1882"/>
+        <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="823"/>
         <source>Name</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1353"/>
+        <location filename="../qml/components/PhoneFilesHeads.qml" line="28"/>
         <source>Modified</source>
         <translation>修改時間</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1359"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1884"/>
+        <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1389"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="35"/>
         <source>Files in %1</source>
         <translation>%1 中的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1469"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="115"/>
         <source>%1, folder, modified %2</source>
         <translation>%1，資料夾，修改於 %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1470"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="116"/>
         <source>%1, %2, %3, modified %4</source>
         <translation>%1，%2，%3，修改於 %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1674"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="320"/>
         <source>Pair your phone to browse its files</source>
         <translation>配對手機後即可瀏覽其檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1675"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="321"/>
         <source>%1 doesn&apos;t share its files with this PC yet</source>
         <translation>%1 尚未與這台電腦分享檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1676"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 未連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1677"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
         <source>%1 doesn&apos;t share its files with this PC</source>
         <translation>%1 未與這台電腦分享檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1678"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
         <source>Allow file access on %1</source>
         <translation>在 %1 上允許檔案存取</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1679"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>無法開啟此資料夾</translation>
     </message>
@@ -14863,7 +14896,7 @@ What it needs
         <translation type="vanished">請在手機的設定 › 權限中允許「所有檔案存取權限」（或選擇資料夾），然後在設定 › 裝置中為這台電腦開啟「在檔案總管中瀏覽此手機的儲存」。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1682"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="328"/>
         <source>Connect %1 to browse its files.</source>
         <translation>連線 %1 後即可瀏覽其檔案。</translation>
     </message>
@@ -14876,195 +14909,195 @@ What it needs
         <translation type="vanished">請在手機上開啟設定 › 權限 › 照片和影片，允許「所有檔案存取權限」，或在「僅選定的資料夾」中新增資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1685"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>它可能已在手機上被移動或刪除。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1686"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1694"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="340"/>
         <source>No names here have “%1” in them</source>
         <translation>這裡沒有名稱包含「%1」的項目</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1695"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
         <source>Only hidden files here</source>
         <translation>這裡只有隱藏檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1696"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="342"/>
         <source>This folder is empty</source>
         <translation>此資料夾為空</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1698"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="344"/>
         <source>Drop files here to send them to the phone.</source>
         <translation>將檔案拖放到這裡即可傳送到手機。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1699"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1895"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="345"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="836"/>
         <source>Show hidden files</source>
         <translation>顯示隱藏檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1756"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="402"/>
         <source>Drop to send to %1</source>
         <translation>拖放到此處傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1779"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="25"/>
         <source>Opening %1…</source>
         <translation>正在開啟 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1780"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="26"/>
         <source>Saving %1…</source>
         <translation>正在儲存 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1781"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="27"/>
         <source>Saving %1 of %2 files…</source>
         <translation>正在儲存第 %1 個檔案，共 %2 個…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1782"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="28"/>
         <source>Getting ready to save…</source>
         <translation>正在準備儲存…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1783"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="29"/>
         <source>Sending %1 to the phone…</source>
         <translation>正在將 %1 傳送到手機…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1784"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="30"/>
         <source>Sending %1 of %2 files…</source>
         <translation>正在傳送第 %1 個檔案，共 %2 個…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1785"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="31"/>
         <source>Getting ready to send…</source>
         <translation>正在準備傳送…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1786"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="32"/>
         <source>Deleting…</source>
         <translation>正在刪除…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1787"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="33"/>
         <source>Moving %1…</source>
         <translation>正在移動 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1788"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="34"/>
         <source>Moving %1 of %2 items…</source>
         <translation>正在移動第 %1 個項目，共 %2 個…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1789"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="35"/>
         <source>Renaming…</source>
         <translation>正在重新命名…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1790"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="36"/>
         <source>Making the folder…</source>
         <translation>正在建立資料夾…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1821"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="67"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1872"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="118"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1883"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="824"/>
         <source>Date modified</source>
         <translation>修改日期</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1885"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="826"/>
         <source>Kind</source>
         <translation>種類</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1891"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2001"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="832"/>
         <source>New folder</source>
         <translation>新增資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1892"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="833"/>
         <source>Go to path</source>
         <translation>前往路徑</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1912"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="853"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1921"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>移到手機垃圾桶</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2028"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="69"/>
         <source>New name</source>
         <translation>新名稱</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2028"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="69"/>
         <source>Folder name</source>
         <translation>資料夾名稱</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1272"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2048"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="2052"/>
+        <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
         <source>Make folder</source>
         <translation>建立</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1224"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="688"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>已就緒。將它拖到桌面或資料夾中。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1225"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="689"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>已就緒。將它們拖到桌面或資料夾中。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1235"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="699"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1791"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="37"/>
         <source>Getting %1 ready to drag…</source>
         <translation>正在準備拖曳 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1792"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="38"/>
         <source>Getting %1 of %2 files ready to drag…</source>
         <translation>正在準備拖曳第 %1 個檔案，共 %2 個…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="1793"/>
+        <location filename="../qml/components/PhoneFilesJobBar.qml" line="39"/>
         <source>Getting ready to drag…</source>
         <translation>正在準備拖曳…</translation>
     </message>
@@ -15140,102 +15173,102 @@ What it needs
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>Android said: %1</source>
         <translation>Android 提示：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>這部手機上有另一個版本的 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>請檢查這台電腦的網路連線，然後重試。（%1）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>無法下載手機應用程式</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>請在手機上釋出一些儲存空間，然後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>請在開發者選項中開啟「USB 安裝」，然後重試。小米、紅米和 POCO 手機可能需要先登入小米帳號。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>It didn&apos;t match its checksum, so it wasn&apos;t installed. Try again.</source>
         <translation>下載的檔案與檢查碼不符，因此沒有安裝。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>It was signed differently (a test build, or one from another store), so Android won&apos;t update it. Replacing it removes it with its data, including the PCs it&apos;s paired with, then installs this one.</source>
         <translation>它的簽章不同（測試版本，或來自其他商店），所以 Android 無法更新它。取代會連同它的資料一起刪除，包括已配對的電腦，然後安裝這個版本。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>請保持手機連線並解鎖，直到安裝完成，然後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink 需要 Android 8.0 或更高版本。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>The download was damaged</source>
         <translation>下載的檔案已損壞</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>The install was stopped on the phone</source>
         <translation>安裝在手機上被中止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>The phone already has a newer version</source>
         <translation>手機上已有更新的版本</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>手機詢問是否允許安裝時選了「不允許」，或被 Google Play Protect 擋下。請重試並在手機上允許。如果被 Play Protect 擋下，安裝期間請在開發者選項中關閉「透過 USB 驗證應用程式」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>The phone blocks installs over USB</source>
         <translation>手機阻止透過 USB 安裝</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>The phone didn&apos;t install it</source>
         <translation>手機沒有安裝</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>The phone is out of space</source>
         <translation>手機儲存空間不足</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>The phone stopped answering</source>
         <translation>手機已停止回應</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>There&apos;s nothing to install. Open NectarLink on the phone to pair it.</source>
         <translation>沒有需要安裝的內容。在手機上開啟 NectarLink 進行配對。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>這部手機的 Android 版本太舊</translation>
     </message>
@@ -15516,17 +15549,17 @@ What it needs
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>在 %1 上輕觸「開始」以使用其麥克風。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>%1 上已為此電腦關閉麥克風。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>請更新 %1 上的 NectarLink 以使用其麥克風。</translation>
     </message>
@@ -15534,32 +15567,32 @@ What it needs
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>That file can&apos;t be attached.</source>
         <translation>無法附加該檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>That file is gone from the phone.</source>
         <translation>該檔案已不在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>That file is too large to attach.</source>
         <translation>該檔案太大，無法附加。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>手機無法傳送該檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in the NectarLink app on the phone.</source>
         <translation>手機未與此電腦分享該內容。請在手機上的 NectarLink 應用程式中允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
@@ -15864,38 +15897,38 @@ What it needs
 <context>
     <name>PhoneSound</name>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated on the phone if it&apos;s running, or check that NectarLink can show notifications there.</source>
         <oldsource>%1 couldn&apos;t ask to share its sound. Check that NectarLink can show notifications on the phone.</oldsource>
         <translation>%1 無法請求分享聲音。如果手機上正在執行 Elevated，請重新啟動它，或檢查 NectarLink 是否可以在手機上顯示通知。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 沒有開始分享聲音。請再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>已為此手機關閉鏡射。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: it needs pacat, pw-play or aplay. Install pulseaudio-utils or pipewire-bin, then try again.</source>
         <translation>無法在此電腦上播放手機的聲音：需要 pacat、pw-play 或 aplay。請安裝 pulseaudio-utils 或 pipewire-bin，然後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>無法在此電腦上播放手機的聲音：無法啟動喇叭。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>請在 %1 上更新 NectarLink，以在此播放其聲音。</translation>
     </message>
@@ -15903,72 +15936,72 @@ What it needs
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>無法寫入備份資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>Copying, %1 left</source>
         <translation>正在複製，還剩 %1 項</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>Looking for new photos…</source>
         <translation>正在尋找新照片…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>Off</source>
         <translation>已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>照片備份有些項目沒能儲存</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>%1 上已為此電腦關閉照片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>備份資料夾所在的磁碟已滿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>備份已停止，幾分鐘後會再試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>它們仍在 %1 上。備份稍後會再試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Up to date</source>
         <translation>已是最新</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Up to date, %1 backed up</source>
         <translation>已是最新，已備份 %1 項</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>請在 %1 上更新 NectarLink 以備份其照片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Waiting for %1</source>
         <translation>正在等待 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Waiting for Wi-Fi</source>
         <translation>正在等待 Wi-Fi</translation>
     </message>
@@ -15976,93 +16009,93 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <oldsource>%1 of %2 couldn&apos;t be moved to %3. They&apos;re in %4.</oldsource>
         <translation>已儲存 %1 項 · 儲存失敗 %2 項 · 未下載 %3 項</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>請在手機上確認，將它們移到垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>Copied to clipboard.</source>
         <translation>已複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>Couldn&apos;t download all selected items. The phone originals were kept.</source>
         <translation>無法下載所有項目。原始檔案仍保留在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>無法開啟分享視窗。請改用「儲存」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>Couldn&apos;t prepare the clipboard. Downloaded items are in Downloads.</source>
         <translation>無法準備剪貼簿。檔案位於下載資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Couldn&apos;t set the clipboard. The phone originals were kept.</source>
         <translation>無法寫入剪貼簿。原始檔案仍保留在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>From %1</source>
         <translation>來自 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>儲存 %2 項中的 %1 項後停止移動。原始檔案仍保留在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>Moved %1 items to %2.</source>
         <translation>已將 %1 項移動到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>Moved 1 item to %1.</source>
         <translation>已將 1 項移動到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>New photo</source>
         <translation>新照片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>New screenshot</source>
         <translation>新截圖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>No recent photos found on the phone.</source>
         <translation>手機上沒有最近的照片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>Opening latest photo…</source>
         <translation>正在開啟最新照片…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Saved %1 items to %2.</source>
         <translation>已將 %1 個項目儲存到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>已儲存到 %1。請在手機上確認，將原件移到垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>請更新手機上的 NectarLink 以移動原始檔案。你仍然可以儲存副本。</translation>
     </message>
@@ -16071,62 +16104,62 @@ What it needs
         <translation type="vanished">已將 %1 儲存到 %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>手機保留了這些項目。從電腦刪除需要手機開啟「所有檔案存取權限」（Android 11 或更高版本）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Deleted %1 of %2.</source>
         <translation>已刪除 %1 個，共 %2 個。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Saved 1 item to %1.</source>
         <translation>已將 1 項儲存到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>已儲存到 %1。請檢視手機垃圾桶，確認哪些原檔案已被移入。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>已儲存到 %1。已將 %3 個原檔案中的 %2 個移入手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>Select at most %1 items at once.</source>
         <translation>一次最多選擇 %1 項。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>最多選擇 %1 項進行分享。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>該照片已不在手機上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>手機未與此電腦分享照片或檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>手機目前未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>無法將照片複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>無法複製照片。它在 %1 中。</translation>
     </message>
@@ -16139,12 +16172,12 @@ What it needs
         <translation type="vanished">無法複製照片。它在 Downloads\Nectarlink 中。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
@@ -16153,7 +16186,7 @@ What it needs
     <name>PhotosPage</name>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="233"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="820"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="759"/>
         <source>All photos</source>
         <translation>所有照片</translation>
     </message>
@@ -16200,18 +16233,18 @@ What it needs
         <translation>%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="654"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="634"/>
         <source>Choose default folder for saved photos</source>
         <translation>選擇儲存照片的預設資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="669"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="649"/>
         <source>Save to folder</source>
         <translation>儲存到資料夾</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="32"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="745"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="684"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
@@ -16221,101 +16254,101 @@ What it needs
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="746"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1152"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="685"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1028"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 未連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="755"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="694"/>
         <source>Pair your phone to browse photos and albums.</source>
         <translation>配對手機即可瀏覽照片和相簿。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="756"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1166"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="695"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1042"/>
         <source>Connect %1 to view photos.</source>
         <translation>連線 %1 即可檢視照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="779"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="718"/>
         <source>Albums</source>
         <translation>相簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="796"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="735"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="896"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="835"/>
         <source>%1+ items</source>
         <translation>%1+ 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="897"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="836"/>
         <source>1 item</source>
         <translation>1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="897"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="836"/>
         <source>%1 items</source>
         <translation>%1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="636"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="710"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="923"/>
+        <location filename="../qml/components/PhotosDeleteSheet.qml" line="26"/>
+        <location filename="../qml/components/PhotosMoveSheet.qml" line="39"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="31"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="933"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="41"/>
         <source>Photo</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="933"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="41"/>
         <source>Take photo</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="943"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="51"/>
         <source>Scan</source>
         <translation>掃描</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="943"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="51"/>
         <source>Scan document</source>
         <translation>掃描文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="968"/>
+        <location filename="../qml/components/PhotosToolbarActions.qml" line="76"/>
         <source>Select</source>
         <translation>選擇</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="988"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="864"/>
         <source>Cancel selection</source>
         <translation>取消選擇</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="998"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="874"/>
         <source>%1 selected</source>
         <translation>已選擇 %1 個</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="999"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="875"/>
         <source>Select items</source>
         <translation>選擇項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="999"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="875"/>
         <source>Click items to select</source>
         <translation>點選項目以選擇</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="883"/>
         <source>Select all</source>
         <translation>全選</translation>
     </message>
@@ -16325,41 +16358,41 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="171"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1025"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1771"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="901"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1377"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="177"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1076"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1832"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="952"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1438"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="169"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1038"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="914"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhotosDeleteSheet.qml" line="28"/>
         <location filename="../qml/pages/PhotosPage.qml" line="179"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="638"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1798"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="965"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1404"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1053"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="929"/>
         <source>Save (%1)</source>
         <translation>儲存（%1）</translation>
     </message>
     <message>
         <location filename="../qml/pages/PhotosPage.qml" line="174"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1054"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1811"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="930"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1417"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
@@ -16369,9 +16402,9 @@ What it needs
         <translation>儲存到資料夾…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="625"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1089"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1798"/>
+        <location filename="../qml/components/PhotosDeleteSheet.qml" line="15"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="965"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1404"/>
         <source>Move to the phone&apos;s trash?</source>
         <translation>移到手機垃圾桶？</translation>
     </message>
@@ -16387,305 +16420,305 @@ What it needs
         <translation>再按一次即可將所選項目移到手機垃圾桶</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhotosMoveSheet.qml" line="24"/>
+        <location filename="../qml/components/PhotosMoveSheet.qml" line="41"/>
         <location filename="../qml/pages/PhotosPage.qml" line="175"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="695"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="712"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1066"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1822"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="942"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1428"/>
         <source>Move</source>
         <translation>移動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="630"/>
+        <location filename="../qml/components/PhotosDeleteSheet.qml" line="20"/>
         <source>Move the selected item to the phone&apos;s trash.</source>
         <translation>將所選的項目移至手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="631"/>
+        <location filename="../qml/components/PhotosDeleteSheet.qml" line="21"/>
         <source>Move %1 selected items to the phone&apos;s trash.</source>
         <translation>將所選的 %1 個項目移至手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="702"/>
+        <location filename="../qml/components/PhotosMoveSheet.qml" line="31"/>
         <source>Save the selected item to %1, then move the original to the phone&apos;s trash.</source>
         <translation>將所選的項目儲存到 %1，然後將原檔案移入手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="704"/>
+        <location filename="../qml/components/PhotosMoveSheet.qml" line="33"/>
         <source>Save %1 selected items to %2, then move the originals to the phone&apos;s trash.</source>
         <translation>將所選的 %1 項儲存到 %2，然後將原檔案移入手機垃圾桶。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="997"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="873"/>
         <source>%1 selected · limit reached</source>
         <translation>已選擇 %1 個項目 · 已達上限</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1006"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="882"/>
         <source>Select first %1</source>
         <translation>選擇前 %1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1007"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="883"/>
         <source>Select loaded (%1)</source>
         <translation>選擇已載入的項目（%1 項）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1108"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1846"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="984"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1452"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1150"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1026"/>
         <source>Photos are off for %1</source>
         <translation>%1 的照片功能已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1151"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1027"/>
         <source>Allow photos on %1</source>
         <translation>允許在 %1 上使用照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1153"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1029"/>
         <source>Couldn&apos;t load photos</source>
         <translation>無法載入照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1162"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1038"/>
         <source>Enable Photos in Settings.</source>
         <translation>請在設定中啟用照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1164"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1040"/>
         <source>Grant photos permission on %1.</source>
         <translation>請在 %1 上授予照片權限。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1167"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1043"/>
         <source>Unable to load photos.</source>
         <translation>無法載入照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1179"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1055"/>
         <source>Try again</source>
         <translation>重試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1202"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1078"/>
         <source>No photos or videos</source>
         <translation>沒有照片或影片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1407"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="35"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="83"/>
         <source>Transfers</source>
         <translation>傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1463"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="91"/>
         <source>Moved 1 of %1 photos</source>
         <translation>已移動 1 張照片，共 %1 張</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1464"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="92"/>
         <source>Moved %1 of %2 photos</source>
         <translation>已移動 %1 張照片，共 %2 張</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1467"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="95"/>
         <source>Copied 1 of %1 photos</source>
         <translation>已複製 1 張照片，共 %1 張</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1468"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="96"/>
         <source>Copied %1 of %2 photos</source>
         <translation>已複製 %1 張照片，共 %2 張</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1470"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="98"/>
         <source>Move stopped</source>
         <translation>移動已停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1470"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="98"/>
         <source>Copy stopped</source>
         <translation>複製已停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1474"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="102"/>
         <source>Moved 1 photo</source>
         <translation>已移動 1 張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1475"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="103"/>
         <source>Moved %1 photos</source>
         <translation>已移動 %1 張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1478"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="106"/>
         <source>Copied 1 photo</source>
         <translation>已複製 1 張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1479"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="107"/>
         <source>Copied %1 photos</source>
         <translation>已複製 %1 張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="110"/>
         <source>Moving 1 item</source>
         <translation>正在移動 1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1482"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="110"/>
         <source>Saving 1 item</source>
         <translation>正在儲存 1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1483"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="111"/>
         <source>Moving %1 items</source>
         <translation>正在移動 %1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1484"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="112"/>
         <source>Saving %1 items</source>
         <translation>正在儲存 %1 個項目</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1455"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="83"/>
         <source>Transfers · %1</source>
         <translation>傳輸 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1494"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="122"/>
         <source>To %1</source>
         <translation>儲存到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1529"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="157"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1560"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="188"/>
         <source>Show files</source>
         <translation>顯示檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1571"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="199"/>
         <source>Batch %1/%2 · %3 saved · %4 queued</source>
         <translation>批次 %1/%2 · 已儲存 %3 項 · 排隊中 %4 項</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1582"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="210"/>
         <source>Preparing or finishing photos…</source>
         <translation>正在準備照片或完成處理…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1611"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="239"/>
         <source>Paused</source>
         <translation>已暫停</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1612"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="240"/>
         <source>Waiting for %1</source>
         <translation>正在等待 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1613"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="241"/>
         <source>%1% · %2 / %3</source>
         <translation>%1% · %2 / %3</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1614"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1614"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="242"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="242"/>
         <source>0 B</source>
         <translation>0 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1615"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="243"/>
         <source>%1/s</source>
         <translation>%1/s</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1624"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="252"/>
         <source>Resume</source>
         <translation>繼續</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1624"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="252"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1631"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="259"/>
         <source>Cancel transfer</source>
         <translation>取消傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1642"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="270"/>
         <source>Transfer progress</source>
         <translation>傳輸進度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1643"/>
+        <location filename="../qml/components/PhotosTransferCard.qml" line="271"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1694"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1300"/>
         <source>Back to gallery</source>
         <translation>返回相簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1746"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1352"/>
         <source>Rotate left</source>
         <translation>向左旋轉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1758"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1364"/>
         <source>Rotate right</source>
         <translation>向右旋轉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1783"/>
-        <location filename="../qml/pages/PhotosPage.qml" line="1960"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="112"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1389"/>
         <source>Play video</source>
         <translation>播放影片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1783"/>
+        <location filename="../qml/pages/PhotosPage.qml" line="1389"/>
         <source>Open in Photos</source>
         <translation>在照片中開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1911"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="63"/>
         <source>This photo&apos;s format can&apos;t be shown here at full size. Open in Photos shows it.</source>
         <translation>此照片的格式無法在此處以原始尺寸顯示。點按「在照片中開啟」即可檢視。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="1938"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="90"/>
         <source>Loading full resolution…</source>
         <translation>正在載入完整解析度…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2011"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="163"/>
         <source>Previous photo</source>
         <translation>上一張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2024"/>
+        <location filename="../qml/components/PhotosViewerStage.qml" line="176"/>
         <source>Next photo</source>
         <translation>下一張照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2113"/>
+        <location filename="../qml/components/PhotosAlbumRow.qml" line="89"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PhotosPage.qml" line="2310"/>
+        <location filename="../qml/components/PhotosPhotoTile.qml" line="196"/>
         <source>Select photo</source>
         <translation>選擇照片</translation>
     </message>
@@ -16741,32 +16774,32 @@ What it needs
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Connect your phone to play on it.</source>
         <translation>請連線手機後再在其上播放。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>Media is turned off for %1.</source>
         <translation>已為 %1 關閉媒體。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>正在 %2 上用 %1 開啟。請輕觸那裡的通知。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>已傳送到 %1。請輕觸那裡的通知。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>輕觸 %1 上的通知即可觀看。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>請更新 %1 上的 NectarLink 以在其上播放。</translation>
     </message>
@@ -16774,22 +16807,22 @@ What it needs
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>Connected to OBS.</source>
         <translation>已連線到 OBS。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>無法變更。系統不允許。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>無法在該資料夾中儲存檔案。請選擇其他資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>That isn&apos;t a folder on this PC. Choose a folder on one of its drives.</source>
         <translation>這不是這台電腦上的資料夾。請選擇其某個磁碟機上的資料夾。</translation>
     </message>
@@ -16968,13 +17001,13 @@ What it needs
     <name>RailDeviceStack</name>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="180"/>
-        <location filename="../qml/ShelfWindow.qml" line="1674"/>
+        <location filename="../qml/ShelfWindow.qml" line="1603"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
         <location filename="../qml/components/RailDeviceStack.qml" line="182"/>
-        <location filename="../qml/ShelfWindow.qml" line="1675"/>
+        <location filename="../qml/ShelfWindow.qml" line="1604"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
@@ -16993,68 +17026,68 @@ What it needs
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="99"/>
+        <location filename="../qml/components/RailNavList.qml" line="100"/>
         <source>Home</source>
         <translation>首頁</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="100"/>
+        <location filename="../qml/components/RailNavList.qml" line="101"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="101"/>
+        <location filename="../qml/components/RailNavList.qml" line="102"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="102"/>
+        <location filename="../qml/components/RailNavList.qml" line="103"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="103"/>
+        <location filename="../qml/components/RailNavList.qml" line="104"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="104"/>
+        <location filename="../qml/components/RailNavList.qml" line="105"/>
         <source>Apps</source>
         <translation>應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="105"/>
+        <location filename="../qml/components/RailNavList.qml" line="106"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="106"/>
+        <location filename="../qml/components/RailNavList.qml" line="107"/>
         <source>Guide</source>
         <translation>指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="107"/>
+        <location filename="../qml/components/RailNavList.qml" line="108"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="264"/>
+        <location filename="../qml/components/RailNavList.qml" line="265"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="266"/>
+        <location filename="../qml/components/RailNavList.qml" line="267"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="270"/>
+        <location filename="../qml/components/RailNavList.qml" line="271"/>
         <source>Reorder pages…</source>
         <translation>調整頁面順序…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="272"/>
+        <location filename="../qml/components/RailNavList.qml" line="273"/>
         <source>Reset order</source>
         <translation>重設順序</translation>
     </message>
@@ -17145,37 +17178,37 @@ What it needs
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>Recording from %1 saved</source>
         <translation>已儲存來自 %1 的錄音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · %2 個標記</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 個標記</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>%1 markers</source>
         <translation>%1 個標記</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>1 marker</source>
         <translation>1 個標記</translation>
     </message>
@@ -17362,17 +17395,17 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>Allow NectarLink in Accessibility</source>
         <translation>在輔助使用中允許 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>另一台裝置嘗試使用這台 Mac 的滑鼠或鍵盤。請在系統設定 › 隱私權與安全性 › 輔助使用中開啟 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>Open System Settings</source>
         <translation>打開系統設定</translation>
     </message>
@@ -17380,17 +17413,17 @@ What it needs
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 請求這台電腦的記錄檔</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>Don&apos;t share</source>
         <translation>不分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>用於你正在製作的問題報告。記錄檔中沒有名稱、訊息、檔案、號碼或地址。傳送前你會看到完整報告。</translation>
     </message>
@@ -17399,62 +17432,62 @@ What it needs
         <translation type="vanished">報告 #%1。開啟即可在 GitHub 上閱讀。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>Share</source>
         <translation>分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>There&apos;s a reply to your report</source>
         <translation>你的報告有新回覆</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>Your phone</source>
         <translation>你的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>Your report was closed</source>
         <translation>你的報告已關閉</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>報告 #%1。開啟即可閱讀。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>Reply</source>
         <translation>回覆</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>You</source>
         <translation>你</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>Someone with the same problem</source>
         <translation>遇到同樣問題的人</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>你的回覆沒有傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>今天的回覆已達上限，請明天再試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>這份報告已無法再回覆。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>請檢查網路，然後在「你的報告」中重新傳送。</translation>
     </message>
@@ -17667,137 +17700,137 @@ What it needs
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>已複製到手機的剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>無法連線 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>Couldn&apos;t send %1</source>
         <translation>無法傳送 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>無法傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>無法與 %1 分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>File failed integrity check; partial file kept to resume.</source>
         <translation>檔案未透過完整性檢查；已保留部分檔案以便繼續。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Send to %1 with NectarLink</source>
         <translation>用 NectarLink 傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Send with NectarLink</source>
         <translation>用 NectarLink 傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Sending to %1…</source>
         <translation>正在傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>傳輸未完成。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>Waiting for %1…</source>
         <translation>正在等待 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 不接受來自此電腦的檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 已離線，恢復後傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>%1 is out of space.</source>
         <translation>%1 儲存空間不足。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>已為此裝置關閉檔案。請在 NectarLink 中開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>Paused</source>
         <translation>已暫停</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>Copied to the clipboard there.</source>
         <translation>已複製到該裝置的剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>Couldn&apos;t send</source>
         <translation>無法傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>No phone paired</source>
         <translation>未配對手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>請先在 NectarLink 中配對手機，才能分享到它。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>該裝置已不再與此電腦配對。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>檔案太多，無法一次傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>那裡沒有可傳送的內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>Those files can&apos;t be read.</source>
         <translation>無法讀取這些檔案。</translation>
     </message>
@@ -17930,78 +17963,78 @@ What it needs
         <translation>在手機上請求</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="125"/>
-        <location filename="../qml/components/SettingsLogic.qml" line="131"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="142"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="148"/>
         <source>Needs %1 on %2</source>
         <translation>需要 %2 上的%1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="128"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="145"/>
         <source>Waiting for %1 to allow this</source>
         <translation>正在等待 %1 允許</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="135"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="152"/>
         <source>Not on this PC yet.</source>
         <translation>這台電腦暫不支援。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="136"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="153"/>
         <source>Needs a newer NectarLink on %1</source>
         <translation>需要 %1 上較新的 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="138"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="155"/>
         <source>Needs Connect over mobile data, in Connection</source>
         <translation>需要「連線」中的「透過行動數據連線」</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="148"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="165"/>
         <source>Not on %1: needs Android %2</source>
         <translation>%1 不支援：需要 Android %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="150"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="167"/>
         <source>Not on this PC: needs a newer Windows</source>
         <translation>這台電腦不支援：需要較新的 Windows</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="153"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="170"/>
         <source>Not on %1: HarmonyOS doesn&apos;t allow it</source>
         <translation>%1 不支援：HarmonyOS 不允許</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="156"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="173"/>
         <source>Not on %1: it&apos;s a server without a screen</source>
         <translation>不適用於 %1：它是沒有螢幕的伺服器</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="157"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="174"/>
         <source>Not on %1</source>
         <translation>%1 不支援</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="163"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="180"/>
         <source>Copies on %1 come over when you share them. Automatic needs Elevated.</source>
         <translation>在 %1 上複製的內容會在你分享時傳過來。自動同步需要 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="165"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="182"/>
         <source>Sound from some apps only. All of it needs Elevated on %1.</source>
         <translation>僅部分應用程式的聲音。全部聲音需要 %1 上的 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="167"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="184"/>
         <source>Silent mode needs Do not disturb access on %1.</source>
         <translation>靜音模式需要 %1 上的勿擾權限。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="208"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="235"/>
         <source>Needs permission</source>
         <translation>需要權限</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsLogic.qml" line="209"/>
+        <location filename="../qml/components/SettingsLogic.qml" line="236"/>
         <source>Limited</source>
         <translation>受限</translation>
     </message>
@@ -18009,85 +18042,85 @@ What it needs
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7938"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2524"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6416"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6419"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="236"/>
         <source>Detailed log</source>
         <translation>詳細記錄檔</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2478"/>
         <source>Live</source>
         <translation>即時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7852"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2438"/>
         <source>Log</source>
         <translation>記錄檔</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6417"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="234"/>
         <source>Logs more about the USB cable, the connection and calls&apos; sound, to find what went wrong. Names, numbers and messages are never logged.</source>
         <translation>紀錄更多關於 USB 傳輸線、連線和通話聲音的資訊，便於尋找問題。從不紀錄姓名、號碼和訊息。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7917"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2503"/>
         <source>Nothing logged that matches.</source>
         <translation>沒有符合的記錄檔。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7885"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2471"/>
         <source>Only lines with…</source>
         <translation>僅包含…的行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2518"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7877"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2463"/>
         <source>Show only lines with</source>
         <translation>僅顯示包含此內容的行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6429"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="246"/>
         <source>The end of this app&apos;s log, as it goes. Pick a word to show only the lines with it, such as usb.</source>
         <translation>即時顯示此應用程式記錄檔的末尾。輸入一個詞，只顯示包含它的行，例如 usb。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6428"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="245"/>
         <source>View the log</source>
         <translation>檢視記錄檔</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6433"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="250"/>
         <source>View</source>
         <translation>檢視</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5816"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5819"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="31"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="34"/>
         <source>Hide from screen sharing</source>
         <translation>分享螢幕時隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5817"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
         <source>Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.</source>
         <translation>在螢幕分享和截圖中不顯示 NectarLink 視窗、鏡射畫面和快顯視窗。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6163"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6166"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="378"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="381"/>
         <source>Clear photo thumbnails when disconnected</source>
         <translation>中斷時清除照片縮圖</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6164"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="379"/>
         <source>Remove cached photo thumbnails from this PC as soon as a phone disconnects.</source>
         <translation>手機中斷連線後，立即從此電腦刪除已快取的照片縮圖。</translation>
     </message>
@@ -18119,8 +18152,8 @@ What it needs
         <translation type="vanished">已配對手機與權限</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="57"/>
         <location filename="../qml/pages/SettingsPage.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1165"/>
         <source>Install on a phone</source>
         <translation>安裝到手機</translation>
     </message>
@@ -18139,7 +18172,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="74"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="142"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
@@ -18189,7 +18222,7 @@ What it needs
         <translation type="vanished">診斷、網路喚醒、API 與版本</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6715"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="144"/>
         <source>Support NectarLink</source>
         <translation>支援 NectarLink</translation>
     </message>
@@ -18198,178 +18231,178 @@ What it needs
         <translation type="vanished">協助它持續發展</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="476"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="480"/>
         <source>When phone connects</source>
         <translation>手機連線時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="477"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="481"/>
         <source>When phone disconnects</source>
         <translation>手機中斷連線時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="481"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="485"/>
         <source>When phone rings</source>
         <translation>手機響鈴時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="486"/>
         <source>When call ends</source>
         <translation>通話結束時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="483"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="487"/>
         <source>When phone battery is low</source>
         <translation>手機電量低時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="484"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="488"/>
         <source>When phone is charged</source>
         <translation>手機充滿電時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="491"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="495"/>
         <source>Lock this PC</source>
         <translation>鎖定本機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="492"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="496"/>
         <source>Sleep this PC</source>
         <translation>讓本機睡眠</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="494"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="498"/>
         <source>Pause PC media</source>
         <translation>暫停電腦媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="496"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="500"/>
         <source>Resume PC media</source>
         <translation>繼續電腦媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="497"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="501"/>
         <source>Mute PC audio</source>
         <translation>電腦靜音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="498"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="502"/>
         <source>Unmute PC audio</source>
         <translation>取消電腦靜音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="499"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="503"/>
         <source>Run command</source>
         <translation>執行指令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="502"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="506"/>
         <source>Show notification</source>
         <translation>顯示通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="698"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="704"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="702"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="706"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="708"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="706"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="710"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="707"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="711"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="73"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="130"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="297"/>
         <location filename="../qml/pages/SettingsPage.qml" line="72"/>
         <location filename="../qml/pages/SettingsPage.qml" line="122"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5040"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="124"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="125"/>
         <source>Talk through this PC</source>
         <translation>透過此電腦通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1526"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="100"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Contacts</source>
         <translation>聯絡人</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="77"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="166"/>
         <source>Clipboard</source>
         <translation>剪貼簿</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="76"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="150"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2312"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="172"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="374"/>
         <source>Voice recordings</source>
         <translation>語音錄音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="181"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="182"/>
         <source>Media controls</source>
         <translation>媒體控制</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="75"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="146"/>
         <source>Photos</source>
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="193"/>
         <source>Phone controls</source>
         <translation>手機控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="197"/>
         <source>Lock, sleep &amp; wake PC</source>
         <translation>鎖定、睡眠與喚醒電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="170"/>
         <source>Screen mirroring</source>
         <translation>螢幕鏡射</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="78"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="171"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Share PC screen to phone</source>
         <translation>將電腦螢幕分享到手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="175"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="176"/>
         <source>Webcam</source>
         <translation>攝影機</translation>
     </message>
@@ -18386,17 +18419,17 @@ What it needs
         <translation type="vanished">Finder 整合</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
         <source>Remote mouse, keyboard &amp; Deck</source>
         <translation>遠端滑鼠、鍵盤與 Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="191"/>
         <source>Run Deck shell commands</source>
         <translation>執行 Deck shell 指令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="160"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="161"/>
         <source>Remote PC file access</source>
         <translation>遠端存取電腦檔案</translation>
     </message>
@@ -18407,37 +18440,37 @@ What it needs
         <translation>用手機解鎖這台電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="171"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="172"/>
         <source>Allow this phone to view this PC&apos;s screen.</source>
         <translation>允許此手機檢視本機螢幕。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="124"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="125"/>
         <source>Move a call&apos;s sound to this PC: its speakers and microphone.</source>
         <translation>將通話聲音轉到此電腦：使用它的喇叭和麥克風。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="191"/>
         <source>Only enable for a phone you trust.</source>
         <translation>僅對信任的手機啟用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="155"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="156"/>
         <source>Open links from this phone</source>
         <translation>開啟來自這部手機的連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="155"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="156"/>
         <source>Links sent from this phone open in your browser.</source>
         <translation>從這部手機傳送的連結會在你的瀏覽器中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="160"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="161"/>
         <source>Allow this phone to browse and download shared PC files over mobile data.</source>
         <translation>允許此手機透過行動數據瀏覽和下載本機分享的檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="737"/>
         <source>Unlock the lock screen with your fingerprint on the phone. Off by default; asks for an administrator once.</source>
         <translation>用手機上的指紋解鎖螢幕鎖定。預設關閉；需要管理員確認一次。</translation>
     </message>
@@ -18454,82 +18487,82 @@ What it needs
         <translation type="vanished">螢幕、攝影機與控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="751"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="755"/>
         <source>Back up photos to</source>
         <translation>將照片備份到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="763"/>
         <source>Sync into</source>
         <translation>同步到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="770"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="774"/>
         <source>Save recordings in</source>
         <translation>錄音儲存位置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1319"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1325"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="217"/>
         <source>Pair a new device</source>
         <translation>配對新裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4136"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4220"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="32"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="116"/>
         <source>Theme</source>
         <translation>主題</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4139"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="35"/>
         <source>Hive</source>
         <translation>蜂巢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4140"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="36"/>
         <source>Bloom</source>
         <translation>綻放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4141"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="37"/>
         <source>Glass</source>
         <translation>玻璃</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4142"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="38"/>
         <source>Graphite</source>
         <translation>石墨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4143"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="39"/>
         <source>Fluent</source>
         <translation>Fluent</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4154"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="50"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4157"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4221"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4784"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="41"/>
         <source>System</source>
         <translation>跟隨系統</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4158"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="54"/>
         <source>Light</source>
         <translation>淺色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4159"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5205"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="55"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="464"/>
         <source>Dark</source>
         <translation>深色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4170"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="66"/>
         <source>App size</source>
         <translation>介面大小</translation>
     </message>
@@ -18538,112 +18571,112 @@ What it needs
         <translation type="vanished">放大文字和其他所有內容。重新啟動 NectarLink 後生效。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4267"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4877"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="134"/>
         <source>Color</source>
         <translation>顏色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4292"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="188"/>
         <source>Wallpaper</source>
         <translation>桌布</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4368"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="264"/>
         <source>AMOLED</source>
         <translation>AMOLED</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4377"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4591"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4595"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="487"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="491"/>
         <source>Pure black (AMOLED)</source>
         <translation>純黑（AMOLED）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4404"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4435"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="300"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="331"/>
         <source>Media artwork</source>
         <translation>媒體封面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4543"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4552"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="439"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="448"/>
         <source>Animated comb</source>
         <translation>動態蜂巢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4547"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="443"/>
         <source>Still while animations are off in system settings.</source>
         <translation>系統設定中關閉動畫時保持靜止。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4546"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="442"/>
         <source>Still while animations are off in Windows.</source>
         <translation>Windows 關閉動畫時保持靜止。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4549"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="445"/>
         <source>Still while energy saver is on.</source>
         <translation>開啟節能模式時保持靜止。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4550"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="446"/>
         <source>The honeycomb breathes and pulses.</source>
         <translation>蜂巢會呼吸與脈動。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4592"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="488"/>
         <source>Pitch-black #000000 surfaces.</source>
         <translation>純黑 #000000 介面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4628"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4635"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="524"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="531"/>
         <source>Mica backdrop</source>
         <translation>雲母背景</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4630"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="526"/>
         <source>Tint window with desktop wallpaper.</source>
         <translation>用桌面桌布為視窗著色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4631"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="527"/>
         <source>Only on Windows 11.</source>
         <translation>僅限 Windows 11。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4776"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7620"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="33"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>Language</source>
         <translation>語言</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4778"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="35"/>
         <source>NectarLink follows Windows unless you pick one.</source>
         <translation>除非你另行選擇，NectarLink 會跟隨 Windows 的語言。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4223"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4787"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="44"/>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4818"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4822"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="79"/>
         <source>Start with Windows</source>
         <translation>隨 Windows 啟動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4818"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4822"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="79"/>
         <source>Start at login</source>
         <translation>登入時啟動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4819"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="76"/>
         <source>Launch in the tray when you sign in.</source>
         <translation>登入時在系統匣中啟動。</translation>
     </message>
@@ -18656,21 +18689,21 @@ What it needs
         <translation type="vanished">關閉視窗後繼續執行。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="368"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4960"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4965"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="372"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4963"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="220"/>
         <source>Top-screen pill for calls, transfers &amp; media.</source>
         <translation>螢幕頂部的膠囊條，用於通話、傳輸與媒體。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="372"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1946"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1950"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="277"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="281"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="376"/>
         <source>Battery alerts</source>
         <translation>電池提醒</translation>
     </message>
@@ -18679,33 +18712,33 @@ What it needs
         <translation type="vanished">手機電量低或充滿時通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5029"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Island triggers</source>
         <translation>Nectar Island 觸發條件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5032"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="289"/>
         <source>Choose when the top pill appears.</source>
         <translation>選擇頂部膠囊條何時出現。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5041"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="298"/>
         <source>Transfers</source>
         <translation>傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5042"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="299"/>
         <source>Media</source>
         <translation>媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5043"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="300"/>
         <source>Alerts</source>
         <translation>提醒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2976"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2979"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="87"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="90"/>
         <source>Enter sends messages</source>
         <translation>按 Enter 傳送訊息</translation>
     </message>
@@ -18714,13 +18747,13 @@ What it needs
         <translation type="vanished">在鏡射和應用程式視窗中，Enter 觸發應用程式的傳送，Ctrl+Enter 換行。需要在手機上開啟 Assist。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2990"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2993"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="101"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="104"/>
         <source>Right-click is a long press</source>
         <translation>滑鼠右鍵為長按</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2991"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="102"/>
         <source>In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.</source>
         <translation>在鏡射和應用程式視窗中，按滑鼠右鍵會持續按住，用於開啟選單和選擇。Esc 為返回。Shift+點選一律為長按。</translation>
     </message>
@@ -18733,46 +18766,46 @@ What it needs
         <translation type="vanished">與手機分享複製的文字和圖片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2557"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2560"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="78"/>
         <source>Clipboard follows control</source>
         <translation>剪貼簿跟隨控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2558"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="76"/>
         <source>Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.</source>
         <translation>開始控制手機或將滑鼠移入其視窗時，把剪貼簿傳送到手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2581"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="99"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="102"/>
         <source>Copy one-time codes</source>
         <translation>複製一次性驗證碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2582"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="100"/>
         <source>Auto-copy verification codes from texts.</source>
         <translation>自動從簡訊中複製驗證碼。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2280"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2283"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="143"/>
         <source>Copy received files</source>
         <translation>複製收到的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2281"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="141"/>
         <source>Ready to Ctrl+V incoming files anywhere.</source>
         <translation>隨時可按 Ctrl+V 貼上收到的檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2569"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2572"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="87"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="90"/>
         <source>Suggest clipboard actions</source>
         <translation>建議剪貼簿操作</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2570"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="88"/>
         <source>Open links, maps, numbers &amp; emails from phone clips.</source>
         <translation>開啟手機剪貼內容中的連結、地圖、號碼與電子郵件。</translation>
     </message>
@@ -18781,7 +18814,7 @@ What it needs
         <translation type="vanished">尚未配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1147"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="39"/>
         <source>Pair your phone to get started.</source>
         <translation>配對你的手機即可開始。</translation>
     </message>
@@ -18790,115 +18823,115 @@ What it needs
         <translation type="vanished">配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1215"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="107"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1215"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="107"/>
         <source>Not connected</source>
         <translation>未連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1227"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8064"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="119"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2650"/>
         <source>Unpair</source>
         <translation>取消配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1285"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="177"/>
         <source>Join this phone&apos;s hotspot</source>
         <translation>連線此手機的熱點</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1289"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="181"/>
         <source>When Instant Hotspot turns it on, this PC joins %1.</source>
         <translation>即時熱點開啟後，此電腦會連線到 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1291"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="183"/>
         <source>Join the phone&apos;s hotspot once from your system Wi-Fi list, then choose it here.</source>
         <translation>請先在系統的 Wi-Fi 清單中連線一次手機熱點，然後在這裡選擇它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1292"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="184"/>
         <source>Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list, then choose it here.</source>
         <translation>請先在 Windows 的 Wi-Fi 清單中連線一次手機熱點，然後在這裡選擇它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1298"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="190"/>
         <source>Choose network</source>
         <translation>選擇網路</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6759"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6762"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1345"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1348"/>
         <source>Keep phone screen off</source>
         <translation>保持手機螢幕關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6760"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1346"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>鏡射和應用程式視窗啟動時保持這部手機的螢幕關閉。需要 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2095"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6015"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6517"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6617"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6630"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6643"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6679"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6693"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6707"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="46"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="59"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="72"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="122"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="136"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="78"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="81"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2931"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="42"/>
         <source>Mirror quality</source>
         <translation>鏡射畫質</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2933"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="44"/>
         <source>The phone&apos;s full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.</source>
         <translation>手機的完整解析度。更耗手機電量，需要良好的 Wi-Fi 或 USB，以及此電腦上的 GPU。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2935"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="46"/>
         <source>A softer picture that holds up better on weak Wi-Fi.</source>
         <translation>畫面柔和一些，在 Wi-Fi 訊號弱時更穩定。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2938"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2960"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="71"/>
         <source>For the phone&apos;s screen and app windows, from the next time you open them.</source>
         <translation>適用於手機螢幕和應用程式視窗，下次開啟時生效。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2941"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="52"/>
         <source>Balanced</source>
         <translation>均衡</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2942"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="53"/>
         <source>Sharper</source>
         <translation>更清晰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2943"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="54"/>
         <source>Smoother</source>
         <translation>更流暢</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="368"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3680"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3683"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="154"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="157"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="372"/>
         <source>Stream PC audio to phone</source>
         <translation>將電腦音訊串流到手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3681"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="155"/>
         <source>Listen to PC audio through your phone.</source>
         <translation>透過手機收聽電腦音訊。</translation>
     </message>
@@ -18919,147 +18952,147 @@ What it needs
         <translation type="vanished">使用「在手機上播放」時，手機仍會收到聲音。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="183"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3732"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="206"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="184"/>
         <source>Phone as microphone</source>
         <translation>手機作為麥克風</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="374"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2521"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2524"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="39"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="42"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="378"/>
         <source>Sync clipboard</source>
         <translation>同步剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2522"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="40"/>
         <source>Share copied text and images with your phone and paired PCs.</source>
         <translation>與手機和已配對的電腦分享複製的文字和圖片。</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="46"/>
         <location filename="../qml/pages/SettingsPage.qml" line="78"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1287"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2186"/>
         <source>Not on macOS yet.</source>
         <translation>macOS 上暫不支援。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6829"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1415"/>
         <source>Beside this PC</source>
         <translation>位於此電腦旁</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6833"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1419"/>
         <source>Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>將滑鼠移過螢幕的那一側邊緣，即可在這部手機上使用並打字。移回來或按 Ctrl+Alt+Esc 即可返回。需要 Elevated。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2872"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4530"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4915"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6044"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6836"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="426"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="172"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="259"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1422"/>
         <source>Off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2829"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5170"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6837"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="429"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1423"/>
         <source>Left</source>
         <translation>左側</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2830"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5172"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6838"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="431"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1424"/>
         <source>Right</source>
         <translation>右側</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3736"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>Live from %1, playing into %2.</source>
         <translation>正在接收 %1，播放到 %2。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3739"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="213"/>
         <source>Tap Start on %1.</source>
         <translation>請在 %1 上輕觸「開始」。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3741"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>播放到 %1，應用程式可以把它的另一端選作麥克風。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3742"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="216"/>
         <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>播放到 %1。要在其他應用程式中用作麥克風，請安裝虛擬音訊線，例如 VB-CABLE。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3748"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="222"/>
         <source>Output</source>
         <translation>輸出</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3758"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6604"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="33"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="232"/>
         <source>Start</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3758"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3800"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="274"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3767"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3775"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="249"/>
         <source>Microphone volume</source>
         <translation>麥克風音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2853"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3768"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3776"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6882"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1468"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="369"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3176"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="83"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="373"/>
         <source>Virtual camera add-on</source>
         <translation>虛擬攝影機附加元件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="87"/>
         <source>Registered for Zoom, Teams &amp; Meet.</source>
         <translation>已註冊到 Zoom、Teams 與 Meet。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3187"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="94"/>
         <source>One-time setup (admin required) for Zoom, Teams &amp; Meet.</source>
         <translation>為 Zoom、Teams 與 Meet 進行一次性設定（需要管理員權限）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3206"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4098"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="61"/>
         <source>Ready</source>
         <translation>就緒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2417"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3223"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5753"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="130"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="277"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="473"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="61"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="130"/>
         <location filename="../qml/components/UnlockExtra.qml" line="210"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3154"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3223"/>
         <source>Set up</source>
         <translation>設定</translation>
     </message>
@@ -19069,7 +19102,7 @@ What it needs
         <translation>使用你裝置的助理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6668"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="97"/>
         <source>Community</source>
         <translation>社群</translation>
     </message>
@@ -19078,8 +19111,8 @@ What it needs
         <translation type="vanished">Discord、最新消息和支援</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="371"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6599"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="28"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="375"/>
         <source>Report a problem</source>
         <translation>報告問題</translation>
     </message>
@@ -19088,38 +19121,38 @@ What it needs
         <translation type="vanished">告訴我們出了什麼問題</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="996"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1025"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1000"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1029"/>
         <source>Search settings</source>
         <translation>搜尋設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1060"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1064"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>沒有與「%1」符合的設定。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4869"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="126"/>
         <source>Tray icon</source>
         <translation>系統匣圖示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4871"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="128"/>
         <source>One color turns white or black to match the taskbar.</source>
         <translation>單色會隨工作列變成白色或黑色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4874"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="131"/>
         <source>One color takes the panel&apos;s colors where the desktop recolors tray icons, as KDE Plasma does.</source>
         <translation>在會為系統匣圖示重新著色的桌面（如 KDE Plasma）上，單色圖示會跟隨面板的顏色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4878"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="135"/>
         <source>One color</source>
         <translation>單色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5166"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="425"/>
         <source>Island position</source>
         <translation>Nectar Island 的位置</translation>
     </message>
@@ -19128,77 +19161,77 @@ What it needs
         <translation type="vanished">膠囊條在螢幕頂部的位置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2842"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5171"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="360"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="430"/>
         <source>Center</source>
         <translation>置中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5201"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="460"/>
         <source>Island look</source>
         <translation>Nectar Island 的外觀</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5187"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5190"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="449"/>
         <source>Keep out of the way</source>
         <translation>避免擋住內容</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5188"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="447"/>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
         <translation>下方有視窗時，膠囊條會縮小，點選會直接落到視窗上。把指標在它上面停一下即可恢復。全螢幕應用程式前會隱藏，來電除外。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5202"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="461"/>
         <source>Always dark, or light and dark with the app.</source>
         <translation>一律深色，或隨應用程式切換淺色和深色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5206"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="465"/>
         <source>Like the app</source>
         <translation>跟隨應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5258"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5261"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="517"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="520"/>
         <source>This PC&apos;s players too</source>
         <translation>也顯示此電腦上的播放器</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5259"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="518"/>
         <source>Also show music and videos playing on this PC. With more than one, a button switches between them.</source>
         <translation>同時顯示此電腦上正在播放的音樂和影片。有多個時，可用按鈕在它們之間切換。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1968"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="299"/>
         <source>Low battery at</source>
         <translation>低電量門檻</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1969"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="300"/>
         <source>Alert once when a phone gets down to this level.</source>
         <translation>手機電量降到這個程度時提醒一次。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3004"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3007"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="115"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="118"/>
         <source>Toolbar in mirroring and app windows</source>
         <translation>鏡射和應用程式視窗中的工具列</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3037"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3041"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="148"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="152"/>
         <source>Toolbar beside the picture</source>
         <translation>工具列放在畫面旁邊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3039"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="150"/>
         <source>Gives the toolbar a strip of the window beside the phone&apos;s picture, so it never covers the app. The window grows to make room for it.</source>
         <translation>給工具列在手機畫面旁邊留出一塊專屬區域，讓它不會遮住應用程式。視窗會相應變大。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3005"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="116"/>
         <source>Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.</source>
         <translation>指標靠近視窗頂部時顯示。關閉後，在視窗中按 Ctrl+Shift+T 可再次顯示。</translation>
     </message>
@@ -19284,221 +19317,221 @@ What it needs
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2937"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="48"/>
         <source>Starts at Balanced and lowers the picture while this PC can&apos;t keep up, then goes back up once it can.</source>
         <translation>從「均衡」開始，這台電腦跟不上時降低畫質，跟得上後再恢復。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2944"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="55"/>
         <source>Adaptive</source>
         <translation>自動調整</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2954"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3082"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="65"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="193"/>
         <source>Frame rate</source>
         <translation>影格速率</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2957"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="68"/>
         <source>Smoother motion where the phone&apos;s screen refreshes that fast. Uses more battery, Wi-Fi and PC.</source>
         <translation>在手機螢幕重新整理率夠高時動作更流暢。更耗電，佔用更多 Wi-Fi 和電腦資源。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2959"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="70"/>
         <source>Half the frames: easier on the phone&apos;s battery and weak Wi-Fi.</source>
         <translation>影格數減半：更省手機電量，Wi-Fi 較弱時也更穩。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3712"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="186"/>
         <source>Phone sound buffer</source>
         <translation>手機聲音緩衝</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3713"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="187"/>
         <source>If phone sound on this PC skips on a busy Wi-Fi, a bigger buffer smooths it out, with a little more delay.</source>
         <translation>如果 Wi-Fi 繁忙時此電腦上的手機聲音斷斷續續，加大緩衝可以讓它更流暢，但延遲會稍長一些。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3716"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="190"/>
         <source>Low</source>
         <translation>低</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3717"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="191"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3718"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="192"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3258"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="165"/>
         <source>Phone</source>
         <translation>手機</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="188"/>
         <location filename="../qml/pages/SettingsPage.qml" line="79"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3240"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3281"/>
         <source>Camera</source>
         <translation>攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3284"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="191"/>
         <source>Back</source>
         <translation>後置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3285"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="192"/>
         <source>Front</source>
         <translation>前置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3402"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3404"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="309"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="311"/>
         <source>Mirror image</source>
         <translation>鏡射</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3062"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3413"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="173"/>
         <source>Resolution</source>
         <translation>解析度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3431"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3434"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="341"/>
         <source>Torch on with the back camera</source>
         <translation>使用後置攝影機時開啟手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3432"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="339"/>
         <source>Turns the phone&apos;s torch on when the webcam starts with the back camera.</source>
         <translation>網路攝影機使用後置攝影機啟動時開啟手機的手電筒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3461"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3465"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3468"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="368"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="375"/>
         <source>Preview · %1</source>
         <translation>預覽 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3469"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="376"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>配對手機即可將其攝影機用作電腦攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3481"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="388"/>
         <source>Stop webcam</source>
         <translation>停止攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3482"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="389"/>
         <source>Start webcam</source>
         <translation>啟動攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1475"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="49"/>
         <source>Calls through this PC</source>
         <translation>透過此電腦通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="373"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1480"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="54"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="377"/>
         <source>Microphone for calls</source>
         <translation>通話麥克風</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1484"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="58"/>
         <source>Windows default</source>
         <translation>Windows 預設裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1486"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
         <source>Talking through this PC on a call records %1.</source>
         <translation>透過此電腦通話時使用 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1495"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="69"/>
         <source>Microphone</source>
         <translation>麥克風</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1738"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="41"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="44"/>
         <source>Quiet while this PC is locked</source>
         <translation>電腦鎖定時保持安靜</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1739"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="42"/>
         <source>No pop-ups while it&apos;s locked. Notifications still collect on Home.</source>
         <translation>鎖定時不顯示快顯通知。通知仍會收集在首頁。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1753"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="56"/>
         <source>Don&apos;t receive while this PC is locked</source>
         <translation>此電腦鎖定時不接收</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1751"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="54"/>
         <source>The phone sends nothing until you unlock. Then Home shows what&apos;s still on the phone.</source>
         <translation>解鎖前手機不會傳送任何內容。解鎖後，首頁會顯示手機上仍然存在的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1841"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1845"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="144"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Keep pop-ups paused after a restart</source>
         <translation>重新啟動後仍暫停快顯通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1843"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="146"/>
         <source>Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.</source>
         <translation>首頁上的「暫停快顯通知」會一直有效，直到你恢復，即使 NectarLink 或電腦重新啟動。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1854"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1857"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="157"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="160"/>
         <source>Follow phone Do not disturb</source>
         <translation>跟隨手機勿擾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1855"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="158"/>
         <source>Mute pop-ups while phone is on DND.</source>
         <translation>手機處於勿擾時靜音快顯通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1924"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1930"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="255"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="261"/>
         <source>Forward PC notifications</source>
         <translation>轉發電腦通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="258"/>
         <source>Send PC alerts to phone while away.</source>
         <translation>離開時把電腦提醒傳送到手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1928"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="259"/>
         <source>Send your automations&apos; alerts to the phone. Other apps&apos; alerts are Linux only for now.</source>
         <translation>將你的自動化提醒傳送到手機。其他應用程式的提醒目前僅支援 Linux。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1885"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="216"/>
         <source>Quiet hours</source>
         <translation>勿擾時段</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1886"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="217"/>
         <source>Configure automatic DND schedule in Windows.</source>
         <translation>在 Windows 中設定自動勿擾排程。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1890"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="221"/>
         <source>Set a schedule</source>
         <translation>設定排程</translation>
     </message>
@@ -19515,140 +19548,140 @@ What it needs
         <translation type="vanished">隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2183"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2190"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="43"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="50"/>
         <source>File Explorer Send to</source>
         <translation>檔案總管「傳送到」</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2184"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2191"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="44"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="51"/>
         <source>File manager Send to</source>
         <translation>檔案管理員「傳送到」</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2184"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2191"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="44"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="51"/>
         <source>Finder Send to</source>
         <translation>Finder 傳送到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2187"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="47"/>
         <source>Send files from right-click menu.</source>
         <translation>從滑鼠右鍵選單傳送檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2476"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2479"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="336"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="339"/>
         <source>Your PC in your pocket</source>
         <translation>口袋裡的電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2477"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="337"/>
         <source>Share Downloads, Documents, Desktop &amp; Pictures.</source>
         <translation>分享下載、文件、桌面和圖片資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2292"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2295"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="155"/>
         <source>LocalSend on local network</source>
         <translation>區域網路內的 LocalSend</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2293"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="153"/>
         <source>Share with nearby LocalSend devices without pairing.</source>
         <translation>無需配對即可與附近的 LocalSend 裝置分享。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2268"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2271"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="128"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="131"/>
         <source>Open files shared from the phone</source>
         <translation>開啟手機分享的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="129"/>
         <source>Opens a shared photo or document as soon as it arrives.</source>
         <translation>手機分享的照片或文件一到就自動開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2332"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5341"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5418"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5494"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5571"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5639"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="192"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="61"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="138"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="359"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2102"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2258"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2339"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="199"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="85"/>
         <source>Choose folder</source>
         <translation>選擇資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2458"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2461"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="318"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="321"/>
         <source>Sync on Wi-Fi only</source>
         <translation>僅在 Wi-Fi 下同步</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2459"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="319"/>
         <source>Folder sync and photo backup wait while the phone is away, so they don&apos;t use its mobile data.</source>
         <translation>手機不在附近時，資料夾同步和照片備份會等待，不消耗手機的行動數據。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="373"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2059"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="42"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="377"/>
         <source>Photo backup</source>
         <translation>照片備份</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2060"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="43"/>
         <source>Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone&apos;s photos permission.</source>
         <translation>將所有相簿中的新照片按年和月複製到此電腦上的資料夾。電腦和手機上的內容都不會被刪除。只需要手機的照片權限。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2078"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="61"/>
         <source>Back up photos from %1</source>
         <translation>備份 %1 的照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2088"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="71"/>
         <source>Backup folder</source>
         <translation>備份資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2115"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2130"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="98"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="113"/>
         <source>Include videos</source>
         <translation>包括影片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2116"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="99"/>
         <source>Videos can be large. Copied one at a time, so a lost connection costs at most one file.</source>
         <translation>影片可能很大。逐個複製，因此連線中斷最多隻影響一個檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1645"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2124"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="110"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="107"/>
         <source>Back up now</source>
         <translation>立即備份</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="369"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2354"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="214"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="373"/>
         <source>Synced folders</source>
         <translation>同步資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2355"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="215"/>
         <source>One-way or two-way folder sync between phone and PC.</source>
         <translation>手機與電腦之間的單向或雙向資料夾同步。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2362"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="222"/>
         <source>Sync now</source>
         <translation>立即同步</translation>
     </message>
@@ -19657,94 +19690,94 @@ What it needs
         <translation type="vanished">新增 DCIM → 圖片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2393"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="253"/>
         <source>Two-way sync · conflict copies kept</source>
         <translation>雙向同步 · 保留衝突副本</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="254"/>
         <source>One-way · PC to phone</source>
         <translation>單向 · 電腦到手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2395"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="255"/>
         <source>One-way · phone to PC · removes files deleted on the phone</source>
         <translation>單向 · 手機到電腦 · 移除手機上已刪除的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2396"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="256"/>
         <source>One-way · phone to PC</source>
         <translation>單向 · 手機到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2409"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="269"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="371"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5332"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="52"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="375"/>
         <source>Command palette</source>
         <translation>指令面板</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5333"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="53"/>
         <source>Open from any app.</source>
         <translation>可在任何應用程式中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5380"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="100"/>
         <source>Command palette shortcut</source>
         <translation>指令面板快速鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="371"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5409"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="129"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="375"/>
         <source>File shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5410"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="130"/>
         <source>Toggle screen-edge shelf.</source>
         <translation>切換螢幕邊緣的 Shelf。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5457"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="177"/>
         <source>Shelf shortcut</source>
         <translation>Shelf 快速鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5485"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="205"/>
         <source>Take photo</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5486"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="206"/>
         <source>Capture &amp; paste photo.</source>
         <translation>拍攝並貼上照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5533"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
         <source>Take photo shortcut</source>
         <translation>拍照快速鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5562"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="282"/>
         <source>Scan document</source>
         <translation>掃描文件</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5563"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="283"/>
         <source>Scan &amp; paste document.</source>
         <translation>掃描並貼上文件。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5610"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="330"/>
         <source>Scan document shortcut</source>
         <translation>掃描文件快速鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5701"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="421"/>
         <source>Trigger-action rules</source>
         <translation>觸發-動作規則</translation>
     </message>
@@ -19753,75 +19786,75 @@ What it needs
         <translation type="vanished">手機連線、中斷連線或響鈴時執行動作。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5709"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="429"/>
         <source>Lock PC on disconnect</source>
         <translation>中斷連線時鎖定電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5724"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="444"/>
         <source>Pause media on ring</source>
         <translation>響鈴時暫停媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3932"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="103"/>
         <source>OBS Studio</source>
         <translation>OBS Studio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3933"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="104"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
         <translation>用於執行 obs: 指令的 Deck 圖磚。請在 OBS 的「工具 › WebSocket 伺服器設定」中開啟 WebSocket 伺服器。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3941"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="112"/>
         <source>Port</source>
         <translation>連接埠</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3966"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="137"/>
         <source>OBS WebSocket port</source>
         <translation>OBS WebSocket 連接埠</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3973"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="144"/>
         <source>Password</source>
         <translation>密碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3998"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="169"/>
         <source>OBS WebSocket password</source>
         <translation>OBS WebSocket 密碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4005"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="176"/>
         <source>Saved</source>
         <translation>已儲存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4005"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="176"/>
         <source>None</source>
         <translation>無</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4014"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7450"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="185"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2036"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4025"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="196"/>
         <source>Test connection</source>
         <translation>測試連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4032"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="203"/>
         <source>Remove password</source>
         <translation>移除密碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="372"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2615"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2620"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="133"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="138"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="376"/>
         <source>Sync copied passwords</source>
         <translation>同步複製的密碼</translation>
     </message>
@@ -19838,9 +19871,9 @@ What it needs
         <translation type="vanished">也會傳送密碼管理器標記為私密的內容。它會一直留在手機的剪貼簿上，直到被其他內容取代，且不會儲存到歷史紀錄。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2660"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5860"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5892"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="178"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="107"/>
         <source>Clipboard history</source>
         <translation>剪貼簿歷史紀錄</translation>
     </message>
@@ -19849,19 +19882,19 @@ What it needs
         <translation type="vanished">%1 筆剪貼簿紀錄 · %2 · 保留 7 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3310"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5881"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5939"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6002"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6081"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6113"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6150"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8115"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="96"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="154"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="328"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="365"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2701"/>
         <source>Clear</source>
         <translation>清除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5883"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="98"/>
         <source>Clear clipboard history?</source>
         <translation>清除剪貼簿歷史？</translation>
     </message>
@@ -19870,8 +19903,8 @@ What it needs
         <translation type="vanished">刪除此電腦上儲存的剪貼內容。目前剪貼簿中的內容會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5925"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5947"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="162"/>
         <source>Notification history</source>
         <translation>通知歷史紀錄</translation>
     </message>
@@ -19880,50 +19913,50 @@ What it needs
         <translation type="vanished">%1 則提醒 · %2 · 保留 24 小時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5941"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="156"/>
         <source>Clear notification history?</source>
         <translation>清除通知歷史？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5942"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="157"/>
         <source>Deletes the notifications kept after they went away. Ones still showing stay.</source>
         <translation>刪除消失後保留的通知。仍在顯示的通知會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5964"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="179"/>
         <source>Keep notification history for</source>
         <translation>通知歷史紀錄保留時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5966"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="181"/>
         <source>Notifications that went away stay in the feed&apos;s history this long.</source>
         <translation>已消失的通知會在歷史紀錄中保留這麼久。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2543"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2718"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5969"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6045"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="61"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="236"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="184"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>1 day</source>
         <translation>1 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5970"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="185"/>
         <source>3 days</source>
         <translation>3 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2544"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2719"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5971"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6046"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="62"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="186"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="261"/>
         <source>1 week</source>
         <translation>1 週</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2720"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5972"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6047"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="187"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="262"/>
         <source>30 days</source>
         <translation>30 天</translation>
     </message>
@@ -19932,198 +19965,198 @@ What it needs
         <translation type="vanished">清晰會讓字形對齊螢幕像素。平滑會保留字形的原本形狀。自動會在 Windows 縮放低於 150% 時為中文和日文使用清晰。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5866"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="81"/>
         <source>%1 clips · %2 · kept until deleted</source>
         <translation>%1 筆剪貼簿紀錄 · %2 · 保留至刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5867"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="82"/>
         <source>kept 1 hour</source>
         <translation>保留 1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5868"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="83"/>
         <source>kept 1 day</source>
         <translation>保留 1 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5869"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="84"/>
         <source>kept 30 days</source>
         <translation>保留 30 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5870"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="85"/>
         <source>kept %1 days</source>
         <translation>保留 %1 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5871"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
         <source>kept 7 days</source>
         <translation>保留 7 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5872"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="87"/>
         <source>%1 clips · %2 · %3</source>
         <translation>%1 筆剪貼簿紀錄 · %2 · %3</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5884"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="99"/>
         <source>Deletes the clips kept on this PC. Pinned clips and what&apos;s on the clipboard now stay.</source>
         <translation>刪除此電腦上儲存的剪貼內容。已釘選的內容和目前剪貼簿中的內容會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5988"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="203"/>
         <source>Cross-device timeline</source>
         <translation>跨裝置 Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5992"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="207"/>
         <source>1 item stored (max 5,000).</source>
         <translation>已儲存 1 個項目（上限 5,000）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5993"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="208"/>
         <source>%1 items stored (max 5,000).</source>
         <translation>已儲存 %1 個項目（上限 5,000）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6004"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="219"/>
         <source>Clear the Timeline?</source>
         <translation>清除 Timeline？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6005"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="220"/>
         <source>Deletes the Timeline&apos;s entries on this PC. Files stay where they were saved.</source>
         <translation>刪除此電腦上的 Timeline 項目。檔案仍儲存在原位置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6021"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="236"/>
         <source>30d</source>
         <translation>30 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6022"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="237"/>
         <source>90d</source>
         <translation>90 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6023"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="238"/>
         <source>1y</source>
         <translation>1 年</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6024"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="239"/>
         <source>All</source>
         <translation>全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6058"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="273"/>
         <source>Cached messages</source>
         <translation>快取的訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6066"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="281"/>
         <source>1 chat</source>
         <translation>1 個對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6066"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="281"/>
         <source>%1 chats</source>
         <translation>%1 個對話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6067"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="282"/>
         <source>1 message</source>
         <translation>1 則訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6067"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="282"/>
         <source>%1 messages</source>
         <translation>%1 則訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6068"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="283"/>
         <source>%1 · %2 · %3 · kept 90 days</source>
         <translation>%1 · %2 · %3 · 保留 90 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6103"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="318"/>
         <source>Photo thumbnails</source>
         <translation>照片縮圖</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6107"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="322"/>
         <source>%1 cached · %2 · kept 30 days</source>
         <translation>已快取 %1 · %2 · 保留 30 天</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6141"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="356"/>
         <source>Transfer history</source>
         <translation>傳輸歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6144"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="359"/>
         <source>%1 records · kept with timeline</source>
         <translation>%1 筆紀錄 · 隨 Timeline 保留</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6152"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="367"/>
         <source>Clear transfer history?</source>
         <translation>清除傳輸歷史？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6153"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="368"/>
         <source>Deletes the list of past transfers. The files stay where they were saved.</source>
         <translation>刪除過往傳輸的清單。檔案仍儲存在原位置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6177"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="392"/>
         <source>Clear all local history &amp; caches</source>
         <translation>清除所有本機歷史紀錄和快取</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6178"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="393"/>
         <source>Wipes local history and caches; keeps paired devices and settings.</source>
         <translation>清除本機歷史紀錄和快取；保留已配對裝置和設定。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6183"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="398"/>
         <source>Clear everything…</source>
         <translation>清除全部…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6213"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="30"/>
         <source>Connection Doctor</source>
         <translation>連線診斷</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6214"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="31"/>
         <source>Diagnose and fix firewall, network, or VPN issues.</source>
         <translation>診斷並修復防火牆、網路或 VPN 問題。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6218"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="35"/>
         <source>Check</source>
         <translation>檢查</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6226"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="43"/>
         <source>Connect over mobile data</source>
         <translation>透過行動數據連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6227"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="44"/>
         <source>Stay connected over LTE/5G or relay when away from Wi-Fi.</source>
         <translation>離開 Wi-Fi 時透過 LTE/5G 或中繼保持連線。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6238"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6246"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="55"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="63"/>
         <source>Use USB debugging</source>
         <translation>使用 USB 除錯</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6241"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="58"/>
         <source>Applies when NectarLink restarts.</source>
         <translation>NectarLink 重新啟動後生效。</translation>
     </message>
@@ -20136,113 +20169,113 @@ What it needs
         <translation type="vanished">關閉後：NectarLink 不會向連線傳輸線的手機請求 USB 除錯。Wi-Fi 照常可用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6319"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7485"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2071"/>
         <source>Network interface</source>
         <translation>網路介面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6320"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="137"/>
         <source>Local connections switch after a restart. Relays switch right away if the app started with an interface selected.</source>
         <translation>區域網路連線會在應用程式重新啟動後切換。如果啟動應用程式時已選定網路介面，中繼連線會立即切換。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1484"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6324"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7492"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="58"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2078"/>
         <source>System default</source>
         <translation>系統預設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7491"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2077"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · 直連（不經 VPN）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7515"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
         <source>Could not use this network interface.</source>
         <translation>無法使用此網路介面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6337"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="154"/>
         <source>Iroh relay servers</source>
         <translation>iroh 中繼伺服器</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5929"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="144"/>
         <source>%1 alerts · %2</source>
         <translation>%1 則提醒 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6338"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="155"/>
         <source>View active routes, check latency and manage relay servers.</source>
         <translation>檢視目前路由、檢查延遲並管理中繼伺服器。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6342"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="159"/>
         <source>Manage</source>
         <translation>管理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="370"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4078"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="41"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="374"/>
         <source>Wake from your phone</source>
         <translation>從手機喚醒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4083"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="46"/>
         <source>No active network adapter found.</source>
         <translation>未找到可用的網路卡。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4085"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="48"/>
         <source>%1 · Wake on Magic Packet ready.</source>
         <translation>%1 · Magic Packet 網路喚醒已就緒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4086"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="49"/>
         <source>%1 · Enable Wake on Magic Packet in Device Manager.</source>
         <translation>%1 · 請在裝置管理器中啟用 Magic Packet 網路喚醒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4100"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="63"/>
         <source>Off in Windows</source>
         <translation>在 Windows 中已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4100"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="63"/>
         <source>Off in the adapter&apos;s settings</source>
         <translation>在網路卡設定中已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4101"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="64"/>
         <source>Check settings</source>
         <translation>檢查設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4102"/>
+        <location filename="../qml/components/SettingsLockWakeSection.qml" line="65"/>
         <source>No adapter</source>
         <translation>無網路卡</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6350"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6392"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="167"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="209"/>
         <source>Local automation API</source>
         <translation>本機自動化 API</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6352"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
         <source>Listening on 127.0.0.1:%1 · Token in %2</source>
         <translation>正在監聽 127.0.0.1:%1 · 權杖位於 %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6353"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="170"/>
         <source>Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.</source>
         <translation>供腳本和工具使用的本機 HTTP/SSE 伺服器（127.0.0.1:%1）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6403"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6407"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="220"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="224"/>
         <source>Notifications and messages</source>
         <translation>通知和訊息</translation>
     </message>
@@ -20251,35 +20284,35 @@ What it needs
         <translation type="vanished">使用該 API 的工具也可以讀取你手機上的通知和對話。你隱藏的應用程式仍保持隱藏。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6463"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6651"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="80"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="27"/>
         <source>NectarLink %1</source>
         <translation>NectarLink %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6652"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="81"/>
         <source>This PC: %1</source>
         <translation>本機：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6482"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="46"/>
         <source>Update download</source>
         <translation>更新下載</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6503"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="67"/>
         <source>Update to %1</source>
         <translation>更新到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6504"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6528"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6533"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="68"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="92"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="97"/>
         <source>Check for updates</source>
         <translation>檢查更新</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6657"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="86"/>
         <source>Open logs</source>
         <translation>開啟記錄檔</translation>
     </message>
@@ -20288,8 +20321,8 @@ What it needs
         <translation type="vanished">每天在 GitHub 上檢查一次新版本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6564"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6567"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="128"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="131"/>
         <source>Install updates automatically</source>
         <translation>自動安裝更新</translation>
     </message>
@@ -20303,87 +20336,87 @@ What it needs
         <translation type="vanished">檢查、頻道和新功能</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6467"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="31"/>
         <source>This copy doesn&apos;t update itself: it runs from its folder, or it&apos;s the Mac app, which doesn&apos;t yet.</source>
         <translation>這個副本不會自動更新：它是直接從資料夾執行的，或者是暫不支援的 Mac 版。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6469"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="33"/>
         <source>Last checked %1</source>
         <translation>上次檢查：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6470"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="34"/>
         <source>Not checked yet.</source>
         <translation>尚未檢查。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6530"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="94"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
         <translation>每小時檢查一次新版本，並告訴你的手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6565"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="129"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>在無人使用電腦且沒有任務進行時。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6625"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="54"/>
         <source>Setup walkthrough</source>
         <translation>設定引導</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6626"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="55"/>
         <source>Re-open the setup guide.</source>
         <translation>重新開啟設定指南。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6638"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="67"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6639"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="68"/>
         <source>What each feature needs and where to find it.</source>
         <translation>了解各項功能需要什麼以及在哪裡找到。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6673"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="102"/>
         <source>Discord</source>
         <translation>Discord</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6674"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="103"/>
         <source>Our server. Ask questions, share ideas and try new builds with others.</source>
         <translation>我們的伺服器。提問、分享想法，和大家一起試用新版本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6689"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="118"/>
         <source>Follow me. I post what&apos;s coming to NectarLink and other things I make.</source>
         <translation>追蹤我。我會在那裡發布 NectarLink 接下來的內容和我做的其他東西。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6702"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="131"/>
         <source>GitHub</source>
         <translation>GitHub</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6703"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="132"/>
         <source>Source code, issues and releases.</source>
         <translation>原始碼、問題和版本發行。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6716"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="145"/>
         <source>NectarLink is free and open source. If it makes your days a little easier, you can help keep it going. Thank you!</source>
         <translation>NectarLink 免費且開放原始碼。如果它讓你的日子輕鬆了一點，可以支援它繼續走下去。謝謝！</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6721"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="150"/>
         <source>Support</source>
         <translation>支援</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6600"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="29"/>
         <source>Tell us what went wrong. You see the whole report before it goes anywhere.</source>
         <translation>告訴我們出了什麼問題。報告發出前，你會看到它的全部內容。</translation>
     </message>
@@ -20392,204 +20425,204 @@ What it needs
         <translation type="vanished">同步資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7195"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1781"/>
         <source>Folder on the phone</source>
         <translation>手機上的資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7229"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1815"/>
         <source>Another folder on the phone</source>
         <translation>手機上的其他資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7242"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1828"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>其他資料夾，例如 WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7252"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1838"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>隱藏手機的資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7252"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1838"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>瀏覽手機的資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7266"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1852"/>
         <source>Folder on this PC</source>
         <translation>這台電腦上的資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7273"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1859"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>每個各有一個資料夾，放在「圖片」「音樂」「影片」或「文件」中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7283"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1869"/>
         <source>Choose…</source>
         <translation>選擇…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7290"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7293"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1879"/>
         <source>Keep each folder&apos;s name</source>
         <translation>保留各資料夾名稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7291"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1877"/>
         <source>Each phone folder goes into a folder of its own name in the one you chose, instead of straight into it.</source>
         <translation>手機上的每個資料夾會放進所選資料夾中的同名資料夾，而不是直接放進去。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7319"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1905"/>
         <source>Phone to PC</source>
         <translation>手機到電腦</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7320"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1906"/>
         <source>PC to phone</source>
         <translation>電腦到手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7321"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1907"/>
         <source>Both ways</source>
         <translation>雙向</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7332"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1918"/>
         <source>New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.</source>
         <translation>電腦上新增和更改的檔案會複製到手機。手機上的內容不會傳到電腦，也不會刪除任何檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1920"/>
         <source>Changes on either side are copied to the other. When a file changed on both, both versions are kept.</source>
         <translation>任一側的更改都會複製到另一側。如果檔案在兩側都有更改，兩個版本都會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7335"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1921"/>
         <source>New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.</source>
         <translation>手機上新增和更改的檔案會複製到電腦。電腦上的檔案不會傳到手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7341"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1932"/>
         <source>Also remove from the PC</source>
         <translation>同時從電腦移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7341"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7346"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1932"/>
         <source>Also remove deleted files</source>
         <translation>同時移除已刪除的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7343"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1929"/>
         <source>A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.</source>
         <translation>你在一側刪除已同步的檔案後，另一側也會移除。電腦上的檔案會進入資源回收筒。手機上的照片和影片會進入垃圾桶（如果 Android 提供），其他檔案會被永久刪除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7344"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1930"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin.</source>
         <translation>你在手機上刪除已同步的檔案後，電腦上的副本會移到資源回收筒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7352"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7408"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1938"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1994"/>
         <source>Ignore patterns</source>
         <translation>忽略規則</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7358"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
         <source>One gitignore-style pattern per line, relative to this folder (e.g. build/, *.tmp, !keep.me). Ignored files stop syncing and are never deleted.</source>
         <translation>每行一條 gitignore 風格的規則，相對於此資料夾（例如 build/、*.tmp、!keep.me）。被忽略的檔案會停止同步，且絕不會被刪除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7434"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7438"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2020"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2024"/>
         <source>Include dotfiles</source>
         <translation>包含點檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7435"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2021"/>
         <source>Sync files and folders whose names start with a dot, such as .env or .config. When off, you can still include specific dotfiles with ! patterns above (e.g. !.env).</source>
         <translation>同步名稱以點開頭的檔案與資料夾，例如 .env 或 .config。關閉時，仍可透過上方以 ! 開頭的規則包含特定點檔案（例如 !.env）。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7451"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2037"/>
         <source>Add %1 folders</source>
         <translation>新增 %1 個資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7452"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2038"/>
         <source>Add</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7552"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2138"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>手機熱點網路</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7560"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2146"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>此電腦以前連線過的 Wi-Fi 網路。密碼由系統儲存，NectarLink 不會看到。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7561"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2147"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>此電腦還沒有儲存任何 Wi-Fi 網路。請先在系統的 Wi-Fi 清單中連線一次手機熱點。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7563"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2149"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>此電腦以前連線過的 Wi-Fi 網路。密碼由 Windows 儲存，NectarLink 不會看到。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7564"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2150"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>此電腦還沒有儲存任何 Wi-Fi 網路。請先在 Windows 的 Wi-Fi 清單中連線一次手機熱點。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2183"/>
         <source>Don&apos;t join</source>
         <translation>不連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2543"/>
         <source>Talk on calls through</source>
         <translation>通話時使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7976"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2562"/>
         <source>No microphone found on this PC.</source>
         <translation>此電腦上未找到麥克風。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8018"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2604"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>將手機麥克風播放到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7517"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7606"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7637"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7815"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7941"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7981"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8004"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8035"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2103"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2527"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2621"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4779"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="36"/>
         <source>NectarLink follows the system unless you pick one.</source>
         <translation>除非你另行選擇，NectarLink 會跟隨系統語言。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2369"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="229"/>
         <source>Add folder</source>
         <translation>新增資料夾</translation>
     </message>
@@ -20779,1039 +20812,1071 @@ What it needs
         <translation>在這裡響鈴，並在這台電腦上接聽。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="126"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="127"/>
         <source>Names and photos for calls and messages.</source>
         <translation>用於通話和訊息的姓名和照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="130"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="131"/>
         <source>Your texts on this PC, with replies.</source>
         <translation>在這台電腦上檢視簡訊並回覆。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="133"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="134"/>
         <source>Back up texts and calls</source>
         <translation>備份簡訊和通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="136"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
         <source>Keep a copy of its texts, picture messages and call history on this PC, protected by your account&apos;s file permissions. Nothing on the phone changes.</source>
         <translation>在這台電腦上保留它的簡訊、多媒體簡訊和通話紀錄副本，由你帳戶的檔案權限保護。手機上的內容不會改變。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="137"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="138"/>
         <source>Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.</source>
         <translation>在這台電腦上保留它的簡訊、多媒體簡訊和通話紀錄的加密副本。手機上的內容不會改變。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="141"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="142"/>
         <source>Its notifications on this PC, with replies and actions.</source>
         <translation>在這台電腦上顯示它的通知，可回覆和操作。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="146"/>
         <source>Recent photos on this PC.</source>
         <translation>在這台電腦上檢視最近的照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="149"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="150"/>
         <source>Send files both ways and browse its shared files.</source>
         <translation>雙向傳送檔案，並瀏覽它分享的檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="151"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="152"/>
         <source>Its storage as a drive on this PC.</source>
         <translation>將它的儲存作為這台電腦上的磁碟機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="154"/>
         <source>Recordings from the phone land in a folder here.</source>
         <translation>手機上的錄音會存到這裡的一個資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="158"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="159"/>
         <source>Open links from this PC</source>
         <translation>開啟來自這台電腦的連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="158"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="159"/>
         <source>Links sent from this PC open in your browser.</source>
         <translation>從這台電腦傳送的連結會在你的瀏覽器中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="165"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="166"/>
         <source>Copied text and images, both ways.</source>
         <translation>複製的文字和圖片，雙向同步。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="170"/>
         <source>Its screen and apps in windows on this PC.</source>
         <translation>在這台電腦的視窗中顯示它的螢幕和應用程式。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="175"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="176"/>
         <source>Use it as this PC&apos;s camera, as NectarLink Webcam.</source>
         <translation>用作這台電腦的攝影機，即 NectarLink Webcam。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="178"/>
         <source>Share PC webcam to phone</source>
         <translation>與手機分享電腦網路攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="177"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="178"/>
         <source>Allow this phone to view this PC&apos;s webcam.</source>
         <translation>允許這支手機查看這台電腦的網路攝影機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="181"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="182"/>
         <source>Play, pause and skip what&apos;s playing.</source>
         <translation>播放、暫停和跳過正在播放的內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="184"/>
         <source>Use the phone&apos;s microphone on this PC.</source>
         <translation>在這台電腦上使用手機的麥克風。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="187"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
         <source>Remote mouse and keyboard</source>
         <translation>遠端滑鼠和鍵盤</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="188"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="189"/>
         <source>Use this device to control this PC.</source>
         <translation>用這台裝置控制這台電腦。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="193"/>
         <source>Wi-Fi, Do not disturb, torch and volume from Home.</source>
         <translation>在首頁控制 Wi-Fi、勿擾、手電筒和音量。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="196"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="197"/>
         <source>From the phone or its quick settings.</source>
         <translation>在手機或它的快速設定中。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="218"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="219"/>
         <source>1 to allow</source>
         <translation>1 項待允許</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="218"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="219"/>
         <source>%1 to allow</source>
         <translation>%1 項待允許</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="500"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="504"/>
         <source>Run Deck tile</source>
         <translation>執行 Deck 磚塊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="652"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="656"/>
         <source>Delete 1 chat note?</source>
         <translation>刪除 1 則聊天訊息？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="653"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="657"/>
         <source>Delete %1 chat notes?</source>
         <translation>刪除 %1 則聊天訊息？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="654"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="658"/>
         <source>Delete older chat notes?</source>
         <translation>刪除較舊的聊天訊息？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="656"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="660"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>此電腦上超過一天的聊天訊息將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="658"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="662"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>此電腦上超過一週的聊天訊息將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="659"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="663"/>
         <source>Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>此電腦上超過 %1 天的聊天訊息將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="660"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="691"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1669"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1685"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="134"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="150"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="695"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="686"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="690"/>
         <source>Delete 1 clip?</source>
         <translation>刪除 1 筆剪貼簿紀錄？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="691"/>
         <source>Delete %1 clips?</source>
         <translation>刪除 %1 筆剪貼簿紀錄？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="688"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="692"/>
         <source>Delete older clips?</source>
         <translation>刪除較舊的剪貼簿紀錄？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="690"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="694"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
         <translation>此電腦上超出新限制的已儲存剪貼簿紀錄將立即刪除。已釘選的紀錄會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="743"/>
         <source>Save texts and calls as</source>
         <translation>將簡訊和通話另存為</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="745"/>
         <source>JSON files (*.json)</source>
         <translation>JSON 檔案 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="815"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="819"/>
         <source>Choose a video file</source>
         <translation>選擇影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="822"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>影片 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="823"/>
         <source>All files (*)</source>
         <translation>所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="938"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="942"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1041"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1045"/>
         <source>Fold all</source>
         <translation>全部摺疊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1142"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="34"/>
         <source>No devices paired yet</source>
         <translation>尚未配對裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1158"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="50"/>
         <source>Pair a device</source>
         <translation>配對裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1228"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="120"/>
         <source>Unpair %1</source>
         <translation>取消與 %1 的配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1252"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="144"/>
         <source>Pin to the sidebar</source>
         <translation>釘選到側邊欄</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="1254"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="146"/>
         <source>Up to %n devices can be pinned.</source>
         <translation>
             <numerusform>最多可釘選 %n 台裝置。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1255"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="147"/>
         <source>Keeps it in the sidebar, for switching in one click.</source>
         <translation>將其保留在側邊欄，一鍵即可切換。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1257"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="149"/>
         <source>Pin %1 to the sidebar</source>
         <comment>%1 is a device name</comment>
         <translation>將 %1 釘選到側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1320"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="212"/>
         <source>A phone, a tablet or another PC.</source>
         <translation>手機、平板或另一台電腦。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1324"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="216"/>
         <source>Pair</source>
         <translation>配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1578"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1582"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="43"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="47"/>
         <source>Sync read state with the phone</source>
         <translation>與手機同步已讀狀態</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1580"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="45"/>
         <source>Reading a conversation here marks it read on the phone, and marking it unread here marks it unread there. Messaging apps such as Google Messages keep their own state too, so their badge may not change.</source>
         <translation>在這裡讀過的對話會在手機上也標為已讀，在這裡標為未讀則在手機上也標為未讀。Google 訊息等簡訊應用程式還有自己的狀態，所以它們的角標可能不變。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1614"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="79"/>
         <source>Texts and calls backup</source>
         <translation>簡訊和通話備份</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1616"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="81"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept on this PC where only your account&apos;s file permissions protect them. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere.</source>
         <translation>手機連線期間，新的簡訊、多媒體簡訊和通話每天複製一次，儲存在這台電腦上，只受你帳戶的檔案權限保護。手機上的內容不會被變更或刪除。「儲存為檔案」會寫入一份副本，你可以放在任何地方。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1617"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="82"/>
         <source>New texts, picture messages and calls are copied once a day while the phone is connected, and kept encrypted on this PC. Nothing is changed or deleted on the phone. Save as file writes a copy you can keep anywhere; that file isn&apos;t encrypted.</source>
         <translation>手機連線期間，新的簡訊、多媒體簡訊和通話每天複製一次，加密儲存在這台電腦上。手機上的內容不會被變更或刪除。「儲存為檔案」會寫入一份副本，你可以放在任何地方；該檔案不加密。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1628"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="93"/>
         <source>Last backup %1</source>
         <translation>上次備份 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1654"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="119"/>
         <source>Save as file</source>
         <translation>儲存為檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="142"/>
         <source>Delete the backup of %1?</source>
         <translation>要刪除 %1 的備份嗎？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1679"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="144"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good, and Back up texts and calls is turned off for it. The phone keeps its own, and files you saved stay.</source>
         <translation>這台電腦上它的簡訊、多媒體簡訊和通話副本將被永久刪除，並為它關閉「備份簡訊和通話」。手機保留自己的資料，你儲存的檔案也會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="145"/>
         <source>The copy of its texts, picture messages and calls on this PC is deleted for good. The phone keeps its own, and files you saved stay.</source>
         <translation>這台電腦上它的簡訊、多媒體簡訊和通話副本將被永久刪除。手機保留自己的資料，你儲存的檔案也會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1696"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="161"/>
         <source>Copy one-time codes is in</source>
         <translation>「複製一次性驗證碼」位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1734"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="37"/>
         <source>From your phones</source>
         <translation>來自你的手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1763"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1766"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="66"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="69"/>
         <source>Notification sound</source>
         <translation>通知音效</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="67"/>
         <source>Play a sound when a notification pops up. Calls still ring.</source>
         <translation>通知彈出時播放音效。來電仍會響鈴。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1780"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="83"/>
         <source>Media during notification sounds</source>
         <translation>通知音效時的媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1781"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="84"/>
         <source>NectarLink can lower the volume on macOS but cannot pause playback.</source>
         <translation>在 macOS 上，NectarLink 可以調低音量，但無法暫停播放。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1782"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="85"/>
         <source>When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.</source>
         <translation>手機上的通知發出聲音時，這裡的媒體會暫停或調低音量片刻。需要 Android 10 或更新版本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1783"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="86"/>
         <source>Pause media for notifications</source>
         <translation>通知時暫停媒體</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1787"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="90"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1788"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="91"/>
         <source>Lower the volume</source>
         <translation>降低音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1867"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="169"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="172"/>
+        <source>Open texts and calls here</source>
+        <translation>在這裡開啟訊息和通話</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="170"/>
+        <source>Clicking a text or call in the Notifications list opens its conversation in Messages or Calls, not the phone&apos;s app in a window.</source>
+        <translation>在通知清單中點選訊息或通話時，會在訊息或通話中開啟該對話，而不是在視窗中開啟手機上的 App。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="182"/>
         <source>Badge counts</source>
         <translation>標記計數</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1869"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="184"/>
         <source>The number on Notifications in the sidebar. Opening Notifications, or a notification, counts as looking.</source>
         <translation>側邊欄中「通知」上的數字。開啟「通知」或某則通知即算已查看。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1872"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="187"/>
         <source>New since you looked</source>
         <translation>上次查看後的新通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1873"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="188"/>
         <source>Everything on the phone</source>
         <translation>手機上的全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1920"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="205"/>
+        <source>Badge on the app icon</source>
+        <translation>App 圖示上的標記</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="200"/>
+        <source>Shows that texts or missed calls are waiting on the taskbar button and the tray icon.</source>
+        <translation>在工作列按鈕和系統匣圖示上顯示有等待中的訊息或未接來電。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="202"/>
+        <source>Shows how many texts and missed calls are waiting on the Dock icon and the menu bar icon.</source>
+        <translation>在 Dock 圖示和選單列圖示上顯示等待中的訊息和未接來電數量。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="203"/>
+        <source>Shows how many texts and missed calls are waiting on the launcher icon and the tray icon, where the desktop has them.</source>
+        <translation>在啟動器圖示和系統匣圖示上顯示等待中的訊息和未接來電數量（如果桌面有這些圖示）。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="251"/>
         <source>To your phones</source>
         <translation>傳送到你的手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1942"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="273"/>
         <source>Phone battery</source>
         <translation>手機電量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1948"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="279"/>
         <source>Notify when phone battery is low or full, even when a phone&apos;s notifications are off.</source>
         <translation>手機電量低或充滿時通知，即使手機的通知已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1983"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="314"/>
         <source>Alert once when a charging phone reaches this level. A phone with its own limits uses those.</source>
         <translation>充電中的手機達到這個電量時提醒一次。設定了自己限制的手機使用它自己的。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1997"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="328"/>
         <source>Phone connection</source>
         <translation>手機連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2004"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2008"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="335"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="339"/>
         <source>Disconnect alerts</source>
         <translation>中斷連線提醒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2005"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="336"/>
         <source>Notify when a connected phone disconnects and doesn&apos;t come right back.</source>
         <translation>已連線的手機中斷且沒有馬上恢復時通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2017"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="348"/>
         <source>Notification history is in</source>
         <translation>通知歷史紀錄位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2142"/>
+        <location filename="../qml/components/SettingsPhotosSection.qml" line="125"/>
         <source>Sync on Wi-Fi only is in</source>
         <translation>「僅在 Wi-Fi 下同步」位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2179"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="39"/>
         <source>Sending and receiving</source>
         <translation>傳送和接收</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2202"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2208"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="62"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="68"/>
         <source>Screen-edge file drop</source>
         <translation>螢幕邊緣檔案投放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2204"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="64"/>
         <source>Slide out a drop pill when you drag files to the screen edge.</source>
         <translation>將檔案拖到螢幕邊緣時，滑出一個投放區。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2205"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="65"/>
         <source>Windows only.</source>
         <translation>僅限 Windows。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2222"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="82"/>
         <source>Drop edge</source>
         <translation>投放邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="83"/>
         <source>Which screen edge catches dragged files.</source>
         <translation>由哪個螢幕邊緣接收拖曳的檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2226"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="86"/>
         <source>Left edge</source>
         <translation>左側邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2227"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="87"/>
         <source>Right edge</source>
         <translation>右側邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2307"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="167"/>
         <source>Phone storage on this PC</source>
         <translation>這台電腦上的手機儲存</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2392"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="252"/>
         <source>Two-way sync · conflict copies kept · deletions go across</source>
         <translation>雙向同步 · 保留衝突副本 · 同步刪除操作</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="260"/>
         <source>%1 ignore pattern(s)</source>
         <translation>%1 條忽略規則</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2401"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="261"/>
         <source>dotfiles included</source>
         <translation>包含點檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2435"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="295"/>
         <source>Check synced folders every</source>
         <translation>檢查同步資料夾的間隔</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2436"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="296"/>
         <source>How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.</source>
         <translation>連線時此電腦檢查同步資料夾的頻率。沒有變化時，較短的間隔會放慢到每 10 分鐘一次，以節省手機電量。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2440"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="300"/>
         <source>15 s</source>
         <translation>15 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2441"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="301"/>
         <source>30 s</source>
         <translation>30 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2442"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="302"/>
         <source>1 min</source>
         <translation>1 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2443"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>5 min</source>
         <translation>5 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2444"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="304"/>
         <source>15 min</source>
         <translation>15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2472"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="332"/>
         <source>This PC&apos;s folders on your phones</source>
         <translation>你手機上的這台電腦資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2536"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="54"/>
         <source>Keep trying to send to offline devices for</source>
         <translation>向離線裝置持續嘗試傳送的時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2537"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="55"/>
         <source>How long copied items wait for an offline device before they are dropped.</source>
         <translation>複製的項目在被捨棄前等待離線裝置的時間。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2541"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="59"/>
         <source>Never</source>
         <translation>永不</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2545"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="63"/>
         <source>Until sent</source>
         <translation>直到傳送成功</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2617"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="135"/>
         <source>Lets you send what password managers mark private. On Linux, you need to send it yourself each time.</source>
         <translation>可以傳送密碼管理器標記為私密的內容。在 Linux 上，每次都需要你自己傳送。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2618"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="136"/>
         <source>Also sends what password managers mark private. It leaves the phone&apos;s clipboard after a minute where Android allows it, and is never kept in history.</source>
         <translation>也會傳送密碼管理器標記為私密的內容。在 Android 允許的情況下，一分鐘後會從手機的剪貼簿清除，且不會儲存到歷史紀錄。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2635"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2639"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="153"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="157"/>
         <source>Make copied photos smaller for apps that only take PNG</source>
         <translation>為只接受 PNG 的應用程式縮小複製的照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2636"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="154"/>
         <source>Shrinks the PNG copy of large photos to at most 2048 px on the longest side. Apps that take JPEG still get the original photo.</source>
         <translation>將大型照片的 PNG 副本縮小到長邊最多 2048 像素。接受 JPEG 的應用程式仍會收到原始照片。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2665"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2669"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="183"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="187"/>
         <source>Incognito mode</source>
         <translation>無痕模式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2666"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="184"/>
         <source>Pause saving new clips to history on this PC. Clips still sync.</source>
         <translation>暫停在此電腦上將新內容存入歷史紀錄。同步照常進行。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2681"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2685"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="199"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="203"/>
         <source>Move a copied item to the top</source>
         <translation>將複製的項目移到頂端</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2682"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="200"/>
         <source>Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are.</source>
         <translation>複製歷史紀錄中已有的內容時，會把它移到最近紀錄的頂端。已釘選的紀錄保持原位。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2696"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="214"/>
         <source>Maximum saved clips</source>
         <translation>最多儲存的紀錄數</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2697"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="215"/>
         <source>The oldest clips go first. Pinned clips don&apos;t count.</source>
         <translation>最舊的紀錄先刪除。已釘選的紀錄不計入。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2711"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="229"/>
         <source>Keep clipboard history for</source>
         <translation>剪貼簿歷史紀錄保留時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2712"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="230"/>
         <source>How long unpinned clips stay.</source>
         <translation>未釘選紀錄的保留時間。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2542"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2717"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="60"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="235"/>
         <source>1 hour</source>
         <translation>1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2721"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="239"/>
         <source>Forever</source>
         <translation>永久</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2746"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="264"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2750"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2754"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="272"/>
         <source>Paste clip on double-click</source>
         <translation>雙擊剪貼項目時直接貼上</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2751"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="269"/>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
         <translation>雙擊 Shelf 中的剪貼項目會將其複製並貼上到目前作用中的視窗，接著還原先前的剪貼簿內容。關閉後僅複製。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2766"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="284"/>
         <source>Close Shelf after copying</source>
         <translation>複製後關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2764"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="282"/>
         <source>A pinned Shelf stays open.</source>
         <translation>已釘選的 Shelf 會保持開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2776"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="294"/>
         <source>Close Shelf after leaving it</source>
         <translation>離開後關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2777"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
         <source>How long an unpinned Shelf waits before closing when you click away. Coming back cancels the countdown.</source>
         <translation>未釘選的 Shelf 在你點選別處後等待多久再關閉。返回後會取消倒數。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2781"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="299"/>
         <source>Immediately</source>
         <translation>立即</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2782"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="300"/>
         <source>5 seconds</source>
         <translation>5 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2783"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="301"/>
         <source>15 seconds</source>
         <translation>15 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2784"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="302"/>
         <source>30 seconds</source>
         <translation>30 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2785"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="303"/>
         <source>1 minute</source>
         <translation>1 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2786"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="304"/>
         <source>5 minutes</source>
         <translation>5 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2787"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="305"/>
         <source>15 minutes</source>
         <translation>15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2797"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="315"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="319"/>
         <source>Show which device each clip came from</source>
         <translation>顯示每筆內容來自哪台裝置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2798"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="316"/>
         <source>Lists the device name under each clip in the Shelf.</source>
         <translation>在 Shelf 中每筆內容下方顯示裝置名稱。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2812"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2815"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="330"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="333"/>
         <source>Open Shelf at screen edge</source>
         <translation>在螢幕邊緣開啟 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2813"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="331"/>
         <source>Opens when the pointer reaches the edge of the main screen. It waits while a full-screen app or game is in front.</source>
         <translation>指標到達主螢幕邊緣時開啟。全螢幕 App 或遊戲在前景時會等待。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2826"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="344"/>
         <source>Screen edge</source>
         <translation>螢幕邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2838"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="356"/>
         <source>Trigger position</source>
         <translation>觸發區域位置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2851"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
         <source>Trigger height</source>
         <translation>觸發區域高度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2860"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="378"/>
         <source>Trigger thickness</source>
         <translation>觸發區域寬度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2862"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="380"/>
         <source>%1 px</source>
         <translation>%1 像素</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2869"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="387"/>
         <source>Edge indicator</source>
         <translation>邊緣標記</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2873"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="391"/>
         <source>Neutral</source>
         <translation>中性</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2874"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="392"/>
         <source>Accent</source>
         <translation>強調色</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2886"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="404"/>
         <source>Clipboard history is in</source>
         <translation>剪貼簿歷史紀錄位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2889"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="407"/>
         <source>Copy received files is in</source>
         <translation>「複製收到的檔案」位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="38"/>
         <source>Phone screen on this PC</source>
         <translation>這台電腦上的手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2977"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="88"/>
         <source>When you type on the phone from this PC, Enter presses the app&apos;s Send and Shift+Enter or Ctrl+Enter makes a new line. Needs Assist on the phone.</source>
         <translation>從這台電腦在手機上輸入時，Enter 觸發應用程式的傳送，Shift+Enter 或 Ctrl+Enter 換行。需要在手機上開啟 Assist。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3057"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="168"/>
         <source>This PC&apos;s screen on your phones</source>
         <translation>你手機上的這台電腦螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3063"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="174"/>
         <source>Use the phone&apos;s settings or set the quality here for the next stream.</source>
         <translation>使用手機上的設定，或在此設定下一次串流的畫質。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3067"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3086"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="178"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="197"/>
         <source>Follow phone</source>
         <translation>跟隨手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3146"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="53"/>
         <source>Apps see the webcam once the virtual camera add-on is set up.</source>
         <translation>設定好虛擬攝影機附加元件後，應用程式就能看到這個攝影機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3184"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="91"/>
         <source>Needs NectarLink signed with an Apple Developer ID, which this preview isn&apos;t yet. macOS only adds a camera from a signed app.</source>
         <translation>需要以 Apple Developer ID 簽署的 NectarLink，而這個預覽版還沒有簽署。macOS 只會從已簽署的 App 加入攝影機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3186"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="93"/>
         <source>One-time setup for Zoom, Teams &amp; Meet. macOS asks you to approve it.</source>
         <translation>為 Zoom、Teams 和 Meet 一次性設定。macOS 會請你核准。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3214"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="121"/>
         <source>Open System Settings</source>
         <translation>打開系統設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3235"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="142"/>
         <source>Source</source>
         <translation>來源</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3236"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="143"/>
         <source>What streams to the virtual camera.</source>
         <translation>傳輸到虛擬攝影機的內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3241"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="148"/>
         <source>Phone screen</source>
         <translation>手機螢幕</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3242"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3298"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="205"/>
         <source>Video file</source>
         <translation>影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3243"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="150"/>
         <source>PC window</source>
         <translation>電腦視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3301"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="208"/>
         <source>No video chosen</source>
         <translation>未選擇影片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3319"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="226"/>
         <source>Change</source>
         <translation>更改</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3319"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="226"/>
         <source>Choose video</source>
         <translation>選擇影片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3333"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="240"/>
         <source>Window</source>
         <translation>視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3336"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="243"/>
         <source>Choose an open window to stream.</source>
         <translation>選擇要傳輸的已開啟視窗。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3371"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="278"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3393"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="300"/>
         <source>No open windows found</source>
         <translation>找不到已開啟的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3462"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="369"/>
         <source>Choose a video file to stream as a webcam</source>
         <translation>選擇要作為攝影機傳輸的影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3466"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="373"/>
         <source>Choose a window to stream as a webcam</source>
         <translation>選擇要作為攝影機傳輸的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3528"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="435"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>「拍照」和「掃描文件」捷徑位於</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3636"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="110"/>
         <source>Now playing layout</source>
         <translation>正在播放版面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3637"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>
         <source>Which controls Now playing opens with on Home and in the tray flyout.</source>
         <translation>「正在播放」在首頁與系統匣快顯視窗中預設顯示的控制項。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3641"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="115"/>
         <source>Controls</source>
         <translation>控制項</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3642"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="116"/>
         <source>Full</source>
         <translation>完整</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3653"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3656"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="127"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="130"/>
         <source>Active player at bottom</source>
         <translation>目前播放器置底</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3654"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="128"/>
         <source>In the all-players list, put the active player below the other players so its buttons sit closer to a bottom taskbar.</source>
         <translation>在全部播放器清單中，將目前播放器放在其他播放器下方，讓按鈕更靠近底部工作列。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3666"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3669"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="143"/>
         <source>Show Open app button</source>
         <translation>顯示開啟應用程式按鈕</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3667"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="141"/>
         <source>Keep the open-app button in Now playing&apos;s header. Clicking the cover or title still opens the app.</source>
         <translation>在「正在播放」標題列保留開啟應用程式按鈕。點擊封面或標題仍會開啟應用程式。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3697"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3702"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="171"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>手機播放此電腦的聲音時將此電腦靜音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3699"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="173"/>
         <source>With Stream PC audio to phone, Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>使用「將電腦音訊串流到手機」「在手機上播放」或「在手機上播放聲音」時。手機仍會收到聲音，結束後此電腦的喇叭會恢復。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3700"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="174"/>
         <source>With Play on phone or Sound on phone. The phone still gets the sound, and this PC&apos;s speakers come back when it stops.</source>
         <translation>使用「在手機上播放」或「在手機上播放聲音」時。手機仍會收到聲音，結束後此電腦的喇叭會恢復。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3737"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="211"/>
         <source>Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.</source>
         <translation>正在接收 %1，播放到 %2。安裝 VB-CABLE 等虛擬音訊線後，其他應用程式就可以把它選為麥克風。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3887"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="58"/>
         <source>Accessibility</source>
         <translation>輔助使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3889"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="60"/>
         <source>Allowed. Other devices can move this Mac&apos;s pointer and type here.</source>
         <translation>已允許。其他裝置可以移動這台 Mac 的指標並在這裡輸入。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3890"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="61"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>需要此權限，其他電腦或手機才能移動這台 Mac 的指標並在這裡輸入。請在系統設定 › 隱私權與安全性 › 輔助使用中開啟 NectarLink。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3905"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="76"/>
         <source>Allowed</source>
         <translation>已允許</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3914"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="85"/>
         <source>Allow…</source>
         <translation>允許…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4171"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="67"/>
         <source>Makes everything bigger, text included. Applies when you restart NectarLink.</source>
         <translation>放大所有內容，包括文字。重新啟動 NectarLink 後生效。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4189"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="85"/>
         <source>Text size</source>
         <translation>文字大小</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4191"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="87"/>
         <source>Makes text bigger without changing the rest.</source>
         <translation>只放大文字，其他保持不變。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4194"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="90"/>
         <source>Default</source>
         <translation>預設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4195"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5225"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="91"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="484"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4196"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="92"/>
         <source>Larger</source>
         <translation>更大</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4210"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7686"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7755"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2341"/>
         <source>Font</source>
         <translation>字型</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4212"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="108"/>
         <source>The theme&apos;s own font, the system&apos;s, or another one on this PC.</source>
         <translation>主題自帶的字型、系統字型，或這台電腦上的其他字型。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4243"/>
-        <location filename="../qml/ShelfWindow.qml" line="1094"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="139"/>
+        <location filename="../qml/ShelfWindow.qml" line="1003"/>
         <source>Text</source>
         <translation>文字顯示</translation>
     </message>
@@ -21820,358 +21885,358 @@ What it needs
         <translation type="vanished">清晰會讓字形對齊螢幕像素。平滑會保留字形的原本形狀。自動會在 Windows 上為中文和日文使用清晰。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4247"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="143"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Smooth.</source>
         <translation>清晰會讓字形對齊螢幕像素。平滑會保留字形的原本形狀。自動會使用平滑。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4251"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="147"/>
         <source>Sharp</source>
         <translation>清晰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4252"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="148"/>
         <source>Smooth</source>
         <translation>平滑</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4517"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="413"/>
         <source>Backdrop</source>
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4519"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="415"/>
         <source>More of your wallpaper&apos;s color, as in tabbed apps.</source>
         <translation>更多地採用桌布的顏色，就像帶分頁的應用程式。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4521"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="417"/>
         <source>Blurs what&apos;s behind the window.</source>
         <translation>模糊視窗後面的內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4523"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="419"/>
         <source>Solid colors, no wallpaper tint.</source>
         <translation>純色，不帶桌布色調。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4524"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="420"/>
         <source>Tinted with your wallpaper, as in Windows&apos; own apps.</source>
         <translation>帶有桌布的色調，就像 Windows 自帶的應用程式。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4527"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="423"/>
         <source>Mica</source>
         <translation>Mica</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4528"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="424"/>
         <source>Mica Alt</source>
         <translation>Mica Alt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4529"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="425"/>
         <source>Acrylic</source>
         <translation>亞克力</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4662"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="558"/>
         <source>Settings layout</source>
         <translation>設定版面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4665"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="561"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is.</source>
         <translation>側邊欄一次顯示一個區段。單頁列出所有區段，每個區段在原處展開。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4666"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="562"/>
         <source>Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.</source>
         <translation>側邊欄一次顯示一個區段。單頁列出所有區段，每個區段在原處展開。窄視窗一律以單頁顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4670"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="566"/>
         <source>Sidebar</source>
         <translation>側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4671"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="567"/>
         <source>One page</source>
         <translation>單頁</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4689"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="585"/>
         <source>Home layout</source>
         <translation>首頁版面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4691"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="587"/>
         <source>Every phone&apos;s Home is back to the default.</source>
         <translation>每部手機的首頁都已恢復為預設版面。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4692"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="588"/>
         <source>Each phone&apos;s Home keeps the cards you arranged. Customize it from Home.</source>
         <translation>每部手機的首頁都會保留你排列的卡片。可在首頁中自訂。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4699"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="595"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4700"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="596"/>
         <source>Undo resetting Home</source>
         <translation>復原重設首頁</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4710"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="606"/>
         <source>Reset Home on all devices</source>
         <translation>在所有裝置上重設首頁</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4725"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="621"/>
         <source>Sidebar pages</source>
         <translation>側邊欄頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4726"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="622"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
         <translation>在側邊欄拖曳頁面按鈕可調整順序，也可以在這裡排列。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4733"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="629"/>
         <source>Reorder pages</source>
         <translation>調整頁面順序</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4741"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="637"/>
         <source>Reset order</source>
         <translation>重設順序</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4962"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="219"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
         <translation>進行中的通話、傳輸和媒體顯示在選單列中，或顯示為懸浮膠囊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4987"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="244"/>
         <source>Island style</source>
         <translation>Island 樣式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4988"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="245"/>
         <source>On the menu bar icon, like the Mac&apos;s own Live Activities, or as a pill floating below the menu bar.</source>
         <translation>顯示在選單列圖示上，就像 Mac 自己的即時活動，或顯示為選單列下方的懸浮膠囊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4992"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="249"/>
         <source>In the menu bar</source>
         <translation>在選單列中</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4993"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="250"/>
         <source>Floating</source>
         <translation>懸浮</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5008"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="265"/>
         <source>Island shows</source>
         <translation>Island 顯示方式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5010"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="267"/>
         <source>Always, while something&apos;s on, or for a few seconds when something starts. Calls stay shown.</source>
         <translation>一律顯示、有活動時顯示，或在有活動開始時顯示幾秒。通話會一直顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5014"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="271"/>
         <source>Always</source>
         <translation>一律</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5015"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="272"/>
         <source>While something&apos;s on</source>
         <translation>有活動時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5016"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="273"/>
         <source>Briefly</source>
         <translation>短暫</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5031"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="288"/>
         <source>Choose what shows in the menu bar. Notifications stay banners.</source>
         <translation>選擇選單列中顯示的內容。通知仍以橫幅顯示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5142"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="400"/>
         <source>Island edge</source>
         <translation>Nectar Island 所在的邊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5145"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="403"/>
         <source>Top of the screen, or the bottom just above the taskbar.</source>
         <translation>螢幕頂部，或底部緊貼工作列上方。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5147"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="405"/>
         <source>Top of the screen, or the bottom just above the Dock.</source>
         <translation>螢幕頂部，或底部緊貼 Dock 上方。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5148"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="406"/>
         <source>Top of the screen, or the bottom just above the panel.</source>
         <translation>螢幕頂部，或底部緊貼面板上方。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2841"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5151"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6864"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="359"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="409"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1450"/>
         <source>Top</source>
         <translation>頂部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2843"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5152"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6866"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="361"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="410"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1452"/>
         <source>Bottom</source>
         <translation>底部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4246"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="142"/>
         <source>Sharp lines letters up with the screen&apos;s pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.</source>
         <translation>清晰會讓文字與螢幕像素對齊。平滑會保留文字的準確形狀。自動會在 Fluent 中，以及 Windows 縮放低於 150% 時的中文和日文中使用清晰。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5167"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="426"/>
         <source>Where the pill sits along that edge.</source>
         <translation>膠囊條在這條邊上的位置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5218"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="477"/>
         <source>Island size</source>
         <translation>Island 大小</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5220"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
         <source>How big the Island is, on top of App size.</source>
         <translation>在應用程式大小之外，再調整 Island 的大小。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5223"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="482"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5224"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="483"/>
         <source>Normal</source>
         <translation>正常</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5239"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5243"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="498"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="502"/>
         <source>Small pill</source>
         <translation>小膠囊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5241"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="500"/>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
         <translation>讓 Island 保持小巧，不顯示文字或按鈕。指向它即可開啟。有新內容時會完整顯示幾秒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5310"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="30"/>
         <source>Global shortcuts are unavailable on macOS.</source>
         <translation>macOS 上無法使用全域快捷鍵。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5832"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5836"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="47"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="51"/>
         <source>Send a daily count</source>
         <translation>傳送每日計數</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5834"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="49"/>
         <source>Once a day: the app&apos;s version, the platform and model, how often each feature worked or failed, and a random ID made only for counting installs. Nothing personal.</source>
         <translation>每天一次：應用程式版本、平台和機型，各項功能成功或失敗的次數，以及一個僅用於統計安裝數的隨機 ID。不含任何個人資訊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6040"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="255"/>
         <source>Delete chat notes after</source>
         <translation>聊天訊息刪除時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6041"/>
+        <location filename="../qml/components/SettingsStorageSection.qml" line="256"/>
         <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
         <translation>此電腦上聊天中的訊息。Timeline 的上限仍然適用，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6243"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="60"/>
         <source>Connect, pair, install the app and start Elevated over a USB cable. Your phone asks once to allow USB debugging. Elevated also starts without a cable over Wireless debugging on the phone.</source>
         <translation>透過 USB 傳輸線連線、配對、安裝應用程式並啟動 Elevated。手機會詢問一次是否允許 USB 除錯。Elevated 也可以不用傳輸線，透過手機上的無線除錯啟動。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6244"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="61"/>
         <source>Off: NectarLink never asks a phone on a cable for USB debugging. Wi-Fi works as usual, and Elevated can still start over Wireless debugging on the phone.</source>
         <translation>關閉後：NectarLink 不會向連線傳輸線的手機請求 USB 除錯。Wi-Fi 照常可用，Elevated 仍可透過手機上的無線除錯啟動。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6267"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="84"/>
         <source>This PC has no Bluetooth</source>
         <translation>此電腦沒有藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6268"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="85"/>
         <source>Bluetooth is off on this PC</source>
         <translation>此電腦的藍牙已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6269"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="86"/>
         <source>No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.</source>
         <translation>還沒有手機與此電腦配對。選擇「透過藍牙配對」並新增你的手機。在手機上保持藍牙設定開啟，讓電腦能找到它。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6270"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="87"/>
         <source>Ready for when there&apos;s no network</source>
         <translation>已準備好在沒有網路時使用</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6271"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="88"/>
         <source>Waiting for the phone</source>
         <translation>正在等待手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6272"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="89"/>
         <source>Connected over Bluetooth</source>
         <translation>已透過藍牙連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6283"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="100"/>
         <source>Turn on Bluetooth</source>
         <translation>開啟藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6283"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="100"/>
         <source>Pair over Bluetooth</source>
         <translation>透過藍牙配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6378"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="195"/>
         <source>Local automation API port</source>
         <translation>本機自動化 API 連接埠</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6405"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="222"/>
         <source>Tools using the API can also read your phones&apos; notifications, conversations, call history and photos. Apps you hide stay hidden.</source>
         <translation>使用該 API 的工具也可以讀取你手機上的通知、對話、通話紀錄和照片。你隱藏的應用程式仍保持隱藏。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6514"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="78"/>
         <source>What&apos;s new</source>
         <translation>新功能</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6515"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="79"/>
         <source>What changed since your last update.</source>
         <translation>自上次更新以來的變更。</translation>
     </message>
@@ -22180,37 +22245,37 @@ What it needs
         <translation type="vanished">每隔幾小時檢查一次新版本，並告訴你的手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6531"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="95"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>每天檢查兩次新的正式版，並告訴你的手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6542"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="106"/>
         <source>Update channel</source>
         <translation>更新頻道</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6544"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="108"/>
         <source>The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.</source>
         <translation>每隔幾小時推出的最新版本，包含最新的修復和功能，有時也會帶來新問題。切回 Stable 後，這台電腦會保留目前版本，直到下一個正式版更新。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6545"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="109"/>
         <source>Releases, tested and less often.</source>
         <translation>正式發行的版本，經過測試，更新較少。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6547"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="111"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>此電腦上所有使用 NectarLink 的人都使用同一頻道。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6551"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="115"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6552"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="116"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
@@ -22220,195 +22285,195 @@ What it needs
         <translation>已傳送。請在 %1 上完成。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6991"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1577"/>
         <source>Try Settings on one page?</source>
         <translation>試試單頁設定？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7000"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
         <source>Every section on one page, each opening where it is. You can switch back any time in Appearance.</source>
         <translation>所有區段都在一頁上，每個區段在原處展開。你可以隨時在「外觀」中切換回來。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1593"/>
         <source>Not now</source>
         <translation>稍後再說</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7014"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1600"/>
         <source>Try</source>
         <translation>試試</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
         <source>Edit synced folder</source>
         <translation>編輯同步資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
         <source>Sync folders</source>
         <translation>同步資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7192"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1778"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>手機會詢問一次是否允許這台電腦存取。手機上的 NectarLink 還需要「所有檔案存取權限」，或在「僅選定的資料夾」中加入此資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7719"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="7735"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2305"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2321"/>
         <source>Search fonts</source>
         <translation>搜尋字型</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7804"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2390"/>
         <source>No fonts match.</source>
         <translation>沒有符合的字型。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2397"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>僅列出包含%1文字的字型。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2637"/>
         <source>Unpair %1?</source>
         <translation>取消配對 %1？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8057"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2643"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>兩台裝置將互相遺忘。你可以隨時重新配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8177"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
         <source>Remove from list</source>
         <translation>從清單中移除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7447"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8062"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8112"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="8151"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2033"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2648"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2698"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2737"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6858"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1444"/>
         <source>Crossing zone</source>
         <translation>跨螢幕區域</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6859"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1445"/>
         <source>Which part of the screen edge sends the mouse over.</source>
         <translation>螢幕邊緣的哪一部分可將滑鼠移至另一裝置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6863"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1449"/>
         <source>Whole</source>
         <translation>整條邊緣</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1451"/>
         <source>Middle</source>
         <translation>中間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6879"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1465"/>
         <source>Zone height</source>
         <translation>區域高度</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6900"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6911"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1486"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1497"/>
         <source>Edge delay</source>
         <translation>邊緣延遲</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6902"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1488"/>
         <source>Instant (requires a deliberate move into the edge)</source>
         <translation>即時（需要明確滑向螢幕邊緣）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6903"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1489"/>
         <source>Push against the edge for %1 s before moving over.</source>
         <translation>頂住螢幕邊緣 %1 秒後再移至另一裝置。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6913"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1499"/>
         <source>Instant</source>
         <translation>即時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6914"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1500"/>
         <source>%1 s</source>
         <translation>%1 秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6928"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1514"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1518"/>
         <source>Drag with left button to scroll</source>
         <translation>按住左鍵拖曳以捲動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1515"/>
         <source>Hold the left button and drag on the phone to scroll like a finger swipe instead of dragging with the mouse.</source>
         <translation>在手機螢幕上按住滑鼠左鍵拖曳時，像手指滑動一樣捲動，而非滑鼠拖曳選取。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6948"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1534"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1539"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>指標在另一台電腦上時隱藏此電腦的指標</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6949"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6954"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1535"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1540"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>指標在手機上時隱藏電腦指標</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6950"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1536"/>
         <source>It comes back at the edge you return from, at the same height.</source>
         <translation>它會在你返回的那一側邊緣、同一高度重新出現。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7052"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1638"/>
         <source>Build output</source>
         <translation>建置輸出</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7053"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1639"/>
         <source>Temp and caches</source>
         <translation>暫存與快取檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7054"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1640"/>
         <source>OS junk</source>
         <translation>系統冗餘檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="7055"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1641"/>
         <source>Version control</source>
         <translation>版本控制</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8137"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2723"/>
         <source>Clear all local history &amp; caches?</source>
         <translation>清除所有本機歷史紀錄和快取？</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8146"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2732"/>
         <source>Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
         <translation>刪除本機的剪貼簿歷史紀錄、Timeline、通知歷史紀錄、快取的訊息、照片縮圖和傳輸歷史紀錄。已配對裝置、設定和已下載的檔案會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="8154"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2740"/>
         <source>Clear everything</source>
         <translation>清除全部</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1982"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="313"/>
         <source>Full charge target</source>
         <translation>滿電提醒目標</translation>
     </message>
@@ -22425,64 +22490,64 @@ What it needs
         <translation type="vanished">80%（電池保護）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6612"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="41"/>
         <source>Your reports</source>
         <translation>你的報告</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6613"/>
+        <location filename="../qml/components/SettingsHelpSection.qml" line="42"/>
         <source>The reports you sent, the answers to them, and a place to reply without a GitHub account.</source>
         <translation>你傳送的報告、對它們的回覆，以及無需 GitHub 帳號即可回覆的地方。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1418"/>
         <source>Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard &amp; Deck for this PC there.</source>
         <translation>將滑鼠移過螢幕的那一側邊緣，即可在那台電腦上使用滑鼠，並用這裡的鍵盤在那邊輸入。移回滑鼠或按 Ctrl+Alt+Esc 即可返回。那台電腦首次會詢問，也可以在那邊為這台電腦開啟遠端滑鼠、鍵盤與 Deck。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6264"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="6294"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="81"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="111"/>
         <source>Bluetooth when there&apos;s no network</source>
         <translation>沒有網路時使用藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="6266"/>
+        <location filename="../qml/components/SettingsConnectionSection.qml" line="83"/>
         <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
         <translation>在藍牙設定中與此電腦配對的手機，在沒有 Wi-Fi 或行動數據時仍保持連線，用於通知、簡訊、通話和剪貼簿。也請在手機的設定中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1333"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1361"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="225"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="253"/>
         <source>This PC&apos;s name</source>
         <translation>此電腦的名稱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1335"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="227"/>
         <source>How this PC shows on your phones and other PCs. Leave it empty to use the computer&apos;s name, %1.</source>
         <translation>此電腦在你的手機和其他電腦上顯示的名稱。留空則使用電腦名 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3570"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="44"/>
         <source>Now playing time</source>
         <translation>正在播放的時間</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3572"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="46"/>
         <source>What the time on the right of Now playing on Home shows. Clicking it there switches too.</source>
         <translation>首頁「正在播放」右側顯示的時間。在那裡點選它也會切換。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3575"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
         <source>Remaining</source>
         <translation>剩餘</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3576"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="50"/>
         <source>Total</source>
         <translation>總時長</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3577"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="51"/>
         <source>Both</source>
         <translation>兩者</translation>
     </message>
@@ -22495,18 +22560,18 @@ What it needs
         <translation type="vanished">在這裡讀過的對話，在手機的簡訊應用程式裡也會標為已讀。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1594"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1597"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="59"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="62"/>
         <source>Show chat apps in Messages</source>
         <translation>在訊息中顯示聊天應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1595"/>
+        <location filename="../qml/components/SettingsMessagesSection.qml" line="60"/>
         <source>Include conversations from messaging apps like Telegram and WhatsApp alongside SMS. Notifications still appear when off.</source>
         <translation>在簡訊旁顯示 Telegram、WhatsApp 等聊天應用程式的對話。關閉後仍會收到通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4873"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="130"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>單色圖示會隨選單列變為白色或黑色。</translation>
     </message>
@@ -22523,7 +22588,7 @@ What it needs
         <translation type="vanished">開啟 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4916"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="173"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
@@ -22536,8 +22601,8 @@ What it needs
         <translation type="vanished">作用於正在播放的內容。兩者都在播放時優先手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1789"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4934"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="191"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="92"/>
         <source>Nothing</source>
         <translation>無操作</translation>
     </message>
@@ -22546,161 +22611,161 @@ What it needs
         <translation type="vanished">播放或暫停</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4910"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="167"/>
         <source>Tray hover</source>
         <translation>滑鼠停留在系統匣圖示上</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4911"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="168"/>
         <source>Rest the pointer on the tray icon to show Now playing. It replaces the icon&apos;s tooltip.</source>
         <translation>將指標停留在系統匣圖示上即可顯示「正在播放」。它會取代圖示的工具提示。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4929"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="186"/>
         <source>Tray mouse wheel</source>
         <translation>在系統匣圖示上捲動滾輪</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4930"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="187"/>
         <source>Scroll over the tray icon to change the volume of what&apos;s playing. The phone comes first when both play.</source>
         <translation>在系統匣圖示上捲動滾輪，可調整正在播放內容的音量。兩者都在播放時優先控制手機。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="4935"/>
+        <location filename="../qml/components/SettingsGeneralSection.qml" line="192"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="779"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="783"/>
         <source>Choose a ring sound</source>
         <translation>選擇響鈴聲音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="781"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="785"/>
         <source>Sounds (%1)</source>
         <translation>聲音 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3786"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="260"/>
         <source>Ring sound</source>
         <translation>響鈴聲音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3789"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="263"/>
         <source>The default sound plays when a phone rings this PC.</source>
         <translation>手機讓這台電腦響鈴時播放預設聲音。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3791"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="265"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>找不到 %1，因此播放預設聲音。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3792"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="266"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>手機讓這台電腦響鈴時播放 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3800"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="274"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3801"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="275"/>
         <source>Stop the ring sound</source>
         <translation>停止響鈴聲音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3801"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="275"/>
         <source>Play the ring sound</source>
         <translation>播放響鈴聲音</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3816"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="290"/>
         <source>Use default</source>
         <translation>使用預設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3826"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="300"/>
         <source>Choose file</source>
         <translation>選擇檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3018"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="129"/>
         <source>Toolbar layout</source>
         <translation>工具列版面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3024"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="135"/>
         <source>Top bar</source>
         <translation>頂端列</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3025"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="136"/>
         <source>Side bar</source>
         <translation>側邊欄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3026"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3640"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="137"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>Compact</source>
         <translation>緊湊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3020"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="131"/>
         <source>Top bar keeps every button in one row. Side bar puts them down the window&apos;s left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.</source>
         <translation>頂端列把所有按鈕排成一行。側邊欄把它們沿視窗左邊或右邊垂直排列。緊湊只顯示最常用的按鈕，其餘放進「更多」。滑鼠右鍵點選工具列也能更改。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="806"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2240"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="100"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="810"/>
         <source>Save received files in</source>
         <translation>接收的檔案儲存到</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2242"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="102"/>
         <source>The folder you chose isn&apos;t available, so files are saved in %1 for now.</source>
         <translation>你選擇的資料夾不可用，檔案暫時儲存到 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2251"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="111"/>
         <source>Reset to default</source>
         <translation>恢復預設</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2259"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="119"/>
         <source>Choose where received files are saved</source>
         <translation>選擇接收檔案的儲存位置</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1530"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1533"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="104"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="107"/>
         <source>Also use the Mac&apos;s Contacts</source>
         <translation>同時使用 Mac 的通訊錄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1531"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="105"/>
         <source>The phone&apos;s contacts are always used, as they are on the phone. This adds the people only this Mac knows, for names and pictures on calls and messages and for new-message suggestions. macOS asks once.</source>
         <translation>一律會使用手機上的聯絡人，與手機上一致。此選項會加入只有這台 Mac 知道的人，用於通話和訊息中的姓名與照片，以及新訊息的聯絡人建議。macOS 會詢問一次。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1507"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="81"/>
         <source>Test call audio</source>
         <translation>測試通話音訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1508"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="82"/>
         <source>Speak into this PC&apos;s microphone and hear it come back through your phone, with the levels and numbers a call would use. Works without a call.</source>
         <translation>對著此電腦的麥克風說話，聽它經手機傳回，並顯示通話所用的音量和數值。無需通話即可使用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1512"/>
+        <location filename="../qml/components/SettingsCallsSection.qml" line="86"/>
         <source>Test</source>
         <translation>測試</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="89"/>
         <location filename="../qml/components/UnlockExtra.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3182"/>
         <source>Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.</source>
         <translation>需要將 NectarLink 安裝在預設資料夾 Program Files 中。請重新安裝到該位置後再使用；你的設定和配對會保留。</translation>
     </message>
@@ -22710,50 +22775,50 @@ What it needs
         <translation>Windows 只會從 Program Files 中的 NectarLink 載入此功能。請重新安裝到預設資料夾，然後關閉再開啟此開關。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3588"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3592"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="62"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="66"/>
         <source>Play one at a time</source>
         <translation>一次只播放一個</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3590"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="64"/>
         <source>Pressing Play in NectarLink pauses whatever else is playing on this PC and your phones.</source>
         <translation>在 NectarLink 中按播放時，會暫停本機和手機上正在播放的其他內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3602"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3606"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="76"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="80"/>
         <source>Plain Now playing</source>
         <translation>簡潔的正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3604"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="78"/>
         <source>Now playing on Home and in the tray flyout uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>首頁和系統匣快顯視窗中的正在播放使用應用程式的顏色，而不是封面的顏色。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3618"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="92"/>
         <source>Player order</source>
         <translation>播放器順序</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3620"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="94"/>
         <source>The order of this PC&apos;s player buttons in Now playing. With Custom, drag a button there to move it.</source>
         <translation>本機播放器按鈕在正在播放中的順序。選擇自訂後，在那裡拖曳按鈕即可移動。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3623"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="4250"/>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="146"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
         <source>Automatic</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3624"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="98"/>
         <source>A to Z</source>
         <translation>按字母順序</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3625"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="99"/>
         <source>Custom</source>
         <translation>自訂</translation>
     </message>
@@ -22762,120 +22827,120 @@ What it needs
         <translation type="vanished">使用「在手機上播放」或「在手機上播放聲音」時，手機仍會收到聲音。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2594"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2600"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="112"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="118"/>
         <source>Clear copied codes</source>
         <translation>清除已複製的驗證碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2596"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="114"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.</source>
         <translation>自動複製的驗證碼會在 45 秒後從剪貼簿清除，除非之後又複製過任何內容。在 Linux 上，這需要允許應用程式在背景使用剪貼簿的 Wayland 桌面，例如 KDE Plasma 或 Sway；其他桌面上驗證碼會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2597"/>
+        <location filename="../qml/components/SettingsClipboardSection.qml" line="115"/>
         <source>Take a code copied automatically off the clipboard after 45 seconds, unless anything was copied since.</source>
         <translation>自動複製的驗證碼會在 45 秒後從剪貼簿清除，除非之後又複製過任何內容。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5626"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="5684"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="404"/>
         <source>Type latest code</source>
         <translation>輸入最新驗證碼</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5628"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="348"/>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
         <translation>將最近 2 分鐘內最新的一次性驗證碼輸入到目前輸入框中，不使用剪貼簿。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5629"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="349"/>
         <source>Typing a code with a shortcut works on Windows for now.</source>
         <translation>目前僅 Windows 支援用快速鍵輸入驗證碼。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5679"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="399"/>
         <source>Type latest code shortcut</source>
         <translation>輸入最新驗證碼的快速鍵</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="312"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="316"/>
         <source>Quit NectarLink</source>
         <translation>結束 NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="313"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="317"/>
         <source>Stop running on this PC until you open it again</source>
         <translation>在你再次開啟之前，停止在這台電腦上執行</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="314"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="318"/>
         <source>quit exit close stop shut down</source>
         <translation>結束 離開 關閉 停止</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="479"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="483"/>
         <source>When phone moves away</source>
         <translation>手機離開時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="480"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="484"/>
         <source>When phone comes back</source>
         <translation>手機回來時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1269"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="161"/>
         <source>Mirroring and control: only while near</source>
         <translation>鏡射和控制：僅在附近時</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1270"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="162"/>
         <source>Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.</source>
         <translation>在 %1 上設定。鏡射、應用程式視窗、從這台電腦控制和瀏覽檔案都需要手機在附近。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1275"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1831"/>
+        <location filename="../qml/components/SettingsDevicesSection.qml" line="167"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="134"/>
         <source>Ask on phone</source>
         <translation>在手機上詢問</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="123"/>
         <source>Don&apos;t receive while your phone is away</source>
         <translation>手機不在附近時不接收</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1822"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="125"/>
         <source>Set on %1: On</source>
         <translation>在 %1 上設定：開</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1822"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="125"/>
         <source>Set on %1: Off</source>
         <translation>在 %1 上設定：關</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="126"/>
         <source>Change this in NectarLink on %1</source>
         <translation>請在 %1 上的 NectarLink 中更改</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1824"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="127"/>
         <source>Signal from %1 now: %2 dBm</source>
         <translation>%1 目前訊號：%2 dBm</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1825"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="128"/>
         <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
         <translation>這台電腦無法發出藍牙訊號，因此手機只能檢查是否在同一網路中。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5702"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="422"/>
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation>在手機連線、中斷連線、離開或響鈴時執行操作。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="5716"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="436"/>
         <source>Lock PC when phone moves away</source>
         <translation>手機離開時鎖定電腦</translation>
     </message>
@@ -22883,127 +22948,127 @@ What it needs
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>請選擇這台電腦內部磁碟機上的資料夾，不要選 USB 或網路磁碟機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>請選擇這台電腦某個磁碟機上的資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>無法啟動安裝程式：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>Couldn&apos;t uninstall NectarLink: %1</source>
         <translation>無法解除安裝 NectarLink：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>安裝程式無法使用該資料夾。請選擇其他資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>安裝時間過長。請重新啟動電腦後再試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>Setup stopped with code %1.</source>
         <translation>安裝已停止，程式碼 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>該磁碟機無法保護應用程式的檔案（不是 NTFS）。請選擇其他磁碟機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>該資料夾的路徑太長。請選擇更靠近磁碟機頂層的資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>缺少解除安裝程式。請重新安裝 NectarLink，然後再解除安裝。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>那裡已有名為 %1 的檔案。請選擇其他位置。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>那裡已有一個包含檔案的 %1 資料夾。請選擇其他位置。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Uninstall stopped with code %1.</source>
         <translation>解除安裝已停止，程式碼 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>在這裡，每次更新都會請求你的許可。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>Adding shortcuts</source>
         <translation>正在新增捷徑</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>Allowing through Windows Firewall</source>
         <translation>正在新增 Windows 防火牆許可</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>Closing NectarLink</source>
         <translation>正在關閉 NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>Copying files</source>
         <translation>正在複製檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>Not enough space on the disk.</source>
         <translation>磁碟空間不足。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>Removing files</source>
         <translation>正在刪除檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>Setting up the firewall</source>
         <translation>正在設定防火牆</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>Setting up updates</source>
         <translation>正在設定更新</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>安裝需要你的許可。未做任何更改。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>解除安裝需要你的許可。未做任何更改。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>Waiting for permission</source>
         <translation>正在等待許可</translation>
     </message>
@@ -23253,220 +23318,220 @@ What it needs
         <translation>NectarLink Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="471"/>
+        <location filename="../qml/ShelfWindow.qml" line="474"/>
         <source>phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="644"/>
+        <location filename="../qml/ShelfWindow.qml" line="620"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="646"/>
+        <location filename="../qml/ShelfWindow.qml" line="622"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="648"/>
+        <location filename="../qml/ShelfWindow.qml" line="624"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="649"/>
+        <location filename="../qml/ShelfWindow.qml" line="625"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="933"/>
+        <location filename="../qml/ShelfWindow.qml" line="919"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1017"/>
+        <location filename="../qml/components/ShelfPickerSearch.qml" line="27"/>
         <source>No phone connected</source>
         <translation>未連線手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="944"/>
+        <location filename="../qml/ShelfWindow.qml" line="930"/>
         <source>Refresh Shelf</source>
         <translation>重新整理 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="491"/>
-        <location filename="../qml/ShelfWindow.qml" line="2297"/>
+        <location filename="../qml/ShelfWindow.qml" line="494"/>
+        <location filename="../qml/ShelfWindow.qml" line="2253"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="495"/>
-        <location filename="../qml/ShelfWindow.qml" line="2186"/>
+        <location filename="../qml/ShelfWindow.qml" line="498"/>
+        <location filename="../qml/ShelfWindow.qml" line="2144"/>
         <source>All devices</source>
         <translation>所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="540"/>
+        <location filename="../qml/ShelfWindow.qml" line="543"/>
         <source>all devices</source>
         <translation>所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="953"/>
+        <location filename="../qml/ShelfWindow.qml" line="939"/>
         <source>Incognito mode</source>
         <translation>無痕模式</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="975"/>
+        <location filename="../qml/ShelfWindow.qml" line="961"/>
         <source>Close Shelf</source>
         <translation>關閉 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="997"/>
+        <location filename="../qml/ShelfWindow.qml" line="983"/>
         <source>Incognito is on. New clips aren&apos;t saved.</source>
         <translation>無痕模式已開啟。新內容不會儲存。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1644"/>
+        <location filename="../qml/ShelfWindow.qml" line="1573"/>
         <source>Send clip</source>
         <translation>傳送剪貼項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2156"/>
+        <location filename="../qml/ShelfWindow.qml" line="2093"/>
         <source>Clear history</source>
         <translation>清除歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2158"/>
+        <location filename="../qml/ShelfWindow.qml" line="2095"/>
         <source>Last 15 minutes</source>
         <translation>過去 15 分鐘</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2159"/>
+        <location filename="../qml/ShelfWindow.qml" line="2096"/>
         <source>Last hour</source>
         <translation>過去 1 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2160"/>
+        <location filename="../qml/ShelfWindow.qml" line="2097"/>
         <source>Last 8 hours</source>
         <translation>過去 8 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2161"/>
+        <location filename="../qml/ShelfWindow.qml" line="2098"/>
         <source>Last 24 hours</source>
         <translation>過去 24 小時</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2163"/>
-        <location filename="../qml/ShelfWindow.qml" line="2614"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="39"/>
+        <location filename="../qml/ShelfWindow.qml" line="2100"/>
         <source>Clear all history</source>
         <translation>清除全部歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2296"/>
+        <location filename="../qml/ShelfWindow.qml" line="2252"/>
         <source>%1 devices</source>
         <translation>%1 部裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2297"/>
+        <location filename="../qml/ShelfWindow.qml" line="2253"/>
         <source>Online</source>
         <translation>線上</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2355"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="60"/>
         <source>Release to send to %1</source>
         <translation>放開以傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2359"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="64"/>
         <source>Sent; offline devices queued</source>
         <translation>已傳送；離線裝置已加入佇列</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2360"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="65"/>
         <source>Sent to all devices</source>
         <translation>已傳送至所有裝置</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2362"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="67"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2363"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="68"/>
         <source>Queued for %1</source>
         <translation>已加入 %1 的傳送佇列</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2365"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="70"/>
         <source>Send cancelled</source>
         <translation>已取消傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2366"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="71"/>
         <source>Drop or flick items here to send</source>
         <translation>將項目拖放到此處或向上輕掃即可傳送</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2400"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="105"/>
         <source>Sending %1 to %2…</source>
         <translation>正在將%1傳送到 %2…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2401"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="106"/>
         <source>Sending to %1…</source>
         <translation>正在傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2411"/>
+        <location filename="../qml/components/ShelfDropBanner.qml" line="116"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2589"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="14"/>
         <source>Clear all clipboard history?</source>
         <translation>清除全部剪貼簿歷史紀錄？</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2594"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="19"/>
         <source>Deletes all the clips kept on this PC, pinned ones too. What&apos;s on the clipboard now and received files stay.</source>
         <translation>刪除此電腦上儲存的所有剪貼簿紀錄，包括已釘選的。目前剪貼簿內容和收到的檔案會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2595"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="20"/>
         <source>Deletes the clips kept on this PC. Pinned clips, what&apos;s on the clipboard now and received files stay.</source>
         <translation>刪除此電腦上儲存的剪貼簿紀錄。已釘選的紀錄、目前剪貼簿內容和收到的檔案會保留。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2601"/>
+        <location filename="../qml/components/ShelfClearSheet.qml" line="26"/>
         <source>Also remove pinned clips</source>
         <translation>同時移除已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1141"/>
+        <location filename="../qml/ShelfWindow.qml" line="1050"/>
         <source>Latest photo</source>
         <translation>最新照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1142"/>
+        <location filename="../qml/ShelfWindow.qml" line="1051"/>
         <source>No recent photo</source>
         <translation>目前沒有近期照片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1148"/>
+        <location filename="../qml/ShelfWindow.qml" line="1057"/>
         <source>Latest screenshot</source>
         <translation>最新截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1149"/>
+        <location filename="../qml/ShelfWindow.qml" line="1058"/>
         <source>No recent screenshot</source>
         <translation>目前沒有近期截圖</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1391"/>
+        <location filename="../qml/ShelfWindow.qml" line="1300"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1403"/>
+        <location filename="../qml/ShelfWindow.qml" line="1312"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
@@ -23483,12 +23548,12 @@ What it needs
         <translation type="vanished">傳送剪貼內容到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>the copied image</source>
         <translation>複製的圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="509"/>
+        <location filename="../qml/ShelfWindow.qml" line="512"/>
         <source>the copied text</source>
         <translation>複製的文字</translation>
     </message>
@@ -23497,7 +23562,7 @@ What it needs
         <translation type="vanished">剪貼內容</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1625"/>
+        <location filename="../qml/ShelfWindow.qml" line="1554"/>
         <source>Copy clip</source>
         <translation>複製剪貼內容</translation>
     </message>
@@ -23510,90 +23575,90 @@ What it needs
         <translation type="vanished">目前剪貼內容：%1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1906"/>
+        <location filename="../qml/ShelfWindow.qml" line="1837"/>
         <source>Recent received files</source>
         <translation>最近接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1921"/>
+        <location filename="../qml/ShelfWindow.qml" line="1852"/>
         <source>No received files yet</source>
         <translation>目前沒有接收的檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2105"/>
+        <location filename="../qml/ShelfWindow.qml" line="2042"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2106"/>
+        <location filename="../qml/ShelfWindow.qml" line="2043"/>
         <source>Send to phone</source>
         <translation>傳送到手機</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2117"/>
+        <location filename="../qml/ShelfWindow.qml" line="2054"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2125"/>
+        <location filename="../qml/ShelfWindow.qml" line="2062"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2143"/>
+        <location filename="../qml/ShelfWindow.qml" line="2080"/>
         <source>Flick any card up to send to %1, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到 %1，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2144"/>
+        <location filename="../qml/ShelfWindow.qml" line="2081"/>
         <source>Flick any card up to send to phone, drag out to use, or drop files in</source>
         <translation>向上輕掃任意卡片即可傳送到手機，拖出即可使用，也可將檔案拖入</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="274"/>
-        <location filename="../qml/ShelfWindow.qml" line="1848"/>
+        <location filename="../qml/ShelfWindow.qml" line="275"/>
+        <location filename="../qml/ShelfWindow.qml" line="1777"/>
         <source>Current clipboard</source>
         <translation>目前的剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="966"/>
+        <location filename="../qml/ShelfWindow.qml" line="952"/>
         <source>Unpin Shelf</source>
         <translation>取消固定 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="966"/>
+        <location filename="../qml/ShelfWindow.qml" line="952"/>
         <source>Keep Shelf open</source>
         <translation>讓 Shelf 保持開啟</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1059"/>
-        <location filename="../qml/ShelfWindow.qml" line="1066"/>
+        <location filename="../qml/components/ShelfPickerSearch.qml" line="69"/>
+        <location filename="../qml/components/ShelfPickerSearch.qml" line="76"/>
         <source>Search Shelf</source>
         <translation>搜尋 Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1096"/>
+        <location filename="../qml/ShelfWindow.qml" line="1005"/>
         <source>Images</source>
         <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1659"/>
+        <location filename="../qml/ShelfWindow.qml" line="1588"/>
         <source>Clip actions</source>
         <translation>剪貼簿項目操作</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1672"/>
-        <location filename="../qml/ShelfWindow.qml" line="2526"/>
+        <location filename="../qml/components/ShelfEditSheet.qml" line="15"/>
+        <location filename="../qml/ShelfWindow.qml" line="1601"/>
         <source>Edit clip</source>
         <translation>編輯剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1864"/>
+        <location filename="../qml/ShelfWindow.qml" line="1793"/>
         <source>No matching clips</source>
         <translation>沒有相符的剪貼簿項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1921"/>
+        <location filename="../qml/ShelfWindow.qml" line="1852"/>
         <source>No matching files</source>
         <translation>沒有相符的檔案</translation>
     </message>
@@ -23602,7 +23667,7 @@ What it needs
         <translation type="vanished">清除最近項目</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="2555"/>
+        <location filename="../qml/components/ShelfEditSheet.qml" line="44"/>
         <source>Clip text</source>
         <translation>剪貼簿項目文字</translation>
     </message>
@@ -23615,12 +23680,12 @@ What it needs
         <translation type="vanished">從這部電腦移除未固定的剪貼簿項目。已固定的項目和收到的檔案仍會保留在 Shelf。</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1709"/>
+        <location filename="../qml/ShelfWindow.qml" line="1638"/>
         <source>Show pinned clips</source>
         <translation>顯示已釘選的紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/ShelfWindow.qml" line="1709"/>
+        <location filename="../qml/ShelfWindow.qml" line="1638"/>
         <source>Hide pinned clips</source>
         <translation>隱藏已釘選的紀錄</translation>
     </message>
@@ -23628,22 +23693,22 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>Open Command Palette</source>
         <translation>開啟指令面板</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>Open File Shelf</source>
         <translation>開啟 Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>Scan document with phone</source>
         <translation>用手機掃描文件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>Take photo with phone</source>
         <translation>用手機拍照</translation>
     </message>
@@ -23679,22 +23744,22 @@ What it needs
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>%1 的檔案未與此電腦分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>請在手機上為 NectarLink 開啟「所有檔案存取權限」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>On the phone, turn on Browse this phone&apos;s storage in File Explorer in NectarLink.</source>
         <translation>請在手機的 NectarLink 中開啟「在檔案總管中瀏覽此手機的儲存」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Phone storage folder is not available</source>
         <translation>手機儲存資料夾不可用</translation>
     </message>
@@ -23702,102 +23767,102 @@ What it needs
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>這次有 %1 則多媒體簡訊無法讀取。下次備份會重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>A phone no longer paired</source>
         <translation>已不再配對的手機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>正在備份通話紀錄，已檢查 %1 筆</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>正在備份多媒體簡訊，已檢查 %1 則</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>正在備份簡訊，已檢查 %1 則</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>未包含通話紀錄：手機不允許 NectarLink 讀取，或已為它關閉通話。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>無法刪除備份。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>無法將檔案儲存到那裡。請換個資料夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>已不再配對。備份會留在這台電腦上，直到你刪除它。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>Not backed up yet</source>
         <translation>尚未備份</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>已關閉。請在上方為 %1 開啟「備份簡訊和通話」。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>備份的一部分無法讀取，因此沒有儲存檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>上次備份有一部分未完成。稍後會重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>Saved to %1</source>
         <translation>已儲存到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>Saving the file…</source>
         <translation>正在儲存檔案…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>未包含簡訊：手機不允許 NectarLink 讀取，或已為它關閉訊息。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>簡訊：%1 · 多媒體簡訊：%2 · 通話：%3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>上次備份未完成。稍後會重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>此備份是在其他帳戶下或系統金鑰重設之前建立的，因此這台電腦無法開啟。刪除它以開始新的備份。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>Waiting for %1</source>
         <translation>正在等待 %1</translation>
     </message>
@@ -23805,152 +23870,152 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>App window #%1</source>
         <translation>應用程式視窗 #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>剪貼內容（已從剪貼簿歷史中刪除）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>Copied image</source>
         <translation>已複製的圖片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>Copied link to clipboard.</source>
         <translation>已將連結複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>Copied to clipboard.</source>
         <translation>已複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>From %1</source>
         <translation>來自 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>In progress</source>
         <translation>進行中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>No phone is paired yet.</source>
         <translation>尚未配對手機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Opened from %1</source>
         <translation>從 %1 開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>Opened on %1</source>
         <translation>在 %1 上開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Phone microphone</source>
         <translation>手機麥克風</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>Phone webcam</source>
         <translation>手機攝影機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>Recorded on %1</source>
         <translation>在 %1 上錄製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>Saved from %1</source>
         <translation>從 %1 儲存</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>Screen mirroring</source>
         <translation>螢幕鏡射</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>Sending to %1…</source>
         <translation>正在傳送到 %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>Sent clip to %1.</source>
         <translation>已將剪貼內容傳送到 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>Sent to %1</source>
         <translation>已傳送到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>Session</source>
         <translation>對話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>該剪貼內容已不在剪貼簿歷史中。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>無法刪除該項目，請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>That file was moved or deleted.</source>
         <translation>該檔案已被移動或刪除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>That isn&apos;t a web link.</source>
         <translation>這不是網頁連結。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>That photo was moved or deleted.</source>
         <translation>該照片已被移動或刪除。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>無法清除 Timeline，請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>無法將照片複製到剪貼簿。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Voice recording</source>
         <translation>錄音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>With %1</source>
         <translation>與 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>device</source>
         <translation>裝置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>Sent note to %1.</source>
         <translation>已將訊息傳送到 %1。</translation>
     </message>
@@ -23959,13 +24024,13 @@ What it needs
     <name>TimelinePage</name>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="36"/>
-        <location filename="../qml/ShelfWindow.qml" line="1093"/>
+        <location filename="../qml/ShelfWindow.qml" line="1002"/>
         <source>All</source>
         <translation>全部</translation>
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="37"/>
-        <location filename="../qml/ShelfWindow.qml" line="1097"/>
+        <location filename="../qml/ShelfWindow.qml" line="1006"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
@@ -23976,7 +24041,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/TimelinePage.qml" line="39"/>
-        <location filename="../qml/ShelfWindow.qml" line="1095"/>
+        <location filename="../qml/ShelfWindow.qml" line="1004"/>
         <source>Links</source>
         <translation>連結</translation>
     </message>
@@ -24292,207 +24357,207 @@ What it needs
 <context>
     <name>Transfers</name>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>Accept in NectarLink to save to %1</source>
         <translation>在 NectarLink 中接受即可儲存到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>BLAKE3 integrity check failed</source>
         <translation>BLAKE3 完整性檢查失敗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>Camera request</source>
         <translation>相機要求</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>Cannot read source file: %1</source>
         <translation>無法讀取來源檔案：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>Cannot read source files</source>
         <translation>無法讀取來源檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Clipboard text</source>
         <translation>剪貼簿文字</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Copied image</source>
         <translation>已複製的圖片</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Device unreachable</source>
         <translation>無法連線至裝置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Document handoff</source>
         <translation>文件接力</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Expired (camera requests expire after 2 minutes)</source>
         <translation>已過期（相機要求會在 2 分鐘後過期）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>已過期（已等候超過 24 小時）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>已過期（已等候超過 7 天）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Failed to send</source>
         <translation>傳送失敗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>File sharing is disabled for this device</source>
         <translation>此裝置已停用檔案分享</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>File was deleted before sending: %1</source>
         <translation>檔案在傳送前已遭刪除：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>File was modified before sending: %1</source>
         <translation>檔案在傳送前已遭修改：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>Files are turned off for that device.</source>
         <translation>已為該裝置關閉檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Folder · %1 files</source>
         <translation>資料夾 · %1 個檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Folder · 1 file</source>
         <translation>資料夾 · 1 個檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>From %1, opened from %2</source>
         <translation>來自 %1，已從 %2 開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>From %1, saved in %2</source>
         <translation>來自 %1，已儲存到 %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Interrupted by shutdown</source>
         <translation>因關機而中斷</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Nearby device</source>
         <translation>附近的裝置</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>Not enough storage space on receiving device</source>
         <translation>接收裝置的儲存空間不足</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Refused by receiving device</source>
         <translation>接收裝置已拒絕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>Scan document with phone</source>
         <translation>用手機掃描文件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>Take photo with phone</source>
         <translation>用手機拍照</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>Task finished</source>
         <translation>工作已完成</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>Task started</source>
         <translation>工作已啟動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>檔案太多，無法一次傳送。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>檔案選擇器沒有開啟。你可以把檔案拖到這個視窗。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>那裡沒有可傳送的內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Voice recording</source>
         <translation>錄音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>Voice recording · %1 markers</source>
         <translation>錄音 · %1 個標記</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Voice recording · 1 marker</source>
         <translation>錄音 · 1 個標記</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>%1 (+%2 more)</source>
         <translation>%1（另有 %2 項）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>%1 and %2 more</source>
         <translation>%1 和另外 %2 項</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>1 file</source>
         <translation>1 個檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>Show in folder</source>
         <translation>在資料夾中顯示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <oldsource>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files &amp; Sync.</oldsource>
         <translation>為接收檔案選擇的資料夾不可用，因此儲存到 %1。請檢查 設定 › 檔案。</translation>
@@ -24510,27 +24575,27 @@ What it needs
         <translation type="vanished">來自 %1，已儲存到 Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>%1 files</source>
         <translation>%1 個檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>%1 items</source>
         <translation>%1 個項目</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>%1 wants to send %2</source>
         <translation>%1 想要傳送 %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>Accept</source>
         <translation>接受</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Decline</source>
         <translation>拒絕</translation>
     </message>
@@ -24710,12 +24775,12 @@ What it needs
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Set up unlocking with %1 again</source>
         <translation>重新設定用 %1 解鎖</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows 沒有接受為此儲存的密碼，密碼可能已更改。請在「用手機解鎖這台電腦」中重新設定。</translation>
     </message>
@@ -24723,309 +24788,377 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>無法檢查更新。請檢查網路連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 已推出</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1 已推出。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink 仍是原來的版本。請在設定中重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink 已是最新版本。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink 已更新到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1（%2）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>下載的檔案已損壞，因此未安裝。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>無法下載更新。請檢查網路連線後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>無法儲存更新。請確認有足夠的空間後重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>無法啟動更新。請重試。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>The update didn&apos;t install</source>
         <translation>更新未安裝</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>更新已安裝。請重新啟動 NectarLink 以使用新版本。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Update now, or later from Settings.</source>
         <translation>立即更新，或稍後在設定中更新。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>此版本的更新由你的套件管理員提供。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Your phone reconnects on its own.</source>
         <translation>手機會自動重新連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>There&apos;s no update to install.</source>
         <translation>沒有可安裝的更新。</translation>
     </message>
 </context>
 <context>
+    <name>VoiceChatCard</name>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="18"/>
+        <source>Voice chats</source>
+        <translation>語音聊天</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="26"/>
+        <source>Moving %1 to this PC…</source>
+        <translation>正在把%1移到這台電腦…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="27"/>
+        <source>%1 sounds on this PC.</source>
+        <translation>%1的聲音在這台電腦上播放。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="28"/>
+        <source>Asking the phone…</source>
+        <translation>正在詢問手機…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="29"/>
+        <source>The phone didn&apos;t answer.</source>
+        <translation>手機沒有回應。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="30"/>
+        <source>No app is in a voice chat on the phone.</source>
+        <translation>手機上沒有 App 在語音聊天。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="31"/>
+        <source>Pick one to hear and talk on this PC.</source>
+        <translation>選擇一個，在這台電腦上收聽和說話。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="32"/>
+        <source>Hear and talk in a game party or app chat from this PC.</source>
+        <translation>在這台電腦上收聽和參與遊戲組隊或 App 內聊天。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="55"/>
+        <source>On PC</source>
+        <translation>電腦</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="56"/>
+        <source>Move %1 to this PC</source>
+        <translation>把%1移到這台電腦</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="66"/>
+        <source>Back to phone</source>
+        <translation>切回手機</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="67"/>
+        <source>Find voice chats</source>
+        <translation>尋找語音聊天</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/VoiceChatCard.qml" line="67"/>
+        <source>Check again</source>
+        <translation>再次檢查</translation>
+    </message>
+</context>
+<context>
     <name>WalkthroughPage</name>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="331"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="339"/>
         <source>Skip setup</source>
         <translation>跳過設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="731"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="24"/>
         <source>Notifications and Calls</source>
         <translation>通知與通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="736"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="29"/>
         <source>Clipboard and Send files</source>
         <translation>剪貼簿與傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="741"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="34"/>
         <source>Mirroring, Camera, and Audio</source>
         <translation>鏡射、攝影機與音訊</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="746"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="39"/>
         <source>Direct local QUIC link</source>
         <translation>區域網路 QUIC 直接連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="856"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="18"/>
         <source>End-to-end encrypted over QUIC</source>
         <translation>基於 QUIC 的端到端加密</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="863"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="25"/>
         <source>Hardware-backed device keys</source>
         <translation>硬體支援的裝置金鑰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="872"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="34"/>
         <source>Local network by default</source>
         <translation>預設只在區域網路中連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="967"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="41"/>
         <source>Option 1: Download the Android APK (Android 8.0+)</source>
         <translation>方式一：下載 Android APK（Android 8.0 或更新版本）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="975"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="49"/>
         <source>Open the latest GitHub Release on your phone or copy the release link.</source>
         <translation>在手機上開啟最新的 GitHub Release，或複製發行版連結。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="986"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="60"/>
         <source>Open release page</source>
         <translation>開啟發行版頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1046"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="120"/>
         <source>Option 2: Install over USB with ADB</source>
         <translation>方式二：用 ADB 透過 USB 安裝</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1132"/>
+        <location filename="../qml/components/WalkthroughPairStep.qml" line="38"/>
         <source>Paired with %1. You can continue to the next step.</source>
         <translation>已與 %1 配對。你可以繼續下一步。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="836"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1133"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1308"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1668"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="19"/>
+        <location filename="../qml/components/WalkthroughPairStep.qml" line="39"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="166"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="129"/>
         <source>your phone</source>
         <translation>你的手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1200"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1338"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="58"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="196"/>
         <source>On by default</source>
         <translation>預設開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1262"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1392"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="120"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="250"/>
         <source>Off until you turn them on</source>
         <translation>開啟前一直關閉</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1294"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="152"/>
         <source>Change these per phone on Home after pairing.</source>
         <translation>配對後可在首頁按手機分別修改。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1308"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="166"/>
         <source>Sharing settings for %1</source>
         <translation>%1 的分享設定</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="202"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="81"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1344"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="203"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="82"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1345"/>
         <source>Clipboard</source>
         <translation>剪貼簿</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="204"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="83"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1346"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="205"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="84"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1347"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1348"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="206"/>
         <source>Messages</source>
         <translation>訊息</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1349"/>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="207"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="256"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="91"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1398"/>
         <source>Screen mirroring</source>
         <translation>螢幕鏡射</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="257"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="92"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1399"/>
         <source>Remote input</source>
         <translation>遠端輸入</translation>
     </message>
     <message>
+        <location filename="../qml/components/WalkthroughShareStep.qml" line="258"/>
         <location filename="../qml/pages/WalkthroughPage.qml" line="93"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1400"/>
         <source>Share PC folders</source>
         <translation>分享電腦資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1471"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="52"/>
         <source>Windows notifications</source>
         <translation>Windows 通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1471"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="52"/>
         <source>Desktop notifications</source>
         <translation>桌面通知</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1496"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="77"/>
         <source>Windows Settings</source>
         <translation>Windows 設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1505"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="86"/>
         <source>Recheck</source>
         <translation>重新檢測</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1554"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1571"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="135"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="152"/>
         <source>Start with Windows</source>
         <translation>隨 Windows 啟動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1554"/>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1571"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="135"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="152"/>
         <source>Start at login</source>
         <translation>登入時啟動</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1562"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="143"/>
         <source>Keep NectarLink ready in the system tray when you sign in.</source>
         <translation>登入後讓 NectarLink 常駐系統匣待命。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1630"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="211"/>
         <source>Firewall and network check</source>
         <translation>防火牆與網路檢查</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1676"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="27"/>
         <source>Command Palette (Ctrl+K)</source>
         <translation>指令面板（Ctrl+K）</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1681"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="32"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1753"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="451"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1765"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="463"/>
         <source>Open features guide</source>
         <translation>開啟功能指南</translation>
     </message>
@@ -25166,232 +25299,232 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="296"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="304"/>
         <source>Step %1 of %2</source>
         <translation>第 %1 步，共 %2 步</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="317"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="325"/>
         <source>Go to step %1: %2</source>
         <translation>轉到第 %1 步：%2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="335"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="343"/>
         <source>Skip setup walkthrough</source>
         <translation>跳過設定導覽</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="732"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="25"/>
         <source>Reply to notifications, read SMS threads, and answer calls from your PC.</source>
         <translation>在電腦上回覆通知、閱讀簡訊和接聽電話。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="737"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="30"/>
         <source>Copy text or images once, or drop files and folders at full Wi-Fi speed.</source>
         <translation>複製一次文字或圖片，或以 Wi-Fi 全速拖放檔案和資料夾。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="742"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="35"/>
         <source>Stream your phone screen, use your phone as a webcam, or route PC audio.</source>
         <translation>傳輸手機螢幕，將手機用作攝影機，或轉發電腦音訊。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="747"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="40"/>
         <source>Everything runs directly between your devices with zero cloud accounts.</source>
         <translation>一切都直接在你的裝置之間執行，無需任何雲端帳號。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="836"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="129"/>
         <source>Paired with %1.</source>
         <translation>已與 %1 配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="837"/>
+        <location filename="../qml/components/WalkthroughWelcomeStep.qml" line="130"/>
         <source>No phone paired yet. You can pair in Step 4 or skip setup anytime.</source>
         <translation>尚未配對手機。你可以在第 4 步配對，或隨時跳過設定。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="857"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="19"/>
         <source>All traffic between your phone and PC uses TLS 1.3 with device certificates pinned during pairing.</source>
         <translation>手機和電腦之間的所有流量都使用 TLS 1.3，並在配對時固定裝置憑證。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="862"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="24"/>
         <source>Device keys stay on your devices</source>
         <translation>裝置金鑰留在你的裝置上</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="865"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="27"/>
         <source>Device keys are protected by Windows DPAPI and the Android Keystore.</source>
         <translation>裝置金鑰由 Windows DPAPI 和 Android Keystore 保護。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="867"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="29"/>
         <source>Device keys are protected by the login Keychain and the Android Keystore.</source>
         <translation>裝置金鑰由登入鑰匙圈和 Android Keystore 保護。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="868"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="30"/>
         <source>This PC&apos;s key is in a file only your account can read. The phone&apos;s is protected by the Android Keystore.</source>
         <translation>這台電腦的金鑰儲存在只有你的帳號能讀取的檔案中。手機的金鑰由 Android Keystore 保護。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="873"/>
+        <location filename="../qml/components/WalkthroughPrivacyStep.qml" line="35"/>
         <source>Pairing and transfers stay on your local network unless you turn on &quot;Connect over mobile data&quot;, and automatic update checks can be turned off in Settings.</source>
         <translation>除非你開啟「透過行動數據連線」，否則配對和傳輸都留在區域網路；自動檢查更新可在設定中關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="990"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="64"/>
         <source>Open Android release page in browser</source>
         <translation>在瀏覽器中開啟 Android 發行版頁面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="997"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="71"/>
         <source>Copied link</source>
         <translation>已複製連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="997"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="71"/>
         <source>Copy link</source>
         <translation>複製連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1001"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="75"/>
         <source>Copy Android release URL</source>
         <translation>複製 Android 發行版頁面網址</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1081"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="155"/>
         <source>Copied</source>
         <translation>已複製</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1081"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="155"/>
         <source>Copy command</source>
         <translation>複製指令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1085"/>
+        <location filename="../qml/components/WalkthroughInstallStep.qml" line="159"/>
         <source>Copy ADB install command</source>
         <translation>複製 ADB 安裝指令</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1478"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="59"/>
         <source>macOS asks the first time NectarLink shows one. Change it any time in System Settings › Notifications.</source>
         <translation>NectarLink 第一次顯示通知時 macOS 會詢問。可隨時在「系統設定 › 通知」中更改。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1481"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="62"/>
         <source>Enabled in desktop notification settings.</source>
         <translation>已在桌面通知設定中啟用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1482"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="63"/>
         <source>Enabled in Windows Settings.</source>
         <translation>已在 Windows 設定中啟用。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1484"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="65"/>
         <source>Notifications are muted or Do Not Disturb is active.</source>
         <translation>通知已靜音或勿擾模式已開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1485"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="66"/>
         <source>Notifications are off for NectarLink in Windows Settings.</source>
         <translation>Windows 設定中已關閉 NectarLink 的通知。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1500"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="81"/>
         <source>Open Windows notification settings</source>
         <translation>開啟 Windows 通知設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1509"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="90"/>
         <source>Recheck notification status</source>
         <translation>重新檢查通知狀態</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1561"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="142"/>
         <source>Keep NectarLink ready in the menu bar when you log in.</source>
         <translation>登入後讓 NectarLink 在選單列中待命。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1629"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="210"/>
         <source>Network check</source>
         <translation>網路檢查</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1644"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="225"/>
         <source>Connection Doctor</source>
         <translation>連線診斷</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1649"/>
+        <location filename="../qml/components/WalkthroughOptionalStep.qml" line="230"/>
         <source>Run firewall and network check</source>
         <translation>執行防火牆和網路檢查</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1668"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="19"/>
         <source>Paired with %1</source>
         <translation>已與 %1 配對</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1669"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="20"/>
         <source>Pair a phone anytime from Home</source>
         <translation>隨時可從首頁配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1671"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="22"/>
         <source>Your phone is linked and ready on your local network.</source>
         <translation>你的手機已連線，並在區域網路上準備就緒。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1672"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="23"/>
         <source>Open the NectarLink Android app whenever you are ready to scan the QR code.</source>
         <translation>準備好掃描 QR Code 時，開啟 NectarLink Android 應用程式。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1677"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="28"/>
         <source>Press Ctrl+K from anywhere in the app to jump to features, send files, or run actions.</source>
         <translation>在應用程式內任意位置按 Ctrl+K，即可跳轉到功能、傳送檔案或執行操作。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1682"/>
+        <location filename="../qml/components/WalkthroughDoneStep.qml" line="33"/>
         <source>Browse every feature in NectarLink, see what permissions it needs, and jump straight to it.</source>
         <translation>瀏覽 NectarLink 的所有功能，檢視所需權限，並直接跳轉。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1758"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="456"/>
         <source>Back to previous step</source>
         <translation>返回上一步</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1770"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="468"/>
         <source>Finish setup and open Features guide</source>
         <translation>完成設定並開啟功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1776"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="474"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1777"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="475"/>
         <source>Get started</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1777"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="475"/>
         <source>Next</source>
         <translation>下一步</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1781"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="479"/>
         <source>Finish walkthrough</source>
         <translation>完成導覽</translation>
     </message>
     <message>
-        <location filename="../qml/pages/WalkthroughPage.qml" line="1781"/>
+        <location filename="../qml/pages/WalkthroughPage.qml" line="479"/>
         <source>Next step</source>
         <translation>下一步</translation>
     </message>
@@ -25399,82 +25532,82 @@ What it needs
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Choose files</source>
         <translation>選擇檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Didn&apos;t go through</source>
         <translation>未能完成</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Download</source>
         <translation>下載</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>Files</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Files from %1</source>
         <translation>來自 %1 的檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Not enough room on %1</source>
         <translation>%1 空間不足</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Nothing to download yet.</source>
         <translation>目前沒有可下載的內容。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>Send files to %1</source>
         <translation>傳送檔案到 %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Sending…</source>
         <translation>正在傳送…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Sent</source>
         <translation>已傳送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>此分享已結束。請索取新的 QR 碼。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>or drop them here</source>
         <translation>或拖放到這裡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Copied</source>
         <translation>已複製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>已選取。請透過瀏覽器選單複製。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
@@ -25770,249 +25903,249 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 離此電腦太遠。請靠近一點以使用它的螢幕。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>請在 系統設定 › 一般 › 登入項目與延伸功能 › 相機延伸功能 中允許 NectarLink Webcam，然後再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>啟動攝影機前請先選擇影片檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>啟動攝影機前請先選擇視窗。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <oldsource>Couldn&apos;t decode that video file.</oldsource>
         <translation>無法開啟該影片檔案。請嘗試 MP4、MOV 或 WMV 影片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <oldsource>Couldn&apos;t read frames from ffmpeg.</oldsource>
         <translation>無法啟動該攝影機來源。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>無法開始擷取該視窗。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>如果更新後其他應用程式只顯示靜止畫面，請重新啟動電腦。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>正在循環播放 %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>請將 NectarLink.app 移到「應用程式」檔案夾，然後再試一次。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>Opening video file…</source>
         <translation>正在開啟影片檔案…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>PC window</source>
         <translation>電腦視窗</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>Phone camera</source>
         <translation>手機相機</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>Phone screen</source>
         <translation>手機螢幕</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>播放影片檔案需要 Windows 的 Media Feature Pack。請在 設定 › 系統 › 選用功能 中新增。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>此手機的螢幕鏡射已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>Starting camera on %1…</source>
         <translation>正在啟動 %1 上的相機…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>Starting window capture…</source>
         <translation>正在開始視窗擷取…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>Stopped reading the video file.</source>
         <translation>已停止讀取影片檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>正在傳輸 %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>正在從 %4 傳輸 %1 × %2 · %3 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>正在傳輸 %1 的螢幕 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>該檔案沒有產生任何影格。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>該檔案沒有此電腦可讀取的影片軌。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>That window is no longer open.</source>
         <translation>該視窗已不再開啟。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>這個 NectarLink.app 裡沒有相機延伸功能。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>The camera extension request failed (%1).</source>
         <translation>相機延伸功能要求失敗（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>The camera extension request failed: %1</source>
         <translation>相機延伸功能要求失敗：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>The camera extension request was canceled.</source>
         <translation>相機延伸功能要求已取消。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>相機延伸功能沒有及時獲得核准。請再按一下「設定」，然後在 系統設定 › 一般 › 登入項目與延伸功能 › 相機延伸功能 中開啟 NectarLink Webcam。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>重新啟動 Mac 後，相機延伸功能就可以使用了。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>手機未連線。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>找不到所選的影片檔案。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>The selected window was closed.</source>
         <translation>所選視窗已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>此電腦無法解碼該影片檔案的格式。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>This PC can&apos;t decode the phone&apos;s camera video.</source>
         <translation>此電腦無法解碼手機攝影機的影片。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>這個 NectarLink 不含相機延伸功能。請從它的 DMG 將 NectarLink 安裝到「應用程式」檔案夾。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>此手機無法分享螢幕。請更新手機上的 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>This phone&apos;s app doesn&apos;t support Webcam yet. Update NectarLink on the phone.</source>
         <translation>此手機上的應用程式尚不支援攝影機。請更新手機上的 NectarLink。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>To use this phone&apos;s screen as a webcam, turn on Screen mirroring and Webcam for it.</source>
         <translation>若要將此手機的螢幕用作攝影機，請為它開啟螢幕鏡射和攝影機。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>Video file</source>
         <translation>影片檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>正在等待 %1 分享螢幕…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>正在等待你的核准：請在 系統設定 › 一般 › 登入項目與延伸功能 › 相機延伸功能 中開啟 NectarLink Webcam。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>此手機的攝影機已關閉。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>macOS 上尚不支援視窗擷取。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>macOS didn&apos;t let this copy of NectarLink install the camera extension: its signature or provisioning profile doesn&apos;t allow system extensions.</source>
         <translation>macOS 不允許這個 NectarLink 安裝相機延伸功能：它的簽名或佈建描述檔不允許系統延伸功能。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS 拒絕了相機延伸功能：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>video file</source>
         <translation>影片檔案</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>window</source>
         <translation>視窗</translation>
     </message>

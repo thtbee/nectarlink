@@ -46,7 +46,8 @@ impl Node {
     }
 
     /// Resizes an app window's display (`mirroring` != 0) on a phone; the app
-    /// draws at `zoom` percent of its usual size (100: as it is).
+    /// draws at `dpi` when given, or `zoom` percent of its usual size (100: as
+    /// it is) when `dpi` is absent.
     pub async fn mirror_resize(
         &self,
         peer: DeviceId,
@@ -54,9 +55,10 @@ impl Node {
         width: u32,
         height: u32,
         zoom: u32,
+        dpi: Option<u32>,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::mirror::resize(&self.shared, &session, mirroring, width, height, zoom).await
+        crate::mirror::resize(&self.shared, &session, mirroring, width, height, zoom, dpi).await
     }
 
     /// Updates `stay_awake` and `screen_off` while mirroring a phone's screen (`session == 0`).
@@ -378,6 +380,26 @@ impl Node {
     pub async fn call_audio_start(&self, phone: DeviceId, call_id: String) -> Result<()> {
         let session = self.connected(&phone)?;
         crate::call_audio::start(&self.shared, &session, call_id).await
+    }
+
+    /// Asks `phone` to carry an app's voice chat to this PC, as
+    /// [`Node::call_audio_start`]: the app `package` from
+    /// [`Node::call_audio_apps`], or the app call `call_id`.
+    pub async fn call_audio_app_start(
+        &self,
+        phone: DeviceId,
+        package: Option<String>,
+        call_id: Option<String>,
+    ) -> Result<()> {
+        let session = self.connected(&phone)?;
+        let app = nectarlink_protocol::messages::CallAudioAppStart { package, call: call_id };
+        crate::call_audio::start_app(&self.shared, &session, app).await
+    }
+
+    /// The apps in a voice chat on `phone` right now.
+    pub async fn call_audio_apps(&self, phone: DeviceId) -> Result<crate::CallAudioApps> {
+        let session = self.connected(&phone)?;
+        crate::call_audio::apps(&self.shared, &session).await
     }
 
     /// Stops a call's sound with `peer` (either side) and tells `peer`.

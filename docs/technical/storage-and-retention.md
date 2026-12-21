@@ -80,7 +80,7 @@ In addition to SQLite conversation threads, the desktop app maintains fast JSON-
 
 Implemented across `core/nectarlink-core/src/store/queue.rs`, `core/nectarlink-core/src/node/queue.rs`, and `core/nectarlink-core/src/transfer/`.
 
-Whenever a user sends files, folders, links, clipboard payloads, voice recordings, handoff documents, task alerts, or camera requests while the target device is offline (or when the connection drops mid-operation), NectarLink enqueues the action into `send_queue` and delivers it automatically when a session is established.
+Whenever a user sends files, folders, links, clipboard payloads, voice recordings, handoff documents, task alerts, or camera requests while the target device is offline (or when the connection drops before the request goes out, or mid-operation for at-least-once items), NectarLink enqueues the action into `send_queue` and delivers it automatically when a session is established. Links are at-most-once: a link that already went out on the wire before its answer was lost is neither queued nor retried, so it never opens twice.
 
 ### Queue Item Kinds and Default TTLs (`QueueKind`)
 
@@ -132,6 +132,7 @@ Whenever a user sends files, folders, links, clipboard payloads, voice recording
 6. **Crash Recovery and Zero-Polling Coordinator**:
    - On startup, `Store::reset_interrupted_sending` resets any item left in `'sending'` state by a previous process crash back to `'waiting'` (`next_retry_ms = 0`).
    - The background queue coordinator (`node/queue.rs`) never busy-polls SQLite: it computes the exact next wakeup deadline (`Store::next_queue_wake_ms`) across pending retry timers and TTL expirations, and awaits `std::future::pending()` when the queue is empty until woken by `queue_notify` (triggered on enqueue, retry, or peer session connection).
+7. **At-Most-Once Link Delivery**: Links only enter `send_queue` when they certainly never went out (the peer is offline, or the session closed before the `link.open` request was written). Once a `link.open` request goes out on the wire — whether directly or when draining `send_queue` — a lost answer fails the direct call or removes the queued row without retrying, so a link never opens twice. Clips, task alerts, and camera requests remain at-least-once.
 
 ### Sealed Queue Content (`QueueSeal`)
 

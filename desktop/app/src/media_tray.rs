@@ -318,8 +318,8 @@ pub mod glyph {
     }
 
     /// `glyph` as straight-alpha RGBA in `ink`, row by row, `size`×`size`.
-    /// The Windows icon draws it.
-    #[cfg_attr(not(windows), allow(dead_code))]
+    /// The Windows icon draws it, and the Linux item sends it as its pixels.
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
     pub fn render(glyph: Glyph, size: usize, ink: [u8; 3]) -> Vec<u8> {
         let (shapes, strength) = shapes(glyph);
         let unit = 24.0 / size as f32;

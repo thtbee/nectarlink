@@ -169,6 +169,11 @@ rust::String translate(rust::Str context, rust::Str text)
     return rust::String(QCoreApplication::translate(c.c_str(), t.c_str()).toStdString());
 }
 
+bool app_layout_right_to_left()
+{
+    return QGuiApplication::layoutDirection() == Qt::RightToLeft;
+}
+
 rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
 {
     rust::Vec<uint8_t> result;

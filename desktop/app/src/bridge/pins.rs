@@ -367,6 +367,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "wakeAdapter: QString",
     "wakeState: QString",
     "onNiri: bool",
+    "onHyprland: bool",
     "layerShellSupported: bool",
     "currentPage: QString",
     "currentDevice: i32",
@@ -387,6 +388,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "commandPaletteOpenMs: f64",
     "dataRetentionSummary: QString",
     "localsendEnabled: bool",
+    "localsendPairedHidden: i32",
     "localsendReceiving: bool",
     "localsendPeersJson: QString",
     "shelfOpen: bool",
@@ -423,6 +425,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "refreshLocalsend()",
     "workArea() -> QMap_QString_QVariant",
     "lookUnderIsland(i32, i32, i32, i32)",
+    "placeIslandOnHyprland(&QString, i32, i32, &QString, &QString)",
     "pointerInside(i32, i32, i32, i32) -> bool",
     "islandAware() -> bool",
     "setIslandTakesAlerts(bool)",
@@ -606,7 +609,8 @@ fn the_split_keeps_every_member_qml_uses() {
     }
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
-        (91, 140, 21)
+        // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland.
+        (93, 141, 21)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");

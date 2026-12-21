@@ -123,7 +123,12 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
     let mut phone = device_with(
         "Pixel",
         DeviceKind::Phone,
-        &[nectarlink_core::CALLS_STATE, nectarlink_core::CALLS_CONTROL, nectarlink_core::CALLS_AUDIO],
+        &[
+            nectarlink_core::CALLS_STATE,
+            nectarlink_core::CALLS_CONTROL,
+            nectarlink_core::CALLS_AUDIO,
+            nectarlink_core::CALLS_AUDIO_APP,
+        ],
     )
     .await;
     pair_qr(&mut pc, &mut phone).await;
@@ -229,6 +234,18 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
         .unwrap();
     with_timeout("call_audio_start c2", pc.node.call_audio_start(phone_id, "c2".into())).await.unwrap();
     assert_eq!(starts(&phone.platform.call_audio_asks), ["start c1", "start c2"]);
+
+    // Losing an app's voice chat meanwhile says nothing about the phone call.
+    with_timeout(
+        "call_audio_app_start",
+        pc.node.call_audio_app_start(phone_id, Some("com.example.party".into()), None),
+    )
+    .await
+    .unwrap();
+    phone.node.call_audio_lost(pc_id, None).await;
+    with_timeout("call_audio_start after a chat", pc.node.call_audio_start(phone_id, "c2".into()))
+        .await
+        .unwrap();
 
     // With the call's sound (or calls) off for the PC on the phone, the PC's ask is refused.
     phone.node.set_device_toggle(pc_id, "call_audio", false).unwrap();

@@ -789,6 +789,7 @@
     <string name="settings_localsend_subtitle">Надсилайте й отримуйте файли з пристроями LocalSend поблизу. Вимкнено за замовчуванням. Про вхідні файли завжди спершу питає.</string>
     <string name="localsend_card_title">LocalSend поблизу</string>
     <string name="localsend_card_empty">У цій мережі Wi-Fi ще не знайдено пристроїв LocalSend.</string>
+    <string name="localsend_card_paired_note">Спарені пристрої надсилають через NectarLink і тут не показуються.</string>
     <string name="localsend_nearby_device">Пристрій поблизу</string>
     <string name="action_accept">Прийняти</string>
     <string name="action_decline">Відхилити</string>

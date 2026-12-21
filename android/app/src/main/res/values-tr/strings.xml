@@ -775,6 +775,7 @@
     <string name="settings_localsend_subtitle">Yakındaki LocalSend cihazlarıyla dosya gönderip alın. Varsayılan olarak kapalı. Gelen dosyalar için her zaman önce sorulur.</string>
     <string name="localsend_card_title">Yakındaki LocalSend cihazları</string>
     <string name="localsend_card_empty">Bu Wi-Fi ağında henüz LocalSend cihazı bulunamadı.</string>
+    <string name="localsend_card_paired_note">Eşleştirilmiş cihazlarınız NectarLink üzerinden gönderir ve burada listelenmez.</string>
     <string name="localsend_nearby_device">Yakındaki cihaz</string>
     <string name="action_accept">Kabul et</string>
     <string name="action_decline">Reddet</string>

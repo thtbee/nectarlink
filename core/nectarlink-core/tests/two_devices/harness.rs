@@ -315,8 +315,13 @@ impl Platform for RecordingPlatform {
         width: u32,
         height: u32,
         _zoom: u32,
+        dpi: Option<u32>,
     ) {
-        self.mirror_asks.lock().unwrap().push(format!("resize {session} {width}x{height}"));
+        let entry = match dpi {
+            Some(dpi) => format!("resize {session} {width}x{height}@{dpi}"),
+            None => format!("resize {session} {width}x{height}"),
+        };
+        self.mirror_asks.lock().unwrap().push(entry);
     }
     fn mirror_sound_requested(&self, _peer: &nectarlink_core::DeviceId, on: bool) {
         self.mirror_asks.lock().unwrap().push(format!("sound on={on}"));
@@ -365,6 +370,15 @@ impl Platform for RecordingPlatform {
     }
     fn call_audio_requested(&self, _peer: &nectarlink_core::DeviceId, call_id: &str) -> Result<(), String> {
         self.call_audio_asks.lock().unwrap().push(format!("start {call_id}"));
+        Ok(())
+    }
+    fn call_audio_app_requested(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        package: Option<&str>,
+        _call_id: Option<&str>,
+    ) -> Result<(), String> {
+        self.call_audio_asks.lock().unwrap().push(format!("app {}", package.unwrap_or_default()));
         Ok(())
     }
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {

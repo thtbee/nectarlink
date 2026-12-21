@@ -354,8 +354,8 @@ internal class PhonePlatform(
         appWindows.openNotification(pcId, session, key)
     }
 
-    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) {
-        if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt())
+    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt, dpi: UInt?) {
+        if (session != SCREEN) appWindows.resize(pcId, session, width.toInt(), height.toInt(), zoom.toInt(), dpi?.toInt())
     }
 
     // The PC's mouse over the edge of its screen (#107): a pointer of the
@@ -549,6 +549,21 @@ internal class PhonePlatform(
 
     override fun callAudioRequested(pcId: String, callId: String): Boolean =
         app.nectarlink.android.calls.CallAudioService.start(context, pcId)
+
+    override fun callAudioApps(pcId: String): List<app.nectarlink.core.VoiceChatApp> {
+        val packages = context.packageManager
+        return app.nectarlink.android.calls.VoiceChatRules.chats(
+            app.nectarlink.android.elevated.Elevated.voiceChatUids().orEmpty(),
+            packagesOf = { packages.getPackagesForUid(it)?.toList().orEmpty() },
+            nameOf = { pkg ->
+                runCatching { packages.getApplicationInfo(pkg, 0).loadLabel(packages).toString() }.getOrDefault(pkg)
+            },
+            own = context.packageName,
+        ).map { app.nectarlink.core.VoiceChatApp(it.pkg, it.name) }
+    }
+
+    override fun callAudioAppRequested(pcId: String, pkg: String?, callId: String?): Boolean =
+        app.nectarlink.android.calls.CallAudioService.startApp(context, pcId, pkg, callId)
 
     override fun callAudioStopRequested(pcId: String) =
         app.nectarlink.android.calls.CallAudioService.stop(pcId)

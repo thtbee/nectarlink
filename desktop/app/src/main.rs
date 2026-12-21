@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agents;
+mod app_badge;
 #[cfg(test)]
 mod app_links;
 mod app_shortcuts;
@@ -243,6 +244,12 @@ pub extern "C" fn nectarlink_note_first_frame() {
     }
 }
 
+/// Whether a second copy should just exit: one started minimized with
+/// nothing to pass on (the start at login), while a copy already runs.
+fn quiet_second_start(minimized: bool, request: &Request) -> bool {
+    minimized && *request == Request::Show
+}
+
 /// Whether this run started without the main window (`--minimized`, or a
 /// start that only sends, shares or runs a task), so the tray icon is the
 /// first thing it shows.
@@ -432,6 +439,14 @@ fn main() -> ExitCode {
         // Nothing running to quit.
         Ok(Instance::Primary(_)) if request == Request::Quit => return ExitCode::SUCCESS,
         Ok(Instance::Primary(primary)) => Some(&*Box::leak(Box::new(primary))),
+        // A second start at login (two of the ways to start then, such as
+        // the autostart entry and a compositor's config, in one session):
+        // nothing to ask of the copy already running, and waking it would
+        // show its window.
+        Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
+            tracing::info!("already running; started at login again, nothing to do");
+            return ExitCode::SUCCESS;
+        }
         Ok(Instance::Secondary) => {
             // Without the request, the running instance still shows itself.
             if let Err(e) = launch::queue(&data_dir, &request) {
@@ -534,6 +549,7 @@ fn main() -> ExitCode {
     clipboard::set_move_to_top(settings.clipboard_move_to_top);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
+    notifications::set_open_in_app(settings.open_notifications_in_app);
     otp::set_clear_copied(settings.clear_copied_otp);
     messages::set_mark_read_on_phone(settings.mark_read_on_phone);
     messages::set_show_chat_apps(settings.show_chat_apps_in_messages);
@@ -874,6 +890,14 @@ mod tests {
                 text: None,
             })
         );
+    }
+
+    #[test]
+    fn a_second_start_at_login_exits_without_waking_the_first() {
+        assert!(quiet_second_start(true, &Request::Show));
+        // Started by hand, or minimized with something to pass on: the running copy gets it.
+        assert!(!quiet_second_start(false, &Request::Show));
+        assert!(!quiet_second_start(true, &Request::Task { action: "find-phone".into() }));
     }
 
     #[test]

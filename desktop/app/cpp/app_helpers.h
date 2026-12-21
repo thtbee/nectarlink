@@ -108,6 +108,8 @@ rust::Vec<rust::String> system_ui_languages();
 // `text` in the installed language (Qt's translate), for the strings the app
 // builds in Rust; `text` itself when there is no translation.
 rust::String translate(rust::Str context, rust::Str text);
+// Whether the app lays out right to left, as its language reads.
+bool app_layout_right_to_left();
 
 // Decodes image bytes (PNG, JPEG, WebP, BMP, etc.) into width, height and ARGB32 bytes.
 rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes);
@@ -152,6 +154,7 @@ void linux_tray_setup(
     rust::Str quit_label);
 void linux_tray_set_tooltip(rust::Str tooltip);
 void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path);
+void linux_tray_set_badge(bool waiting);
 void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
 void linux_tray_set_island_hidden(bool hidden);
@@ -174,6 +177,7 @@ void linux_media_tray_show(
     rust::Str open_label);
 void linux_media_tray_hide();
 rust::String linux_media_tray_wait_action(uint32_t timeout_ms);
+void linux_media_tray_push_action(rust::Str action);
 
 bool linux_work_area(int32_t &x, int32_t &y, int32_t &w, int32_t &h);
 bool linux_screen_geometry(int32_t &x, int32_t &y, int32_t &w, int32_t &h);

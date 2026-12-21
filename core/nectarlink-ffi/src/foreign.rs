@@ -269,9 +269,18 @@ pub trait Platform: Send + Sync {
     /// The PC clicked a notification (its key) of the app in its window
     /// `session`, which is open: open its screen there. Must return quickly.
     fn mirror_open_notification(&self, pc_id: String, session: u32, key: String);
-    /// The PC resized an app window (`session` != 0) to `width × height`,
-    /// the app drawing at `zoom` percent of its usual size.
-    fn mirror_resize_requested(&self, pc_id: String, session: u32, width: u32, height: u32, zoom: u32);
+    /// The PC resized an app window (`session` != 0) to `width x height`,
+    /// at density `dpi` when given or `zoom` percent of its usual size when
+    /// absent.
+    fn mirror_resize_requested(
+        &self,
+        pc_id: String,
+        session: u32,
+        width: u32,
+        height: u32,
+        zoom: u32,
+        dpi: Option<u32>,
+    );
     /// The PC updated `stay_awake` or `screen_off` while mirroring the screen (`session == 0`).
     fn mirror_power_requested(&self, pc_id: String, stay_awake: bool, screen_off: bool);
     /// The PC wants the mirrored screen in landscape or portrait.
@@ -316,6 +325,11 @@ pub trait Platform: Send + Sync {
     /// A PC asked for call `call_id`'s sound (`call.audio.start`): get ready
     /// to carry it, then stream with `call_audio_open`. False refuses.
     fn call_audio_requested(&self, pc_id: String, call_id: String) -> bool;
+    /// A PC asked which apps are in a voice chat now.
+    fn call_audio_apps(&self, pc_id: String) -> Vec<VoiceChatApp>;
+    /// A PC asked for an app's voice chat: the app `pkg`, or the app
+    /// call `call_id`. False if the phone can't reach its sound.
+    fn call_audio_app_requested(&self, pc_id: String, pkg: Option<String>, call_id: Option<String>) -> bool;
     /// The PC stopped taking the call's sound: give it back to the phone.
     fn call_audio_stop_requested(&self, pc_id: String);
     /// The PC needs a fresh H.264 keyframe on the webcam stream.

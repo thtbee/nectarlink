@@ -349,12 +349,9 @@ pub(super) fn tray_battery(connected: &[&crate::state::DeviceView]) -> Option<St
     }
 }
 
-/// Queued items still to go (waiting or being sent).
+/// Queued items still to go, counted the same way as the queue panel and
+/// the sync badge: an item already sending with its own row in Transfers is
+/// not counted.
 pub(super) fn waiting_in_queue(s: &crate::state::AppState) -> usize {
-    s.send_queue
-        .iter()
-        .filter(|i| {
-            matches!(i.status, nectarlink_core::QueueStatus::Waiting | nectarlink_core::QueueStatus::Sending)
-        })
-        .count()
+    s.send_queue.iter().filter(|i| crate::transfers::counts_as_waiting(s, i)).count()
 }

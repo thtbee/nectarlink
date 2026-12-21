@@ -199,7 +199,8 @@ internal class GuardedPlatform internal constructor(
 
     override fun mirrorOpenNotification(pcId: String, session: UInt, key: String) = guard("mirrorOpenNotification", Unit) { inner.mirrorOpenNotification(pcId, session, key) }
 
-    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt) = guard("mirrorResizeRequested", Unit) { inner.mirrorResizeRequested(pcId, session, width, height, zoom) }
+    override fun mirrorResizeRequested(pcId: String, session: UInt, width: UInt, height: UInt, zoom: UInt, dpi: UInt?) =
+        guard("mirrorResizeRequested", Unit) { inner.mirrorResizeRequested(pcId, session, width, height, zoom, dpi) }
 
     override fun mirrorPowerRequested(pcId: String, stayAwake: Boolean, screenOff: Boolean) = guard("mirrorPowerRequested", Unit) { inner.mirrorPowerRequested(pcId, stayAwake, screenOff) }
 
@@ -232,6 +233,10 @@ internal class GuardedPlatform internal constructor(
     override fun micStopRequested(pcId: String) = guard("micStopRequested", Unit) { inner.micStopRequested(pcId) }
 
     override fun callAudioRequested(pcId: String, callId: String): Boolean = guard("callAudioRequested", false) { inner.callAudioRequested(pcId, callId) }
+
+    override fun callAudioApps(pcId: String): List<app.nectarlink.core.VoiceChatApp> = guard("callAudioApps", emptyList()) { inner.callAudioApps(pcId) }
+
+    override fun callAudioAppRequested(pcId: String, pkg: String?, callId: String?): Boolean = guard("callAudioAppRequested", false) { inner.callAudioAppRequested(pcId, pkg, callId) }
 
     override fun callAudioStopRequested(pcId: String) = guard("callAudioStopRequested", Unit) { inner.callAudioStopRequested(pcId) }
 

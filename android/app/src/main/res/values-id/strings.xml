@@ -118,6 +118,7 @@
     <string name="storage_request_text">Izinkan %1$s menelusuri penyimpanan bersama Anda (atau folder terpilih) di File Explorer?</string>
     <string name="localsend_card_title">LocalSend di sekitar</string>
     <string name="localsend_card_empty">Belum ada perangkat LocalSend di jaringan Wi-Fi ini.</string>
+    <string name="localsend_card_paired_note">Perangkat yang dipasangkan mengirim lewat NectarLink dan tidak ditampilkan di sini.</string>
     <string name="localsend_nearby_device">Perangkat di sekitar</string>
     <string name="task_default_label">Tugas</string>
     <string name="task_finished_title">%1$s selesai</string>

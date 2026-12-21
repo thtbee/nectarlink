@@ -259,11 +259,36 @@ impl Node {
     /// LocalSend devices nearby, apart from paired devices that also answer
     /// LocalSend (a NectarLink phone does): those are reached as themselves.
     pub fn localsend_peers(&self) -> Vec<crate::LocalSendPeer> {
-        let paired =
-            lock(&self.shared.paired_localsend).values().cloned().collect::<std::collections::HashSet<_>>();
+        let paired = self.paired_localsend_fingerprints();
         let mut peers = self.shared.localsend.peers();
         peers.retain(|p| !paired.contains(&p.fingerprint.to_ascii_lowercase()));
         peers
+    }
+
+    /// How many paired devices answer LocalSend nearby and are left out of
+    /// [`Node::localsend_peers`], so the apps can say why they aren't listed.
+    pub fn localsend_paired_hidden(&self) -> usize {
+        let paired = self.paired_localsend_fingerprints();
+        self.shared
+            .localsend
+            .peers()
+            .iter()
+            .map(|p| p.fingerprint.to_ascii_lowercase())
+            .filter(|f| paired.contains(f))
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+    }
+
+    fn paired_localsend_fingerprints(&self) -> std::collections::HashSet<String> {
+        lock(&self.shared.paired_localsend).values().cloned().collect()
+    }
+
+    /// Tests only (the `test-support` feature): asks every listed LocalSend
+    /// peer whether it still answers, as the periodic check does for quiet
+    /// ones, and waits. The ones that don't answer drop off the list.
+    #[cfg(feature = "test-support")]
+    pub async fn check_localsend_peers(&self) {
+        self.shared.localsend.check_all_peers(&self.shared).await;
     }
 
     /// Broadcasts a fresh LocalSend UDP multicast announcement and probes local ports.

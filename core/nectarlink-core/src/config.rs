@@ -476,8 +476,8 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_open_notification(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32, _key: &str) {}
 
     /// The PC resized an app window (`session` != 0): resize its display and
-    /// restart its encoder at `width × height` pixels, the app drawing at
-    /// `zoom` percent of the display's usual density.
+    /// restart its encoder at `width x height` pixels, at `dpi` when given or
+    /// `zoom` percent of the display's usual density when absent.
     fn mirror_resize_requested(
         &self,
         _peer: &nectarlink_protocol::DeviceId,
@@ -485,6 +485,7 @@ pub trait Platform: Send + Sync + 'static {
         _width: u32,
         _height: u32,
         _zoom: u32,
+        _dpi: Option<u32>,
     ) {
     }
 
@@ -980,6 +981,23 @@ pub trait Platform: Send + Sync + 'static {
         _call_id: &str,
     ) -> Result<(), String> {
         Err("this device doesn't carry a call's sound".into())
+    }
+
+    /// A paired PC asked which apps are in a voice chat on this phone now.
+    fn call_audio_apps(&self, _peer: &nectarlink_protocol::DeviceId) -> crate::CallAudioApps {
+        Default::default()
+    }
+
+    /// A paired PC asked for an app's voice chat: the app `package`, or the
+    /// app call `call_id`. As [`Platform::call_audio_requested`]; the error
+    /// says why, and the PC shows it.
+    fn call_audio_app_requested(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _package: Option<&str>,
+        _call_id: Option<&str>,
+    ) -> Result<(), String> {
+        Err("this device doesn't carry an app's voice chat".into())
     }
 
     /// The other side stopped the call's sound (`call.audio.stop`).
