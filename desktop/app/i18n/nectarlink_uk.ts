@@ -10998,7 +10998,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="31"/>
-        <location filename="../qml/MainWindow.qml" line="860"/>
+        <location filename="../qml/MainWindow.qml" line="868"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -11053,52 +11053,52 @@ What it needs
         <translation>Припинити показ вебкамери цього ПК</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="848"/>
+        <location filename="../qml/MainWindow.qml" line="856"/>
         <source>Commands</source>
         <translation>Команди</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="850"/>
+        <location filename="../qml/MainWindow.qml" line="858"/>
         <source>Command palette (%1)</source>
         <translation>Палітра команд (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="851"/>
+        <location filename="../qml/MainWindow.qml" line="859"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Палітра команд (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="862"/>
+        <location filename="../qml/MainWindow.qml" line="870"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Файли, фрагменти, посилання, фото, записи й сеанси</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="875"/>
+        <location filename="../qml/MainWindow.qml" line="883"/>
         <source>Clear chat</source>
         <translation>Очистити чат</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="889"/>
+        <location filename="../qml/MainWindow.qml" line="897"/>
         <source>Customize</source>
         <translation>Налаштувати</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="890"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Налаштувати головну (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="909"/>
+        <location filename="../qml/MainWindow.qml" line="917"/>
         <source>Pending sends (%1)</source>
         <translation>Очікують надсилання (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="910"/>
+        <location filename="../qml/MainWindow.qml" line="918"/>
         <source>Refresh</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="937"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>What&apos;s new</source>
         <translation>Що нового</translation>
     </message>
@@ -16993,68 +16993,68 @@ What it needs
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="100"/>
+        <location filename="../qml/components/RailNavList.qml" line="106"/>
         <source>Home</source>
         <translation>Головна</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="101"/>
+        <location filename="../qml/components/RailNavList.qml" line="107"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Сповіщення</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="102"/>
+        <location filename="../qml/components/RailNavList.qml" line="108"/>
         <source>Messages</source>
         <translation>Повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="103"/>
+        <location filename="../qml/components/RailNavList.qml" line="109"/>
         <source>Calls</source>
         <translation>Дзвінки</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="104"/>
+        <location filename="../qml/components/RailNavList.qml" line="110"/>
         <source>Photos</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="105"/>
+        <location filename="../qml/components/RailNavList.qml" line="111"/>
         <source>Apps</source>
         <translation>Застосунки</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="106"/>
+        <location filename="../qml/components/RailNavList.qml" line="112"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="107"/>
+        <location filename="../qml/components/RailNavList.qml" line="113"/>
         <source>Guide</source>
         <translation>Посібник</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="108"/>
+        <location filename="../qml/components/RailNavList.qml" line="114"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="265"/>
+        <location filename="../qml/components/RailNavList.qml" line="271"/>
         <source>Move up</source>
         <translation>Перемістити вгору</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="267"/>
+        <location filename="../qml/components/RailNavList.qml" line="273"/>
         <source>Move down</source>
         <translation>Перемістити вниз</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="271"/>
+        <location filename="../qml/components/RailNavList.qml" line="277"/>
         <source>Reorder pages…</source>
         <translation>Змінити порядок сторінок…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="273"/>
+        <location filename="../qml/components/RailNavList.qml" line="279"/>
         <source>Reset order</source>
         <translation>Скинути порядок</translation>
     </message>
@@ -17062,82 +17062,95 @@ What it needs
 <context>
     <name>RailPagesSheet</name>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="59"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="68"/>
         <source>Home</source>
         <translation>Головна</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="60"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="69"/>
         <source>Notifications</source>
         <translation>Сповіщення</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="61"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="70"/>
         <source>Messages</source>
         <translation>Повідомлення</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="62"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
         <source>Calls</source>
         <translation>Дзвінки</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="63"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
         <source>Photos</source>
         <translation>Фото</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="64"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
         <source>Apps</source>
         <translation>Застосунки</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="65"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="66"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
         <source>Guide</source>
         <translation>Посібник</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="67"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="112"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="121"/>
+        <source>Sidebar pages</source>
+        <translation>Сторінки на бічній панелі</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="128"/>
+        <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
+        <translation>Розташуйте сторінки в потрібному порядку й вимкніть ті, якими не користуєтеся. Головна залишається першою, а Налаштування останніми.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>Змінити порядок сторінок</translation>
+        <translation type="vanished">Змінити порядок сторінок</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="119"/>
         <source>Put the sidebar pages in the order you want. Home stays first and Settings stays last.</source>
-        <translation>Розташуйте сторінки на бічній панелі у потрібному порядку. Головна залишається першою, а Налаштування останніми.</translation>
+        <translation type="vanished">Розташуйте сторінки на бічній панелі у потрібному порядку. Головна залишається першою, а Налаштування останніми.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="184"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="194"/>
         <source>Pinned</source>
         <translation>Закріплено</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="198"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="206"/>
+        <source>Show %1 in the sidebar</source>
+        <translation>Показувати %1 на бічній панелі</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="217"/>
         <source>Move %1 up</source>
         <translation>Перемістити «%1» вгору</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="208"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
         <source>Move %1 down</source>
         <translation>Перемістити «%1» вниз</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="246"/>
         <source>Reset order</source>
         <translation>Скинути порядок</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="235"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="254"/>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
@@ -21283,13 +21296,21 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
-        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
-        <translation>Перетягуйте кнопки сторінок на бічній панелі або впорядкуйте їх тут.</translation>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
+        <translation>Перетягуйте кнопки сторінок на бічній панелі або впорядкуйте й приховайте їх тут.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
+        <source>Edit pages</source>
+        <translation>Змінити сторінки</translation>
+    </message>
+    <message>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
+        <translation type="vanished">Перетягуйте кнопки сторінок на бічній панелі або впорядкуйте їх тут.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>Змінити порядок сторінок</translation>
+        <translation type="vanished">Змінити порядок сторінок</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>

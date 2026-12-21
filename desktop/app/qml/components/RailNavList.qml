@@ -16,9 +16,15 @@ Item {
     property int callsBadge: 0
     property bool compact: false
     property int spacing: 8
-    // Page keys hidden by capability: kept out of the rail without scrambling
-    // the saved order of the rest.
+    // Page keys hidden by capability, or by the user (#1608): kept out of the
+    // rail without scrambling the saved order of the rest. Hiding the page on
+    // show goes Home; a hidden page opened later (from the Command Palette or
+    // a link) stays open.
     property var hiddenPages: []
+    onHiddenPagesChanged: {
+        if (Array.isArray(hiddenPages) && hiddenPages.indexOf(currentPage) >= 0)
+            pageSelected("home")
+    }
     // Forwarded to each NavItem's press-and-hold timer.
     property int holdDelayMs: 280
     // Optional enclosing Flickable (NavRail's navFlick): enables auto-scroll

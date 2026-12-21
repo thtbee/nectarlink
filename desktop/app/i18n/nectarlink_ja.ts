@@ -11030,7 +11030,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="31"/>
-        <location filename="../qml/MainWindow.qml" line="860"/>
+        <location filename="../qml/MainWindow.qml" line="868"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -11080,52 +11080,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCの画面共有を停止する</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="848"/>
+        <location filename="../qml/MainWindow.qml" line="856"/>
         <source>Commands</source>
         <translation>コマンド</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="850"/>
+        <location filename="../qml/MainWindow.qml" line="858"/>
         <source>Command palette (%1)</source>
         <translation>コマンドパレット (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="851"/>
+        <location filename="../qml/MainWindow.qml" line="859"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>コマンドパレット (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="862"/>
+        <location filename="../qml/MainWindow.qml" line="870"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>ファイル、クリップ、リンク、写真、録音、セッション</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="875"/>
+        <location filename="../qml/MainWindow.qml" line="883"/>
         <source>Clear chat</source>
         <translation>チャットを消去</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="889"/>
+        <location filename="../qml/MainWindow.qml" line="897"/>
         <source>Customize</source>
         <translation>カスタマイズ</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="890"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>ホームをカスタマイズ (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="909"/>
+        <location filename="../qml/MainWindow.qml" line="917"/>
         <source>Pending sends (%1)</source>
         <translation>送信待ち (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="910"/>
+        <location filename="../qml/MainWindow.qml" line="918"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="937"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>What&apos;s new</source>
         <translation>新機能</translation>
     </message>
@@ -17007,68 +17007,68 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="100"/>
+        <location filename="../qml/components/RailNavList.qml" line="106"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="101"/>
+        <location filename="../qml/components/RailNavList.qml" line="107"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="102"/>
+        <location filename="../qml/components/RailNavList.qml" line="108"/>
         <source>Messages</source>
         <translation>メッセージ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="103"/>
+        <location filename="../qml/components/RailNavList.qml" line="109"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="104"/>
+        <location filename="../qml/components/RailNavList.qml" line="110"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="105"/>
+        <location filename="../qml/components/RailNavList.qml" line="111"/>
         <source>Apps</source>
         <translation>アプリ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="106"/>
+        <location filename="../qml/components/RailNavList.qml" line="112"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="107"/>
+        <location filename="../qml/components/RailNavList.qml" line="113"/>
         <source>Guide</source>
         <translation>ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="108"/>
+        <location filename="../qml/components/RailNavList.qml" line="114"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="265"/>
+        <location filename="../qml/components/RailNavList.qml" line="271"/>
         <source>Move up</source>
         <translation>上へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="267"/>
+        <location filename="../qml/components/RailNavList.qml" line="273"/>
         <source>Move down</source>
         <translation>下へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="271"/>
+        <location filename="../qml/components/RailNavList.qml" line="277"/>
         <source>Reorder pages…</source>
         <translation>ページを並べ替え…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="273"/>
+        <location filename="../qml/components/RailNavList.qml" line="279"/>
         <source>Reset order</source>
         <translation>並び順をリセット</translation>
     </message>
@@ -17076,82 +17076,95 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>RailPagesSheet</name>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="59"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="68"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="60"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="69"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="61"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="70"/>
         <source>Messages</source>
         <translation>メッセージ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="62"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="63"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="64"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
         <source>Apps</source>
         <translation>アプリ</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="65"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="66"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
         <source>Guide</source>
         <translation>ガイド</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="67"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="112"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="121"/>
+        <source>Sidebar pages</source>
+        <translation>サイドバーのページ</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="128"/>
+        <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
+        <translation>ページを好きな順番に並べ、使わないページはオフにします。ホームは先頭、設定は末尾に固定されます。</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>ページを並べ替え</translation>
+        <translation type="vanished">ページを並べ替え</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="119"/>
         <source>Put the sidebar pages in the order you want. Home stays first and Settings stays last.</source>
-        <translation>サイドバーのページを好きな順番に並べ替えます。ホームは先頭、設定は末尾に固定されます。</translation>
+        <translation type="vanished">サイドバーのページを好きな順番に並べ替えます。ホームは先頭、設定は末尾に固定されます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="184"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="194"/>
         <source>Pinned</source>
         <translation>固定</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="198"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="206"/>
+        <source>Show %1 in the sidebar</source>
+        <translation>%1 をサイドバーに表示</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="217"/>
         <source>Move %1 up</source>
         <translation>%1 を上へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="208"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
         <source>Move %1 down</source>
         <translation>%1 を下へ移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="246"/>
         <source>Reset order</source>
         <translation>並び順をリセット</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="235"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="254"/>
         <source>Done</source>
         <translation>完了</translation>
     </message>
@@ -22548,6 +22561,16 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>すべてのデバイスのホームをリセット</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
+        <translation>サイドバーのページボタンをドラッグして並べ替えるか、ここで順番を設定したり非表示にしたりします。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
+        <source>Edit pages</source>
+        <translation>ページを編集</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="168"/>
         <source>One color turns white or black to match the menu bar.</source>
         <translation>単色にすると、メニューバーに合わせて白または黒になります。</translation>
@@ -22917,14 +22940,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>サイドバーのページ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
         <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
-        <translation>サイドバーのページボタンをドラッグして並べ替えるか、ここで順番を設定します。</translation>
+        <translation type="vanished">サイドバーのページボタンをドラッグして並べ替えるか、ここで順番を設定します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
         <source>Reorder pages</source>
-        <translation>ページを並べ替え</translation>
+        <translation type="vanished">ページを並べ替え</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>

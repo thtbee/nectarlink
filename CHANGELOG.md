@@ -8,6 +8,12 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Hide pages from the sidebar.** In **Settings › Appearance › Sidebar pages › Edit pages**, or
+  **Reorder pages…** from a right-click in the sidebar, each page has a switch. Turn it off and the
+  page's button leaves the sidebar, keeping its place for later; the page still opens from the
+  Command Palette and links. **Home** and **Settings** always stay. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1608](https://github.com/thtbee/nectarlink/issues/1608)).
 - **Reduce motion inside NectarLink.** **Settings › Appearance › Reduce motion** has **System**,
   **On** and **Off**. **System** keeps following Windows, macOS or your Linux desktop, and on KDE
   Plasma it now follows **Animation speed** too, when set to **Instant** or slowed down. **On** and

@@ -256,6 +256,7 @@ fn round_trips_and_defaults() {
             "deck".to_owned(),
             "guide".to_owned(),
         ],
+        hidden_rail_pages: vec!["deck".to_owned()],
         shelf_device: Some("ybndrfg8".to_owned()),
         shelf_controls: ShelfControls {
             close_on_copy: true,

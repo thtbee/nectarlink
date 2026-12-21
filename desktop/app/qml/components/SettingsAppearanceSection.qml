@@ -649,14 +649,14 @@ SettingsSection {
                 iconPath: Icons.listBullets
                 lightIcon: true
                 title: qsTranslate("SettingsPage", "Sidebar pages")
-                description: qsTranslate("SettingsPage", "Drag page buttons in the sidebar to reorder them, or arrange them here.")
+                description: qsTranslate("SettingsPage", "Drag page buttons in the sidebar to reorder them, or arrange and hide them here.")
                 Row {
                     spacing: 8
                     Button {
                         objectName: "reorderRailPagesBtn"
                         variant: "tonal"
                         size: "sm"
-                        text: qsTranslate("SettingsPage", "Reorder pages")
+                        text: qsTranslate("SettingsPage", "Edit pages")
                         onClicked: railPagesSheet.open()
                     }
                     Button {

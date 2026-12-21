@@ -209,6 +209,9 @@ pub mod qobject {
         #[qproperty(QString, rail_pages, cxx_name = "railPages")]
         /// Whether the sidebar page order differs from the default.
         #[qproperty(bool, rail_pages_custom, cxx_name = "railPagesCustom")]
+        /// The movable pages hidden from the sidebar (#1608): a JSON list of
+        /// page keys. Changed with `setRailPageHidden`.
+        #[qproperty(QString, hidden_rail_pages, cxx_name = "hiddenRailPages")]
         /// How big the app draws, in percent. Takes effect after a restart.
         #[qproperty(i32, ui_scale)]
         /// How big text draws, in percent, on top of `ui_scale` (#733): 100, 112 or 125.
@@ -633,6 +636,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "resetRailPages"]
         fn reset_rail_pages(self: Pin<&mut Preferences>);
+        /// Hides a sidebar page, or shows it again (#1608). Home and Settings
+        /// always stay.
+        #[qinvokable]
+        #[cxx_name = "setRailPageHidden"]
+        fn set_rail_page_hidden(self: Pin<&mut Preferences>, page: &QString, hidden: bool);
         /// Sets or clears a custom nickname for a device.
         #[qinvokable]
         fn set_nickname(self: Pin<&mut Preferences>, device_id: &QString, nickname: &QString);
@@ -879,6 +887,7 @@ pub struct PreferencesRust {
     rail_devices: QString,
     rail_pages: QString,
     rail_pages_custom: bool,
+    hidden_rail_pages: QString,
     ui_scale: i32,
     text_size: i32,
     font_family: QString,
@@ -1313,6 +1322,20 @@ impl qobject::Preferences {
 
     pub fn reset_rail_pages(self: Pin<&mut Self>) {
         self.apply_rail_pages(Vec::new());
+    }
+
+    pub fn set_rail_page_hidden(mut self: Pin<&mut Self>, page: &QString, hidden: bool) {
+        let list = crate::settings::with_rail_page_hidden(
+            &crate::settings::hidden_rail_pages(),
+            &String::from(page),
+            hidden,
+        );
+        crate::settings::set_hidden_rail_pages(&list);
+        let json = hidden_rail_pages_json(&crate::settings::hidden_rail_pages());
+        if *self.hidden_rail_pages() != json {
+            self.as_mut().set_hidden_rail_pages(json);
+            self.save();
+        }
     }
 
     fn apply_rail_pages(mut self: Pin<&mut Self>, list: Vec<String>) {
@@ -2076,6 +2099,7 @@ impl qobject::Preferences {
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             rail_pages: crate::settings::rail_pages(),
+            hidden_rail_pages: crate::settings::hidden_rail_pages(),
             shelf_device: crate::settings::shelf_device(),
             shelf_controls: serde_json::from_str(&String::from(&p.shelf_controls)).unwrap_or_default(),
             shelf_geometry: serde_json::from_str(&String::from(&p.shelf_geometry)).unwrap_or_default(),
