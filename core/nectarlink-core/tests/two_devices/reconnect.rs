@@ -338,23 +338,26 @@ async fn a_late_cable_dial_from_the_lower_id_replaces_a_session_from_before_the_
         pc.node.shutdown().await;
         phone.node.shutdown().await;
     };
-    pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    // The PC's dial connects and waits before its hello; the phone dials
-    // back after its backoff and gets in first, over the direct path.
+    // The PC's dial as the pair is made connects and waits before its hello.
+    // The phone's waits at `dial.deferred` until then, and is the only one
+    // that can greet: it gets in first, over the direct path. Turning
+    // Reconnect off and on after pairing to get a late dial left that to
+    // chance, as in `a_dial_that_connects_after_the_peer_did_sends_no_hello`.
+    // The phone shows the code: the device that joins stores the pair last,
+    // so the PC dials a phone that has it. Dialing first, its connection
+    // could be turned away as unpaired while it waited.
     let mut hold = pc.node.hold_at("dial.connected");
-    pc.node.set_reconnect(phone_id, false).unwrap();
-    wait_for(&mut pc, "the phone offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
-        _ => None,
-    })
-    .await;
-    pc.node.set_reconnect(phone_id, true).unwrap();
+    let mut deferred = phone.node.hold_at("dial.deferred");
+    let uri = phone.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", pc.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
     with_timeout("the PC's dial to connect", hold.reached()).await;
+    with_timeout("the phone to defer its dial", deferred.reached()).await;
+    deferred.release();
     wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
     let pc_epoch = pc.node.session_epoch(&phone_id).expect("connected");
-    eventually("the phone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
     let phone_epoch = phone.node.session_epoch(&pc_id).expect("connected");
 
     // The cable comes up under that session.
