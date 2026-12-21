@@ -7,6 +7,7 @@ mod model;
 mod persistence;
 mod runtime;
 mod store;
+mod transfer;
 mod tray;
 
 /// Every key the settings file holds, as saved. Settings keys are never

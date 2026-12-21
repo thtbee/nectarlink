@@ -185,6 +185,12 @@ change things that need a step from you, and its notes say so.
   how many minutes are left, and incognito ends by itself when the time is up, even after a restart.
   Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1611](https://github.com/thtbee/nectarlink/issues/1611)).
+- **Export and import your settings.** **Settings › General › Settings file** saves your settings
+  to a JSON file and brings them back on another PC or after a reinstall. Importing says how many
+  settings change and what it leaves out, and asks first; a file it can't read changes nothing.
+  Your phones, this PC's folders and devices, passwords and access for other programs stay out of
+  the file. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1607](https://github.com/thtbee/nectarlink/issues/1607)).
 
 ### Changed
 

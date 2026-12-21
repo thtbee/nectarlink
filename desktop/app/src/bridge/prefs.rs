@@ -20,6 +20,7 @@ mod codecs;
 mod folders;
 mod init;
 mod saving;
+mod transfer;
 
 use codecs::*;
 use folders::*;
@@ -610,6 +611,23 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppPinned"]
         fn set_app_pinned(self: Pin<&mut Preferences>, device_id: &QString, pkg: &QString, on: bool);
+        /// Saves the preferences to a settings file (#1607), from a picker's
+        /// `file:` URL; whether it did. Says so either way.
+        #[qinvokable]
+        #[cxx_name = "exportSettings"]
+        fn export_settings(self: &Preferences, url: &QString) -> bool;
+        /// What importing the settings file at a picker's URL would do, as
+        /// JSON `{ ok, error, applied, changed, skipped, excluded }`, without
+        /// changing anything (#1607).
+        #[qinvokable]
+        #[cxx_name = "checkSettingsFile"]
+        fn check_settings_file(self: &Preferences, url: &QString) -> QString;
+        /// Imports the settings file at a picker's URL (#1607): its valid keys
+        /// apply, the rest stay as they are. Says how it went; the same JSON
+        /// as `checkSettingsFile`.
+        #[qinvokable]
+        #[cxx_name = "importSettings"]
+        fn import_settings(self: Pin<&mut Preferences>, url: &QString) -> QString;
         /// A phone's apps hidden from Apps (#1606) as a JSON list of app keys.
         #[qinvokable]
         #[cxx_name = "hiddenApps"]

@@ -925,8 +925,14 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PlayOnPhone", "Update NectarLink on %1 to play on it."), // desktop/app/src/play_on_phone.rs
     QT_TRANSLATE_NOOP("Prefs", "Connected to OBS."), // desktop/app/src/bridge/prefs.rs
     QT_TRANSLATE_NOOP("Prefs", "Couldn't change this. Your system didn't allow it."), // desktop/app/src/bridge/prefs/init.rs
+    QT_TRANSLATE_NOOP("Prefs", "Couldn't read this file."), // desktop/app/src/bridge/prefs/transfer.rs
+    QT_TRANSLATE_NOOP("Prefs", "Couldn't save the settings."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "Files can't be saved in that folder. Choose another one."), // desktop/app/src/bridge/prefs/folders.rs
+    QT_TRANSLATE_NOOP("Prefs", "Settings imported."), // desktop/app/src/bridge/prefs/transfer.rs
+    QT_TRANSLATE_NOOP("Prefs", "Settings saved to a file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Prefs", "That isn't a folder on this PC. Choose a folder on one of its drives."), // desktop/app/src/bridge/prefs/folders.rs
+    QT_TRANSLATE_NOOP("Prefs", "These settings are from a newer NectarLink. Update NectarLink to import them."), // desktop/app/src/bridge/prefs/transfer.rs
+    QT_TRANSLATE_NOOP("Prefs", "This isn't a NectarLink settings file."), // desktop/app/src/bridge/prefs/transfer.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 markers"), // desktop/app/src/recordings/mod.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 · %2 markers"), // desktop/app/src/recordings/mod.rs
     QT_TRANSLATE_NOOP("Recordings", "%1 · 1 marker"), // desktop/app/src/recordings/mod.rs

@@ -697,9 +697,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
-            // and the texts and calls backup's save dialog (#755).
-            compare(parts.length, 22)
+            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker,
+            // the texts and calls backup's save dialog (#755), and the settings file's
+            // two dialogs and its import sheet (#1607).
+            compare(parts.length, 25)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1039,6 +1040,51 @@ Item {
             compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
                     { incognito: true, items: 50, seconds: 0, until: 0 })
             ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        // Settings to a file and back (#1607): General has the row, and
+        // importing says what the file changes and leaves out before it asks.
+        function test_importing_settings_asks_first_and_says_what_is_left_out() {
+            const page = make()
+            page.showSection("general")
+            verify(findChild(page, "settingsFileRow"), "the row is in General")
+            verify(findChild(page, "exportSettingsButton"))
+            verify(findChild(page, "importSettingsButton"))
+            Preferences.settingsImports = []
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 4, changed: 3,
+                skipped: ["obsPassword", "somethingNew"], excluded: 1 })
+            page.askToImport("file:///C:/Users/me/NectarLink settings.json")
+            const sheet = onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
+            verify(sheet && sheet.opened, "it asks first")
+            compare(findChild(sheet, "settingsImportDetail").text, "Settings it changes: 3. The rest stay as they are.")
+            const skipped = findChild(sheet, "settingsImportSkipped")
+            verify(skipped.visible)
+            compare(skipped.text, "Left out: obsPassword, somethingNew")
+            compare(Preferences.settingsImports.length, 0, "nothing changes while it asks")
+            const confirm = findChild(sheet, "settingsImportConfirm")
+            verify(confirm.visible)
+            confirm.clicked()
+            compare(Preferences.settingsImports, ["file:///C:/Users/me/NectarLink settings.json"])
+            verify(!sheet.opened)
+
+            // A file that isn't settings says why, and offers nothing to import.
+            Preferences.settingsFileReport = JSON.stringify({ ok: false, error: "This isn't a NectarLink settings file.",
+                applied: 0, changed: 0, skipped: [], excluded: 0 })
+            page.askToImport("file:///C:/Users/me/notes.json")
+            verify(sheet.opened)
+            compare(findChild(sheet, "settingsImportDetail").text, "This isn't a NectarLink settings file.")
+            verify(!findChild(sheet, "settingsImportConfirm").visible)
+            verify(!findChild(sheet, "settingsImportSkipped").visible)
+            sheet.close()
+
+            // Nothing to change: nothing to import.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 5, changed: 0, skipped: [], excluded: 0 })
+            page.askToImport("file:///C:/Users/me/same.json")
+            compare(findChild(sheet, "settingsImportDetail").text, "Your settings already match this file.")
+            verify(!findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+            compare(Preferences.settingsImports.length, 1)
+            Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
         }
 
         // Timed incognito from the Shelf (#1611): the switch says when it
