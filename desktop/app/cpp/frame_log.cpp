@@ -4,6 +4,9 @@
 #ifdef NECTARLINK_QML_DEBUG
 #include <QtQml/qqmldebug.h>
 #endif
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 extern "C" void nectarlink_note_qt_fatal(const char *msg, std::size_t len);
 
@@ -703,6 +706,11 @@ void trim_memory_caches()
         engine->collectGarbage();
         engine->collectGarbage();
     }
+#ifdef __GLIBC__
+    // glibc keeps what was freed in its heap, so tearing the window down
+    // alone gives nothing back: return the free pages to the system.
+    malloc_trim(0);
+#endif
 #ifdef _WIN32
     _heapmin();
     // Only compact the default process heap: `GetProcessHeaps` also returns
