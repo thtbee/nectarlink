@@ -990,6 +990,29 @@ mod tests {
     }
 
     #[test]
+    fn empty_grid_columns_survive_hiding_and_restoring_cards() {
+        let catalog = Catalog::phone();
+        let mut layout = catalog.default.clone();
+        for card in &catalog.default.cards {
+            if catalog.spec(&card.id).unwrap().hideable {
+                layout = layout.apply(&Op::Hide { card: card.id.clone() }, &catalog).unwrap();
+            }
+        }
+        // Only the phone and full-width live cards remain. Leave room on
+        // either side of the phone and between it and the restored chat.
+        let layout = layout.apply(&place("device", 0, 1, 3), &catalog).unwrap();
+        let layout = from_json(&to_json(&layout), &catalog).unwrap();
+        let device = layout.card("device").unwrap();
+        assert_eq!((device.x, device.w), (1, 3));
+        let restored =
+            layout.apply(&Op::Show { card: "chat".into(), lane: 0, x: Some(6) }, &catalog).unwrap();
+        assert_eq!(restored.card("device"), Some(device));
+        let chat = restored.card("chat").unwrap();
+        assert_eq!((chat.x, chat.w), (6, 5));
+        assert_eq!(from_json(&to_json(&restored), &catalog), Some(restored));
+    }
+
+    #[test]
     fn a_card_shown_again_on_a_grid_goes_last_with_its_width() {
         let catalog = Catalog::phone();
         let start = catalog.default.apply(&place("chat", 1, 3, 4), &catalog).unwrap();

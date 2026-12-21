@@ -527,6 +527,51 @@ Item {
             compare(chooseSpy.signalArguments[0][0], "quickActions")
         }
 
+        function test_empty_columns_stay_available_in_customize() {
+            ctl.runMenu("chat", "hide")
+            ctl.runMenu("typeOnPhone", "hide")
+            compare(deviceCard.width, grid.width)
+            compare(span("device"), "0,7")
+            verify(ctl.accessibleName("device").indexOf("full width") >= 0)
+            ctl.startEditing()
+            verify(ctl.accessibleName("device").indexOf("columns 1 to 7") >= 0)
+            compare(deviceCard.width, grid.edge(7) - grid.gutter)
+            compare(grid.addSpot("chat"), 7)
+            ctl.finishEditing()
+            compare(deviceCard.width, grid.width)
+            verify(ctl.show("typeOnPhone", grid.addSpot("typeOnPhone")))
+            compare(typeCard.x, deviceCard.width + grid.gutter)
+        }
+
+        function test_gaps_around_and_between_cards() {
+            root.gridWidth = 1600
+            for (const id of ["quickActions", "typeOnPhone"])
+                ctl.runMenu(id, "hide")
+            verify(ctl.place("device", { index: 0, x: 1, w: 3 }))
+            verify(ctl.place("chat", { index: 1, x: 6, w: 5 }))
+            verify(ctl.place("notifications", { index: 2, x: 0, w: 12 }))
+            compare(deviceCard.x, 0)
+            compare(deviceCard.width, (grid.width + grid.gutter) * 3 / 8 - grid.gutter)
+            verify(ctl.accessibleName("chat").indexOf("columns 4 to 8") >= 0)
+            compare(chatCard.x, deviceCard.width + grid.gutter)
+            compare(chatCard.x + chatCard.width, grid.width)
+            compare(feedCard.width, grid.width)
+            root.gridWidth = 600
+            compare(chatCard.width, grid.width)
+            compare(chatCard.y, deviceCard.height + grid.gutter)
+            root.gridWidth = 1600
+            compare(span("chat"), "6,5")
+            compare(chatCard.x, deviceCard.width + grid.gutter)
+            ctl.runMenu("chat", "hide")
+            compare(deviceCard.width, grid.width)
+            ctl.runMenu("notifications", "hide")
+            ctl.setIdle("device", true)
+            compare(grid.readingOrder.length, 0)
+            compare(grid.implicitHeight, 0)
+            ctl.setIdle("device", false)
+            compare(deviceCard.width, grid.width)
+        }
+
         function test_hiding_takes_no_space_and_offers_undo() {
             const typeY = typeCard.y
             ctl.runMenu("chat", "hide")

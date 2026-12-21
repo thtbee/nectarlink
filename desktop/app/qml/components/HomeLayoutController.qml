@@ -145,6 +145,27 @@ QtObject {
         const w = Math.max(minSpan, Math.min(gridColumns, c.w > 0 ? c.w : gridColumns))
         return ({ x: Math.max(0, Math.min(c.x || 0, gridColumns - w)), w: w })
     }
+    // Count occupied columns before each grid line. A full-width card
+    // stretches across the result. Customize keeps every drop target.
+    readonly property var displayLines: {
+        const used = Array(gridColumns).fill(editing)
+        for (const c of shownCards()) {
+            const s = spanOf(c)
+            if (s.w < gridColumns)
+                used.fill(true, s.x, s.x + s.w)
+        }
+        const lines = [0]
+        for (const occupied of used)
+            lines.push(lines[lines.length - 1] + (occupied ? 1 : 0))
+        return lines
+    }
+    readonly property int displayColumns: displayLines[gridColumns] || gridColumns
+    function displaySpanOf(c) {
+        const s = spanOf(c)
+        if (s.w === gridColumns)
+            return ({ x: 0, w: displayColumns })
+        return ({ x: displayLines[s.x], w: s.w })
+    }
     // A shown card's place in reading order (1-based) and how many show.
     function position(id) {
         const shown = shownCards().map(c => c.id)
@@ -158,8 +179,8 @@ QtObject {
             return ""
         if (stacked)
             return qsTr("position %1 of %2").arg(p.index).arg(p.count)
-        const s = spanOf(card(id))
-        if (s.w === gridColumns)
+        const s = displaySpanOf(card(id))
+        if (s.w === displayColumns)
             return qsTr("full width, %1 of %2").arg(p.index).arg(p.count)
         if (s.w === 1)
             return qsTr("column %1, %2 of %3").arg(s.x + 1).arg(p.index).arg(p.count)

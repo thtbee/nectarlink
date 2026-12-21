@@ -58,12 +58,12 @@ Item {
 
     // A column line's x: rounded the same way for every card, so edges line
     // up to the pixel and every gap is one gutter.
-    function edge(column) {
-        return Math.round(column * step)
+    function edge(column, pitch = step) {
+        return Math.round(column * pitch)
     }
-    function spanPx(x, w) {
-        const left = edge(x)
-        return ({ x: left, w: Math.round((x + w) * step - gutter) - left })
+    function spanPx(x, w, pitch = step) {
+        const left = edge(x, pitch)
+        return ({ x: left, w: edge(x + w, pitch) - gutter - left })
     }
 
     readonly property var frames: {
@@ -95,9 +95,10 @@ Item {
         if (!controller)
             return out
         const shown = controller.shownCards()
+        const pitch = (width + gutter) / controller.displayColumns
         for (let i = 0; i < shown.length; i++) {
-            const s = controller.spanOf(shown[i])
-            const px = spanPx(s.x, s.w)
+            const s = controller.displaySpanOf(shown[i])
+            const px = spanPx(s.x, s.w, pitch)
             out[shown[i].id] = { x: px.x, w: px.w, column: s.x, span: s.w }
         }
         return out
