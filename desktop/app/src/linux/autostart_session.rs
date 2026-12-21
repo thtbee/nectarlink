@@ -477,6 +477,26 @@ pub(crate) fn remove_block(text: &str, profile: &Profile) -> Option<String> {
     Some(out)
 }
 
+/// `text` with the inside of its block made `line`, where the block is, or
+/// None when its markers are broken. A file without a block is unchanged, and
+/// so is one whose block already holds just `line`.
+pub(crate) fn update_block(text: &str, profile: &Profile, line: &str) -> Option<String> {
+    let (first, last) = match find_block(text, profile) {
+        Block::None => return Some(text.to_owned()),
+        Block::Broken => return None,
+        Block::At(first, last) => (first, last),
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let mut kept: Vec<&str> = lines[..=first].to_vec();
+    kept.push(line);
+    kept.extend(&lines[last..]);
+    let mut out = kept.join("\n");
+    if text.ends_with('\n') {
+        out.push('\n');
+    }
+    Some(out)
+}
+
 /// `text` with a block holding `line` in place of any earlier one, or None
 /// when its markers are broken.
 pub(crate) fn put_block(text: &str, profile: &Profile, line: &str) -> Option<String> {
@@ -671,6 +691,20 @@ mod tests {
         assert_eq!(remove_block(&on, profile).as_deref(), Some(config));
         assert_eq!(remove_block(config, profile).as_deref(), Some(config));
         assert_eq!(find_block(&remove_block(&again, profile).unwrap(), profile), Block::None);
+    }
+
+    #[test]
+    fn updating_a_block_changes_only_its_line_where_it_is() {
+        let profile = profile("sway");
+        let old = put_block("set $mod Mod4\n", profile, "exec /old/nl --minimized").unwrap()
+            + "bindsym $mod+q kill";
+        let new = update_block(&old, profile, "exec /new/nl --minimized").unwrap();
+        assert_eq!(new, old.replace("/old/nl", "/new/nl"));
+        // Already current, or no block: nothing changes.
+        assert_eq!(update_block(&new, profile, "exec /new/nl --minimized").unwrap(), new);
+        assert_eq!(update_block("set $mod Mod4\n", profile, "exec x").unwrap(), "set $mod Mod4\n");
+        let broken = old.replace(&end_marker(profile), "");
+        assert_eq!(update_block(&broken, profile, "exec x"), None);
     }
 
     #[test]

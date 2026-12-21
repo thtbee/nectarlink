@@ -176,8 +176,9 @@ change things that need a step from you, and its notes say so.
   like NectarLink never started. It now picks what the session runs: the autostart entry, a systemd
   user unit (`nectarlink-autostart.service`) when the session has a graphical systemd target, or a
   marked block in the compositor's own config (Hyprland, sway, i3, niri, labwc, bspwm, river) when it
-  doesn't. Turning the switch off, or uninstalling with `install.sh --uninstall`, removes whichever it
-  added, and one left over from another session is cleaned up. Thanks to
+  doesn't. Each kind of session you sign in to keeps its own way, updated when the app moves, and a
+  second start at login does nothing. Turning the switch off, or uninstalling with
+  `install.sh --uninstall`, removes all of them. Thanks to
   [@silentone12725](https://github.com/silentone12725) ([#1564](https://github.com/thtbee/nectarlink/pull/1564)).
 - **Messages shows which SIM a text goes out on by name.** With two SIMs, the button next to the
   message box said only **SIM 1** or **SIM 2**; it now shows the carrier too, as **Calls** does.

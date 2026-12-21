@@ -245,11 +245,15 @@ fn same_file(a: &Path, b: &Path) -> bool {
     matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(a), Ok(b)) if a == b)
 }
 
-/// Takes the block out of every compositor config there is, not only the
-/// session's own: one left from another session would start the app twice, or
-/// after it was turned off. `keep` is the file in use. Goes on past a file it
-/// can't change, and gives the first error.
-fn remove_blocks(config_dir: &Path, home: &Path, keep: Option<&Path>) -> io::Result<()> {
+/// Changes the block in every compositor config that mentions one, other
+/// than `keep` (the file in use): `change` gives what the file should hold.
+/// Goes on past a file it can't change, and gives the first error.
+fn change_blocks(
+    config_dir: &Path,
+    home: &Path,
+    keep: Option<&Path>,
+    change: impl Fn(&Path, &str, &session::Profile) -> io::Result<String>,
+) -> io::Result<()> {
     let mut result = Ok(());
     for profile in session::PROFILES {
         for f in profile.files {
@@ -265,8 +269,7 @@ fn remove_blocks(config_dir: &Path, home: &Path, keep: Option<&Path>) -> io::Res
                 }
                 let text =
                     String::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-                let without = session::remove_block(&text, profile).ok_or_else(|| broken_block(&file))?;
-                write_if_changed(&file, &without).map(drop)
+                write_if_changed(&file, &change(&file, &text, profile)?).map(drop)
             })();
             if let Err(e) = outcome
                 && result.is_ok()
@@ -278,16 +281,82 @@ fn remove_blocks(config_dir: &Path, home: &Path, keep: Option<&Path>) -> io::Res
     result
 }
 
-/// Logs a failed clean-up of a way no longer in use. Starting at login works
-/// without it, so it isn't an error for the switch.
+/// Takes the block out of every compositor config there is, whichever
+/// session added it.
+fn remove_blocks(config_dir: &Path, home: &Path) -> io::Result<()> {
+    change_blocks(config_dir, home, None, |file, text, profile| {
+        session::remove_block(text, profile).ok_or_else(|| broken_block(file))
+    })
+}
+
+/// Points the ways other sessions start the app at `launcher`, when the app
+/// has moved since they were written (a new AppImage, another install).
+/// Only what is already there changes: nothing is added, and nothing moves
+/// within a file.
+fn follow_the_app(
+    config_dir: &Path,
+    home: &Path,
+    launcher: &Path,
+    args: Option<&[String]>,
+    keep: Option<&Path>,
+    mechanism: Mechanism,
+    run: Systemctl,
+) -> io::Result<()> {
+    let xdg = || -> io::Result<()> {
+        let path = autostart_file_path_in(config_dir);
+        let Ok(entry) = fs::read_to_string(&path) else { return Ok(()) };
+        let exec = format!("Exec={}", command(launcher));
+        if mechanism == Mechanism::Xdg || entry.lines().any(|l| l.trim() == exec) {
+            return Ok(());
+        }
+        set_in(config_dir, true, launcher)
+    };
+    let unit = || -> io::Result<()> {
+        let path = session::unit_path(config_dir);
+        if mechanism == Mechanism::Systemd || !path.is_file() {
+            return Ok(());
+        }
+        let text = args.and_then(session::unit_text).ok_or_else(|| unwritable(&path))?;
+        if write_if_changed(&path, &text)? {
+            let _ = run(&["daemon-reload"]);
+        }
+        Ok(())
+    };
+    let blocks = || {
+        change_blocks(config_dir, home, keep, |file, text, profile| {
+            if session::find_block(text, profile) == session::Block::None {
+                return Ok(text.to_owned());
+            }
+            let line = args
+                .and_then(|a| (profile.line)(a))
+                .filter(|_| session::can_hold_block(text, profile))
+                .ok_or_else(|| unwritable(file))?;
+            session::update_block(text, profile, &line).ok_or_else(|| broken_block(file))
+        })
+    };
+    [xdg(), unit(), blocks()].into_iter().collect()
+}
+
+fn unwritable(file: &Path) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidInput,
+        format!("{}: the app's path can't be written there, so it's left as it is", file.display()),
+    )
+}
+
+/// Logs a failed update of a way this session doesn't use. Starting at login
+/// here works without it, so it isn't an error for the switch.
 fn tidy(result: io::Result<()>) {
     if let Err(e) = result {
-        tracing::warn!(error = %e, "can't remove an earlier way of starting at login");
+        tracing::warn!(error = %e, "can't update another way of starting at login");
     }
 }
 
 /// Starts the app at login (or stops doing so) in the way the session runs
-/// programs, and takes it out of the ways it doesn't use.
+/// programs. Turning it on leaves the ways other sessions use in place, so a
+/// user who logs into more than one keeps it in each: where a session runs
+/// two of them, the second copy exits at once (`quiet_second_start` in
+/// main.rs). Turning it off removes every way, whichever session added it.
 fn set_for_session(
     config_dir: &Path,
     home: &Path,
@@ -297,24 +366,22 @@ fn set_for_session(
     run: Systemctl,
 ) -> io::Result<()> {
     let unit = session::unit_path(config_dir);
-    let wants = session::wants_path(config_dir);
-
-    let remove_xdg = || set_in(config_dir, false, launcher);
-    let remove_unit = || -> io::Result<()> {
-        let there = |p: &Path| p.symlink_metadata().is_ok();
-        if !there(&unit) && !there(&wants) {
-            return Ok(());
-        }
-        let _ = run(&["disable", session::UNIT_NAME]);
-        remove_file(&wants)?;
-        remove_file(&unit)?;
-        let _ = run(&["daemon-reload"]);
-        Ok(())
-    };
 
     if !enabled {
-        // Every way, whichever session added it; each is tried even when one fails.
-        let results = [remove_xdg(), remove_unit(), remove_blocks(config_dir, home, None)];
+        let wants = session::wants_path(config_dir);
+        let remove_unit = || -> io::Result<()> {
+            let there = |p: &Path| p.symlink_metadata().is_ok();
+            if !there(&unit) && !there(&wants) {
+                return Ok(());
+            }
+            let _ = run(&["disable", session::UNIT_NAME]);
+            remove_file(&wants)?;
+            remove_file(&unit)?;
+            let _ = run(&["daemon-reload"]);
+            Ok(())
+        };
+        // Each is tried even when one fails.
+        let results = [set_in(config_dir, false, launcher), remove_unit(), remove_blocks(config_dir, home)];
         return results.into_iter().collect();
     }
 
@@ -336,11 +403,10 @@ fn set_for_session(
         session::systemd_info(|target| run(&["is-active", target]).ok().map(|(_, out)| out))
     };
     let (mechanism, unreliable) = session::choose(&session, systemd, config.is_some());
+    let mut in_use = None;
     match mechanism {
         Mechanism::Xdg => {
             set_in(config_dir, true, launcher)?;
-            tidy(remove_unit());
-            tidy(remove_blocks(config_dir, home, None));
             if unreliable {
                 tracing::warn!(
                     session = %session.id,
@@ -364,8 +430,6 @@ fn set_for_session(
                     return Err(io::Error::other("systemctl couldn't enable the autostart unit"));
                 }
             }
-            tidy(remove_xdg());
-            tidy(remove_blocks(config_dir, home, None));
         }
         Mechanism::Config => {
             let Some((profile, file, text, line)) = config else {
@@ -373,11 +437,10 @@ fn set_for_session(
             };
             let with = session::put_block(&text, profile, &line).ok_or_else(|| broken_block(&file))?;
             write_if_changed(&file, &with)?;
-            tidy(remove_xdg());
-            tidy(remove_unit());
-            tidy(remove_blocks(config_dir, home, Some(&file)));
+            in_use = Some(file);
         }
     }
+    tidy(follow_the_app(config_dir, home, launcher, args.as_deref(), in_use.as_deref(), mechanism, run));
     Ok(())
 }
 
@@ -514,7 +577,7 @@ mod tests {
     fn a_compositor_with_a_graphical_session_gets_a_user_unit() {
         let dir = tempfile::tempdir().unwrap();
         let manager = FakeManager::new(true, false);
-        // An entry from an earlier version is replaced.
+        // An entry from an earlier version stays: a desktop session may run it.
         set_in(dir.path(), true, Path::new(EXE)).unwrap();
 
         set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
@@ -522,7 +585,7 @@ mod tests {
         assert!(unit.contains("ExecStart=/usr/bin/nectarlink-desktop --minimized\n"));
         assert!(manager.ran("daemon-reload"));
         assert!(manager.ran("enable nectarlink-autostart.service"));
-        assert!(!is_enabled_in(dir.path()));
+        assert!(is_enabled_in(dir.path()));
 
         // Starting again with nothing changed doesn't touch systemd's units.
         let again = FakeManager::new(true, false);
@@ -659,17 +722,16 @@ mod tests {
     }
 
     #[test]
-    fn a_leftover_from_another_way_is_removed_when_the_session_changes() {
+    fn another_session_s_unit_stays_when_a_desktop_turns_it_on() {
         let dir = tempfile::tempdir().unwrap();
         // The unit from a Hyprland session, then the same account in KDE.
         let manager = FakeManager::new(true, false);
         set_for_session(dir.path(), dir.path(), true, Path::new(EXE), hyprland, &|a| manager.run(a)).unwrap();
-        assert!(session::unit_path(dir.path()).exists());
-        let kde = |name: &str| (name == "XDG_CURRENT_DESKTOP").then(|| "KDE".to_owned());
-        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), kde, &|a| manager.run(a)).unwrap();
+        let kde = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("KDE"), &|a| kde.run(a)).unwrap();
         assert!(is_enabled_in(dir.path()));
-        assert!(!session::unit_path(dir.path()).exists());
-        assert!(manager.ran("disable nectarlink-autostart.service"));
+        assert!(session::unit_path(dir.path()).exists());
+        assert!(kde.calls.borrow().is_empty(), "{:?}", kde.calls.borrow());
     }
 
     #[test]
@@ -821,27 +883,107 @@ mod tests {
     }
 
     #[test]
-    fn every_session_s_block_is_cleaned_up() {
+    fn turning_it_on_keeps_other_sessions_blocks_and_off_removes_them_all() {
         let dir = tempfile::tempdir().unwrap();
         let (sway, i3) = (dir.path().join("sway/config"), dir.path().join("i3/config"));
         put(&sway, "set $mod Mod4\n");
         put(&i3, "set $mod Mod1\n");
         let manager = FakeManager::new(false, false);
+        let on = |session: &'static str| {
+            set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named(session), &|a| {
+                manager.run(a)
+            })
+            .unwrap();
+        };
 
-        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("sway"), &|a| manager.run(a))
-            .unwrap();
-        assert!(fs::read_to_string(&sway).unwrap().contains("NectarLink at login"));
-        // The same account in i3: its block goes in, sway's comes out.
-        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("i3"), &|a| manager.run(a))
-            .unwrap();
-        assert_eq!(fs::read_to_string(&sway).unwrap(), "set $mod Mod4\n");
+        on("sway");
+        let sway_on = fs::read_to_string(&sway).unwrap();
+        assert!(sway_on.contains("exec /usr/bin/nectarlink-desktop --minimized"));
+        // The same account in i3, then GNOME: each adds its own way, and
+        // sway's block stays for the next sway login.
+        on("i3");
         assert!(
             fs::read_to_string(&i3).unwrap().contains("exec --no-startup-id /usr/bin/nectarlink-desktop")
         );
-        // Turned off from KDE: i3's goes too.
+        on("GNOME");
+        assert!(is_enabled_in(dir.path()));
+        assert_eq!(fs::read_to_string(&sway).unwrap(), sway_on);
+        assert!(fs::read_to_string(&i3).unwrap().contains("NectarLink at login"));
+
+        // Turned off from KDE: every way goes.
         set_for_session(dir.path(), dir.path(), false, Path::new(EXE), named("KDE"), &|a| manager.run(a))
             .unwrap();
+        assert_eq!(fs::read_to_string(&sway).unwrap(), "set $mod Mod4\n");
         assert_eq!(fs::read_to_string(&i3).unwrap(), "set $mod Mod1\n");
+        assert!(!is_enabled_in(dir.path()));
+    }
+
+    #[test]
+    fn other_sessions_ways_follow_the_app_when_it_moves() {
+        let dir = tempfile::tempdir().unwrap();
+        let sway = dir.path().join("sway/config");
+        let niri = dir.path().join("niri/config.kdl");
+        put(&sway, "set $mod Mod4\n");
+        put(&niri, "binds {}\n");
+        let old = Path::new("/home/u/Apps/Nectarlink-0.1.7.AppImage");
+        let new = Path::new("/home/u/Apps/Nectarlink-0.1.8.AppImage");
+        let off = FakeManager::new(false, false);
+        set_for_session(dir.path(), dir.path(), true, old, named("sway"), &|a| off.run(a)).unwrap();
+        set_for_session(dir.path(), dir.path(), true, old, named("niri"), &|a| off.run(a)).unwrap();
+        let up = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), true, old, hyprland, &|a| up.run(a)).unwrap();
+        // The user adds to sway's config below the block.
+        let sway_old = fs::read_to_string(&sway).unwrap() + "bindsym $mod+q kill\n";
+        fs::write(&sway, &sway_old).unwrap();
+
+        // The new copy starts in GNOME.
+        let gnome = FakeManager::new(true, false);
+        set_for_session(dir.path(), dir.path(), true, new, named("GNOME"), &|a| gnome.run(a)).unwrap();
+        let (old_s, new_s) = (old.to_str().unwrap(), new.to_str().unwrap());
+        assert_eq!(fs::read_to_string(&sway).unwrap(), sway_old.replace(old_s, new_s));
+        assert!(
+            fs::read_to_string(&niri)
+                .unwrap()
+                .contains(&format!("spawn-at-startup \"{new_s}\" \"--minimized\""))
+        );
+        assert!(!fs::read_to_string(&niri).unwrap().contains(old_s));
+        let unit = fs::read_to_string(session::unit_path(dir.path())).unwrap();
+        assert!(unit.contains(&format!("ExecStart={new_s} --minimized\n")));
+        assert!(gnome.ran("daemon-reload"));
+
+        // Nothing moved: nothing is written and systemd isn't asked.
+        let again = FakeManager::new(true, false);
+        let before = fs::metadata(&sway).unwrap().modified().unwrap();
+        set_for_session(dir.path(), dir.path(), true, new, named("GNOME"), &|a| again.run(a)).unwrap();
+        assert!(again.calls.borrow().is_empty(), "{:?}", again.calls.borrow());
+        assert_eq!(fs::metadata(&sway).unwrap().modified().unwrap(), before);
+
+        // In a session that doesn't use it, the XDG entry follows too.
+        let hypr = FakeManager::new(true, false);
+        hypr.enabled.set(true);
+        set_for_session(dir.path(), dir.path(), true, old, hyprland, &|a| hypr.run(a)).unwrap();
+        let entry = fs::read_to_string(autostart_file_path_in(dir.path())).unwrap();
+        assert!(entry.contains(&format!("Exec={}", command(old))));
+    }
+
+    #[test]
+    fn a_broken_file_of_another_session_is_left_alone_when_turning_it_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let sway = dir.path().join("sway/config");
+        put(&sway, "set $mod Mod4\n");
+        let manager = FakeManager::new(false, false);
+        set_for_session(dir.path(), dir.path(), true, Path::new("/old/nl"), named("sway"), &|a| {
+            manager.run(a)
+        })
+        .unwrap();
+        let broken = fs::read_to_string(&sway).unwrap().replace("# <<< NectarLink at login <<<\n", "");
+        fs::write(&sway, &broken).unwrap();
+
+        // GNOME still gets its entry; sway's file isn't touched.
+        set_for_session(dir.path(), dir.path(), true, Path::new(EXE), named("GNOME"), &|a| manager.run(a))
+            .unwrap();
+        assert!(is_enabled_in(dir.path()));
+        assert_eq!(fs::read_to_string(&sway).unwrap(), broken);
     }
 
     #[test]
