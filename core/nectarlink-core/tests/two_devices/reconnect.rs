@@ -321,12 +321,39 @@ async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
         }),
     )
     .await;
+    // On a failure, both devices say how their last session ended: a session
+    // closed as a duplicate points at the late dial, one QUIC timed out
+    // points elsewhere.
     match changed {
         Err(_) => {}
-        Ok(Some(_)) => panic!("the late dial made a second session that replaced the first"),
-        Ok(None) => panic!("the first session ended"),
+        Ok(Some(now)) => panic!(
+            "the late dial made a second session (epoch {now:?}) that replaced the first (epoch {epoch}); {}",
+            session_ends(&low, &high).await
+        ),
+        Ok(None) => panic!("the first session (epoch {epoch}) ended; {}", session_ends(&low, &high).await),
     }
-    assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
+    let now = low.node.session_epoch(&high_id);
+    if now != Some(epoch) {
+        panic!(
+            "the first session (epoch {epoch}) stays, but the session is now {now:?}; {}",
+            session_ends(&low, &high).await
+        );
+    }
+}
+
+/// How each device's last session with the other ended, for a failure
+/// message. Waits a moment first: the other side may learn of an end later.
+async fn session_ends(low: &TestDevice, high: &TestDevice) -> String {
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let (low_id, high_id) = (low.node.device_id(), high.node.device_id());
+    let say = |end: Option<nectarlink_core::SessionEnd>| {
+        end.map_or_else(|| "none yet".to_owned(), |e| e.to_string())
+    };
+    format!(
+        "lower ID's last session end: {}; higher ID's: {}",
+        say(low.node.last_session_end(&high_id)),
+        say(high.node.last_session_end(&low_id))
+    )
 }
 
 /// A cable dial from the lower ID still replaces a session the phone opened

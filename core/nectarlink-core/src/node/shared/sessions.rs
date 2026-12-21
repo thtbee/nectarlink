@@ -183,6 +183,8 @@ impl Shared {
         let paired = self.store.is_paired(&ended.peer).unwrap_or(false);
         let mut sessions = lock(&self.sessions);
         let current = sessions.get(&ended.peer).is_some_and(|current| Arc::ptr_eq(current, ended));
+        #[cfg(feature = "test-support")]
+        self.session_ends.record(ended, current);
         if current {
             sessions.remove(&ended.peer);
             self.clear_remote_ring(ended.peer, None);

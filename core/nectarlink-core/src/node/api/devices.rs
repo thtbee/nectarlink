@@ -64,6 +64,13 @@ impl Node {
         self.shared.holds.hold(place)
     }
 
+    /// Tests only (`test-support`): how this node's last session with `peer`
+    /// ended (epoch, who closed it, the code and reason), current or replaced.
+    #[cfg(feature = "test-support")]
+    pub fn last_session_end(&self, peer: &DeviceId) -> Option<crate::test_support::SessionEnd> {
+        self.shared.session_ends.last(peer)
+    }
+
     /// Tests only (`test-support`): unpins connections that were kept on their
     /// initial path and advertises this endpoint's bound loopback port as a
     /// fresh direct address so iroh starts a new NAT-traversal round right away

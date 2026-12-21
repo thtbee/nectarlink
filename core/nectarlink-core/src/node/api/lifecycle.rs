@@ -248,6 +248,8 @@ impl Node {
             pin_first_path,
             #[cfg(feature = "test-support")]
             holds: Default::default(),
+            #[cfg(feature = "test-support")]
+            session_ends: Default::default(),
         });
 
         // Clean local app-data `incoming/` synchronously before accepting

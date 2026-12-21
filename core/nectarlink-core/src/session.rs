@@ -150,6 +150,11 @@ pub(crate) struct Session {
     /// Lets the session's task run ([`Session::start`]).
     registered: tokio::sync::Notify,
     pub(crate) cancel: CancellationToken,
+    /// Tests only (`test-support`): the first code and reason this side closed
+    /// the session with ([`Session::close`]), which QUIC doesn't keep for a
+    /// local close.
+    #[cfg(feature = "test-support")]
+    closed_with: Mutex<Option<(u32, String)>>,
 }
 
 struct PendingReply<'a> {
@@ -237,6 +242,8 @@ impl Session {
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
+            #[cfg(feature = "test-support")]
+            closed_with: Mutex::new(None),
         });
 
         let weak = Arc::downgrade(shared);
@@ -603,8 +610,19 @@ impl Session {
 
     /// Closes the connection with an application code.
     pub fn close(&self, code: u32, reason: &[u8]) {
+        #[cfg(feature = "test-support")]
+        self.closed_with
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_with(|| (code, String::from_utf8_lossy(reason).into_owned()));
         self.conn.close(VarInt::from_u32(code), reason);
         self.cancel.cancel();
+    }
+
+    /// Tests only (`test-support`): what this side first closed the session with.
+    #[cfg(feature = "test-support")]
+    pub(crate) fn closed_with(&self) -> Option<(u32, String)> {
+        self.closed_with.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn complete(&self, env: Envelope) -> std::result::Result<(), Envelope> {

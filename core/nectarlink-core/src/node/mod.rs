@@ -504,6 +504,9 @@ pub(crate) struct Shared {
     /// Tests only (`test-support`): places a test is stopping this node at.
     #[cfg(feature = "test-support")]
     pub(crate) holds: crate::test_support::Holds,
+    /// Tests only (`test-support`): how the last session with each peer ended.
+    #[cfg(feature = "test-support")]
+    pub(crate) session_ends: crate::test_support::SessionEnds,
 }
 
 /// How long a receiver's resume that overtook its pause still counts: the
