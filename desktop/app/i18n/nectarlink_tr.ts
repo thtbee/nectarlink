@@ -11062,7 +11062,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="31"/>
-        <location filename="../qml/MainWindow.qml" line="860"/>
+        <location filename="../qml/MainWindow.qml" line="868"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -11112,52 +11112,52 @@ Neler gerekir
         <translation>Bu bilgisayarın ekranını paylaşmayı durdur</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="848"/>
+        <location filename="../qml/MainWindow.qml" line="856"/>
         <source>Commands</source>
         <translation>Komutlar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="850"/>
+        <location filename="../qml/MainWindow.qml" line="858"/>
         <source>Command palette (%1)</source>
         <translation>Komut paleti (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="851"/>
+        <location filename="../qml/MainWindow.qml" line="859"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>Komut paleti (Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="862"/>
+        <location filename="../qml/MainWindow.qml" line="870"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>Dosyalar, panodan öğeler, bağlantılar, fotoğraflar, kayıtlar ve oturumlar</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="875"/>
+        <location filename="../qml/MainWindow.qml" line="883"/>
         <source>Clear chat</source>
         <translation>Sohbeti temizle</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="889"/>
+        <location filename="../qml/MainWindow.qml" line="897"/>
         <source>Customize</source>
         <translation>Özelleştir</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="890"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>Ana Sayfa&apos;yı özelleştir (Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="909"/>
+        <location filename="../qml/MainWindow.qml" line="917"/>
         <source>Pending sends (%1)</source>
         <translation>Bekleyen gönderimler (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="910"/>
+        <location filename="../qml/MainWindow.qml" line="918"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="937"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>What&apos;s new</source>
         <translation>Yenilikler</translation>
     </message>
@@ -17047,68 +17047,68 @@ Neler gerekir
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="100"/>
+        <location filename="../qml/components/RailNavList.qml" line="106"/>
         <source>Home</source>
         <translation>Ana Sayfa</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="101"/>
+        <location filename="../qml/components/RailNavList.qml" line="107"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="102"/>
+        <location filename="../qml/components/RailNavList.qml" line="108"/>
         <source>Messages</source>
         <translation>Mesajlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="103"/>
+        <location filename="../qml/components/RailNavList.qml" line="109"/>
         <source>Calls</source>
         <translation>Aramalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="104"/>
+        <location filename="../qml/components/RailNavList.qml" line="110"/>
         <source>Photos</source>
         <translation>Fotoğraflar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="105"/>
+        <location filename="../qml/components/RailNavList.qml" line="111"/>
         <source>Apps</source>
         <translation>Uygulamalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="106"/>
+        <location filename="../qml/components/RailNavList.qml" line="112"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="107"/>
+        <location filename="../qml/components/RailNavList.qml" line="113"/>
         <source>Guide</source>
         <translation>Rehber</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="108"/>
+        <location filename="../qml/components/RailNavList.qml" line="114"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="265"/>
+        <location filename="../qml/components/RailNavList.qml" line="271"/>
         <source>Move up</source>
         <translation>Yukarı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="267"/>
+        <location filename="../qml/components/RailNavList.qml" line="273"/>
         <source>Move down</source>
         <translation>Aşağı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="271"/>
+        <location filename="../qml/components/RailNavList.qml" line="277"/>
         <source>Reorder pages…</source>
         <translation>Sayfaları yeniden sırala…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="273"/>
+        <location filename="../qml/components/RailNavList.qml" line="279"/>
         <source>Reset order</source>
         <translation>Sıralamayı sıfırla</translation>
     </message>
@@ -17116,82 +17116,95 @@ Neler gerekir
 <context>
     <name>RailPagesSheet</name>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="59"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="68"/>
         <source>Home</source>
         <translation>Ana Sayfa</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="60"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="69"/>
         <source>Notifications</source>
         <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="61"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="70"/>
         <source>Messages</source>
         <translation>Mesajlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="62"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
         <source>Calls</source>
         <translation>Aramalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="63"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
         <source>Photos</source>
         <translation>Fotoğraflar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="64"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
         <source>Apps</source>
         <translation>Uygulamalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="65"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="66"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
         <source>Guide</source>
         <translation>Rehber</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="67"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="112"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="121"/>
+        <source>Sidebar pages</source>
+        <translation>Kenar çubuğu sayfaları</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="128"/>
+        <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
+        <translation>Sayfaları istediğiniz sıraya koyun, kullanmadıklarınızı kapatın. Ana Sayfa başta, Ayarlar sonda kalır.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>Sayfaları yeniden sırala</translation>
+        <translation type="vanished">Sayfaları yeniden sırala</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="119"/>
         <source>Put the sidebar pages in the order you want. Home stays first and Settings stays last.</source>
-        <translation>Kenar çubuğundaki sayfaları istediğiniz sıraya koyun. Ana Sayfa başta, Ayarlar sonda kalır.</translation>
+        <translation type="vanished">Kenar çubuğundaki sayfaları istediğiniz sıraya koyun. Ana Sayfa başta, Ayarlar sonda kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="184"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="194"/>
         <source>Pinned</source>
         <translation>Sabit</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="198"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="206"/>
+        <source>Show %1 in the sidebar</source>
+        <translation>%1 kenar çubuğunda gösterilsin</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="217"/>
         <source>Move %1 up</source>
         <translation>%1 öğesini yukarı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="208"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
         <source>Move %1 down</source>
         <translation>%1 öğesini aşağı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="246"/>
         <source>Reset order</source>
         <translation>Sıralamayı sıfırla</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="235"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="254"/>
         <source>Done</source>
         <translation>Bitti</translation>
     </message>
@@ -22123,13 +22136,21 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
-        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
-        <translation>Kenar çubuğundaki sayfa düğmelerini sürükleyerek sıralayın veya burada düzenleyin.</translation>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
+        <translation>Kenar çubuğundaki sayfa düğmelerini sürükleyerek sıralayın ya da burada düzenleyip gizleyin.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
+        <source>Edit pages</source>
+        <translation>Sayfaları düzenle</translation>
+    </message>
+    <message>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
+        <translation type="vanished">Kenar çubuğundaki sayfa düğmelerini sürükleyerek sıralayın veya burada düzenleyin.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>Sayfaları yeniden sırala</translation>
+        <translation type="vanished">Sayfaları yeniden sırala</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>

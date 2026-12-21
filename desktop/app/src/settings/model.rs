@@ -626,6 +626,10 @@ pub struct Settings {
     /// Order of the movable pages in the sidebar (#1062); empty for the default.
     #[serde(default, skip_serializing_if = "Vec::is_empty", alias = "rail_pages")]
     pub rail_pages: Vec<String>,
+    /// Movable pages hidden from the sidebar (#1608), in the default order;
+    /// they stay reachable from the Command Palette and links.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden_rail_pages: Vec<String>,
     /// The device the Shelf sends to (#1167), by device ID; unset, the device
     /// the window shows.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1083,6 +1087,7 @@ impl Default for Settings {
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
             rail_pages: Vec::new(),
+            hidden_rail_pages: Vec::new(),
             shelf_device: None,
             shelf_controls: ShelfControls::default(),
             shelf_geometry: None,
@@ -1248,6 +1253,7 @@ impl Settings {
         self.walkthrough_step = self.walkthrough_step.min(6);
         self.rail_devices = normalize_rail_devices(std::mem::take(&mut self.rail_devices));
         self.rail_pages = normalize_rail_pages(std::mem::take(&mut self.rail_pages));
+        self.hidden_rail_pages = normalize_hidden_rail_pages(&self.hidden_rail_pages);
         let (excluded, history_only) = normalize_clipboard_exclusion_lists(
             std::mem::take(&mut self.clipboard_excluded_apps),
             std::mem::take(&mut self.clipboard_history_excluded_apps),

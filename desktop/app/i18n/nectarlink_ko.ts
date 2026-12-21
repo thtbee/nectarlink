@@ -10785,7 +10785,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="31"/>
-        <location filename="../qml/MainWindow.qml" line="860"/>
+        <location filename="../qml/MainWindow.qml" line="868"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -10835,52 +10835,52 @@ What it needs
         <translation>이 PC의 화면 공유 중지</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="848"/>
+        <location filename="../qml/MainWindow.qml" line="856"/>
         <source>Commands</source>
         <translation>명령</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="850"/>
+        <location filename="../qml/MainWindow.qml" line="858"/>
         <source>Command palette (%1)</source>
         <translation>명령 팔레트(%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="851"/>
+        <location filename="../qml/MainWindow.qml" line="859"/>
         <source>Command palette (Ctrl+K)</source>
         <translation>명령 팔레트(Ctrl+K)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="862"/>
+        <location filename="../qml/MainWindow.qml" line="870"/>
         <source>Files, clips, links, photos, recordings and sessions</source>
         <translation>파일, 클립, 링크, 사진, 녹음/녹화 및 세션</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="875"/>
+        <location filename="../qml/MainWindow.qml" line="883"/>
         <source>Clear chat</source>
         <translation>채팅 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="889"/>
+        <location filename="../qml/MainWindow.qml" line="897"/>
         <source>Customize</source>
         <translation>사용자 지정</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="890"/>
+        <location filename="../qml/MainWindow.qml" line="898"/>
         <source>Customize Home (Ctrl+E)</source>
         <translation>홈 사용자 지정(Ctrl+E)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="909"/>
+        <location filename="../qml/MainWindow.qml" line="917"/>
         <source>Pending sends (%1)</source>
         <translation>전송 대기 중 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="910"/>
+        <location filename="../qml/MainWindow.qml" line="918"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/MainWindow.qml" line="937"/>
+        <location filename="../qml/MainWindow.qml" line="945"/>
         <source>What&apos;s new</source>
         <translation>새로운 기능</translation>
     </message>
@@ -16713,68 +16713,68 @@ What it needs
 <context>
     <name>RailNavList</name>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="100"/>
+        <location filename="../qml/components/RailNavList.qml" line="106"/>
         <source>Home</source>
         <translation>홈</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="101"/>
+        <location filename="../qml/components/RailNavList.qml" line="107"/>
         <source>Notifications</source>
         <comment>Side rail label; keep it short</comment>
         <translation>알림</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="102"/>
+        <location filename="../qml/components/RailNavList.qml" line="108"/>
         <source>Messages</source>
         <translation>메시지</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="103"/>
+        <location filename="../qml/components/RailNavList.qml" line="109"/>
         <source>Calls</source>
         <translation>전화</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="104"/>
+        <location filename="../qml/components/RailNavList.qml" line="110"/>
         <source>Photos</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="105"/>
+        <location filename="../qml/components/RailNavList.qml" line="111"/>
         <source>Apps</source>
         <translation>앱</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="106"/>
+        <location filename="../qml/components/RailNavList.qml" line="112"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="107"/>
+        <location filename="../qml/components/RailNavList.qml" line="113"/>
         <source>Guide</source>
         <translation>가이드</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="108"/>
+        <location filename="../qml/components/RailNavList.qml" line="114"/>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="265"/>
+        <location filename="../qml/components/RailNavList.qml" line="271"/>
         <source>Move up</source>
         <translation>위로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="267"/>
+        <location filename="../qml/components/RailNavList.qml" line="273"/>
         <source>Move down</source>
         <translation>아래로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="271"/>
+        <location filename="../qml/components/RailNavList.qml" line="277"/>
         <source>Reorder pages…</source>
         <translation>페이지 순서 변경…</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailNavList.qml" line="273"/>
+        <location filename="../qml/components/RailNavList.qml" line="279"/>
         <source>Reset order</source>
         <translation>순서 초기화</translation>
     </message>
@@ -16782,82 +16782,95 @@ What it needs
 <context>
     <name>RailPagesSheet</name>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="59"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="68"/>
         <source>Home</source>
         <translation>홈</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="60"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="69"/>
         <source>Notifications</source>
         <translation>알림</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="61"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="70"/>
         <source>Messages</source>
         <translation>메시지</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="62"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="71"/>
         <source>Calls</source>
         <translation>전화</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="63"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="72"/>
         <source>Photos</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="64"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="73"/>
         <source>Apps</source>
         <translation>앱</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="65"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="74"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="66"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="75"/>
         <source>Guide</source>
         <translation>가이드</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="67"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="76"/>
         <source>Settings</source>
         <translation>설정</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="112"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="121"/>
+        <source>Sidebar pages</source>
+        <translation>사이드바 페이지</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="128"/>
+        <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
+        <translation>페이지를 원하는 순서대로 배치하고, 쓰지 않는 페이지는 끄세요. 홈은 맨 앞, 설정은 맨 뒤에 고정됩니다.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>페이지 순서 변경</translation>
+        <translation type="vanished">페이지 순서 변경</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="119"/>
         <source>Put the sidebar pages in the order you want. Home stays first and Settings stays last.</source>
-        <translation>사이드바 페이지를 원하는 순서대로 배치하세요. 홈은 맨 앞, 설정은 맨 뒤에 고정됩니다.</translation>
+        <translation type="vanished">사이드바 페이지를 원하는 순서대로 배치하세요. 홈은 맨 앞, 설정은 맨 뒤에 고정됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="184"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="194"/>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="198"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="206"/>
+        <source>Show %1 in the sidebar</source>
+        <translation>사이드바에 %1 표시</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/RailPagesSheet.qml" line="217"/>
         <source>Move %1 up</source>
         <translation>%1 위로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="208"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
         <source>Move %1 down</source>
         <translation>%1 아래로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="227"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="246"/>
         <source>Reset order</source>
         <translation>순서 초기화</translation>
     </message>
     <message>
-        <location filename="../qml/components/RailPagesSheet.qml" line="235"/>
+        <location filename="../qml/components/RailPagesSheet.qml" line="254"/>
         <source>Done</source>
         <translation>완료</translation>
     </message>
@@ -20830,13 +20843,21 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="652"/>
-        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
-        <translation>사이드바의 페이지 버튼을 끌어 순서를 바꾸거나 여기에서 정렬하세요.</translation>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange and hide them here.</source>
+        <translation>사이드바의 페이지 버튼을 끌어 순서를 바꾸거나, 여기에서 정렬하고 숨기세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="659"/>
+        <source>Edit pages</source>
+        <translation>페이지 편집</translation>
+    </message>
+    <message>
+        <source>Drag page buttons in the sidebar to reorder them, or arrange them here.</source>
+        <translation type="vanished">사이드바의 페이지 버튼을 끌어 순서를 바꾸거나 여기에서 정렬하세요.</translation>
+    </message>
+    <message>
         <source>Reorder pages</source>
-        <translation>페이지 순서 변경</translation>
+        <translation type="vanished">페이지 순서 변경</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="667"/>

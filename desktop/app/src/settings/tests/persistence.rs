@@ -373,6 +373,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             "deck".to_owned(),
             "guide".to_owned(),
         ],
+        hidden_rail_pages: vec!["deck".to_owned()],
         shelf_device: Some("ybndrfg8".to_owned()),
         shelf_geometry: Some([20, 100, 440, 600]),
         start_with_windows: Some(true),

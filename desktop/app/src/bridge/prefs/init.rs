@@ -10,7 +10,8 @@ use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
 use super::{
-    clipboard_excluded_apps_json, qobject, rail_devices_json, rail_pages_json, set_machine_auto_in_background,
+    clipboard_excluded_apps_json, hidden_rail_pages_json, qobject, rail_devices_json, rail_pages_json,
+    set_machine_auto_in_background,
 };
 use crate::{
     core_host,
@@ -157,6 +158,7 @@ impl qobject::Preferences {
         self.as_mut().set_rail_devices(rail_devices_json(&settings.rail_devices));
         self.as_mut().set_rail_pages(rail_pages_json(&settings.rail_pages));
         self.as_mut().set_rail_pages_custom(!crate::settings::is_default_rail_pages(&settings.rail_pages));
+        self.as_mut().set_hidden_rail_pages(hidden_rail_pages_json(&settings.hidden_rail_pages));
         let start_effective = crate::startup::effective(settings.start_with_windows);
         self.as_mut().set_start_with_windows(start_effective);
         self.as_mut().rust_mut().start_choice = settings.start_with_windows;

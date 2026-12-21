@@ -171,9 +171,11 @@ You can arrange the page buttons in the left rail (**Notifications**, **Messages
 
 - **Drag** a page button (or press and hold it, then drag) to a new spot; the other buttons slide aside and a highlight marks where it will land. Let go away from the rail, or press `Esc`, to cancel.
 - **Keyboard:** focus a page button and press `Alt+Up` or `Alt+Down` (`Option` on a Mac), or `Ctrl+Shift+Up` / `Ctrl+Shift+Down`.
-- **Menu or sheet:** right-click any button in the rail (or press `Shift+F10` or the Menu key) to move it up or down, open **Reorder pages…**, or pick **Reset order**. **Settings › Appearance › Sidebar pages** has **Reorder pages** and **Reset order** as well.
+- **Menu or sheet:** right-click any button in the rail (or press `Shift+F10` or the Menu key) to move it up or down, open **Reorder pages…**, or pick **Reset order**. **Settings › Appearance › Sidebar pages** has **Edit pages** and **Reset order** as well.
 
 Your order is saved across restarts and applies in every theme and compact rail height, separate from pinned devices.
+
+To hide a page you don't use, turn off its switch in **Reorder pages…** (or **Settings › Appearance › Sidebar pages › Edit pages**). Its button leaves the rail, and the page still opens from the Command Palette and links. **Home** and **Settings** always stay.
 
 ### Bluetooth When There's No Network
 

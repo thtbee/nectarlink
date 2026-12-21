@@ -396,6 +396,18 @@ QtObject {
         railPages = JSON.stringify(defaultRailPages)
     }
 
+    // Pages hidden from the sidebar (#1608): movable keys only, in the
+    // default order, as settings/runtime.rs keeps them.
+    property string hiddenRailPages: "[]"
+    function setRailPageHidden(page, hidden) {
+        let list = []
+        try { list = JSON.parse(hiddenRailPages) } catch (e) { list = [] }
+        const want = new Set(list.filter((k) => k !== page))
+        if (hidden && defaultRailPages.indexOf(page) >= 0)
+            want.add(page)
+        hiddenRailPages = JSON.stringify(defaultRailPages.filter((k) => want.has(k)))
+    }
+
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function addAutomationRule(json) {}
     function parseIgnoreLines(raw) {
