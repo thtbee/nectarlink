@@ -13,7 +13,7 @@ jna = "5.19.1"
 shizuku = "13.1.5"
 junit = "4.13.2"
 # Unit tests only: Android's own org.json is a stub off the device.
-orgJson = "20260814"
+orgJson = "20261213"
 # Unit tests only: Compose UI tests on the JVM.
 robolectric = "4.18.1"
 
