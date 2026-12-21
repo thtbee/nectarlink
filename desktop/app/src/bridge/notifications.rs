@@ -174,8 +174,8 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openInApp"]
         fn open_in_app(self: &NotificationModel, device: &QString, key: &QString) -> bool;
-        /// Whether [`openInApp`] would open it in Messages or Calls: that's turned
-        /// on and the phone can show it there.
+        /// Whether the phone can show it in Messages or Calls. The caller checks
+        /// `Preferences.openNotificationsInApp` itself (#1512).
         #[qinvokable]
         #[cxx_name = "canOpenInApp"]
         fn can_open_in_app(self: &NotificationModel, device: &QString, key: &QString) -> bool;

@@ -911,12 +911,10 @@ enum InApp {
     Text(crate::messages::TextNotification),
 }
 
-/// Where `key` opens in the app, when that's turned on and the phone can show
-/// it there: a text in Messages, a call in the Calls page.
+/// Where `key` opens in the app, when the phone can show it there: a text in
+/// Messages, a call in the Calls page. Whether that's turned on is up to the
+/// caller.
 fn in_app_target(device: DeviceId, key: &str) -> Option<InApp> {
-    if !OPEN_IN_APP.load(Ordering::Relaxed) {
-        return None;
-    }
     let n = text_notification(device, key)?;
     if crate::calls::is_dialer_app(&n.app) {
         return crate::calls::log_available(device).then_some(InApp::Call);
@@ -924,8 +922,10 @@ fn in_app_target(device: DeviceId, key: &str) -> Option<InApp> {
     crate::messages::shows_notification(device, &n.app).then_some(InApp::Text(n))
 }
 
-/// Whether [`open_in_app`] opens `key` in the app, whether or not the phone's
-/// app could open in a window.
+/// Whether the phone can show `key` in the app, whether or not the phone's app
+/// could open in a window. It leaves out whether that's turned on: a row reads
+/// the setting itself, and its binding runs before the setting reaches
+/// [`set_open_in_app`], so a row asking here would keep the old answer.
 pub fn can_open_in_app(device: DeviceId, key: &str) -> bool {
     in_app_target(device, key).is_some()
 }
@@ -935,6 +935,9 @@ pub fn can_open_in_app(device: DeviceId, key: &str) -> bool {
 /// False for any other notification, or when the phone can't show it here, so
 /// the caller opens the phone's app instead.
 pub fn open_in_app(device: DeviceId, key: &str) -> bool {
+    if !OPEN_IN_APP.load(Ordering::Relaxed) {
+        return false;
+    }
     match in_app_target(device, key) {
         Some(InApp::Call) => crate::calls::open_from_notification(device),
         Some(InApp::Text(n)) => crate::messages::open_from_notification(device, n),
@@ -1106,6 +1109,14 @@ mod tests {
         let posted = (phone, "other".to_owned());
         assert!(!left_to_island(true, Some(&posted), phone, "chat"));
         assert!(!left_to_island(true, Some(&posted), DeviceId([0x24; 32]), "other"));
+    }
+
+    #[test]
+    fn clicking_a_text_opens_the_phone_app_while_open_here_is_off() {
+        // A row's own check leaves the setting out (#1512); the click still
+        // honours it, before looking anything up.
+        set_open_in_app(false);
+        assert!(!open_in_app(DeviceId([0x25; 32]), "sms"));
     }
 
     #[test]
