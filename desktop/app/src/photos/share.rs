@@ -137,7 +137,7 @@ pub(super) fn stage_clipboard_files(
                 std::fs::copy(source, &target)?;
             }
             if turns != 0 {
-                crate::photo_exif::apply_jpeg_rotation_to_file(&target, turns);
+                rotate_received(&target, turns);
             }
             paths.push(target);
         }

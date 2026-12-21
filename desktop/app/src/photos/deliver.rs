@@ -180,7 +180,7 @@ fn complete_gallery_batch(
     };
     if !job.rotation_quarter_turns.is_multiple_of(4) {
         for path in &final_paths {
-            crate::photo_exif::apply_jpeg_rotation_to_file(path, job.rotation_quarter_turns);
+            rotate_received(path, job.rotation_quarter_turns);
         }
     }
     core_host::host().hub.update(|s| s.update_transfer_saved(transfer_id, final_paths.clone()));
@@ -368,5 +368,14 @@ pub(super) fn copy_file_to_clipboard(
                 show_message(tr!("Photos", "The photo couldn't be copied to the clipboard."));
             }
         }
+    }
+}
+
+/// Turns a received JPEG `quarter_turns` times (its EXIF orientation). The
+/// turned file is a new one, so it's marked as from elsewhere again, as every
+/// received file is.
+pub(crate) fn rotate_received(path: &Path, quarter_turns: u8) {
+    if crate::photo_exif::apply_jpeg_rotation_to_file(path, quarter_turns) {
+        nectarlink_core::mark_from_elsewhere(path);
     }
 }

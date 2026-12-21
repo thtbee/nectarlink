@@ -748,3 +748,28 @@ fn rotated_clipboard_staging_patches_jpeg_exif_without_touching_source() {
     assert_eq!(std::fs::read(&src).unwrap(), bare_jpeg, "source file must remain untouched");
     assert_eq!(crate::photo_exif::read_jpeg_orientation(&std::fs::read(&paths[0]).unwrap()), Some(6));
 }
+
+#[cfg(windows)]
+#[test]
+fn a_turned_photo_keeps_the_mark_of_a_received_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let photo = dir.path().join("IMG_1.jpg");
+    // The smallest JPEG the rotation takes: start, a scan, end.
+    std::fs::write(
+        &photo,
+        [0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0xAA, 0xBB, 0xFF, 0xD9],
+    )
+    .unwrap();
+    nectarlink_core::mark_from_elsewhere(&photo);
+    let zone = |path: &Path| {
+        let mut stream = path.as_os_str().to_owned();
+        stream.push(":Zone.Identifier");
+        std::fs::read_to_string(stream).ok()
+    };
+    let Some(mark) = zone(&photo) else {
+        return; // A volume without alternate data streams takes no mark.
+    };
+    rotate_received(&photo, 1);
+    assert_eq!(crate::photo_exif::read_jpeg_orientation(&std::fs::read(&photo).unwrap()), Some(6));
+    assert_eq!(zone(&photo), Some(mark));
+}
