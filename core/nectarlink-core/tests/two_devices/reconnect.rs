@@ -566,25 +566,50 @@ async fn reconnect_times() {
     }
 }
 
+/// With its background connection off, the phone app stops the node when it
+/// goes to the background and starts a new one when it's opened, in the same
+/// process, while the old handle may still be around. Stopping has to let go
+/// of everything a new node binds.
+///
+/// Only the phone's dials greet: the PC holds each of its own before the
+/// hello, and lets it go once the two are connected, when it sends none. Left
+/// to chance, the started phone's dial (after `DEFER_DIAL` when it has the
+/// higher ID) and the PC's next one after its backoff could connect at once
+/// and both greet. The PC showed the phone online on the phone's session, the
+/// ring went out on it, and the tie-break replaced it with the PC's own a
+/// moment later. The ring failed with `Offline`: it had gone out, and the
+/// phone may have run it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
-    // With its background connection off, the phone app stops the node when it goes to the
-    // background and starts a new one when it's opened, in the same process, while the old
-    // handle may still be around. Stopping has to let go of everything a new node binds.
-    let usb_base = loop {
-        let base = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
-        let Some(last) = base.checked_add(nectarlink_core::USB_PORT_COUNT) else { continue };
-        if (base..=last).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()) {
-            break base;
-        }
+    // From below the ephemeral ranges, as the USB unit tests do. Other
+    // sockets, this process's or another's, take ports from those, and one
+    // could take the phone's port before it starts or while it's stopped: it
+    // then listens on the next one.
+    let usb_base = {
+        let step = nectarlink_core::USB_PORT_COUNT + 1;
+        let bases: Vec<u16> = (20_000u16..32_000).step_by(usize::from(step)).collect();
+        // Runs of this test in other processes at once start their search elsewhere.
+        let first = usize::try_from(std::process::id()).unwrap_or(0) % bases.len();
+        bases
+            .iter()
+            .cycle()
+            .skip(first)
+            .take(bases.len())
+            .copied()
+            .find(|&base| (base..base + step).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()))
+            .expect("a free port range")
     };
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(usb_base), &[]).await;
+    let pc_dial = pc.node.hold_at("dial.connected");
     pair_qr(&mut pc, &mut phone).await;
+    pc_dial.release();
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let usb_port = phone.node.usb_port().expect("the USB listener is up");
 
     for round in 0..3 {
+        // The PC dials again once the session ends.
+        let pc_dial = pc.node.hold_at("dial.connected");
         phone.node.shutdown().await;
         wait_for(&mut pc, "the phone goes offline", |e| match e {
             NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => {
@@ -604,6 +629,7 @@ async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
 
         wait_online_after_start(&mut phone, pc_id).await;
         wait_online(&mut pc, phone_id).await;
+        pc_dial.release();
         with_timeout("ring after starting again", pc.node.ring(phone_id, round % 2 == 0))
             .await
             .expect("connected again");
