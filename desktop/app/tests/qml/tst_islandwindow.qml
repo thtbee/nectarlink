@@ -177,6 +177,16 @@ Item {
             Preferences.nectarIsland = false
         }
 
+        function test_only_hyprland_gets_a_fixed_size_window() {
+            // Hyprland floats a window whose smallest and largest sizes match;
+            // anywhere else the Island's window keeps its sizes free.
+            compare(island.placedByHyprland, false)
+            compare(island.minimumWidth, 0)
+            compare(island.minimumHeight, 0)
+            verify(island.maximumWidth > 100000)
+            verify(island.maximumHeight > 100000)
+        }
+
         function test_on_a_mac_the_island_lives_in_the_menu_bar_unless_the_pill_is_chosen() {
             island.onMac = true
             verify(!island.inMenuBar, "the floating pill is on")

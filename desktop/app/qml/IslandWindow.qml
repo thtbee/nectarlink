@@ -1374,6 +1374,13 @@ Window {
     // until it is floated, so that isn't what to place by.
     readonly property int wantedWidth: Math.round(baseSize.width * islandScale)
     readonly property int wantedHeight: Math.round(baseSize.height * islandScale)
+    // Hyprland opens a window whose smallest and largest sizes are the same
+    // floating, so the Island shows floating from the start instead of tiling
+    // and moving the user's windows aside until it is floated.
+    minimumWidth: placedByHyprland ? wantedWidth : 0
+    maximumWidth: placedByHyprland ? wantedWidth : 16777215
+    minimumHeight: placedByHyprland ? wantedHeight : 0
+    maximumHeight: placedByHyprland ? wantedHeight : 16777215
     function placeOnHyprland() {
         if (placedByHyprland && visible)
             hyprlandPlace.restart()
