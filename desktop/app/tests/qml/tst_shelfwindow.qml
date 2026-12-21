@@ -298,6 +298,8 @@ Item {
             const button = findChild(shelf, "shelfIncognito")
             const notice = findChild(shelf, "shelfIncognitoNotice")
             const menu = findChild(shelf, "shelfIncognitoMenu")
+            // The clock's last tick is seconds old when incognito starts.
+            shelf.incognitoNow = Date.now() - 9000
             button.clicked()
             menu.chosen("60")
             menu.close()

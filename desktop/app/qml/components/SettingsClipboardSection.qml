@@ -179,6 +179,7 @@ SettingsSection {
             property real now: Date.now()
             readonly property int incognitoMinutesLeft: incognitoUntil > 0
                 ? Math.max(1, Math.ceil((incognitoUntil * 1000 - now) / 60000)) : 0
+            onIncognitoUntilChanged: now = Date.now()
             Timer {
                 interval: 10000
                 repeat: true

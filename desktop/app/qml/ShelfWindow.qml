@@ -243,6 +243,9 @@ Window {
     property real incognitoNow: Date.now()
     readonly property int incognitoMinutesLeft: incognitoUntil > 0
         ? Math.max(1, Math.ceil((incognitoUntil * 1000 - incognitoNow) / 60000)) : 0
+    // Counted from now as soon as it starts: the timer's last tick can be
+    // seconds old, which showed an hour as 61 min.
+    onIncognitoUntilChanged: incognitoNow = Date.now()
     Timer {
         interval: 10000
         repeat: true
