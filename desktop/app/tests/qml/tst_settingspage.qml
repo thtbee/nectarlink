@@ -697,9 +697,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker
-            // and the texts and calls backup's save dialog (#755).
-            compare(parts.length, 22)
+            // 15 sheets, 4 folder pickers, the ring sound picker, the webcam video picker,
+            // the texts and calls backup's save dialog (#755), and the settings file's
+            // two dialogs and its import sheet (#1607).
+            compare(parts.length, 25)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1026,7 +1027,7 @@ Item {
             compare(again.title, "Delete 1 clip?")
             firstIn(again, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
             compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
-                    { incognito: false, items: 100, seconds: 3600 })
+                    { incognito: false, items: 100, seconds: 3600, until: 0 })
             ClipboardOverlays.clipsToDelete = 0
             ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
@@ -1037,7 +1038,112 @@ Item {
             const page = make()
             compare(pickClipLimit(page, "clipboardRetention", "0"), null)
             compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy),
-                    { incognito: true, items: 50, seconds: 0 })
+                    { incognito: true, items: 50, seconds: 0, until: 0 })
+            ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
+        }
+
+        // Settings to a file and back (#1607): General has the row, and
+        // importing says what the file changes and leaves out before it asks.
+        function test_importing_settings_asks_first_and_says_what_is_left_out() {
+            const page = make()
+            page.showSection("general")
+            verify(findChild(page, "settingsFileRow"), "the row is in General")
+            verify(findChild(page, "exportSettingsButton"))
+            verify(findChild(page, "importSettingsButton"))
+            Preferences.settingsImports = []
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 4, changed: 3,
+                skipped: ["obsPassword", "somethingNew"], excluded: 1 })
+            page.askToImport("file:///C:/Users/me/NectarLink settings.json")
+            const sheet = onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
+            verify(sheet && sheet.opened, "it asks first")
+            compare(findChild(sheet, "settingsImportDetail").text, "Settings it changes: 3. The rest stay as they are.")
+            const skipped = findChild(sheet, "settingsImportSkipped")
+            verify(skipped.visible)
+            compare(skipped.text, "Left out: obsPassword, somethingNew")
+            verify(!findChild(sheet, "settingsImportDeletes").visible, "nothing is kept for less time")
+            compare(Preferences.settingsImports.length, 0, "nothing changes while it asks")
+            const confirm = findChild(sheet, "settingsImportConfirm")
+            verify(confirm.visible)
+            confirm.clicked()
+            compare(Preferences.settingsImports, ["file:///C:/Users/me/NectarLink settings.json"])
+            verify(!sheet.opened)
+
+            // A file that isn't settings says why, and offers nothing to import.
+            Preferences.settingsFileReport = JSON.stringify({ ok: false, error: "This isn't a NectarLink settings file.",
+                applied: 0, changed: 0, skipped: [], excluded: 0 })
+            page.askToImport("file:///C:/Users/me/notes.json")
+            verify(sheet.opened)
+            compare(findChild(sheet, "settingsImportDetail").text, "This isn't a NectarLink settings file.")
+            verify(!findChild(sheet, "settingsImportConfirm").visible)
+            verify(!findChild(sheet, "settingsImportSkipped").visible)
+            sheet.close()
+
+            // Nothing to change: nothing to import.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 5, changed: 0, skipped: [], excluded: 0 })
+            page.askToImport("file:///C:/Users/me/same.json")
+            compare(findChild(sheet, "settingsImportDetail").text, "Your settings already match this file.")
+            verify(!findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+            compare(Preferences.settingsImports.length, 1)
+            Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
+        }
+
+        function test_importing_says_what_shorter_retention_deletes() {
+            const page = make()
+            page.showSection("general")
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 3, changed: 3, skipped: [],
+                excluded: 0, shortened: [{ key: "notificationHistoryDays", days: 3 },
+                    { key: "timelineRetentionDays", days: 365 }, { key: "chatRetentionDays", days: 7 }] })
+            page.askToImport("file:///C:/Users/me/short.json")
+            const sheet = onDemandParts(page).map((p) => p.item).find((it) => it && it.objectName === "settingsImportSheet")
+            const deletes = findChild(sheet, "settingsImportDeletes")
+            verify(deletes.visible, "it says what goes before importing")
+            compare(deletes.text, "Notification history older than 3 days is deleted now.\n"
+                + "Timeline entries on this PC older than a year are deleted now.\n"
+                + "Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
+            verify(findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+
+            // Each choice has its own words.
+            compare(page.importDeletes([{ key: "chatRetentionDays", days: 1 }, { key: "chatRetentionDays", days: 30 },
+                { key: "timelineRetentionDays", days: 30 }, { key: "timelineRetentionDays", days: 90 },
+                { key: "notificationHistoryDays", days: 1 }, { key: "notificationHistoryDays", days: 7 },
+                { key: "notificationHistoryDays", days: 30 }]), [
+                "Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.",
+                "Chat notes on this PC older than 30 days are deleted now. Files stay, and your other devices keep their copies.",
+                "Timeline entries on this PC older than 30 days are deleted now.",
+                "Timeline entries on this PC older than 90 days are deleted now.",
+                "Notification history older than a day is deleted now.",
+                "Notification history older than a week is deleted now.",
+                "Notification history older than 30 days is deleted now."
+            ])
+            compare(page.importDeletes([{ key: "somethingElse", days: 1 }]), [])
+            compare(page.importDeletes(undefined), [])
+
+            // A file that changes nothing deletes nothing.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 3, changed: 0, skipped: [],
+                excluded: 0, shortened: [{ key: "chatRetentionDays", days: 7 }] })
+            page.askToImport("file:///C:/Users/me/same.json")
+            verify(!findChild(sheet, "settingsImportDeletes").visible)
+            sheet.close()
+            Preferences.settingsFileReport = '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
+        }
+
+        // Timed incognito from the Shelf (#1611): the switch says when it
+        // ends, new limits keep that end, and turning it off drops it.
+        function test_timed_incognito_shows_its_time_left_in_settings() {
+            ClipboardOverlays.startIncognito(15)
+            const page = make()
+            page.showSection("clipboard")
+            const toggle = findChild(page, "clipboardIncognito")
+            verify(toggle.checked)
+            verify(firstIn(page, (it) => it.text === "Ends in 15 min. Clips still sync."), "the time left shows")
+            ClipboardOverlays.clipsToDelete = 0
+            pickClipLimit(page, "clipboardRetention", "0")
+            verify(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).until > 0, "new limits keep the end")
+            toggle.toggled(false)
+            compare(JSON.parse(ClipboardOverlays.clipboardHistoryPolicy).until, 0)
+            verify(firstIn(page, (it) => it.text === "Pause saving new clips to history on this PC. Clips still sync."))
             ClipboardOverlays.applyClipboardHistoryPolicy(false, 50, 604800)
         }
 

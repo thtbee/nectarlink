@@ -237,6 +237,27 @@ Window {
     // The clips as plain objects, read again whenever the model's rows change.
     readonly property var history: ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
     readonly property var historyPolicy: JSON.parse(ClipboardOverlays.clipboardHistoryPolicy || "{}")
+    // Timed incognito (#1611): when it ends, in Unix seconds, or 0; and the
+    // whole minutes left, at least one, kept current while it shows.
+    readonly property real incognitoUntil: Boolean(historyPolicy.incognito) ? Number(historyPolicy.until || 0) : 0
+    property real incognitoNow: Date.now()
+    readonly property int incognitoMinutesLeft: incognitoUntil > 0
+        ? Math.max(1, Math.ceil((incognitoUntil * 1000 - incognitoNow) / 60000)) : 0
+    Timer {
+        interval: 10000
+        repeat: true
+        running: shelfWin.visible && shelfWin.incognitoUntil > 0
+        triggeredOnStart: true
+        onTriggered: shelfWin.incognitoNow = Date.now()
+    }
+    // How long incognito lasts, picked when it's turned on from the Shelf.
+    function incognitoEntries() {
+        return [
+            { key: "15", label: qsTr("For 15 minutes") },
+            { key: "60", label: qsTr("For 1 hour") },
+            { key: "0", label: qsTr("Until I turn it off") }
+        ]
+    }
 
     // Where a clip came from, worded as Home words it (#1280): the device it
     // came from, or the devices this PC sent it to. The bare name read as
@@ -931,7 +952,9 @@ Window {
                             onClicked: ClipboardOverlays.refreshShelf()
                         }
 
+                        // On: turns it off. Off: asks for how long (#1611).
                         IconButton {
+                            id: incognitoButton
                             objectName: "shelfIncognito"
                             iconPath: Icons.eyeOff
                             tonal: Boolean(shelfWin.historyPolicy.incognito)
@@ -939,9 +962,14 @@ Window {
                             label: qsTr("Incognito mode")
                             Accessible.checkable: true
                             Accessible.checked: Boolean(shelfWin.historyPolicy.incognito)
-                            onClicked: ClipboardOverlays.applyClipboardHistoryPolicy(
-                                !shelfWin.historyPolicy.incognito, shelfWin.historyPolicy.items,
-                                shelfWin.historyPolicy.seconds)
+                            onClicked: {
+                                if (shelfWin.historyPolicy.incognito)
+                                    ClipboardOverlays.applyClipboardHistoryPolicy(false, shelfWin.historyPolicy.items,
+                                        shelfWin.historyPolicy.seconds)
+                                else
+                                    incognitoMenu.openAt(incognitoButton, 0, incognitoButton.height,
+                                        shelfWin.incognitoEntries(), incognitoButton.activeFocus)
+                            }
                         }
 
                         IconButton {
@@ -975,12 +1003,15 @@ Window {
 
                     Txt {
                         id: noticeText
+                        objectName: "shelfIncognitoNoticeText"
                         width: parent.width - 16
                         anchors.centerIn: parent
                         role: "bodySmall"
                         wrapMode: Text.WordWrap
                         color: Theme.primaryContainerContent
-                        text: qsTr("Incognito is on. New clips aren't saved.")
+                        text: shelfWin.incognitoMinutesLeft > 0
+                            ? qsTr("Incognito ends in %1 min. New clips aren't saved.").arg(shelfWin.incognitoMinutesLeft)
+                            : qsTr("Incognito is on. New clips aren't saved.")
                     }
                 }
 
@@ -2323,6 +2354,12 @@ Window {
                 id: sendClipMenu
                 objectName: "shelfSendClipMenu"
                 onChosen: (key) => shelfWin.sendClipToTarget(shelfWin.selectedClip, key)
+            }
+
+            ContextMenu {
+                id: incognitoMenu
+                objectName: "shelfIncognitoMenu"
+                onChosen: (key) => ClipboardOverlays.startIncognito(Number(key))
             }
 
             ContextMenu {

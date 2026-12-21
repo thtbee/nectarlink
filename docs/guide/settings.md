@@ -185,7 +185,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Incognito mode** | **Off** | Stops this PC saving new clips to its history. Clips still sync. The Shelf's header has the same switch. |
+| **Incognito mode** | **Off** | Stops this PC saving new clips to its history. Clips still sync. The Shelf's header has the same switch, and can turn it on for 15 minutes or 1 hour; the minutes left show here then. |
 | **Move a copied item to the top** | **On** | Copying something already in history moves it to the top of recent clips. Pinned clips stay where they are. |
 | **Maximum saved clips** | `50` (`25`, `50`, `100`, `250`, `500`) | The oldest clips go first. Pinned clips don't count. |
 | **Keep clipboard history for** | `1 week` (`1 hour`, `1 day`, `1 week`, `30 days`, `Forever`) | How long unpinned clips stay. |
@@ -375,6 +375,12 @@ Language, startup, the tray and Nectar Island.
 | **Island shows** *(shown when the pill is on)* | **While something's on** | **Always** keeps the pill up with nothing on, showing your phone's name; a click opens NectarLink. **While something's on** shows it during a call, a transfer, a song or a notification. **Briefly** shows it for a few seconds when something starts or ends, then hides it until the next thing; calls stay shown all through. To never show it, turn off **Nectar Island**. |
 | **Small pill** *(shown when the pill is on)* | **Off** | Keeps the Island small on any system, showing only what's on (the album art, a transfer's progress, a call's time) without words or buttons. Point at it to open it whole. A new song, call, transfer or notification shows it whole for a few seconds. |
 | **This PC's players too** *(Windows and Linux, shown when Island triggers › Media is On)* | **Off** | Also shows music and videos playing on this PC. With more than one, a button switches between them. |
+
+#### Settings file
+
+**Settings file** in **General** saves your settings to a file and brings them back, to set up another PC the same way or this one after a reinstall. **Export** saves a small JSON file wherever you pick. **Import** reads one, says how many of your settings it changes and which of its entries it leaves out, and asks before it changes anything. If it keeps notification history, the Timeline or chat notes for less time than now, it says first what that deletes. What it changes applies at once, as if you had changed each setting here; everything else stays as it is. The file has no password, and nothing in it needs one: it holds only your preferences.
+
+These never go in the file, and are left out if a file has them: anything about your phones and other devices (their names, pinned and hidden apps, Home layouts, **Beside this PC**, folder sync and which phones play this PC's sound), this PC's own name, folders, files, screens, microphone and sound output, the OBS password, the local API and AI agents' access, and rules, which can run commands on this PC. Neither are the app's own notes to itself, such as the setup walkthrough's progress or which questions you've answered. A file from a newer NectarLink isn't imported: update NectarLink first. An entry this PC can't use as it is, such as a shortcut this PC can't register or a choice NectarLink doesn't offer, is left out rather than changed. The two lists of apps kept out of the clipboard come in together or not at all, so an app never falls out of both. A phone picked for the app's colours goes in the file as any phone's colours.
 
 **Quit NectarLink** sits in its own card at the foot of **General**. It asks first only when quitting would stop something, such as a file still sending, a call or screen sharing, and says what. `Ctrl+Q` (`Cmd+Q` on a Mac), the tray menu, a right-click on Nectar Island and the Command Palette quit the same way.
 

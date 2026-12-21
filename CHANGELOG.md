@@ -191,6 +191,23 @@ change things that need a step from you, and its notes say so.
   whether it is open or folded across reopens and restarts. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1386](https://github.com/thtbee/nectarlink/issues/1386)).
+- **Hide apps from the Apps page.** Right-click an app in **Apps** and choose **Hide from this
+  page** to leave it out of the list, **Pinned** and **Recent**; it stays on the phone. **More ›
+  Show hidden apps** brings them back to show them again. **More › Show turned-off apps**, on by
+  default, can leave out apps turned off on the phone. Both are kept for each phone. Thanks to
+  [@jed84](https://github.com/jed84) for the idea
+  ([#1606](https://github.com/thtbee/nectarlink/issues/1606)).
+- **Incognito for a while.** Turning on incognito from the Shelf asks for how long: **For 15
+  minutes**, **For 1 hour**, or **Until I turn it off**. The Shelf and **Settings › Clipboard** say
+  how many minutes are left, and incognito ends by itself when the time is up, even after a restart.
+  Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1611](https://github.com/thtbee/nectarlink/issues/1611)).
+- **Export and import your settings.** **Settings › General › Settings file** saves your settings
+  to a JSON file and brings them back on another PC or after a reinstall. Importing says how many
+  settings change and what it leaves out, and asks first; a file it can't read changes nothing.
+  Your phones, this PC's folders and devices, passwords and access for other programs stay out of
+  the file. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1607](https://github.com/thtbee/nectarlink/issues/1607)).
 
 ### Changed
 

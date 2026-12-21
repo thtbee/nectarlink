@@ -80,7 +80,7 @@ pub(super) fn sync_mirror_tap(s: &State) {
     MIRROR_TAP_ACTIVE.store(taps_mirror(s), Ordering::Release);
 }
 
-fn normalize_height(h: u32) -> u32 {
+pub(crate) fn normalize_height(h: u32) -> u32 {
     match h {
         2160 => 2160,
         1080 => 1080,

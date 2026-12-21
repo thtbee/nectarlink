@@ -20,6 +20,7 @@ mod codecs;
 mod folders;
 mod init;
 mod saving;
+mod transfer;
 
 use codecs::*;
 use folders::*;
@@ -197,7 +198,8 @@ pub mod qobject {
         #[qproperty(i32, battery_low_threshold)]
         /// How much of a phone's sound is held before it plays, in ms.
         #[qproperty(i32, phone_sound_buffer_ms)]
-        /// Goes up when an app is pinned or unpinned, so Apps reads the pins again.
+        /// Goes up when an app is pinned or unpinned, hidden or shown again, or
+        /// turned-off apps are hidden or shown, so Apps reads them again.
         #[qproperty(i32, pins_revision, cxx_name = "pinsRevision")]
         /// The devices pinned to the sidebar (#873): a JSON list of device
         /// IDs, in the user's order. Changed with `setRailPinned` and
@@ -616,6 +618,39 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppPinned"]
         fn set_app_pinned(self: Pin<&mut Preferences>, device_id: &QString, pkg: &QString, on: bool);
+        /// Saves the preferences to a settings file (#1607), from a picker's
+        /// `file:` URL; whether it did. Says so either way.
+        #[qinvokable]
+        #[cxx_name = "exportSettings"]
+        fn export_settings(self: &Preferences, url: &QString) -> bool;
+        /// What importing the settings file at a picker's URL would do, as
+        /// JSON `{ ok, error, applied, changed, skipped, excluded }`, without
+        /// changing anything (#1607).
+        #[qinvokable]
+        #[cxx_name = "checkSettingsFile"]
+        fn check_settings_file(self: &Preferences, url: &QString) -> QString;
+        /// Imports the settings file at a picker's URL (#1607): its valid keys
+        /// apply, the rest stay as they are. Says how it went; the same JSON
+        /// as `checkSettingsFile`.
+        #[qinvokable]
+        #[cxx_name = "importSettings"]
+        fn import_settings(self: Pin<&mut Preferences>, url: &QString) -> QString;
+        /// A phone's apps hidden from Apps (#1606) as a JSON list of app keys.
+        #[qinvokable]
+        #[cxx_name = "hiddenApps"]
+        fn hidden_apps(self: &Preferences, device_id: &QString) -> QString;
+        /// Hides an app from Apps, or shows it again (#1606).
+        #[qinvokable]
+        #[cxx_name = "setAppHidden"]
+        fn set_app_hidden(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, on: bool);
+        /// Whether a phone's Apps page leaves out turned-off apps (#1606).
+        #[qinvokable]
+        #[cxx_name = "hideOffApps"]
+        fn hide_off_apps(self: &Preferences, device_id: &QString) -> bool;
+        /// Leaves turned-off apps out of a phone's Apps page, or shows them (#1606).
+        #[qinvokable]
+        #[cxx_name = "setHideOffApps"]
+        fn set_hide_off_apps(self: Pin<&mut Preferences>, device_id: &QString, on: bool);
         /// Pins a device to the sidebar (last), or unpins it (#873).
         #[qinvokable]
         #[cxx_name = "setRailPinned"]
@@ -1282,6 +1317,29 @@ impl qobject::Preferences {
 
     pub fn set_app_pinned(mut self: Pin<&mut Self>, device_id: &QString, pkg: &QString, on: bool) {
         crate::settings::set_app_pinned(&String::from(device_id), &String::from(pkg), on);
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn hidden_apps(&self, device_id: &QString) -> QString {
+        let hidden = crate::settings::hidden_apps(&String::from(device_id));
+        QString::from(&serde_json::to_string(&hidden).unwrap_or_else(|_| "[]".into()))
+    }
+
+    pub fn set_app_hidden(mut self: Pin<&mut Self>, device_id: &QString, key: &QString, on: bool) {
+        crate::settings::set_app_hidden(&String::from(device_id), &String::from(key), on);
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn hide_off_apps(&self, device_id: &QString) -> bool {
+        crate::settings::apps_hide_off(&String::from(device_id))
+    }
+
+    pub fn set_hide_off_apps(mut self: Pin<&mut Self>, device_id: &QString, on: bool) {
+        crate::settings::set_apps_hide_off(&String::from(device_id), on);
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();
@@ -2083,9 +2141,18 @@ impl qobject::Preferences {
             update_channel: String::from(&p.update_channel),
             battery_alerts: p.battery_alerts,
             disconnect_alerts: p.disconnect_alerts,
-            battery_full_threshold: p.battery_full_threshold.clamp(50, 100) as u8,
-            battery_low_threshold: p.battery_low_threshold.clamp(5, 50) as u8,
-            phone_sound_buffer_ms: p.phone_sound_buffer_ms.clamp(20, 500) as u16,
+            battery_full_threshold: crate::settings::within(
+                p.battery_full_threshold,
+                &crate::settings::BATTERY_FULL_THRESHOLDS,
+            ),
+            battery_low_threshold: crate::settings::within(
+                p.battery_low_threshold,
+                &crate::settings::BATTERY_LOW_THRESHOLDS,
+            ),
+            phone_sound_buffer_ms: crate::settings::within(
+                p.phone_sound_buffer_ms,
+                &crate::settings::PHONE_SOUND_BUFFERS_MS,
+            ),
             phone_sound_volume: crate::settings::phone_sound_volume(),
             ui_scale: u16::try_from(p.ui_scale).unwrap_or(100),
             text_size: u16::try_from(p.text_size).unwrap_or(100),
@@ -2096,6 +2163,9 @@ impl qobject::Preferences {
             keep_screen_off: crate::settings::keep_screen_off_phones(),
             device_nicknames: crate::settings::device_nicknames(),
             pinned_apps: crate::settings::pinned_apps_all(),
+            hidden_apps: crate::settings::hidden_apps_all(),
+            apps_hide_off: crate::settings::apps_hide_off_phones(),
+            incognito_until: crate::settings::incognito_until(),
             home_layouts: crate::settings::home_layouts_all(),
             rail_devices: crate::settings::rail_devices(),
             rail_pages: crate::settings::rail_pages(),

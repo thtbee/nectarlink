@@ -404,6 +404,8 @@ fn on_copy(clip: Clip, no_history: bool) {
         });
         return;
     }
+    // Timed incognito that's over doesn't keep this copy out (#1611).
+    crate::bridge::clipboard_overlays::end_incognito_if_due(&node);
     let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else { return };
@@ -526,6 +528,8 @@ pub fn send_now(device: DeviceId) {
         }
         Clip::Text { .. } | Clip::Image(_) => {}
     }
+    // Timed incognito that's over doesn't keep this copy out (#1611).
+    crate::bridge::clipboard_overlays::end_incognito_if_due(&node);
     let skip_history = node.clipboard_history_policy().0;
     core_host::spawn(async move {
         let Some(content) = Content::from_clip(clip).await else {

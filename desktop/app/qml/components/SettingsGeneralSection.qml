@@ -575,6 +575,37 @@ SettingsSection {
         // Quit NectarLink lives at the foot of General rather than
         // pinned under the sidebar categories, so scrolling or
         // clicking near the bottom of the rail cannot quit by mistake.
+        // Settings to a file and back, for another PC or a reinstall (#1607).
+        Card {
+            width: parent.width
+            ListRow {
+                objectName: "settingsFileRow"
+                width: parent.width
+                newKey: "settings-file"
+                iconPath: StrokeIcons.settingsFolder
+                title: qsTranslate("SettingsPage", "Settings file")
+                description: qsTranslate("SettingsPage", "Save your settings to a file, or bring them in from one on another PC. Phones, folders and passwords stay out.")
+                property string searchKeywords: qsTranslate("SettingsPage", "export import backup restore move")
+                Row {
+                    spacing: 8
+                    Button {
+                        objectName: "exportSettingsButton"
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Export")
+                        onClicked: page.exportSettings()
+                    }
+                    Button {
+                        objectName: "importSettingsButton"
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Import")
+                        onClicked: page.importSettings()
+                    }
+                }
+            }
+        }
+
         Card {
             id: quitCard
             width: parent.width

@@ -15,6 +15,7 @@ mod model;
 mod persistence;
 mod runtime;
 mod store;
+pub mod transfer;
 mod tray;
 mod types;
 

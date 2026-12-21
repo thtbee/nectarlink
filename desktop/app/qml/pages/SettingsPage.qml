@@ -832,6 +832,140 @@ Item {
         }
     }
 
+    // Settings to a file and back (#1607). Importing says first what the
+    // file changes and what it leaves out, and asks.
+    function exportSettings() { settingsExporter.load().open() }
+    function importSettings() { settingsImporter.load().open() }
+    function askToImport(url) {
+        let report = { ok: false, error: "", applied: 0, changed: 0, skipped: [], shortened: [] }
+        try { report = JSON.parse(Preferences.checkSettingsFile(url)) } catch (e) {}
+        settingsImportSheet.load().ask(url, report)
+    }
+
+    // What an import deletes by keeping something for less time than now,
+    // as Settings says it for chat notes.
+    function importDeletes(shortened) {
+        const lines = []
+        for (const { key, days } of shortened || []) {
+            const line = key === "chatRetentionDays"
+                ? (days === 1
+                    ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
+                    : days === 7
+                    ? qsTr("Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
+                    : qsTr("Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.").arg(days))
+                : key === "timelineRetentionDays"
+                ? (days === 30 ? qsTr("Timeline entries on this PC older than 30 days are deleted now.")
+                    : days === 90 ? qsTr("Timeline entries on this PC older than 90 days are deleted now.")
+                    : days === 365 ? qsTr("Timeline entries on this PC older than a year are deleted now.")
+                    : "")
+                : key === "notificationHistoryDays"
+                ? (days === 1 ? qsTr("Notification history older than a day is deleted now.")
+                    : days === 3 ? qsTr("Notification history older than 3 days is deleted now.")
+                    : days === 7 ? qsTr("Notification history older than a week is deleted now.")
+                    : days === 30 ? qsTr("Notification history older than 30 days is deleted now.")
+                    : "")
+                : ""
+            if (line !== "")
+                lines.push(line)
+        }
+        return lines
+    }
+
+    OnDemand {
+        id: settingsExporter
+        FileDialog {
+            title: qsTr("Export settings")
+            fileMode: FileDialog.SaveFile
+            nameFilters: [qsTr("Settings files (*.json)")]
+            defaultSuffix: "json"
+            onAccepted: Preferences.exportSettings(selectedFile.toString())
+        }
+    }
+
+    OnDemand {
+        id: settingsImporter
+        FileDialog {
+            title: qsTr("Import settings")
+            fileMode: FileDialog.OpenFile
+            nameFilters: [qsTr("Settings files (*.json)"), qsTr("All files (*)")]
+            onAccepted: page.askToImport(selectedFile.toString())
+        }
+    }
+
+    OnDemand {
+        id: settingsImportSheet
+        Sheet {
+            id: sheet
+            objectName: "settingsImportSheet"
+            cardWidth: 420
+            property string url: ""
+            property var report: ({})
+            readonly property bool canImport: report.ok === true && report.changed > 0
+            function ask(url, report) {
+                sheet.url = url
+                sheet.report = report
+                open()
+            }
+            Column {
+                width: parent.width
+                spacing: 16
+                Txt {
+                    width: parent.width
+                    role: "headline"
+                    wrapMode: Text.WordWrap
+                    text: sheet.report.ok === true ? qsTr("Import settings?") : qsTr("Can't import these settings")
+                }
+                Txt {
+                    objectName: "settingsImportDetail"
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    muted: true
+                    text: sheet.report.ok !== true ? String(sheet.report.error || "")
+                        : sheet.report.changed > 0 ? qsTr("Settings it changes: %1. The rest stay as they are.").arg(sheet.report.changed)
+                        : qsTr("Your settings already match this file.")
+                }
+                Txt {
+                    objectName: "settingsImportDeletes"
+                    readonly property var lines: sheet.report.ok === true && sheet.report.changed > 0
+                        ? page.importDeletes(sheet.report.shortened) : []
+                    width: parent.width
+                    visible: lines.length > 0
+                    wrapMode: Text.WordWrap
+                    role: "body"
+                    text: lines.join("\n")
+                }
+                Txt {
+                    objectName: "settingsImportSkipped"
+                    width: parent.width
+                    visible: sheet.report.ok === true && (sheet.report.skipped || []).length > 0
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    muted: true
+                    text: qsTr("Left out: %1").arg((sheet.report.skipped || []).join(", "))
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    Button {
+                        variant: "text"
+                        text: sheet.canImport ? qsTr("Cancel") : qsTr("Close")
+                        onClicked: sheet.close()
+                    }
+                    Button {
+                        objectName: "settingsImportConfirm"
+                        visible: sheet.canImport
+                        text: qsTr("Import")
+                        onClicked: {
+                            Preferences.importSettings(sheet.url)
+                            sheet.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // The folder a FolderDialog was accepted with, as a URL string.
     function pickedFolder(dialog) {
         const picked = dialog.selectedFolder.toString()

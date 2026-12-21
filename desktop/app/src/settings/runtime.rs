@@ -363,12 +363,27 @@ pub fn set_away_mode(on: bool) {
     }
 }
 
+/// The charge a full-battery alert can be set to, in percent.
+pub const BATTERY_FULL_THRESHOLDS: std::ops::RangeInclusive<u8> = 50..=100;
+/// The charge a low-battery alert can be set to, in percent.
+pub const BATTERY_LOW_THRESHOLDS: std::ops::RangeInclusive<u8> = 5..=50;
+/// How much of a phone's sound the PC can hold before playing it.
+pub const PHONE_SOUND_BUFFERS_MS: std::ops::RangeInclusive<u16> = 20..=500;
+/// How loud a phone's sound can play here, in percent of what it sends.
+pub const PHONE_SOUND_VOLUMES: std::ops::RangeInclusive<u8> = 0..=100;
+
+/// `value`, a number from Settings, brought into `range`.
+pub fn within<T: Copy + Into<i32> + TryFrom<i32>>(value: i32, range: &std::ops::RangeInclusive<T>) -> T {
+    let (start, end) = (*range.start(), *range.end());
+    T::try_from(value.clamp(start.into(), end.into())).unwrap_or(start)
+}
+
 pub fn battery_full_threshold() -> u8 {
     read_runtime(|s| s.battery_full_threshold)
 }
 
 pub fn set_battery_full_threshold(threshold: u8) {
-    let clamped = threshold.clamp(50, 100);
+    let clamped = threshold.clamp(*BATTERY_FULL_THRESHOLDS.start(), *BATTERY_FULL_THRESHOLDS.end());
     change_runtime(|s| s.battery_full_threshold = clamped);
 }
 
@@ -378,7 +393,7 @@ pub fn phone_sound_buffer_ms() -> u32 {
 }
 
 pub fn set_phone_sound_buffer_ms(ms: u16) {
-    let ms = ms.clamp(20, 500);
+    let ms = ms.clamp(*PHONE_SOUND_BUFFERS_MS.start(), *PHONE_SOUND_BUFFERS_MS.end());
     change_runtime(|s| s.phone_sound_buffer_ms = ms);
 }
 
@@ -397,7 +412,7 @@ pub fn phone_sound_volume() -> u8 {
 }
 
 pub fn set_phone_sound_volume(level: u8) {
-    let level = level.min(100);
+    let level = level.min(*PHONE_SOUND_VOLUMES.end());
     change_runtime(|s| s.phone_sound_volume = level);
 }
 
@@ -418,7 +433,7 @@ pub fn battery_low_threshold() -> u8 {
 }
 
 pub fn set_battery_low_threshold(threshold: u8) {
-    let clamped = threshold.clamp(5, 50);
+    let clamped = threshold.clamp(*BATTERY_LOW_THRESHOLDS.start(), *BATTERY_LOW_THRESHOLDS.end());
     change_runtime(|s| s.battery_low_threshold = clamped);
 }
 
@@ -450,6 +465,103 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
         }
         if list.is_empty() {
             map.remove(device);
+        }
+    });
+}
+
+/// Most apps hidden on one phone (#1606): far more than a phone holds.
+pub const MAX_HIDDEN_APPS: usize = 1000;
+
+/// Every phone's hidden apps (#1606), by device ID: app keys.
+pub fn hidden_apps_all() -> std::collections::HashMap<String, Vec<String>> {
+    read_runtime(|s| s.hidden_apps.clone())
+}
+
+pub fn set_hidden_apps_all(hidden: std::collections::HashMap<String, Vec<String>>) {
+    change_runtime(|s| s.hidden_apps = hidden);
+}
+
+/// `device`'s hidden apps.
+pub fn hidden_apps(device: &str) -> Vec<String> {
+    read_runtime(|s| s.hidden_apps.get(device).cloned()).unwrap_or_default()
+}
+
+/// Hides `key` on `device`'s Apps page (up to [`MAX_HIDDEN_APPS`]) or shows it again.
+pub fn set_app_hidden(device: &str, key: &str, on: bool) {
+    if device.is_empty() || key.is_empty() {
+        return;
+    }
+    change_runtime(|s| {
+        let map = &mut s.hidden_apps;
+        let list = map.entry(device.to_owned()).or_default();
+        list.retain(|k| k != key);
+        if on && list.len() < MAX_HIDDEN_APPS {
+            list.push(key.to_owned());
+        }
+        if list.is_empty() {
+            map.remove(device);
+        }
+    });
+}
+
+/// Hidden apps as they may be kept: no blank device or key, each key once,
+/// at most [`MAX_HIDDEN_APPS`] a phone, and no phone without any.
+pub fn normalize_hidden_apps(
+    hidden: std::collections::HashMap<String, Vec<String>>,
+) -> std::collections::HashMap<String, Vec<String>> {
+    hidden
+        .into_iter()
+        .filter(|(device, _)| !device.trim().is_empty())
+        .filter_map(|(device, keys)| {
+            let mut kept: Vec<String> = Vec::new();
+            for key in keys {
+                if !key.trim().is_empty()
+                    && key.len() <= 512
+                    && !kept.contains(&key)
+                    && kept.len() < MAX_HIDDEN_APPS
+                {
+                    kept.push(key);
+                }
+            }
+            (!kept.is_empty()).then_some((device, kept))
+        })
+        .collect()
+}
+
+/// A list of device IDs as it may be kept: no blanks, each once.
+pub fn normalize_device_list(devices: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for device in devices {
+        if !device.trim().is_empty() && !out.contains(&device) {
+            out.push(device);
+        }
+    }
+    out
+}
+
+/// The phones whose Apps page leaves out turned-off apps (#1606).
+pub fn apps_hide_off_phones() -> Vec<String> {
+    read_runtime(|s| s.apps_hide_off.clone())
+}
+
+pub fn set_apps_hide_off_phones(phones: Vec<String>) {
+    change_runtime(|s| s.apps_hide_off = phones);
+}
+
+/// Whether `device`'s Apps page leaves out turned-off apps.
+pub fn apps_hide_off(device: &str) -> bool {
+    read_runtime(|s| s.apps_hide_off.iter().any(|d| d == device))
+}
+
+/// Leaves turned-off apps out of `device`'s Apps page, or shows them again.
+pub fn set_apps_hide_off(device: &str, on: bool) {
+    if device.is_empty() {
+        return;
+    }
+    change_runtime(|s| {
+        s.apps_hide_off.retain(|d| d != device);
+        if on {
+            s.apps_hide_off.push(device.to_owned());
         }
     });
 }
@@ -887,6 +999,9 @@ impl Settings {
         set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
+        set_hidden_apps_all(self.hidden_apps.clone());
+        set_incognito_until(self.incognito_until);
+        set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
         set_rail_pages(self.rail_pages.clone());

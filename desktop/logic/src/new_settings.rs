@@ -12,6 +12,7 @@ use serde::Serialize;
 /// The settings that are new, as (key, section ID in the Settings page).
 /// A key with the section's own ID marks a whole new section.
 pub const NEW: &[(&str, &str)] = &[
+    ("settings-file", "general"),
     ("screen-edge-drop", "files"),
     ("settings-layout", "appearance"),
     ("text-size", "appearance"),

@@ -165,6 +165,14 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 6. The phone's sound comes to your PC with its app windows, and the phone itself goes quiet. It's the phone's whole sound, so with several app windows open you hear all of them. The speaker icon in any `app window` toolbar mutes it on the PC, and the sound stops when you close the last `app window`.
 7. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
 
+### Hiding Apps from the Apps Page
+
+To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded and marked **Hidden**. Showing them lasts until you leave the page.
+
+The same menu has **Show turned-off apps**, on by default. Turn it off to leave out apps turned off on the phone. **System apps** still lists every app, hidden and turned-off ones too.
+
+Both are kept for each phone and stay across restarts.
+
 ### Looking After Your Phone's Apps from the PC
 
 With `Elevated`, **Apps** also does what the phone's App info screen does. This works on any Android version, including Android Go phones that can't open apps in windows. On a phone like that, a note above the apps says why they don't open, and clicking an app highlights the note.

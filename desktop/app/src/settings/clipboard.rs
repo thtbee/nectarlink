@@ -2,6 +2,61 @@
 
 use super::*;
 
+/// The longest timed incognito (#1611): a day. The Shelf offers 15 minutes
+/// and an hour.
+pub const MAX_INCOGNITO_MINUTES: u32 = 24 * 60;
+
+/// When incognito started at `now_secs` for `minutes` ends, in Unix
+/// seconds; `None` for no end (0 or fewer minutes: until it's turned off).
+pub fn incognito_until_after(now_secs: u64, minutes: i32) -> Option<u64> {
+    let minutes = u32::try_from(minutes).ok().filter(|&m| m > 0)?.min(MAX_INCOGNITO_MINUTES);
+    Some(now_secs.saturating_add(u64::from(minutes) * 60))
+}
+
+/// Whether timed incognito that ends at `until` is over at `now_secs`.
+pub fn incognito_is_due(until: Option<u64>, now_secs: u64) -> bool {
+    until.is_some_and(|until| now_secs >= until)
+}
+
+/// When timed incognito ends (#1611), or `None`.
+pub fn incognito_until() -> Option<u64> {
+    read_runtime(|s| s.incognito_until)
+}
+
+pub fn set_incognito_until(until: Option<u64>) {
+    change_runtime(|s| s.incognito_until = until);
+}
+
+/// Sets and saves when timed incognito ends (`None`: it doesn't).
+pub fn remember_incognito_until(until: Option<u64>) {
+    set_incognito_until(until);
+    save_value_in_background(&crate::core_host::host().data_dir, "incognitoUntil", |settings| {
+        settings.incognito_until = until;
+    });
+}
+
+/// Held while incognito starts, turns on or off, or ends when due (#1611),
+/// so an end checked before a change can't land after it.
+static INCOGNITO_CHANGES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Runs `change`, which starts incognito or turns it on or off, with no
+/// end of timed incognito in between.
+pub fn change_incognito<T>(change: impl FnOnce() -> T) -> T {
+    let _held = INCOGNITO_CHANGES.lock().unwrap_or_else(|e| e.into_inner());
+    change()
+}
+
+/// Ends timed incognito whose end was `checked`, if that's still its end and
+/// it's due at `now_secs`: `end` turns it off and forgets the end, and says
+/// whether it did. Incognito started or changed since `checked` was read has
+/// another end, or none, and is left alone. Whether it ended.
+pub fn end_incognito_at(checked: Option<u64>, now_secs: u64, end: impl FnOnce() -> bool) -> bool {
+    change_incognito(|| {
+        let until = incognito_until();
+        until == checked && incognito_is_due(until, now_secs) && end()
+    })
+}
+
 /// Most apps kept out of clipboard history (#1279).
 pub const MAX_CLIPBOARD_EXCLUDED_APPS: usize = 64;
 

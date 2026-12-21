@@ -7,6 +7,7 @@ mod model;
 mod persistence;
 mod runtime;
 mod store;
+mod transfer;
 mod tray;
 
 /// Every key the settings file holds, as saved. Settings keys are never
@@ -178,7 +179,8 @@ const ALWAYS_SAVED_KEYS: [&str; 164] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 29] = [
+const SAVED_WHEN_SET_KEYS: [&str; 32] = [
+    "appsHideOff",
     "automationRules",
     "besideOptions",
     "callMic",
@@ -186,8 +188,10 @@ const SAVED_WHEN_SET_KEYS: [&str; 29] = [
     "clipboardHistoryExcludedApps",
     "deviceNicknames",
     "folderSyncRules",
+    "hiddenApps",
     "hiddenRailPages",
     "homeLayouts",
+    "incognitoUntil",
     "keepScreenOff",
     "mediaPlayerCustomOrder",
     "pcAudioPhones",
