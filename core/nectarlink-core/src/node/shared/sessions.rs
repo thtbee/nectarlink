@@ -46,6 +46,7 @@ impl Shared {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), SHUTTING_DOWN);
             return None;
         }
+        let mut replaced = false;
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
             if keeps_existing_session(is_usb, existing, dialer) {
                 drop(sessions);
@@ -53,6 +54,7 @@ impl Shared {
                 return None;
             }
             existing.close(CLOSE_DUPLICATE, b"duplicate");
+            replaced = true;
         }
 
         let localsend = remote.localsend_fingerprint().map(str::to_ascii_lowercase);
@@ -94,6 +96,15 @@ impl Shared {
         session.hold_for_proximity(held_while_away);
         sessions.insert(peer, session.clone());
         drop(sessions);
+        // The session it replaced ends as not the current one, so its own end
+        // tears nothing down (`on_session_end`). Its mirrorings end here
+        // instead: their streams went with it, and a peer whose app restarted
+        // and dialed again has forgotten them. Left running, each restart left
+        // another app window's display, encoder and wake lock on the phone
+        // (#1613). Before `start`: nothing from the new session is recorded yet.
+        if replaced {
+            self.stop_outgoing_mirrors(peer);
+        }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);
 
@@ -216,19 +227,25 @@ impl Shared {
                 let platform = self.platform.clone();
                 tokio::task::spawn_blocking(move || platform.pointer_leave(&peer));
             }
-            let outgoing = self.take_outgoing_mirror_sessions(&ended.peer);
-            if !outgoing.is_empty() {
-                let peer = ended.peer;
-                let platform = self.platform.clone();
-                tokio::task::spawn_blocking(move || {
-                    for session_id in outgoing {
-                        platform.mirror_stop_requested(&peer, session_id);
-                    }
-                });
-            }
+            self.stop_outgoing_mirrors(ended.peer);
             let _ = self.store.clear_send_queue_retry_delays(&ended.peer);
             self.queue_notify.notify_waiters();
         }
+    }
+
+    /// Ends what this device was sending `peer` (its screen, app windows,
+    /// sound) on the platform's side.
+    fn stop_outgoing_mirrors(&self, peer: DeviceId) {
+        let outgoing = self.take_outgoing_mirror_sessions(&peer);
+        if outgoing.is_empty() {
+            return;
+        }
+        let platform = self.platform.clone();
+        tokio::task::spawn_blocking(move || {
+            for session_id in outgoing {
+                platform.mirror_stop_requested(&peer, session_id);
+            }
+        });
     }
 
     pub(in crate::node) fn start_supervisor(self: &Arc<Self>, peer: DeviceId) {

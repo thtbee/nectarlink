@@ -433,6 +433,81 @@ async fn the_phone_sound_plays_on_the_pc_without_its_screen() {
     assert!(screen.got.lock().unwrap().iter().any(|g| g == "sound ended"));
 }
 
+/// A PC whose app restarts dials again before the phone sees its old
+/// session go (#1613): the new session replaces the old one, with no offline
+/// between. What the phone was sending the old app ends then, as it would
+/// have had the PC gone offline first. Left running, each restart left
+/// another app window's display, encoder and wake lock on the phone.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_restarts_and_dials_again_ends_what_the_phone_sent_its_old_app() {
+    let sound_only = nectarlink_core::MirrorStart {
+        max_size: 0,
+        fps: 0,
+        bitrate: 0,
+        audio: true,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: true,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: false,
+        notification_key: None,
+        camera: false,
+    };
+    let pc_offers = [nectarlink_core::MIRROR_LISTEN];
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &pc_offers).await;
+    let mut phone = device_with(
+        "Pixel",
+        DeviceKind::Phone,
+        &[
+            nectarlink_core::MIRROR_CAPTURE,
+            nectarlink_core::MIRROR_AUDIO_PLAYBACK,
+            nectarlink_core::MIRROR_SOUND,
+        ],
+    )
+    .await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("start", pc.node.mirror_start(phone_id, sound_only)).await.unwrap();
+    assert_eq!(*phone.platform.mirror_asks.lock().unwrap(), ["start 0 with sound, sound only"]);
+    let first = phone.node.session_epoch(&pc_id).expect("connected");
+    while phone.events.try_recv().is_ok() {}
+
+    // The old app is gone without a word: its session is still up on the
+    // phone, and it never dials again.
+    let old_gone = pc.node.hold_at("supervisor.session_ended");
+    let TestDevice { node: old_pc, dir, .. } = pc;
+    // The app starts again and dials.
+    let pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    let mut caps = vec!["media.control".to_owned()];
+    caps.extend(pc_offers.iter().map(|c| (*c).to_owned()));
+    pc.node.update_power(PowerLevel::NotApplicable, caps).await;
+    eventually("the new session replaced the old one", || {
+        phone.node.session_epoch(&pc_id).is_some_and(|now| now != first)
+    })
+    .await;
+
+    eventually("the phone stopped sending to the old app", || {
+        phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == "stop 0")
+    })
+    .await;
+    while let Ok(event) = phone.events.try_recv() {
+        assert!(
+            !matches!(event, NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if device == pc_id),
+            "a replacement, not an offline and a new session"
+        );
+    }
+
+    old_pc.shutdown().await;
+    old_gone.release();
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_phone_screen_streams_to_the_pc() {
     use nectarlink_core::{MirrorSend, PacketKind};
