@@ -463,6 +463,10 @@ impl qobject::Preferences {
         self.as_mut()
             .on_open_notifications_in_app_changed(|p| {
                 crate::notifications::set_open_in_app(p.open_notifications_in_app);
+                p.save();
+            })
+            .release();
+        self.as_mut()
             .on_app_icon_badge_changed(|p| {
                 crate::app_badge::set_enabled(p.app_icon_badge);
                 p.save();
