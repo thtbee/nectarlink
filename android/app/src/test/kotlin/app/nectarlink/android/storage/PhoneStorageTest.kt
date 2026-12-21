@@ -412,6 +412,100 @@ class PhoneStorageTest {
             PhoneStorage.swapIn(temp2, dest) { _, _ -> false }
             assertEquals("newer", dest.readText())
             assertFalse(temp2.exists())
+            assertEquals("nothing left behind", listOf("notes.txt"), dir.list()!!.toList())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** A copy that writes part of the file, then fails, as a full or removed SD card does. */
+    private val copyFailsOverDest: (File, File) -> Unit = { from, to ->
+        if (to.name == "notes.txt" && from.name.startsWith(".nectarlink-part")) {
+            to.writeText("ne")
+            throw java.io.IOException("No space left on device")
+        }
+        to.writeBytes(from.readBytes())
+    }
+
+    @Test
+    fun aFailedOverwriteLeavesTheFileThatWasThere() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            val dest = File(dir, "notes.txt").apply { writeText("old") }
+            // Storage that refuses every rename, and a write over the file that fails partway.
+            try {
+                PhoneStorage.swapIn(temp, dest, { _, _ -> false }, copyFailsOverDest)
+                fail("the failed write is reported")
+            } catch (_: java.io.IOException) {
+            }
+            assertEquals("old", dest.readText())
+            assertEquals("the new copy is left for the caller", "new", temp.readText())
+            assertEquals(setOf("notes.txt", temp.name), dir.list()!!.toSet())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFailedCopyAfterMovingTheFileAsidePutsItBack() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            val dest = File(dir, "notes.txt").apply { writeText("old") }
+            // Renames onto a file that's there fail, and the copy can't be renamed at all.
+            val rename: (File, File) -> Boolean = { from, to ->
+                !to.exists() && !from.name.startsWith(".nectarlink-part") && from.renameTo(to)
+            }
+            try {
+                PhoneStorage.swapIn(temp, dest, rename, copyFailsOverDest)
+                fail("the failed write is reported")
+            } catch (_: java.io.IOException) {
+            }
+            assertEquals("old", dest.readText())
+            assertEquals(setOf("notes.txt", temp.name), dir.list()!!.toSet())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun theFileThatWasThereIsKeptWhenItCantBePutBack() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            val dest = File(dir, "notes.txt").apply { writeText("old") }
+            // Every write over notes.txt fails, putting the old file back too.
+            val copy: (File, File) -> Unit = { from, to ->
+                if (to.name == "notes.txt") throw java.io.IOException("I/O error")
+                to.writeBytes(from.readBytes())
+            }
+            val message = try {
+                PhoneStorage.swapIn(temp, dest, { _, _ -> false }, copy)
+                null
+            } catch (e: java.io.IOException) {
+                e.message
+            }
+            val kept = dir.listFiles()!!.single { it.name.startsWith(".nectarlink-old") }
+            assertEquals("old", kept.readText())
+            assertTrue(message!!.contains(kept.name))
+            assertEquals("new", temp.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFailedCopyLeavesNothingWhereNothingWas() {
+        val dir = Files.createTempDirectory("swap").toFile()
+        try {
+            val temp = File(dir, ".nectarlink-part-x-notes.txt").apply { writeText("new") }
+            try {
+                PhoneStorage.swapIn(temp, File(dir, "notes.txt"), { _, _ -> false }, copyFailsOverDest)
+                fail("the failed write is reported")
+            } catch (_: java.io.IOException) {
+            }
+            assertEquals(listOf(temp.name), dir.list()!!.toList())
         } finally {
             dir.deleteRecursively()
         }

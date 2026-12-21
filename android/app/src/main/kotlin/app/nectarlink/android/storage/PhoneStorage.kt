@@ -817,23 +817,73 @@ class PhoneStorage(
         /**
          * Puts the finished copy [temp] in place of [dest]. Some phones' shared storage
          * won't rename onto a file that's already there (#1495), so a file the PC
-         * updates then never arrived: the one there goes first, and when even that
-         * rename fails, the copy is written over it directly.
+         * updates then never arrived: the one there is moved aside first, and when even
+         * that rename fails, the copy is written over it directly.
+         *
+         * The file that was there is never lost on the way: it's kept under a temporary
+         * name (moved, or copied where renames fail) until the new copy is in its place,
+         * and put back if that fails. If even putting it back fails, it stays under that
+         * name. [temp] is left for the caller when this throws.
          */
-        internal fun swapIn(temp: File, dest: File, rename: (File, File) -> Boolean = File::renameTo) {
+        internal fun swapIn(
+            temp: File,
+            dest: File,
+            rename: (File, File) -> Boolean = File::renameTo,
+            copy: (File, File) -> Unit = ::copyOver,
+        ) {
             if (rename(temp, dest)) return
-            if (dest.isFile && dest.delete() && rename(temp, dest)) return
-            try {
-                FileInputStream(temp).use { input ->
-                    FileOutputStream(dest).use { output ->
-                        input.copyTo(output)
-                        output.fd.sync()
-                    }
+            if (!dest.exists()) {
+                // Nothing there to keep.
+                try {
+                    copy(temp, dest)
+                } catch (e: java.io.IOException) {
+                    dest.delete()
+                    throw java.io.IOException("can't put the copy in place: ${e.message}", e)
                 }
-            } catch (e: java.io.IOException) {
-                throw java.io.IOException("can't put the copy in place: ${e.message}", e)
+                temp.delete()
+                return
             }
+            val old = File(dest.parentFile, ".nectarlink-old-${java.util.UUID.randomUUID()}-${dest.name}")
+            val moved = rename(dest, old)
+            if (!moved) {
+                try {
+                    copy(dest, old)
+                } catch (e: java.io.IOException) {
+                    // The file there wasn't touched.
+                    old.delete()
+                    throw java.io.IOException("can't keep the file there while replacing it: ${e.message}", e)
+                }
+            }
+            try {
+                if (!(moved && rename(temp, dest))) copy(temp, dest)
+            } catch (e: java.io.IOException) {
+                val restored = try {
+                    if (moved) {
+                        dest.delete()
+                        if (!rename(old, dest)) copy(old, dest)
+                    } else {
+                        copy(old, dest)
+                    }
+                    true
+                } catch (_: java.io.IOException) {
+                    false
+                }
+                if (restored) old.delete()
+                val kept = if (restored) "" else "; the file that was there is kept as ${old.name}"
+                throw java.io.IOException("can't put the copy in place: ${e.message}$kept", e)
+            }
+            old.delete()
             temp.delete()
+        }
+
+        /** Writes [from] over [to] and syncs it. */
+        private fun copyOver(from: File, to: File) {
+            FileInputStream(from).use { input ->
+                FileOutputStream(to).use { output ->
+                    input.copyTo(output)
+                    output.fd.sync()
+                }
+            }
         }
 
         private const val THUMB_POOL_THREADS = 4
