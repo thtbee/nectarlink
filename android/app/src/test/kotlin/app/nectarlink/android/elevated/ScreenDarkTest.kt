@@ -172,7 +172,8 @@ class ScreenDarkTest {
         assertEquals(PanelPower.Step.LET_GO, ScreenDark.watch(Way.PANEL, null, false, now = 1_250, lastOff = 1_000))
     }
 
-    private val near = ScreenDark.temporaryNear(1818f, 2f, 4095f)!!
+    /** B1 for a target of 1818 on ColorOS's 2..4095 scale: 1% (18) below it. */
+    private val b1 = ScreenDark.stepAway(1818f, 2f, 4095f)!!
 
     /** A Relight whose display calls only record what they were asked, with the outcomes given. */
     private class RelightRig(
@@ -182,8 +183,7 @@ class ScreenDarkTest {
         val reads: List<Boolean?> = listOf(false),
         val reading: ScreenDark.Reading? = ScreenDark.Reading(1818f, 2f, 4095f),
         val hasSetBrightness: Boolean = true,
-        val temporaryResult: Boolean? = true,
-        val setResult: Boolean? = true,
+        val setResults: List<Boolean?> = listOf(true, true),
         val powerResults: List<Boolean> = listOf(true, true),
         val throwOnPower: Set<Int> = emptySet(),
         val throwOnSleep: Set<Long> = emptySet(),
@@ -192,6 +192,7 @@ class ScreenDarkTest {
         val sleeps = mutableListOf<Long>()
         val logs = mutableListOf<String>()
         private var readIndex = 0
+        private var setIndex = 0
         private var powerIndex = 0
         /** Fake monotonic clock in nanoseconds: only the sleeps below move it, so the JVM never waits. */
         private var nowNanos = 0L
@@ -218,15 +219,12 @@ class ScreenDarkTest {
                 events += "reread"
                 reading
             },
-            temporary = { value ->
-                events += "temporary($value)"
-                val result = temporaryResult
-                if (result == null) throw IllegalStateException("temporary failed") else result
-            },
             hasSetBrightness = hasSetBrightness,
             setBrightness = { value ->
                 events += "set($value)"
-                val result = setResult
+                val index = setIndex
+                setIndex += 1
+                val result = setResults[minOf(index, setResults.lastIndex)]
                 if (result == null) throw IllegalStateException("set failed") else result
             },
             power = { on ->
@@ -263,15 +261,22 @@ class ScreenDarkTest {
     }
 
     @Test
-    fun theTemporaryBrightnessStepsDownFirstAndUpOnlyAtTheBottom() {
-        val step = (4095f - 2f) * 0.02f
-        assertEquals(1818f - step, ScreenDark.temporaryNear(1818f, 2f, 4095f)!!, 0.0001f)
-        assertEquals(2f + step, ScreenDark.temporaryNear(2f, 2f, 4095f)!!, 0.0001f)
-        assertEquals(30f + step, ScreenDark.temporaryNear(30f, 2f, 4095f)!!, 0.0001f)
-        assertTrue(ScreenDark.temporaryNear(1818f, 2f, 4095f)!! < 1818f)
-        assertTrue(ScreenDark.temporaryNear(2f, 2f, 4095f)!! > 2f)
-        for (s in listOf(2f, 3f, 30f, 100f, 1818f, 4094f, 4095f)) {
-            val v = ScreenDark.temporaryNear(s, 2f, 4095f)!!
+    fun theStepForB1IsAboutOnePercentBelowAndStaysInTheRange() {
+        // The measured steps on the ColorOS 16 phone: 1% of the target, rounded to whole steps.
+        assertEquals(1229f, ScreenDark.stepAway(1241f, 2f, 4095f)!!, 0f)
+        assertEquals(1073f, ScreenDark.stepAway(1084f, 2f, 4095f)!!, 0f)
+        assertEquals(1250f, ScreenDark.stepAway(1263f, 2f, 4095f)!!, 0f)
+        assertEquals(1800f, ScreenDark.stepAway(1818f, 2f, 4095f)!!, 0f)
+        // Rounded to the nearest whole step, halves up: 1250 is 12.5 -> 13.
+        assertEquals(1237f, ScreenDark.stepAway(1250f, 2f, 4095f)!!, 0f)
+        // At the bottom of the range it steps up; rounding to zero still moves one whole step.
+        assertEquals(3f, ScreenDark.stepAway(2f, 2f, 4095f)!!, 0f)
+        assertEquals(29f, ScreenDark.stepAway(30f, 2f, 4095f)!!, 0f)
+        assertEquals(4f, ScreenDark.stepAway(5f, 2f, 4095f)!!, 0f)
+        // At the top of the range it steps down, never up past the maximum.
+        assertEquals(4054f, ScreenDark.stepAway(4095f, 2f, 4095f)!!, 0f)
+        for (s in listOf(2f, 3f, 5f, 30f, 100f, 500f, 1241f, 1818f, 4094f, 4095f)) {
+            val v = ScreenDark.stepAway(s, 2f, 4095f)!!
             assertTrue(v in 2f..4095f)
             assertTrue(v.isFinite())
             assertTrue(v != s)
@@ -279,46 +284,57 @@ class ScreenDarkTest {
     }
 
     @Test
+    fun aNarrowRangeFallsBackToAOneStepMoveWhenOnePercentDoesNotFit() {
+        // 1% of 1010 is 10, which leaves 1005..1010 both ways; one whole step still moves.
+        assertEquals(1009f, ScreenDark.stepAway(1010f, 1005f, 1010f)!!, 0f)
+        assertEquals(1006f, ScreenDark.stepAway(1005f, 1005f, 1010f)!!, 0f)
+        // A brightness inside a narrow range steps down by the full 1% when it fits.
+        assertEquals(1000f, ScreenDark.stepAway(1010f, 1000f, 1010f)!!, 0f)
+    }
+
+    @Test
     fun aBrightnessThatIsNotAUsableReadingIsNeverStepped() {
-        assertNull(ScreenDark.temporaryNear(Float.NaN, 2f, 4095f))
-        assertNull(ScreenDark.temporaryNear(Float.POSITIVE_INFINITY, 2f, 4095f))
-        assertNull(ScreenDark.temporaryNear(Float.NEGATIVE_INFINITY, 2f, 4095f))
-        assertNull(ScreenDark.temporaryNear(100f, Float.NaN, 4095f))
-        assertNull(ScreenDark.temporaryNear(100f, 2f, Float.NaN))
-        assertNull(ScreenDark.temporaryNear(100f, 2f, null))
-        assertNull(ScreenDark.temporaryNear(100f, 200f, 100f))
-        assertNull(ScreenDark.temporaryNear(100f, -1f, 4095f))
+        assertNull(ScreenDark.stepAway(Float.NaN, 2f, 4095f))
+        assertNull(ScreenDark.stepAway(Float.POSITIVE_INFINITY, 2f, 4095f))
+        assertNull(ScreenDark.stepAway(Float.NEGATIVE_INFINITY, 2f, 4095f))
+        assertNull(ScreenDark.stepAway(100f, Float.NaN, 4095f))
+        assertNull(ScreenDark.stepAway(100f, 2f, Float.NaN))
+        assertNull(ScreenDark.stepAway(100f, 2f, null))
+        assertNull(ScreenDark.stepAway(100f, 200f, 100f))
+        assertNull(ScreenDark.stepAway(100f, -1f, 4095f))
     }
 
     @Test
-    fun theTemporaryBrightnessClampsZeroHighValuesAndAFlatRange() {
-        // Exactly zero on a 0..1 scale moves up to the first step, never skipped.
-        assertEquals(0.02f, ScreenDark.temporaryNear(0f, 0f, 1f)!!, 0.00001f)
-        // Above the reported maximum (HBM or a thermal cap), clamp to the range before stepping.
-        val step = (4095f - 2f) * 0.02f
-        val above = ScreenDark.temporaryNear(5000f, 2f, 4095f)!!
-        assertEquals(4095f - step, above, 0.001f)
-        // Below the reported minimum, clamp to the range before stepping up.
-        val below = ScreenDark.temporaryNear(-500f, 2f, 4095f)!!
-        assertEquals(2f + step, below, 0.001f)
-        // A flat range has no step to move by and clamps to the only value.
-        assertEquals(7f, ScreenDark.temporaryNear(7f, 7f, 7f)!!, 0f)
-        assertEquals(0f, ScreenDark.temporaryNear(0f, 0f, 0f)!!, 0f)
-        assertEquals(0f, ScreenDark.temporaryNear(-4f, 0f, 0f)!!, 0f)
+    fun theStepClampsZeroHighValuesAndRejectsAFlatRange() {
+        // A brightness at 0 on a 0..1 scale moves up to 1, never below the minimum.
+        assertEquals(1f, ScreenDark.stepAway(0f, 0f, 1f)!!, 0f)
+        // Above the reported maximum (HBM or a thermal cap), clamp into the range before stepping.
+        assertEquals(4054f, ScreenDark.stepAway(5000f, 2f, 4095f)!!, 0f)
+        // Below the reported minimum, clamp into the range first and step up.
+        assertEquals(3f, ScreenDark.stepAway(-500f, 2f, 4095f)!!, 0f)
+        // A flat range has no other value to step to.
+        assertNull(ScreenDark.stepAway(7f, 7f, 7f))
+        assertNull(ScreenDark.stepAway(0f, 0f, 0f))
+        assertNull(ScreenDark.stepAway(-4f, 7f, 7f))
+        assertNull(ScreenDark.stepAway(9f, 7f, 7f))
+        // A value so large that one step cannot change it has no step either.
+        assertNull(ScreenDark.stepAway(1e30f, 0f, 1e30f))
     }
 
     @Test
-    fun thePushIsTemporaryThenAnEqualValueSetBrightnessAtTheRereadTarget() {
+    fun thePushSetsAStepBelowTheTargetThenTheTargetItself() {
         // S is read again now (1818) in the display's own raw scale, never from a pre-dark snapshot.
+        // B1 is 1% below it (1800), held 120 ms, then B2 writes S; no temporary brightness is called.
         val rig = RelightRig(reads = listOf(false, true))
         assertTrue(rig.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"),
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"),
             rig.events,
         )
         assertEquals(listOf(250L, 120L), rig.sleeps)
-        assertTrue("relight: lit after setBrightness(1818.0), waited 0 ms, nodes: /sys/class/backlight/panel0-backlight=1818" in rig.logs)
+        assertTrue("relight: lit after setBrightness(1800.0) then setBrightness(1818.0), waited 0 ms, nodes: /sys/class/backlight/panel0-backlight=1818" in rig.logs)
         assertTrue(rig.logs.none { it.contains("NaN") })
+        assertTrue(rig.logs.none { it.contains("temporary") })
     }
 
     @Test
@@ -334,10 +350,10 @@ class ScreenDarkTest {
         // SELinux denies the nodes on many phones: the push must still happen.
         val rig = RelightRig(reads = listOf(null))
         assertFalse(rig.run())
-        assertEquals(listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"), rig.events)
+        assertEquals(listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"), rig.events)
         assertEquals(listOf(250L, 120L), rig.sleeps)
         assertTrue("relight: the backlight can't be read: still pushing, nodes: unreadable" in rig.logs)
-        assertTrue("relight: the backlight can't be read after setBrightness(1818.0): no more pushes, nodes: unreadable" in rig.logs)
+        assertTrue("relight: the backlight can't be read after setBrightness(1800.0) then setBrightness(1818.0): no more pushes, nodes: unreadable" in rig.logs)
         assertTrue(rig.events.none { it.startsWith("power(") })
     }
 
@@ -345,9 +361,9 @@ class ScreenDarkTest {
     fun anUnreadableBacklightWhosePushFailsDoesNotCycle() {
         // The push still runs without a reading, but if it fails the display's
         // power stays alone: no readable dark backlight proves a cycle is safe.
-        val rig = RelightRig(temporaryResult = false, reads = listOf(null))
+        val rig = RelightRig(setResults = listOf(false), reads = listOf(null))
         assertFalse(rig.run())
-        assertEquals(listOf("read", "reread", "temporary($near)"), rig.events)
+        assertEquals(listOf("read", "reread", "set(1800.0)"), rig.events)
         assertEquals(listOf(250L), rig.sleeps)
         assertTrue("relight: giving up: the backlight can't be read, so no power cycle, nodes: unreadable" in rig.logs)
     }
@@ -356,9 +372,9 @@ class ScreenDarkTest {
     fun anUnreadableBacklightBeforeThePushDoesNotPreventARelitPanel() {
         val rig = RelightRig(reads = listOf(null, true))
         assertTrue(rig.run())
-        assertEquals(listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"), rig.events)
+        assertEquals(listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"), rig.events)
         assertEquals(listOf(250L, 120L), rig.sleeps)
-        assertTrue(rig.logs.any { it.startsWith("relight: lit after setBrightness(1818.0), waited 0 ms") })
+        assertTrue(rig.logs.any { it.startsWith("relight: lit after setBrightness(1800.0) then setBrightness(1818.0), waited 0 ms") })
     }
 
     @Test
@@ -369,7 +385,7 @@ class ScreenDarkTest {
         val rig33 = RelightRig(sdk = 33, reads = listOf(false, true))
         assertTrue(rig33.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"),
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"),
             rig33.events,
         )
     }
@@ -424,17 +440,17 @@ class ScreenDarkTest {
 
     @Test
     fun aStillDarkBacklightAfterThePushCyclesTheDisplayWhenAllowed() {
-        // Entry read dark, six checks over the 500 ms after B stay dark, then lit after the cycle.
+        // Entry read dark, six checks over the 500 ms after B2 stay dark, then lit after the cycle.
         val rig = RelightRig(reads = listOf(false, false, false, false, false, false, false, true))
         assertTrue(rig.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)") +
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)") +
                 List(6) { "read" } +
                 listOf("power(off)", "power(on)", "read"),
             rig.events,
         )
         assertEquals(listOf(250L, 120L, 100L, 100L, 100L, 100L, 100L, 80L), rig.sleeps)
-        assertTrue("relight: still dark after setBrightness(1818.0), nodes: /sys/class/backlight/panel0-backlight=0" in rig.logs)
+        assertTrue("relight: still dark after setBrightness(1800.0) then setBrightness(1818.0), nodes: /sys/class/backlight/panel0-backlight=0" in rig.logs)
         assertTrue("relight: lit after the power cycle, waited 0 ms, nodes: /sys/class/backlight/panel0-backlight=1818" in rig.logs)
     }
 
@@ -457,7 +473,7 @@ class ScreenDarkTest {
         val rig = RelightRig(reads = listOf(false, false, false), powerResults = listOf(true, true))
         assertFalse(rig.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)") +
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)") +
                 List(6) { "read" } +
                 listOf("power(off)", "power(on)") +
                 List(6) { "read" },
@@ -492,30 +508,30 @@ class ScreenDarkTest {
     }
 
     @Test
-    fun aTemporaryPushThatFailsOrThrowsNeverFallsBackToSetBrightness() {
+    fun aFirstWriteThatFailsOrThrowsNeverWritesTheTarget() {
         for (rig in listOf(
-            RelightRig(temporaryResult = false, reads = listOf(false, false, false)),
-            RelightRig(temporaryResult = null, reads = listOf(false, false, false)),
+            RelightRig(setResults = listOf(false), reads = listOf(false, false, false)),
+            RelightRig(setResults = listOf(null), reads = listOf(false, false, false)),
         )) {
             assertFalse(rig.run())
-            assertTrue(rig.events.none { it.startsWith("set(") })
+            assertEquals(listOf("set(1800.0)"), rig.events.filter { it.startsWith("set(") })
             assertFalse(120L in rig.sleeps)
             // It falls through to the power cycle, which is allowed here.
             assertEquals("power(off)", rig.events[3])
-            assertTrue(rig.logs.any { it.contains("setTemporaryBrightness") })
+            assertTrue(rig.logs.any { it.contains("setBrightness(1800.0)") })
         }
     }
 
     @Test
-    fun aFailingOrThrowingSetBrightnessIsNeverRetried() {
+    fun aFailingOrThrowingSecondWriteIsNeverRetried() {
         for (rig in listOf(
-            RelightRig(setResult = false, reads = listOf(false, false, false)),
-            RelightRig(setResult = null, reads = listOf(false, false, false)),
+            RelightRig(setResults = listOf<Boolean?>(true, false), reads = listOf(false, false, false)),
+            RelightRig(setResults = listOf<Boolean?>(true, null), reads = listOf(false, false, false)),
         )) {
             assertFalse(rig.run())
-            assertEquals(1, rig.events.count { it.startsWith("set(") })
+            assertEquals(listOf("set(1800.0)", "set(1818.0)"), rig.events.filter { it.startsWith("set(") })
             assertTrue(rig.logs.any { it.contains("setBrightness(1818.0)") })
-            // After the failed B the chain falls through to the power cycle.
+            // After the failed B2 the chain falls through to the power cycle.
             assertTrue(rig.events.indexOf("power(off)") > rig.events.indexOf("set(1818.0)"))
         }
     }
@@ -526,24 +542,24 @@ class ScreenDarkTest {
         assertTrue(settle.run())
         assertTrue(settle.logs.any { it.contains("settle") })
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"),
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"),
             settle.events,
         )
         val hold = RelightRig(throwOnSleep = setOf(120L), reads = listOf(false, false, false))
         assertFalse(hold.run())
-        assertTrue(hold.logs.any { it.contains("holding the temporary brightness") })
-        assertTrue(hold.events.none { it.startsWith("set(") })
+        assertTrue(hold.logs.any { it.contains("holding setBrightness(1800.0)") })
+        assertEquals(listOf("set(1800.0)"), hold.events.filter { it.startsWith("set(") })
         assertTrue("power(off)" in hold.events)
     }
 
     @Test
-    fun withoutSetBrightnessNoTemporaryBrightnessIsInstalled() {
-        // No B exists to release A: skip the push rather than pin an override.
+    fun withoutSetBrightnessThePushIsSkipped() {
+        // No setBrightness means no push at all, so nothing is written and no override is left behind.
         val rig = RelightRig(hasSetBrightness = false, wasWay = Way.DISPLAY, reads = listOf(false))
         assertFalse(rig.run())
         assertEquals(listOf("read"), rig.events)
         assertEquals(listOf(250L), rig.sleeps)
-        assertTrue(rig.logs.any { it.contains("no setBrightness") && it.contains("pinned") })
+        assertTrue(rig.logs.any { it.contains("no setBrightness") })
         assertTrue(rig.logs.none { it.contains("NaN") })
     }
 
@@ -632,48 +648,48 @@ class ScreenDarkTest {
 
     @Test
     fun aSlowBacklightThatComesUpDuringTheLitWaitIsCredited() {
-        // Entry read dark, first check after B dark, the third read (100 ms later) lit: no cycle.
+        // Entry read dark, first check after B2 dark, the third read (100 ms later) lit: no cycle.
         val rig = RelightRig(reads = listOf(false, false, true))
         assertTrue(rig.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)", "read", "read"),
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read", "read"),
             rig.events,
         )
         assertEquals(3, rig.events.count { it == "read" })
         assertEquals(listOf(250L, 120L, 100L), rig.sleeps)
         assertTrue(rig.events.none { it.startsWith("power(") })
-        val litLog = rig.logs.single { it.startsWith("relight: lit after setBrightness(1818.0), waited ") }
-        assertEquals("relight: lit after setBrightness(1818.0), waited 100 ms, nodes: /sys/class/backlight/panel0-backlight=1818", litLog)
+        val litLog = rig.logs.single { it.startsWith("relight: lit after setBrightness(1800.0) then setBrightness(1818.0), waited ") }
+        assertEquals("relight: lit after setBrightness(1800.0) then setBrightness(1818.0), waited 100 ms, nodes: /sys/class/backlight/panel0-backlight=1818", litLog)
         assertTrue(rig.logs.none { it.startsWith("relight: still dark") })
     }
 
     @Test
     fun aBacklightDarkForTheWholeLitWaitFallsThroughToTheCycle() {
-        // Entry read dark; all six checks in the 500 ms window after B are dark, then the cycle starts
+        // Entry read dark; all six checks in the 500 ms window after B2 are dark, then the cycle starts
         // and its own wait sees the backlight come up on the second check (100 ms).
         val rig = RelightRig(reads = listOf(false, false, false, false, false, false, false, false, true))
         assertTrue(rig.run())
         assertEquals(
-            listOf("read", "reread", "temporary($near)", "set(1818.0)") +
+            listOf("read", "reread", "set(1800.0)", "set(1818.0)") +
                 List(6) { "read" } +
                 listOf("power(off)", "power(on)") +
                 List(2) { "read" },
             rig.events,
         )
         assertEquals(listOf(250L, 120L, 100L, 100L, 100L, 100L, 100L, 80L, 100L), rig.sleeps)
-        assertTrue("relight: still dark after setBrightness(1818.0), nodes: /sys/class/backlight/panel0-backlight=0" in rig.logs)
+        assertTrue("relight: still dark after setBrightness(1800.0) then setBrightness(1818.0), nodes: /sys/class/backlight/panel0-backlight=0" in rig.logs)
         assertTrue("relight: lit after the power cycle, waited 100 ms, nodes: /sys/class/backlight/panel0-backlight=1818" in rig.logs)
     }
 
     @Test
     fun anUnreadableBacklightDuringTheLitWaitStopsAtOnceWithoutPolling() {
-        // The check after B gets an unreadable node: UNKNOWN at once, no poll sleep, no cycle.
+        // The check after B2 gets an unreadable node: UNKNOWN at once, no poll sleep, no cycle.
         val rig = RelightRig(reads = listOf(false, null))
         assertFalse(rig.run())
-        assertEquals(listOf("read", "reread", "temporary($near)", "set(1818.0)", "read"), rig.events)
+        assertEquals(listOf("read", "reread", "set(1800.0)", "set(1818.0)", "read"), rig.events)
         assertEquals(listOf(250L, 120L), rig.sleeps)
         assertTrue(rig.events.none { it.startsWith("power(") })
-        assertTrue("relight: the backlight can't be read after setBrightness(1818.0): no more pushes, nodes: unreadable" in rig.logs)
+        assertTrue("relight: the backlight can't be read after setBrightness(1800.0) then setBrightness(1818.0): no more pushes, nodes: unreadable" in rig.logs)
     }
 
     @Test

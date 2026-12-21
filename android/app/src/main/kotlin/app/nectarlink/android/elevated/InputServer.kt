@@ -2273,8 +2273,9 @@ object InputServer {
     }
 
     /**
-     * The raw-scale relight: settle, read the panel, temporary brightness A,
-     * equal-value setBrightness B, poll for lit, then the proven power cycle.
+     * The raw-scale relight: settle, read the panel, setBrightness B1 at a
+     * step away from the target, setBrightness B2 at the target itself, poll
+     * for lit, then the proven power cycle. No temporary brightness is used.
      * [ScreenDark.RawRelight] has the chain and why each step is what it is.
      * Its power callback goes through [bringDisplayBack], so a failed on is
      * retried and, if it still fails, leaves the display handed off with its
@@ -2288,7 +2289,6 @@ object InputServer {
             wasWay = wasWay,
             probe = { backlightProbe() },
             reread = { brightnessInfo(display) },
-            temporary = { value -> setTemporaryBrightness(display, value) },
             hasSetBrightness = hasSetDisplayBrightness(),
             setBrightness = { value -> setDisplayBrightness(display, value) },
             power = { on -> if (on) bringDisplayBack() else requestDisplayPower(on) },
@@ -2408,22 +2408,6 @@ object InputServer {
         displayManager().javaClass.getMethod("setBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
         true
     }.getOrDefault(false)
-
-    /**
-     * The relight's temporary brightness A: `IDisplayManager.setTemporaryBrightness(int, float)`
-     * on [display], on the same display-own scale as setBrightness and the
-     * brightness BrightnessInfo reports (raw 2..4095 on ColorOS 16, not 0..1).
-     * Throws when the method is missing or the call fails; [ScreenDark.RawRelight]
-     * catches it and logs the temporary value and cause. A is never let go
-     * with NaN: B's equal-value setBrightness clears the temporary layer instead.
-     */
-    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
-    private fun setTemporaryBrightness(display: Int, value: Float): Boolean {
-        val manager = displayManager()
-        manager.javaClass.getMethod("setTemporaryBrightness", Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
-            .invoke(manager, display, value)
-        return true
-    }
 
     /**
      * A temporary brightness a step away ([ScreenDark.nudge]) held for a moment,
