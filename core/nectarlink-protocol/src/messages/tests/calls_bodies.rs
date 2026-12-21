@@ -174,6 +174,17 @@ mod tests {
         assert!(CallDial { number: "555".into(), sim: Some("1".into()) }.is_valid());
         assert!(!CallDial { number: "555".into(), sim: Some(String::new()) }.is_valid());
         assert!(!CallDial { number: "555".into(), sim: Some("a\nb".into()) }.is_valid());
+        let app = CallAudioAppStart { package: Some("com.example.chat".into()), call: None };
+        let env = Envelope::new(types::CALL_AUDIO_APP_START, &app).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioAppStart>().unwrap(), app);
+        assert!(app.is_valid());
+        assert!(CallAudioAppStart { package: None, call: Some("app:1".into()) }.is_valid());
+        assert!(!CallAudioAppStart::default().is_valid());
+        assert!(!CallAudioAppStart { call: Some("app:1".into()), ..app.clone() }.is_valid());
+        assert!(!CallAudioAppStart { package: Some("not a package".into()), call: None }.is_valid());
+        let one = CallAudioApp { package: "com.example.chat".into(), name: "Chat".into() };
+        assert!(CallAudioApps { apps: vec![one.clone()] }.is_valid());
+        assert!(!CallAudioApps { apps: vec![one; calls::MAX_AUDIO_APPS + 1] }.is_valid());
         let start = CallAudioStart { id: "7".into() };
         let env = Envelope::new(types::CALL_AUDIO_START, &start).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<CallAudioStart>().unwrap(), start);

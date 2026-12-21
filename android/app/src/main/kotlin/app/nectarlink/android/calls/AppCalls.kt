@@ -41,6 +41,8 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
         var declinedHere: Boolean = false,
         /** Whether Do Not Disturb keeps it from ringing, as it rang (#1058). */
         var quiet: Boolean? = null,
+        /** The app's uid, for its call sound on a PC; -1 where Android doesn't say. */
+        val uid: Int = -1,
     )
 
     private val byPkg = HashMap<String, Tracked>()
@@ -123,6 +125,7 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
                 app = app,
                 answered = phase == CallPhase.ACTIVE,
                 quiet = quiet,
+                uid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) sbn.uid else -1,
             )
             byPkg[sbn.packageName] = call
             report(call, if (phase == CallPhase.RINGING) photo() else null)
@@ -140,6 +143,14 @@ internal class AppCalls(private val context: Context, private val onChange: (Cal
             report(known, null)
         }
     }
+
+    /** The uid of the app holding call [id], or null when there's no such call or no uid for it. */
+    @Synchronized
+    fun uidOf(id: String): Int? = byPkg.values.firstOrNull { it.id == id }?.uid?.takeIf { it >= 0 }
+
+    /** Whether the app call [id] is still going. */
+    @Synchronized
+    fun has(id: String): Boolean = byPkg.values.any { it.id == id }
 
     /** A call notification went away: the call ends unless its app shows another soon. */
     @Synchronized

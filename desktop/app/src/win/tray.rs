@@ -573,6 +573,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         }
         WM_REFRESH_ICON => {
             refresh_icon();
+            super::badge::apply_overlay();
             LRESULT(0)
         }
         WM_HOTKEY => {

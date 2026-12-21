@@ -195,6 +195,7 @@ impl Node {
             diag_asks: crate::diag_ask::State::default(),
             call_audio_stops: Mutex::new(HashMap::new()),
             call_audio_lost: Mutex::new(None),
+            call_audio_app: Default::default(),
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),

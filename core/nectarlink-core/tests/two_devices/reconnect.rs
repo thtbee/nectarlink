@@ -263,47 +263,69 @@ async fn a_device_shutting_down_takes_no_new_session() {
 /// session, and the tie-break would close one of the two with whatever was
 /// on its way over it. The CLI dispatch tests hit this: a long-lived PC's
 /// dial, still retrying from before, landed on each new short-lived CLI run.
+///
+/// The dial held is the lower ID's first one, as the pair is made, and the
+/// other device's dial waits until it's held: nothing from pairing is still
+/// on its way when the test starts. Turning Reconnect off and on after
+/// pairing to get a late dial left that to chance: a dial from pairing could
+/// pass the hold before it was set and greet after Reconnect came back on, or
+/// both devices' dials from pairing could leave an "offline" and "online" in
+/// the events, read as the ones the test was waiting for.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dial_that_connects_after_the_peer_did_sends_no_hello() {
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
-    let mut phone = device("Pixel", DeviceKind::Phone).await;
-    pair_qr(&mut pc, &mut phone).await;
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    let phone = device("Pixel", DeviceKind::Phone).await;
     // The late dial comes from the lower ID: the tie-break keeps its
     // connection, so a hello from it replaces the session already there.
-    let (mut low, high) =
-        if pc.node.device_id() < phone.node.device_id() { (pc, phone) } else { (phone, pc) };
-    let high_id = high.node.device_id();
+    let pc_is_low = pc.node.device_id() < phone.node.device_id();
+    let (low_node, high_node) = if pc_is_low { (&pc.node, &phone.node) } else { (&phone.node, &pc.node) };
+    let mut dial = low_node.hold_at("dial.connected");
+    let mut deferred = high_node.hold_at("dial.deferred");
 
-    let mut hold = low.node.hold_at("dial.connected");
-    low.node.set_reconnect(high_id, false).unwrap();
-    wait_for(&mut low, "the other device offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == high_id => Some(()),
-        _ => None,
-    })
-    .await;
-    low.node.set_reconnect(high_id, true).unwrap();
-    with_timeout("the late dial to connect", hold.reached()).await;
-    // The other device dials back after its backoff, and gets in first.
+    // The higher ID shows the code: the device that joins stores the pair
+    // last, so the late dial reaches a device that has it. Dialing first,
+    // its connection could be turned away as unpaired while it waited, and
+    // then couldn't make a second session whatever `Shared::dial` checks.
+    let uri = high_node.pairing_start_qr().await.unwrap();
+    with_timeout("join", low_node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
+    let (mut low, mut high) = if pc_is_low { (pc, phone) } else { (phone, pc) };
+    let (low_id, high_id) = (low.node.device_id(), high.node.device_id());
+    // The lower ID dials at once and its connection comes up; the higher one
+    // is about to wait `DEFER_DIAL` before its own dial.
+    with_timeout("the late dial to connect", dial.reached()).await;
+    with_timeout("the other device to defer its dial", deferred.reached()).await;
+    deferred.release();
+    // Its dial is the only one that can greet, and gets in first.
     wait_online(&mut low, high_id).await;
+    wait_online(&mut high, low_id).await;
     let epoch = low.node.session_epoch(&high_id).expect("connected");
 
-    hold.release();
+    dial.release();
     // Nothing marks a dial dropped before its hello: a window for a second
     // session to replace the first, which takes milliseconds.
     let node = low.node.clone();
-    let replaced = tokio::time::timeout(
+    let changed = tokio::time::timeout(
         Duration::from_secs(2),
         wait_for(&mut low, "a second session", |e| match e {
-            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } }
-                if *device == high_id && node.session_epoch(&high_id) != Some(epoch) =>
-            {
-                Some(())
+            // A session that ends as the current one says so before another
+            // comes up, and one replaced doesn't: a session that ended and a
+            // late dial that greeted only then aren't taken for a replacement.
+            NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == high_id => {
+                Some(None)
+            }
+            NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if *device == high_id => {
+                let now = node.session_epoch(&high_id);
+                (now != Some(epoch)).then_some(now)
             }
             _ => None,
         }),
     )
     .await;
-    assert!(replaced.is_err(), "the late dial made a second session that replaced the first");
+    match changed {
+        Err(_) => {}
+        Ok(Some(_)) => panic!("the late dial made a second session that replaced the first"),
+        Ok(None) => panic!("the first session ended"),
+    }
     assert_eq!(low.node.session_epoch(&high_id), Some(epoch), "the first session stays");
 }
 
@@ -326,23 +348,26 @@ async fn a_late_cable_dial_from_the_lower_id_replaces_a_session_from_before_the_
         pc.node.shutdown().await;
         phone.node.shutdown().await;
     };
-    pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
 
-    // The PC's dial connects and waits before its hello; the phone dials
-    // back after its backoff and gets in first, over the direct path.
+    // The PC's dial as the pair is made connects and waits before its hello.
+    // The phone's waits at `dial.deferred` until then, and is the only one
+    // that can greet: it gets in first, over the direct path. Turning
+    // Reconnect off and on after pairing to get a late dial left that to
+    // chance, as in `a_dial_that_connects_after_the_peer_did_sends_no_hello`.
+    // The phone shows the code: the device that joins stores the pair last,
+    // so the PC dials a phone that has it. Dialing first, its connection
+    // could be turned away as unpaired while it waited.
     let mut hold = pc.node.hold_at("dial.connected");
-    pc.node.set_reconnect(phone_id, false).unwrap();
-    wait_for(&mut pc, "the phone offline", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
-        _ => None,
-    })
-    .await;
-    pc.node.set_reconnect(phone_id, true).unwrap();
+    let mut deferred = phone.node.hold_at("dial.deferred");
+    let uri = phone.node.pairing_start_qr().await.unwrap();
+    with_timeout("join", pc.node.pairing_join(&uri.to_uri())).await.expect("pairing succeeds");
     with_timeout("the PC's dial to connect", hold.reached()).await;
+    with_timeout("the phone to defer its dial", deferred.reached()).await;
+    deferred.release();
     wait_online(&mut pc, phone_id).await;
+    wait_online(&mut phone, pc_id).await;
     let pc_epoch = pc.node.session_epoch(&phone_id).expect("connected");
-    eventually("the phone connected", || phone.node.session_epoch(&pc_id).is_some()).await;
     let phone_epoch = phone.node.session_epoch(&pc_id).expect("connected");
 
     // The cable comes up under that session.
@@ -554,25 +579,50 @@ async fn reconnect_times() {
     }
 }
 
+/// With its background connection off, the phone app stops the node when it
+/// goes to the background and starts a new one when it's opened, in the same
+/// process, while the old handle may still be around. Stopping has to let go
+/// of everything a new node binds.
+///
+/// Only the phone's dials greet: the PC holds each of its own before the
+/// hello, and lets it go once the two are connected, when it sends none. Left
+/// to chance, the started phone's dial (after `DEFER_DIAL` when it has the
+/// higher ID) and the PC's next one after its backoff could connect at once
+/// and both greet. The PC showed the phone online on the phone's session, the
+/// ring went out on it, and the tie-break replaced it with the PC's own a
+/// moment later. The ring failed with `Offline`: it had gone out, and the
+/// phone may have run it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
-    // With its background connection off, the phone app stops the node when it goes to the
-    // background and starts a new one when it's opened, in the same process, while the old
-    // handle may still be around. Stopping has to let go of everything a new node binds.
-    let usb_base = loop {
-        let base = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
-        let Some(last) = base.checked_add(nectarlink_core::USB_PORT_COUNT) else { continue };
-        if (base..=last).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()) {
-            break base;
-        }
+    // From below the ephemeral ranges, as the USB unit tests do. Other
+    // sockets, this process's or another's, take ports from those, and one
+    // could take the phone's port before it starts or while it's stopped: it
+    // then listens on the next one.
+    let usb_base = {
+        let step = nectarlink_core::USB_PORT_COUNT + 1;
+        let bases: Vec<u16> = (20_000u16..32_000).step_by(usize::from(step)).collect();
+        // Runs of this test in other processes at once start their search elsewhere.
+        let first = usize::try_from(std::process::id()).unwrap_or(0) % bases.len();
+        bases
+            .iter()
+            .cycle()
+            .skip(first)
+            .take(bases.len())
+            .copied()
+            .find(|&base| (base..base + step).all(|p| std::net::TcpListener::bind(("127.0.0.1", p)).is_ok()))
+            .expect("a free port range")
     };
     let mut pc = device("Desktop", DeviceKind::Desktop).await;
     let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(usb_base), &[]).await;
+    let pc_dial = pc.node.hold_at("dial.connected");
     pair_qr(&mut pc, &mut phone).await;
+    pc_dial.release();
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
     let usb_port = phone.node.usb_port().expect("the USB listener is up");
 
     for round in 0..3 {
+        // The PC dials again once the session ends.
+        let pc_dial = pc.node.hold_at("dial.connected");
         phone.node.shutdown().await;
         wait_for(&mut pc, "the phone goes offline", |e| match e {
             NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => {
@@ -592,6 +642,7 @@ async fn a_phone_stopped_and_started_again_in_the_same_process_reconnects() {
 
         wait_online_after_start(&mut phone, pc_id).await;
         wait_online(&mut pc, phone_id).await;
+        pc_dial.release();
         with_timeout("ring after starting again", pc.node.ring(phone_id, round % 2 == 0))
             .await
             .expect("connected again");

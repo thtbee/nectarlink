@@ -23,6 +23,7 @@ call (§2.6).
 | `call.sims` | phone | Lists the SIMs it calls with, and places a call on the one a PC picks |
 | `call.audio` | phone | Carries the call in progress's sound to a PC and the PC's microphone into the call (§2.6) |
 | `call.audio.test` | phone | Plays a PC's test sound on its speaker and sends it back, with no call (§2.6.1) |
+| `call.audio.app` | phone, PC | Carries an app's voice chat to a PC (§2.7) |
 | `call.show` | PC | Shows calls, recent calls and the dialer, and wants `call.log.changed` |
 
 A phone reports calls and answers call requests only for PCs that offer
@@ -42,7 +43,7 @@ t = "call.state"            b = {
   ? name:    text,      // The contact's name, when the number is a contact
   ? photo:   bytes,     // The contact's photo, a JPEG of at most 64 KiB, with "ringing"
   ? missed:  bool,      // With "ended": it rang and nobody answered (default false)
-  ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound stays on the phone)
+  ? app:     text,      // The app the call is in ("WhatsApp"), when it isn't a phone call; answered, declined and ended through the app (its sound can move as in §2.7)
   ? quiet:   bool,      // With "ringing" and a missed "ended": the phone's Do Not Disturb keeps this call from ringing (true), or lets it ring through (false); absent from phones before it
   ? silenced: bool,     // With "ringing": the phone's ringer stopped (its volume key, or a PC's "silence") while the call still rings for the caller; absent when false and from phones before it
   ? since:   int,       // With "active": when it was answered, in Unix milliseconds
@@ -259,7 +260,7 @@ the packets of the [webcam stream](webcam.md) §3, a `config` packet
 
 A PC takes a `downlink` stream only while it asked that phone for the
 call's sound; a phone takes an `uplink` stream only while it offers
-`call.audio`. Any other format, or a stream nobody asked for, is reset
+`call.audio` or `call.audio.app`. Any other format, or a stream nobody asked for, is reset
 with code `14`, as is a stream that stops.
 
 While the sound is on the PC, the phone shows an ongoing notification
@@ -330,6 +331,43 @@ is reset with code `14`, as for a call's sound. The test has its own stream
 ops and stop signals, so it never reaches a call's sound, and the call's
 streams (`uplink`, `downlink`) never carry a test. Nothing is stored on
 either device.
+
+### 2.7 An app's voice chat
+
+A voice chat in another app (a game party, WhatsApp, Discord...) is not a
+phone call. A phone that can carry one offers `call.audio.app`, only while
+Elevated can set up the audio policies; a PC that plays it offers the same.
+The device's calls and call audio switches apply as in §2.6.
+
+```text
+call.audio.apps        PC → phone, request, no body
+  reply: call.audio.apps {
+    apps: [ { package: text, name: text } ]   // in a voice chat now, at most 16
+  }
+
+call.audio.app.start   PC → phone, request
+  {
+    ? package: text,   // an app from call.audio.apps
+    ? call:    text,   // or the id of an app call from call.state
+  }                    // exactly one of the two
+  reply: ok, or error
+```
+
+The phone takes an app's sound only while that app is in a voice chat, on
+both ways of starting; if it can't tell, it refuses. The helper checks this
+itself before it registers the mixes.
+
+From there it is §2.6: the same `downlink` and `uplink` streams, config
+packets, 16 kHz mono 16-bit PCM and `call.audio.stop`. If the phone can't set
+the sound up, it answers with an error and the PC says why. If the app leaves
+its voice chat or stops sending while its sound is on the PC, the phone ends
+it with `call.audio.stop` and reason `lost`, and the sound is back on the
+phone.
+
+On the phone, the Elevated helper finds the apps playing
+`USAGE_VOICE_COMMUNICATION`, and registers two loopback audio policy mixes
+for the chosen app's uid: one records its voice playback, one feeds its
+`VOICE_COMMUNICATION` recording.
 
 Not in this service:
 

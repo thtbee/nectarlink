@@ -61,4 +61,13 @@ QtObject {
     function setSpeakerOn(on) {}
     property bool speaker: false
     function volume(up) {}
+
+    // An app's voice chat (VoiceChatCard on CallsPage).
+    property string voiceChatStatus: "off"
+    property string voiceChats: "[]"
+    property string voiceChat: ""
+    property bool voiceChatStarting: false
+    function findVoiceChats() {}
+    function moveVoiceChat(pkg) {}
+    function stopVoiceChat() {}
 }

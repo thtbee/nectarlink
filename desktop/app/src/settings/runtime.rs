@@ -800,6 +800,7 @@ impl Settings {
         crate::platform::bluetooth_link::set_enabled(self.bluetooth_link);
         crate::state::set_history_days(self.notification_history_days);
         set_notification_badge_all(self.notification_badge_all);
+        crate::app_badge::set_enabled(self.app_icon_badge);
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);

@@ -289,6 +289,25 @@ impl core::Platform for PlatformAdapter {
             Err("the phone can't reach the call's sound".into())
         }
     }
+    fn call_audio_apps(&self, peer: &DeviceId) -> core::CallAudioApps {
+        let apps = self.0.call_audio_apps(peer.to_string());
+        core::CallAudioApps {
+            apps: apps.into_iter().map(|a| core::CallAudioApp { package: a.pkg, name: a.name }).collect(),
+        }
+    }
+    fn call_audio_app_requested(
+        &self,
+        peer: &DeviceId,
+        package: Option<&str>,
+        call_id: Option<&str>,
+    ) -> Result<(), String> {
+        let (package, call_id) = (package.map(str::to_owned), call_id.map(str::to_owned));
+        if self.0.call_audio_app_requested(peer.to_string(), package, call_id) {
+            Ok(())
+        } else {
+            Err("the phone can't reach the app's sound".into())
+        }
+    }
     fn call_audio_stop_requested(&self, peer: &DeviceId) {
         self.0.call_audio_stop_requested(peer.to_string());
     }

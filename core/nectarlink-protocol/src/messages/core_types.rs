@@ -96,6 +96,8 @@ pub mod types {
     pub const CALL_SIMS: &str = "call.sims";
     pub const CALL_AUDIO_START: &str = "call.audio.start";
     pub const CALL_AUDIO_STOP: &str = "call.audio.stop";
+    pub const CALL_AUDIO_APP_START: &str = "call.audio.app.start";
+    pub const CALL_AUDIO_APPS: &str = "call.audio.apps";
     pub const CALL_AUDIO_TEST_START: &str = "call.audio.test.start";
     pub const CALL_AUDIO_TEST_STOP: &str = "call.audio.test.stop";
     pub const CONTACTS_LIST: &str = "contacts.list";

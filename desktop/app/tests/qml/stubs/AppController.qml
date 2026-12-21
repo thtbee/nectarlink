@@ -65,6 +65,10 @@ QtObject {
     }
     function triggerHighlight(target) { highlightTarget = target }
     property bool layerShellSupported: false
+    property bool onNiri: false
+    property bool onHyprland: false
+    property int placeIslandOnHyprlandCalls: 0
+    function placeIslandOnHyprland(title, width, height, edge, position) { placeIslandOnHyprlandCalls++ }
     function featureState(device, feature) {
         if (feature === undefined)
             return ({})
@@ -183,10 +187,18 @@ QtObject {
                 for (const row of sections[section]) {
                     if (!row.toggle || (row.kinds || []).indexOf(dev.role) < 0) continue
                     let block = ""
-                    for (const feature of (dev.role === "pc" ? row.pcFeature : row.feature) || []) {
-                        const b = blockOf(dev.id, feature)
-                        if (b === "ask" || b === "other") { block = b; break }
-                        if (b === "limit" && block === "") block = b
+                    const features = (dev.role === "pc" ? row.pcFeature : row.feature) || []
+                    if (row.anyFeature) {
+                        // Alternatives: one that works clears it, then a limit, then an ask.
+                        const bs = features.map((f) => blockOf(dev.id, f))
+                        block = bs.length === 0 || bs.indexOf("") >= 0 ? "" : bs.indexOf("limit") >= 0 ? "limit"
+                            : bs.indexOf("ask") >= 0 ? "ask" : "other"
+                    } else {
+                        for (const feature of features) {
+                            const b = blockOf(dev.id, feature)
+                            if (b === "ask" || b === "other") { block = b; break }
+                            if (b === "limit" && block === "") block = b
+                        }
                     }
                     if (block === "" || !deviceToggles(dev.id).some((t) => t.name === row.toggle && t.on)) continue
                     if (block === "ask") need = true

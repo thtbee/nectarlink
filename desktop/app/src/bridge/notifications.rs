@@ -168,6 +168,17 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markSeen"]
         fn mark_seen(self: &NotificationModel, device: &QString, key: &QString);
+        /// Opens a text or call notification in Messages or Calls, when that's
+        /// turned on and the phone can show it there; false means to open the
+        /// phone's app instead.
+        #[qinvokable]
+        #[cxx_name = "openInApp"]
+        fn open_in_app(self: &NotificationModel, device: &QString, key: &QString) -> bool;
+        /// Whether [`openInApp`] would open it in Messages or Calls: that's turned
+        /// on and the phone can show it there.
+        #[qinvokable]
+        #[cxx_name = "canOpenInApp"]
+        fn can_open_in_app(self: &NotificationModel, device: &QString, key: &QString) -> bool;
         /// Sends a reply through its reply action.
         #[qinvokable]
         fn reply(self: &NotificationModel, device: &QString, key: &QString, action: &QString, text: &QString);
@@ -959,6 +970,20 @@ impl qobject::NotificationModel {
     pub fn mark_seen(&self, device: &QString, key: &QString) {
         if let Ok(device) = String::from(device).parse::<DeviceId>() {
             crate::badges::notification_seen(device, &String::from(key));
+        }
+    }
+
+    pub fn can_open_in_app(&self, device: &QString, key: &QString) -> bool {
+        match String::from(device).parse::<DeviceId>() {
+            Ok(device) => crate::notifications::can_open_in_app(device, &String::from(key)),
+            Err(_) => false,
+        }
+    }
+
+    pub fn open_in_app(&self, device: &QString, key: &QString) -> bool {
+        match String::from(device).parse::<DeviceId>() {
+            Ok(device) => crate::notifications::open_in_app(device, &String::from(key)),
+            Err(_) => false,
         }
     }
 
