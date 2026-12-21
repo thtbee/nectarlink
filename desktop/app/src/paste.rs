@@ -18,6 +18,8 @@ use std::{
 
 use nectarlink_core::KeyMod;
 
+use crate::i18n::tr;
+
 /// Text clipboard snapshot captured before a Shelf paste so it can be restored
 /// afterwards if nothing else touched the clipboard.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -246,6 +248,42 @@ fn should_send_paste(generation_matches: bool, copied_mark: Option<u64>, current
     generation_matches && copied_mark.is_none_or(|mark| current_seq == Some(mark))
 }
 
+/// Whether the clip copied for a Shelf paste is still on the clipboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    /// It is, with the clipboard's mark from now on.
+    Ours(Option<u64>),
+    /// A newer paste took over: it pastes instead.
+    Superseded,
+    /// The clipboard changed, and it can't be told to still hold the clip.
+    Changed,
+}
+
+/// Like [`should_send_paste`], but a clipboard that changed since the copy
+/// still counts as ours when it holds the same text (`copied`): a clipboard
+/// manager may take the clipboard over, or write it again, right after a copy.
+/// `now` reads the clipboard, and only when it changed.
+fn still_held(
+    generation_matches: bool,
+    mark: Option<u64>,
+    current_seq: Option<u64>,
+    copied: Option<&RestorableClip>,
+    now: impl FnOnce() -> Option<RestorableClip>,
+) -> Held {
+    if !generation_matches {
+        return Held::Superseded;
+    }
+    if should_send_paste(true, mark, current_seq) {
+        return Held::Ours(mark);
+    }
+    match (copied, current_seq) {
+        (Some(copied), Some(seq)) if now().is_some_and(|clip| clip.text == copied.text) => {
+            Held::Ours(Some(seq))
+        }
+        _ => Held::Changed,
+    }
+}
+
 fn resolve_previous_clip_from(
     pending: Option<&PendingRestore>,
     current_seq: Option<u64>,
@@ -273,6 +311,17 @@ pub fn resolve_previous_clip(
 
 fn set_pending_restore(slot: &mut Option<PendingRestore>, entry: Option<PendingRestore>) {
     *slot = entry;
+}
+
+/// Moves the pending restore's mark to `mark` while paste `my_gen` still owns
+/// it, so a quick second paste still finds the clipboard from before the first.
+fn move_pending_mark(my_gen: u64, mark: Option<u64>) {
+    let mut slot = PENDING_RESTORE.lock().unwrap_or_else(|e| e.into_inner());
+    if let (Some(entry), Some(mark)) = (slot.as_mut(), mark)
+        && entry.generation == my_gen
+    {
+        entry.copied_mark = mark;
+    }
 }
 
 fn clear_pending_restore_if_gen(slot: &mut Option<PendingRestore>, my_gen: u64) {
@@ -376,10 +425,20 @@ pub fn spawn_focus_and_paste(hwnd: isize) {
 /// just copied to the clipboard, then safely restores `previous` after a short
 /// delay if the clipboard still holds our copy (`copied_mark`).
 ///
+/// `copied` is the text that was copied, when it is text: a clipboard that
+/// changed since but still holds it is pasted from all the same. When the
+/// paste can't go ahead because the clipboard changed, the app says it was
+/// copied, since the Shelf was told it pasted.
+///
 /// Returns `true` if the paste was scheduled, or `false` if this platform or
 /// current state falls back to copy-only (in which case `previous` is not
 /// restored so the user can paste manually).
-pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied_mark: Option<u64>) -> bool {
+pub fn spawn_shelf_paste(
+    enabled: bool,
+    previous: Option<RestorableClip>,
+    copied_mark: Option<u64>,
+    copied: Option<RestorableClip>,
+) -> bool {
     let target = resolve_shelf_target();
     let decision = decide_shelf_paste(
         enabled,
@@ -425,11 +484,33 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
         {
             let _ = crate::platform::input::wait_for_modifiers_released(MODIFIER_RELEASE_WAIT);
         }
-        if !should_send_paste(
-            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
-            copied_mark,
-            crate::platform::clipboard::sequence_number(),
-        ) {
+        let mut copied_mark = copied_mark;
+        // Whether the clip is still on the clipboard; the mark follows it when
+        // something touched the clipboard without changing it.
+        let mut held = || {
+            let held = still_held(
+                is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
+                copied_mark,
+                crate::platform::clipboard::sequence_number(),
+                copied.as_ref(),
+                crate::platform::clipboard::snapshot_for_restore,
+            );
+            match held {
+                Held::Ours(mark) => {
+                    if mark != copied_mark {
+                        copied_mark = mark;
+                        move_pending_mark(my_gen, mark);
+                    }
+                    true
+                }
+                Held::Superseded => false,
+                Held::Changed => {
+                    crate::bridge::app::show_message(tr!("Clipboard", "Copied to clipboard"));
+                    false
+                }
+            }
+        };
+        if !held() {
             return;
         }
         if !crate::platform::tray::focus_window(hwnd) {
@@ -441,11 +522,7 @@ pub fn spawn_shelf_paste(enabled: bool, previous: Option<RestorableClip>, copied
         }
         let (class, exe) = crate::platform::tray::target_window_identity(hwnd);
         let shortcut = paste_shortcut_for_target(std::env::consts::OS, class.as_deref(), exe.as_deref());
-        if !should_send_paste(
-            is_current_generation(PASTE_GEN.load(Ordering::Acquire), my_gen),
-            copied_mark,
-            crate::platform::clipboard::sequence_number(),
-        ) {
+        if !held() {
             return;
         }
         let pasted = send_paste_shortcut(hwnd, shortcut);
@@ -584,5 +661,28 @@ mod tests {
         assert!(slot.is_some());
         clear_pending_restore_if_gen(&mut slot, 2);
         assert!(slot.is_none());
+    }
+
+    #[test]
+    fn a_clipboard_touched_but_still_holding_the_clip_still_pastes() {
+        let clip = |text: &str| RestorableClip { text: text.to_owned(), html: None, rtf: None };
+        let copied = clip("from the Shelf");
+        let never = || -> Option<RestorableClip> { panic!("the clipboard is only read when it changed") };
+        // Unchanged: pasted, no read.
+        assert_eq!(still_held(true, Some(11), Some(11), Some(&copied), never), Held::Ours(Some(11)));
+        assert_eq!(still_held(true, None, None, None, never), Held::Ours(None));
+        // A newer paste took over: it pastes, this one says nothing.
+        assert_eq!(still_held(false, Some(11), Some(11), Some(&copied), never), Held::Superseded);
+        // A clipboard manager wrote the same text again: pasted, from its new mark.
+        let same = || Some(clip("from the Shelf"));
+        assert_eq!(still_held(true, Some(11), Some(12), Some(&copied), same), Held::Ours(Some(12)));
+        // Something else is on it now, or an image whose text can't be compared.
+        assert_eq!(
+            still_held(true, Some(11), Some(12), Some(&copied), || Some(clip("other"))),
+            Held::Changed
+        );
+        assert_eq!(still_held(true, Some(11), Some(12), Some(&copied), || None), Held::Changed);
+        assert_eq!(still_held(true, Some(11), Some(12), None, same), Held::Changed);
+        assert_eq!(still_held(true, Some(11), None, Some(&copied), same), Held::Changed);
     }
 }

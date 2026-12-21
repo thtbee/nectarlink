@@ -273,7 +273,10 @@ pub fn paste_history_item(id: &str) -> &'static str {
         }
     }
     let copied_mark = clipboard::sequence_number();
-    if crate::paste::spawn_shelf_paste(true, previous, copied_mark) {
+    // What was copied, so the paste can tell it's still there if something
+    // touches the clipboard first (text only).
+    let copied = clipboard::snapshot_for_restore();
+    if crate::paste::spawn_shelf_paste(true, previous, copied_mark, copied) {
         "pasted"
     } else {
         if is_live {
