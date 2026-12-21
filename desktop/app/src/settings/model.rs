@@ -603,6 +603,14 @@ pub struct Settings {
     /// Apps pinned to the top of Apps (#477), by device ID: package names.
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "pinned_apps")]
     pub pinned_apps: std::collections::HashMap<String, Vec<String>>,
+    /// Apps hidden from Apps (#1606), by device ID: app keys. They stay on
+    /// the phone, and Apps shows them again on request.
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub hidden_apps: std::collections::HashMap<String, Vec<String>>,
+    /// The phones whose Apps page leaves out turned-off apps (#1606), by
+    /// device ID. Shown by default, as they always were.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub apps_hide_off: Vec<String>,
     /// Each phone's Home (#476), by device ID, and `default:phone` for the
     /// phones without their own. A layout that can't be read falls back to
     /// the default and is kept once, as `corrupt`.
@@ -1066,6 +1074,8 @@ impl Default for Settings {
             keep_screen_off: Vec::new(),
             device_nicknames: std::collections::HashMap::new(),
             pinned_apps: std::collections::HashMap::new(),
+            hidden_apps: std::collections::HashMap::new(),
+            apps_hide_off: Vec::new(),
             home_layouts: crate::home_layout::HomeLayouts::default(),
             rail_devices: Vec::new(),
             rail_pages: Vec::new(),
@@ -1240,6 +1250,8 @@ impl Settings {
         self.clipboard_excluded_apps = excluded;
         self.clipboard_history_excluded_apps = history_only;
         self.shelf_device = normalize_shelf_device(self.shelf_device.take());
+        self.hidden_apps = normalize_hidden_apps(std::mem::take(&mut self.hidden_apps));
+        self.apps_hide_off = normalize_device_list(std::mem::take(&mut self.apps_hide_off));
         self.shelf_controls.normalize();
         self.beside_options = normalize_beside_options(std::mem::take(&mut self.beside_options));
         self.offline_clipboard_retry =

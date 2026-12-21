@@ -454,6 +454,103 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
     });
 }
 
+/// Most apps hidden on one phone (#1606): far more than a phone holds.
+pub const MAX_HIDDEN_APPS: usize = 1000;
+
+/// Every phone's hidden apps (#1606), by device ID: app keys.
+pub fn hidden_apps_all() -> std::collections::HashMap<String, Vec<String>> {
+    read_runtime(|s| s.hidden_apps.clone())
+}
+
+pub fn set_hidden_apps_all(hidden: std::collections::HashMap<String, Vec<String>>) {
+    change_runtime(|s| s.hidden_apps = hidden);
+}
+
+/// `device`'s hidden apps.
+pub fn hidden_apps(device: &str) -> Vec<String> {
+    read_runtime(|s| s.hidden_apps.get(device).cloned()).unwrap_or_default()
+}
+
+/// Hides `key` on `device`'s Apps page (up to [`MAX_HIDDEN_APPS`]) or shows it again.
+pub fn set_app_hidden(device: &str, key: &str, on: bool) {
+    if device.is_empty() || key.is_empty() {
+        return;
+    }
+    change_runtime(|s| {
+        let map = &mut s.hidden_apps;
+        let list = map.entry(device.to_owned()).or_default();
+        list.retain(|k| k != key);
+        if on && list.len() < MAX_HIDDEN_APPS {
+            list.push(key.to_owned());
+        }
+        if list.is_empty() {
+            map.remove(device);
+        }
+    });
+}
+
+/// Hidden apps as they may be kept: no blank device or key, each key once,
+/// at most [`MAX_HIDDEN_APPS`] a phone, and no phone without any.
+pub fn normalize_hidden_apps(
+    hidden: std::collections::HashMap<String, Vec<String>>,
+) -> std::collections::HashMap<String, Vec<String>> {
+    hidden
+        .into_iter()
+        .filter(|(device, _)| !device.trim().is_empty())
+        .filter_map(|(device, keys)| {
+            let mut kept: Vec<String> = Vec::new();
+            for key in keys {
+                if !key.trim().is_empty()
+                    && key.len() <= 512
+                    && !kept.contains(&key)
+                    && kept.len() < MAX_HIDDEN_APPS
+                {
+                    kept.push(key);
+                }
+            }
+            (!kept.is_empty()).then_some((device, kept))
+        })
+        .collect()
+}
+
+/// A list of device IDs as it may be kept: no blanks, each once.
+pub fn normalize_device_list(devices: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for device in devices {
+        if !device.trim().is_empty() && !out.contains(&device) {
+            out.push(device);
+        }
+    }
+    out
+}
+
+/// The phones whose Apps page leaves out turned-off apps (#1606).
+pub fn apps_hide_off_phones() -> Vec<String> {
+    read_runtime(|s| s.apps_hide_off.clone())
+}
+
+pub fn set_apps_hide_off_phones(phones: Vec<String>) {
+    change_runtime(|s| s.apps_hide_off = phones);
+}
+
+/// Whether `device`'s Apps page leaves out turned-off apps.
+pub fn apps_hide_off(device: &str) -> bool {
+    read_runtime(|s| s.apps_hide_off.iter().any(|d| d == device))
+}
+
+/// Leaves turned-off apps out of `device`'s Apps page, or shows them again.
+pub fn set_apps_hide_off(device: &str, on: bool) {
+    if device.is_empty() {
+        return;
+    }
+    change_runtime(|s| {
+        s.apps_hide_off.retain(|d| d != device);
+        if on {
+            s.apps_hide_off.push(device.to_owned());
+        }
+    });
+}
+
 /// Every phone's Home layout (#476).
 pub fn home_layouts_all() -> crate::home_layout::HomeLayouts {
     read_runtime(|s| s.home_layouts.clone())
@@ -831,6 +928,8 @@ impl Settings {
         set_own_name(self.own_name.clone());
         set_device_nicknames(self.device_nicknames.clone());
         set_pinned_apps_all(self.pinned_apps.clone());
+        set_hidden_apps_all(self.hidden_apps.clone());
+        set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());
         set_rail_devices(self.rail_devices.clone());
         set_rail_pages(self.rail_pages.clone());

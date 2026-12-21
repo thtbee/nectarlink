@@ -955,37 +955,37 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="217"/>
+        <location filename="../qml/pages/AppsPage.qml" line="257"/>
         <source>Install an app on %1</source>
         <translation>%1에 앱 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="219"/>
+        <location filename="../qml/pages/AppsPage.qml" line="259"/>
         <source>Android apps (*.apk)</source>
         <translation>Android 앱(*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="243"/>
+        <location filename="../qml/pages/AppsPage.qml" line="283"/>
         <source>Phone apps</source>
         <translation>휴대폰 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="284"/>
         <source>Open %1&apos;s apps here</source>
         <translation>%1의 앱을 여기에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="253"/>
+        <location filename="../qml/pages/AppsPage.qml" line="293"/>
         <source>Pair your phone to open its apps in windows on this PC.</source>
         <translation>휴대폰을 페어링하면 이 PC의 창에서 휴대폰 앱을 열 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="114"/>
+        <location filename="../qml/pages/AppsPage.qml" line="138"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>이 휴대폰은 앱을 창으로 열기를 지원하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="116"/>
+        <location filename="../qml/pages/AppsPage.qml" line="140"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>앱을 창으로 열려면 휴대폰에 Android %1 이상이 필요합니다.</translation>
     </message>
@@ -994,296 +994,336 @@
         <translation type="vanished">앱을 창으로 열려면 휴대폰에서 Elevated가 실행 중이어야 합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="120"/>
+        <location filename="../qml/pages/AppsPage.qml" line="144"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>여기에서 휴대폰 앱을 열려면 휴대폰의 NectarLink에서 무선 디버깅을 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="310"/>
+        <location filename="../qml/pages/AppsPage.qml" line="242"/>
+        <source>Show turned-off apps</source>
+        <translation>꺼진 앱 표시</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="243"/>
+        <source>Show hidden apps (%1)</source>
+        <translation>숨긴 앱 표시 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="243"/>
+        <source>Show hidden apps</source>
+        <translation>숨긴 앱 표시</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="350"/>
         <source>Search apps</source>
         <translation>앱 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="320"/>
+        <location filename="../qml/pages/AppsPage.qml" line="360"/>
         <source>Search %1&apos;s apps</source>
         <translation>%1의 앱 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="333"/>
+        <location filename="../qml/pages/AppsPage.qml" line="373"/>
         <source>System apps</source>
         <translation>시스템 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="334"/>
+        <location filename="../qml/pages/AppsPage.qml" line="374"/>
         <source>Lists every app on %1, preinstalled ones too</source>
         <translation>%1의 모든 앱을 기본 설치 앱까지 포함해 표시합니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="343"/>
+        <location filename="../qml/pages/AppsPage.qml" line="383"/>
         <source>Install an app (.apk) on %1</source>
         <translation>%1에 앱(.apk) 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="350"/>
+        <location filename="../qml/pages/AppsPage.qml" line="390"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="397"/>
+        <location filename="../qml/pages/AppsPage.qml" line="400"/>
+        <source>More</source>
+        <translation>더보기</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="446"/>
         <source>Right-click an app, or press and hold it, for what you can do with it.</source>
         <translation>앱을 마우스 오른쪽 버튼으로 클릭하거나 길게 누르면 사용할 수 있는 작업이 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="437"/>
+        <location filename="../qml/pages/AppsPage.qml" line="486"/>
         <source>No apps match.</source>
         <translation>일치하는 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="438"/>
+        <location filename="../qml/pages/AppsPage.qml" line="487"/>
         <source>No apps to open.</source>
         <translation>열 수 있는 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="438"/>
+        <location filename="../qml/pages/AppsPage.qml" line="487"/>
         <source>The phone listed no apps.</source>
         <translation>휴대폰에서 표시된 앱이 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="439"/>
+        <location filename="../qml/pages/AppsPage.qml" line="488"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>휴대폰 앱을 가져오는 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="446"/>
+        <location filename="../qml/pages/AppsPage.qml" line="495"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="478"/>
+        <location filename="../qml/pages/AppsPage.qml" line="527"/>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="497"/>
+        <location filename="../qml/pages/AppsPage.qml" line="546"/>
         <location filename="../qml/ShelfWindow.qml" line="270"/>
         <location filename="../qml/ShelfWindow.qml" line="1761"/>
         <source>Recent</source>
         <translation>최근</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="518"/>
+        <location filename="../qml/pages/AppsPage.qml" line="567"/>
         <source>All apps</source>
         <translation>모든 앱</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="587"/>
+        <location filename="../qml/pages/AppsPage.qml" line="636"/>
         <source>Drop to install on %1</source>
         <translation>놓아서 %1에 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="605"/>
+        <location filename="../qml/pages/AppsPage.qml" line="656"/>
+        <source>%1, hidden</source>
+        <translation>%1, 숨김</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="658"/>
         <source>%1, turned off</source>
         <translation>%1, 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="609"/>
+        <location filename="../qml/pages/AppsPage.qml" line="662"/>
         <source>%1, open</source>
         <translation>%1, 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="704"/>
-        <location filename="../qml/pages/AppsPage.qml" line="721"/>
+        <location filename="../qml/pages/AppsPage.qml" line="757"/>
+        <location filename="../qml/pages/AppsPage.qml" line="774"/>
         <source>Off</source>
         <translation>꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="720"/>
+        <location filename="../qml/pages/AppsPage.qml" line="757"/>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="773"/>
         <source>Removed</source>
         <translation>삭제됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="720"/>
+        <location filename="../qml/pages/AppsPage.qml" line="773"/>
         <source>Data kept</source>
         <translation>데이터 유지됨</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="721"/>
+        <location filename="../qml/pages/AppsPage.qml" line="774"/>
         <source>Preinstalled</source>
         <translation>기본 설치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="725"/>
+        <location filename="../qml/pages/AppsPage.qml" line="778"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="831"/>
+        <location filename="../qml/pages/AppsPage.qml" line="884"/>
         <source>Turned off on %1. Turn it on to open it.</source>
         <translation>%1에서 꺼져 있습니다. 열려면 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="841"/>
+        <location filename="../qml/pages/AppsPage.qml" line="894"/>
         <source>Removed from %1. Restore it to use it again.</source>
         <translation>%1에서 삭제되었습니다. 다시 사용하려면 복원하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="842"/>
+        <location filename="../qml/pages/AppsPage.qml" line="895"/>
         <source>Uninstalled with its data kept. Install it again to get it back as it was.</source>
         <translation>데이터를 유지한 채 제거되었습니다. 원래 상태로 되돌리려면 다시 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="850"/>
+        <location filename="../qml/pages/AppsPage.qml" line="903"/>
         <source>Open in a window</source>
         <translation>창에서 열기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="862"/>
+        <location filename="../qml/pages/AppsPage.qml" line="915"/>
         <source>Unpin</source>
         <translation>고정 해제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="862"/>
+        <location filename="../qml/pages/AppsPage.qml" line="915"/>
         <source>Pin to the top</source>
         <translation>맨 위에 고정</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="877"/>
+        <location filename="../qml/pages/AppsPage.qml" line="929"/>
+        <source>Show on this page</source>
+        <translation>이 페이지에 표시</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="929"/>
+        <source>Hide from this page</source>
+        <translation>이 페이지에서 숨기기</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="944"/>
         <source>Remove from desktop</source>
         <translation>바탕 화면에서 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="877"/>
+        <location filename="../qml/pages/AppsPage.qml" line="944"/>
         <source>Remove from app menu</source>
         <translation>앱 메뉴에서 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="878"/>
+        <location filename="../qml/pages/AppsPage.qml" line="945"/>
         <source>Add to desktop</source>
         <translation>바탕 화면에 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="878"/>
+        <location filename="../qml/pages/AppsPage.qml" line="945"/>
         <source>Add to app menu</source>
         <translation>앱 메뉴에 추가</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="895"/>
+        <location filename="../qml/pages/AppsPage.qml" line="962"/>
         <source>App info on the phone</source>
         <translation>휴대폰의 앱 정보</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="904"/>
+        <location filename="../qml/pages/AppsPage.qml" line="971"/>
         <source>Force stop</source>
         <translation>강제 중지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="913"/>
+        <location filename="../qml/pages/AppsPage.qml" line="980"/>
         <source>Turn on</source>
         <translation>켜기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="923"/>
+        <location filename="../qml/pages/AppsPage.qml" line="990"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>%1의 데이터 모두 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="924"/>
+        <location filename="../qml/pages/AppsPage.qml" line="991"/>
         <source>Clear storage</source>
         <translation>저장공간 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="933"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1000"/>
         <source>Its accounts, settings and files on the phone go. This can&apos;t be undone.</source>
         <translation>휴대폰에 있는 이 앱의 계정, 설정, 파일이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="942"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1009"/>
         <source>Turn off %1</source>
         <translation>%1 끄기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="943"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1010"/>
         <source>Turn off</source>
         <translation>끄기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="952"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1019"/>
         <source>It stays on the phone but won&apos;t run or show up until you turn it on again.</source>
         <translation>휴대폰에 남아 있지만, 다시 켤 때까지 실행되거나 표시되지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="963"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1030"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android 및 다른 앱이 %1을(를) 사용하고 있을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="976"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1043"/>
         <source>Uninstall it from %1</source>
         <translation>%1에서 제거</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="977"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1044"/>
         <source>Uninstall</source>
         <translation>제거</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="999"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1066"/>
         <source>Remove %1 from %2</source>
         <translation>%2에서 %1 삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1000"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1067"/>
         <source>Remove</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1015"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1082"/>
         <source>Android keeps a copy, so you can restore it from System apps.</source>
         <translation>Android가 사본을 보관하므로 시스템 앱에서 복원할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1023"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1028"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1090"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1095"/>
         <source>Keep its data</source>
         <translation>데이터 유지</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1024"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1091"/>
         <source>Its settings and files stay on the phone, for when it comes back.</source>
         <translation>앱을 다시 설치할 때를 위해 설정과 파일이 휴대폰에 남습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1039"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Restore</source>
         <translation>복원</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="599"/>
+        <location filename="../qml/pages/AppsPage.qml" line="650"/>
         <source>%1 (Work)</source>
         <translation>%1(업무용)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="119"/>
+        <location filename="../qml/pages/AppsPage.qml" line="143"/>
         <source>Opening apps in windows needs Elevated running on the phone. Set it up in NectarLink on the phone, or plug the phone into this PC with USB debugging on. A cable also needs adb on this PC: Settings › Install on a phone gets it.</source>
         <translation>앱을 창으로 열려면 휴대폰에서 Elevated가 실행 중이어야 합니다. 휴대폰의 NectarLink에서 설정하거나, USB 디버깅을 켠 상태로 휴대폰을 이 PC에 연결하세요. 케이블로 연결하려면 이 PC에 adb도 필요합니다. 설정 › 휴대폰에 설치에서 받을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="600"/>
+        <location filename="../qml/pages/AppsPage.qml" line="651"/>
         <source>%1 (Clone)</source>
         <translation>%1(복제)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="608"/>
+        <location filename="../qml/pages/AppsPage.qml" line="661"/>
         <source>%1 (Work), open</source>
         <translation>%1(업무용), 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="609"/>
+        <location filename="../qml/pages/AppsPage.qml" line="662"/>
         <source>%1 (Clone), open</source>
         <translation>%1(복제), 열림</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="668"/>
+        <location filename="../qml/pages/AppsPage.qml" line="721"/>
         <source>Clone</source>
         <translation>복제</translation>
     </message>
@@ -9900,86 +9940,86 @@ What it needs
         <translation>Island 설정…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1793"/>
+        <location filename="../qml/IslandWindow.qml" line="1800"/>
         <source>Phone call</source>
         <translation>전화 통화</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1796"/>
+        <location filename="../qml/IslandWindow.qml" line="1803"/>
         <source>Transfer complete</source>
         <translation>전송 완료</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1796"/>
+        <location filename="../qml/IslandWindow.qml" line="1803"/>
         <source>Transfer failed</source>
         <translation>전송 실패</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1799"/>
+        <location filename="../qml/IslandWindow.qml" line="1806"/>
         <source>Transferring %1 file(s)…</source>
         <translation>파일 %1개 전송 중…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1802"/>
+        <location filename="../qml/IslandWindow.qml" line="1809"/>
         <source>Now playing</source>
         <translation>지금 재생 중</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1808"/>
+        <location filename="../qml/IslandWindow.qml" line="1815"/>
         <source>%1 phone notification(s)</source>
         <translation>휴대폰 알림 %1개</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1810"/>
-        <location filename="../qml/IslandWindow.qml" line="1854"/>
-        <location filename="../qml/IslandWindow.qml" line="1863"/>
+        <location filename="../qml/IslandWindow.qml" line="1817"/>
+        <location filename="../qml/IslandWindow.qml" line="1861"/>
+        <location filename="../qml/IslandWindow.qml" line="1870"/>
         <source>%1 waiting</source>
         <translation>%1개 대기 중</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1812"/>
+        <location filename="../qml/IslandWindow.qml" line="1819"/>
         <source>Nectar Island · %1</source>
         <translation>Nectar Island · %1</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1813"/>
+        <location filename="../qml/IslandWindow.qml" line="1820"/>
         <source>Nectar Island · Ready</source>
         <translation>Nectar Island · 준비됨</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1837"/>
+        <location filename="../qml/IslandWindow.qml" line="1844"/>
         <source>Incoming call</source>
         <translation>수신 전화</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1841"/>
+        <location filename="../qml/IslandWindow.qml" line="1848"/>
         <source>On hold</source>
         <translation>통화 대기 중</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="278"/>
         <location filename="../qml/IslandWindow.qml" line="974"/>
-        <location filename="../qml/IslandWindow.qml" line="1843"/>
+        <location filename="../qml/IslandWindow.qml" line="1850"/>
         <source>On PC</source>
         <translation>PC에서 통화</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1843"/>
+        <location filename="../qml/IslandWindow.qml" line="1850"/>
         <source>On phone</source>
         <translation>통화 중</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1844"/>
+        <location filename="../qml/IslandWindow.qml" line="1851"/>
         <source>Mic off</source>
         <translation>마이크 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1844"/>
+        <location filename="../qml/IslandWindow.qml" line="1851"/>
         <source>Mic on</source>
         <translation>마이크 켜짐</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1870"/>
+        <location filename="../qml/IslandWindow.qml" line="1877"/>
         <source>%1 · %n notification(s)</source>
         <translation>
             <numerusform>%1 · 알림 %n개</numerusform>
@@ -10054,32 +10094,32 @@ What it needs
         <translation>다음 플레이어로 전환</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1858"/>
+        <location filename="../qml/IslandWindow.qml" line="1865"/>
         <source>This PC</source>
         <translation>이 PC</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1858"/>
+        <location filename="../qml/IslandWindow.qml" line="1865"/>
         <source>Phone</source>
         <translation>휴대폰</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1868"/>
+        <location filename="../qml/IslandWindow.qml" line="1875"/>
         <source>Click to view in NectarLink</source>
         <translation>클릭하여 NectarLink에서 보기</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1875"/>
+        <location filename="../qml/IslandWindow.qml" line="1882"/>
         <source>Will send when %1 is back</source>
         <translation>%1이(가) 다시 연결되면 보냅니다</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1876"/>
+        <location filename="../qml/IslandWindow.qml" line="1883"/>
         <source>Will send when connected</source>
         <translation>연결되면 보냅니다</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1878"/>
+        <location filename="../qml/IslandWindow.qml" line="1885"/>
         <source>Live calls, transfers &amp; media</source>
         <translation>실시간 통화, 전송 및 미디어</translation>
     </message>
@@ -12343,37 +12383,37 @@ What it needs
         <translation>휴대폰 화면 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1322"/>
+        <location filename="../qml/MirrorWindow.qml" line="1328"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>스크린샷 복사(Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1332"/>
+        <location filename="../qml/MirrorWindow.qml" line="1338"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>스크린샷 저장(Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1350"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>녹화 중지(Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1350"/>
+        <location filename="../qml/MirrorWindow.qml" line="1356"/>
         <source>Record video (Ctrl+R)</source>
         <translation>동영상 녹화(Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1407"/>
+        <location filename="../qml/MirrorWindow.qml" line="1413"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>미러링 중 휴대폰 화면 켜짐 유지(끄기)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1408"/>
+        <location filename="../qml/MirrorWindow.qml" line="1414"/>
         <source>Keep phone awake while mirroring</source>
         <translation>미러링 중 휴대폰 화면 켜짐 유지</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1422"/>
+        <location filename="../qml/MirrorWindow.qml" line="1428"/>
         <source>Turn phone screen back on</source>
         <translation>휴대폰 화면 다시 켜기</translation>
     </message>
@@ -12382,13 +12422,13 @@ What it needs
         <translation type="vanished">미러링 중 휴대폰 화면 끄기</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1469"/>
-        <location filename="../qml/MirrorWindow.qml" line="1545"/>
+        <location filename="../qml/MirrorWindow.qml" line="1475"/>
+        <location filename="../qml/MirrorWindow.qml" line="1551"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>휴대폰 소리를 여기서 재생</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1443"/>
+        <location filename="../qml/MirrorWindow.qml" line="1449"/>
         <source>Lock phone</source>
         <translation>휴대폰 잠금</translation>
     </message>
@@ -12408,7 +12448,7 @@ What it needs
         <translation>최근 앱</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1469"/>
+        <location filename="../qml/MirrorWindow.qml" line="1475"/>
         <source>Play the sound on the phone</source>
         <translation>휴대폰에서 소리 재생</translation>
     </message>
@@ -12424,13 +12464,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="74"/>
-        <location filename="../qml/MirrorWindow.qml" line="481"/>
+        <location filename="../qml/MirrorWindow.qml" line="487"/>
         <source>This mapping is for landscape</source>
         <translation>이 매핑은 가로 방향용입니다</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="75"/>
-        <location filename="../qml/MirrorWindow.qml" line="482"/>
+        <location filename="../qml/MirrorWindow.qml" line="488"/>
         <source>This mapping is for portrait</source>
         <translation>이 매핑은 세로 방향용입니다</translation>
     </message>
@@ -12456,99 +12496,99 @@ What it needs
         <translation>휴대폰 화면 꺼짐</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="996"/>
+        <location filename="../qml/MirrorWindow.qml" line="1002"/>
         <source>Import a key mapping</source>
         <translation>키 매핑 가져오기</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="998"/>
-        <location filename="../qml/MirrorWindow.qml" line="1006"/>
+        <location filename="../qml/MirrorWindow.qml" line="1004"/>
+        <location filename="../qml/MirrorWindow.qml" line="1012"/>
         <source>Key mappings (*.json)</source>
         <translation>키 매핑 (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1003"/>
+        <location filename="../qml/MirrorWindow.qml" line="1009"/>
         <source>Export the key mapping</source>
         <translation>키 매핑 내보내기</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1103"/>
+        <location filename="../qml/MirrorWindow.qml" line="1109"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>도구 모음을 숨겼습니다. Ctrl+Shift+T를 누르면 다시 표시됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1231"/>
+        <location filename="../qml/MirrorWindow.qml" line="1237"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>드래그하여 도구 모음을 다른 모서리로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1343"/>
+        <location filename="../qml/MirrorWindow.qml" line="1349"/>
         <source>Drag files to your PC</source>
         <translation>파일을 PC로 드래그</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="102"/>
-        <location filename="../qml/MirrorWindow.qml" line="1375"/>
+        <location filename="../qml/MirrorWindow.qml" line="1381"/>
         <source>Key mapping</source>
         <translation>키 매핑</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1386"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Show the picture as it is</source>
         <translation>원본 화면 그대로 표시</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1386"/>
+        <location filename="../qml/MirrorWindow.qml" line="1392"/>
         <source>Dark picture: swap light and dark</source>
         <translation>어두운 화면: 밝기 반전</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1396"/>
+        <location filename="../qml/MirrorWindow.qml" line="1402"/>
         <source>Flex mode</source>
         <translation>플렉스 모드</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1421"/>
+        <location filename="../qml/MirrorWindow.qml" line="1427"/>
         <source>Turn phone screen back on for now. Keep phone screen off is on for this phone in Settings.</source>
         <translation>지금은 휴대폰 화면 다시 켜기. 설정에서 이 휴대폰의 휴대폰 화면 끈 상태 유지가 켜져 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1423"/>
+        <location filename="../qml/MirrorWindow.qml" line="1429"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>이 미러링이 열려 있는 동안 휴대폰 화면 끄기</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1433"/>
+        <location filename="../qml/MirrorWindow.qml" line="1439"/>
         <source>Turn the phone to portrait</source>
         <translation>휴대폰을 세로 방향으로 전환</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1433"/>
+        <location filename="../qml/MirrorWindow.qml" line="1439"/>
         <source>Turn the phone to landscape</source>
         <translation>휴대폰을 가로 방향으로 전환</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1453"/>
+        <location filename="../qml/MirrorWindow.qml" line="1459"/>
         <source>Don&apos;t keep on top</source>
         <translation>항상 위에 표시 안 함</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1453"/>
+        <location filename="../qml/MirrorWindow.qml" line="1459"/>
         <source>Keep on top</source>
         <translation>항상 위에 표시</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1460"/>
+        <location filename="../qml/MirrorWindow.qml" line="1466"/>
         <source>Enter fullscreen (F11)</source>
         <translation>전체 화면(F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1460"/>
+        <location filename="../qml/MirrorWindow.qml" line="1466"/>
         <source>Exit fullscreen (F11)</source>
         <translation>전체 화면 종료(F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1478"/>
+        <location filename="../qml/MirrorWindow.qml" line="1484"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>도구 모음 숨기기(Ctrl+Shift+T)</translation>
     </message>
@@ -12709,7 +12749,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="103"/>
-        <location filename="../qml/MirrorWindow.qml" line="1486"/>
+        <location filename="../qml/MirrorWindow.qml" line="1492"/>
         <source>More</source>
         <translation>더보기</translation>
     </message>

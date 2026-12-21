@@ -176,7 +176,8 @@ const ALWAYS_SAVED_KEYS: [&str; 162] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 28] = [
+const SAVED_WHEN_SET_KEYS: [&str; 30] = [
+    "appsHideOff",
     "automationRules",
     "besideOptions",
     "callMic",
@@ -184,6 +185,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 28] = [
     "clipboardHistoryExcludedApps",
     "deviceNicknames",
     "folderSyncRules",
+    "hiddenApps",
     "homeLayouts",
     "keepScreenOff",
     "mediaPlayerCustomOrder",

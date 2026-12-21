@@ -22,6 +22,63 @@ fn pins_keep_their_order_and_unpin_cleanly() {
 }
 
 #[test]
+fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
+    let _store = ScopedStore::new();
+    set_hidden_apps_all(std::collections::HashMap::new());
+    set_app_hidden("phone", "com.a", true);
+    set_app_hidden("phone", "com.a", true);
+    set_app_hidden("phone", "com.b@10", true);
+    set_app_hidden("tablet", "com.a", true);
+    assert_eq!(hidden_apps("phone"), ["com.a", "com.b@10"]);
+    assert_eq!(hidden_apps("tablet"), ["com.a"]);
+    set_app_hidden("phone", "", true);
+    set_app_hidden("", "com.c", true);
+    assert_eq!(hidden_apps("phone").len(), 2, "no blank key or phone");
+    set_app_hidden("phone", "com.a", false);
+    set_app_hidden("phone", "com.b@10", false);
+    assert!(!hidden_apps_all().contains_key("phone"), "a phone with none is left out");
+    assert_eq!(hidden_apps("tablet"), ["com.a"]);
+    set_hidden_apps_all(std::collections::HashMap::new());
+}
+
+#[test]
+fn turned_off_apps_show_unless_left_out_for_that_phone() {
+    let _store = ScopedStore::new();
+    set_apps_hide_off_phones(Vec::new());
+    assert!(!apps_hide_off("phone"), "shown by default, as they always were");
+    set_apps_hide_off("phone", true);
+    set_apps_hide_off("phone", true);
+    assert!(apps_hide_off("phone"));
+    assert!(!apps_hide_off("tablet"));
+    assert_eq!(apps_hide_off_phones(), ["phone"]);
+    set_apps_hide_off("phone", false);
+    assert!(apps_hide_off_phones().is_empty());
+}
+
+#[test]
+fn hidden_apps_are_tidied_when_read() {
+    let hidden = std::collections::HashMap::from([
+        (
+            "phone".to_owned(),
+            vec!["com.a".to_owned(), " ".to_owned(), "com.a".to_owned(), "com.b".to_owned()],
+        ),
+        ("".to_owned(), vec!["com.c".to_owned()]),
+        ("tablet".to_owned(), vec![String::new()]),
+    ]);
+    let settings = Settings {
+        hidden_apps: hidden,
+        apps_hide_off: vec!["phone".into(), "".into(), "phone".into()],
+        ..Settings::default()
+    }
+    .sanitized();
+    assert_eq!(
+        settings.hidden_apps,
+        std::collections::HashMap::from([("phone".to_owned(), vec!["com.a".to_owned(), "com.b".to_owned()])])
+    );
+    assert_eq!(settings.apps_hide_off, ["phone"]);
+}
+
+#[test]
 fn keep_screen_off_adds_and_removes_a_phone_once() {
     let on = with_keep_screen_off(vec!["a".into()], "b", true);
     assert_eq!(on, ["a", "b"]);

@@ -60,7 +60,12 @@ Item {
             page.actionApp = null
             page.confirming = ""
             page.showAll = false
+            page.showHidden = false
+            Preferences.hidden = ({})
+            Preferences.hideOff = ({})
+            Preferences.pins = ({})
             findChild(page, "appActions").close()
+            findChild(page, "appsViewMenu").close()
             offer(true, true)
             showApps([chat, radio, workChat, services])
             wait(0)
@@ -388,6 +393,74 @@ Item {
             verify(!page.installDropped(["file:///C:/Downloads/notes.txt"]))
             verify(!page.hasApk(["file:///C:/Downloads/radio.apk.txt"]))
             compare(Mirror.installs.length, 1)
+        }
+
+        function listedKeys() { return page.shown.map(a => page.appKey(a)) }
+
+        // Turned-off apps are shown until the user leaves them out (#1606),
+        // for this phone only, and an app without the flag (an older phone) is on.
+        function test_turnedOffAppsAreShownUntilLeftOut() {
+            verify(listedKeys().indexOf("com.example.radio") >= 0)
+            verify(!page.hideOff)
+            const menuButton = button("appsViewMenuButton")
+            menuButton.clicked()
+            const menu = findChild(page, "appsViewMenu")
+            verify(menu.opened)
+            compare(menu.entries[0].key, "off")
+            verify(menu.entries[0].checked)
+            menu.chosen("off")
+            verify(page.hideOff)
+            compare(listedKeys().indexOf("com.example.radio"), -1)
+            verify(listedKeys().indexOf("com.example.chat") >= 0)
+            verify(!Preferences.hideOffApps("dev-2"))
+            compare(page.viewEntries()[0].checked, false)
+            page.pickView("off")
+            verify(listedKeys().indexOf("com.example.radio") >= 0)
+        }
+
+        // Hiding an app takes it off the page, Pinned included; Show hidden
+        // apps brings it back, marked, to show it on the page again (#1606).
+        function test_hiddenAppsLeaveThePageAndComeBack() {
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            compare(page.pinned.length, 1)
+            page.showActions(chat)
+            verify(shown("hideButton"))
+            compare(button("hideButton").text, "Hide from this page")
+            button("hideButton").clicked()
+            verify(!findChild(page, "appActions").opened)
+            compare(JSON.parse(Preferences.hiddenApps("dev-1")), ["com.example.chat"])
+            compare(listedKeys().indexOf("com.example.chat"), -1)
+            // The work profile's Chat is another app.
+            verify(listedKeys().indexOf("com.example.chat@10") >= 0)
+            compare(page.pinned.length, 0)
+            compare(page.hiddenCount, 1)
+            compare(page.viewEntries()[1].label, "Show hidden apps (1)")
+            verify(page.viewEntries()[1].enabled)
+
+            page.pickView("hidden")
+            verify(page.showHidden)
+            verify(listedKeys().indexOf("com.example.chat") >= 0)
+            page.showActions(chat)
+            compare(button("hideButton").text, "Show on this page")
+            button("hideButton").clicked()
+            compare(JSON.parse(Preferences.hiddenApps("dev-1")), [])
+            // Nothing hidden any more: the page lists as before.
+            verify(!page.showHidden)
+            compare(page.viewEntries()[1].enabled, false)
+        }
+
+        // Hidden apps are kept for each phone, and System apps lists them all.
+        function test_hiddenAppsAreKeptForEachPhone() {
+            Preferences.setAppHidden("dev-2", "com.example.chat", true)
+            verify(listedKeys().indexOf("com.example.chat") >= 0)
+            Preferences.setAppHidden("dev-1", "com.example.chat", true)
+            compare(listedKeys().indexOf("com.example.chat"), -1)
+            offer(true, true, true)
+            Mirror.allApps = JSON.stringify([chatListed, carrier])
+            page.showAll = true
+            verify(listedKeys().indexOf("com.example.chat") >= 0)
+            page.showActions(chatListed)
+            verify(!shown("hideButton"))
         }
     }
 }

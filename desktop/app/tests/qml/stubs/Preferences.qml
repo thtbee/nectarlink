@@ -94,6 +94,24 @@ QtObject {
         pins = next
         pinsRevision++
     }
+    // Apps hidden from the Apps page, and phones whose page leaves out turned-off apps (#1606).
+    property var hidden: ({})
+    property var hideOff: ({})
+    function hiddenApps(device) { return JSON.stringify(hidden[device] || []) }
+    function setAppHidden(device, key, on) {
+        const next = Object.assign({}, hidden)
+        const list = (next[device] || []).filter(k => k !== key)
+        next[device] = on ? list.concat([key]) : list
+        hidden = next
+        pinsRevision++
+    }
+    function hideOffApps(device) { return hideOff[device] === true }
+    function setHideOffApps(device, on) {
+        const next = Object.assign({}, hideOff)
+        next[device] = on
+        hideOff = next
+        pinsRevision++
+    }
     property string settingsLayout: "sidebar"
     property bool settingsLayoutOffer: false
     property var layoutAnswers: []

@@ -10,7 +10,8 @@ import app.nectarlink
 // Clear storage, Turn off and on, even on phones that can't open apps in
 // windows (Android Go). Dropping .apk files on it installs them. System apps
 // lists every app on the phone, preinstalled ones too, to remove (keeping
-// their data or not) and restore them.
+// their data or not) and restore them. Apps can be hidden from the page and
+// turned-off apps left out, both for each phone (#1606).
 Item {
     id: page
     property bool active: false
@@ -56,6 +57,7 @@ Item {
         try { return JSON.parse(Mirror.recentApps) } catch (e) { return [] }
     }
     function appKey(app) { return app ? (app.key || app.pkg || "") : "" }
+    readonly property var recentShown: recent.filter(a => page.kept(a))
     // Packages with a window open on this PC.
     readonly property var openPkgs: {
         try {
@@ -75,11 +77,33 @@ Item {
         Preferences.pinsRevision
         try { return JSON.parse(Preferences.pinnedApps(deviceId)) } catch (e) { return [] }
     }
-    readonly property var pinned: pinnedPkgs.map(key => apps.find(a => page.appKey(a) === key)).filter(a => a !== undefined)
+    readonly property var pinned: pinnedPkgs.map(key => apps.find(a => page.appKey(a) === key))
+        .filter(a => a !== undefined && page.kept(a))
     function isPinned(app) { return app && pinnedPkgs.indexOf(appKey(app)) >= 0 }
+    // Apps hidden from the page (#1606), kept for each phone.
+    readonly property var hiddenKeys: {
+        Preferences.pinsRevision
+        try { return JSON.parse(Preferences.hiddenApps(deviceId)) } catch (e) { return [] }
+    }
+    function isHidden(app) { return !!app && hiddenKeys.indexOf(appKey(app)) >= 0 }
+    // Turned-off apps are shown unless the user leaves them out, as they always were.
+    readonly property bool hideOff: {
+        Preferences.pinsRevision
+        return deviceId.length > 0 && Preferences.hideOffApps(deviceId)
+    }
+    // Hidden apps shown again for this visit, to unhide them. Never saved.
+    property bool showHidden: false
+    // How many of the phone's apps are hidden.
+    readonly property int hiddenCount: apps.filter(a => page.isHidden(a)).length
+    // Whether the page lists `app`: not hidden (unless they're shown), and
+    // not turned off while those are left out.
+    function kept(app) {
+        return !!app && (showHidden || !isHidden(app)) && !(hideOff && app.off === true)
+    }
     // Chinese names also match their pinyin (search.rs).
     readonly property string query: search.text.trim()
-    readonly property var listed: listingAll ? allApps : apps
+    // System apps lists every app on the phone, hidden ones too.
+    readonly property var listed: listingAll ? allApps : apps.filter(a => page.kept(a))
     readonly property var shown: query.length === 0 ? listed
         : listed.filter(a => AppController.textMatches(query, a.pkg, a.label))
     SyncModel { id: gridApps }
@@ -202,13 +226,29 @@ Item {
             Mirror.loadApps(deviceId)
     }
     onActiveChanged: if (active) { loadIfNeeded(); search.forceActiveFocus() }
-    onDeviceIdChanged: { search.text = ""; showAll = false; loadIfNeeded() }
+    onDeviceIdChanged: { search.text = ""; showAll = false; showHidden = false; loadIfNeeded() }
+    onHiddenCountChanged: if (hiddenCount === 0) showHidden = false
     // The full list loads when System apps turns on, and again on Refresh.
     onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)
     onAvailableChanged: loadIfNeeded()
     Component.onCompleted: {
         syncApps()
         loadIfNeeded()
+    }
+
+    // The More menu's entries (#1606).
+    function viewEntries() {
+        return [
+            { key: "off", label: qsTr("Show turned-off apps"), icon: Icons.toggleOff, checked: !hideOff },
+            { key: "hidden", label: hiddenCount > 0 ? qsTr("Show hidden apps (%1)").arg(hiddenCount) : qsTr("Show hidden apps"),
+              icon: Icons.eyeOff, checked: showHidden, enabled: hiddenCount > 0 }
+        ]
+    }
+    function pickView(key) {
+        if (key === "off")
+            Preferences.setHideOffApps(deviceId, !hideOff)
+        else if (key === "hidden")
+            showHidden = !showHidden
     }
 
     // An app file sent to the phone, which offers to install it (#442).
@@ -276,7 +316,7 @@ Item {
             spacing: 8
 
             Rectangle {
-                width: parent.width - refresh.width - installApk.width - parent.spacing * 2
+                width: parent.width - refresh.width - installApk.width - viewMenuButton.width - parent.spacing * 3
                     - (allChip.visible ? allChip.width + parent.spacing : 0)
                 height: parent.height
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
@@ -350,6 +390,15 @@ Item {
                 label: qsTr("Refresh")
                 enabled: page.loadState !== "loading"
                 onClicked: page.reload()
+            }
+            // What the page lists (#1606): turned-off apps, and hidden ones for now.
+            IconButton {
+                id: viewMenuButton
+                objectName: "appsViewMenuButton"
+                anchors.verticalCenter: parent.verticalCenter
+                iconPath: Icons.more
+                label: qsTr("More")
+                onClicked: viewMenu.openAt(viewMenuButton, 0, viewMenuButton.height + 4, page.viewEntries(), false)
             }
         }
 
@@ -466,7 +515,7 @@ Item {
 
             header: Column {
                 width: grid.width
-                visible: page.query.length === 0 && (page.recent.length > 0 || page.pinned.length > 0)
+                visible: page.query.length === 0 && (page.recentShown.length > 0 || page.pinned.length > 0)
                 height: visible ? implicitHeight : 0
                 spacing: 8
                 bottomPadding: 8
@@ -489,20 +538,20 @@ Item {
                         }
                     }
                 }
-                Divider { visible: page.pinned.length > 0 && page.recent.length > 0 }
+                Divider { visible: page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
-                    visible: page.recent.length > 0
+                    visible: page.recentShown.length > 0
                     role: "label"
                     muted: true
                     text: qsTr("Recent")
                 }
                 Row {
-                    visible: page.recent.length > 0
+                    visible: page.recentShown.length > 0
                     width: parent.width
                     clip: true
                     spacing: 0
                     Repeater {
-                        model: page.recent
+                        model: page.recentShown
                         delegate: AppCell {
                             required property var modelData
                             app: modelData
@@ -595,13 +644,17 @@ Item {
         property var app: ({})
         readonly property bool isOpen: page.openPkgs[page.appKey(app)] === true
         readonly property bool isOff: app.off === true
+        // Shown while hidden apps are, to unhide it (#1606).
+        readonly property bool isHidden: page.isHidden(app)
         readonly property string profileLabel: app.profileKind === "work"
             ? qsTr("%1 (Work)").arg(app.label || "")
             : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone)").arg(app.label || "") : (app.label || ""))
         height: grid.cellHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: isOff
+        Accessible.name: isHidden
+            ? qsTr("%1, hidden").arg(app.label || "")
+            : isOff
             ? qsTr("%1, turned off").arg(app.label || "")
             : isOpen
             ? (app.profileKind === "work"
@@ -631,12 +684,12 @@ Item {
         Column {
             anchors.centerIn: parent
             width: parent.width - 12
-            spacing: cell.isOff ? 6 : 8
+            spacing: cell.isOff || cell.isHidden ? 6 : 8
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 48; height: 48
-                // A turned-off app is shown faded, as the phone shows it.
-                opacity: cell.isOff ? 0.45 : 1
+                // A turned-off app is shown faded, as the phone shows it, and a hidden one too.
+                opacity: cell.isOff || cell.isHidden ? 0.45 : 1
                 Image {
                     id: icon
                     anchors.fill: parent
@@ -690,18 +743,18 @@ Item {
                 role: "bodySmall"
                 text: cell.app.label || ""
                 elide: Text.ElideRight
-                maximumLineCount: cell.isOff ? 1 : 2
+                maximumLineCount: cell.isOff || cell.isHidden ? 1 : 2
                 wrapMode: Text.WordWrap
-                muted: cell.isOff
+                muted: cell.isOff || cell.isHidden
             }
             Txt {
                 objectName: "offTag"
                 width: parent.width
-                visible: cell.isOff
+                visible: cell.isOff || cell.isHidden
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"
                 muted: true
-                text: qsTr("Off")
+                text: cell.isHidden ? qsTr("Hidden") : qsTr("Off")
             }
         }
         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
@@ -864,6 +917,20 @@ Item {
                     const app = page.actionApp
                     appActions.close()
                     Preferences.setAppPinned(page.deviceId, page.appKey(app), !page.isPinned(app))
+                }
+            }
+            // Hidden from this page, kept on the phone (#1606).
+            Button {
+                objectName: "hideButton"
+                width: parent.width
+                visible: !!page.actionApp && !page.listingAll
+                variant: "tonal"
+                iconPath: Icons.eyeOff
+                text: page.isHidden(page.actionApp) ? qsTr("Show on this page") : qsTr("Hide from this page")
+                onClicked: {
+                    const app = page.actionApp
+                    appActions.close()
+                    Preferences.setAppHidden(page.deviceId, page.appKey(app), !page.isHidden(app))
                 }
             }
             // A shortcut that opens it straight in a window (#370).
@@ -1040,5 +1107,11 @@ Item {
                 onClicked: page.manage("restore", false)
             }
         }
+    }
+
+    ContextMenu {
+        id: viewMenu
+        objectName: "appsViewMenu"
+        onChosen: (key) => page.pickView(key)
     }
 }
