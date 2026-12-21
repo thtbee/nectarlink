@@ -231,7 +231,8 @@ change things that need a step from you, and its notes say so.
 - **A link you send to a paired device opens once.** If the connection dropped just after a link
   reached the other device, NectarLink sent it again when they reconnected and it opened twice.
   Now a link that already went out isn't sent again; one that never left still waits and opens
-  once the device is back.
+  once the device is back. A waiting link that went out but got no answer shows as failed in
+  the send queue, so you can send it again if it didn't open.
 - **The Linux installer adds the libraries Qt needs to open a window.** With the portable
   download on Arch, EndeavourOS and other distributions, NectarLink could stop at start with "no Qt
   platform plugin could be initialized" because `xcb-util-cursor` and a few other X11 libraries

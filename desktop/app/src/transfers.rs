@@ -208,6 +208,8 @@ fn queue_reason(reason: &str) -> String {
         }
         "Cannot read source files" => tr!("Transfers", "Cannot read source files"),
         "Failed to send" => tr!("Transfers", "Failed to send"),
+        // A queued link that went out but got no answer: it may not have opened.
+        "Sent, but the device didn't answer" => tr!("Errors", "The device didn't answer in time."),
         "Expired (camera requests expire after 2 minutes)" => {
             tr!("Transfers", "Expired (camera requests expire after 2 minutes)")
         }
@@ -701,6 +703,11 @@ mod tests {
         assert!(has_failed);
         // The tray counts with the same rule.
         assert_eq!(s.send_queue.iter().filter(|i| counts_as_waiting(&s, i)).count(), 2);
+    }
+
+    #[test]
+    fn a_link_sent_without_an_answer_reads_as_no_answer() {
+        assert_eq!(queue_reason("Sent, but the device didn't answer"), "The device didn't answer in time.");
     }
 
     /// One queued item as send_queue_snapshot writes it, without the hub:

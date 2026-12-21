@@ -15,11 +15,11 @@
 //!   notification replies while their connection is dropped 20 times on a
 //!   seeded schedule. Every transfer arrives with a matching BLAKE3 hash, no
 //!   request or link runs twice (queued links whose later send hits a drop are
-//!   not retried and are counted instead; clips are at-least-once by design,
-//!   so their repeats and clips a newer one replaced in the send queue are
-//!   counted and printed), nothing is left in a send queue or a staging
-//!   folder, the runtime holds no more tasks than before, and the two end
-//!   connected.
+//!   not retried: they stay in the send queue as failed and are counted; clips
+//!   are at-least-once by design, so their repeats and clips a newer one
+//!   replaced in the send queue are counted and printed), nothing else is left
+//!   in a send queue or a staging folder, the runtime holds no more tasks than
+//!   before, and the two end connected.
 //!   The seed is printed first; `NECTARLINK_CHAOS_SEED=<n>` replays its
 //!   schedule (the drop sides and the timings, not the threads' interleaving).
 //! - `ten_thousand_mixed_events_arrive_once_and_memory_stays_flat`: 10,000
@@ -598,6 +598,22 @@ fn queue_of(dev: &TestDevice, peer: DeviceId) -> Vec<QueueItem> {
     dev.node.send_queue(Some(peer)).unwrap_or_default()
 }
 
+/// A queued link that went out and got no answer: it isn't sent again (it may
+/// have opened), so it stays in the send queue as failed for the user.
+fn unanswered_link(item: &QueueItem) -> bool {
+    use nectarlink_core::{QueueKind, QueueStatus};
+    item.kind == QueueKind::Link
+        && matches!(
+            &item.status,
+            QueueStatus::Failed { error } if error == "Sent, but the device didn't answer"
+        )
+}
+
+/// The send queue without [`unanswered_link`] rows: what's still to go out.
+fn pending_queue_of(dev: &TestDevice, peer: DeviceId) -> Vec<QueueItem> {
+    queue_of(dev, peer).into_iter().filter(|item| !unanswered_link(item)).collect()
+}
+
 /// One side, redacted: link, session, dial state, send queue by kind and
 /// state (no titles, which carry file names and link addresses).
 fn describe(dev: &TestDevice, peer: DeviceId) -> String {
@@ -657,8 +673,8 @@ impl Chaos {
         let (pc, phone) = self.sessions();
         pc.is_some()
             && phone.is_some()
-            && queue_of(&self.pc, self.phone_id).is_empty()
-            && queue_of(&self.phone, self.pc_id).is_empty()
+            && pending_queue_of(&self.pc, self.phone_id).is_empty()
+            && pending_queue_of(&self.phone, self.pc_id).is_empty()
             && self
                 .files
                 .lock()
@@ -938,7 +954,7 @@ async fn drops_on_a_seeded_schedule_lose_and_repeat_nothing() {
         violations.push(format!("didn't settle within {SETTLE:?} after the last drop"));
     }
     for (dev, peer) in [(&chaos.pc, chaos.phone_id), (&chaos.phone, chaos.pc_id)] {
-        for item in queue_of(dev, peer) {
+        for item in pending_queue_of(dev, peer) {
             violations
                 .push(format!("{}: left in the send queue: {:?} {:?}", dev.name, item.kind, item.status));
         }
