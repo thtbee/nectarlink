@@ -272,6 +272,12 @@ internal class ScreenSwipeState(private val scope: CoroutineScope) {
         switchTo((anchor + 1) % count, 1, offset, 0f)
     }
 
+    /** A screen picked from the list: straight to it, sliding in from the side it lies on. */
+    fun goTo(target: Int) {
+        if (count < 2 || dragging || target == anchor || target !in 0 until count) return
+        switchTo(target, if (target > anchor) 1 else -1, offset, 0f)
+    }
+
     private fun switchTo(target: Int, dir: Int, from: Float, velocity: Float) {
         val old = anchor
         if (!awaitingFrame && snapshot?.index != old) snapshotLive()?.let { snapshot = it }
@@ -431,6 +437,8 @@ internal fun Modifier.swipePage(
     aspect: () -> Float,
     baseCorner: Dp,
     alpha: () -> Float = { 1f },
+    // False lets a zoomed picture draw past its frame (full screen); the viewer clips it.
+    clip: () -> Boolean = { true },
 ): Modifier = layout { measurable, constraints ->
     val cw = constraints.maxWidth.toFloat().coerceAtLeast(1f)
     val ch = constraints.maxHeight.toFloat().coerceAtLeast(1f)
@@ -446,7 +454,7 @@ internal fun Modifier.swipePage(
             scaleX = s
             scaleY = s
             shape = RoundedCornerShape(swipe.cornerPx(base))
-            clip = true
+            this.clip = clip()
             this.alpha = alpha()
         }
     }

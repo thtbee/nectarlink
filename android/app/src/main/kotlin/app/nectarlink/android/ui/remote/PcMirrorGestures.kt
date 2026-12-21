@@ -105,6 +105,7 @@ internal suspend fun PointerInputScope.mouseGestures(
     core: Core,
     sensitivity: Float,
     aspect: () -> Float,
+    zoomSpills: () -> Boolean,
     getZoom: () -> PcZoom,
     setZoom: (PcZoom) -> Unit,
     getPointer: () -> PointerPos,
@@ -312,6 +313,7 @@ internal suspend fun PointerInputScope.mouseGestures(
                             val pan = event.calculatePan()
                             if (centroid.isSpecified && !swipe.awaitingFrame) {
                                 didPinch = true
+                                val bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills())
                                 val nextZoom = PcMirrorMath.pinch(
                                     zoom = getZoom(),
                                     viewport = viewport,
@@ -320,9 +322,10 @@ internal suspend fun PointerInputScope.mouseGestures(
                                     factor = event.calculateZoom(),
                                     panX = pan.x,
                                     panY = pan.y,
+                                    bounds = bounds,
                                 )
                                 setZoom(nextZoom)
-                                val clamped = MouseModeMath.clampPointerToVisible(getPointer(), nextZoom)
+                                val clamped = MouseModeMath.clampPointerToVisible(getPointer(), nextZoom, viewport, bounds)
                                 if (clamped != getPointer()) {
                                     setPointer(clamped)
                                     pendingMove = true
@@ -388,7 +391,12 @@ internal suspend fun PointerInputScope.mouseGestures(
                             sensitivity = sensitivity,
                         )
                         setPointer(nextPointer)
-                        val nextZoom = MouseModeMath.panToKeepPointer(curZoom, nextPointer)
+                        val nextZoom = MouseModeMath.panToKeepPointer(
+                            curZoom,
+                            nextPointer,
+                            viewport,
+                            PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills()),
+                        )
                         if (nextZoom != curZoom) {
                             setZoom(nextZoom)
                         }

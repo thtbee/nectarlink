@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,10 +42,19 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +87,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -92,6 +103,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.ui.deck.deckTileIcon
@@ -524,10 +536,12 @@ internal fun PcMirrorView(
             swipe.frameArrived()
         }
     }
-    val nextScreen = {
+    // The Screen button opens a list of the PC's screens to pick from.
+    var showScreenPicker by remember { mutableStateOf(false) }
+    val pickScreen: (Int) -> Unit = { index ->
         if (showScreens && viewingSession === session) {
-            swipe.cycle()
-            // The first tap teaches the three-finger swipe (works in both Touch and Mouse modes).
+            swipe.goTo(index)
+            // The first pick teaches the three-finger swipe (works in both Touch and Mouse modes).
             if (ScreenSwipeTips.takeButtonHint(context)) swipe.showHint()
         }
     }
@@ -536,7 +550,8 @@ internal fun PcMirrorView(
     var overlayVisible by remember { mutableStateOf(true) }
     var overlayRevealTick by remember { mutableIntStateOf(0) }
     var enteredViaButton by rememberSaveable { mutableStateOf(false) }
-    var sawPhysicalLandscapeSinceEnter by rememberSaveable { mutableStateOf(false) }
+    // The rotate button's choice in full screen: true sideways, false upright, null with the phone.
+    var rotateLock by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var suppressAutoEnterInLandscape by rememberSaveable { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(isSystemAutoRotateOn(context)) }
     val accessibilityManager = remember(context) {
@@ -570,7 +585,6 @@ internal fun PcMirrorView(
 
     fun enterFullScreen(fromButton: Boolean) {
         enteredViaButton = fromButton
-        sawPhysicalLandscapeSinceEnter = !fromButton
         overlayVisible = true
         overlayRevealTick++
         currentOnFullScreenChange(true)
@@ -581,8 +595,17 @@ internal fun PcMirrorView(
             suppressAutoEnterInLandscape = true
         }
         enteredViaButton = false
-        sawPhysicalLandscapeSinceEnter = false
+        rotateLock = null
         currentOnFullScreenChange(false)
+    }
+
+    // The rotate button, only in full screen: it turns the picture the other way round and
+    // keeps it so until full screen closes.
+    fun rotate() {
+        if (!currentIsFullScreen) return
+        // Chosen by hand now, so holding the phone upright doesn't close it.
+        enteredViaButton = true
+        rotateLock = configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
     }
 
     BackHandler(enabled = isFullScreen) {
@@ -613,7 +636,7 @@ internal fun PcMirrorView(
     }
 
     // Listen to physical orientation via OrientationEventListener so auto-rotate into and out of
-    // full-screen works even while requestedOrientation is locked to SENSOR_LANDSCAPE.
+    // full-screen works whatever requestedOrientation is.
     DisposableEffect(context, controlsEnabled) {
         val listener = object : OrientationEventListener(context) {
             override fun onOrientationChanged(orientation: Int) {
@@ -621,9 +644,7 @@ internal fun PcMirrorView(
                 val sysAuto = isSystemAutoRotateOn(context)
                 autoRotateEnabled = sysAuto
                 if (PcMirrorMath.isPhysicalLandscape(orientation)) {
-                    if (currentIsFullScreen) {
-                        sawPhysicalLandscapeSinceEnter = true
-                    } else if (
+                    if (
                         PcMirrorMath.shouldAutoEnterFullScreen(
                             sensorDegrees = orientation,
                             autoRotateEnabled = sysAuto,
@@ -647,7 +668,6 @@ internal fun PcMirrorView(
                             autoRotateEnabled = sysAuto,
                             isFullScreen = currentIsFullScreen,
                             enteredViaButton = enteredViaButton,
-                            sawPhysicalLandscapeSinceEnter = sawPhysicalLandscapeSinceEnter,
                         )
                     ) {
                         exitFullScreen(fromManualCollapse = false)
@@ -686,14 +706,20 @@ internal fun PcMirrorView(
     var appliedFullScreen by remember { mutableStateOf(false) }
 
     // Apply orientation and immersive system bars for full-screen vs portrait.
-    LaunchedEffect(isFullScreen, viewOnly, autoRotateEnabled, suppressAutoEnterInLandscape, view) {
+    LaunchedEffect(isFullScreen, viewOnly, autoRotateEnabled, suppressAutoEnterInLandscape, view, rotateLock) {
         val activity = context as? Activity ?: return@LaunchedEffect
         val activityWindow = activity.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(activityWindow, view)
 
         if (isFullScreen) {
             appliedFullScreen = true
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            // Full screen turns with the phone, upright too, unless the rotate button chose a
+            // way round. Watching stays sideways.
+            activity.requestedOrientation = when {
+                rotateLock == true || watch != null -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                rotateLock == false -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            }
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -922,6 +948,18 @@ internal fun PcMirrorView(
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // A drag doesn't survive turning the phone; a move jumps to its end.
     LaunchedEffect(viewportSize) { swipe.sizeChanged() }
+    // In full screen a zoom may cover the black beside the picture (upright, that's most
+    // of the screen); in the card it stays in the picture's own frame.
+    val zoomSpills = isFullScreen
+    val currentZoomSpills by rememberUpdatedState(zoomSpills)
+    // Turning the phone or leaving full screen changes the view's shape: keep the zoom in it.
+    LaunchedEffect(viewportSize, zoomSpills, aspect) {
+        if (!zoom.zoomed || viewportSize.width <= 0 || viewportSize.height <= 0) return@LaunchedEffect
+        val cw = viewportSize.width.toFloat()
+        val ch = viewportSize.height.toFloat()
+        val viewport = PcMirrorMath.computeVideoViewport(cw, ch, aspect)
+        zoom = PcMirrorMath.clampZoom(zoom, viewport, PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills))
+    }
     val localDensity = LocalDensity.current
     val textureRef = remember { TextureRef() }
     fun pageAspect(index: Int): Float {
@@ -1037,7 +1075,7 @@ internal fun PcMirrorView(
     // The screen on show, or on its way after a swipe.
     val shownScreen = if (showScreens) swipe.anchor.coerceIn(0, displays.size - 1) else screenIndex
     val screenLabel = stringResource(R.string.pc_mirror_screen, shownScreen + 1)
-    val screenA11yLabel = stringResource(R.string.pc_mirror_screen_desc, shownScreen + 1, displays.size)
+    val switchMonitorLabel = stringResource(R.string.screen_controls_monitor)
     val canUseVideo = canView && hasRenderedFrame && !captureFailed
     val currentCanZoom by rememberUpdatedState(canUseVideo)
     val canSendInput = controlsEnabled && canUseVideo && !swipe.awaitingFrame && secureScreen == null
@@ -1086,7 +1124,11 @@ internal fun PcMirrorView(
         Builtin.Quality to qualityButton,
     )
     if (mouseActive) buttons[Builtin.LeftClick] = ViewerButton(leftClickLabel, icon = Builtin.LeftClick.icon, onClick = ::leftClick)
-    if (showScreens) buttons[Builtin.Monitor] = ViewerButton(screenLabel, screenA11yLabel, Builtin.Monitor.icon, onClick = nextScreen)
+    if (showScreens) {
+        buttons[Builtin.Monitor] = ViewerButton(screenLabel, "$screenLabel. $switchMonitorLabel", Builtin.Monitor.icon) {
+            showScreenPicker = true
+        }
+    }
 
     if (showDeckControls && !captureFailed) {
         val resources = LocalResources.current
@@ -1146,18 +1188,103 @@ internal fun PcMirrorView(
         leftActions to rightActions
     }
     val overlayActions = (if (customFullscreen) activeActions else ScreenControls.defaultOverlay).filter { it in buttons }
-    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails && overlayActions.isNotEmpty()
-    val hideSoundRow = normalActions.isEmpty() && !screenControls.normal.touchpadVisible
-    val hiddenActions = if (controlsEnabled && !captureFailed) {
+    // Upright (the card, or full screen without room for side rails) the full-screen rails'
+    // buttons sit in a bar of icons under the picture, with the screen switch, the phone's
+    // clipboard, rotate (in full screen) and full screen: nothing sits over the picture's top
+    // edge, where a camera cutout may be. Sideways with room for them, the rails stay.
+    val useIconBar = controlsEnabled && !captureFailed && (!isFullScreen || (!useRails && !controlsHidden))
+    val showOverlayControls = isFullScreen && controlsEnabled && !captureFailed && !controlsHidden && !useRails &&
+        overlayActions.isNotEmpty() && !useIconBar
+    // What has no button of its own goes in the ⋮ menu: the default buttons the screen
+    // controls hide and, from the card, playing the PC's sound here.
+    val menuActions = if (controlsEnabled && !captureFailed) {
         val defaults = if (isFullScreen) ScreenControls.defaultOverlay else ScreenControls.Default.normal.actions
         val hidden = defaults.filterNot { it in activeActions }.mapNotNull { buttons[it] }
-        if (!isFullScreen && hideSoundRow && soundOffered) {
+        if (!isFullScreen && soundOffered) {
             hidden + ViewerButton(stringResource(R.string.pc_mirror_sound_on_phone), selected = soundOn) { setSoundOn(!soundOn) }
         } else {
             hidden
         }
     } else {
         emptyList()
+    }
+    val sendClipboardLabel = stringResource(R.string.action_send_clipboard)
+    val rotateLabel = stringResource(R.string.pc_mirror_rotate)
+    val iconBarButtons = if (useIconBar) {
+        // In the card, the controls set for it in Customize screen controls when they've been
+        // changed; otherwise the full-screen rails' buttons, with the screen switch.
+        val customNormal = !isFullScreen && screenControls.normal.actions != ScreenControls.Default.normal.actions
+        val rails = if (customNormal) {
+            normalActions
+        } else {
+            (startActions + endActions).let {
+                if (Builtin.Monitor in buttons && Builtin.Monitor !in it) it + Builtin.Monitor else it
+            }
+                // Mouse mode works only in full screen, so the card leaves its switch out.
+                .filter { isFullScreen || it != Builtin.Mode }
+        }
+        rails.map { buttons.getValue(it) } + listOfNotNull(
+            ViewerButton(sendClipboardLabel, icon = NectarIcons.Send) { SendActivity.sendClipboardNow(context, pcId) },
+            // Rotate only in full screen; the card turns to full screen by turning the phone.
+            if (isFullScreen) ViewerButton(rotateLabel, icon = NectarIcons.ScreenRotation, onClick = ::rotate) else null,
+            // Full screen hides its controls from here too, as from the rails (#1308).
+            if (isFullScreen) {
+                ViewerButton(hideControlsLabel, icon = NectarIcons.VisibilityOff) {
+                    controlsHidden = true
+                    autoHiddenControls = false
+                }
+            } else {
+                null
+            },
+            ViewerButton(
+                if (isFullScreen) exitFullScreenLabel else fullScreenLabel,
+                icon = NectarIcons.forFullScreen(isFullScreen),
+            ) {
+                if (isFullScreen) exitFullScreen(fromManualCollapse = true) else enterFullScreen(fromButton = true)
+            },
+        )
+    } else {
+        emptyList()
+    }
+
+    if (showScreenPicker && showScreens) {
+        AlertDialog(
+            onDismissRequest = { showScreenPicker = false },
+            title = { Text(switchMonitorLabel) },
+            text = {
+                // Scrolls when there are more screens than fit, as in landscape or with large text.
+                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                    displays.forEachIndexed { index, screen ->
+                        val current = index == shownScreen
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .selectable(selected = current, role = Role.RadioButton) {
+                                    showScreenPicker = false
+                                    pickScreen(index)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = current, onClick = null)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(stringResource(R.string.pc_mirror_screen, index + 1), style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "${screen.width} × ${screen.height}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showScreenPicker = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
     }
 
     // What the gestures and the overlay share with the view: a new holder with any new state.
@@ -1194,7 +1321,7 @@ internal fun PcMirrorView(
     // Unified Box -> Row -> Column so AndroidView(TextureView) stays in the exact same
     // composition slot across portrait, overlay full-screen, and rail full-screen transitions,
     // while keeping full-screen side rails at full height beside the video and keys row.
-    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 2)
+    val railTiles = maxOf(startActions.size, endActions.size + if (customFullscreen) 0 else 3)
     // Outside full screen the card takes the picture's own shape, so no black bars show
     // above and below it, and the viewer is only as tall as its content: what's left over
     // goes to whatever sits under it (the touchpad). A failed capture keeps the room its
@@ -1262,6 +1389,7 @@ internal fun PcMirrorView(
                                 appHasSideControls = appHasSideControls,
                                 penTaken = penTaken,
                                 aspect = { currentAspect },
+                                zoomSpills = { currentZoomSpills },
                                 canZoom = { currentCanZoom },
                                 canSendInput = { currentCanSendInput },
                                 penTakenNow = { currentPenTaken },
@@ -1303,11 +1431,18 @@ internal fun PcMirrorView(
                     baseCorner = pageCorner,
                     shown = { hasRenderedFrame && !captureFailed },
                     zoom = { zoom },
+                    zoomSpills = { currentZoomSpills },
                 )
                 if (snap != null && snap.index == swipe.anchor) {
                     SnapshotPage(
                         snap,
-                        Modifier.swipePage(swipe, neighbourPage = false, aspect = { snap.aspect }, baseCorner = pageCorner),
+                        Modifier.swipePage(
+                            swipe,
+                            neighbourPage = false,
+                            aspect = { snap.aspect },
+                            baseCorner = pageCorner,
+                            clip = { !(zoomSpills && snap.zoom.zoomed) },
+                        ),
                     )
                 }
                 // The screen beside it. With animations off, nothing slides in.
@@ -1403,7 +1538,8 @@ internal fun PcMirrorView(
                         captureFailed = captureFailed,
                         customFullscreen = customFullscreen,
                         controlsHidden = controlsHidden,
-                        hiddenActions = hiddenActions,
+                        iconBar = useIconBar,
+                        hiddenActions = menuActions,
                         showOverlayControls = showOverlayControls,
                         overlayVisible = overlayVisible,
                         touchExplorationEnabled = touchExplorationEnabled,
@@ -1469,26 +1605,25 @@ internal fun PcMirrorView(
                     }
                 }
 
-                // Portrait action bar
-                if (!isFullScreen && controlsEnabled && !captureFailed) {
-                    val showSound = soundOffered && !hideSoundRow
-                    if (normalActions.isNotEmpty() || showSound) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (normalActions.isNotEmpty()) {
-                                // Measure after the fixed input and sound rows. The video itself
-                                // still takes whatever is left in the viewer's column.
-                                PortraitActions(
-                                    actions = normalActions,
-                                    buttons = buttons,
-                                    streamAspect = streamAspect,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                            }
-                            if (showSound) {
-                                SoundOnPhoneRow(checked = soundOn, onCheckedChange = ::setSoundOn)
-                            }
-                        }
-                    }
+                // The bar of icons under the picture (see useIconBar).
+                if (useIconBar) {
+                    IconBar(
+                        buttons = iconBarButtons,
+                        menu = menuActions,
+                        dark = isFullScreen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (isFullScreen) {
+                                    Modifier
+                                        .windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                                        .padding(8.dp)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .palmGuard(pen) { currentPenTaken },
+                    )
                 }
             }
 
@@ -1498,6 +1633,19 @@ internal fun PcMirrorView(
                         RailButton(buttons.getValue(id), h, iconOnly = compactRail)
                     }
                     if (!customFullscreen) {
+                        RailTile(
+                            height = h,
+                            selected = false,
+                            description = rotateLabel,
+                            onClick = ::rotate,
+                        ) {
+                            Icon(
+                                painter = painterResource(NectarIcons.ScreenRotation),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(NectarIconSize.Md),
+                            )
+                        }
                         RailTile(
                             height = h,
                             selected = false,

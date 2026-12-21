@@ -199,6 +199,8 @@ internal fun BoxScope.PcMirrorControlsOverlay(
     captureFailed: Boolean,
     customFullscreen: Boolean,
     controlsHidden: Boolean,
+    // The controls sit in the bar of icons under the picture instead (upright).
+    iconBar: Boolean,
     hiddenActions: List<ViewerButton>,
     showOverlayControls: Boolean,
     overlayVisible: Boolean,
@@ -248,7 +250,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
     } else {
         Modifier
     }
-    val showCornerControls = if (isFullScreen) customFullscreen && !controlsHidden else !captureFailed
+    val showCornerControls = !iconBar && if (isFullScreen) customFullscreen && !controlsHidden else !captureFailed
     if (controlsEnabled && showCornerControls) {
         Row(
             modifier = Modifier.align(if (isFullScreen) Alignment.TopEnd else Alignment.BottomEnd)
@@ -298,6 +300,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
         OverlayHandle(
             description = showControlsLabel,
             onClick = onRevealControls,
+            insets = safeDrawing,
             modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
         )
     }
@@ -309,6 +312,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
             OverlayHandle(
                 description = showControlsLabel,
                 onClick = onBumpOverlay,
+                insets = safeDrawing,
                 modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
             )
         }

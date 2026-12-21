@@ -115,6 +115,7 @@ class NectarIconsTest {
         NectarIconSpec(NectarIcons.Backspace, "ic_backspace", "backspace", autoMirrored = true),
         NectarIconSpec(NectarIcons.Fullscreen, "ic_fullscreen", "fullscreen"),
         NectarIconSpec(NectarIcons.FullscreenExit, "ic_fullscreen_exit", "fullscreen_exit"),
+        NectarIconSpec(NectarIcons.ScreenRotation, "ic_screen_rotation", "screen_rotation"),
         NectarIconSpec(NectarIcons.ArrowLeft, "ic_arrow_left", "arrow_back"),
         NectarIconSpec(NectarIcons.ArrowUp, "ic_arrow_up", "arrow_upward"),
         NectarIconSpec(NectarIcons.ArrowDown, "ic_arrow_down", "arrow_downward"),

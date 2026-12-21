@@ -58,39 +58,74 @@ object MouseModeMath {
     }
 
     /**
-     * Adjusts a zoomed [zoom] so [pos] stays inside the middle 80% (`[PAN_MARGIN, 1 - PAN_MARGIN]`)
-     * of the visible viewport, while keeping the picture filling its frame (`[1 - scale, 0]`).
-     * Unzoomed views are returned unchanged.
+     * Adjusts a zoomed [zoom] so [pos] stays inside the middle 80% of the view, while keeping
+     * the picture covering the view where it's bigger than it, and centred in it where it's
+     * smaller, as [PcMirrorMath.clampZoom] keeps it. The view is the picture's own frame, or
+     * [bounds] (in the same pixels as [viewport]) when the zoom may spill past it, as in full
+     * screen. Unzoomed views are returned unchanged.
      */
-    fun panToKeepPointer(zoom: PcZoom, pos: PointerPos): PcZoom {
+    fun panToKeepPointer(
+        zoom: PcZoom,
+        pos: PointerPos,
+        viewport: VideoViewportRect? = null,
+        bounds: VideoViewportRect? = null,
+    ): PcZoom {
         if (!zoom.zoomed) return zoom
         val scale = zoom.scale
-        fun adjust(p: Float, offset: Float): Float {
+        val (left, top, right, bottom) = viewEdges(viewport, bounds)
+        fun adjust(p: Float, offset: Float, start: Float, end: Float): Float {
+            val span = end - start
+            if (scale <= span) return start + (span - scale) / 2f
+            val margin = PAN_MARGIN * span
             val visible = p * scale + offset
             val target = when {
-                visible < PAN_MARGIN -> PAN_MARGIN - p * scale
-                visible > 1f - PAN_MARGIN -> (1f - PAN_MARGIN) - p * scale
+                visible < start + margin -> start + margin - p * scale
+                visible > end - margin -> end - margin - p * scale
                 else -> offset
             }
-            return target.coerceIn(1f - scale, 0f)
+            return target.coerceIn(end - scale, start)
         }
         return PcZoom(
             scale = scale,
-            x = adjust(pos.x, zoom.x),
-            y = adjust(pos.y, zoom.y),
+            x = adjust(pos.x, zoom.x, left, right),
+            y = adjust(pos.y, zoom.y, top, bottom),
+        )
+    }
+
+    /**
+     * The view's edges (left, top, right, bottom) as fractions of the unzoomed picture:
+     * `0, 0, 1, 1` for its own frame, more for [bounds] past it.
+     */
+    private fun viewEdges(viewport: VideoViewportRect?, bounds: VideoViewportRect?): List<Float> {
+        if (viewport == null || bounds == null) return listOf(0f, 0f, 1f, 1f)
+        val vw = viewport.width.coerceAtLeast(1f)
+        val vh = viewport.height.coerceAtLeast(1f)
+        return listOf(
+            (bounds.left - viewport.left) / vw,
+            (bounds.top - viewport.top) / vh,
+            (bounds.right - viewport.left) / vw,
+            (bounds.bottom - viewport.top) / vh,
         )
     }
 
     /**
      * Clamps [pos] into the portion of the PC screen currently shown by [zoom], so
      * pinching onto a different corner brings the pointer ring with the view.
+     * The view is the picture's own frame, or [bounds] (in the same pixels as
+     * [viewport]) when the zoom may spill past it, as in full screen.
      */
-    fun clampPointerToVisible(pos: PointerPos, zoom: PcZoom): PointerPos {
+    fun clampPointerToVisible(
+        pos: PointerPos,
+        zoom: PcZoom,
+        viewport: VideoViewportRect? = null,
+        bounds: VideoViewportRect? = null,
+    ): PointerPos {
         if (!zoom.zoomed) return PointerPos(pos.x.coerceIn(0f, 1f), pos.y.coerceIn(0f, 1f))
-        val minX = (-zoom.x / zoom.scale).coerceIn(0f, 1f)
-        val maxX = ((1f - zoom.x) / zoom.scale).coerceIn(minX, 1f)
-        val minY = (-zoom.y / zoom.scale).coerceIn(0f, 1f)
-        val maxY = ((1f - zoom.y) / zoom.scale).coerceIn(minY, 1f)
+        val (left, top, right, bottom) = viewEdges(viewport, bounds)
+        val minX = ((left - zoom.x) / zoom.scale).coerceIn(0f, 1f)
+        val maxX = ((right - zoom.x) / zoom.scale).coerceIn(minX, 1f)
+        val minY = ((top - zoom.y) / zoom.scale).coerceIn(0f, 1f)
+        val maxY = ((bottom - zoom.y) / zoom.scale).coerceIn(minY, 1f)
         return PointerPos(
             x = pos.x.coerceIn(minX, maxX),
             y = pos.y.coerceIn(minY, maxY),

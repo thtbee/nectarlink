@@ -196,7 +196,10 @@ object PcMirrorMath {
      * [zoom] after a pinch: scaled by [factor] around the fingers' midpoint
      * ([focusX], [focusY], in container pixels) and moved by ([panX], [panY]).
      * What's under the fingers stays under them, and the picture always fills
-     * [viewport], so no black shows at its edges.
+     * [bounds] where it's bigger than them, so no black shows at its edges.
+     * [bounds] is where the zoomed picture may show: its own frame ([viewport],
+     * the default), or the whole container in full screen, so a zoom also covers
+     * the black beside the picture.
      */
     fun pinch(
         zoom: PcZoom,
@@ -206,6 +209,7 @@ object PcMirrorMath {
         factor: Float,
         panX: Float,
         panY: Float,
+        bounds: VideoViewportRect = viewport,
     ): PcZoom {
         val vw = viewport.width.coerceAtLeast(1f)
         val vh = viewport.height.coerceAtLeast(1f)
@@ -217,12 +221,77 @@ object PcMirrorMath {
             val under = (focus - start - old * size) / zoom.scale
             // ...stays under them after it.
             val moved = focus + pan - start - under * scale
-            return (moved / size).coerceIn(1f - scale, 0f)
+            return moved / size
+        }
+        return clampZoom(
+            PcZoom(
+                scale = scale,
+                x = shift(focusX, viewport.left, vw, zoom.x, panX),
+                y = shift(focusY, viewport.top, vh, zoom.y, panY),
+            ),
+            viewport,
+            bounds,
+        )
+    }
+
+    /**
+     * [zoom] moved the least so the picture covers [bounds] on each side it's bigger
+     * than them, and sits centred in them on a side it's smaller. With [bounds] the
+     * picture's own frame this keeps it filling the frame; a zoom from another
+     * shape of view (after turning the phone) is brought back in.
+     */
+    fun clampZoom(zoom: PcZoom, viewport: VideoViewportRect, bounds: VideoViewportRect = viewport): PcZoom {
+        if (!zoom.zoomed) return PcZoom()
+        fun axis(shift: Float, start: Float, size: Float, boundStart: Float, boundSize: Float): Float {
+            val s = size.coerceAtLeast(1f)
+            val length = zoom.scale * s
+            return if (length >= boundSize) {
+                shift.coerceIn((boundStart + boundSize - length - start) / s, (boundStart - start) / s)
+            } else {
+                (boundStart + (boundSize - length) / 2f - start) / s
+            }
         }
         return PcZoom(
-            scale = scale,
-            x = shift(focusX, viewport.left, vw, zoom.x, panX),
-            y = shift(focusY, viewport.top, vh, zoom.y, panY),
+            scale = zoom.scale,
+            x = axis(zoom.x, viewport.left, viewport.width, bounds.left, bounds.width),
+            y = axis(zoom.y, viewport.top, viewport.height, bounds.top, bounds.height),
+        )
+    }
+
+    /**
+     * Where a zoomed picture may show in a ([containerWidth], [containerHeight]) container:
+     * all of it when it [spills] (full screen), else the picture's own frame [viewport].
+     */
+    fun zoomBounds(containerWidth: Float, containerHeight: Float, viewport: VideoViewportRect, spills: Boolean): VideoViewportRect =
+        if (spills) VideoViewportRect(0f, 0f, containerWidth.coerceAtLeast(1f), containerHeight.coerceAtLeast(1f)) else viewport
+
+    /** Where the zoomed picture is drawn, in container pixels; [viewport] itself when not zoomed. */
+    fun zoomedRect(viewport: VideoViewportRect, zoom: PcZoom): VideoViewportRect =
+        if (!zoom.zoomed) {
+            viewport
+        } else {
+            VideoViewportRect(
+                left = viewport.left + zoom.x * viewport.width,
+                top = viewport.top + zoom.y * viewport.height,
+                width = viewport.width * zoom.scale,
+                height = viewport.height * zoom.scale,
+            )
+        }
+
+    /** Whether a touch at ([x], [y]) lands on the picture as it's shown: zoomed, and inside [bounds]. */
+    fun touchesPicture(x: Float, y: Float, viewport: VideoViewportRect, zoom: PcZoom, bounds: VideoViewportRect = viewport): Boolean =
+        bounds.contains(x, y) && zoomedRect(viewport, zoom).contains(x, y)
+
+    /** The part of [zoomedRect] inside [bounds]: what of the picture is in view. */
+    fun shownRect(viewport: VideoViewportRect, zoom: PcZoom, bounds: VideoViewportRect = viewport): VideoViewportRect {
+        val r = zoomedRect(viewport, zoom)
+        val left = maxOf(r.left, bounds.left)
+        val top = maxOf(r.top, bounds.top)
+        return VideoViewportRect(
+            left = left,
+            top = top,
+            width = (minOf(r.right, bounds.right) - left).coerceAtLeast(0f),
+            height = (minOf(r.bottom, bounds.bottom) - top).coerceAtLeast(0f),
         )
     }
 
@@ -258,15 +327,19 @@ object PcMirrorMath {
             !suppressWhileInLandscape &&
             isPhysicalLandscape(sensorDegrees)
 
+    /**
+     * Whether turning the phone upright leaves full screen. Only a full screen that turning
+     * the phone sideways opened does: one opened with its button stays, upright or sideways,
+     * until it's closed.
+     */
     fun shouldAutoExitFullScreen(
         sensorDegrees: Int,
         autoRotateEnabled: Boolean,
         isFullScreen: Boolean,
         enteredViaButton: Boolean,
-        sawPhysicalLandscapeSinceEnter: Boolean,
     ): Boolean =
         autoRotateEnabled &&
             isFullScreen &&
-            (!enteredViaButton || sawPhysicalLandscapeSinceEnter) &&
+            !enteredViaButton &&
             isPhysicalPortrait(sensorDegrees)
 }

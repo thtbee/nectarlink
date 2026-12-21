@@ -127,6 +127,7 @@ object NectarIcons {
     @DrawableRes val Backspace: Int = R.drawable.ic_backspace
     @DrawableRes val Fullscreen: Int = R.drawable.ic_fullscreen
     @DrawableRes val FullscreenExit: Int = R.drawable.ic_fullscreen_exit
+    @DrawableRes val ScreenRotation: Int = R.drawable.ic_screen_rotation
     @DrawableRes val ArrowLeft: Int = R.drawable.ic_arrow_left
     @DrawableRes val ArrowUp: Int = R.drawable.ic_arrow_up
     @DrawableRes val ArrowDown: Int = R.drawable.ic_arrow_down

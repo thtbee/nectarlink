@@ -59,6 +59,8 @@ internal fun Modifier.pcMirrorPointerGestures(
     appHasSideControls: Boolean,
     penTaken: Boolean,
     aspect: () -> Float,
+    // In full screen a zoom may cover the black beside the picture, up to the viewer's edges.
+    zoomSpills: () -> Boolean,
     canZoom: () -> Boolean,
     canSendInput: () -> Boolean,
     penTakenNow: () -> Boolean,
@@ -83,6 +85,7 @@ internal fun Modifier.pcMirrorPointerGestures(
             aspect = aspect,
             zoom = { state.zoom },
             canSend = canSendInput,
+            zoomSpills = zoomSpills,
             adjust = adjustPen,
             send = { core.sendPcMirrorPen(pcId, it) },
             onNear = { state.penNear = it },
@@ -97,11 +100,12 @@ internal fun Modifier.pcMirrorPointerGestures(
             if (appZoomEnabled) {
                 detectTransformGestures { centroid, pan, factor, _ ->
                     if (canZoom()) {
-                        val viewport = PcMirrorMath.computeVideoViewport(
-                            size.width.toFloat(), size.height.toFloat(), aspect(),
-                        )
+                        val cw = size.width.toFloat()
+                        val ch = size.height.toFloat()
+                        val viewport = PcMirrorMath.computeVideoViewport(cw, ch, aspect())
                         state.zoom = PcMirrorMath.pinch(
                             state.zoom, viewport, centroid.x, centroid.y, factor, pan.x, pan.y,
+                            bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills()),
                         )
                     }
                 }
@@ -119,6 +123,7 @@ internal fun Modifier.pcMirrorPointerGestures(
                 core = core,
                 sensitivity = mouseSensitivity,
                 aspect = aspect,
+                zoomSpills = zoomSpills,
                 getZoom = { state.zoom },
                 setZoom = { state.zoom = it },
                 getPointer = { state.pointerPos },
@@ -141,6 +146,7 @@ internal fun Modifier.pcMirrorPointerGestures(
             core = core,
             state = state,
             aspect = aspect,
+            zoomSpills = zoomSpills,
             canSendInput = canSendInput,
             penTaken = penTakenNow,
             isFullScreen = isFullScreen,
@@ -165,6 +171,7 @@ internal suspend fun PointerInputScope.touchGestures(
     core: Core,
     state: PcMirrorViewState,
     aspect: () -> Float,
+    zoomSpills: () -> Boolean,
     canSendInput: () -> Boolean,
     penTaken: () -> Boolean,
     isFullScreen: () -> Boolean,
@@ -184,6 +191,7 @@ internal suspend fun PointerInputScope.touchGestures(
         val cw = size.width.toFloat().coerceAtLeast(1f)
         val ch = size.height.toFloat().coerceAtLeast(1f)
         val viewport = PcMirrorMath.computeVideoViewport(cw, ch, aspect())
+        val bounds = PcMirrorMath.zoomBounds(cw, ch, viewport, zoomSpills())
 
         // The PC's point under a finger, through the zoom.
         fun pcPoint(at: Offset): Pair<Float, Float>? {
@@ -198,7 +206,11 @@ internal suspend fun PointerInputScope.touchGestures(
         val downTime = System.currentTimeMillis()
         val downPos = first.position
         // A touch on the black bars beside the picture doesn't click its edge.
-        val initialMapped = if (canSendInput() && viewport.contains(downPos.x, downPos.y)) {
+        // Zoomed in full screen, the picture covers them where it's drawn.
+        val initialMapped = if (
+            canSendInput() &&
+            PcMirrorMath.touchesPicture(downPos.x, downPos.y, viewport, state.zoom, bounds)
+        ) {
             pcPoint(downPos)
         } else null
         val touchStartedInVideo = initialMapped != null
@@ -360,6 +372,7 @@ internal suspend fun PointerInputScope.touchGestures(
                                     factor = event.calculateZoom(),
                                     panX = pan.x,
                                     panY = pan.y,
+                                    bounds = bounds,
                                 )
                             }
                         }

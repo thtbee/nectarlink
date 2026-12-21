@@ -12,42 +12,42 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,8 +76,6 @@ import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.remote.ScreenAction.Builtin
-import app.nectarlink.android.ui.theme.nectarSwitchColors
 
 /**
  * Live PC-to-Phone Reverse Mirroring viewer ("View Your PC").
@@ -191,16 +188,21 @@ internal fun RailButton(
     }
 }
 
-/** Small top-edge handle that reveals the full-screen overlay controls without covering the taskbar. */
+/**
+ * Small top-edge handle that reveals the full-screen overlay controls without covering the taskbar.
+ * It keeps inside [insets] at the top and sides, so a camera cutout never covers it, upright or sideways.
+ */
 @Composable
 internal fun OverlayHandle(
     description: String,
     onClick: () -> Unit,
+    insets: WindowInsets,
     modifier: Modifier = Modifier,
 ) {
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .size(width = 64.dp, height = 48.dp)
             .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -252,16 +254,36 @@ private fun ViewerButtonIcon(button: ViewerButton) {
     }
 }
 
+/**
+ * The ⋮ button and its menu of [buttons]. Over the picture it's a dark circle; [inCard], in the
+ * light bar under the picture in the card, it's shaped and coloured like the bar's other buttons.
+ */
 @Composable
-internal fun HiddenScreenControls(buttons: List<ViewerButton>) {
+internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp, inCard: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.remote_more_controls)
+    val colors = moreButtonColors(MaterialTheme.colorScheme, inCard)
     Box {
-        IconButton(
-            onClick = { expanded = true },
-            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.58f), contentColor = Color.White),
-            modifier = Modifier.size(38.dp),
-        ) {
-            Icon(painterResource(NectarIcons.MoreVertical), stringResource(R.string.remote_more_controls))
+        if (inCard) {
+            Surface(
+                onClick = { expanded = true },
+                shape = ICON_BAR_SHAPE,
+                color = colors.container,
+                contentColor = colors.content,
+                modifier = Modifier.size(size).semantics { contentDescription = label },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+                }
+            }
+        } else {
+            IconButton(
+                onClick = { expanded = true },
+                colors = IconButtonDefaults.iconButtonColors(containerColor = colors.container, contentColor = colors.content),
+                modifier = Modifier.size(size),
+            ) {
+                Icon(painterResource(NectarIcons.MoreVertical), label)
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (button in buttons) {
@@ -280,6 +302,70 @@ internal fun HiddenScreenControls(buttons: List<ViewerButton>) {
                         button.onClick()
                     },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * A bar of icon buttons that wraps onto more rows as needed, with the ⋮ menu for [menu]
+ * last. A button without an icon shows its short label (Esc, the stream quality).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IconBar(
+    buttons: List<ViewerButton>,
+    menu: List<ViewerButton>,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        // In a very short window the rows that don't fit scroll rather than hide under the touchpad.
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(ICON_BAR_GAP, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(ICON_BAR_GAP),
+    ) {
+        for (button in buttons) IconBarButton(button, dark)
+        if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON, inCard = !dark)
+    }
+}
+
+internal val ICON_BAR_BUTTON = 44.dp
+private val ICON_BAR_GAP = 4.dp
+private val ICON_BAR_SHAPE = RoundedCornerShape(12.dp)
+
+internal data class IconBarColors(val container: Color, val content: Color)
+
+/** A button's colours in the bar of icons: light in the card, faint white in the dark full-screen bar. */
+internal fun iconBarColors(scheme: ColorScheme, selected: Boolean, dark: Boolean): IconBarColors = when {
+    selected -> IconBarColors(scheme.secondaryContainer, scheme.onSecondaryContainer)
+    dark -> IconBarColors(Color.White.copy(alpha = 0.10f), Color.White)
+    else -> IconBarColors(scheme.surfaceContainerHigh, scheme.onSurface)
+}
+
+/** The ⋮ button's colours: the card's own button colours [inCard], the dark overlay's otherwise. */
+internal fun moreButtonColors(scheme: ColorScheme, inCard: Boolean): IconBarColors =
+    if (inCard) iconBarColors(scheme, selected = false, dark = false) else IconBarColors(Color.Black.copy(alpha = 0.58f), Color.White)
+
+@Composable
+private fun IconBarButton(button: ViewerButton, dark: Boolean) {
+    val colors = iconBarColors(MaterialTheme.colorScheme, button.selected == true, dark)
+    Surface(
+        onClick = button.onClick,
+        enabled = button.enabled,
+        shape = ICON_BAR_SHAPE,
+        color = colors.container,
+        contentColor = colors.content.copy(alpha = if (button.enabled) 1f else 0.38f),
+        modifier = Modifier.size(ICON_BAR_BUTTON).semantics {
+            contentDescription = button.description
+            button.selected?.let { this.selected = it }
+        },
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+            if (button.icon != null) {
+                Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+            } else {
+                ProvideTextStyle(MaterialTheme.typography.labelMedium) { FitLabel(button.label) }
             }
         }
     }
@@ -348,101 +434,6 @@ internal fun screenControlRowSizes(count: Int, capacity: Int): List<Int> {
     val base = count / rows
     val remainder = count % rows
     return List(rows) { if (it < remainder) base + 1 else base }
-}
-
-@Composable
-internal fun PortraitActions(
-    actions: List<ScreenAction>,
-    buttons: Map<ScreenAction, ViewerButton>,
-    streamAspect: Float,
-    modifier: Modifier,
-) {
-    val gap = 8.dp
-    val verticalPadding = 10.dp
-    val density = LocalDensity.current
-    val lineHeight = with(density) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val minButtonWidth = with(density) { maxOf(48.dp, 16.dp + 36.sp.toDp()) }
-        val capacity = ((maxWidth + gap) / (minButtonWidth + gap)).toInt().coerceIn(1, 5)
-        val rowSizes = remember(actions.size, capacity) { screenControlRowSizes(actions.size, capacity) }
-        val minRowHeight = maxOf(48.dp, verticalPadding * 2 + lineHeight)
-        val available = (maxHeight - 10.dp).coerceAtLeast(0.dp) // Gap to the video.
-        val frameHeight = maxWidth / streamAspect
-        val videoRoomWithOneRow = (available - minRowHeight).coerceAtLeast(available / 3)
-        val minVideoHeight = minOf(frameHeight, 96.dp, videoRoomWithOneRow)
-        val panelHeight = minOf(available - minVideoHeight, maxOf(minRowHeight, available - frameHeight))
-
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            var start = 0
-            for (size in rowSizes) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    for (id in actions.subList(start, start + size)) key(id) {
-                        val button = buttons.getValue(id)
-                        val isDeck = id is ScreenAction.Deck
-                        val buttonModifier = Modifier.weight(1f).semantics {
-                            contentDescription = button.description
-                            if (isDeck) button.selected?.let { selected = it }
-                        }
-                        val compactLabel = id == Builtin.Monitor || id == Builtin.Quality
-                        val padding = PaddingValues(
-                            horizontal = if (compactLabel) 10.dp else 8.dp,
-                            vertical = verticalPadding,
-                        )
-                        val label: @Composable RowScope.() -> Unit = {
-                            FitLabel(button.label, overflow = if (isDeck) TextOverflow.Ellipsis else TextOverflow.Clip)
-                        }
-                        if (id == Builtin.Keyboard || button.selected == true) {
-                            FilledTonalButton(
-                                onClick = button.onClick,
-                                modifier = buttonModifier,
-                                enabled = button.enabled,
-                                contentPadding = padding,
-                                content = label,
-                            )
-                        } else {
-                            OutlinedButton(
-                                onClick = button.onClick,
-                                modifier = buttonModifier,
-                                enabled = button.enabled,
-                                contentPadding = padding,
-                                content = label,
-                            )
-                        }
-                    }
-                }
-                start += size
-            }
-        }
-    }
-}
-
-/** The Sound on phone switch under the PC's screen, with what it does to the PC. */
-@Composable
-internal fun SoundOnPhoneRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.pc_mirror_sound_on_phone), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                stringResource(R.string.pc_mirror_sound_on_phone_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        // The whole row is the switch, for touch and for TalkBack.
-        Switch(checked = checked, onCheckedChange = null, colors = nectarSwitchColors())
-    }
 }
 
 @Composable

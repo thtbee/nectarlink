@@ -23,7 +23,8 @@ import androidx.compose.ui.viewinterop.AndroidView
  * Its SurfaceTexture becomes the decoder's [surface] while it's there: a new
  * texture retires the old target, and a destroyed one is left to the last
  * decoder to release. [textureRef] holds the view for a still of it.
- * [shown] and [zoom] are read only while drawing, so they never recompose it.
+ * [shown], [zoom] and [zoomSpills] are read only while drawing, so they never
+ * recompose it.
  */
 @Composable
 internal fun VideoSurface(
@@ -34,6 +35,8 @@ internal fun VideoSurface(
     baseCorner: Dp,
     shown: () -> Boolean,
     zoom: () -> PcZoom,
+    // In full screen a zoom spills past the picture's frame, up to the viewer's edges.
+    zoomSpills: () -> Boolean = { false },
 ) {
     Box(
         modifier = Modifier
@@ -43,8 +46,10 @@ internal fun VideoSurface(
                 aspect = aspect,
                 baseCorner = baseCorner,
                 alpha = { if (swipe.liveShowing) swipe.fade.value else 0f },
+                clip = { !(zoomSpills() && zoom().zoomed) },
             )
-            // Zoomed, inside the picture's own frame: the bars beside it stay put.
+            // Zoomed in the card, inside the picture's own frame: the bars beside it stay
+            // put. In full screen the zoom spills over them, up to the viewer's edges.
             .graphicsLayer {
                 val z = zoom()
                 alpha = if (shown()) 1f else 0f
