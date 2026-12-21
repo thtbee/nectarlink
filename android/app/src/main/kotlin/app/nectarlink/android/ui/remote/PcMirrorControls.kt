@@ -16,19 +16,24 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -183,16 +188,21 @@ internal fun RailButton(
     }
 }
 
-/** Small top-edge handle that reveals the full-screen overlay controls without covering the taskbar. */
+/**
+ * Small top-edge handle that reveals the full-screen overlay controls without covering the taskbar.
+ * It keeps inside [insets] at the top and sides, so a camera cutout never covers it, upright or sideways.
+ */
 @Composable
 internal fun OverlayHandle(
     description: String,
     onClick: () -> Unit,
+    insets: WindowInsets,
     modifier: Modifier = Modifier,
 ) {
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = modifier
+            .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .size(width = 64.dp, height = 48.dp)
             .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -244,16 +254,36 @@ private fun ViewerButtonIcon(button: ViewerButton) {
     }
 }
 
+/**
+ * The ⋮ button and its menu of [buttons]. Over the picture it's a dark circle; [inCard], in the
+ * light bar under the picture in the card, it's shaped and coloured like the bar's other buttons.
+ */
 @Composable
-internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp) {
+internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp, inCard: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.remote_more_controls)
+    val colors = moreButtonColors(MaterialTheme.colorScheme, inCard)
     Box {
-        IconButton(
-            onClick = { expanded = true },
-            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.58f), contentColor = Color.White),
-            modifier = Modifier.size(size),
-        ) {
-            Icon(painterResource(NectarIcons.MoreVertical), stringResource(R.string.remote_more_controls))
+        if (inCard) {
+            Surface(
+                onClick = { expanded = true },
+                shape = ICON_BAR_SHAPE,
+                color = colors.container,
+                contentColor = colors.content,
+                modifier = Modifier.size(size).semantics { contentDescription = label },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(NectarIcons.MoreVertical), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+                }
+            }
+        } else {
+            IconButton(
+                onClick = { expanded = true },
+                colors = IconButtonDefaults.iconButtonColors(containerColor = colors.container, contentColor = colors.content),
+                modifier = Modifier.size(size),
+            ) {
+                Icon(painterResource(NectarIcons.MoreVertical), label)
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (button in buttons) {
@@ -296,33 +326,36 @@ internal fun IconBar(
         verticalArrangement = Arrangement.spacedBy(ICON_BAR_GAP),
     ) {
         for (button in buttons) IconBarButton(button, dark)
-        if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON)
+        if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON, inCard = !dark)
     }
 }
 
-private val ICON_BAR_BUTTON = 44.dp
+internal val ICON_BAR_BUTTON = 44.dp
 private val ICON_BAR_GAP = 4.dp
+private val ICON_BAR_SHAPE = RoundedCornerShape(12.dp)
+
+internal data class IconBarColors(val container: Color, val content: Color)
+
+/** A button's colours in the bar of icons: light in the card, faint white in the dark full-screen bar. */
+internal fun iconBarColors(scheme: ColorScheme, selected: Boolean, dark: Boolean): IconBarColors = when {
+    selected -> IconBarColors(scheme.secondaryContainer, scheme.onSecondaryContainer)
+    dark -> IconBarColors(Color.White.copy(alpha = 0.10f), Color.White)
+    else -> IconBarColors(scheme.surfaceContainerHigh, scheme.onSurface)
+}
+
+/** The ⋮ button's colours: the card's own button colours [inCard], the dark overlay's otherwise. */
+internal fun moreButtonColors(scheme: ColorScheme, inCard: Boolean): IconBarColors =
+    if (inCard) iconBarColors(scheme, selected = false, dark = false) else IconBarColors(Color.Black.copy(alpha = 0.58f), Color.White)
 
 @Composable
 private fun IconBarButton(button: ViewerButton, dark: Boolean) {
-    val selected = button.selected == true
-    val colors = MaterialTheme.colorScheme
-    val container = when {
-        selected -> colors.secondaryContainer
-        dark -> Color.White.copy(alpha = 0.10f)
-        else -> colors.surfaceContainerHigh
-    }
-    val content = when {
-        selected -> colors.onSecondaryContainer
-        dark -> Color.White
-        else -> colors.onSurface
-    }
+    val colors = iconBarColors(MaterialTheme.colorScheme, button.selected == true, dark)
     Surface(
         onClick = button.onClick,
         enabled = button.enabled,
-        shape = RoundedCornerShape(12.dp),
-        color = container,
-        contentColor = content.copy(alpha = if (button.enabled) 1f else 0.38f),
+        shape = ICON_BAR_SHAPE,
+        color = colors.container,
+        contentColor = colors.content.copy(alpha = if (button.enabled) 1f else 0.38f),
         modifier = Modifier.size(ICON_BAR_BUTTON).semantics {
             contentDescription = button.description
             button.selected?.let { this.selected = it }

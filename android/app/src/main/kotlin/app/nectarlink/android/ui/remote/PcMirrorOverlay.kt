@@ -300,6 +300,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
         OverlayHandle(
             description = showControlsLabel,
             onClick = onRevealControls,
+            insets = safeDrawing,
             modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
         )
     }
@@ -311,6 +312,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
             OverlayHandle(
                 description = showControlsLabel,
                 onClick = onBumpOverlay,
+                insets = safeDrawing,
                 modifier = Modifier.align(Alignment.TopCenter).palmGuard(state.pen, penTaken),
             )
         }
