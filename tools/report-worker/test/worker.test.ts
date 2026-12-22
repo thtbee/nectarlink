@@ -3,7 +3,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GitHubError, type GitHub, appJwt, pkcs8 } from "../src/github";
-import { type Env, handle, sweep } from "../src/index";
+import { type Env, countStars, handle, sweep } from "../src/index";
 import { hex, leadingZeros, sha256, solve, verify } from "../src/pow";
 import { crashDetails, issueBody, merge, parse, repeatCrashBody, replyBody, title, titleText } from "../src/report";
 
@@ -33,6 +33,11 @@ class FakeGitHub implements GitHub {
     const id = 9000 + this.comments.size;
     this.comments.set(id, { issue, body });
     return id;
+  }
+  starred = 10_544;
+  async stars(): Promise<number> {
+    if (this.down) throw new GitHubError(503);
+    return this.starred;
   }
   async updateComment(comment: number, body: string): Promise<void> {
     if (this.down) throw new GitHubError(503);
@@ -827,5 +832,32 @@ describe("replies from the app", () => {
       .map((line) => line.replace(/^> ?/, "").replace(/\u200b/g, ""))
       .join("\n");
     expect(read).toBe(original);
+  });
+});
+
+describe("the star count", () => {
+  const HOUR = NOW - (NOW % 3600);
+  const ask = (github: FakeGitHub, method = "GET") =>
+    handle(new Request("https://reports.example/v1/stars", { method }), env, github, NOW);
+
+  it("is asked for once an hour, kept down to a hundred, and stays when GitHub fails", async () => {
+    const github = new FakeGitHub();
+    expect((await ask(github)).status).toBe(404);
+    expect((await ask(github, "POST")).status).toBe(405);
+
+    await countStars(env, github, HOUR + 2);
+    const res = await ask(github);
+    expect(await res.json()).toEqual({ stars: 10_500 });
+    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+
+    github.starred = 10_600;
+    for (const quarter of [1, 2, 3]) await countStars(env, github, HOUR + quarter * 900);
+    expect(await (await ask(github)).json()).toEqual({ stars: 10_500 });
+    github.down = true;
+    await countStars(env, github, HOUR + 3600);
+    expect(await (await ask(github)).json()).toEqual({ stars: 10_500 });
+    github.down = false;
+    await countStars(env, github, HOUR + 7200);
+    expect(await (await ask(github)).json()).toEqual({ stars: 10_600 });
   });
 });

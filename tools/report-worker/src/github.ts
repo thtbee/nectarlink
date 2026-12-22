@@ -7,6 +7,8 @@ export interface GitHub {
   issueState(issue: number): Promise<"open" | "closed" | "gone">;
   createComment(issue: number, body: string): Promise<number>;
   updateComment(comment: number, body: string): Promise<void>;
+  /** How many stars the repository has. */
+  stars(): Promise<number>;
 }
 
 export class GitHubError extends Error {
@@ -60,6 +62,11 @@ export class AppClient implements GitHub {
 
   async updateComment(comment: number, body: string): Promise<void> {
     await this.call("PATCH", `/repos/${this.repo}/issues/comments/${comment}`, { body });
+  }
+
+  async stars(): Promise<number> {
+    const res = await this.call("GET", `/repos/${this.repo}`);
+    return (res as { stargazers_count: number }).stargazers_count;
   }
 
   private async call(method: string, path: string, body?: unknown): Promise<unknown> {

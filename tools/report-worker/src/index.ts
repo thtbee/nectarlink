@@ -9,6 +9,8 @@
 //        the issue from the app, with the key whose hash came with the report
 //   POST /v1/ping          -> 204: the daily count (usage.ts)
 //   GET  /stats?key=...    -> the private page of daily totals
+//   GET  /v1/stars         -> 200 { stars }: the repository's stars, down to a
+//        hundred, for the website
 //
 // Nothing about the sender is kept: no address, no account. Report text is
 // held only while a report waits in the queue.
@@ -76,7 +78,12 @@ export default {
     return answer;
   },
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
-    await sweep(env, client(env), Math.floor(Date.now() / 1000));
+    const now = Math.floor(Date.now() / 1000);
+    try {
+      await sweep(env, client(env), now);
+    } finally {
+      await countStars(env, client(env), now);
+    }
   },
 } satisfies ExportedHandler<Env>;
 
@@ -99,6 +106,12 @@ export async function handle(request: Request, env: Env, github: GitHub, now: nu
     if (request.method !== "GET") return reply(405, { error: "method" });
     if (!(await isStatsKey(env, url.searchParams.get("key")))) return reply(404, { error: "not found" });
     return statsPage(env, now);
+  }
+  if (url.pathname === "/v1/stars") {
+    if (request.method !== "GET") return reply(405, { error: "method" });
+    const row = await env.DB.prepare("SELECT count FROM stars WHERE id = 1").first<{ count: number }>();
+    if (!row) return reply(404, { error: "unknown" });
+    return reply(200, { stars: row.count }, "public, max-age=3600");
   }
   const answer = url.pathname.match(/^\/v1\/report\/([0-9a-z]{16,32})\/reply$/);
   if (answer) {
@@ -486,6 +499,27 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
   ]);
 }
 
+/**
+ * Once an hour (one sweep in four): asks GitHub for the stars, and writes them
+ * only when they pass another hundred. When GitHub can't say, the last ones stay.
+ */
+export async function countStars(env: Env, github: GitHub, now: number): Promise<void> {
+  if (Math.floor(now / 900) % 4 !== 0) return;
+  let stars: number;
+  try {
+    stars = await github.stars();
+  } catch (e) {
+    console.warn("stars", e instanceof GitHubError ? e.status : "failed");
+    return;
+  }
+  if (!Number.isSafeInteger(stars) || stars < 0) return;
+  await env.DB.prepare(
+    "INSERT INTO stars (id, count) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET count = ?1 WHERE count <> ?1",
+  )
+    .bind(stars - (stars % 100))
+    .run();
+}
+
 function dayOf(secs: number): string {
   return new Date(secs * 1000).toISOString().slice(0, 10);
 }
@@ -496,9 +530,9 @@ function filed(env: Env, { issue, reply: canReply }: Filed): Response {
   return reply(200, canReply ? { issue, url } : { issue, url, reply: false });
 }
 
-function reply(status: number, body: unknown): Response {
+function reply(status: number, body: unknown, cache = "no-store"): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: { "content-type": "application/json", "cache-control": cache },
   });
 }

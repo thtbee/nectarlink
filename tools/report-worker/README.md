@@ -121,6 +121,13 @@ deleted the next day.
 When GitHub fails, the report waits in the queue, and a sweep every 15
 minutes files what's waiting.
 
+## The star count
+
+`GET /v1/stars` answers `{ "stars": 10500 }`: the repository's stars, down to
+a hundred, for the website's GitHub button. The sweep asks GitHub once an
+hour and writes them only when they pass another hundred. The website asks
+through its own address (`/stars`), so its pages call no other site.
+
 ## Deploying
 
 Once, as the repository owner:
