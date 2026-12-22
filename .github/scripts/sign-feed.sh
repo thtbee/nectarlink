@@ -7,7 +7,8 @@
 #   sign-feed.sh seal <checkout> <feed.json> <out.sig.json>
 #
 # Two steps, so the key is never around while anything compiles: `build`
-# makes the tool in a step without the key, and `seal` only runs it. The key
+# makes the tool in a job without the key, and `seal`, in the next job, only
+# runs it (as an artifact it loses its executable bit, which `seal` restores). The key
 # comes from FEED_SIGNING_KEY, a secret of the feed-signing environment; the
 # tool refuses a key the apps don't have pinned, refuses a feed without a
 # current `seq` and `signed_at` (write-feed.py writes them; they're inside
@@ -37,6 +38,7 @@ case "${mode}" in
             echo "::error::FEED_SIGNING_KEY isn't set; the apps only read signed feeds" >&2
             exit 1
         fi
+        [ ! -f "${tool}" ] || chmod +x "${tool}"
         if [ ! -x "${tool}" ]; then
             echo "::error::run sign-feed.sh build first" >&2
             exit 1

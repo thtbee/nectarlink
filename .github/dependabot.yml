@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# New versions wait a week before they're offered: most bad ones are found and
+# pulled within days. Security updates don't wait.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       rust:
         patterns: ["*"]
@@ -24,6 +28,8 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       android:
         patterns: ["*"]
@@ -32,11 +38,24 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
   - package-ecosystem: cargo
-    directory: /tools/powertoys-extension
+    directory: /docs/guide/examples/powertoys
     schedule:
-      interval: weekly
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      powertoys-example:
+        patterns: ["*"]
   - package-ecosystem: npm
     directory: /tools/report-worker
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      report-service:
+        patterns: ["*"]
+        update-types: [minor, patch]

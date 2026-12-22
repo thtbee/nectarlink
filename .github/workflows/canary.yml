@@ -1,21 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Canary: main as it is, for people who want to try what landed before a
-# nightly (#507). Built after each push to main that CI passed, as Bun does,
-# when the apps changed (not for docs, CI or the report service alone).
-# GitHub keeps at most one canary waiting behind the running one (a newer
-# push replaces it), so builds never pile up and the canary catches up with
-# main. Published as one pre-release under the tag `canary`, replaced each
-# time, with fixed file names. The in-app updaters never offer
-# it: its version is the last nightly's with `+canary.<commit>`, so it
-# installs over that nightly (same signing key) and the next nightly or
+# nightly (#507). Twice a day and by hand, from the newest commit CI has built
+# and tested, when the apps changed since the last one (not for docs, CI or
+# the report service alone). Published as one pre-release under the tag
+# `canary`, replaced each time, with fixed file names. The in-app updaters
+# never offer it: its version is the last nightly's with `+canary.<commit>`,
+# so it installs over that nightly (same signing key) and the next nightly or
 # release updates it as usual.
 name: Canary
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  schedule:
+    - cron: "17 3,15 * * *"  # 03:17 and 15:17 UTC
   workflow_dispatch:
     inputs:
       force:
@@ -37,10 +33,8 @@ jobs:
     permissions:
       contents: read
       actions: read  # which CI runs passed, and what they built
-    # After CI on a push to main, only when it passed; by hand, from main.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    # Only main makes canaries (a schedule always runs there).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -60,8 +54,6 @@ jobs:
           FORCE: ${{ inputs.force || 'false' }}
         run: |
           set -euo pipefail
-          commit=$(git rev-parse HEAD)
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
           no() { echo "::notice::no canary: $1"; echo "due=false" >> "$GITHUB_OUTPUT"; exit 0; }
           # Paths that never change what the apps do: docs (docs-only.sh),
           # CI itself and the report service, which runs on a server.
@@ -71,6 +63,17 @@ jobs:
             [ -z "$paths" ] || printf '%s\n' "$paths" | bash .github/scripts/docs-only.sh
           }
 
+          # The newest commit CI has built and tested. Main may be ahead of it,
+          # with CI still busy: what it's testing goes into the next canary.
+          commit=$(python3 .github/scripts/ci_runs.py built)
+          [ -n "$commit" ] || no "no CI run on main has built and tested the code yet"
+          git merge-base --is-ancestor "$commit" HEAD ||
+            no "the last tested commit, ${commit:0:7}, isn't on main any more"
+          # build.yml runs as it is on main now, with that commit's scripts.
+          git diff --quiet "$commit" HEAD -- .github/workflows/build.yml ||
+            no "the build workflow changed after ${commit:0:7}, the last tested commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
           # What the current canary was built from (the tag points at it).
           since=""
           if git fetch -q origin "refs/tags/canary:refs/tags/canary" 2>/dev/null; then
@@ -78,34 +81,17 @@ jobs:
           fi
           echo "since=$since" >> "$GITHUB_OUTPUT"
           if [ -n "$since" ] && [ "$FORCE" != "true" ]; then
-            [ "$since" = "$commit" ] && no "main hasn't changed since the last canary"
+            [ "$since" = "$commit" ] && no "nothing newer has passed CI since the last canary"
             if git diff --name-only --no-renames "$since" "$commit" | apps_unchanged; then
               no "only docs, CI or the report service changed since the last canary"
             fi
-          fi
-
-          # CI must have built and tested this commit, or one with only
-          # changes like the above after it (as for nightlies).
-          tested=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
-            --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
-            built_here=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.name == "Windows app (x64)" and .conclusion == "success")] | length')
-            if [ "$built_here" -gt 0 ]; then tested="${run#*:}"; break; fi
-          done
-          [ -n "$tested" ] || no "no CI run on main has built and tested the code yet"
-          if [ "$tested" != "$commit" ]; then
-            git merge-base --is-ancestor "$tested" "$commit" ||
-              no "the last tested commit, ${tested:0:7}, isn't on main any more"
-            git diff --name-only --no-renames "$tested" "$commit" | apps_unchanged ||
-              no "CI hasn't built and tested the code at ${commit:0:7} yet"
           fi
 
           # The last nightly's version, as nightly.yml counts them, with this
           # commit as build metadata. Before the first nightly after a release
           # it's nightly.0: after that release, before Nightly 1, which then
           # updates it.
-          current=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          current=$(git show "$commit:Cargo.toml" | awk -F'"' '/^version = / && !v { v = $2 } END { print v }')
           if gh release view "v$current" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
             IFS=. read -r major minor patch <<< "$current"
             base="$major.$minor.$((patch + 1))"
@@ -139,6 +125,7 @@ jobs:
       version: ${{ needs.plan.outputs.version }}
       # The commit the plan checked and named, not a newer one main has since.
       ref: ${{ needs.plan.outputs.commit }}
+      signing-environment: canary-signing
     secrets:
       ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -159,6 +146,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
+          # What build.yml makes to publish, by name: the rest is work in progress.
+          pattern: '{windows,windows-arm64,linux,linux-arm64,linux-arm64-cli,android,macos}'
           path: files
           merge-multiple: true
       - name: Replace the canary pre-release
@@ -187,7 +176,7 @@ jobs:
             "> [!WARNING]" \
             "> **This is an untested build, not a release.** It's main as it was at ${COMMIT:0:7}, built automatically. It can crash, lose settings or pairings, drain the battery or break things that work in the Nightly and the release. Only install it if you're fine with that, and keep a way back (the [releases](https://github.com/$GITHUB_REPOSITORY/releases) stay where they are)." \
             "" \
-            "Canary **$VERSION**, built $(date -u +'%Y-%m-%d %H:%M') UTC. It's rebuilt after changes to main that pass CI, and each one replaces the last." \
+            "Canary **$VERSION**, built $(date -u +'%Y-%m-%d %H:%M') UTC. It's built twice a day from what passed CI on main, and each one replaces the last." \
             "" \
             "$CHANGES" \
             "" \
@@ -196,8 +185,19 @@ jobs:
             "- Hit a problem? Say it's a canary and give the version above: in an [issue](https://github.com/$GITHUB_REPOSITORY/issues) or the Hive on Discord: https://nectarlink.org/discord" \
             "" \
             "$compare" > ../notes.md
-          # The old one goes first; its tag moves to this commit.
-          gh release delete canary --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
-          gh release create canary "${assets[@]}" SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease --latest=false \
+          # Uploaded as a draft first, so the download links keep working until
+          # everything is there. A draft makes no tag; one left by a run that
+          # failed goes first.
+          gh release delete canary-next --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release create canary-next "${assets[@]}" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --draft --prerelease --latest=false \
             --title "Canary (untested): $VERSION" --notes-file ../notes.md
+          # Now the old one goes, and the new one takes its tag at this commit.
+          gh release delete canary --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
+          for wait in 5 15 30 0; do
+            if gh release edit canary-next --repo "$GITHUB_REPOSITORY" --tag canary --target "$COMMIT" \
+              --prerelease --latest=false --draft=false; then exit 0; fi
+            sleep "$wait"
+          done
+          echo "::error::the new canary is uploaded but still a draft (canary-next): publish it under the tag canary"
+          exit 1

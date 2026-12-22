@@ -4,8 +4,10 @@
   Makes sure NSIS is installed, for building the Windows installer.
 
 .DESCRIPTION
-  Installs NSIS 3.13 if it's missing. Downloads the official installer first
-  and checks it against a pinned SHA-256 hash since it goes into releases.
+  Installs NSIS 3.13 unless that version is there: another one a machine
+  came with isn't used, since it would go into releases unnoticed. In a
+  GitHub job its folder goes first on the next steps' PATH. Downloads the
+  official installer first and checks it against a pinned SHA-256 hash.
   If the download fails, falls back to Chocolatey pinned to version 3.13.0
   with retries.
 #>
@@ -21,15 +23,27 @@ $nsisVersion = '3.13.0'
 # The same hash Chocolatey's nsis.install 3.13.0 lists.
 $installerSha256 = 'DB9A1038BBC0E53FEF24F423FD609979BD578E942F1BE1198DB186D1C42652A3'
 
-function Test-Nsis {
-    (Get-Command makensis -ErrorAction SilentlyContinue) -or
-        (Test-Path (Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'))
+# makensis from the pinned version, wherever it is; nothing when there's none.
+function Find-Nsis {
+    $found = @(Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe')
+    $found += @(Get-Command makensis -All -CommandType Application -ErrorAction SilentlyContinue | ForEach-Object Source)
+    foreach ($exe in $found) {
+        if (-not (Test-Path $exe)) { continue }
+        # It answers "v3.13".
+        $version = (& $exe /VERSION | Out-String).Trim().TrimStart('v')
+        if ("$version.0" -eq $nsisVersion) { return $exe }
+        Write-Host "Not using NSIS $version ($exe)."
+    }
 }
 
-if (Test-Nsis) {
-    Write-Host 'NSIS is already installed.'
+function Complete-Nsis([string]$exe, [string]$message) {
+    Write-Host "$message ($exe)"
+    if ($env:GITHUB_PATH) { Split-Path -Parent $exe | Out-File $env:GITHUB_PATH -Append -Encoding utf8 }
     exit 0
 }
+
+$nsis = Find-Nsis
+if ($nsis) { Complete-Nsis $nsis "NSIS $nsisVersion is already installed." }
 
 $installer = Join-Path ([IO.Path]::GetTempPath()) 'nsis-setup.exe'
 try {
@@ -41,10 +55,8 @@ try {
             throw "The NSIS download has the wrong hash: $hash"
         }
         Start-Process $installer -ArgumentList '/S' -Wait
-        if (Test-Nsis) {
-            Write-Host 'NSIS is installed.'
-            exit 0
-        }
+        $nsis = Find-Nsis
+        if ($nsis) { Complete-Nsis $nsis 'NSIS is installed.' }
     }
 } finally {
     if (Test-Path $installer) {
@@ -63,11 +75,9 @@ for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
         Write-Host "Trying Chocolatey again in $WaitSeconds s (attempt $attempt of $Attempts)."
         Start-Sleep -Seconds $WaitSeconds
     }
-    choco install nsis --version $nsisVersion --yes --no-progress
-    if (Test-Nsis) {
-        Write-Host 'NSIS is installed.'
-        exit 0
-    }
+    choco install nsis --version $nsisVersion --yes --no-progress --force
+    $nsis = Find-Nsis
+    if ($nsis) { Complete-Nsis $nsis 'NSIS is installed.' }
 }
 
 throw "NSIS couldn't be installed."

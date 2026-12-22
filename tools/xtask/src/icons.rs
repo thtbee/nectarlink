@@ -165,11 +165,11 @@ fn parse_codepoints(text: &str) -> Result<BTreeMap<String, u32>> {
     Ok(map)
 }
 
-/// Whether `name` can be a QML property: a lowercase first letter, then
-/// letters and digits.
 /// Icons.qml's own properties, which no glyph may be named.
 const RESERVED: &[&str] = &["fontFamily", "mirrored", "strokes"];
 
+/// Whether `name` can be a QML property: a lowercase first letter, then
+/// letters and digits.
 fn is_property_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase()) && chars.all(|c| c.is_ascii_alphanumeric())

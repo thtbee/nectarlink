@@ -10,7 +10,7 @@ $GITHUB_OUTPUT. Modes:
 
 A pull request builds each part of the project its paths reach: the core
 crates, the desktop app, the Android app, the Linux packages, the report
-service or the PowerToys helper. Root build settings (Cargo.toml, Cargo.lock,
+service or the PowerToys example. Root build settings (Cargo.toml, Cargo.lock,
 the toolchain), this workflow and paths this file doesn't know build
 everything, as on main. The
 jobs main doesn't require and that mostly catch platform-specific breakage
@@ -69,13 +69,20 @@ ANDROID = re.compile(
     r"^(android/|assets/|metadata/|fastlane/|docs/design/home-layout-cases\.json$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
 )
+# What Google Play's build has of its own: its sources, the manifest it changes,
+# and how it's built and checked. Its lint and the spare bundle are built only
+# for these on a pull request.
+PLAY = re.compile(
+    r"^android/(app/src/(play|storeUpdates)/|app/src/main/AndroidManifest\.xml$|scripts/|gradle/"
+    r"|(app/)?[^/]+\.(kts|properties|pro)$)"
+)
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
 )
 REPORT_SERVICE = re.compile(r"^tools/report-worker/")
-# The PowerToys helper is its own crate, outside the workspace.
-POWERTOYS = re.compile(r"^tools/powertoys-extension/")
+# The guide's PowerToys example is its own crate, outside the workspace.
+POWERTOYS = re.compile(r"^docs/guide/examples/powertoys/")
 
 # The platform code behind the jobs that only run on a pull request touching it.
 # The DMG's icon comes from assets/brand. The notices read the bundled Qt's
@@ -124,6 +131,7 @@ FLAGS = [
     "core",
     "desktop",
     "android",
+    "play",
     "linux_pkg",
     "worker",
     "powertoys",
@@ -168,15 +176,19 @@ def classify(paths, mode, root=Path(".")):
     paths = [p for p in paths if p]
     if mode == "all":
         return everything(fast_profile=False)
-    # The changelog is docs for publishing, but compiled into both apps.
-    if paths and all(is_docs(p) and not CORE.match(p) for p in paths):
+    # The changelog is docs for publishing, but compiled into both apps, and the
+    # PowerToys example is code among the docs.
+    def built(p):
+        return not is_docs(p) or CORE.match(p) or POWERTOYS.match(p)
+
+    if paths and not any(built(p) for p in paths):
         return nothing()
     if mode == "push":
         return everything(fast_profile=False)
 
     # CHANGELOG.md is docs to docs-only.sh, but in a change that builds
     # anything the core's tests read it.
-    code = [p for p in paths if not is_docs(p) or CORE.match(p)]
+    code = [p for p in paths if built(p)]
     if not code:
         # Nothing changed at all (an empty diff): build everything rather than
         # guess.
@@ -202,6 +214,7 @@ def classify(paths, mode, root=Path(".")):
         "core": touched(CORE),
         "desktop": touched(DESKTOP) or "CHANGELOG.md" in code,
         "android": touched(ANDROID) or "CHANGELOG.md" in code,
+        "play": touched(PLAY),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),

@@ -151,8 +151,9 @@ def main() -> int:
             t = TALLY.search(body)
             if t:
                 tally = int(t.group(1))
-                # The tally comment is edited on every repeat.
-                edited = parse_time(c.get("updatedAt") or c.get("createdAt"))
+                # The tally comment is edited on every repeat. gh doesn't say when a
+                # comment was edited, but the edit also dates the issue.
+                edited = parse_time(issue.get("updatedAt") or c.get("createdAt"))
                 if edited and (last_seen is None or edited > last_seen):
                     last_seen = edited
             if REPEAT in body:

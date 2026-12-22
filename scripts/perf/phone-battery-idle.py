@@ -180,6 +180,15 @@ def parse_checkin(text: str, uid: int | None) -> dict:
     return {"kernel_wakeups": wakeups, "top_wakeup_reasons": top, "app_wakeup_alarms": app_alarms, "app_network": app_net}
 
 
+def plug_back_in(serial: str) -> None:
+    """Undoes `dumpsys battery unplug`, or says how to when the phone can't be reached."""
+    try:
+        shell(serial, "dumpsys battery reset")
+    except (SystemExit, OSError, subprocess.SubprocessError) as err:
+        print(f"warning: the phone may still show the wrong battery state ({err}). Connect it and run:\n"
+              f"  adb -s {serial} shell dumpsys battery reset", file=sys.stderr)
+
+
 def begin(serial: str, out: Path, package: str, keep_power: bool) -> dict:
     check_device(serial)
     out.mkdir(parents=True, exist_ok=True)
@@ -214,7 +223,7 @@ def finish(serial: str, out: Path) -> dict:
     (out / "batterystats.txt").write_text(stats, encoding="utf-8")
     (out / "batterystats-checkin.txt").write_text(checkin, encoding="utf-8")
     if state.get("simulated_unplug"):
-        shell(serial, "dumpsys battery reset", check=False)
+        plug_back_in(serial)
 
     before = wlan_packets((out / "net-dev-before.txt").read_text(encoding="utf-8"))
     after = wlan_packets((out / "net-dev-after.txt").read_text(encoding="utf-8"))
@@ -269,13 +278,18 @@ def main() -> int:
     args = ap.parse_args()
     out = Path(args.out)
     if args.cmd == "run":
-        begin(args.serial, out, args.package, args.keep_usb_power)
-        print(f"waiting {args.minutes} min; leave the phone alone with NectarLink connected")
-        end = time.monotonic() + args.minutes * 60
-        while (left := end - time.monotonic()) > 0:
-            time.sleep(min(60, left))
-            print(f"  {max(0, left - 60) / 60:.0f} min left", flush=True)
-        finish(args.serial, out)
+        try:
+            begin(args.serial, out, args.package, args.keep_usb_power)
+            print(f"waiting {args.minutes} min; leave the phone alone with NectarLink connected")
+            end = time.monotonic() + args.minutes * 60
+            while (left := end - time.monotonic()) > 0:
+                time.sleep(min(60, left))
+                print(f"  {max(0, left - 60) / 60:.0f} min left", flush=True)
+            finish(args.serial, out)
+        finally:
+            # Also after Ctrl+C or a failed command: until this, the phone says it's unplugged.
+            if not args.keep_usb_power:
+                plug_back_in(args.serial)
     elif args.cmd == "start":
         # Unplugged for real: the phone counts it as on battery by itself.
         begin(args.serial, out, args.package, keep_power=True)

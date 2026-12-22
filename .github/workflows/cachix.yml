@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Fills the Cachix binary cache for Nix users (README, "With Nix"): after a
-# stable release or a nightly is published, builds the flake's package for
-# x86_64-linux from the commit that release was made from and pushes what it
-# built, so `nix run github:thtbee/nectarlink/<tag>` downloads it instead of
+# stable release is drafted or a nightly is published, builds the flake's
+# package for x86_64-linux from the commit that release was made from and
+# pushes what it built, so `nix run github:thtbee/nectarlink/<tag>` downloads it instead of
 # building for twenty minutes. Runs on its own after Release and Nightly, so
 # it never holds up publishing, and Cachix being down can't fail a release.
 #

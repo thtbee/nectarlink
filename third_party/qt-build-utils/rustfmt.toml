@@ -1,0 +1,2 @@
+# Upstream's own layout, so a diff with it shows only our change.
+disable_all_formatting = true
