@@ -336,7 +336,6 @@ async fn an_unanswered_request_can_be_picked_up_only_with_the_same_arguments() {
         s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi", "confirmation_id": id })).await.unwrap_err();
     assert_eq!(err.code, Code::ConfirmationPending);
     assert_eq!(s.host.asked.lock().unwrap().len(), 1, "asked once");
-    let _ = Duration::ZERO;
 }
 
 #[tokio::test(start_paused = true)]

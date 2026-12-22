@@ -494,6 +494,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "sends a real Bluetooth beacon"]
     fn a_frame_never_panics_with_or_without_a_radio() {
         let mut beacon = Beacon::<Publisher>::default();
         let frame = nectarlink_core::beacon::frame(&[3; 32], 1);

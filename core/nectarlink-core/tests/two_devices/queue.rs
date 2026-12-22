@@ -509,6 +509,59 @@ async fn a_link_whose_session_ends_before_it_goes_out_queues_and_opens_once() {
     phone.node.shutdown().await;
 }
 
+/// A link the phone opened, whose answer is lost with its session, fails with
+/// `Offline` instead of entering the send queue, so it never opens a second
+/// time on the session that comes next (the same at-most-once rule
+/// `Node::request` keeps, see
+/// `a_request_the_peer_ran_fails_and_is_not_sent_again_when_its_answer_is_lost`).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_whose_answer_is_lost_opens_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let url = "https://example.com/once".to_owned();
+
+    let mut hold = pc.node.hold_at("reply:ok");
+    let open = tokio::spawn({
+        let (node, url) = (pc.node.clone(), url.clone());
+        async move { node.open_link(phone_id, url).await }
+    });
+    with_timeout("the phone's answer", hold.reached()).await;
+    assert_eq!(
+        *phone.platform.links.lock().unwrap(),
+        std::slice::from_ref(&url),
+        "the phone opened it before it answered"
+    );
+
+    // The session ends with the answer still on its way.
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    let result = with_timeout("the link", open).await.unwrap();
+    assert!(matches!(result, Err(Error::Offline)), "no false success: {result:?}");
+    let queue = pc.node.send_queue(Some(phone_id)).unwrap();
+    assert!(queue.is_empty(), "a link that already went out is not queued: {queue:?}");
+    drop(hold);
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    // Whatever the queue holds goes out once the session is up.
+    eventually("the send queue drained", || pc.node.send_queue(Some(phone_id)).unwrap().is_empty()).await;
+    with_timeout("a link on the new session", pc.node.open_link(phone_id, "https://example.com/next".into()))
+        .await
+        .expect("opened");
+    let opened = phone.platform.links.lock().unwrap().clone();
+    assert_eq!(
+        opened.iter().filter(|u| **u == url).count(),
+        1,
+        "the link opened again on the new session; opened: {opened:?}"
+    );
+}
+
 /// A link queued while offline is delivered on reconnect at most once: if its
 /// request went out and the phone opened it before the session dropped, the
 /// send queue doesn't send it again on the next session. It shows as failed,

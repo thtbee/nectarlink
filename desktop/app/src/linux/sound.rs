@@ -377,6 +377,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "sounds the alarm for a moment"]
     fn start_and_stop_ringing_terminates_cleanly() {
         start_ringing();
         stop_ringing();
