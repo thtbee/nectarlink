@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The PC's mouse and keyboard while the screen is mirrored: gestures,
      and typing into the focused text field. It listens only to window
-     changes, to forget a password typed from the PC once its field is gone.
+     changes, to forget a password typed from the PC once its field is gone,
+     and only while a PC uses it (InputService.listenToWindows, #1420).
      flagReportViewIds lets Enter sends find a chat app's Send button by its
      id (WhatsApp's "send", Messages' "send_message_button") in any language;
      without it Android reports no ids at all (#1191). -->

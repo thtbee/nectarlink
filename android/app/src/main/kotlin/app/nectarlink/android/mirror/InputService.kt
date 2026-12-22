@@ -69,8 +69,40 @@ class InputService : AccessibilityService() {
     /** Drops what was typed into a password field once the screen goes off. */
     private var screenOff: BroadcastReceiver? = null
 
+    /** Whether window changes are listened to now: only around a PC's input (#1420). */
+    private val rest = AssistRest()
+    private val restCheck = Runnable { restWhenIdle() }
+
+    /** A PC types or taps through Assist: window changes matter again. */
+    private fun wake() {
+        if (!rest.used(SystemClock.uptimeMillis())) return
+        listenToWindows(true)
+        main.postDelayed(restCheck, AssistRest.AFTER_MS)
+    }
+
+    private fun restWhenIdle() {
+        val left = rest.restIn(SystemClock.uptimeMillis(), secret.holding)
+        if (left == null) listenToWindows(false) else main.postDelayed(restCheck, left)
+    }
+
+    /**
+     * Asks Android for window changes, or for nothing. Only what's asked for changes: the
+     * service stays on in Android's settings, so resting never costs the user the permission.
+     */
+    private fun listenToWindows(on: Boolean) {
+        runCatching {
+            val info = serviceInfo ?: return
+            info.eventTypes = if (on) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+            serviceInfo = info
+        }.onFailure { Log.w(TAG, "couldn't change what Assist listens to", it) }
+    }
+
     override fun onServiceConnected() {
         instance = this
+        listenToWindows(rest.awake)
+        // Connected again before it rested: the check stopped with the last connection.
+        main.removeCallbacks(restCheck)
+        if (rest.awake) main.postDelayed(restCheck, AssistRest.AFTER_MS)
         restoreSoftKeyboard()
         listenForScreenOff()
         SoftKeyboardHider.onServiceConnected()
@@ -169,6 +201,7 @@ class InputService : AccessibilityService() {
     }
 
     private fun handle(input: MirrorInputEvent) {
+        wake()
         when (input) {
             is MirrorInputEvent.Touch -> {
                 // A tap may give a box the focus.
@@ -410,6 +443,7 @@ class InputService : AccessibilityService() {
      * debugging (Security settings)), Assist pastes it into the field itself (#1509).
      */
     private fun typeOrPaste(typed: String, otherwise: (String) -> Boolean) {
+        wake()
         PcTyping.writeOr({ type(typed) }) {
             Log.i(TAG, "no field took the text; handing it on")
             if (otherwise(typed)) {
@@ -482,8 +516,10 @@ class InputService : AccessibilityService() {
      * Types [typed] into the focused editable field on [display] (an app window's
      * own display, API 30+). Never touches the default display or its clipboard (#1586).
      */
-    private fun typeOn(display: Int, typed: String): DisplayTypeResult =
-        editOn(display) { text, start, end -> Edit(text.replaceRange(start, end, typed), start + typed.length) }
+    private fun typeOn(display: Int, typed: String): DisplayTypeResult {
+        wake()
+        return editOn(display) { text, start, end -> Edit(text.replaceRange(start, end, typed), start + typed.length) }
+    }
 
     private fun editOn(display: Int, change: (String, Int, Int) -> Edit?): DisplayTypeResult {
         if (display <= Display.DEFAULT_DISPLAY || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -622,6 +658,7 @@ class InputService : AccessibilityService() {
      * found, never what's typed, so a report can say where it stopped (#220).
      */
     private fun pressAction(display: Int?): Boolean {
+        wake()
         // A sent box is emptied by its app: the next letter starts afresh.
         forgetFields()
         val field = (if (display == null) focused() else focusedOn(display))

@@ -17,6 +17,7 @@ import android.os.Bundle
 import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -119,6 +120,7 @@ object MirrorRequests {
             activityIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val text = context.getString(requestText(request.soundOnly, MirrorAsk.isOn(context, request.pcId)))
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
@@ -131,9 +133,8 @@ object MirrorRequests {
                     name,
                 ),
             )
-            .setContentText(
-                context.getString(if (request.soundOnly) R.string.mirror_request_text_sound else R.string.mirror_request_text),
-            )
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setTimeoutAfter(REQUEST_TIMEOUT_MS)
@@ -149,6 +150,17 @@ object MirrorRequests {
         val opened = open && inForeground(context) &&
             runCatching { context.startActivity(Intent(activityIntent).putExtra(OPENED_UNASKED, true)) }.isSuccess
         return posted || opened
+    }
+
+    /**
+     * The line under a request's title. With asking off for the PC ([askOn] false), only
+     * Android still wants the tap, so it says that (#1420); for the sound alone it always does.
+     */
+    @StringRes
+    internal fun requestText(soundOnly: Boolean, askOn: Boolean): Int = when {
+        soundOnly -> R.string.mirror_request_text_sound
+        askOn -> R.string.mirror_request_text
+        else -> R.string.mirror_request_text_android
     }
 
     /** The consent screen for [request], from [pcName]. */

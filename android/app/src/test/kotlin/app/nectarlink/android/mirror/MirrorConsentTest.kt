@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import app.nectarlink.android.R
 import app.nectarlink.android.mirror.MirrorRequests.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,6 +67,15 @@ class MirrorConsentTest {
         assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = false, askOn = false))
         assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = true, byHelper = false, askOn = true))
         assertEquals(Step.ExplainSound, MirrorRequests.firstStep(audio = true, openedUnasked = false, byHelper = true, askOn = true))
+    }
+
+    @Test
+    fun withAskingOffTheRequestSaysAndroidWantsTheTap() {
+        assertEquals(R.string.mirror_request_text_android, MirrorRequests.requestText(soundOnly = false, askOn = false))
+        assertEquals(R.string.mirror_request_text, MirrorRequests.requestText(soundOnly = false, askOn = true))
+        // The sound's line says already that Android asks.
+        assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = false))
+        assertEquals(R.string.mirror_request_text_sound, MirrorRequests.requestText(soundOnly = true, askOn = true))
     }
 
     @Test
