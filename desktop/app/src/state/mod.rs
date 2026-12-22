@@ -120,12 +120,14 @@ mod events;
 mod history;
 mod hub;
 mod notifications;
+mod phones;
 mod transfers;
 mod views;
 
 pub use app::*;
 pub use history::*;
 pub use hub::*;
+pub use phones::*;
 pub use views::*;
 
 #[cfg(test)]

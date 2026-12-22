@@ -169,6 +169,25 @@ Item {
             compare(repeater.count, 0)
         }
 
+        // A paired PC has no camera to lend, so it isn't offered as the phone.
+        function test_only_phones_can_be_the_webcams_phone() {
+            DeviceList.append({ deviceId: "pc", name: "Desk", kind: "desktop", os: "windows" })
+            DeviceList.append({ deviceId: "a", name: "Pixel", kind: "phone", os: "android" })
+            DeviceList.revision += 1
+            const page = makeCameraPage()
+            const row = findChild(page, "webcamPhoneRow")
+            verify(row)
+            verify(!row.visible, "one phone is no choice")
+
+            DeviceList.append({ deviceId: "b", name: "Tab", kind: "tablet", os: "android" })
+            DeviceList.revision += 1
+            tryVerify(() => row.visible)
+            const chips = findChild(page, "webcamPhoneRepeater")
+            compare(chips.count, 2)
+            compare(chips.itemAt(0).text, "Pixel")
+            compare(chips.itemAt(1).text, "Tab")
+        }
+
         function test_start_button_tracks_readiness_and_stream_state() {
             Webcam.canStart = false
             const page = makeCameraPage()

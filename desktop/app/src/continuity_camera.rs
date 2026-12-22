@@ -194,15 +194,10 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
     let mode = CameraCaptureMode::parse(mode_raw).unwrap_or(CameraCaptureMode::Photo);
 
     let chosen = core_host::host().hub.read(|s| {
-        let online = |d: &&crate::state::DeviceView| matches!(d.link, LinkState::Online { .. });
         match pick {
-            Pick::Preferred(index) => s
-                .devices
-                .get(index)
-                .filter(online)
-                .or_else(|| s.devices.iter().find(online))
-                .or_else(|| s.devices.get(index))
-                .or_else(|| s.devices.first()),
+            Pick::Preferred(index) => {
+                crate::state::phone_to_use(&s.devices, s.devices.get(index).map(|d| d.id))
+            }
             Pick::Exact(id) => s.devices.iter().find(|d| d.id == id),
         }
         .map(|d| (d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
