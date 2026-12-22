@@ -19,7 +19,6 @@ import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
-import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
@@ -3461,37 +3460,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Downloads `remotePath` from a paired PC (`storage.read`) and saves it into Downloads. */
-    fun downloadPcFile(
-        deviceId: String,
-        remotePath: String,
-        fileName: String,
-        onSaved: (Uri?) -> Unit,
-    ) {
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node
-            if (currentNode == null) {
-                withContext(Dispatchers.Main) { onSaved(null) }
-                return@launch
-            }
-            val cacheDir = java.io.File(context.cacheDir, "pc_downloads").apply { mkdirs() }
-            val safeName = fileName.replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "file" }
-            val tempFile = java.io.File(cacheDir, "${System.currentTimeMillis()}_$safeName")
-            val ok = runCatching {
-                currentNode.downloadRemoteStorage(deviceId, remotePath, tempFile.absolutePath)
-            }.getOrDefault(false)
-            val savedUri = if (ok && tempFile.exists()) {
-                ReceivedFiles.saveToDownloads(context, tempFile, safeName)
-            } else {
-                null
-            }
-            runCatching { tempFile.delete() }
-            withContext(Dispatchers.Main) {
-                onSaved(savedUri)
-            }
-        }
-    }
+    /**
+     * Gets `remotePath` from a paired PC (`storage.read`) into Downloads, as a transfer like
+     * any other: on Home's Transfers card and in a notification, with Cancel. [onStarted]
+     * hears on the main thread whether it's on its way.
+     */
+    fun downloadPcFile(deviceId: String, remotePath: String, onStarted: (Boolean) -> Unit) =
+        transfers.fetchFromPc(deviceId, remotePath, onStarted)
 
     /** Asks an online relay peer to broadcast a Wake-on-LAN magic packet (`wake.relay`). */
     fun wakeViaRelay(relayPeerId: String, mac: String, broadcast: String? = null) {

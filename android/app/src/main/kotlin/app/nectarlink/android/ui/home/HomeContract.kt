@@ -342,8 +342,8 @@ data class HomeFileActions(
     val onListPcFiles: (pcId: String, path: String, onResult: (PcFolder) -> Unit) -> Unit = { _, _, onResult ->
         onResult(PcFolder(emptyList()))
     },
-    val onDownloadPcFile: (pcId: String, remotePath: String, fileName: String, onSaved: (Uri?) -> Unit) -> Unit =
-        { _, _, _, onSaved -> onSaved(null) },
+    val onDownloadPcFile: (pcId: String, remotePath: String, onStarted: (Boolean) -> Unit) -> Unit =
+        { _, _, onStarted -> onStarted(false) },
     val onRefreshLocalSend: () -> Unit = {},
 )
 
