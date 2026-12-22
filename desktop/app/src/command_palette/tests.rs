@@ -472,7 +472,13 @@ mod built {
             format!("action:handoff_file:{a} | Hand off document to phone | Actions | Handoff · Doc | 77"),
             format!(
                 "action:phone_storage:{a} | Browse phone storage in {} | Actions | Pixel 9 | 74",
-                if cfg!(windows) { "File Explorer" } else { "your file manager" }
+                if cfg!(windows) {
+                    "File Explorer"
+                } else if cfg!(target_os = "macos") {
+                    "Finder"
+                } else {
+                    "your file manager"
+                }
             ),
             format!(
                 "action:send_clipboard:{b} | Send clipboard to Galaxy Tab | Actions | Galaxy Tab (offline) | 68"
