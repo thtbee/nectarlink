@@ -484,11 +484,11 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Waits for the microphone permission's answer, which an activity without history never gets. -->
         <activity
             android:name=".mic.MicStartActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
@@ -512,6 +512,14 @@
 
         <receiver
             android:name=".mic.MicDeclineReceiver"
+            android:exported="false" />
+
+        <!-- Not now, or a swipe, on a PC's webcam or photo request. -->
+        <receiver
+            android:name=".webcam.WebcamDeclineReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".camera.ContinuityCameraDeclineReceiver"
             android:exported="false" />
 
         <!-- Allow once or Not now when a PC asks while the phone can't tell if it's near (#862). -->

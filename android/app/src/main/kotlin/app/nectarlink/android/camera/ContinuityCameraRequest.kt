@@ -5,12 +5,14 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,11 +31,12 @@ data class ContinuityCameraRequest(
 /**
  * Coordinates Continuity Camera requests from paired PCs: launches
  * [ContinuityCameraActivity] directly when allowed, posts a high-priority
- * heads-up notification with full-screen intent, and propagates cancellations
- * from the PC so any open capture screen closes cleanly.
+ * heads-up notification, and propagates cancellations from the PC so any open
+ * capture screen closes cleanly. Not now, or swiping the notification away,
+ * tells the PC ([ContinuityCameraDeclineReceiver]).
  */
 object ContinuityCameraRequests {
-    private const val CHANNEL = "continuity_camera_requests"
+    internal const val CHANNEL = "continuity_camera_requests"
     private const val TAG = "continuity_camera_req"
     private const val REQUEST_TIMEOUT_MS = 2 * 60 * 1000L
 
@@ -58,7 +61,7 @@ object ContinuityCameraRequests {
     /**
      * Handles an incoming `camera.capture` request from `pcId`: updates active
      * state, starts [ContinuityCameraActivity] when foregrounded, and posts a
-     * heads-up notification with full-screen intent.
+     * heads-up notification.
      */
     fun show(
         context: Context,
@@ -100,6 +103,14 @@ object ContinuityCameraRequests {
                 openIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+            val decline = PendingIntent.getBroadcast(
+                context,
+                requestId.hashCode(),
+                Intent(context, ContinuityCameraDeclineReceiver::class.java)
+                    .putExtra(EXTRA_PC_ID, pcId)
+                    .putExtra(EXTRA_REQUEST_ID, requestId),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
             val title = if (cleanMode == "scan") {
                 context.getString(R.string.continuity_camera_request_scan_title, fromName)
             } else {
@@ -115,6 +126,9 @@ object ContinuityCameraRequests {
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(openPending)
+                .addAction(0, context.getString(R.string.action_not_now), decline)
+                // Swiped away, or timed out.
+                .setDeleteIntent(decline)
                 .setAutoCancel(true)
                 .setTimeoutAfter(REQUEST_TIMEOUT_MS)
                 // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
@@ -150,5 +164,16 @@ object ContinuityCameraRequests {
         _active.update { current ->
             if (current != null && current.pcId == pcId && current.requestId == requestId) null else current
         }
+    }
+}
+
+/** Not now on a PC's photo or scan request, or the request swiped away or timed out: the PC stops waiting. */
+class ContinuityCameraDeclineReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pc = intent.getStringExtra(ContinuityCameraRequests.EXTRA_PC_ID) ?: return
+        val request = intent.getStringExtra(ContinuityCameraRequests.EXTRA_REQUEST_ID) ?: return
+        ContinuityCameraRequests.cancelFromPc(context, pc, request)
+        (context.applicationContext as NectarlinkApplication).core
+            .cancelCameraCapture(pc, request, context.getString(R.string.continuity_camera_cancelled))
     }
 }

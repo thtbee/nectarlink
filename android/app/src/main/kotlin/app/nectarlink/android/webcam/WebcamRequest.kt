@@ -5,12 +5,14 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.MainActivity
 
@@ -28,7 +30,8 @@ data class WebcamRequest(
  * Posts a high-priority notification when a paired PC asks to use this
  * phone's camera (`webcam.start`). Tapping the notification opens
  * [MainActivity] on the Webcam screen for that PC so the camera only turns
- * on with the user's explicit action.
+ * on with the user's explicit action. Not now, or swiping the notification away, tells the
+ * PC ([WebcamDeclineReceiver]), which otherwise goes on waiting.
  */
 object WebcamRequests {
     private const val CHANNEL = "webcam_requests"
@@ -80,6 +83,12 @@ object WebcamRequests {
             openIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val decline = PendingIntent.getBroadcast(
+            context,
+            request.pcId.hashCode(),
+            Intent(context, WebcamDeclineReceiver::class.java).putExtra(WebcamDeclineReceiver.EXTRA_PC, request.pcId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val title = context.getString(
             R.string.webcam_request_title,
             pcName.ifEmpty { context.getString(R.string.your_pc) },
@@ -89,6 +98,10 @@ object WebcamRequests {
             .setContentTitle(title)
             .setContentText(context.getString(R.string.webcam_request_text))
             .setContentIntent(open)
+            .addAction(0, context.getString(R.string.webcam_start), open)
+            .addAction(0, context.getString(R.string.action_not_now), decline)
+            // Swiped away, or timed out.
+            .setDeleteIntent(decline)
             .setAutoCancel(true)
             .setTimeoutAfter(REQUEST_TIMEOUT_MS)
             // Not a call: a request the user answers (calls are the only CATEGORY_CALL).
@@ -102,5 +115,17 @@ object WebcamRequests {
 
     fun dismiss(context: Context, pcId: String) {
         NotificationManagerCompat.from(context).cancel(TAG, pcId.hashCode())
+    }
+}
+
+/** Not now on a PC's webcam request, or the request swiped away or timed out: the PC stops waiting. */
+class WebcamDeclineReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pc = intent.getStringExtra(EXTRA_PC) ?: return
+        (context.applicationContext as NectarlinkApplication).core.declineWebcamRequest(pc)
+    }
+
+    companion object {
+        const val EXTRA_PC = "webcam_pc"
     }
 }

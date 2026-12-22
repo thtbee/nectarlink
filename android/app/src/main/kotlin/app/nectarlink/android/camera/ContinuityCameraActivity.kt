@@ -10,6 +10,7 @@ import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -56,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -170,35 +172,43 @@ class ContinuityCameraActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background,
                 ) {
                     if (hasCamera) {
-                        androidx.compose.runtime.key(pcId, requestId) {
-                            val edits = remember { model.edits(pcId, requestId, initialMode) }
-                            ContinuityCameraScreen(
-                                edits = edits,
-                                pcName = pcName,
-                                onSendResult = { mode, fileName, width, height, jpegBytes ->
-                                    val active = ContinuityCameraRequests.active.value
-                                    if (active?.pcId != edits.pc || active.requestId != edits.request ||
-                                        pcId != edits.pc || requestId != edits.request || completedOrCancelled
-                                    ) return@ContinuityCameraScreen
-                                    completedOrCancelled = true
-                                    ContinuityCameraRequests.clearActive(pcId, requestId)
-                                    ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
-                                    app.core.sendCameraCaptureResult(
-                                        pcId = pcId,
-                                        requestId = requestId,
-                                        mode = mode,
-                                        fileName = fileName,
-                                        mime = "image/jpeg",
-                                        width = width,
-                                        height = height,
-                                        data = jpegBytes,
-                                    )
-                                    finish()
-                                },
-                                onCancel = { reason ->
-                                    cancelAndFinish(reason)
-                                },
-                            )
+                        WithFreeCamera(Modifier.fillMaxSize()) {
+                            androidx.compose.runtime.key(pcId, requestId) {
+                                val edits = remember { model.edits(pcId, requestId, initialMode) }
+                                ContinuityCameraScreen(
+                                    edits = edits,
+                                    pcName = pcName,
+                                    onSendResult = { mode, fileName, width, height, jpegBytes ->
+                                        val active = ContinuityCameraRequests.active.value
+                                        if (active?.pcId != edits.pc || active.requestId != edits.request ||
+                                            pcId != edits.pc || requestId != edits.request || completedOrCancelled
+                                        ) {
+                                            // Another request took this one's place, so nobody waits for
+                                            // the picture any more: it's kept, and the screen goes.
+                                            edits.sending.value = false
+                                            giveUp(edits, jpegBytes)
+                                            return@ContinuityCameraScreen
+                                        }
+                                        completedOrCancelled = true
+                                        ContinuityCameraRequests.clearActive(pcId, requestId)
+                                        ContinuityCameraRequests.dismissNotification(this@ContinuityCameraActivity, pcId)
+                                        app.core.sendCameraCaptureResult(
+                                            pcId = pcId,
+                                            requestId = requestId,
+                                            mode = mode,
+                                            fileName = fileName,
+                                            mime = "image/jpeg",
+                                            width = width,
+                                            height = height,
+                                            data = jpegBytes,
+                                        )
+                                        finish()
+                                    },
+                                    onCancel = { reason ->
+                                        cancelAndFinish(reason)
+                                    },
+                                )
+                            }
                         }
                     } else {
                         Box(
@@ -262,6 +272,16 @@ class ContinuityCameraActivity : ComponentActivity() {
         pcName = i.getStringExtra(ContinuityCameraRequests.EXTRA_PC_NAME).orEmpty()
             .ifEmpty { getString(R.string.your_pc) }
         return true
+    }
+
+    private fun giveUp(edits: CaptureEdits, picture: ByteArray) {
+        val core = (application as NectarlinkApplication).core
+        core.keepUndelivered(edits.pc, "image/jpeg", picture)
+        core.cancelCameraCapture(edits.pc, edits.request, getString(R.string.continuity_camera_cancelled))
+        if (pcId == edits.pc && requestId == edits.request) {
+            completedOrCancelled = true
+            finish()
+        }
     }
 
     private fun cancelAndFinish(reason: String) {
@@ -329,6 +349,8 @@ private fun ContinuityCameraScreen(
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var cameraFailed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
     val cancelledText = stringResource(R.string.continuity_camera_cancelled)
 
     // If recreation cancels encoding, restart it in the new composition. Only
@@ -356,7 +378,7 @@ private fun ContinuityCameraScreen(
             capturedBitmap = null
             rectifiedBitmap = null
             showRectifiedPreview = false
-        } else if (!busy) {
+        } else {
             onCancel(cancelledText)
         }
     }
@@ -373,8 +395,9 @@ private fun ContinuityCameraScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, mode, useFrontCamera, capturedBitmap == null) {
+    DisposableEffect(lifecycleOwner, mode, useFrontCamera, capturedBitmap == null, attempt) {
         var disposed = false
+        var stopWatching: () -> Unit = {}
         var bound = emptyArray<androidx.camera.core.UseCase>()
         val providerFuture = ProcessCameraProvider.getInstance(context)
         if (capturedBitmap == null) {
@@ -427,13 +450,19 @@ private fun ContinuityCameraScreen(
                         provider.bindToLifecycle(lifecycleOwner, selector, *bound)
                     }
                     boundCamera = cam
+                    cameraFailed = false
+                    stopWatching = cam.watchCamera(lifecycleOwner) { works -> cameraFailed = !works }
                     cam.cameraControl.enableTorch(flashOn && (!useFrontCamera || mode == "scan"))
+                }.onFailure {
+                    Log.w("ContinuityCamera", "can't open the camera", it)
+                    cameraFailed = true
                 }
             }, ContextCompat.getMainExecutor(context))
         }
 
         onDispose {
             disposed = true
+            stopWatching()
             imageCapture = null
             boundCamera = null
             capturing = false
@@ -499,7 +528,6 @@ private fun ContinuityCameraScreen(
             Spacer(Modifier.width(8.dp))
             TextButton(
                 onClick = { onCancel(cancelledText) },
-                enabled = !busy,
             ) {
                 Text(stringResource(R.string.action_cancel))
             }
@@ -519,7 +547,15 @@ private fun ContinuityCameraScreen(
                     factory = { previewView.detached() },
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (mode == "scan") {
+                if (cameraFailed) {
+                    CameraTrouble(
+                        text = stringResource(R.string.camera_unavailable),
+                        action = stringResource(R.string.action_try_again),
+                        onAction = { attempt++ },
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color.White,
+                    )
+                } else if (mode == "scan") {
                     val primaryColor = MaterialTheme.colorScheme.primary
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val q = liveQuad.ordered()
@@ -628,7 +664,7 @@ private fun ContinuityCameraScreen(
                             role = Role.Button
                             contentDescription = shutterDesc
                         }
-                        .clickable(enabled = !busy) {
+                        .clickable(enabled = !busy && !cameraFailed) {
                             val cap = imageCapture
                             if (cap == null) {
                                 val fallback = previewView.bitmap ?: return@clickable

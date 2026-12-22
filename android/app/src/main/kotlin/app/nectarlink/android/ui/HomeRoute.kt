@@ -315,7 +315,7 @@ private fun rememberHomeActions(
                     nav.webcamAutoStart = true
                     nav.webcamPcId = req.pcId
                 },
-                onDismissWebcamRequest = { core.clearWebcamRequest() },
+                onDismissWebcamRequest = { core.state.value.webcamRequest?.let { core.declineWebcamRequest(it.pcId) } },
             ),
             notices = HomeNoticeActions(
                 onDismissWhatsNewGuide = {

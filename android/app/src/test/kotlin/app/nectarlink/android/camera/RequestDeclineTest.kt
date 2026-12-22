@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.camera
+
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import app.nectarlink.android.webcam.WebcamDeclineReceiver
+import app.nectarlink.android.webcam.WebcamRequest
+import app.nectarlink.android.webcam.WebcamRequests
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+
+/** A PC's camera request says no to the PC when it's swiped away, times out, or gets Not now. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class RequestDeclineTest {
+    private val app = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun posted() = app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+
+    @Test
+    fun aWebcamRequestSwipedAwayTellsThePc() {
+        WebcamRequests.show(app, WebcamRequest("pc"), "Desk")
+        val swiped = shadowOf(posted().deleteIntent)
+        assertEquals(WebcamDeclineReceiver::class.java.name, swiped.savedIntent.component?.className)
+        assertEquals("pc", swiped.savedIntent.getStringExtra(WebcamDeclineReceiver.EXTRA_PC))
+        assertEquals(posted().deleteIntent, posted().actions.last().actionIntent)
+    }
+
+    @Test
+    fun aPhotoRequestSwipedAwayTellsThePcWhichOne() {
+        ContinuityCameraRequests.show(app, "pc", "request-1", "scan", "Desk")
+        val swiped = shadowOf(posted().deleteIntent).savedIntent
+        assertEquals(ContinuityCameraDeclineReceiver::class.java.name, swiped.component?.className)
+        assertEquals("request-1", swiped.getStringExtra(ContinuityCameraRequests.EXTRA_REQUEST_ID))
+        assertEquals(posted().deleteIntent, posted().actions.last().actionIntent)
+    }
+}

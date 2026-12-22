@@ -1578,6 +1578,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /**
+     * The camera doesn't start for [pcId], or its user said no: a PC that asked stops waiting.
+     * A webcam that ran ends with its stream, so it needs no word of its own.
+     */
+    fun webcamNotStarted(pcId: String) {
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            runCatching { node?.webcamStop(pcId) }
+        }
+    }
+
+    /** Not now: the PC stops waiting. */
+    fun declineWebcamRequest(pcId: String) {
+        clearWebcamRequest(pcId)
+        webcamNotStarted(pcId)
+    }
+
     /** Opens this phone's microphone stream to [pcId] (docs/protocol/mic.md); null if it can't. */
     suspend fun micOpen(pcId: String): MirrorStream? {
         startJob?.join()
@@ -1888,8 +1905,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     ) {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            val currentNode = node ?: return@launch
             try {
+                val currentNode = node ?: throw NectarlinkException.Offline()
                 currentNode.sendCameraCaptureResult(
                     pcId = pcId,
                     requestId = requestId,
@@ -1901,9 +1918,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     data = data,
                 )
             } catch (e: NectarlinkException) {
-                _messages.tryEmit(describe(e))
+                Log.w(TAG, "the PC didn't get the picture: $e")
+                keepUndelivered(pcId, mime, data)
             }
         }
+    }
+
+    /** Keeps a picture [pcId] asked for and won't get in the gallery, and says so. */
+    fun keepUndelivered(pcId: String, mime: String, data: ByteArray) {
+        val name = _state.value.nameOf(pcId).orEmpty()
+        scope.launch { app.nectarlink.android.camera.UndeliveredPicture.keep(context, name, mime, data) }
     }
 
     /** Notifies the requesting PC that a Continuity Camera capture was cancelled (`camera.cancel`). */

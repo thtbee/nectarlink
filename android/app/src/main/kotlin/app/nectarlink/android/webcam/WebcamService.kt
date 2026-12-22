@@ -171,6 +171,7 @@ class WebcamService : LifecycleService() {
         if (!startedFg) {
             ForegroundServiceStart.showRetry(this)
             stopStreaming()
+            (application as NectarlinkApplication).core.declineWebcamRequest(targetPc)
             return
         }
         lastNotification = fgFields
@@ -203,7 +204,10 @@ class WebcamService : LifecycleService() {
 
             val stream = core.webcamOpenOrMessage(targetPc)
             if (stream == null) {
-                main.post { if (sessionSeq == seq) stopStreaming() }
+                main.post {
+                    if (sessionSeq == seq) stopStreaming()
+                    if (pcId != targetPc) core.webcamNotStarted(targetPc)
+                }
                 return@launch
             }
             val currentCam = _session.value.camera
@@ -217,6 +221,7 @@ class WebcamService : LifecycleService() {
             main.post {
                 if (sessionSeq != seq || pcId != targetPc || current !== this@WebcamService) {
                     runCatching { stream.end() }
+                    if (pcId != targetPc) core.webcamNotStarted(targetPc)
                     return@post
                 }
                 val latest = _session.value
@@ -261,10 +266,12 @@ class WebcamService : LifecycleService() {
                         }
                         if (applied) updateNotification()
                     },
-                    onEnded = {
+                    onEnded = { sentVideo ->
                         if (current === this@WebcamService && sessionSeq == seq) {
                             stopStreaming()
                         }
+                        // Without video, the PC never saw a stream end.
+                        if (!sentVideo && pcId != targetPc) core.webcamNotStarted(targetPc)
                     },
                 )
                 camEncoder.setUiPreview(uiPreviewTarget)
