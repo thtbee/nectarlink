@@ -120,7 +120,7 @@ The `Timeline` gives you one searchable local log of everything that has moved b
    - Sent and received **Files** and folders
    - Shared **Clips** (linked by ID to encrypted clipboard history so clip text is never duplicated in SQLite)
    - Opened **Links**, map locations, and video handoffs
-   - Saved **Photos** and Continuity Camera scans
+   - Saved **Photos** and scans
    - Received **Recordings** (voice notes)
    - Screen mirroring and webcam **Sessions** (with duration)
    - Notes from the chat between your devices
@@ -193,7 +193,7 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/notify`: Send a custom notification to a phone.
    - `POST /v1/ring`: Trigger Find phone.
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
-   - `POST /v1/camera`: Trigger Continuity Camera (`"photo"` or `"scan"`).
+   - `POST /v1/camera`: Ask the phone for a photo or scan (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.
 5. To call it from a launcher such as the PowerToys Command Palette, start from the [PowerToys example](examples/powertoys/README.md), a small command-line program in Rust.
 
@@ -231,7 +231,7 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 
 - **Nectar Island** and **Island triggers** (`Settings › General` on PC, default: **Off**, on a Mac **On** in the menu bar): Enables the activity pill (on a Mac, the live status on the menu bar icon) and selects which triggers (`Calls`, `Transfers`, `Media`, `Alerts`) show. In the Mac's menu bar there's no `Alerts`: notifications stay banners.
 - **Island style** (`Settings › General` on a Mac, default: **In the menu bar**): The live status on the menu bar icon with the Island's card under it, or **Floating** for the pill below the menu bar.
-- **Command palette / File shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
+- **Command palette / Shelf / Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC): Customizes the global Windows hotkeys (`Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, `Ctrl+Alt+D`), with a **Reset** button next to each.
 - **Trigger-action rules** (`Settings › Shortcuts and rules` on PC): Manages "When X, Do Y" automation rules.
 - **Cross-device timeline** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android, default: **90d**): Sets auto-purge retention (**30d**, **90d**, **1y**, or **All** up to 5,000 items) and provides a **Clear** button.
 - **Tray left-click / double-click / middle-click / middle double-click / hover / mouse wheel** (`Settings › General` on PC, defaults: **Open NectarLink**, **Open NectarLink**, **Nothing**, **Nothing**, **Off**, **Nothing**): What the tray icon does besides its right-click menu.

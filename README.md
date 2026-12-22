@@ -153,7 +153,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 
 **Camera and sound**
 - **Phone as a webcam** in Zoom, Teams, Meet, OBS and the Camera app.
-- **Continuity Camera**: take a photo or scan a document with the phone and
+- **Take photo and Scan document**: take a photo or scan a document with the phone and
   have it on the PC's clipboard.
 - **Phone as a speaker** for the PC's sound, and a **voice recorder** that
   saves straight to the PC.
@@ -177,7 +177,7 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
 | Pairing & mutual TLS | Yes | Yes | Yes |
 | Files & folder transfer | Yes | Yes | Yes |
 | Photos browser & download | Yes | Yes | Yes |
-| Continuity Camera | Yes | Yes | Yes |
+| Take photo and Scan document | Yes | Yes | Yes |
 | Calls & SMS viewer | Yes | Yes | Yes |
 | Phone quick toggles & volume | Yes | Yes | Yes |
 | Clipboard text & image sync | Yes | Yes | Yes (two-way text, incoming photo) |

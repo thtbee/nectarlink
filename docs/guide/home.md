@@ -4,7 +4,7 @@ Home on the PC shows the phone you picked as a set of cards: the phone itself wi
 
 Three cards show only while something is going on: **Call**, **Webcam** (while the webcam runs) and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
 
-What waits for an offline phone isn't a card: the sync button at the top right shows how many items wait, and a click opens **Pending sends** (see [Offline Queue](files-and-transfers.md#offline-queue-and-the-waiting-to-send-panel)).
+What waits for an offline phone isn't a card: the sync button at the top right shows how many items wait, and a click opens **Waiting to send** (see [Offline Queue](files-and-transfers.md#offline-queue-and-the-waiting-to-send-panel)).
 
 ## The phone card
 
