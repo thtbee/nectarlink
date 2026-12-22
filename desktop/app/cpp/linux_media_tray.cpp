@@ -133,7 +133,6 @@ void linux_media_tray_show(
 void linux_media_tray_hide()
 {
 #ifdef __linux__
-    linuxMediaTray().cv.notify_all();
     runOnQtMainThread([]() {
         auto &st = linuxMediaTray();
         if (st.icon) {
@@ -158,7 +157,7 @@ rust::String linux_media_tray_wait_action(uint32_t timeout_ms)
     auto &st = linuxMediaTray();
     std::unique_lock<std::mutex> lock(st.mutex);
     if (st.actions.empty() && timeout_ms > 0) {
-        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms));
+        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&st]() { return !st.actions.empty(); });
     }
     if (!st.actions.empty()) {
         std::string next = std::move(st.actions.front());

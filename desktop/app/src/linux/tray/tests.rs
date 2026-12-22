@@ -207,21 +207,10 @@ fn portal_shortcut_mapping_and_triggers_work() {
 }
 
 #[test]
-fn shortcuts_the_portal_already_has_are_not_bound_again() {
-    use zbus::zvariant::Value;
+fn only_shortcuts_with_a_key_go_to_the_portal() {
     let specs =
         ("Ctrl+Alt+C".to_owned(), String::new(), "Ctrl+Alt+Space".to_owned(), "Ctrl+Alt+S".to_owned());
-    let wanted = portal_shortcut_ids(&specs);
-    assert_eq!(wanted, ["take-photo", "command-palette", "shelf"]);
-
-    // As the portal sends it: a(sa{sv}).
-    let entry = |id: &str| (id.to_owned(), std::collections::HashMap::<String, Value<'_>>::new());
-    let listed = Value::from(vec![entry("take-photo"), entry("command-palette"), entry("shelf")]);
-    assert_eq!(listed.value_signature().to_string(), "a(sa{sv})");
-    let ids = listed_shortcut_ids(&listed);
-    assert!(portal_has_shortcuts(&ids, &wanted));
-    assert!(!portal_has_shortcuts(&ids[..2], &wanted));
-    assert!(listed_shortcut_ids(&Value::from(3u32)).is_empty());
+    assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf"]);
 }
 
 #[test]

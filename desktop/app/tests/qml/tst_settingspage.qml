@@ -972,6 +972,27 @@ Item {
             Preferences.automationRulesJson = "[]"
         }
 
+        function test_shortcuts_the_desktop_keeps_are_shown_and_changed_there() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            verify(!findChild(page, "desktopShortcut:shelf"), "the app's own fields")
+            Preferences.desktopShortcutsJson = JSON.stringify({ keys: { shelf: "Meta+S", "take-photo": "" }, canChange: true })
+            const shelf = findChild(page, "desktopShortcut:shelf")
+            verify(shelf)
+            compare(shelf.text, "Meta+S")
+            compare(findChild(page, "desktopShortcut:take-photo").text, "No key")
+            const change = findChild(page, "changeDesktopShortcuts")
+            verify(change.visible)
+            Preferences.shortcutChangesAsked = 0
+            change.clicked()
+            compare(Preferences.shortcutChangesAsked, 1)
+            Preferences.desktopShortcutsJson = JSON.stringify({ keys: {}, canChange: false })
+            verify(!change.visible)
+            Preferences.desktopShortcutsJson = ""
+            tryVerify(() => !findChild(page, "desktopShortcut:shelf"))
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([

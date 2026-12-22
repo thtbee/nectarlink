@@ -8,7 +8,7 @@ use std::{
     fs::{self, OpenOptions},
     io::Write,
     os::{
-        fd::{AsRawFd, FromRawFd, OwnedFd},
+        fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
         unix::ffi::OsStrExt,
     },
     path::{Path, PathBuf},
@@ -26,6 +26,7 @@ use nectarlink_vcam::{
     render_placeholder_bgrx, shm::LiveFrame,
 };
 
+use super::wake::Waker;
 use crate::i18n::tr;
 
 pub const FRIENDLY_NAME: &str = "NectarLink Webcam";
@@ -664,37 +665,6 @@ const NO_DEVICE_WAIT: Duration = Duration::from_secs(2);
 const WRITE_RETRY: Duration = Duration::from_millis(50);
 const WRITE_RETRY_MAX: Duration = Duration::from_secs(10);
 
-/// Ends the worker's sleep (an eventfd).
-struct Waker(OwnedFd);
-
-impl Waker {
-    fn new() -> std::io::Result<Self> {
-        // SAFETY: eventfd returns a new descriptor, or -1.
-        let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC | libc::EFD_NONBLOCK) };
-        if fd < 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // SAFETY: `fd` is new and owned by nothing else.
-        Ok(Self(unsafe { OwnedFd::from_raw_fd(fd) }))
-    }
-
-    fn wake(&self) {
-        let one = 1u64;
-        // SAFETY: writes the 8 bytes an eventfd takes, from a live local.
-        let _ = unsafe { libc::write(self.0.as_raw_fd(), (&raw const one).cast(), 8) };
-    }
-
-    /// Sleeps until woken, until something happens on `watch`, or for `limit`.
-    fn wait(&self, watch: Option<&DeviceWatch>, limit: Duration) {
-        let poll_in = |fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
-        // poll skips a negative descriptor.
-        let mut fds = [poll_in(self.0.as_raw_fd()), poll_in(watch.map_or(-1, |w| w.0.as_raw_fd()))];
-        let limit = limit.as_millis().try_into().unwrap_or(libc::c_int::MAX);
-        // SAFETY: `fds` is a live array of its stated length.
-        unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, limit) };
-    }
-}
-
 /// Tells when a program opens or closes the camera (inotify on its node), so
 /// nobody has to look through every process to find out.
 struct DeviceWatch(OwnedFd);
@@ -713,6 +683,10 @@ impl DeviceWatch {
         // SAFETY: `fd` is an inotify descriptor and `path` a live C string.
         let watched = unsafe { libc::inotify_add_watch(fd.as_raw_fd(), path.as_ptr(), events) };
         (watched >= 0).then_some(Self(fd))
+    }
+
+    fn fd(&self) -> RawFd {
+        self.0.as_raw_fd()
     }
 
     /// Whether anything happened since the last call.
@@ -863,7 +837,7 @@ fn v4l2_worker_loop(stop: &AtomicBool, waker: &Waker) {
         let (Some(map), Some((dev, dev_path)), Some(frames)) =
             (mapping.as_ref(), device.as_mut(), frames.as_mut())
         else {
-            waker.wait(None, NO_DEVICE_WAIT);
+            waker.wait(None, Some(NO_DEVICE_WAIT));
             continue;
         };
 
@@ -883,7 +857,7 @@ fn v4l2_worker_loop(stop: &AtomicBool, waker: &Waker) {
                 let touched = watch.as_ref().is_some_and(DeviceWatch::take_events);
                 if !idle_gate.should_write(now, touched, || camera_in_use(dev_path)) {
                     frames.release();
-                    waker.wait(watch.as_ref(), idle_gate.wait(now));
+                    waker.wait(watch.as_ref().map(DeviceWatch::fd), Some(idle_gate.wait(now)));
                     continue;
                 }
                 false
@@ -903,7 +877,7 @@ fn v4l2_worker_loop(stop: &AtomicBool, waker: &Waker) {
                 tracing::debug!(%error, "virtual camera didn't take a frame");
             }
             device = None;
-            waker.wait(None, retry);
+            waker.wait(None, Some(retry));
             retry = (retry * 2).min(WRITE_RETRY_MAX);
             continue;
         }
@@ -1221,7 +1195,7 @@ mod tests {
         let waker = Waker::new().unwrap();
         let opened = fs::File::open(&device).unwrap();
         let started = Instant::now();
-        waker.wait(Some(&watch), Duration::from_secs(10));
+        waker.wait(Some(watch.fd()), Some(Duration::from_secs(10)));
         assert!(started.elapsed() < Duration::from_secs(5));
         assert!(watch.take_events());
         drop(opened);

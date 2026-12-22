@@ -396,7 +396,7 @@ Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a l
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click the arrow beside it to go back to this one. |
+| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click the arrow beside it to go back to this one. On Linux with Wayland your desktop keeps the keys of this and the next three shortcuts: Settings shows the ones it uses, and **Change** opens the desktop's own page for them (on desktops without one, such as Hyprland, they're set in its config file). |
 | **File shelf** | `Ctrl+Alt+S` | Global shortcut on Windows and Linux to slide out the `Shelf` edge panel. |
 | **Take photo** | `Ctrl+Alt+C` | Global shortcut on Windows and Linux to trigger Continuity Camera in Photo mode on your phone. |
 | **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to trigger Continuity Camera in Document Scan mode on your phone. |

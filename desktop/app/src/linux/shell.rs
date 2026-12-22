@@ -29,7 +29,7 @@ fn spawn_and_reap(mut cmd: Command) -> std::io::Result<()> {
     Ok(())
 }
 
-fn spawn_detached(program: &str, args: &[&str]) -> Result<(), String> {
+pub(crate) fn spawn_detached(program: &str, args: &[&str]) -> Result<(), String> {
     let mut cmd = Command::new(program);
     cmd.args(args);
     spawn_and_reap(cmd).map_err(|e| format!("{program}: {e}"))

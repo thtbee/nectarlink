@@ -58,6 +58,7 @@ pub(crate) mod video_decoder;
 pub(crate) mod video_encoder;
 pub(crate) mod video_probe;
 pub mod vmic;
+pub(crate) mod wake;
 pub mod wallpaper;
 pub mod widget;
 pub mod wifi;

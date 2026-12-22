@@ -348,11 +348,13 @@ unsafe fn with_x11_error_guard<R>(
 mod focus;
 mod hotkeys;
 mod listeners;
+mod portal_shortcuts;
 
-use super::{DbusNameOwner, dbus_name_has_owner};
+use super::DbusNameOwner;
 pub use focus::*;
 pub use hotkeys::*;
 pub use listeners::*;
+pub use portal_shortcuts::{change_desktop_shortcuts, desktop_shortcuts_json};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -763,6 +765,7 @@ impl Drop for Tray {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
         self.handler.clear();
+        hotkeys::wake_listeners();
         if !cfg!(test) {
             crate::bridge::native::ffi::linux_tray_teardown();
         }

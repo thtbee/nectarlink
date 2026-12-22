@@ -390,6 +390,9 @@ pub mod qobject {
         #[qproperty(QString, folder_sync_rules_json)]
         /// JSON array of configured `AutomationRule` items.
         #[qproperty(QString, automation_rules_json)]
+        /// The global shortcuts as the desktop has them, where it keeps the keys
+        /// (Wayland): `{"keys":{"shelf":"Ctrl+Alt+S"},"canChange":true}`, else empty.
+        #[qproperty(QString, desktop_shortcuts_json)]
         /// Identifier or name of the monitor where the main window was last placed.
         #[qproperty(QString, window_screen)]
         /// Whether a saved main window `(x, y)` position exists.
@@ -606,6 +609,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setClipboardExcludedAppMode"]
         fn set_clipboard_excluded_app_mode(self: Pin<&mut Preferences>, exe: &QString, mode: &QString);
+        /// Reads [`desktop_shortcuts_json`] again, as Settings shows it.
+        #[qinvokable]
+        fn refresh_desktop_shortcuts(self: Pin<&mut Preferences>);
+        /// Opens the desktop's own page to change them.
+        #[qinvokable]
+        fn change_desktop_shortcuts(self: &Preferences);
         /// Whether this PC can tell if someone is using it, which "Lock PC when
         /// phone moves away" needs.
         #[qinvokable]
@@ -1025,6 +1034,7 @@ pub struct PreferencesRust {
     community_prompt_at: u64,
     folder_sync_rules_json: QString,
     automation_rules_json: QString,
+    desktop_shortcuts_json: QString,
     window_screen: QString,
     has_window_position: bool,
     window_x: i32,
@@ -1115,6 +1125,7 @@ impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
+        self.as_mut().refresh_desktop_shortcuts();
         let taken = QString::from(&crate::hotkey_keys::taken().join("\n"));
         if *self.taken_hotkeys() != taken {
             self.as_mut().set_taken_hotkeys(taken);
@@ -1961,6 +1972,23 @@ impl qobject::Preferences {
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));
         self.save();
+    }
+
+    pub fn refresh_desktop_shortcuts(self: Pin<&mut Self>) {
+        #[cfg(target_os = "linux")]
+        {
+            let now = QString::from(&crate::platform::tray::desktop_shortcuts_json());
+            if *self.desktop_shortcuts_json() != now {
+                self.set_desktop_shortcuts_json(now);
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = self;
+    }
+
+    pub fn change_desktop_shortcuts(&self) {
+        #[cfg(target_os = "linux")]
+        crate::platform::tray::change_desktop_shortcuts();
     }
 
     pub fn can_tell_if_used(&self) -> bool {

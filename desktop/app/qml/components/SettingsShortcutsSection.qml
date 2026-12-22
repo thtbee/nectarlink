@@ -43,10 +43,15 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Global shortcuts are unavailable on macOS.")
                 }
 
+                DesktopShortcutRows {
+                    id: desktopShortcuts
+                    width: parent.width
+                }
+
                 // Row 1: Command palette | File shelf
                 Item {
                     id: shortcutsPairRow1
-                    readonly property bool platformExcluded: page.onMac
+                    readonly property bool platformExcluded: page.onMac || desktopShortcuts.shown
                     visible: !platformExcluded
                     width: parent.width
                     readonly property bool splitCols: width >= 540
@@ -114,12 +119,12 @@ SettingsSection {
                     }
                 }
 
-                Divider { width: parent.width; visible: !page.onMac }
+                Divider { width: parent.width; visible: !shortcutsPairRow1.platformExcluded }
 
                 // Row 2: Take photo | Scan document
                 Item {
                     id: shortcutsPairRow2
-                    readonly property bool platformExcluded: page.onMac
+                    readonly property bool platformExcluded: page.onMac || desktopShortcuts.shown
                     visible: !platformExcluded
                     width: parent.width
                     readonly property bool splitCols: width >= 540

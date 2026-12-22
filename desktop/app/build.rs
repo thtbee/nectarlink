@@ -129,6 +129,7 @@ const QML: &[&str] = &[
     "qml/components/ReportSheet.qml",
     "qml/components/YourReportsSheet.qml",
     "qml/components/CrashCard.qml",
+    "qml/components/DesktopShortcutRows.qml",
     "qml/components/DeviceMenu.qml",
     "qml/components/DeviceMenuRow.qml",
     "qml/components/DevicePillBar.qml",
