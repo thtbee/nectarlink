@@ -5,7 +5,7 @@ use super::*;
 // ---- Phone side ----
 
 impl Shared {
-    pub(super) fn is_phone(&self) -> bool {
+    pub(crate) fn is_phone(&self) -> bool {
         let local = self.local.read().unwrap_or_else(|e| e.into_inner());
         matches!(
             local.device.kind,

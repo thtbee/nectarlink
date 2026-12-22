@@ -332,6 +332,11 @@ impl Feed {
         Some(n)
     }
 
+    /// The app of the notification `key` showing now, if there's one.
+    fn app_of(&self, key: &str) -> Option<String> {
+        self.lock().items.get(key).map(|n| n.app.clone())
+    }
+
     /// Forgets a notification; returns its app, or `None` if it wasn't here.
     fn remove(&self, key: &str) -> Option<String> {
         let mut state = self.lock();
@@ -498,6 +503,14 @@ impl Shared {
     }
 
     /// On a phone: the apps `peer` hides, whose notifications stay here.
+    /// On a phone: whether `session`'s device has the notification `key` to
+    /// act on. Only what this phone sends it counts, not everything in the
+    /// shade, and nothing while they're held for it because the phone is away.
+    fn has_notification(&self, session: &Session, key: &str) -> bool {
+        !session.held_while_away()
+            && self.notifications.app_of(key).is_some_and(|app| !self.hidden_by(&session.peer).contains(&app))
+    }
+
     fn hidden_by(&self, peer: &DeviceId) -> BTreeSet<String> {
         if let Some(hidden) = self.notifications.lock().hidden.get(peer) {
             return hidden.clone();
@@ -849,6 +862,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // notifications (#705), and a device that can't answers unsupported.
             let reply = match toggle_allowed(shared, &peer) {
                 Err(reply) => reply,
+                // Gone, or never sent there: what it wanted, either way.
+                Ok(()) if shared.is_phone() && !shared.has_notification(session, &key) => {
+                    Envelope::empty(types::OK)
+                }
                 Ok(()) => {
                     let platform = shared.platform.clone();
                     match run_blocking(move || platform.dismiss_notification(&key)).await {
@@ -872,6 +889,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             });
             let answer = match allowed(shared, &peer) {
                 Err(answer) => answer,
+                Ok(()) if !shared.has_notification(session, &key) => error_reply(NotificationError::NotFound),
                 Ok(()) => {
                     let platform = shared.platform.clone();
                     match run_blocking(move || {

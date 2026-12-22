@@ -738,6 +738,7 @@ internal class PhonePlatform(
 
     override fun dismissNotification(key: String) {
         val listener = NotificationListener.instance ?: throw NotificationFailure.Unsupported()
+        if (NotificationActions.isOwn(context.packageName, key)) throw NotificationFailure.NotFound()
         listener.dismiss(key)
     }
 

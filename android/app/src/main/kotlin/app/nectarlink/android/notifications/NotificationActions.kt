@@ -160,7 +160,14 @@ internal object NotificationActions {
         }
     }
 
+    /**
+     * Whether [key] is one of [ownPackage]'s own notifications. Those ask this phone's
+     * owner, so only a tap on the phone answers them. A key reads `user|package|id|tag|uid`.
+     */
+    internal fun isOwn(ownPackage: String, key: String): Boolean = key.split('|', limit = 3).getOrNull(1) == ownPackage
+
     private fun lookup(context: Context, listener: NotificationListener, key: String): Target? {
+        if (isOwn(context.packageName, key)) return null
         val sbn = listener.find(key) ?: return null
         return targetFrom(context, sbn)
     }

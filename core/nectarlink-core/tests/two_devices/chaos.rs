@@ -821,6 +821,11 @@ async fn drops_on_a_seeded_schedule_lose_and_repeat_nothing() {
     let (pc_seen, pc_watch) = watch(&pc.node, phone_id);
     let (phone_seen, phone_watch) = watch(&phone.node, pc_id);
 
+    // What the replies below answer.
+    for key in ["warm", "chaos", "final"] {
+        phone.node.notification_posted(note(key, "com.chat", "Sam", true)).await;
+    }
+
     // Every path once before the baseline, through one drop, so the
     // baseline counts the tasks a node starts lazily (send queue, transfer
     // workers, a dial supervisor after a drop) as well.

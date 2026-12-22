@@ -304,7 +304,7 @@ private fun RequestedScreens(
 ) {
     LaunchedEffect(requestedRemotePc, state.devices) {
         val req = requestedRemotePc ?: return@LaunchedEffect
-        val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
+        val target = state.device(req)?.id
         if (target != null) {
             nav.clearSubScreens(core)
             nav.remoteInitialMode = requestedRemoteMode
@@ -316,7 +316,7 @@ private fun RequestedScreens(
 
     LaunchedEffect(requestedDeckPc, state.devices) {
         val req = requestedDeckPc ?: return@LaunchedEffect
-        val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
+        val target = state.device(req)?.id
         if (target != null) {
             nav.clearSubScreens(core)
             nav.deckPcId = target
@@ -326,7 +326,7 @@ private fun RequestedScreens(
 
     LaunchedEffect(requestedRecordPc, state.devices) {
         val req = requestedRecordPc ?: return@LaunchedEffect
-        val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
+        val target = state.device(req)?.id
         if (target != null) {
             nav.clearSubScreens(core)
             nav.recordPcId = target
@@ -336,7 +336,7 @@ private fun RequestedScreens(
 
     LaunchedEffect(requestedWebcamPc, state.devices) {
         val req = requestedWebcamPc ?: return@LaunchedEffect
-        val target = if (req == "first") state.devices.firstOrNull()?.id else state.device(req)?.id
+        val target = state.device(req)?.id
         if (target != null) {
             nav.clearSubScreens(core)
             nav.webcamAutoStart = requestedWebcamAutoStart

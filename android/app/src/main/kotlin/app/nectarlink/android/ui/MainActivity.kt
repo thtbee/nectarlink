@@ -91,10 +91,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
             pendingPairingLink = savedInstanceState.getString(STATE_PENDING_PAIRING_LINK)
         } else {
             handlePairingLink(intent)
-            handleRemoteIntent(intent)
-            handleDeckIntent(intent)
-            handleRecordIntent(intent)
-            handleWebcamIntent(intent)
+            handleScreenIntent(intent)
             handleReportsIntent(intent)
             handleChatIntent(intent)
             handlePermissionAskIntent(intent)
@@ -289,10 +286,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePairingLink(intent)
-        handleRemoteIntent(intent)
-        handleDeckIntent(intent)
-        handleRecordIntent(intent)
-        handleWebcamIntent(intent)
+        handleScreenIntent(intent)
         handleReportsIntent(intent)
         handleChatIntent(intent)
         handlePermissionAskIntent(intent)
@@ -376,6 +370,15 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
             return true
         }
         return super.onKeyUp(keyCode, event)
+    }
+
+    /** A screen one of the app's own notifications, tiles or shortcuts opens. A link says nothing about it. */
+    private fun handleScreenIntent(intent: Intent?) {
+        if (intent == null || intent.action == Intent.ACTION_VIEW) return
+        handleRemoteIntent(intent)
+        handleDeckIntent(intent)
+        handleRecordIntent(intent)
+        handleWebcamIntent(intent)
     }
 
     private fun handleRemoteIntent(intent: Intent?) {
