@@ -1127,6 +1127,7 @@ mod tests {
         assert!(bytes[320 * 180..].iter().all(|b| *b == 128));
     }
     #[test]
+    #[ignore = "requires D3D11 cross-process texture sharing"]
     fn textures_replaced_under_the_reader_dont_end_gpu_sharing() {
         let (mut publisher, mut reader) = pair();
         let device = device().unwrap();
