@@ -47,7 +47,11 @@ Item {
             keyed = true
             const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
             const row = currentIndex >= 0 && currentIndex < pane.rows.length ? pane.rows[currentIndex] : null
-            if (event.key === Qt.Key_Down) {
+            // Alt first: Alt+Up goes up a folder, a plain Up moves the cursor.
+            if (event.key === Qt.Key_Backspace
+                    || ((event.key === Qt.Key_Up || event.key === Qt.Key_Left) && (event.modifiers & Qt.AltModifier))) {
+                pane.goUp()
+            } else if (event.key === Qt.Key_Down) {
                 moveTo(currentIndex < 0 ? 0 : currentIndex + 1, event.modifiers)
             } else if (event.key === Qt.Key_Up) {
                 moveTo(currentIndex < 0 ? 0 : currentIndex - 1, event.modifiers)
@@ -67,13 +71,10 @@ Item {
                 pane.selectAll()
             } else if (event.key === Qt.Key_Delete) {
                 pane.selectCurrentIfNone()
-                pane.deleteSelected()
+                pane.deleteSelected(event.isAutoRepeat)
             } else if (event.key === Qt.Key_F2) {
                 pane.selectCurrentIfNone()
                 pane.startRename()
-            } else if (event.key === Qt.Key_Backspace
-                       || ((event.key === Qt.Key_Up || event.key === Qt.Key_Left) && (event.modifiers & Qt.AltModifier))) {
-                pane.goUp()
             } else if (event.key === Qt.Key_Escape && (pane.confirmDelete || pane.selectedCount > 0)) {
                 if (pane.confirmDelete) pane.confirmDelete = false
                 else pane.clearSelection()
