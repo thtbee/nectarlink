@@ -376,54 +376,56 @@ internal fun TouchpadView(
             // Soft keyboard input row when toggled open
             if (showKeyboard) {
                 val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
-                OutlinedTextField(
-                    value = typed,
-                    onValueChange = { next ->
-                        val diff = typingDiff(typed.text, next.text)
-                        if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
-                            diff.added[0].isLetterOrDigit()
-                        ) {
-                            // A shortcut (Ctrl+C...), not text: it stays out of the field.
-                            core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
-                            activeMods.clear()
-                            return@OutlinedTextField
-                        }
-                        repeat(diff.backspaces) { i ->
-                            core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
-                        }
-                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus = onStatus)
-                        if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
-                        // The cursor and selection here are free to move: an edit anywhere
-                        // goes over as Backspaces from the end, then what follows it again.
-                        typed = next
-                    },
-                    placeholder = { Text(typePlaceholder) },
-                    maxLines = 4,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(
-                        onSend = {
-                            core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
-                            activeMods.clear()
-                            typed = TextFieldValue("")
-                            // A new line: what's said next doesn't start with a space.
-                            utteranceJoiner.reset()
-                        },
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        // Backspace with nothing typed here still deletes on the PC.
-                        .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
-                                core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
+                PrivateTyping {
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { next ->
+                            val diff = typingDiff(typed.text, next.text)
+                            if (activeMods.isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 &&
+                                diff.added[0].isLetterOrDigit()
+                            ) {
+                                // A shortcut (Ctrl+C...), not text: it stays out of the field.
+                                core.remoteKey(pcId, diff.added.lowercase(), activeMods.toList(), onStatus)
                                 activeMods.clear()
-                                true
-                            } else {
-                                false
+                                return@OutlinedTextField
                             }
-                        }
-                        .semantics { contentDescription = typePlaceholder },
-                )
+                            repeat(diff.backspaces) { i ->
+                                core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
+                            }
+                            if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus = onStatus)
+                            if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
+                            // The cursor and selection here are free to move: an edit anywhere
+                            // goes over as Backspaces from the end, then what follows it again.
+                            typed = next
+                        },
+                        placeholder = { Text(typePlaceholder) },
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                core.remoteKey(pcId, "enter", activeMods.toList(), onStatus)
+                                activeMods.clear()
+                                typed = TextFieldValue("")
+                                // A new line: what's said next doesn't start with a space.
+                                utteranceJoiner.reset()
+                            },
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            // Backspace with nothing typed here still deletes on the PC.
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.Backspace && typed.text.isEmpty()) {
+                                    core.remoteKey(pcId, "backspace", activeMods.toList(), onStatus)
+                                    activeMods.clear()
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            .semantics { contentDescription = typePlaceholder },
+                    )
+                }
             }
 
             // While typing, the strip sits right above the keyboard, under the
