@@ -70,6 +70,13 @@ impl RemoteDesktopPortal {
         let mut select_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
         select_opts.insert("handle_token", zbus::zvariant::Value::from(select_token));
         select_opts.insert("types", zbus::zvariant::Value::U32(3));
+        // Keep the user's answer until it's taken back: not asked at every start.
+        select_opts.insert("persist_mode", zbus::zvariant::Value::U32(2));
+        let token_file = crate::core_host::try_data_dir().map(|dir| dir.join("remote-input-token"));
+        let token = token_file.as_deref().and_then(super::screen_portal::read_restore_token);
+        if let Some(token) = &token {
+            select_opts.insert("restore_token", zbus::zvariant::Value::from(token.as_str()));
+        }
 
         let select_reply = conn
             .call_method(
@@ -96,7 +103,13 @@ impl RemoteDesktopPortal {
                 &(&session_path, "", &start_opts),
             )
             .ok()?;
-        response(&start_reply)?;
+        let started = response(&start_reply)?;
+        if let (Some(file), Some(Ok(token))) =
+            (&token_file, started.get("restore_token").map(|v| <&str>::try_from(v)))
+            && let Err(error) = super::screen_portal::save_restore_token(file, token)
+        {
+            tracing::debug!(%error, "couldn't keep the answer to controlling this PC");
+        }
 
         Some(Self { conn, session_path, stream: None, screencast_pointer: Mutex::new(None) })
     }
@@ -285,16 +298,78 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
     }
     match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
         InputPortal::Screencast(portal) => portal.as_deref().is_some_and(|p| super::non_tokio(|| f(p))),
-        InputPortal::Standalone => super::non_tokio(|| standalone_portal().is_some_and(f)),
+        InputPortal::Standalone => super::non_tokio(|| {
+            let Some(portal) = standalone_portal() else { return false };
+            let done = f(&portal);
+            if !done {
+                // Its session is gone: another one next time.
+                retire(&portal, std::time::Duration::from_secs(5));
+            }
+            done
+        }),
     }
 }
 
-pub(super) static PORTAL: OnceLock<RemoteDesktopPortal> = OnceLock::new();
+/// The session for a phone's touchpad and keyboard, while there is one.
+static PORTAL: Mutex<Option<Arc<RemoteDesktopPortal>>> = Mutex::new(None);
+/// When another session may be asked for.
+static RETRY: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// After the user said no, or stopped it.
+const DECLINED_FOR: std::time::Duration = std::time::Duration::from_secs(30 * 60);
 
-fn standalone_portal() -> Option<&'static RemoteDesktopPortal> {
+/// The session there is now; none is asked for.
+pub(super) fn open_portal() -> Option<Arc<RemoteDesktopPortal>> {
+    PORTAL.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Lets go of `portal`, if it's still the one in use; no other is asked for
+/// before `wait` is over.
+fn retire(portal: &Arc<RemoteDesktopPortal>, wait: std::time::Duration) {
+    {
+        let mut current = PORTAL.lock().unwrap_or_else(|e| e.into_inner());
+        if !current.as_ref().is_some_and(|now| Arc::ptr_eq(now, portal)) {
+            return;
+        }
+        *current = None;
+    }
+    *RETRY.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now() + wait);
+    // Ends the thread that listens for its end, too.
+    let _ = portal.conn.clone().close();
+}
+
+/// Lets go of `portal` when the desktop closes its session: the user pressed
+/// Stop there, or the screen was locked (GNOME), which is no refusal.
+fn follow_end(portal: Arc<RemoteDesktopPortal>) {
+    let _ = std::thread::Builder::new().name("remote-session".into()).spawn(move || {
+        let rule = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .interface("org.freedesktop.portal.Session")
+            .and_then(|b| b.member("Closed"))
+            .and_then(|b| b.path(portal.session_path.as_str()))
+            .map(|b| b.build());
+        let Ok(ends) =
+            rule.and_then(|rule| zbus::blocking::MessageIterator::for_match_rule(rule, &portal.conn, None))
+        else {
+            return;
+        };
+        let mut sender = super::super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
+        for message in ends {
+            let Ok(message) = message else { break };
+            if sender.sent(&portal.conn, &message) {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let locked = super::super::session_locked();
+                let wait = if locked { std::time::Duration::ZERO } else { DECLINED_FOR };
+                tracing::info!(locked, "the desktop ended the phone's input session");
+                retire(&portal, wait);
+                break;
+            }
+        }
+    });
+}
+
+fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
     use std::time::{Duration, Instant};
-    static RETRY: Mutex<Option<Instant>> = Mutex::new(None);
-    if let Some(portal) = PORTAL.get() {
+    if let Some(portal) = open_portal() {
         return Some(portal);
     }
     // Don't queue gestures behind a consent prompt or prompt again on every move.
@@ -302,16 +377,19 @@ fn standalone_portal() -> Option<&'static RemoteDesktopPortal> {
     if retry.is_some_and(|at| at > Instant::now()) {
         return None;
     }
-    if PORTAL.get().is_none() {
-        let mut declined = false;
-        if let Some(portal) = RemoteDesktopPortal::connect(&mut declined) {
-            let _ = PORTAL.set(portal);
-        } else {
-            let delay = if declined { 30 * 60 } else { 60 };
-            *retry = Some(Instant::now() + Duration::from_secs(delay));
-        }
+    // Another event may have opened it since the look above.
+    if let Some(portal) = open_portal() {
+        return Some(portal);
     }
-    PORTAL.get()
+    let mut declined = false;
+    let Some(portal) = RemoteDesktopPortal::connect(&mut declined).map(Arc::new) else {
+        let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
+        *retry = Some(Instant::now() + delay);
+        return None;
+    };
+    *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
+    follow_end(portal.clone());
+    Some(portal)
 }
 
 pub(super) fn has_remote_desktop_portal() -> bool {

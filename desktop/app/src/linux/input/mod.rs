@@ -122,11 +122,14 @@ mod pointer;
 mod portal;
 mod uinput;
 
-use super::{dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses};
+use super::{
+    dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses, screen_portal,
+};
 pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
+pub use uinput::prepare;
 pub(crate) use uinput::*;
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
@@ -255,7 +258,11 @@ fn with_xtest<F: FnOnce(&X11TestApi, *mut c_void)>(f: F) -> bool {
         ) else {
             return false;
         };
+        super::survive_x11_loss(display.0);
         *guard = Some(display);
+    }
+    if super::x11_lost() {
+        return false;
     }
     if let Some(X11Display(dpy)) = *guard {
         f(api, dpy);
@@ -471,8 +478,8 @@ const KEY_LEFT: u16 = 105;
 const KEY_RIGHT: u16 = 106;
 const KEY_LEFTMETA: u16 = 125;
 
-/// Presses and releases keys in order (`true` down), through uinput or the
-/// Remote Desktop portal.
+/// Presses and releases keys in order (`true` down), through uinput, the
+/// Remote Desktop portal or, on X11, XTest.
 fn keys(events: &[(u16, bool)]) -> bool {
     if with_uinput(|u| {
         let mut ok = true;
@@ -483,7 +490,18 @@ fn keys(events: &[(u16, bool)]) -> bool {
     }) {
         return true;
     }
-    with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down)))
+    if with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down))) {
+        return true;
+    }
+    let mut sent = false;
+    with_xtest(|api, dpy| {
+        sent = events.iter().all(|&(code, down)| {
+            // X's key codes are the kernel's plus 8.
+            // SAFETY: `dpy` is the open display `with_xtest` holds.
+            unsafe { (api.fake_key)(dpy, c_uint::from(code) + 8, c_int::from(down), 0) != 0 }
+        });
+    });
+    sent
 }
 
 /// `key` with `mods` held.
@@ -517,7 +535,10 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
         G::DesktopNext => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_RIGHT),
         G::DesktopPrevious => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_LEFT),
         G::ZoomIn | G::ZoomOut => {
-            keys(&[(KEY_LEFTCTRL, true)]);
+            // Without Ctrl it would only scroll.
+            if !keys(&[(KEY_LEFTCTRL, true)]) {
+                return;
+            }
             scroll(0.0, if gesture == G::ZoomIn { -1.0 } else { 1.0 });
             keys(&[(KEY_LEFTCTRL, false)]);
         }

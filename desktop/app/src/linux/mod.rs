@@ -407,6 +407,39 @@ pub(crate) fn non_tokio<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+static X11_LOST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether an X server one of our own connections went to is gone.
+pub(crate) fn x11_lost() -> bool {
+    X11_LOST.load(std::sync::atomic::Ordering::Acquire)
+}
+
+/// Keeps the app running when the X server behind `display` goes away. Xlib
+/// ends the program otherwise, even one whose windows are on Wayland and that
+/// only used XWayland for a key or a picture. Nothing before libX11 1.7.
+#[allow(unsafe_code)]
+pub(crate) fn survive_x11_loss(display: *mut std::ffi::c_void) {
+    use std::ffi::c_void;
+    type ExitHandler = unsafe extern "C" fn(*mut c_void, *mut c_void);
+    type SetExitHandler = unsafe extern "C" fn(*mut c_void, ExitHandler, *mut c_void);
+    unsafe extern "C" fn lost(_display: *mut c_void, _data: *mut c_void) {
+        X11_LOST.store(true, std::sync::atomic::Ordering::Release);
+    }
+    // SAFETY: looks a function up in the system's libX11, which stays loaded,
+    // by the signature in Xlib.h, for a display the caller has just opened.
+    unsafe {
+        let lib = libc::dlopen(c"libX11.so.6".as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL);
+        if lib.is_null() {
+            return;
+        }
+        let set = libc::dlsym(lib, c"XSetIOErrorExitHandler".as_ptr());
+        if !set.is_null() {
+            let set = std::mem::transmute::<*mut c_void, SetExitHandler>(set);
+            set(display, lost, std::ptr::null_mut());
+        }
+    }
+}
+
 // Like MessageIterator, unregister the match inside zbus's runtime, including
 // on early returns between CreateSession, SelectDevices and Start.
 struct PortalResponses(Option<zbus::MessageStream>);

@@ -222,6 +222,7 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
             tracing::debug!("XOpenDisplay failed for global hotkeys");
             return;
         }
+        crate::platform::survive_x11_loss(dpy);
         let root = x_default_root_window(dpy);
         let fd = x_connection_number(dpy);
 

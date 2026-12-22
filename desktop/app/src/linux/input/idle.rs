@@ -211,9 +211,13 @@ fn x11_idle_ms() -> Option<u64> {
             let (mut event, mut error) = (0, 0);
             // SAFETY: `display` was opened above; it stays open for good.
             let has = unsafe { (api.query_extension)(display, &mut event, &mut error) } != 0;
+            super::super::survive_x11_loss(display);
             has.then(|| (api, Mutex::new(X11Display(display))))
         })
         .as_ref()?;
+    if super::super::x11_lost() {
+        return None;
+    }
     let display = display.lock().unwrap_or_else(|e| e.into_inner());
     let mut info = ScreenSaverInfo::default();
     // SAFETY: the display is open and used under its lock; `info` has the

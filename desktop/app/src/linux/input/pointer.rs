@@ -253,7 +253,7 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
     }) {
         return;
     }
-    if PORTAL.get().is_some_and(|p| {
+    if open_portal().is_some_and(|p| {
         super::non_tokio(|| {
             let mut ok = true;
             if left {

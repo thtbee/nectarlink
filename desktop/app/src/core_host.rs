@@ -336,6 +336,10 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
             }
         }
     }
+    #[cfg(target_os = "linux")]
+    if remote_input_enabled {
+        crate::platform::input::prepare();
+    }
     #[cfg(target_os = "macos")]
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]

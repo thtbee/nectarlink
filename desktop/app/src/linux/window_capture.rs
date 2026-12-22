@@ -158,6 +158,7 @@ fn with_x11_display<R>(f: impl FnOnce(&X11Api, *mut std::ffi::c_void) -> Option<
         if borrow.is_none() {
             let dpy = unsafe { (api.open_display)(std::ptr::null()) };
             if !dpy.is_null() {
+                super::survive_x11_loss(dpy);
                 *borrow = Some(ThreadX11Display(dpy));
             }
         }
