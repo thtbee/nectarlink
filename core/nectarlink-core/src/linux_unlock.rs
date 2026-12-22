@@ -51,7 +51,6 @@ impl std::fmt::Debug for Ask {
 }
 
 pub(crate) struct ActivePrompt {
-    peer: DeviceId,
     request: Option<(usize, u64)>,
     cancellation: Attempt,
     started: AtomicBool,
@@ -64,7 +63,9 @@ pub(crate) enum Incoming {
 
 #[derive(Default)]
 struct ActivityState {
-    active: Weak<ActivePrompt>,
+    /// Phone side: the prompt each PC asked for, one per PC.
+    incoming: HashMap<DeviceId, Weak<ActivePrompt>>,
+    /// PC side: what this PC asks each phone.
     outgoing: HashMap<DeviceId, Weak<ActivePrompt>>,
     cleanup: HashMap<DeviceId, Weak<()>>,
 }
@@ -81,29 +82,21 @@ impl Activity {
         if state.cleanup.get(&peer).is_some_and(|cleanup| cleanup.strong_count() != 0) {
             return None;
         }
-        let slot = if request.is_some() {
-            &mut state.active
-        } else {
-            state.outgoing.retain(|_, prompt| prompt.strong_count() != 0);
-            state.outgoing.entry(peer).or_default()
-        };
+        let slots = if request.is_some() { &mut state.incoming } else { &mut state.outgoing };
+        slots.retain(|_, prompt| prompt.strong_count() != 0);
+        let slot = slots.entry(peer).or_default();
         if slot.strong_count() != 0 {
             return None;
         }
-        let current = Arc::new(ActivePrompt {
-            peer,
-            request,
-            cancellation: Attempt::new(),
-            started: AtomicBool::new(false),
-        });
+        let current =
+            Arc::new(ActivePrompt { request, cancellation: Attempt::new(), started: AtomicBool::new(false) });
         *slot = Arc::downgrade(&current);
         Some(current)
     }
 
     pub(crate) fn cancel_request(&self, session: &Session, id: u64) {
         let state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(active) = state.active.upgrade()
-            && active.peer == session.peer
+        if let Some(active) = state.incoming.get(&session.peer).and_then(Weak::upgrade)
             && active.request == Some((session.conn.stable_id(), id))
         {
             active.cancellation.cancel();
@@ -113,13 +106,10 @@ impl Activity {
     /// End an in-flight request and keep new requests out until all old key deletions finish.
     pub(crate) fn begin_cleanup(&self, peer: DeviceId) -> Arc<()> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(active) = state.active.upgrade()
-            && active.peer == peer
-        {
-            active.cancellation.cancel();
-        }
-        if let Some(outgoing) = state.outgoing.get(&peer).and_then(Weak::upgrade) {
-            outgoing.cancellation.cancel();
+        for slots in [&state.incoming, &state.outgoing] {
+            if let Some(prompt) = slots.get(&peer).and_then(Weak::upgrade) {
+                prompt.cancellation.cancel();
+            }
         }
         state.cleanup.retain(|_, cleanup| cleanup.strong_count() != 0);
         if let Some(cleanup) = state.cleanup.get(&peer).and_then(Weak::upgrade) {
@@ -490,5 +480,18 @@ mod tests {
         let _cleanup = activity.begin_cleanup(first);
         assert!(first_attempt.cancellation.is_cancelled());
         assert!(!second_attempt.cancellation.is_cancelled());
+    }
+
+    #[test]
+    fn one_pcs_prompt_doesnt_keep_another_pc_from_asking() {
+        let activity = Activity::default();
+        let (first, second) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let one = activity.try_begin(first, Some((1, 1))).unwrap();
+        assert!(activity.try_begin(first, Some((1, 2))).is_none(), "one at a time from a PC");
+        let two = activity.try_begin(second, Some((2, 1))).expect("another PC may ask meanwhile");
+        let _cleanup = activity.begin_cleanup(second);
+        assert!(two.cancellation.is_cancelled() && !one.cancellation.is_cancelled());
+        drop(one);
+        assert!(activity.try_begin(first, Some((1, 3))).is_some(), "again once the first is over");
     }
 }
