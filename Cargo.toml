@@ -125,5 +125,7 @@ strip = "debuginfo"
 # iroh's mDNS with one fix, until upstream has it: third_party/iroh-mdns-address-lookup/NECTARLINK.md.
 [patch.crates-io]
 iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
+# iroh's UDP sockets, without dropping packets a busy connection sends: third_party/netwatch/NECTARLINK.md.
+netwatch = { path = "third_party/netwatch" }
 # cxx-qt-build's QML step, on all cores and in batches: third_party/qt-build-utils/NECTARLINK.md.
 qt-build-utils = { path = "third_party/qt-build-utils" }
