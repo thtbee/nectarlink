@@ -10,6 +10,7 @@ import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.TransferPower
+import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecordingsStore
@@ -95,11 +96,35 @@ internal class CoreTransfers(
         // Out of the app's cache, into Downloads, then tell the user.
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
-            val published = done.saved.flatMap {
-                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival)
+            UnsavedFiles.add(context, transfer, pc)
+            saveReceived(transfer, done.saved, pc)
+        }
+    }
+
+    /** Transfers whose files are being copied to Downloads now. */
+    private val saving = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Copies a finished transfer's files from the cache to Downloads and tells the user.
+     * What can't be copied stays in the cache; with [tellFailure] a notification says so.
+     * A [late] one no longer takes the place of what's on the clipboard now.
+     */
+    private fun saveReceived(
+        transfer: Transfer,
+        items: List<String>,
+        pc: String,
+        late: Boolean = false,
+        tellFailure: Boolean = true,
+    ) {
+        if (!saving.add(transfer.id)) return
+        try {
+            val failed = mutableListOf<java.io.File>()
+            val published = items.flatMap {
+                ReceivedFiles.publish(context, java.io.File(it), forSharing = transfer.shareOnArrival, onFailed = failed::add)
             }
+            if (failed.isEmpty()) UnsavedFiles.remove(context, transfer.id)
             if (published.isNotEmpty()) {
-                if (published.size == 1 && transfer.files <= 1u && !transfer.recording) {
+                if (!late && published.size == 1 && transfer.files <= 1u && !transfer.recording) {
                     val first = published.first()
                     val label = transfer.names.firstOrNull()?.takeIf(String::isNotBlank)
                         ?: first.name.ifBlank { "File" }
@@ -123,7 +148,31 @@ internal class CoreTransfers(
             } else {
                 timeline.refreshDataRetention()
             }
-            TransferNotifications.received(context, transfer, published, pc)
+            if (failed.isEmpty()) {
+                TransferNotifications.received(context, transfer, published, pc)
+            } else if (tellFailure) {
+                val noSpace = failed.any { it.length() > it.usableSpace }
+                TransferNotifications.unsaved(context, transfer, failed.size, noSpace)
+            }
+        } finally {
+            saving.remove(transfer.id)
+        }
+    }
+
+    /** "Try again" on files that couldn't be copied to Downloads. */
+    fun saveAgain(id: String) {
+        host.scope.launch(Dispatchers.IO) {
+            val (transfer, pc) = UnsavedFiles.get(context, id) ?: return@launch
+            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, late = true)
+        }
+    }
+
+    /** Tries files left from an earlier run once more, without a word when they still don't fit. */
+    fun saveLeftovers() {
+        host.scope.launch(Dispatchers.IO) {
+            for ((transfer, pc) in UnsavedFiles.all(context)) {
+                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, late = true, tellFailure = false)
+            }
         }
     }
 
