@@ -21,6 +21,20 @@ Item {
     width: parent.width
     height: 56
     readonly property bool picking: pane.selectedCount > 0
+    // Delete asked: only the question's own buttons show, so nothing overlaps
+    // and Delete isn't under the pointer that asked.
+    readonly property bool asking: picking && pane.confirmDelete
+
+    // What the actions for the picked files need, and which fit beside the
+    // count. The ones that don't are under More.
+    readonly property real actionRoom: width - 24 - closePicked.width - 8 - Math.min(pickedCount.implicitWidth, 120) - 12
+    readonly property real actionsWidth: {
+        const room = (item) => item.wanted ? item.implicitWidth + pickedActions.spacing : 0
+        return room(renameButton) + room(deleteButton) + room(saveButton) + pickedMore.implicitWidth
+    }
+    readonly property bool openFits: actionsWidth + openButton.implicitWidth + pickedActions.spacing <= actionRoom
+    readonly property bool moveFits: actionsWidth + (openButton.wanted ? openButton.implicitWidth + pickedActions.spacing : 0)
+        + moveButton.implicitWidth + pickedActions.spacing <= actionRoom
 
     // Where you are: the folder shown always in view, the folders
     // before it folded into "…" when there's no room. A click on the
@@ -359,26 +373,36 @@ Item {
 
     // What's picked, and what can be done with it.
     Row {
+        id: pickedInfo
+        objectName: "filesPickedInfo"
+        readonly property real room: toolbar.width - 24 - pickedActions.width - 12
         anchors.left: parent.left
         anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
         visible: toolbar.picking
         IconButton {
+            id: closePicked
             anchors.verticalCenter: parent.verticalCenter
             iconPath: Icons.close
             label: qsTranslate("PhoneFilesPane", "Cancel selection")
             onClicked: pane.clearSelection()
         }
         Txt {
+            id: pickedCount
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, Math.max(0, pickedInfo.room - closePicked.width - pickedInfo.spacing))
+            elide: Text.ElideRight
             role: "title"
             size: 15
             text: qsTranslate("PhoneFilesPane", "%1 selected").arg(pane.selectedCount)
         }
         Button {
+            id: selectAllButton
+            objectName: "filesSelectAll"
             anchors.verticalCenter: parent.verticalCenter
-            visible: !folderPane.compact && pane.selectedCount < pane.rows.length
+            visible: !toolbar.asking && !folderPane.compact && pane.selectedCount < pane.rows.length
+                && closePicked.width + pickedCount.implicitWidth + implicitWidth + 2 * pickedInfo.spacing <= pickedInfo.room
             variant: "text"
             size: "sm"
             text: qsTranslate("PhoneFilesPane", "Select all")
@@ -388,6 +412,8 @@ Item {
     // What can be done with what's picked: one height for all, as in
     // Photos, and the rest (Save to folder, Copy path) under More.
     Row {
+        id: pickedActions
+        objectName: "filesPickedActions"
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -395,8 +421,10 @@ Item {
         visible: toolbar.picking
 
         Button {
+            id: openButton
+            readonly property bool wanted: pane.singleRow !== null && !pane.singleRow.isDir
             anchors.verticalCenter: parent.verticalCenter
-            visible: pane.singleRow !== null && !pane.singleRow.isDir
+            visible: wanted && toolbar.openFits && !toolbar.asking
             variant: "tonal"
             size: "sm"
             iconPath: Icons.openExternal
@@ -405,17 +433,20 @@ Item {
             onClicked: pane.openRow(pane.singleRow)
         }
         ToolbarIconButton {
+            id: renameButton
+            readonly property bool wanted: pane.singleRow !== null && PhoneFiles.canWrite
             anchors.verticalCenter: parent.verticalCenter
-            visible: pane.singleRow !== null && PhoneFiles.canWrite
+            visible: wanted && !toolbar.asking
             iconPath: Icons.edit
             label: qsTranslate("PhoneFilesPane", "Rename")
             enabled: pane.canChange
             onClicked: pane.startRename()
         }
         Button {
+            id: moveButton
             objectName: "filesMove"
             anchors.verticalCenter: parent.verticalCenter
-            visible: PhoneFiles.canWrite && !folderPane.compact
+            visible: PhoneFiles.canWrite && !folderPane.compact && toolbar.moveFits && !toolbar.asking
             variant: "tonal"
             size: "sm"
             iconPath: Icons.folder
@@ -425,11 +456,27 @@ Item {
             onClicked: pane.startMove()
         }
         Button {
+            objectName: "filesDeleteCancel"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: toolbar.asking
+            variant: "text"
+            size: "sm"
+            text: qsTranslate("PhoneFilesPane", "Cancel")
+            onClicked: pane.confirmDelete = false
+        }
+        // Enter or Space held on Delete asks once and doesn't answer itself.
+        Item {
+            id: heldKeys
+            Keys.onPressed: (event) => event.accepted = event.isAutoRepeat
+        }
+        Button {
             id: deleteButton
             objectName: "filesDelete"
+            readonly property bool wanted: PhoneFiles.canWrite
             anchors.verticalCenter: parent.verticalCenter
-            visible: PhoneFiles.canWrite
-            variant: pane.confirmDelete ? "fill" : "tonal"
+            visible: wanted
+            Keys.forwardTo: [heldKeys]
+            variant: !pane.confirmDelete ? "tonal" : (pane.allMedia ? "fill" : "danger")
             size: "sm"
             iconPath: Icons.trash
             text: pane.confirmDelete
@@ -441,8 +488,11 @@ Item {
             onClicked: pane.deleteSelected()
         }
         Button {
+            id: saveButton
             objectName: "filesSave"
+            readonly property bool wanted: true
             anchors.verticalCenter: parent.verticalCenter
+            visible: !toolbar.asking
             variant: "fill"
             size: "sm"
             iconPath: Icons.download
@@ -454,6 +504,7 @@ Item {
             id: pickedMore
             objectName: "filesPickedMore"
             anchors.verticalCenter: parent.verticalCenter
+            visible: !toolbar.asking
             iconPath: Icons.more
             label: qsTranslate("PhoneFilesPane", "More")
             onClicked: {
