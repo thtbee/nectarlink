@@ -13,10 +13,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,6 +56,11 @@ private val CHROME_HEIGHT = 116.dp
 
 /** Sideways the picture sits beside the step, so the page may be wider. */
 private val WIDE_MAX_WIDTH = 960.dp
+
+private val STAGE_HEIGHT = 128.dp
+
+/** The picture's width beside the step. */
+private val STAGE_WIDTH = 260.dp
 
 /**
  * First-run setup walkthrough screen with 5 steps:
@@ -177,7 +180,7 @@ fun WalkthroughScreen(
                         activeTierIndex = activeTierIndex,
                         hideElevated = state.hideElevated,
                         reducedMotion = reducedMotion,
-                        modifier = stageModifier.height(128.dp),
+                        modifier = stageModifier.height(STAGE_HEIGHT),
                     )
                 }
                 val content: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -224,17 +227,19 @@ fun WalkthroughScreen(
                         }
                     }
                 }
+                // The step keeps its place in the tree however the window turns, and with it the card
+                // on show and Android's answer to a prompt that was open: only the room around it changes.
                 when (place) {
-                    StagePlace.TOP -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        stage(Modifier.fillMaxWidth())
-                        content(Modifier.weight(1f))
-                    }
-                    StagePlace.BESIDE -> Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        stage(Modifier.width(260.dp))
-                        content(Modifier.weight(1f))
-                    }
-                    StagePlace.NONE -> content(Modifier.fillMaxSize())
+                    StagePlace.TOP -> stage(Modifier.fillMaxWidth())
+                    StagePlace.BESIDE -> stage(Modifier.width(STAGE_WIDTH))
+                    StagePlace.NONE -> Unit
                 }
+                content(
+                    Modifier.fillMaxSize().padding(
+                        top = if (place == StagePlace.TOP) STAGE_HEIGHT + 14.dp else 0.dp,
+                        start = if (place == StagePlace.BESIDE) STAGE_WIDTH + 20.dp else 0.dp,
+                    ),
+                )
             }
 
             WalkthroughFooterBar(
