@@ -70,7 +70,8 @@ internal class CameraEncoder(
     private val preferredCodec: String = "h264",
     initialZoomRatio: Float = 1f,
     private val onStateChanged: (CameraLiveState) -> Unit,
-    private val onEnded: () -> Unit,
+    /** It's over; whether any video reached the PC's side of the stream. */
+    private val onEnded: (sentVideo: Boolean) -> Unit,
 ) {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -91,6 +92,7 @@ internal class CameraEncoder(
     private val displayManager = this.context.getSystemService(DisplayManager::class.java)
 
     @Volatile private var running = true
+    @Volatile private var sentVideo = false
     @Volatile private var keyframeWanted = false
     private val keyframeAsks = KeyframeAsks()
     @Volatile private var hevcFailed = false
@@ -192,7 +194,8 @@ internal class CameraEncoder(
         main.post {
             runCatching { displayManager?.unregisterDisplayListener(displayListener) }
             runCatching { orientationListener.disable() }
-            runCatching { cameraProvider?.unbindAll() }
+            // Only its own: the pairing scanner and the photo screen use the same provider.
+            encoderPreview?.let { runCatching { cameraProvider?.unbind(it) } }
             boundCamera = null
             encoderPreview = null
         }
@@ -200,7 +203,7 @@ internal class CameraEncoder(
             activeCodec?.stop()
             activeCodec = null
             runCatching { stream.end() }
-            main.post { onEnded() }
+            main.post { onEnded(sentVideo) }
         }
         surfaceThread.shutdown()
     }
@@ -292,6 +295,7 @@ internal class CameraEncoder(
             // At 30 and below the camera picks its own rate, which lets it go lower in the dark.
             .apply { if (fps > CAMERA_USUAL_FPS) setTargetFrameRate(Range(fps, fps)) }
             .build()
+        encoderPreview?.let { provider.unbind(it) }
         encoderPreview = encPreview
 
         val facingForRequest = cameraFacing
@@ -356,7 +360,6 @@ internal class CameraEncoder(
             CameraSelector.DEFAULT_FRONT_CAMERA
         }
 
-        provider.unbindAll()
         val camera = runCatching {
             provider.bindToLifecycle(lifecycleOwner, selector, encPreview)
         }.onFailure { Log.w(TAG, "can't bind webcam camera output", it) }.getOrNull()
@@ -530,6 +533,7 @@ internal class CameraEncoder(
                 this@CameraEncoder.stop()
                 return
             }
+            sentVideo = true
             val info = MediaCodec.BufferInfo()
             var parameters = ByteArray(0)
             try {

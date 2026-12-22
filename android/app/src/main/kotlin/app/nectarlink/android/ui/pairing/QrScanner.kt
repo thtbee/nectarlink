@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,6 +39,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.camera.CameraTrouble
+import app.nectarlink.android.camera.WithFreeCamera
+import app.nectarlink.android.camera.watchCamera
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.rememberPermissionRequest
 import com.google.zxing.BarcodeFormat
@@ -75,7 +79,7 @@ fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 
     if (granted) {
-        CameraPreview(onLink, modifier)
+        WithFreeCamera(modifier) { CameraPreview(onLink, modifier) }
     } else {
         Column(
             modifier = modifier
@@ -101,10 +105,11 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnLink by rememberUpdatedState(onLink)
-    var failed by remember { mutableStateOf(false) }
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
-    DisposableEffect(lifecycleOwner) {
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner, attempt) {
         val analyzerExecutor = Executors.newSingleThreadExecutor()
         val planeBuffer = PlaneBuffer()
         val found = AtomicBoolean(false)
@@ -112,6 +117,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
         var boundProvider: ProcessCameraProvider? = null
         var boundPreview: Preview? = null
         var boundAnalysis: ImageAnalysis? = null
+        var stopWatching: () -> Unit = {}
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
             if (disposed.get()) return@addListener
@@ -139,7 +145,6 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
                     }
                 }
             }
-            runCatching { provider.unbindAll() }
             val bound = runCatching {
                 provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
             }.recoverCatching {
@@ -150,6 +155,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
                 boundProvider = provider
                 boundPreview = preview
                 boundAnalysis = analysis
+                stopWatching = bound.getOrThrow().watchCamera(lifecycleOwner) { failed = !it }
             } else {
                 analysis.clearAnalyzer()
                 android.util.Log.w("QrScanner", "couldn't bind camera for QR scanning", bound.exceptionOrNull())
@@ -158,6 +164,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
 
         onDispose {
             disposed.set(true)
+            stopWatching()
             boundAnalysis?.clearAnalyzer()
             val provider = boundProvider
             val preview = boundPreview
@@ -172,11 +179,11 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         AndroidView(factory = { previewView.detached() }, modifier = Modifier.fillMaxSize())
         if (failed) {
-            Text(
-                stringResource(R.string.pair_camera_failed),
-                modifier = Modifier.padding(24.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
+            CameraTrouble(
+                text = stringResource(R.string.pair_camera_failed),
+                action = stringResource(R.string.action_try_again),
+                onAction = { attempt++ },
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

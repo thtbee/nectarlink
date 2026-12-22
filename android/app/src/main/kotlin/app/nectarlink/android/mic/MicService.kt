@@ -139,7 +139,11 @@ class MicService : Service() {
         job = scope.launch {
             previous?.join()
             try {
-                val stream = core.micOpen(pcId) ?: return@launch
+                val stream = core.micOpen(pcId)
+                if (stream == null) {
+                    core.micStop(pcId)
+                    return@launch
+                }
                 val minimum = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 val recorder = AudioRecord(
                     MediaRecorder.AudioSource.VOICE_COMMUNICATION,

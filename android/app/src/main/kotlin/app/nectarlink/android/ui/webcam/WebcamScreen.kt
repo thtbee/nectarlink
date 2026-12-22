@@ -106,6 +106,8 @@ fun WebcamScreen(
                 camera = initialCamera ?: session.camera,
             )
         } else {
+            // No: a PC that asked stops waiting.
+            if (!granted && startAfterGrant) core.webcamNotStarted(device.id)
             startAfterGrant = false
         }
     }

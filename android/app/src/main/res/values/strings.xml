@@ -835,6 +835,11 @@
     <string name="continuity_camera_preview_desc">Captured preview</string>
     <string name="continuity_camera_corners_desc">Drag corners to adjust document edges</string>
     <string name="continuity_camera_permission_denied">Camera permission denied on phone</string>
+    <string name="continuity_camera_not_sent">Picture not sent</string>
+    <string name="continuity_camera_kept">%1$s didn\'t get the picture. It\'s saved on this phone, in Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">%1$s didn\'t get the picture, and it couldn\'t be saved on this phone.</string>
+    <string name="camera_unavailable">The camera isn\'t available. Another app may be using it.</string>
+    <string name="camera_busy_webcam">The camera is streaming as a webcam. Stop the webcam to use it here.</string>
     <string name="continuity_camera_cancelled">Cancelled on phone</string>
 
     <!-- Task notifications -->
