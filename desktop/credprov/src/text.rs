@@ -35,19 +35,27 @@ pub enum Text {
     OtherProgram,
 }
 
-/// The language to show: the primary language ID Windows reports.
-pub fn get(text: Text, primary_language: u16) -> &'static str {
+/// `text` in `language`, the language ID Windows reports.
+pub fn get(text: Text, language: u16) -> &'static str {
     let i = text as usize;
-    let table: &[&str; 14] = match primary_language {
-        0x07 => &DE,
-        0x0a => &ES,
-        0x11 => &JA,
-        0x15 => &PL,
-        0x16 => &PT,
-        0x19 => &RU,
-        0x1f => &TR,
-        0x2a => &VI,
-        0x04 => &ZH,
+    // Without the region, but for Chinese, whose regions use different
+    // characters: Taiwan, Hong Kong and Macao the traditional ones.
+    let table: &[&str; 14] = match (language & 0x3ff, language) {
+        (0x04, 0x0404 | 0x0c04 | 0x1404) => &ZH_TW,
+        (0x01, _) => &AR,
+        (0x04, _) => &ZH,
+        (0x07, _) => &DE,
+        (0x0a, _) => &ES,
+        (0x0c, _) => &FR,
+        (0x11, _) => &JA,
+        (0x12, _) => &KO,
+        (0x15, _) => &PL,
+        (0x16, _) => &PT,
+        (0x19, _) => &RU,
+        (0x1f, _) => &TR,
+        (0x21, _) => &ID,
+        (0x22, _) => &UK,
+        (0x2a, _) => &VI,
         _ => &EN,
     };
     table[i]
@@ -55,7 +63,7 @@ pub fn get(text: Text, primary_language: u16) -> &'static str {
 
 const EN: [&str; 14] = [
     "Unlock with phone",
-    "Confirm with your fingerprint on your phone.",
+    "Confirm on your phone.",
     "Unlock",
     "Not confirmed on the phone.",
     "This account isn't set up to unlock with a phone. Turn it on in NectarLink on this PC.",
@@ -71,7 +79,7 @@ const EN: [&str; 14] = [
 ];
 const DE: [&str; 14] = [
     "Mit Telefon entsperren",
-    "Bestätige mit deinem Fingerabdruck am Telefon.",
+    "Bestätige es am Telefon.",
     "Entsperren",
     "Am Telefon nicht bestätigt.",
     "Dieses Konto ist nicht zum Entsperren mit dem Telefon eingerichtet. Schalte es in NectarLink auf diesem PC ein.",
@@ -87,7 +95,7 @@ const DE: [&str; 14] = [
 ];
 const ES: [&str; 14] = [
     "Desbloquear con el teléfono",
-    "Confirma con tu huella en el teléfono.",
+    "Confirma en el teléfono.",
     "Desbloquear",
     "No se confirmó en el teléfono.",
     "Esta cuenta no está configurada para desbloquearse con el teléfono. Actívalo en NectarLink en este PC.",
@@ -103,7 +111,7 @@ const ES: [&str; 14] = [
 ];
 const JA: [&str; 14] = [
     "スマートフォンでロック解除",
-    "スマートフォンで指紋を使って確認してください。",
+    "スマートフォンで確認してください。",
     "ロック解除",
     "スマートフォンで確認されませんでした。",
     "このアカウントはスマートフォンでのロック解除が設定されていません。この PC の NectarLink でオンにしてください。",
@@ -119,7 +127,7 @@ const JA: [&str; 14] = [
 ];
 const PL: [&str; 14] = [
     "Odblokuj telefonem",
-    "Potwierdź odciskiem palca na telefonie.",
+    "Potwierdź na telefonie.",
     "Odblokuj",
     "Nie potwierdzono na telefonie.",
     "To konto nie ma włączonego odblokowywania telefonem. Włącz je w NectarLink na tym komputerze.",
@@ -135,7 +143,7 @@ const PL: [&str; 14] = [
 ];
 const PT: [&str; 14] = [
     "Desbloquear com o celular",
-    "Confirme com sua digital no celular.",
+    "Confirme no celular.",
     "Desbloquear",
     "Não confirmado no celular.",
     "Esta conta não está configurada para desbloquear com o celular. Ative no NectarLink deste PC.",
@@ -151,7 +159,7 @@ const PT: [&str; 14] = [
 ];
 const RU: [&str; 14] = [
     "Разблокировать телефоном",
-    "Подтвердите отпечатком пальца на телефоне.",
+    "Подтвердите на телефоне.",
     "Разблокировать",
     "Не подтверждено на телефоне.",
     "Для этой учётной записи не настроена разблокировка телефоном. Включите её в NectarLink на этом ПК.",
@@ -167,7 +175,7 @@ const RU: [&str; 14] = [
 ];
 const TR: [&str; 14] = [
     "Telefonla kilidi aç",
-    "Telefonunda parmak izinle onayla.",
+    "Telefonunda onayla.",
     "Kilidi aç",
     "Telefonda onaylanmadı.",
     "Bu hesap telefonla kilit açmaya ayarlı değil. Bu bilgisayardaki NectarLink'te aç.",
@@ -183,7 +191,7 @@ const TR: [&str; 14] = [
 ];
 const VI: [&str; 14] = [
     "Mở khóa bằng điện thoại",
-    "Xác nhận bằng vân tay trên điện thoại.",
+    "Xác nhận trên điện thoại.",
     "Mở khóa",
     "Chưa được xác nhận trên điện thoại.",
     "Tài khoản này chưa được thiết lập để mở khóa bằng điện thoại. Bật trong NectarLink trên PC này.",
@@ -199,7 +207,7 @@ const VI: [&str; 14] = [
 ];
 const ZH: [&str; 14] = [
     "用手机解锁",
-    "请在手机上用指纹确认。",
+    "请在手机上确认。",
     "解锁",
     "手机上未确认。",
     "此账户未设置用手机解锁。请在这台电脑的 NectarLink 中打开。",
@@ -214,13 +222,152 @@ const ZH: [&str; 14] = [
     "响应的不是已安装的 NectarLink。请使用密码，然后重新启动 NectarLink。",
 ];
 
+const ZH_TW: [&str; 14] = [
+    "用手機解鎖",
+    "請在手機上確認。",
+    "解鎖",
+    "手機上未確認。",
+    "這個帳戶尚未設定用手機解鎖。請在這部電腦的 NectarLink 中開啟。",
+    "手機未連線。請靠近並連上同一個網路。",
+    "嘗試次數過多。請使用密碼，或稍後再試。",
+    "NectarLink 未在這個帳戶下執行。",
+    "Windows 不接受這個密碼。如果你改過密碼，請在 NectarLink 中重新設定解鎖。",
+    "無法用手機解鎖。請使用密碼。",
+    "重新開機後請先用密碼登入一次，之後就能用手機解鎖。",
+    "NectarLink 正在處理另一個要求。請稍後再試。",
+    "NectarLink 正以其他帳戶執行。請以一般方式啟動，不要以系統管理員身分執行，然後再試一次。",
+    "回應的不是已安裝的 NectarLink。請使用密碼，然後重新啟動 NectarLink。",
+];
+const AR: [&str; 14] = [
+    "فتح القفل بالهاتف",
+    "أكِّد على هاتفك.",
+    "فتح القفل",
+    "لم يتم التأكيد على الهاتف.",
+    "هذا الحساب غير معدّ لفتح القفل بالهاتف. شغّله في NectarLink على هذا الكمبيوتر.",
+    "هاتفك غير متصل. قرّبه، على الشبكة نفسها.",
+    "محاولات كثيرة جدًا. استخدم كلمة المرور أو حاول لاحقًا.",
+    "لا يعمل NectarLink لهذا الحساب.",
+    "لم يقبل Windows كلمة المرور. إذا غيّرتها، فأعد إعداد فتح القفل في NectarLink.",
+    "تعذّر فتح القفل بالهاتف. استخدم كلمة المرور.",
+    "بعد إعادة التشغيل، استخدم كلمة المرور مرة واحدة. بعدها يمكنك فتح القفل بالهاتف.",
+    "NectarLink مشغول بطلب آخر. حاول مجددًا بعد لحظات.",
+    "يعمل NectarLink بحساب آخر. شغّله بشكل عادي، وليس كمسؤول، ثم حاول مجددًا.",
+    "ردّ برنامج آخر غير NectarLink المثبَّت. استخدم كلمة المرور، ثم أعد تشغيل NectarLink.",
+];
+const FR: [&str; 14] = [
+    "Déverrouiller avec le téléphone",
+    "Confirmez sur votre téléphone.",
+    "Déverrouiller",
+    "Non confirmé sur le téléphone.",
+    "Ce compte n'est pas configuré pour se déverrouiller avec un téléphone. Activez cette option dans NectarLink sur ce PC.",
+    "Votre téléphone n'est pas connecté. Rapprochez-le, sur le même réseau.",
+    "Trop d'essais. Utilisez votre mot de passe ou réessayez plus tard.",
+    "NectarLink n'est pas ouvert pour ce compte.",
+    "Windows n'a pas accepté le mot de passe. Si vous l'avez changé, configurez à nouveau le déverrouillage dans NectarLink.",
+    "Impossible de déverrouiller avec le téléphone. Utilisez votre mot de passe.",
+    "Après un redémarrage, utilisez une fois votre mot de passe. Vous pourrez ensuite déverrouiller avec votre téléphone.",
+    "NectarLink traite une autre demande. Réessayez dans un instant.",
+    "NectarLink est ouvert sous un autre compte. Lancez-le normalement, pas en tant qu'administrateur, puis réessayez.",
+    "Un autre programme que le NectarLink installé a répondu. Utilisez votre mot de passe, puis redémarrez NectarLink.",
+];
+const ID: [&str; 14] = [
+    "Buka kunci dengan ponsel",
+    "Konfirmasi di ponsel Anda.",
+    "Buka kunci",
+    "Tidak dikonfirmasi di ponsel.",
+    "Akun ini belum diatur untuk dibuka dengan ponsel. Aktifkan di NectarLink di PC ini.",
+    "Ponsel Anda tidak terhubung. Dekatkan, di jaringan yang sama.",
+    "Terlalu banyak percobaan. Gunakan kata sandi, atau coba lagi nanti.",
+    "NectarLink tidak berjalan untuk akun ini.",
+    "Windows tidak menerima kata sandinya. Jika Anda sudah mengubahnya, atur lagi pembukaan kunci di NectarLink.",
+    "Tidak bisa membuka kunci dengan ponsel. Gunakan kata sandi.",
+    "Setelah memulai ulang, gunakan kata sandi sekali. Setelah itu Anda bisa membuka kunci dengan ponsel.",
+    "NectarLink sedang menangani permintaan lain. Coba lagi sebentar lagi.",
+    "NectarLink berjalan di akun lain. Jalankan secara biasa, bukan sebagai administrator, lalu coba lagi.",
+    "Yang menjawab bukan NectarLink yang terpasang. Gunakan kata sandi, lalu mulai ulang NectarLink.",
+];
+const KO: [&str; 14] = [
+    "휴대폰으로 잠금 해제",
+    "휴대폰에서 확인하세요.",
+    "잠금 해제",
+    "휴대폰에서 확인되지 않았습니다.",
+    "이 계정은 휴대폰으로 잠금 해제하도록 설정되지 않았습니다. 이 PC의 NectarLink에서 켜세요.",
+    "휴대폰이 연결되어 있지 않습니다. 같은 네트워크에서 가까이 두세요.",
+    "시도 횟수가 너무 많습니다. 암호를 사용하거나 나중에 다시 시도하세요.",
+    "이 계정에서 NectarLink가 실행되고 있지 않습니다.",
+    "Windows에서 암호를 받아들이지 않았습니다. 암호를 바꿨다면 NectarLink에서 잠금 해제를 다시 설정하세요.",
+    "휴대폰으로 잠금을 해제하지 못했습니다. 암호를 사용하세요.",
+    "다시 시작한 뒤에는 암호를 한 번 사용하세요. 그다음부터 휴대폰으로 잠금을 해제할 수 있습니다.",
+    "NectarLink가 다른 요청을 처리하고 있습니다. 잠시 후 다시 시도하세요.",
+    "NectarLink가 다른 계정으로 실행 중입니다. 관리자 권한이 아닌 일반 방식으로 시작한 뒤 다시 시도하세요.",
+    "설치된 NectarLink가 아닌 다른 프로그램이 응답했습니다. 암호를 사용한 뒤 NectarLink를 다시 시작하세요.",
+];
+const UK: [&str; 14] = [
+    "Розблокувати телефоном",
+    "Підтвердьте на телефоні.",
+    "Розблокувати",
+    "Не підтверджено на телефоні.",
+    "Для цього облікового запису не налаштовано розблокування телефоном. Увімкніть його в NectarLink на цьому ПК.",
+    "Телефон не підключено. Піднесіть його ближче, у тій самій мережі.",
+    "Забагато спроб. Скористайтеся паролем або спробуйте пізніше.",
+    "NectarLink не запущено для цього облікового запису.",
+    "Windows не прийняла пароль. Якщо ви його змінили, налаштуйте розблокування в NectarLink знову.",
+    "Не вдалося розблокувати телефоном. Скористайтеся паролем.",
+    "Після перезавантаження один раз увійдіть із паролем. Потім можна буде розблоковувати телефоном.",
+    "NectarLink зайнятий іншим запитом. Спробуйте ще раз за мить.",
+    "NectarLink запущено під іншим обліковим записом. Запустіть його звичайним способом, не від імені адміністратора, і спробуйте ще раз.",
+    "Відповів не встановлений NectarLink, а інша програма. Скористайтеся паролем, а потім перезапустіть NectarLink.",
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Every language the app has a catalogue for, by its language ID.
+    #[test]
+    fn the_tile_speaks_every_language_the_app_does() {
+        let ids = [
+            ("ar", 0x0401),
+            ("de", 0x0407),
+            ("es", 0x0c0a),
+            ("fr", 0x040c),
+            ("id", 0x0421),
+            ("ja", 0x0411),
+            ("ko", 0x0412),
+            ("pl", 0x0415),
+            ("pt_BR", 0x0416),
+            ("ru", 0x0419),
+            ("tr", 0x041f),
+            ("uk", 0x0422),
+            ("vi", 0x042a),
+            ("zh_CN", 0x0804),
+            ("zh_TW", 0x0404),
+        ];
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../app/i18n");
+        let mut found = 0;
+        let mut titles = std::collections::HashSet::from([get(Text::Title, 0x0409)]);
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let name = entry.unwrap().file_name().into_string().unwrap();
+            let Some(language) = name.strip_prefix("nectarlink_").and_then(|n| n.strip_suffix(".ts")) else {
+                continue;
+            };
+            let (_, id) = ids.iter().find(|(l, _)| *l == language).unwrap_or_else(|| {
+                panic!("{language} has a catalogue: add its table here too");
+            });
+            assert!(titles.insert(get(Text::Title, *id)), "{language} has no table of its own");
+            found += 1;
+        }
+        assert_eq!(found, ids.len());
+        // Hong Kong and Macao read traditional characters, Singapore simplified ones.
+        assert_eq!(get(Text::Title, 0x0c04), ZH_TW[0]);
+        assert_eq!(get(Text::Title, 0x1404), ZH_TW[0]);
+        assert_eq!(get(Text::Title, 0x1004), ZH[0]);
+        assert_eq!(get(Text::Title, 0x0c07), DE[0], "Austria");
+    }
+
     #[test]
     fn every_language_has_every_text_and_unknown_ones_get_english() {
-        for table in [&EN, &DE, &ES, &JA, &PL, &PT, &RU, &TR, &VI, &ZH] {
+        for table in [&EN, &AR, &DE, &ES, &FR, &ID, &JA, &KO, &PL, &PT, &RU, &TR, &UK, &VI, &ZH, &ZH_TW] {
             assert!(table.iter().all(|s| !s.is_empty() && !s.contains('\u{2014}')));
         }
         assert_eq!(get(Text::Unlock, 0x09), "Unlock");
