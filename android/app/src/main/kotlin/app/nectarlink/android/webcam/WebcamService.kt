@@ -94,9 +94,6 @@ class WebcamService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_STOP -> {
-                if (intent.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false)) {
-                    enterForegroundForStop("")
-                }
                 stopStreaming()
                 return START_NOT_STICKY
             }
@@ -123,10 +120,6 @@ class WebcamService : LifecycleService() {
                     return START_NOT_STICKY
                 }
                 startStreamingSession(targetPc, height, fps, camera)
-            }
-            else -> if (intent?.getBooleanExtra(ForegroundServiceStart.EXTRA_FOREGROUND_START, false) == true) {
-                enterForegroundForStop("")
-                stopStreaming()
             }
         }
         return START_NOT_STICKY

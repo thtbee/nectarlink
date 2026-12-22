@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -45,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -221,36 +217,6 @@ internal fun OverlayHandle(
                     .background(Color.White.copy(alpha = 0.50f), RoundedCornerShape(percent = 50)),
             )
         }
-    }
-}
-
-@Composable
-internal fun OverlayKey(button: ViewerButton, showIcon: Boolean, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = button.enabled,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = if (button.selected == true) MaterialTheme.colorScheme.primary else Color.White,
-        ),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-        modifier = Modifier
-            .height(36.dp)
-            .then(if (showIcon) Modifier.widthIn(max = 220.dp) else Modifier)
-            .semantics {
-                contentDescription = button.description
-                button.selected?.let { selected = it }
-            },
-    ) {
-        if (showIcon) ViewerButtonIcon(button)
-        Text(button.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ViewerButtonIcon(button: ViewerButton) {
-    if (button.icon != null) {
-        Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
-        Spacer(Modifier.width(6.dp))
     }
 }
 
