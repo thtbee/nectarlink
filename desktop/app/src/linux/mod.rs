@@ -89,7 +89,12 @@ pub fn quit_on_signals(quit: fn()) {
         if fd >= 0 {
             let byte = 1u8;
             // SAFETY: write(2) is async-signal-safe; the pipe stays open for the process's life.
-            let _ = unsafe { libc::write(fd, (&raw const byte).cast(), 1) };
+            // The code this interrupts may be about to read errno, so it gets its own back.
+            unsafe {
+                let errno = *libc::__errno_location();
+                let _ = libc::write(fd, (&raw const byte).cast(), 1);
+                *libc::__errno_location() = errno;
+            }
         }
     }
 
