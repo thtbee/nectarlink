@@ -55,6 +55,24 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun thePhonesOwnApkIsPickedAndTheOneForEveryPhoneOtherwise() {
+        val version = "0.1.8"
+        fun file(ending: String) =
+            """{"name":"Nectarlink-$version-android$ending.apk","url":"https://github.com/thtbee/nectarlink/releases/download/v$version/Nectarlink-$version-android$ending.apk","sha256":"${"a".repeat(64)}","size":1}"""
+        fun picked(files: List<String>, vararg abis: String) =
+            AppUpdater.feedUpdate(feed("stable", version, files.joinToString(",")), "0.1.7", abis.toList())?.apkName
+
+        val all = listOf(file("-arm64-v8a"), file("-armeabi-v7a"), file(""))
+        assertEquals("Nectarlink-0.1.8-android-arm64-v8a.apk", picked(all, "arm64-v8a", "armeabi-v7a", "armeabi"))
+        assertEquals("Nectarlink-0.1.8-android-armeabi-v7a.apk", picked(all, "armeabi-v7a", "armeabi"))
+        assertEquals("Nectarlink-0.1.8-android.apk", picked(all, "x86_64"))
+        // A release from before they were split, and an app that knows nothing of them.
+        assertEquals("Nectarlink-0.1.8-android.apk", picked(listOf(file("")), "arm64-v8a"))
+        assertEquals("Nectarlink-0.1.8-android.apk", picked(all))
+        assertNull(picked(listOf(file("-arm64-v8a")), "x86_64"))
+    }
+
+    @Test
     fun feedsMustMatchTheirChannel() {
         fun fails(block: () -> Unit) = assertTrue(runCatching(block).isFailure)
         fails { AppUpdater.checkedFeed(feed("stable", "0.1.5-nightly.7", ""), AppUpdater.Channel.Nightly) }
@@ -87,6 +105,8 @@ class AppUpdaterTest {
         // Off: never due, however long ago the last check was.
         assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Stable, lastCheck = 0, now = now))
         assertFalse(AppUpdater.checkDue(false, AppUpdater.Channel.Nightly, lastCheck = now - 30 * 24 * hour, now = now))
+        // A clock set back doesn't stop them.
+        assertTrue(AppUpdater.checkDue(true, AppUpdater.Channel.Stable, lastCheck = now + 48 * hour, now = now))
     }
 
     @Test
@@ -163,7 +183,7 @@ class AppUpdaterTest {
     }
 
     @Test
-    fun recheckOnTapTakesNewerBuildAndFallsBackOnError() {
+    fun recheckOnTapTakesNewerBuildAndFallsBackWhenOffline() {
         val old = AppUpdater.Update(
             version = "0.1.7-nightly.8",
             notesUrl = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.7-nightly.8",
@@ -179,21 +199,24 @@ class AppUpdaterTest {
             sha256 = "b".repeat(64),
         )
 
-        val (picked, refreshed) = AppUpdater.resolveInstallUpdate(old) { newer }
-        assertEquals(newer, picked)
-        assertTrue(refreshed)
+        fun latest(update: AppUpdater.Update?, outdated: Boolean = false) = AppUpdater.Latest(update, outdated)
+        fun choice(answer: () -> AppUpdater.Latest) = AppUpdater.resolveInstallUpdate(old, fetchLatest = answer)
+
+        assertEquals(AppUpdater.InstallChoice.Install(newer, refreshed = true), choice { latest(newer) })
 
         var sawError = false
-        val (kept, refreshedErr) = AppUpdater.resolveInstallUpdate(old, onError = { sawError = true }) {
-            throw IOException("offline")
-        }
-        assertEquals(old, kept)
-        assertFalse(refreshedErr)
+        val offline = AppUpdater.resolveInstallUpdate(old, onError = { sawError = true }) { throw IOException("offline") }
+        assertEquals(AppUpdater.InstallChoice.Install(old, refreshed = false), offline)
         assertTrue(sawError)
 
-        val (keptNull, refreshedNull) = AppUpdater.resolveInstallUpdate(old) { null }
-        assertEquals(old, keptNull)
-        assertFalse(refreshedNull)
+        // Not offered any more, or not signed: it doesn't install.
+        assertEquals(AppUpdater.InstallChoice.Refuse(AppUpdater.Reason.Withdrawn), choice { latest(null) })
+        assertEquals(
+            AppUpdater.InstallChoice.Refuse(AppUpdater.Reason.Unverified),
+            choice { throw AppUpdater.UnverifiedFeed() },
+        )
+        // Only an old copy of the feed came: that says nothing about this build.
+        assertEquals(AppUpdater.InstallChoice.Install(old, refreshed = false), choice { latest(null, outdated = true) })
     }
 
     @Test

@@ -418,6 +418,9 @@ class CallAudioService : Service() {
                 .isSuccess
         }
 
+        /** Whether a call's sound is on a PC now. */
+        internal fun isCarrying(): Boolean = synchronized(lock) { active != null }
+
         internal fun hasActive(pcId: String): Boolean = synchronized(lock) { active?.pcId == pcId }
 
         /** [pcId] stopped taking the call's sound: the phone has it again. */

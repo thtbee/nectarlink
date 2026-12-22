@@ -2,13 +2,12 @@
 package app.nectarlink.android.diag
 
 /**
- * When the Google Play and F-Droid builds run [Reports.followUp] in the
- * background: the daily count, reports waiting to go and replies to them. The
- * GitHub build runs it with its update check; the store builds have none, so
- * their stand-in for the updater runs it on this schedule instead.
+ * When [Reports.followUp] runs in the background: the daily count, reports
+ * waiting to go and replies to them. The updater of each build (the store
+ * builds' stand-in for it too) runs it, whether or not it checks for updates.
  */
 internal object FollowUpSchedule {
-    /** As often as the GitHub build's Nightly checks: the daily count itself goes once a day. */
+    /** Replies come within hours; the daily count itself goes once a day. */
     const val EVERY_MS = 6L * 3600 * 1000
 
     /** A UTC day boundary alone never makes the first count due. */
