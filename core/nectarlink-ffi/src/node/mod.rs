@@ -215,6 +215,7 @@ impl NectarlinkNode {
         let mut config =
             NodeConfig::new(PathBuf::from(options.data_dir), options.device.into(), options.app_version);
         config.power = options.power.into();
+        config.transport = crate::tuning::transport();
         config.transport.segmentation_offload = !crate::offload::refused();
         config.away_mode = options.away_mode;
         config.usb_only = options.usb_only;

@@ -32,6 +32,7 @@ uniffi.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni-sys = "0.4"
+libc = "0.2"
 paranoid-android = "0.2"
 
 [lints]

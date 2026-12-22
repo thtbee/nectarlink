@@ -28,6 +28,7 @@ mod offload;
 mod records;
 mod report;
 mod sinks;
+mod tuning;
 
 use convert::*;
 pub use foreign::*;
