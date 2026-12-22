@@ -19,7 +19,7 @@ impl Shared {
         }
         if !self.is_connection_allowed(&conn) {
             tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
             return None;
         }
         // Unpaired while the handshake ran (both sides check before it).
@@ -84,6 +84,7 @@ impl Shared {
         // the other side's numbering may have started over with it (its app
         // restarted).
         lock(&self.pens).remove_peer(&peer);
+        self.listen_for_usb_only(peer, &conn);
         let weak = Arc::downgrade(self);
         let no_history = caps.contains("clip.no_history");
         let session = Session::spawn(self, conn, dialer, streams, no_history, move |ended| {
@@ -108,6 +109,10 @@ impl Shared {
         }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);
+        if !self.has_cable(&peer) {
+            // It would have refused this with the switch still on.
+            lock(&self.cable_only_there).remove(&peer);
+        }
         self.dialed_as_paired(peer);
 
         tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
@@ -354,7 +359,7 @@ impl Shared {
         if !usb_verified || !self.wait_connection_allowed(conn_ref).await {
             tracing::debug!(peer = %peer.short(), "refusing outgoing session on non-LAN path while away_mode is off");
             if let Some(c) = guard.0.take() {
-                c.close(VarInt::from_u32(CLOSE_NORMAL), b"away mode disabled");
+                c.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
             }
             if usb_verified {
                 // Reached, but over no direct path this device may use.
@@ -407,10 +412,32 @@ impl Shared {
         *lock(&self.dial_failures).entry(peer).or_insert(0) += 1;
     }
 
+    /// The reason to give for closing a connection on a path that isn't allowed.
+    pub(crate) fn path_refusal(&self) -> &'static [u8] {
+        if self.usb_only() { USB_ONLY } else { b"away mode disabled" }
+    }
+
+    /// Remembers it when `peer` closes `conn` because USB only is on there: from then on
+    /// this device keeps a session with it on the cable too, however fast the network is.
+    /// Listens from the start: a reset right behind the reason takes its place in
+    /// `Connection::close_reason`.
+    fn listen_for_usb_only(&self, peer: DeviceId, conn: &Connection) {
+        let closed = conn.weak_handle().closed();
+        let there = self.cable_only_there.clone();
+        self.runtime.spawn(async move {
+            if closed.await.is_some_and(|closed| closed_as_usb_only(&closed.reason)) {
+                lock(&there).insert(peer);
+            }
+        });
+    }
+
     /// Remembers that `peer` turned this dial away because reconnecting to
     /// this device is off on it (`reconnect off`, from its accept or its
     /// `register_session`), or because this device was removed there.
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
+        if conn.close_reason().is_some_and(|reason| closed_as_usb_only(&reason)) {
+            lock(&self.cable_only_there).insert(peer);
+        }
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);
         } else if closed_as_unpaired(conn) {

@@ -984,6 +984,56 @@ async fn usb_only_moves_a_wifi_session_to_the_cable_and_keeps_it_there() {
     wifi_session_moves_to_the_cable(true).await;
 }
 
+/// The same on a busy phone: the greeting's copy through the cable is there before the one
+/// over Wi-Fi is ignored, each time. It used to be ignored with it, and the PC sent the
+/// next one after a second, then two, four and eight.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_on_a_busy_phone_does_not_lose_the_greeting_through_the_cable() {
+    let mut phone = start_busy_usb_phone(Duration::from_millis(40)).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    usb_tunnel_from_adb(&pc, &phone).await;
+    phone.node.set_usb_only(true);
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // The phone dials too, after 6 s: the PC's first dial has to do.
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while phone.node.session_epoch(&pc_id).is_none() || pc.node.session_epoch(&phone_id).is_none() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("a session through the cable");
+}
+
+/// The PC has no word of the phone's switch but the reason its session closed with. Wi-Fi
+/// is much faster than this cable: moving there, as it used to, got the session closed at
+/// the phone's next look at the path, and again after each reconnect.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_on_the_phone_alone_keeps_the_pc_on_a_cable_slower_than_wifi() {
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let port = phone.node.usb_port().expect("phone bound its USB listener");
+    let cable = SlowLink::to(SocketAddr::from(([127, 0, 0, 1], port))).await;
+    let nonce = usb_nonce();
+    phone.node.allow_usb_pairing(&pc_id.to_string(), &nonce);
+    with_timeout("connect USB tunnel", pc.node.connect_usb_tunnel(cable.addr, Some(&nonce))).await.unwrap();
+    cable.set_delay(Duration::from_millis(30));
+
+    let before = pc.node.session_epoch(&phone_id);
+    phone.node.set_usb_only(true);
+    until("a new session", || {
+        let now = pc.node.session_epoch(&phone_id);
+        now.is_some() && now != before && phone.node.session_epoch(&pc_id).is_some()
+    })
+    .await;
+    let settled = pc.node.session_epoch(&phone_id);
+    // Past the phone's next look at the path (every 7 s).
+    tokio::time::sleep(Duration::from_secs(9)).await;
+    assert_eq!(pc.node.session_epoch(&phone_id), settled, "still the same session");
+}
+
 /// The same with the switch on the phone only, as it usually is.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn usb_only_on_the_phone_alone_moves_a_wifi_session_to_the_cable() {

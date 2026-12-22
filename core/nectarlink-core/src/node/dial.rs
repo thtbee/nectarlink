@@ -570,6 +570,15 @@ pub(super) fn closed_as_unpaired(conn: &Connection) -> bool {
     )
 }
 
+/// Whether the other device closed a connection because USB only is on there.
+pub(super) fn closed_as_usb_only(reason: &iroh::endpoint::ConnectionError) -> bool {
+    matches!(
+        reason,
+        iroh::endpoint::ConnectionError::ApplicationClosed(close)
+            if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == USB_ONLY
+    )
+}
+
 /// Whether the other device closed `conn` because reconnecting to this one is
 /// off on it.
 pub(super) fn closed_as_reconnect_off(conn: &Connection) -> bool {

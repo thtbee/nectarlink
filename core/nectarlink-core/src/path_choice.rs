@@ -4,7 +4,8 @@
 //! iroh's own choice is the path with the shortest round trip, and that is rarely the
 //! cable's: its tunnel goes through adb, and two devices on one Wi-Fi find each other's
 //! address there within seconds of connecting. With "USB only" on, that moved every
-//! session off the cable. So the cable's tunnel comes first while the switch is on; in
+//! session off the cable. So the cable's tunnel comes first while the switch is on, here or
+//! on the other device, which would close the session each time it moved; in
 //! every other case this chooses exactly as iroh does, but for Bluetooth: it carries only
 //! light messages, so any other direct path is better, however slow it starts. A path that
 //! isn't chosen is closed, and iroh tries again only a minute later.
@@ -48,6 +49,8 @@ pub(crate) struct PathChoice {
     pub(crate) tunnels: Arc<Mutex<HashMap<u16, DeviceId>>>,
     /// The ones of them over Bluetooth.
     pub(crate) bluetooth: Arc<Mutex<HashSet<u16>>>,
+    /// The devices that said USB only is on there: they close a session off the cable.
+    pub(crate) cable_only_there: Arc<Mutex<HashSet<DeviceId>>>,
 }
 
 impl PathChoice {
@@ -56,6 +59,7 @@ impl PathChoice {
             usb_only: Arc::new(AtomicBool::new(usb_only)),
             tunnels: Arc::default(),
             bluetooth: Arc::default(),
+            cable_only_there: Arc::default(),
         }
     }
 
@@ -63,15 +67,16 @@ impl PathChoice {
     fn tunnel(&self, path: &FourTuple) -> Option<Kind> {
         // A tunnel's near end is on this device.
         let FourTuple::Ip { remote, .. } = path else { return None };
-        if !remote.ip().to_canonical().is_loopback()
-            || !self.tunnels.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&remote.port())
-        {
+        if !remote.ip().to_canonical().is_loopback() {
             return None;
         }
+        let peer = *self.tunnels.lock().unwrap_or_else(|e| e.into_inner()).get(&remote.port())?;
         if self.bluetooth.lock().unwrap_or_else(|e| e.into_inner()).contains(&remote.port()) {
             return Some(Kind::Bluetooth);
         }
-        self.usb_only.load(Ordering::Relaxed).then_some(Kind::Cable)
+        let only_the_cable = self.usb_only.load(Ordering::Relaxed)
+            || self.cable_only_there.lock().unwrap_or_else(|e| e.into_inner()).contains(&peer);
+        only_the_cable.then_some(Kind::Cable)
     }
 }
 
@@ -163,6 +168,10 @@ mod tests {
         assert_eq!((kind("127.0.0.1:4001"), kind("192.168.1.5:4000")), (None, None));
         choice.usb_only.store(false, Ordering::Relaxed);
         assert_eq!((kind("127.0.0.1:4000"), kind("127.0.0.1:4002")), (None, Some(Kind::Bluetooth)));
+        // USB only is on at the other end of one cable.
+        choice.tunnels.lock().unwrap().insert(4003, DeviceId([9; 32]));
+        choice.cable_only_there.lock().unwrap().insert(DeviceId([9; 32]));
+        assert_eq!((kind("127.0.0.1:4000"), kind("127.0.0.1:4003")), (None, Some(Kind::Cable)));
     }
 
     #[test]

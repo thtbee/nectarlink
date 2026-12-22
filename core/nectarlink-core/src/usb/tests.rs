@@ -666,6 +666,7 @@ async fn relay_throughput() {
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
         |_| true,
+        None,
         CancellationToken::new(),
         Duration::from_secs(3600),
     ));
@@ -757,6 +758,7 @@ async fn a_tunnel_whose_far_end_stops_answering_is_closed() {
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
         |_| true,
+        None,
         CancellationToken::new(),
         Duration::from_millis(300),
     ));
@@ -782,6 +784,7 @@ async fn a_tunnel_stuck_writing_after_its_last_answer_is_closed() {
         udp,
         sink.local_addr().unwrap(),
         |_| true,
+        None,
         CancellationToken::new(),
         Duration::from_millis(600),
     ));
@@ -828,6 +831,7 @@ async fn a_tunnel_that_keeps_answering_stays_open() {
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
         |_| true,
+        None,
         CancellationToken::new(),
         Duration::from_millis(300),
     ));
@@ -861,6 +865,7 @@ async fn a_stranger_on_the_device_does_not_get_the_tunnels_packets() {
         udp,
         own_addr,
         move |from| from == own_addr,
+        None,
         CancellationToken::new(),
         Duration::from_secs(30),
     ));
@@ -874,6 +879,44 @@ async fn a_stranger_on_the_device_does_not_get_the_tunnels_packets() {
     let mut buf = [0u8; 16];
     let answer = tokio::time::timeout(Duration::from_secs(5), own.recv_from(&mut buf)).await;
     assert_eq!(answer.expect("the answer comes here").unwrap().0, 2);
+    relay.abort();
+}
+
+/// A greeting that was ignored together with its copy over Wi-Fi is handed over again,
+/// until something answers it.
+#[tokio::test]
+async fn an_unanswered_greeting_comes_again_once_another_was_ignored() {
+    let (near, mut far) = tcp_pair().await;
+    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let bridge = udp.local_addr().unwrap();
+    let own = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let (ignored, on_ignored) = tokio::sync::watch::channel(0u64);
+    let relay = tokio::spawn(relay_until_silent(
+        near,
+        udp,
+        own.local_addr().unwrap(),
+        |_| true,
+        Some(on_ignored),
+        CancellationToken::new(),
+        Duration::from_secs(30),
+    ));
+    let mut buf = [0u8; 16];
+    let mut next = async |wait: u64| {
+        let got = tokio::time::timeout(Duration::from_millis(wait), own.recv_from(&mut buf)).await;
+        got.ok().map(|got| buf[..got.unwrap().0].to_vec())
+    };
+    // An Initial, and a datagram of a connection that's up.
+    far.write_all(b"\0\x03\xc3hi\0\x02\x40x").await.unwrap();
+    assert_eq!(next(5000).await.as_deref(), Some(&b"\xc3hi"[..]));
+    assert_eq!(next(5000).await.as_deref(), Some(&b"\x40x"[..]));
+    ignored.send_modify(|n| *n += 1);
+    assert_eq!(next(5000).await.as_deref(), Some(&b"\xc3hi"[..]), "the greeting, and only it");
+    assert_eq!(next(5000).await.as_deref(), Some(&b"\xc3hi"[..]), "once more for a busy machine");
+    own.send_to(b"yes", bridge).await.unwrap();
+    let mut frame = [0u8; 5];
+    far.read_exact(&mut frame).await.unwrap();
+    ignored.send_modify(|n| *n += 1);
+    assert_eq!(next(400).await, None, "it was answered");
     relay.abort();
 }
 
@@ -891,6 +934,7 @@ async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
         |_| true,
+        None,
         CancellationToken::new(),
         Duration::from_secs(30),
     ));

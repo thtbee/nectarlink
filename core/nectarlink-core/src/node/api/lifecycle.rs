@@ -229,6 +229,7 @@ impl Node {
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
             bt_bridge_ports: path_choice.bluetooth,
+            cable_only_there: path_choice.cable_only_there,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
             wireless_adb_serials: Mutex::new(HashMap::new()),
@@ -240,6 +241,7 @@ impl Node {
             usb_poke: Arc::new(tokio::sync::watch::Sender::new(0)),
             usb_forwards: Mutex::default(),
             usb_probe_ports: Mutex::default(),
+            ignored_greetings: tokio::sync::watch::Sender::new(0),
             queue_notify: Arc::new(Notify::new()),
             offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64::new(
                 crate::OfflineClipboardExpiry::DEFAULT_MS,
@@ -340,7 +342,11 @@ impl Node {
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
-            .incoming_filter(incoming_filter(Arc::downgrade(&shared)))
+            .incoming_filter(incoming_filter(
+                Arc::downgrade(&shared),
+                #[cfg(feature = "test-support")]
+                config.slow_to_ignore,
+            ))
             .spawn();
 
         if let Some(preferred_port) = config.usb_port {
@@ -582,7 +588,7 @@ impl Node {
             for session in self.shared.live_sessions() {
                 if !self.shared.is_connection_allowed(&session.conn) {
                     tracing::info!(peer = %session.peer.short(), "closing session after turning on USB only");
-                    session.close(CLOSE_NORMAL, b"usb only");
+                    session.close(CLOSE_NORMAL, USB_ONLY);
                 }
             }
             // A LAN-only server and announcer, which the cable doesn't need.
@@ -709,7 +715,10 @@ impl Node {
 }
 
 /// Leaves a connection alone that [`Shared::waits_for_the_cable`].
-fn incoming_filter(shared: Weak<Shared>) -> iroh::protocol::IncomingFilter {
+fn incoming_filter(
+    shared: Weak<Shared>,
+    #[cfg(feature = "test-support")] slow_to_ignore: Duration,
+) -> iroh::protocol::IncomingFilter {
     use iroh::{endpoint::IncomingAddr, protocol::IncomingFilterOutcome};
     Arc::new(move |incoming| {
         let addr = match incoming.remote_addr() {
@@ -717,7 +726,12 @@ fn incoming_filter(shared: Weak<Shared>) -> iroh::protocol::IncomingFilter {
             _ => None,
         };
         match shared.upgrade() {
-            Some(shared) if shared.waits_for_the_cable(addr) => IncomingFilterOutcome::Ignore,
+            Some(shared) if shared.waits_for_the_cable(addr) => {
+                #[cfg(feature = "test-support")]
+                std::thread::sleep(slow_to_ignore);
+                shared.ignored_greetings.send_modify(|n| *n = n.wrapping_add(1));
+                IncomingFilterOutcome::Ignore
+            }
             _ => IncomingFilterOutcome::Accept,
         }
     })

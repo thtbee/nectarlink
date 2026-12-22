@@ -1543,9 +1543,27 @@ pub(super) async fn start_usb_node(
     offers: &[&str],
     pin_first_path: bool,
 ) -> TestDevice {
+    start_usb_node_with(dir, name, kind, usb_port, offers, |config| config.pin_first_path = pin_first_path)
+        .await
+}
+
+/// A phone that takes `slow` to ignore a connection that didn't come through the cable.
+pub(super) async fn start_busy_usb_phone(slow: Duration) -> TestDevice {
+    let busy = |config: &mut NodeConfig| config.slow_to_ignore = slow;
+    start_usb_node_with(tempfile::tempdir().unwrap(), "Pixel", DeviceKind::Phone, Some(0), &[], busy).await
+}
+
+async fn start_usb_node_with(
+    dir: TempDir,
+    name: &'static str,
+    kind: DeviceKind,
+    usb_port: Option<u16>,
+    offers: &[&str],
+    set: impl FnOnce(&mut NodeConfig),
+) -> TestDevice {
     init_logging();
     let mut config = NodeConfig::new(dir.path(), info(name, kind), "0.0.1-test");
-    config.pin_first_path = pin_first_path;
+    set(&mut config);
     config.lan_discovery = false;
     config.away_mode = false;
     config.usb_port = usb_port;

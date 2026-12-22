@@ -190,7 +190,7 @@ pub(crate) async fn probe_after_network_change(
             paths = %shared.path_kinds(&session.conn),
             "closing non-LAN session after network change"
         );
-        session.close(CLOSE_NORMAL, b"away mode disabled");
+        session.close(CLOSE_NORMAL, shared.path_refusal());
         return;
     }
     // A network change doesn't touch a Bluetooth link, and its round trip
@@ -276,7 +276,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
                 paths = %shared_arc.path_kinds(&session.conn),
                 "closing session on disallowed non-LAN path"
             );
-            session.close(CLOSE_NORMAL, b"away mode disabled");
+            session.close(CLOSE_NORMAL, shared_arc.path_refusal());
             return;
         }
         if session.may_be_stuck() && !answers(session, started).await {

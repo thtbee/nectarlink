@@ -394,6 +394,7 @@ impl Shared {
         lock(&self.mdns_retried).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
+        lock(&self.cable_only_there).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);

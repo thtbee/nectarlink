@@ -472,25 +472,35 @@ pub(crate) async fn relay_tcp_udp(
     cancel: CancellationToken,
 ) {
     let shared = shared.clone();
+    // Only a cable's: with USB only on, what comes over Bluetooth is ignored too.
+    let is_cable = udp.local_addr().is_ok_and(|bridge| !shared.is_bt_port(bridge.port()));
+    let ignored = is_cable.then(|| shared.ignored_greetings.subscribe());
     let known = move |from: SocketAddr| from.ip().is_loopback() && shared.may_use_tunnel(from.port());
-    relay_until_silent(stream, udp, default_target, known, cancel, TUNNEL_SILENCE_LIMIT).await;
+    relay_until_silent(stream, udp, default_target, known, ignored, cancel, TUNNEL_SILENCE_LIMIT).await;
 }
 
 /// [`relay_tcp_udp`] that also returns once frames have been sent for
 /// `silence_limit` without any coming back. Datagrams from a sender that isn't `known`
-/// are dropped, and answers never go to it.
+/// are dropped, and answers never go to it. `ignored` changes each time a connection that
+/// began off the cable was ignored ([`Greetings`]).
 pub(super) async fn relay_until_silent(
     stream: TcpStream,
     udp: UdpSocket,
     default_target: SocketAddr,
     known: impl Fn(SocketAddr) -> bool + Send,
+    ignored: Option<tokio::sync::watch::Receiver<u64>>,
     cancel: CancellationToken,
     silence_limit: Duration,
 ) {
     let (tcp_read, mut tcp_write) = stream.into_split();
     let udp_recv = Arc::new(udp);
     let udp_send = udp_recv.clone();
+    let udp_again = udp_recv.clone();
     let target = Arc::new(Mutex::new(default_target));
+    let target_for_again = target.clone();
+    let greetings = Arc::new(Greetings::default());
+    let greetings_on_send = greetings.clone();
+    let greetings_on_recv = greetings.clone();
     let target_for_recv = target.clone();
     let watch = Arc::new(SilenceWatch::default());
     let watch_on_send = watch.clone();
@@ -549,6 +559,7 @@ pub(super) async fn relay_until_silent(
                 }
             }
             if len > 0 {
+                greetings_on_send.answered();
                 *target_for_recv.lock().unwrap_or_else(|e| e.into_inner()) = from;
                 writing.store(true, Ordering::Relaxed);
                 watch_on_send.sent();
@@ -577,17 +588,79 @@ pub(super) async fn relay_until_silent(
             }
             tcp_read.read_exact(&mut buf[..len]).await?;
             let dest = *target.lock().unwrap_or_else(|e| e.into_inner());
+            greetings_on_recv.came(&buf[..len]);
             let _ = udp_send.send_to(&buf[..len], dest).await;
         }
         #[allow(unreachable_code)]
         Ok::<(), std::io::Error>(())
     };
 
+    let greet_again = async move {
+        let Some(mut ignored) = ignored else { return std::future::pending().await };
+        while ignored.changed().await.is_ok() {
+            // The first a moment later, as it's only about to be ignored; the second for a
+            // machine that's busy.
+            for wait in [20, 130] {
+                tokio::time::sleep(Duration::from_millis(wait)).await;
+                let dest = *target_for_again.lock().unwrap_or_else(|e| e.into_inner());
+                for greeting in greetings.unanswered() {
+                    let _ = udp_again.send_to(&greeting, dest).await;
+                }
+            }
+        }
+        std::future::pending::<()>().await;
+    };
+
     tokio::select! {
+        () = greet_again => {}
         _ = cancel.cancelled() => {}
         _ = udp_to_tcp => {}
         _ = tcp_to_udp => {}
         () = watch.silent_for(silence_limit) => tracing::info!("USB tunnel stopped answering; closing it"),
+    }
+}
+
+/// How long a greeting is kept: the other device sends it again after a second.
+const GREETING_KEPT: Duration = Duration::from_secs(1);
+/// Room for the largest greeting, which takes two datagrams, sent twice.
+const GREETINGS_MAX: usize = 4;
+
+/// The first datagrams of connections that came through the cable and have no answer yet.
+///
+/// With USB only on, a connection that begins over Wi-Fi is ignored, for its copy through
+/// the cable to open it ([`Shared::waits_for_the_cable`]). QUIC knows the two as one
+/// connection, so a copy that came before the other was ignored is gone with it. The next
+/// ones follow after 1, 2, 4 and 8 s, and can go the same way. So the copy is handed over
+/// again right after.
+#[derive(Default)]
+pub(super) struct Greetings(Mutex<std::collections::VecDeque<(Instant, Vec<u8>)>>);
+
+impl Greetings {
+    fn kept(&self) -> std::sync::MutexGuard<'_, std::collections::VecDeque<(Instant, Vec<u8>)>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn came(&self, datagram: &[u8]) {
+        // A QUIC Initial: a long header (the top bit) of type 0.
+        if datagram.first().is_none_or(|first| first & 0b1011_0000 != 0b1000_0000) {
+            return;
+        }
+        let mut kept = self.kept();
+        if kept.len() == GREETINGS_MAX {
+            kept.pop_front();
+        }
+        kept.push_back((Instant::now(), datagram.to_vec()));
+    }
+
+    /// Something goes back through the cable: what came was heard.
+    fn answered(&self) {
+        self.kept().clear();
+    }
+
+    fn unanswered(&self) -> Vec<Vec<u8>> {
+        let mut kept = self.kept();
+        kept.retain(|(at, _)| at.elapsed() < GREETING_KEPT);
+        kept.iter().map(|(_, datagram)| datagram.clone()).collect()
     }
 }
 
