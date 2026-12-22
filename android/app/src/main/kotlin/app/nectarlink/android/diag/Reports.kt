@@ -261,14 +261,14 @@ object Reports {
         else -> "apk"
     }
 
-    /** Respect an earlier opt-out, but don't inherit a default-on install as consent. */
-    fun askDailyCount(context: Context): Boolean {
-        if (!BuildConfig.PLAY) return false
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return !prefs.contains(KEY_PLAY_COUNT_CHOICE) && prefs.getBoolean(KEY_DAILY_COUNT, true)
-    }
+    /**
+     * Google Play build: off until the user switches it on, on setup's last page or in Settings.
+     * A default-on install from GitHub doesn't count as a yes.
+     */
+    private fun dailyCountUnanswered(context: Context): Boolean = BuildConfig.PLAY &&
+        !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY_PLAY_COUNT_CHOICE)
 
-    fun dailyCountOn(context: Context): Boolean = !askDailyCount(context) &&
+    fun dailyCountOn(context: Context): Boolean = !dailyCountUnanswered(context) &&
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DAILY_COUNT, BuildConfig.DAILY_COUNT_DEFAULT)
 
     fun setDailyCount(context: Context, on: Boolean) {

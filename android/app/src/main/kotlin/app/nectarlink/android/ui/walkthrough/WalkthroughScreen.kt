@@ -45,6 +45,8 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.ui.NetworkReason
+import app.nectarlink.android.ui.askingForNetwork
 import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
 import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.services.client.NectarlinkServiceContract
@@ -202,11 +204,15 @@ fun WalkthroughScreen(
                                 postNotifGranted = postNotifGranted,
                                 onAccessChanged = notifyAccessAndPostNotifChanged,
                             )
-                            WalkthroughStep.Pair -> if (!app.nectarlink.android.ui.askingForNetwork(onAccessChanged)) PairStepContent(
-                                state = state,
-                                actions = pairingActions,
-                                onContinue = { onStepChange(WalkthroughStep.PowerLevel) },
-                            )
+                            WalkthroughStep.Pair -> if (askingForNetwork(onAccessChanged)) {
+                                NetworkReason()
+                            } else {
+                                PairStepContent(
+                                    state = state,
+                                    actions = pairingActions,
+                                    onContinue = { onStepChange(WalkthroughStep.PowerLevel) },
+                                )
+                            }
                             WalkthroughStep.PowerLevel -> PowerLevelStepContent(
                                 state = state,
                                 onAccessChanged = notifyAccessAndPostNotifChanged,

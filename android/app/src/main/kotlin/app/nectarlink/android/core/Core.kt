@@ -2365,11 +2365,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Clipboard ----
 
-    /** Whether to ask before syncing a clip copied before the app started (Play builds). */
-    val askStartupSync: StateFlow<Boolean> get() = clipboard.askStartupSync
-
-    fun answerStartupSync(allow: Boolean) = clipboard.answerStartupSync(allow)
-
     /** Called when Elevated connects or changes state; checks once for a pre-start clip (#1315). */
     fun onElevatedChanged() = clipboard.trySyncStartupClipboard()
 

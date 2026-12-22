@@ -3,14 +3,28 @@ package app.nectarlink.android.ui.walkthrough
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.diag.Reports
 
 @Composable
 internal fun WelcomeStepContent() {
@@ -124,6 +138,10 @@ internal fun DoneStepContent(
             detail = permissionsSummary,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        if (BuildConfig.PLAY) {
+            DailyCountChoice()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        }
         Text(
             text = stringResource(R.string.walkthrough_done_try_heading),
             style = MaterialTheme.typography.titleSmall,
@@ -139,5 +157,28 @@ internal fun DoneStepContent(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The Google Play build's daily count: off unless it's switched on here or in Settings. */
+@Composable
+private fun DailyCountChoice() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(Reports.dailyCountOn(context)) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch) {
+            on = it
+            Reports.setDailyCount(context, it)
+        },
+    ) {
+        Column(Modifier.weight(1f)) {
+            PrivacyPointRow(
+                title = stringResource(R.string.settings_daily_count_title),
+                detail = stringResource(R.string.settings_daily_count_body),
+            )
+        }
+        Switch(checked = on, onCheckedChange = null)
     }
 }

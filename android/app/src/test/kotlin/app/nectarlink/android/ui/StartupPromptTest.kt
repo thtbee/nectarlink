@@ -7,24 +7,19 @@ import org.junit.Test
 
 class StartupPromptTest {
     @Test
-    fun disclosureDefersStartupChoicesEvenWhenClipboardBecomesAvailable() {
-        fun next(disclosing: Boolean, count: Boolean, clipboard: Boolean) =
-            startupPrompt(disclosing, pairingLink = false, dailyCount = count, clipboard = clipboard, notifications = true)
-
-        assertEquals(StartupPrompt.Disclosure, next(true, true, false))
-        assertEquals(StartupPrompt.Disclosure, next(true, true, true))
-        assertEquals(StartupPrompt.DailyCount, next(false, true, true))
-        assertEquals(StartupPrompt.Clipboard, next(false, false, true))
-        assertEquals(StartupPrompt.Notifications, next(false, false, false))
+    fun oneAtATimeAndAndroidsNotificationPromptLast() {
+        assertEquals(StartupPrompt.Disclosure, startupPrompt(disclosing = true, pairingLink = true, notifications = true))
+        assertEquals(StartupPrompt.PairingLink, startupPrompt(disclosing = false, pairingLink = true, notifications = true))
+        assertEquals(StartupPrompt.Notifications, startupPrompt(disclosing = false, pairingLink = false, notifications = true))
     }
 
+    /** In every build: nothing pops up before the user does something. */
     @Test
-    fun unpairedStartupReleasesNetworkPromptAfterLinkAndCount() {
-        fun next(link: Boolean, count: Boolean) =
-            startupPrompt(disclosing = false, pairingLink = link, dailyCount = count, clipboard = false, notifications = false)
-
-        assertEquals(StartupPrompt.PairingLink, next(true, true))
-        assertEquals(StartupPrompt.DailyCount, next(false, true))
-        assertNull(next(false, false))
+    fun aFreshInstallOpensWithNoPrompt() {
+        assertNull(startupPrompt(disclosing = false, pairingLink = false, notifications = false))
+        assertEquals(
+            listOf(StartupPrompt.Disclosure, StartupPrompt.PairingLink, StartupPrompt.Notifications),
+            StartupPrompt.entries.toList(),
+        )
     }
 }

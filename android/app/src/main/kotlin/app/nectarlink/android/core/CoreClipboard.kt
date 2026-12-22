@@ -22,8 +22,6 @@ import app.nectarlink.core.NectarlinkNode
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -131,14 +129,6 @@ internal class CoreClipboard(
     @Volatile private var lastAutoSentAtMs: Long = 0L
     private val startupClipboardRunSeq = AtomicLong(0L)
     private val startupClipboardGate = StartupClipboardSync.Gate()
-    private val _askStartupSync = MutableStateFlow(false)
-    val askStartupSync = _askStartupSync.asStateFlow()
-
-    fun answerStartupSync(allow: Boolean) {
-        PhoneClipboard.setStartupSync(context, allow)
-        _askStartupSync.value = false
-        if (allow) trySyncStartupClipboard()
-    }
 
     /**
      * With Elevated running and clipboard sharing on, reads the current clipboard
@@ -156,13 +146,8 @@ internal class CoreClipboard(
             val currentNode = node ?: return@launch
             if (!Elevated.helperRunning || Elevated.helperGeneration != helperGen) return@launch
             val targets = autoClipboardTargets()
-            // Ask before reading the clipboard or opening the short connection window.
-            if (BuildConfig.PLAY && PhoneClipboard.startupSync(context) != true) {
-                if (targets.isNotEmpty() && !startupClipboardGate.isSettled(runId, helperGen)) {
-                    _askStartupSync.value = PhoneClipboard.startupSync(context) == null
-                }
-                return@launch
-            }
+            // Google Play build: only once it's switched on in Settings › Clipboard, and nothing is read before that.
+            if (BuildConfig.PLAY && PhoneClipboard.startupSync(context) != true) return@launch
             val nowElapsed = android.os.SystemClock.elapsedRealtime()
             if (!startupClipboardGate.beginAttempt(
                     coreRunId = runId,

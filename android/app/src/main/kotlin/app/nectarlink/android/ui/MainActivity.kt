@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,14 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.NectarlinkApplication
-import app.nectarlink.android.R
-import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.HarmonyOs
 import app.nectarlink.android.mirror.AssistListing
@@ -131,14 +131,10 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                 // window's (which can't follow the app's own light/dark choice).
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val disclosure by Disclosures.asking.collectAsState()
-                    val askStartupSync by core.askStartupSync.collectAsStateWithLifecycle()
-                    var askCount by remember { mutableStateOf(Reports.askDailyCount(this@MainActivity)) }
                     var notificationsDone by rememberSaveable { mutableStateOf(false) }
                     val prompt = startupPrompt(
                         disclosing = disclosure != null,
                         pairingLink = pendingPairingLink != null,
-                        dailyCount = askCount,
-                        clipboard = askStartupSync,
                         notifications = state.devices.isNotEmpty() && !notificationsDone,
                     )
                     App(
@@ -180,14 +176,6 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                     // What's shared, before Android's own prompt for it (Google Play build).
                     disclosure?.let { DisclosureHost(it) }
                     PermissionPromptHost(core::refreshNotificationAccess)
-                    if (prompt == StartupPrompt.DailyCount) {
-                        PrivacyChoice(R.string.settings_daily_count_title, R.string.settings_daily_count_body) {
-                            Reports.setDailyCount(this@MainActivity, it)
-                            askCount = false
-                        }
-                    } else if (prompt == StartupPrompt.Clipboard) {
-                        PrivacyChoice(R.string.clipboard_startup_title, R.string.clipboard_startup_text, core::answerStartupSync)
-                    }
                     val askNotifications = prompt == StartupPrompt.Notifications
                     val requestNotifications = rememberNotificationRequest(hold = !askNotifications) {
                         notificationsDone = true
@@ -205,7 +193,9 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                             }
                         }
                         if (confirmed) {
-                            if (!askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
+                            if (askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
+                                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { NetworkReason() }
+                            } else {
                                 LaunchedEffect(link) {
                                     clearPending()
                                     if (PairingLinks(this@MainActivity).consume(link)) core.joinFromOutside(link)
