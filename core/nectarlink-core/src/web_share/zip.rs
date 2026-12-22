@@ -67,6 +67,8 @@ pub(super) struct Entry {
     /// MS-DOS time and date.
     pub time: u16,
     pub date: u16,
+    /// When the file was changed, in seconds since 1970; none for a folder.
+    pub changed: Option<i32>,
     /// Its CRC-32, when the plan read it ([`Plan::crcs_known`]).
     pub crc: u32,
 }
@@ -150,7 +152,15 @@ pub(super) fn walk(folder: &Path, top: &str) -> Result<Walk, PlanError> {
     let top = if top.is_empty() || !fits(&top, 1) { "folder".to_owned() } else { top };
     let (time, date) = dos_time(meta.modified().ok());
     let mut walk = Walk {
-        entries: vec![Entry { name: format!("{top}/"), path: None, size: 0, time, date, crc: 0 }],
+        entries: vec![Entry {
+            name: format!("{top}/"),
+            path: None,
+            size: 0,
+            time,
+            date,
+            changed: None,
+            crc: 0,
+        }],
         stamps: vec![None],
     };
     let mut pending = vec![(folder.to_path_buf(), format!("{top}/"))];
@@ -189,13 +199,21 @@ pub(super) fn walk(folder: &Path, top: &str) -> Result<Walk, PlanError> {
                     size: 0,
                     time,
                     date,
+                    changed: None,
                     crc: 0,
                 });
                 walk.stamps.push(None);
                 pending.push((child.path(), format!("{inside}/")));
             } else if kind.is_file() {
-                let entry =
-                    Entry { name: inside, path: Some(child.path()), size: meta.len(), time, date, crc: 0 };
+                let entry = Entry {
+                    name: inside,
+                    path: Some(child.path()),
+                    size: meta.len(),
+                    time,
+                    date,
+                    changed: self::stamp(stamp),
+                    crc: 0,
+                };
                 walk.entries.push(entry);
                 walk.stamps.push(stamp);
             }
@@ -319,8 +337,31 @@ async fn write_timed<W: AsyncWrite + Unpin>(out: &mut W, bytes: &[u8]) -> io::Re
 /// A file of 4 GiB or more has a ZIP64 extra field in its local header
 /// with both sizes, so a reader that streams knows its descriptor's sizes
 /// are 8 bytes each (APPNOTE 4.3.9.2).
-fn local_extra_len(entry: &Entry) -> u64 {
+fn local_zip64_len(entry: &Entry) -> u64 {
     if entry.is_file() && entry.big() { 4 + 16 } else { 0 }
+}
+
+fn local_extra_len(entry: &Entry) -> u64 {
+    local_zip64_len(entry) + stamp_len(entry)
+}
+
+/// The "extended timestamp" field: when the file was changed, in seconds since 1970. The
+/// time in the header itself has no zone, and readers take it as their own.
+fn stamp_len(entry: &Entry) -> u64 {
+    if entry.changed.is_some() { 4 + 5 } else { 0 }
+}
+
+fn push_stamp(b: &mut Vec<u8>, entry: &Entry) {
+    let Some(changed) = entry.changed else { return };
+    b.extend_from_slice(&0x5455u16.to_le_bytes());
+    b.extend_from_slice(&5u16.to_le_bytes());
+    b.push(1); // only the time it was changed
+    b.extend_from_slice(&changed.to_le_bytes());
+}
+
+/// `at` for [`push_stamp`], when it fits its 32 bits.
+fn stamp(at: Option<SystemTime>) -> Option<i32> {
+    i32::try_from(at?.duration_since(UNIX_EPOCH).ok()?.as_secs()).ok()
 }
 
 fn local_len(entry: &Entry) -> u64 {
@@ -344,7 +385,7 @@ fn zip64_extra_len(entry: &Entry, offset: u64) -> u64 {
 
 fn central_len(entry: &Entry, offset: u64) -> u64 {
     let extra = zip64_extra_len(entry, offset);
-    46 + entry.name.len() as u64 + if extra > 0 { 4 + extra } else { 0 }
+    46 + entry.name.len() as u64 + stamp_len(entry) + if extra > 0 { 4 + extra } else { 0 }
 }
 
 /// The end records need ZIP64 when a count or a place doesn't fit.
@@ -383,8 +424,8 @@ fn local_header(entry: &Entry, crcs_known: bool) -> Vec<u8> {
     b.extend_from_slice(&0u16.to_le_bytes()); // stored
     b.extend_from_slice(&entry.time.to_le_bytes());
     b.extend_from_slice(&entry.date.to_le_bytes());
-    let extra = local_extra_len(entry);
-    if extra > 0 {
+    let zip64 = local_zip64_len(entry) > 0;
+    if zip64 {
         b.extend_from_slice(&0u32.to_le_bytes()); // the CRC comes in the descriptor
         b.extend_from_slice(&u32::MAX.to_le_bytes());
         b.extend_from_slice(&u32::MAX.to_le_bytes());
@@ -396,9 +437,10 @@ fn local_header(entry: &Entry, crcs_known: bool) -> Vec<u8> {
         b.extend_from_slice(&[0; 12]); // a folder, or a file whose descriptor has them
     }
     b.extend_from_slice(&u16_of(entry.name.len() as u64).to_le_bytes());
-    b.extend_from_slice(&u16_of(extra).to_le_bytes());
+    b.extend_from_slice(&u16_of(local_extra_len(entry)).to_le_bytes());
     b.extend_from_slice(entry.name.as_bytes());
-    if extra > 0 {
+    push_stamp(&mut b, entry);
+    if zip64 {
         b.extend_from_slice(&1u16.to_le_bytes());
         b.extend_from_slice(&16u16.to_le_bytes());
         b.extend_from_slice(&entry.size.to_le_bytes());
@@ -439,13 +481,15 @@ fn central_directory(plan: &Plan, crcs: &[u32]) -> Vec<u8> {
         b.extend_from_slice(&size.to_le_bytes());
         b.extend_from_slice(&size.to_le_bytes());
         b.extend_from_slice(&u16_of(entry.name.len() as u64).to_le_bytes());
-        b.extend_from_slice(&u16_of(if extra > 0 { 4 + extra } else { 0 }).to_le_bytes());
+        let extras = stamp_len(entry) + if extra > 0 { 4 + extra } else { 0 };
+        b.extend_from_slice(&u16_of(extras).to_le_bytes());
         b.extend_from_slice(&0u16.to_le_bytes()); // comment
         b.extend_from_slice(&0u16.to_le_bytes()); // disk
         b.extend_from_slice(&0u16.to_le_bytes()); // internal attributes
         b.extend_from_slice(&(if entry.is_file() { 0 } else { DOS_DIRECTORY }).to_le_bytes());
         b.extend_from_slice(&(if offset >= U32_MAX { u32::MAX } else { u32_of(offset) }).to_le_bytes());
         b.extend_from_slice(entry.name.as_bytes());
+        push_stamp(&mut b, entry);
         if extra > 0 {
             b.extend_from_slice(&1u16.to_le_bytes());
             b.extend_from_slice(&u16_of(extra).to_le_bytes());
@@ -763,7 +807,15 @@ mod tests {
     }
 
     fn file(name: &str, size: u64) -> Entry {
-        Entry { name: name.into(), path: Some(PathBuf::from(name)), size, time: 0, date: 33, crc: 0 }
+        Entry {
+            name: name.into(),
+            path: Some(PathBuf::from(name)),
+            size,
+            time: 0,
+            date: 33,
+            changed: Some(1_000_000_000),
+            crc: 0,
+        }
     }
 
     #[test]

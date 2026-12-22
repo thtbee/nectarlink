@@ -118,6 +118,8 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
   var shownTexts = "";
   var queue = [];
   var busy = false;
+  var over = false;
+  var misses = 0;
 
   function el(id) { return document.getElementById(id); }
 
@@ -130,12 +132,30 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
   }
 
   function ended() {
+    over = true;
     if (!text) return;
     el("ended").textContent = text.ended;
     el("ended").hidden = false;
-    el("send-section").hidden = true;
+    // Files on their way stay in sight until they're done.
+    el("drop").hidden = true;
+    el("send-section").hidden = !busy;
     el("files-section").hidden = true;
     el("texts-section").hidden = true;
+  }
+
+  // One request that got no answer says little: a phone that locked its screen or
+  // changed access point is back in a moment.
+  function missed(first) {
+    var waits = [2000, 4000, 8000];
+    if (misses >= waits.length) {
+      if (!busy) { ended(); return; }
+      misses = waits.length - 1;
+    }
+    if (text) {
+      el("ended").textContent = text.reconnecting;
+      el("ended").hidden = false;
+    }
+    setTimeout(function () { load(first); }, waits[misses++]);
   }
 
   // Selects a text shared, for the browser's own Copy.
@@ -192,6 +212,7 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
       card.className = "card text";
       var body = document.createElement("div");
       body.className = "text-body";
+      body.dir = "auto";
       body.textContent = item.text;
       var actions = document.createElement("div");
       actions.className = "text-actions";
@@ -229,6 +250,7 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
       row.className = "row";
       var name = document.createElement("div");
       name.className = "name";
+      name.dir = "auto";
       name.textContent = file.name;
       var bytes = document.createElement("div");
       bytes.className = "size";
@@ -253,8 +275,11 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
     request.onload = function () {
       var data = request.response;
       if (request.status !== 200 || !data) { ended(); return; }
+      misses = 0;
+      el("ended").hidden = true;
       if (first) {
         text = data.text;
+        document.documentElement.dir = /[\u0590-\u08ff]/.test(text.choose) ? "rtl" : "ltr";
         document.title = text.title;
         el("title").textContent = text.title;
         el("files-heading").textContent = text.files_heading;
@@ -269,9 +294,9 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
       el("files-section").hidden = data.files.length === 0 && texts.length > 0;
       renderTexts(texts);
       renderFiles(data.files);
-      setTimeout(load, 4000);
+      setTimeout(function () { load(false); }, 4000);
     };
-    request.onerror = ended;
+    request.onerror = function () { missed(first); };
     request.send();
   }
 
@@ -283,9 +308,15 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
     var main = document.createElement("div");
     main.className = "name";
     var name = document.createElement("div");
+    name.dir = "auto";
     name.textContent = file.name;
     var bar = document.createElement("div");
     bar.className = "bar";
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-label", file.name);
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", "100");
+    bar.setAttribute("aria-valuenow", "0");
     var fill = document.createElement("div");
     bar.appendChild(fill);
     main.appendChild(name);
@@ -307,7 +338,9 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
     request.open("PUT", "upload?name=" + encodeURIComponent(job.file.name));
     request.upload.onprogress = function (event) {
       if (event.lengthComputable && event.total > 0) {
-        job.row.fill.style.width = Math.round(event.loaded * 100 / event.total) + "%";
+        var percent = Math.round(event.loaded * 100 / event.total);
+        job.row.fill.style.width = percent + "%";
+        job.row.bar.setAttribute("aria-valuenow", String(percent));
       }
     };
     function done(ok, noRoom) {
@@ -317,6 +350,7 @@ a.button:focus-visible, label.button:focus-within, button.button:focus-visible {
       job.row.bar.hidden = true;
       busy = false;
       next();
+      if (over) ended();
     }
     request.onload = function () {
       done(request.status === 200, request.status === 413 || request.status === 507);

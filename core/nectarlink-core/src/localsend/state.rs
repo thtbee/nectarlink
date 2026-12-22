@@ -92,13 +92,13 @@ pub(super) struct KnownPeer {
 
 /// How many of something each address has open at once (connections, prompts).
 #[derive(Debug, Default)]
-pub(super) struct SourceLimit {
+pub(crate) struct SourceLimit {
     counts: Mutex<HashMap<IpAddr, usize>>,
 }
 
 impl SourceLimit {
     /// One more for `ip`, unless it already has `per_source` or all have `total`.
-    pub(super) fn try_take(
+    pub(crate) fn try_take(
         self: &Arc<Self>,
         ip: IpAddr,
         per_source: usize,
@@ -116,7 +116,7 @@ impl SourceLimit {
 }
 
 /// One taken from a [`SourceLimit`], given back when dropped.
-pub(super) struct SourceSlot {
+pub(crate) struct SourceSlot {
     limit: Arc<SourceLimit>,
     ip: IpAddr,
 }
