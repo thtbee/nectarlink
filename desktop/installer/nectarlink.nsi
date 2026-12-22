@@ -93,8 +93,13 @@ Var AppDir
 ; Where an earlier copy was installed, if there is one.
 Var PreviousDir
 ; 1 when only administrators can change $INSTDIR and the folders above it.
+; 2: they are, but twice an update couldn't put a new folder in place of one
+; that had been left open to others (RenewInstallDir), so there's no update
+; task until one could.
 Var AdminOnly
 Var CustomFolder
+; 1 when the last setup couldn't do that and this one has to.
+Var Renew
 
 !macro Progress line
   ${If} $ProgressFile != ""
@@ -148,7 +153,10 @@ Var CustomFolder
 ; A plain environment for the programs an elevated setup or uninstaller
 ; starts: Windows' own PowerShell modules, and no .NET debugging settings. The
 ; scripts set the module folder again, as PowerShell can add others to it.
+; Nor may they, or setup, run in the install folder: a folder something runs
+; in can't be removed.
 !macro PlainEnvironment
+  System::Call 'kernel32::SetCurrentDirectoryW(w "$SYSDIR")'
   System::Call 'kernel32::SetEnvironmentVariableW(w "PSModulePath", w "$SYSDIR\WindowsPowerShell\v1.0\Modules")'
   !insertmacro UnsetVariable "PSModuleAnalysisCachePath"
   !insertmacro UnsetVariable "COR_ENABLE_PROFILING"
@@ -330,53 +338,60 @@ FunctionEnd
   !insertmacro MoveAsideInUse "msvcp140.dll"
 !macroend
 
-; Locks folder $R1 the way Program Files is: owned by administrators, which
-; SYSTEM and administrators may change and everyone else only read. Anything
-; in it before then could have been put there by someone else, so it must be
-; empty. Sets the error flag when it can't.
-Function LockFolder
-  ; Never follow a junction or symbolic link (FILE_ATTRIBUTE_REPARSE_POINT).
-  System::Call 'kernel32::GetFileAttributesW(w "$R1") i .r0'
-  IntOp $1 $0 & 0x400
-  ${If} $0 == -1
-  ${OrIf} $1 != 0
-    SetErrors
-    Return
-  ${EndIf}
-  nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /setowner *S-1-5-32-544'
-  Pop $0
-  ${If} $0 == 0
-    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /reset'
-    Pop $0
-  ${EndIf}
-  ${If} $0 == 0
-    nsExec::Exec '"$SYSDIR\icacls.exe" "$R1" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
-    Pop $0
-  ${EndIf}
-  StrCpy $4 0
-  ${If} $0 == 0
-    FindFirst $2 $3 "$R1\*.*"
-    ${DoWhile} $3 != ""
-      ${If} $3 != "."
-      ${AndIf} $3 != ".."
-        StrCpy $4 1
-        ${Break}
-      ${EndIf}
-      FindNext $2 $3
-    ${Loop}
-    FindClose $2
+; Makes folder $R1, locked the way Program Files is from its first moment:
+; owned by administrators, which SYSTEM and administrators may change and
+; everyone else only read. Only ever a new folder. Sets the error flag when
+; it can't.
+!define LOCKED_FOLDER "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;S-1-15-2-1)"
+Function CreateLockedFolder
+  StrCpy $3 0
+  System::Call 'advapi32::ConvertStringSecurityDescriptorToSecurityDescriptorW(w "${LOCKED_FOLDER}", i 1, *p .r0, p 0) i .r1'
+  ${If} $1 != 0
+    ; SECURITY_ATTRIBUTES: its size (setup is a 32-bit program), the
+    ; descriptor, and no inheriting the handle.
+    System::Call '*(i 12, p r0, i 0) p .r2'
+    System::Call 'kernel32::CreateDirectoryW(w R1, p r2) i .r3'
+    System::Free $2
+    System::Call 'kernel32::LocalFree(p r0)'
   ${EndIf}
   ClearErrors
-  ${If} $0 != 0
-  ${OrIf} $4 == 1
+  ${If} $3 == 0
+    SetErrors
+  ${EndIf}
+FunctionEnd
+
+; Removes $INSTDIR if it's empty, waiting a little for whatever looks into it
+; (a virus scanner, a window that was just closed). Sets the error flag when
+; it's still there.
+Function RemoveEmptyInstallDir
+  StrCpy $1 0
+  ${Do}
+    RMDir "$INSTDIR"
+    ${IfNot} ${FileExists} "$INSTDIR\*.*"
+      ${Break}
+    ${EndIf}
+    Sleep 200
+    IntOp $1 $1 + 1
+  ${LoopWhile} $1 < 10
+  ClearErrors
+  ${If} ${FileExists} "$INSTDIR\*.*"
     SetErrors
   ${EndIf}
 FunctionEnd
 
 ; Creates $INSTDIR outside Program Files one folder at a time from the
-; first one that exists, locking each (LockFolder) before going in, so
-; nobody else can put anything on the way. Sets the error flag when it can't.
+; first one that exists, each new and locked (CreateLockedFolder) before
+; going in, so nobody else can put anything on the way. An empty folder
+; that's already there makes way for a new one. Sets the error flag when it
+; can't.
 Function CreateLockedInstallDir
+  ${If} ${FileExists} "$INSTDIR\*.*"
+    Call RemoveEmptyInstallDir
+    ${If} ${Errors}
+      SetErrors
+      Return
+    ${EndIf}
+  ${EndIf}
   StrCpy $R0 "$INSTDIR"
   StrCpy $R2 0
   ${Do}
@@ -390,18 +405,12 @@ Function CreateLockedInstallDir
       ${Break}
     ${EndIf}
   ${Loop}
-  ; The folder itself already there (empty, setup checked): lock it too.
-  ${If} $R2 == 0
-    Push "$INSTDIR"
-    StrCpy $R2 1
-  ${EndIf}
   StrCpy $R3 0
   ${DoWhile} $R2 > 0
     Pop $R1
     IntOp $R2 $R2 - 1
     ${If} $R3 == 0
-      CreateDirectory "$R1"
-      Call LockFolder
+      Call CreateLockedFolder
       ${If} ${Errors}
         StrCpy $R3 1
       ${EndIf}
@@ -410,6 +419,43 @@ Function CreateLockedInstallDir
   ClearErrors
   ${If} $R3 == 1
     SetErrors
+  ${EndIf}
+FunctionEnd
+
+; Puts a new locked folder in place of $INSTDIR, which holds nothing but DLLs
+; moved aside until the next restart (MoveAsideInUse). $R6: 0 when it did, 1
+; when the old folder is still in use and stays, 2 when there's none now.
+Function RenewInstallDir
+  StrCpy $R6 0
+  Call RemoveEmptyInstallDir
+  ${If} ${Errors}
+    ; A loaded DLL can move to another folder of the same drive too.
+    StrCpy $R2 0
+    ${Do}
+      IntOp $R2 $R2 + 1
+    ${LoopWhile} ${FileExists} "$INSTDIR.$R2.old"
+    StrCpy $R1 "$INSTDIR.$R2.old"
+    Call CreateLockedFolder
+    ${IfNot} ${Errors}
+      FindFirst $R3 $R4 "$INSTDIR\*.old"
+      ${DoWhile} $R4 != ""
+        Rename "$INSTDIR\$R4" "$R1\$R4"
+        Delete /REBOOTOK "$R1\$R4"
+        FindNext $R3 $R4
+      ${Loop}
+      FindClose $R3
+      RMDir /REBOOTOK "$R1"
+    ${EndIf}
+    Call RemoveEmptyInstallDir
+    ${If} ${Errors}
+      StrCpy $R6 1
+      Return
+    ${EndIf}
+  ${EndIf}
+  StrCpy $R1 "$INSTDIR"
+  Call CreateLockedFolder
+  ${If} ${Errors}
+    StrCpy $R6 2
   ${EndIf}
 FunctionEnd
 
@@ -438,13 +484,15 @@ FunctionEnd
   !insertmacro RunFolderCheck "${mode}"
   !if "${mode}" == "-Existing"
     ${If} $0 == 0
+    ${AndIf} $Renew != 1
       nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX *S-1-15-2-1:(OI)(CI)RX'
       Pop $0
     ${ElseIf} $0 == 3
+    ${OrIf} $0 == 0
       ; Others may have changed what's in it, so nothing in it runs: the app
-      ; is stopped by name and the folder locked like LockFolder does. Setup
-      ; then deletes everything in it and installs a fresh copy; the
-      ; uninstaller removes it as it always does. Only ever a folder of our
+      ; is stopped by name and the folder locked like Program Files. Setup
+      ; then deletes everything in it and installs a fresh copy in a new
+      ; folder (RenewInstallDir); the uninstaller removes it as it always does. Only ever a folder of our
       ; own (a silent install can be pointed anywhere with /D): anywhere
       ; else nothing is changed or deleted.
       ${GetFileName} "$INSTDIR" $0
@@ -507,6 +555,24 @@ FunctionEnd
         ${Loop}
         FindClose $R3
       ${EndIf}
+      ${If} $0 == 0
+        Call RenewInstallDir
+        StrCpy $0 0
+        ${If} $R6 == 0
+          StrCpy $Renew 0
+        ${ElseIf} $R6 == 1
+          ; Once is most likely a program still running in it, such as the
+          ; helper an older version leaves waiting for this setup. The next
+          ; update tries again.
+          ${If} $Renew == 1
+          ${AndIf} $AdminOnly == 1
+            StrCpy $AdminOnly 2
+          ${EndIf}
+          StrCpy $Renew 1
+        ${Else}
+          StrCpy $0 1
+        ${EndIf}
+      ${EndIf}
       !endif
     ${EndIf}
   !endif
@@ -548,6 +614,12 @@ Section "Install"
         ${EndIf}
       ${ElseIf} $R1 == 1
         StrCpy $AdminOnly 1
+      ${EndIf}
+      ${If} $INSTDIR == $PreviousDir
+        ReadRegDWORD $Renew HKLM "Software\${APP}" "RenewFolder"
+        ${If} $AdminOnly == 2
+          StrCpy $AdminOnly 1
+        ${EndIf}
       ${EndIf}
       ${If} $AdminOnly != 1
         StrCpy $AdminOnly 0
@@ -723,6 +795,11 @@ Section "Install"
 
   WriteRegStr HKLM "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegDWORD HKLM "Software\${APP}" "AdminOnlyFolder" $AdminOnly
+  ${If} $Renew == 1
+    WriteRegDWORD HKLM "Software\${APP}" "RenewFolder" 1
+  ${Else}
+    DeleteRegValue HKLM "Software\${APP}" "RenewFolder"
+  ${EndIf}
   ; Application event log source for the unlock credential provider: points
   ; Event Viewer at nectarlink_credprov.dll's message table so entries show
   ; our text without the "description cannot be found" prefix.

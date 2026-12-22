@@ -505,6 +505,11 @@ fn run_tracked(
     mut on_event: impl FnMut(Event),
 ) -> Outcome {
     let _ = std::fs::remove_file(progress);
+    // The installer starts in this program's folder, which a folder dialog may
+    // have changed to the one picked: setup can't make a new one while
+    // something runs in it.
+    #[cfg(windows)]
+    let _ = std::env::set_current_dir(std::env::temp_dir());
     let process = match crate::platform::elevated::start(program, params) {
         Ok(process) => process,
         Err(crate::platform::elevated::Error::Declined) => return Outcome::Declined,

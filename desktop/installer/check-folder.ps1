@@ -89,9 +89,9 @@ if ($Existing) {
         $file.SetAccessControl($owner)
     }
 } else {
-    # LockFolder takes ownership of an empty folder the user made.
+    # Setup puts a new folder in place of an empty one the user made.
     try { Check-Link $target }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] { exit 0 }
-    # Check before changing ownership. LockFolder checks again once locked.
+    # Setup removes only an empty folder, so it checks again by doing that.
     foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($target)) { exit 1 }
 }
