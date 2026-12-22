@@ -322,6 +322,7 @@ pub(super) fn finished(t: &Transfer) {
                 Some(intent)
             }
             None => {
+                s.finished.retain(|_, (at, _, _)| now.duration_since(*at) < KEEP_FINISHED);
                 s.finished.insert(t.id.clone(), (now, t.device, ended.clone()));
                 None
             }
