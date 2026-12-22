@@ -13,14 +13,19 @@ Item {
     visible: !!page.openThread || page.composing
     width: parent.width
     height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
+    // The list is right beside an open conversation, so only a new message
+    // has a way out here. (Esc closes either.)
     IconButton {
         id: backButton
+        objectName: "composeClose"
+        readonly property bool shown: page.composing && !msgSel.active
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: shown ? 12 : 16
         anchors.verticalCenter: parent.verticalCenter
-        visible: !msgSel.active
-        iconPath: Icons.back
-        label: qsTranslate("MessagesPage", "Back to conversations (Esc)")
+        width: shown ? implicitWidth : 0
+        visible: shown
+        iconPath: Icons.close
+        label: qsTranslate("MessagesPage", "Discard message (Esc)")
         onClicked: page.closeChat()
     }
     Column {

@@ -155,18 +155,28 @@ Item {
     readonly property var messageOrder: messages.map(m => m.id)
     // The open conversation, newest first: the list runs from the bottom up, so it
     // opens at the newest and keeps its place when older messages come in above.
-    // Each row knows the message before it, for its day and sender.
+    // Each row knows the message before it, for its day and sender, and whether
+    // the next one goes with it: those sit together, with one time under the last.
     readonly property var messageRows: {
         const out = []
         for (let i = messages.length - 1; i >= 0; i--) {
             const before = i > 0 ? messages[i - 1] : null
+            const after = i < messages.length - 1 ? messages[i + 1] : null
             out.push(Object.assign({}, messages[i], {
                 hasPrev: before !== null,
                 prevDate: before ? before.date : 0,
-                prevSender: before ? (before.sender || "") : ""
+                prevSender: before ? (before.sender || "") : "",
+                joinsNext: after !== null && together(messages[i], after)
             }))
         }
         return out
+    }
+    // Two messages in a row from one person, no more than five minutes apart
+    // and on one day.
+    function together(a, b) {
+        return a.outgoing === b.outgoing && (a.sender || "") === (b.sender || "")
+            && Math.abs(b.date - a.date) <= 5 * 60 * 1000
+            && new Date(a.date).toDateString() === new Date(b.date).toDateString()
     }
     onShownThreadsChanged: threadModel.sync(shownThreads)
     onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
@@ -1222,7 +1232,8 @@ Item {
             width: parent.width
             visible: !!page.openThread
             clip: true
-            spacing: 6
+            // The bubbles bring their own gaps: smaller between those that go together.
+            spacing: 0
             cacheBuffer: 960
             // Newest at the bottom, listed first: a short conversation sits by the box,
             // a new message shows when the newest is, and older ones loaded above don't
