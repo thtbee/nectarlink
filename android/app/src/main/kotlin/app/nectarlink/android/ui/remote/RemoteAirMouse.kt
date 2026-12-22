@@ -6,6 +6,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -202,7 +203,7 @@ internal fun AirMouseView(
 
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
-                            val downTime = System.currentTimeMillis()
+                            val downTime = SystemClock.uptimeMillis()
                             var maxPointers = 1
                             var totalMoved = 0f
                             // Two fingers dragging scroll, up and down or sideways (#442),
@@ -271,7 +272,7 @@ internal fun AirMouseView(
                                 aimOffset = Offset.Zero
                             }
 
-                            val elapsed = System.currentTimeMillis() - downTime
+                            val elapsed = SystemClock.uptimeMillis() - downTime
                             if (!scrolled && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
                                 if (maxPointers == 1) {
                                     core.remoteButton(pcId, "left", "click", onStatus)
