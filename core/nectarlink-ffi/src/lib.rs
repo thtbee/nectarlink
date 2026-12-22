@@ -24,6 +24,7 @@ mod free;
 mod input;
 mod mirror_stream;
 mod node;
+mod offload;
 mod records;
 mod report;
 mod sinks;
