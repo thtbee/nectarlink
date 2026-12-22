@@ -1787,6 +1787,7 @@
     <string name="report_part_health">Como os recursos têm funcionado</string>
     <string name="report_part_crashes">Falhas</string>
     <string name="report_part_log">Registro de atividade</string>
+    <string name="report_not_made">Não foi possível criar o relatório. Volte e tente de novo.</string>
     <string name="report_copy">Copiar</string>
     <string name="report_open_github">Abrir no GitHub</string>
     <string name="report_send">Enviar</string>
@@ -1892,7 +1893,6 @@
     <string name="report_reply_action">Responder</string>
     <string name="report_reply_hint">Sua resposta</string>
     <string name="report_who_you">Você</string>
-    <string name="report_who_other">Alguém com o mesmo problema</string>
     <string name="report_reply_not_sent">Sua resposta não foi enviada</string>
     <string name="report_reply_limited">Esse é o máximo de respostas por hoje. Tente amanhã.</string>
     <string name="report_reply_refused">Este relatório não aceita mais respostas.</string>
@@ -1908,7 +1908,7 @@
     <string name="your_reports_on_github">No GitHub</string>
     <string name="your_reports_load_failed">Não foi possível carregar as respostas. Verifique a conexão e tente de novo.</string>
     <string name="your_reports_no_answers">Ainda sem respostas. Você receberá uma notificação quando houver.</string>
-    <string name="your_reports_reply_on_github">Este relatório foi enviado antes das respostas pelo NectarLink, então responda no GitHub.</string>
+    <string name="your_reports_reply_on_github">Este relatório não aceita respostas pelo NectarLink, então responda no GitHub.</string>
     <string name="your_reports_reply_sent">Enviado. Já está no relatório.</string>
     <string name="your_reports_sending">Enviando</string>
     <string name="your_reports_send">Enviar</string>

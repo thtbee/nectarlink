@@ -1777,6 +1777,7 @@
     <string name="report_part_health">機能の調子</string>
     <string name="report_part_crashes">クラッシュ</string>
     <string name="report_part_log">アクティビティログ</string>
+    <string name="report_not_made">レポートを作成できませんでした。戻ってもう一度お試しください。</string>
     <string name="report_copy">コピー</string>
     <string name="report_open_github">GitHub で開く</string>
     <string name="report_send">送信</string>
@@ -1882,7 +1883,6 @@
     <string name="report_reply_action">返信</string>
     <string name="report_reply_hint">返信内容</string>
     <string name="report_who_you">あなた</string>
-    <string name="report_who_other">同じ問題がある人</string>
     <string name="report_reply_not_sent">返信は送信されませんでした</string>
     <string name="report_reply_limited">今日の返信の上限に達しました。明日もう一度お試しください。</string>
     <string name="report_reply_refused">このレポートにはもう返信できません。</string>
@@ -1898,7 +1898,7 @@
     <string name="your_reports_on_github">GitHub で見る</string>
     <string name="your_reports_load_failed">返信を読み込めませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="your_reports_no_answers">まだ返信はありません。返信があると通知が届きます。</string>
-    <string name="your_reports_reply_on_github">このレポートは NectarLink から返信できるようになる前に送信されたため、GitHub で返信してください。</string>
+    <string name="your_reports_reply_on_github">このレポートには NectarLink から返信できないため、GitHub で返信してください。</string>
     <string name="your_reports_reply_sent">送信しました。レポートに追加されました。</string>
     <string name="your_reports_sending">送信中</string>
     <string name="your_reports_send">送信</string>

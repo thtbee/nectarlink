@@ -1637,6 +1637,7 @@
     <string name="report_part_health">أداء الميزات مؤخرًا</string>
     <string name="report_part_crashes">الأعطال</string>
     <string name="report_part_log">سجل النشاط</string>
+    <string name="report_not_made">تعذّر إنشاء التقرير. ارجع وحاول مرة أخرى.</string>
     <string name="report_copy">نسخ</string>
     <string name="report_open_github">فتح على GitHub</string>
     <string name="report_send">إرسال</string>
@@ -1722,7 +1723,6 @@
     <string name="report_reply_action">ردّ</string>
     <string name="report_reply_hint">ردك</string>
     <string name="report_who_you">أنت</string>
-    <string name="report_who_other">شخص يواجه المشكلة نفسها</string>
     <string name="report_reply_not_sent">لم يتم إرسال ردك</string>
     <string name="report_reply_limited">وصلت إلى الحد الأقصى من الردود لهذا اليوم. حاول مرة أخرى غدًا.</string>
     <string name="report_reply_refused">لا يمكن لهذا التقرير تلقي ردود بعد الآن.</string>
@@ -1738,7 +1738,7 @@
     <string name="your_reports_on_github">على GitHub</string>
     <string name="your_reports_load_failed">تعذّر تحميل الإجابات. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="your_reports_no_answers">لا توجد إجابات بعد. ستتلقى إشعارًا عند وصول إجابة.</string>
-    <string name="your_reports_reply_on_github">أُرسل هذا التقرير قبل إتاحة الرد من NectarLink، لذا أجب عليه على GitHub.</string>
+    <string name="your_reports_reply_on_github">لا يقبل هذا التقرير الردود من NectarLink، لذا أجب عليه على GitHub.</string>
     <string name="your_reports_reply_sent">تم الإرسال. أصبح ردّك في التقرير الآن.</string>
     <string name="your_reports_sending">جارٍ الإرسال</string>
     <string name="your_reports_send">إرسال</string>

@@ -1592,6 +1592,7 @@
     <string name="report_part_health">État des fonctions</string>
     <string name="report_part_crashes">Plantages</string>
     <string name="report_part_log">Journal d\'activité</string>
+    <string name="report_not_made">Impossible de créer le rapport. Revenez en arrière et réessayez.</string>
     <string name="report_copy">Copier</string>
     <string name="report_open_github">Ouvrir sur GitHub</string>
     <string name="report_send">Envoyer</string>
@@ -1693,7 +1694,6 @@
     <string name="report_reply_action">Répondre</string>
     <string name="report_reply_hint">Votre réponse</string>
     <string name="report_who_you">Vous</string>
-    <string name="report_who_other">Quelqu\'un ayant le même problème</string>
     <string name="report_reply_not_sent">Votre réponse n\'a pas été envoyée</string>
     <string name="report_reply_limited">Limite de réponses atteinte pour aujourd\'hui. Réessayez demain.</string>
     <string name="report_reply_refused">Ce rapport n\'accepte plus de réponses.</string>
@@ -1709,7 +1709,7 @@
     <string name="your_reports_on_github">Sur GitHub</string>
     <string name="your_reports_load_failed">Impossible de charger les réponses. Vérifiez votre connexion et réessayez.</string>
     <string name="your_reports_no_answers">Aucune réponse pour l\'instant. Vous recevrez une notification dès qu\'il y en aura une.</string>
-    <string name="your_reports_reply_on_github">Ce rapport a été envoyé avant les réponses intégrées à NectarLink ; répondez-y sur GitHub.</string>
+    <string name="your_reports_reply_on_github">Ce rapport n’accepte pas de réponses depuis NectarLink ; répondez-y sur GitHub.</string>
     <string name="your_reports_reply_sent">Envoyée. Elle apparaît maintenant sur le rapport.</string>
     <string name="your_reports_sending">Envoi</string>
     <string name="your_reports_send">Envoyer</string>

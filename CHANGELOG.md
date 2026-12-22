@@ -229,6 +229,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Problem reports kept for later are really sent.** A report that couldn't go out right away was
+  turned down every time NectarLink tried again. It now goes out with the next check.
+- **Report a problem keeps what you're writing** when you click away, refresh, or your phone
+  switches between light and dark.
+- **Your reports shows the team's answers and your own replies,** and tells you about an answer even
+  when someone else commented after it. A report that can't take replies from NectarLink says so.
+- **Share by QR code says when nothing is shared,** and **Open** and **Show in folder** work while
+  other files are still moving.
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
   apps, with the pinned and recent apps above it out of view until you scrolled up. It happened
   each time the apps loaded and each time you came back to the page. Apps now opens at the top,

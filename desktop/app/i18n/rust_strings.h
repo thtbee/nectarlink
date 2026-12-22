@@ -952,7 +952,6 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("ReportRequests", "Reply"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Report #%1. Open it to read it."), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "Share"), // desktop/app/src/report_requests.rs
-    QT_TRANSLATE_NOOP("ReportRequests", "Someone with the same problem"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "That's the most replies for today. Try again tomorrow."), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "There's a reply to your report"), // desktop/app/src/report_requests.rs
     QT_TRANSLATE_NOOP("ReportRequests", "This report can't take replies any more."), // desktop/app/src/report_requests.rs

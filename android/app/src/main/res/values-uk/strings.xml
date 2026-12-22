@@ -1790,6 +1790,7 @@
     <string name="report_part_health">Як працювали функції</string>
     <string name="report_part_crashes">Збої</string>
     <string name="report_part_log">Журнал активності</string>
+    <string name="report_not_made">Не вдалося створити звіт. Поверніться назад і спробуйте ще раз.</string>
     <string name="report_copy">Копіювати</string>
     <string name="report_open_github">Відкрити на GitHub</string>
     <string name="report_send">Надіслати</string>
@@ -1895,7 +1896,6 @@
     <string name="report_reply_action">Відповісти</string>
     <string name="report_reply_hint">Ваша відповідь</string>
     <string name="report_who_you">Ви</string>
-    <string name="report_who_other">Хтось із тією ж проблемою</string>
     <string name="report_reply_not_sent">Відповідь не надіслано</string>
     <string name="report_reply_limited">Це межа відповідей на сьогодні. Спробуйте завтра.</string>
     <string name="report_reply_refused">Цей звіт більше не приймає відповіді.</string>
@@ -1911,7 +1911,7 @@
     <string name="your_reports_on_github">На GitHub</string>
     <string name="your_reports_load_failed">Не вдалося завантажити відповіді. Перевірте з\'єднання й спробуйте знову.</string>
     <string name="your_reports_no_answers">Відповідей поки немає. Коли з\'явиться відповідь, прийде сповіщення.</string>
-    <string name="your_reports_reply_on_github">Цей звіт надіслано до появи відповідей із NectarLink, тож відповідайте на GitHub.</string>
+    <string name="your_reports_reply_on_github">На цей звіт не можна відповісти з NectarLink, тож відповідайте на GitHub.</string>
     <string name="your_reports_reply_sent">Надіслано. Відповідь тепер у звіті.</string>
     <string name="your_reports_sending">Надсилання</string>
     <string name="your_reports_send">Надіслати</string>

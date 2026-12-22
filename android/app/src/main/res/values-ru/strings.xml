@@ -1660,6 +1660,7 @@
     <string name="report_part_health">Как работали функции</string>
     <string name="report_part_crashes">Сбои</string>
     <string name="report_part_log">Журнал активности</string>
+    <string name="report_not_made">Не удалось создать отчёт. Вернитесь назад и попробуйте ещё раз.</string>
     <string name="report_copy">Копировать</string>
     <string name="report_open_github">Открыть на GitHub</string>
     <string name="report_send">Отправить</string>
@@ -1765,7 +1766,6 @@
     <string name="report_reply_action">Ответить</string>
     <string name="report_reply_hint">Ваш ответ</string>
     <string name="report_who_you">Вы</string>
-    <string name="report_who_other">Кто-то с той же проблемой</string>
     <string name="report_reply_not_sent">Ответ не отправлен</string>
     <string name="report_reply_limited">Это предел ответов на сегодня. Попробуйте завтра.</string>
     <string name="report_reply_refused">Этот отчёт больше не принимает ответы.</string>
@@ -1781,7 +1781,7 @@
     <string name="your_reports_on_github">На GitHub</string>
     <string name="your_reports_load_failed">Не удалось загрузить ответы. Проверьте подключение и попробуйте снова.</string>
     <string name="your_reports_no_answers">Ответов пока нет. Когда появится ответ, придёт уведомление.</string>
-    <string name="your_reports_reply_on_github">Этот отчёт отправлен до появления ответов из NectarLink, поэтому ответьте на GitHub.</string>
+    <string name="your_reports_reply_on_github">На этот отчёт нельзя ответить из NectarLink, поэтому ответьте на GitHub.</string>
     <string name="your_reports_reply_sent">Отправлено. Ответ теперь в отчёте.</string>
     <string name="your_reports_sending">Отправка</string>
     <string name="your_reports_send">Отправить</string>

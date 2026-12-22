@@ -1646,6 +1646,7 @@
     <string name="report_part_health">各功能的執行情況</string>
     <string name="report_part_crashes">當機</string>
     <string name="report_part_log">活動記錄檔</string>
+    <string name="report_not_made">無法產生報告。請返回並重試。</string>
     <string name="report_copy">複製</string>
     <string name="report_open_github">在 GitHub 上開啟</string>
     <string name="report_send">傳送</string>
@@ -1751,7 +1752,6 @@
     <string name="report_reply_action">回覆</string>
     <string name="report_reply_hint">你的回覆</string>
     <string name="report_who_you">你</string>
-    <string name="report_who_other">遇到同樣問題的人</string>
     <string name="report_reply_not_sent">你的回覆沒有傳送</string>
     <string name="report_reply_limited">今天的回覆已達上限，請明天再試。</string>
     <string name="report_reply_refused">這份報告已無法再回覆。</string>
@@ -1767,7 +1767,7 @@
     <string name="your_reports_on_github">在 GitHub 上查看</string>
     <string name="your_reports_load_failed">無法載入回覆。請檢查網路後重試。</string>
     <string name="your_reports_no_answers">還沒有回覆。有回覆時你會收到通知。</string>
-    <string name="your_reports_reply_on_github">這份報告傳送時還不能在 NectarLink 中回覆，請在 GitHub 上回覆。</string>
+    <string name="your_reports_reply_on_github">這份報告不能在 NectarLink 中回覆，請在 GitHub 上回覆。</string>
     <string name="your_reports_reply_sent">已傳送，現在已附在報告上。</string>
     <string name="your_reports_sending">正在傳送</string>
     <string name="your_reports_send">傳送</string>

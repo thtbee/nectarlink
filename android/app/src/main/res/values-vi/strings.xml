@@ -1713,6 +1713,7 @@
     <string name="report_part_health">Các tính năng hoạt động thế nào</string>
     <string name="report_part_crashes">Sự cố treo</string>
     <string name="report_part_log">Nhật ký hoạt động</string>
+    <string name="report_not_made">Không tạo được báo cáo. Hãy quay lại và thử lại.</string>
     <string name="report_copy">Sao chép</string>
     <string name="report_open_github">Mở trên GitHub</string>
     <string name="report_send">Gửi</string>
@@ -1818,7 +1819,6 @@
     <string name="report_reply_action">Trả lời</string>
     <string name="report_reply_hint">Câu trả lời của bạn</string>
     <string name="report_who_you">Bạn</string>
-    <string name="report_who_other">Một người gặp cùng vấn đề</string>
     <string name="report_reply_not_sent">Câu trả lời của bạn chưa được gửi</string>
     <string name="report_reply_limited">Đã đạt số câu trả lời tối đa hôm nay. Hãy thử lại vào ngày mai.</string>
     <string name="report_reply_refused">Báo cáo này không còn nhận câu trả lời.</string>
@@ -1834,7 +1834,7 @@
     <string name="your_reports_on_github">Trên GitHub</string>
     <string name="your_reports_load_failed">Không tải được phản hồi. Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="your_reports_no_answers">Chưa có phản hồi. Bạn sẽ nhận thông báo khi có.</string>
-    <string name="your_reports_reply_on_github">Báo cáo này được gửi trước khi có tính năng trả lời từ NectarLink, nên hãy trả lời trên GitHub.</string>
+    <string name="your_reports_reply_on_github">Báo cáo này không nhận trả lời từ NectarLink, nên hãy trả lời trên GitHub.</string>
     <string name="your_reports_reply_sent">Đã gửi. Câu trả lời đã có trong báo cáo.</string>
     <string name="your_reports_sending">Đang gửi</string>
     <string name="your_reports_send">Gửi</string>

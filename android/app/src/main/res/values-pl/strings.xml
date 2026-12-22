@@ -1801,6 +1801,7 @@
     <string name="report_part_health">Jak działały funkcje</string>
     <string name="report_part_crashes">Awarie</string>
     <string name="report_part_log">Dziennik aktywności</string>
+    <string name="report_not_made">Nie udało się utworzyć zgłoszenia. Wróć i spróbuj ponownie.</string>
     <string name="report_copy">Kopiuj</string>
     <string name="report_open_github">Otwórz na GitHubie</string>
     <string name="report_send">Wyślij</string>
@@ -1906,7 +1907,6 @@
     <string name="report_reply_action">Odpowiedz</string>
     <string name="report_reply_hint">Twoja odpowiedź</string>
     <string name="report_who_you">Ty</string>
-    <string name="report_who_other">Ktoś z tym samym problemem</string>
     <string name="report_reply_not_sent">Twoja odpowiedź nie została wysłana</string>
     <string name="report_reply_limited">To limit odpowiedzi na dziś. Spróbuj jutro.</string>
     <string name="report_reply_refused">To zgłoszenie nie przyjmuje już odpowiedzi.</string>
@@ -1922,7 +1922,7 @@
     <string name="your_reports_on_github">Na GitHubie</string>
     <string name="your_reports_load_failed">Nie udało się wczytać odpowiedzi. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="your_reports_no_answers">Jeszcze nie ma odpowiedzi. Dostaniesz powiadomienie, gdy się pojawi.</string>
-    <string name="your_reports_reply_on_github">To zgłoszenie wysłano, zanim można było odpowiadać z NectarLink, więc odpowiedz na GitHubie.</string>
+    <string name="your_reports_reply_on_github">Na to zgłoszenie nie można odpowiadać z NectarLink, więc odpowiedz na GitHubie.</string>
     <string name="your_reports_reply_sent">Wysłano. Jest już przy zgłoszeniu.</string>
     <string name="your_reports_sending">Wysyłanie</string>
     <string name="your_reports_send">Wyślij</string>

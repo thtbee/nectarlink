@@ -1797,6 +1797,7 @@
     <string name="report_part_health">Cómo han ido las funciones</string>
     <string name="report_part_crashes">Cierres inesperados</string>
     <string name="report_part_log">Registro de actividad</string>
+    <string name="report_not_made">No se pudo crear el informe. Vuelve atrás e inténtalo de nuevo.</string>
     <string name="report_copy">Copiar</string>
     <string name="report_open_github">Abrir en GitHub</string>
     <string name="report_send">Enviar</string>
@@ -1902,7 +1903,6 @@
     <string name="report_reply_action">Responder</string>
     <string name="report_reply_hint">Tu respuesta</string>
     <string name="report_who_you">Tú</string>
-    <string name="report_who_other">Alguien con el mismo problema</string>
     <string name="report_reply_not_sent">Tu respuesta no se envió</string>
     <string name="report_reply_limited">Es el máximo de respuestas por hoy. Inténtalo mañana.</string>
     <string name="report_reply_refused">Este informe ya no admite respuestas.</string>
@@ -1918,7 +1918,7 @@
     <string name="your_reports_on_github">En GitHub</string>
     <string name="your_reports_load_failed">No se pudieron cargar las respuestas. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="your_reports_no_answers">Aún no hay respuestas. Recibirás una notificación cuando haya una.</string>
-    <string name="your_reports_reply_on_github">Este informe se envió antes de las respuestas desde NectarLink, así que responde en GitHub.</string>
+    <string name="your_reports_reply_on_github">Este informe no admite respuestas desde NectarLink, así que responde en GitHub.</string>
     <string name="your_reports_reply_sent">Enviado. Ya está en el informe.</string>
     <string name="your_reports_sending">Enviando</string>
     <string name="your_reports_send">Enviar</string>

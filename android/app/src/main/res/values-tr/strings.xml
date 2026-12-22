@@ -1786,6 +1786,7 @@
     <string name="report_part_health">Özellikler nasıl çalıştı</string>
     <string name="report_part_crashes">Çökmeler</string>
     <string name="report_part_log">Etkinlik günlüğü</string>
+    <string name="report_not_made">Rapor oluşturulamadı. Geri dönüp tekrar deneyin.</string>
     <string name="report_copy">Kopyala</string>
     <string name="report_open_github">GitHub\'da aç</string>
     <string name="report_send">Gönder</string>
@@ -1891,7 +1892,6 @@
     <string name="report_reply_action">Yanıtla</string>
     <string name="report_reply_hint">Yanıtınız</string>
     <string name="report_who_you">Siz</string>
-    <string name="report_who_other">Aynı sorunu yaşayan biri</string>
     <string name="report_reply_not_sent">Yanıtınız gönderilmedi</string>
     <string name="report_reply_limited">Bugünkü yanıt sınırına ulaşıldı. Yarın yeniden deneyin.</string>
     <string name="report_reply_refused">Bu rapor artık yanıt kabul etmiyor.</string>
@@ -1907,7 +1907,7 @@
     <string name="your_reports_on_github">GitHub\'da</string>
     <string name="your_reports_load_failed">Yanıtlar yüklenemedi. Bağlantıyı denetleyip yeniden deneyin.</string>
     <string name="your_reports_no_answers">Henüz yanıt yok. Bir yanıt geldiğinde bildirim alacaksınız.</string>
-    <string name="your_reports_reply_on_github">Bu rapor NectarLink\'ten yanıt verme özelliğinden önce gönderildi, bu yüzden GitHub\'da yanıtlayın.</string>
+    <string name="your_reports_reply_on_github">Bu rapora NectarLink\'ten yanıt verilemiyor, bu yüzden GitHub\'da yanıtlayın.</string>
     <string name="your_reports_reply_sent">Gönderildi. Artık raporda.</string>
     <string name="your_reports_sending">Gönderiliyor</string>
     <string name="your_reports_send">Gönder</string>

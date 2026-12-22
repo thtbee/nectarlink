@@ -1787,6 +1787,7 @@
     <string name="report_part_health">Wie die Funktionen liefen</string>
     <string name="report_part_crashes">Abstürze</string>
     <string name="report_part_log">Aktivitätsprotokoll</string>
+    <string name="report_not_made">Der Bericht konnte nicht erstellt werden. Geh zurück und versuch es noch einmal.</string>
     <string name="report_copy">Kopieren</string>
     <string name="report_open_github">Auf GitHub öffnen</string>
     <string name="report_send">Senden</string>
@@ -1892,7 +1893,6 @@
     <string name="report_reply_action">Antworten</string>
     <string name="report_reply_hint">Deine Antwort</string>
     <string name="report_who_you">Du</string>
-    <string name="report_who_other">Jemand mit demselben Problem</string>
     <string name="report_reply_not_sent">Deine Antwort wurde nicht gesendet</string>
     <string name="report_reply_limited">Das sind die meisten Antworten für heute. Versuche es morgen wieder.</string>
     <string name="report_reply_refused">Dieser Bericht nimmt keine Antworten mehr an.</string>
@@ -1908,7 +1908,7 @@
     <string name="your_reports_on_github">Auf GitHub</string>
     <string name="your_reports_load_failed">Die Antworten konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="your_reports_no_answers">Noch keine Antworten. Du bekommst eine Benachrichtigung, sobald es eine gibt.</string>
-    <string name="your_reports_reply_on_github">Dieser Bericht wurde vor den Antworten aus NectarLink gesendet, antworte also auf GitHub.</string>
+    <string name="your_reports_reply_on_github">Auf diesen Bericht kannst du nicht aus NectarLink antworten, antworte also auf GitHub.</string>
     <string name="your_reports_reply_sent">Gesendet. Es steht jetzt beim Bericht.</string>
     <string name="your_reports_sending">Wird gesendet</string>
     <string name="your_reports_send">Senden</string>

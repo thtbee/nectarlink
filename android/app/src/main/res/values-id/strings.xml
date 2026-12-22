@@ -222,7 +222,7 @@
     <string name="your_reports_on_github">Di GitHub</string>
     <string name="your_reports_load_failed">Jawaban tidak dapat dimuat. Periksa koneksi dan coba lagi.</string>
     <string name="your_reports_no_answers">Belum ada jawaban. Anda akan mendapat notifikasi saat ada.</string>
-    <string name="your_reports_reply_on_github">Laporan ini dikirim sebelum ada balasan dari NectarLink, jadi jawablah di GitHub.</string>
+    <string name="your_reports_reply_on_github">Laporan ini tidak bisa dibalas dari NectarLink, jadi jawablah di GitHub.</string>
     <string name="your_reports_reply_sent">Terkirim. Sudah masuk ke laporan.</string>
     <string name="your_reports_sending">Mengirim</string>
     <string name="your_reports_send">Kirim</string>
@@ -404,6 +404,7 @@
     <string name="report_part_health">Kinerja fitur selama ini</string>
     <string name="report_part_crashes">Crash</string>
     <string name="report_part_log">Log aktivitas</string>
+    <string name="report_not_made">Laporan tidak bisa dibuat. Kembali dan coba lagi.</string>
     <string name="report_copy">Salin</string>
     <string name="report_open_github">Buka di GitHub</string>
     <string name="report_send">Kirim</string>
@@ -440,7 +441,6 @@
     <string name="report_reply_action">Balas</string>
     <string name="report_reply_hint">Balasan Anda</string>
     <string name="report_who_you">Anda</string>
-    <string name="report_who_other">Seseorang dengan masalah yang sama</string>
     <string name="report_reply_not_sent">Balasan Anda tidak terkirim</string>
     <string name="report_reply_limited">Itu batas balasan untuk hari ini. Coba lagi besok.</string>
     <string name="report_reply_refused">Laporan ini tidak dapat menerima balasan lagi.</string>
