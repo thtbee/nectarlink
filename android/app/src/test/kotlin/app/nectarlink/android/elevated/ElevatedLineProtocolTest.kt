@@ -385,7 +385,7 @@ class ElevatedLineProtocolTest {
     }
 
     @Test
-    fun aLineOverTheCapEndsTheConnection() {
+    fun aLineOverTheCapIsNotRead() {
         with(InputServer) {
             assertEquals("1234", StringReader("1234\n").nextLine(maxChars = 4))
             try {
@@ -395,7 +395,7 @@ class ElevatedLineProtocolTest {
                 assertEquals("line too long", expected.message)
             }
             // The line cap, as the helper uses it.
-            assertEquals(256 * 1024, MAX_LINE_CHARS)
+            assertEquals(720 * 1024, MAX_LINE_CHARS)
             val longest = "T " + "a".repeat(MAX_LINE_CHARS - 2)
             assertEquals(longest, StringReader(longest + "\n").nextLine())
             try {

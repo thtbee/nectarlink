@@ -491,9 +491,9 @@ class AppDisplay(
 
     private fun launch(pkg: String, display: Int, userId: Int, cloned: Boolean) {
         val command = launchCommand(pkg, display, userId, cloned, ::launcherActivity)
-        val process = Runtime.getRuntime().exec(command)
-        val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
-        process.waitFor()
+        // One that hangs leaves the window without its app, and is given up: closing the window still works.
+        val said = InputServer.runForResult(command.asList(), timeoutMs = LAUNCH_MS)?.second
+            ?: "Error: starting the app took too long"
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
             System.err.println("launching $pkg (user $userId): ${said.trim().lines().joinToString(" | ")}")
         }
@@ -502,14 +502,14 @@ class AppDisplay(
 
     /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
     private fun launcherActivity(pkg: String, userId: Int): String? = runCatching {
-        val process = Runtime.getRuntime().exec(
-            arrayOf(
+        val said = InputServer.runForResult(
+            listOf(
                 "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
                 "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg,
             ),
-        )
-        val last = process.inputStream.bufferedReader().readLines().lastOrNull { it.isNotBlank() }?.trim()
-        process.waitFor()
+            timeoutMs = LAUNCH_MS,
+        )?.second
+        val last = said?.lines()?.lastOrNull { it.isNotBlank() }?.trim()
         last?.takeIf { it.startsWith("$pkg/") }
     }.getOrNull()
 
@@ -692,6 +692,8 @@ class AppDisplay(
 
         /** How often an open window counts as activity; well under any screen timeout. */
         private const val KEEP_ACTIVE_MS = 4_000L
+        /** How long finding or starting the app may take. */
+        private const val LAUNCH_MS = 10_000L
         private const val INTERACTIVE_CHECK_MS = 500L
         private const val ROTATION_CHECK_MS = 250L
 
