@@ -7,8 +7,12 @@
 
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
-use std::sync::{OnceLock, mpsc};
-use std::time::Duration;
+use std::sync::{
+    Mutex, OnceLock,
+    atomic::{AtomicBool, AtomicU64, Ordering},
+    mpsc,
+};
+use std::time::{Duration, Instant};
 
 use nectarlink_core::AudioOutputDevice;
 
@@ -196,8 +200,58 @@ pub(crate) fn parse_pactl_subscribe_line(line: &str) -> bool {
 
 const CMD_TIMEOUT: Duration = Duration::from_millis(800);
 
+/// Counts what changed in the sound settings, seen by [`watch`] or done here.
+static CHANGES: AtomicU64 = AtomicU64::new(0);
+/// Whether [`watch`] hears of changes made elsewhere.
+static WATCHING: AtomicBool = AtomicBool::new(false);
+
+fn changed_here() {
+    CHANGES.fetch_add(1, Ordering::AcqRel);
+}
+
+/// Counts a change made here once it's done, whichever way that went.
+struct ChangedAfter;
+
+impl Drop for ChangedAfter {
+    fn drop(&mut self) {
+        changed_here();
+    }
+}
+
+/// An answer from the sound server, kept while nothing changed: the Deck, the
+/// Shelf and the phones ask for the same three as the app starts, and each
+/// answer takes a program or two.
+struct Kept<T>(Mutex<Option<(u64, Instant, T)>>);
+
+impl<T: Clone> Kept<T> {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    fn get(&self, read: impl FnOnce() -> T) -> T {
+        let limit = if WATCHING.load(Ordering::Acquire) { 10_000 } else { 300 };
+        let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        // Before reading: a change during it makes the answer old.
+        let changes = CHANGES.load(Ordering::Acquire);
+        if let Some((then, at, value)) = &*kept
+            && *then == changes
+            && at.elapsed() < Duration::from_millis(limit)
+        {
+            return value.clone();
+        }
+        let value = read();
+        *kept = Some((changes, Instant::now(), value.clone()));
+        value
+    }
+}
+
 /// Reads the default speaker endpoint's `(volume_percent, muted)`.
 pub fn speaker_state() -> Option<(u8, bool)> {
+    static KEPT: Kept<Option<(u8, bool)>> = Kept::new();
+    KEPT.get(read_speaker_state)
+}
+
+fn read_speaker_state() -> Option<(u8, bool)> {
     if let Some(out) = super::run_cmd_timeout("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"], CMD_TIMEOUT)
         && out.status.success()
         && let Some(state) = parse_wpctl_volume(&String::from_utf8_lossy(&out.stdout))
@@ -224,6 +278,7 @@ pub fn speaker_state() -> Option<(u8, bool)> {
 
 /// Sets the default speaker endpoint's master volume (`0..=100`).
 pub fn set_speaker_volume(level: u8) -> Result<(), String> {
+    let _changed = ChangedAfter;
     let clamped = level.min(100);
     let arg = format!("{clamped}%");
     if super::run_cmd_timeout("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &arg], CMD_TIMEOUT)
@@ -239,6 +294,7 @@ pub fn set_speaker_volume(level: u8) -> Result<(), String> {
 
 /// Sets the default speaker endpoint's mute state.
 pub fn set_speaker_mute(muted: bool) -> Result<(), String> {
+    let _changed = ChangedAfter;
     let flag = if muted { "1" } else { "0" };
     if super::run_cmd_timeout("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", flag], CMD_TIMEOUT)
         .is_some_and(|o| o.status.success())
@@ -290,6 +346,11 @@ pub fn toggle_speaker_mute() -> Result<bool, String> {
 
 /// Reads whether the default capture (microphone) endpoint is muted.
 pub fn mic_muted() -> Option<bool> {
+    static KEPT: Kept<Option<bool>> = Kept::new();
+    KEPT.get(read_mic_muted)
+}
+
+fn read_mic_muted() -> Option<bool> {
     if let Some(out) = super::run_cmd_timeout("wpctl", &["get-volume", "@DEFAULT_AUDIO_SOURCE@"], CMD_TIMEOUT)
         && out.status.success()
         && let Some((_, muted)) = parse_wpctl_volume(&String::from_utf8_lossy(&out.stdout))
@@ -309,6 +370,7 @@ pub fn mic_muted() -> Option<bool> {
 
 /// Toggles mute on the default capture (microphone) endpoint and returns the new muted state.
 pub fn toggle_mic_mute() -> Result<bool, String> {
+    let _changed = ChangedAfter;
     let current = mic_muted().unwrap_or(false);
     let next = !current;
     let flag = if next { "1" } else { "0" };
@@ -317,19 +379,47 @@ pub fn toggle_mic_mute() -> Result<bool, String> {
     {
         return Ok(next);
     }
-    let _ = super::run_cmd_timeout("pactl", &["set-source-mute", "@DEFAULT_SOURCE@", flag], CMD_TIMEOUT);
-    Ok(next)
+    pactl_done(
+        super::run_cmd_timeout("pactl", &["set-source-mute", "@DEFAULT_SOURCE@", flag], CMD_TIMEOUT),
+        "set the microphone mute",
+    )
+    .map(|()| next)
 }
 
 /// Lists active audio output sinks on this PC, marking the current default
 /// output (`is_default: true`) and sorting the default first.
 pub fn output_devices() -> Vec<AudioOutputDevice> {
-    if let Some(wpctl_out) = super::run_cmd_timeout("wpctl", &["status"], CMD_TIMEOUT)
-        && wpctl_out.status.success()
-    {
-        let parsed = parse_wpctl_status_sinks(&String::from_utf8_lossy(&wpctl_out.stdout));
+    static KEPT: Kept<Vec<AudioOutputDevice>> = Kept::new();
+    KEPT.get(read_output_devices)
+}
+
+/// What `wpctl status` prints, with the nodes' own names instead of the ones
+/// for people when `names`.
+fn wpctl_status(names: bool) -> Option<String> {
+    let args: &[&str] = if names { &["status", "--name"] } else { &["status"] };
+    super::run_cmd_timeout("wpctl", args, CMD_TIMEOUT)
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// Gives each device its node's name as ID. The number `wpctl` lists is
+/// another one after a restart, and the players (`pacat --device`, `pw-play
+/// --target`) take it for something else.
+fn with_node_names(mut devices: Vec<AudioOutputDevice>, names: &str) -> Vec<AudioOutputDevice> {
+    let named = parse_wpctl_status_sinks(names);
+    for device in &mut devices {
+        if let Some(node) = named.iter().find(|n| n.id == device.id) {
+            device.id.clone_from(&node.name);
+        }
+    }
+    devices
+}
+
+fn read_output_devices() -> Vec<AudioOutputDevice> {
+    if let Some(status) = wpctl_status(false) {
+        let parsed = parse_wpctl_status_sinks(&status);
         if !parsed.is_empty() {
-            return parsed;
+            return with_node_names(parsed, &wpctl_status(true).unwrap_or_default());
         }
     }
 
@@ -357,13 +447,9 @@ pub fn set_default_output_device(id: &str) -> Result<(), String> {
         return Err("output device id is invalid".to_string());
     }
 
-    let status_out = super::run_cmd_timeout("wpctl", &["status"], CMD_TIMEOUT)
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default();
-    let status_name_out = super::run_cmd_timeout("wpctl", &["status", "--name"], CMD_TIMEOUT)
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    let _changed = ChangedAfter;
+    let status_out = wpctl_status(false).unwrap_or_default();
+    let status_name_out = wpctl_status(true);
 
     if let Some(node_id) = resolve_wpctl_sink_node_id(&status_out, status_name_out.as_deref(), trimmed)
         && super::run_cmd_timeout("wpctl", &["set-default", &node_id], CMD_TIMEOUT)
@@ -390,11 +476,44 @@ pub fn watch(changed: fn()) {
     let _ = std::thread::Builder::new().name("audio-watch".into()).spawn(move || watch_thread(changed));
 }
 
+/// The wait before `pactl subscribe` is started again after it ended (the
+/// sound server restarted, say), doubling up to the longest while it fails.
+const WATCH_AGAIN: Duration = Duration::from_secs(1);
+const WATCH_AGAIN_MAX: Duration = Duration::from_secs(60);
+
 fn watch_thread(changed: fn()) {
+    let mut wait = WATCH_AGAIN;
+    loop {
+        let started = Instant::now();
+        let ran = watch_once(changed);
+        WATCHING.store(false, Ordering::Release);
+        if let Err(error) = ran {
+            tracing::debug!(%error, "can't follow sound changes");
+            return;
+        }
+        if started.elapsed() > WATCH_AGAIN_MAX {
+            wait = WATCH_AGAIN;
+        }
+        std::thread::sleep(wait);
+        wait = (wait * 2).min(WATCH_AGAIN_MAX);
+        // The devices can be others now.
+        changed_here();
+        changed();
+    }
+}
+
+/// `pactl subscribe`, with its events in English: they're read here.
+fn subscribe_command() -> Command {
+    let mut cmd = Command::new("pactl");
+    cmd.arg("subscribe").env("LC_ALL", "C").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd
+}
+
+/// Follows the sound server until `pactl` ends. An error when it can't start.
+fn watch_once(changed: fn()) -> std::io::Result<()> {
     use std::os::unix::process::CommandExt;
 
-    let mut cmd = Command::new("pactl");
-    cmd.arg("subscribe").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    let mut cmd = subscribe_command();
     // SAFETY: `prctl(PR_SET_PDEATHSIG, SIGTERM)` is async-signal-safe.
     unsafe {
         cmd.pre_exec(|| {
@@ -402,21 +521,25 @@ fn watch_thread(changed: fn()) {
             Ok(())
         });
     }
-    let Ok(mut child) = cmd.spawn() else {
-        return;
-    };
+    let mut child = cmd.spawn()?;
     let Some(stdout) = child.stdout.take() else {
         let _ = child.kill();
         let _ = child.wait();
-        return;
+        return Ok(());
     };
+    // From here on; what was read before may be old already.
+    changed_here();
+    WATCHING.store(true, Ordering::Release);
 
     let (tx, rx) = mpsc::channel::<()>();
     let _ = std::thread::Builder::new().name("audio-watch-reader".into()).spawn(move || {
         let reader = BufReader::new(stdout);
         for line in reader.lines().map_while(Result::ok) {
-            if parse_pactl_subscribe_line(&line) && tx.send(()).is_err() {
-                break;
+            if parse_pactl_subscribe_line(&line) {
+                changed_here();
+                if tx.send(()).is_err() {
+                    break;
+                }
             }
         }
     });
@@ -428,11 +551,39 @@ fn watch_thread(changed: fn()) {
 
     let _ = child.kill();
     let _ = child.wait();
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sound_changes_are_followed_in_english() {
+        let cmd = subscribe_command();
+        assert!(cmd.get_envs().any(|(name, value)| name == "LC_ALL" && value.is_some_and(|v| v == "C")));
+    }
+
+    #[test]
+    fn an_answer_is_kept_until_something_changes() {
+        let kept = Kept::new();
+        let reads = std::cell::Cell::new(0);
+        let read = || {
+            reads.set(reads.get() + 1);
+            reads.get()
+        };
+        let first = kept.get(read);
+        assert_eq!((first, reads.get()), (1, 1));
+        changed_here();
+        assert_eq!(kept.get(read), 2);
+        // A change while it's read: the next one asks again.
+        changed_here();
+        kept.get(|| {
+            changed_here();
+            0
+        });
+        assert_eq!(kept.get(read), 3);
+    }
 
     #[test]
     fn a_failed_or_missing_pactl_is_an_error() {
@@ -522,6 +673,12 @@ Audio
         assert_eq!(devices[1].name, "Built-in Audio Analog Stereo");
         assert!(!devices[1].is_default);
 
+        // The players and the saved choice go by the node's name.
+        let ids: Vec<_> = with_node_names(devices.clone(), status_name).into_iter().map(|d| d.id).collect();
+        assert_eq!(ids, ["bluez_output.AA_BB_CC_DD_EE_FF.1", "alsa_output.pci-0000_00_1f.3.analog-stereo"]);
+        assert_eq!(with_node_names(devices.clone(), ""), devices, "an older wpctl without --name");
+
+        // A number an older phone still has.
         assert_eq!(resolve_wpctl_sink_node_id(status, Some(status_name), "58").as_deref(), Some("58"));
         assert_eq!(
             resolve_wpctl_sink_node_id(status, Some(status_name), "Built-in Audio Analog Stereo").as_deref(),
