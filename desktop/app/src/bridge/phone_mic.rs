@@ -96,22 +96,39 @@ impl qobject::PhoneMic {
         };
         let (device, device_name) =
             phone_mic::phone().map(|(id, name)| (id.to_string(), name)).unwrap_or_default();
-        let (devices, output) = phone_mic::outputs();
+        self.as_mut().set_phase(QString::from(phase));
+        self.as_mut().set_device(QString::from(&device));
+        self.as_mut().set_device_name(QString::from(&device_name));
+        self.as_mut().set_gain(phone_mic::gain() as i32);
+        self.as_mut().set_min_gain(phone_mic::MIN_GAIN as i32);
+        self.as_mut().set_max_gain(phone_mic::MAX_GAIN as i32);
+        self.look_for_outputs();
+    }
+
+    /// Lists the sound outputs away from the GUI thread: Windows asks each
+    /// device for its name, and this runs at every change to a phone.
+    fn look_for_outputs(self: Pin<&mut Self>) {
+        static OUTPUTS: crate::worker::Latest = crate::worker::Latest::new("mic-outputs");
+        let qt = self.qt_thread();
+        OUTPUTS.ask(phone_mic::outputs, move |(devices, output)| {
+            let _ = qt.queue(move |object| object.show_outputs(devices, output));
+        });
+    }
+
+    fn show_outputs(
+        mut self: Pin<&mut Self>,
+        devices: Vec<nectarlink_core::AudioOutputDevice>,
+        output: Option<String>,
+    ) {
         let list: Vec<_> =
             devices.iter().map(|d| serde_json::json!({ "id": d.id, "name": d.name })).collect();
         let chosen = output.as_deref().and_then(|id| devices.iter().find(|d| d.id == id));
         let name = chosen.map(|d| d.name.clone()).unwrap_or_default();
         let cable = chosen.is_some_and(|d| phone_mic::is_cable(&d.name));
-        self.as_mut().set_phase(QString::from(phase));
-        self.as_mut().set_device(QString::from(&device));
-        self.as_mut().set_device_name(QString::from(&device_name));
         self.as_mut().set_outputs(QString::from(&serde_json::Value::Array(list).to_string()));
         self.as_mut().set_output(QString::from(output.unwrap_or_default().as_str()));
         self.as_mut().set_output_name(QString::from(&name));
-        self.as_mut().set_cable(cable);
-        self.as_mut().set_gain(phone_mic::gain() as i32);
-        self.as_mut().set_min_gain(phone_mic::MIN_GAIN as i32);
-        self.as_mut().set_max_gain(phone_mic::MAX_GAIN as i32);
+        self.set_cable(cable);
     }
 
     pub fn start(&self, device: &QString) {

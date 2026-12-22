@@ -957,6 +957,8 @@ pub struct PreferencesRust {
     ring_sound_missing: bool,
     received_folder: QString,
     received_pick: u64,
+    /// The same for the recordings folder.
+    recordings_pick: u64,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
     timeline_retention_days: i32,
@@ -1673,14 +1675,30 @@ impl qobject::Preferences {
     }
 
     pub fn choose_recordings_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = picked_folder(url, "recordings") else {
+        let pick = self.recordings_pick.wrapping_add(1);
+        self.as_mut().rust_mut().recordings_pick = pick;
+        let Some(path) = local_folder(url, "recordings") else {
             return;
         };
-        self.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
-        self.as_mut().set_recordings_folder(QString::from(&path.to_string_lossy().into_owned()));
-        self.as_mut().set_recordings_folder_is_default(false);
-        crate::recordings::set_folder(Some(path));
-        self.save();
+        let qt = self.qt_thread();
+        // Tries a file in it, which on a network drive can take seconds.
+        nectarlink_core::threads::spawn("recordings-folder", move || {
+            let writable = crate::settings::folder_is_writable(&path);
+            let _ = qt.queue(move |mut p| {
+                if p.recordings_pick != pick {
+                    return;
+                }
+                if !writable {
+                    folder_unwritable("recordings");
+                    return;
+                }
+                p.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
+                p.as_mut().set_recordings_folder(QString::from(&path.to_string_lossy().into_owned()));
+                p.as_mut().set_recordings_folder_is_default(false);
+                crate::recordings::set_folder(Some(path));
+                p.save();
+            });
+        });
     }
 
     pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
@@ -1728,6 +1746,8 @@ impl qobject::Preferences {
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
         let default = crate::recordings::default_folder();
+        let pick = self.recordings_pick.wrapping_add(1);
+        self.as_mut().rust_mut().recordings_pick = pick;
         self.as_mut().rust_mut().custom_recordings_folder = None;
         self.as_mut().set_recordings_folder(QString::from(&default.to_string_lossy().into_owned()));
         self.as_mut().set_recordings_folder_is_default(true);
