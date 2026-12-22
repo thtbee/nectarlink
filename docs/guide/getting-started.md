@@ -107,7 +107,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
 </p>
 
 1. **Welcome**: Introduces the companion app.
-2. **Permissions**: One at a time, each with what it's for. Allow only what you use, and change any of them later in Settings:
+2. **Permissions**: One at a time, each with what it's for. Once you allow one, the next comes by itself; **Next** passes one over. Allow only what you use, and change any of them later in Settings:
    - **Notifications**: See, dismiss and reply to phone notifications on your PC, and control media.
    - **Unrestricted battery**: Keeps your phone reachable when the screen is off.
    - **Calls**: See incoming calls on your PC, answer or decline them, and dial.

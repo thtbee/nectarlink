@@ -7,6 +7,16 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,10 +38,12 @@ import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,11 +51,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.android.core.BackgroundAccess
@@ -59,7 +76,9 @@ import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import kotlinx.coroutines.launch
+import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.Motion
+import kotlinx.coroutines.delay
 
 private data class WalkthroughPermissionSpec(
     val id: String,
@@ -86,6 +105,9 @@ internal fun PermissionsStepContent(
     // Cards whose Grant was tapped, so restricted-settings help shows only
     // after Android has had its chance (its menu item appears only then).
     var attempted by rememberSaveable { mutableStateOf("") }
+    // The card whose Allow was tapped last: once it's granted, the next one comes ([afterAllow]).
+    var asked by rememberSaveable { mutableStateOf<String?>(null) }
+    val reducedMotion = LocalReducedMotion.current
     val mayBeRestricted = remember { BackgroundAccess.mayBeRestricted(context) }
     val appInfo = { runCatching { context.startActivity(BackgroundAccess.appDetailsIntent(context)) } }
 
@@ -200,6 +222,25 @@ internal fun PermissionsStepContent(
     val safeIndex = activeCardIndex.coerceIn(0, specs.lastIndex)
     val currentSpec = specs[safeIndex]
     val grantedCount = specs.count { it.granted }
+    fun show(index: Int) {
+        activeCardIndex = index
+        asked = null
+    }
+
+    val cards by rememberUpdatedState(specs.map { PermissionCard(it.id, it.granted) })
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, safeIndex, asked, currentSpec.granted) {
+        if (afterAllow(cards, safeIndex, asked) == AfterAllow.Stay) return@LaunchedEffect
+        // Back from Android's prompt or settings first, so the check and the move are seen.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(ALLOWED_SHOWN_MS)
+            when (val after = afterAllow(cards, safeIndex, asked)) {
+                AfterAllow.Stay -> Unit
+                AfterAllow.Finished -> asked = null
+                is AfterAllow.MoveTo -> show(after.index)
+            }
+        }
+    }
 
     StepPage(
         title = stringResource(R.string.walkthrough_permissions_title),
@@ -249,7 +290,7 @@ internal fun PermissionsStepContent(
                         .weight(1f)
                         .height(40.dp)
                         .semantics { contentDescription = dotDesc }
-                        .selectable(selected = isSelected, role = Role.Tab) { activeCardIndex = idx },
+                        .selectable(selected = isSelected, role = Role.Tab) { show(idx) },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (spec.granted) {
@@ -278,15 +319,21 @@ internal fun PermissionsStepContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val counter = stringResource(
+                if (currentSpec.optional) R.string.walkthrough_perm_counter_optional else R.string.walkthrough_perm_counter,
+                safeIndex + 1,
+                specs.size,
+            )
+            // Says which card came, after what TalkBack is reading; its focus stays where it is.
+            val announced = stringResource(R.string.walkthrough_perm_dot_desc, counter, stringResource(currentSpec.titleRes))
             Text(
-                text = stringResource(
-                    if (currentSpec.optional) R.string.walkthrough_perm_counter_optional else R.string.walkthrough_perm_counter,
-                    safeIndex + 1,
-                    specs.size,
-                ),
+                text = counter,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                modifier = Modifier.weight(1f).padding(end = 12.dp).semantics {
+                    contentDescription = announced
+                    liveRegion = LiveRegionMode.Polite
+                },
             )
             StatusPillBadge(
                 label = stringResource(
@@ -296,51 +343,93 @@ internal fun PermissionsStepContent(
             )
         }
 
-        Text(
-            text = stringResource(currentSpec.titleRes),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text = stringResource(currentSpec.whatItDoesRes),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            text = stringResource(currentSpec.whatAndroidRequiresRes),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (currentSpec.restrictable &&
-            mayBeRestricted &&
-            !currentSpec.granted &&
-            currentSpec.id in attempted.split(',')
-        ) {
-            RestrictedSettingsHelp(onOpenAppInfo = { appInfo() })
+        AnimatedContent(
+            targetState = safeIndex,
+            transitionSpec = {
+                val change = if (reducedMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    val towards = if (targetState >= initialState) SlideDirection.Start else SlideDirection.End
+                    (fadeIn(Motion.fade(delayMs = 60)) + slideIntoContainer(towards, Motion.gentle()) { it / 9 }) togetherWith
+                        (fadeOut(Motion.fade(90)) + slideOutOfContainer(towards, Motion.gentle()) { it / 9 })
+                }
+                change using SizeTransform(clip = false) { _, _ -> Motion.orSnap(reducedMotion, Motion.standard()) }
+            },
+            label = "walkthrough_permission",
+        ) { index ->
+            val spec = specs.getOrElse(index) { currentSpec }
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(spec.titleRes),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    // The status beside the counter says it in words.
+                    AnimatedVisibility(
+                        visible = spec.granted,
+                        enter = fadeIn(Motion.orSnap(reducedMotion, Motion.fade())) +
+                            scaleIn(Motion.orSnap(reducedMotion, Motion.snappy()), initialScale = 0.6f),
+                        exit = fadeOut(Motion.orSnap(reducedMotion, Motion.fade(Motion.FAST))) +
+                            scaleOut(Motion.orSnap(reducedMotion, Motion.snappy())),
+                    ) {
+                        Icon(
+                            painter = painterResource(NectarIcons.Check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(NectarIconSize.Md),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(spec.whatItDoesRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(spec.whatAndroidRequiresRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (spec.restrictable &&
+                    mayBeRestricted &&
+                    !spec.granted &&
+                    spec.id in attempted.split(',')
+                ) {
+                    RestrictedSettingsHelp(onOpenAppInfo = { appInfo() })
+                }
+            }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
-                onClick = {
-                    if (currentSpec.granted) {
+            if (currentSpec.granted) {
+                // Quiet once allowed, so the way on is what stands out.
+                OutlinedButton(
+                    onClick = {
+                        asked = null
                         currentSpec.onManage()
-                    } else {
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.walkthrough_perm_action_manage))
+                }
+            } else {
+                Button(
+                    onClick = {
                         if (currentSpec.id !in attempted.split(',')) attempted += ",${currentSpec.id}"
+                        asked = currentSpec.id
                         currentSpec.onGrant()
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    stringResource(
-                        if (currentSpec.granted) R.string.walkthrough_perm_action_manage else R.string.walkthrough_perm_action_grant,
-                    ),
-                )
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.walkthrough_perm_action_grant))
+                }
             }
             if (safeIndex < specs.lastIndex) {
                 FilledTonalButton(
-                    onClick = { activeCardIndex = safeIndex + 1 },
+                    onClick = { show(safeIndex + 1) },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(R.string.walkthrough_perm_action_next))
