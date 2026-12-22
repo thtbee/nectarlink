@@ -930,7 +930,6 @@ internal class PhoneCalls(
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
                 (granted(context, Manifest.permission.CALL_PHONE) || canFollow(context))
 
-        /** Whether it can list its SIMs and call on the one a PC picks (`call.sims`). */
         /**
          * "SIM 1 · Airtel": the slot, then the SIM's name, or the carrier's when
          * the SIM still has its default name ("SIM 1"), so the slot isn't said twice.
@@ -948,6 +947,7 @@ internal class PhoneCalls(
             }
         }
 
+        /** Whether it can list its SIMs and call on the one a PC picks (`call.sims`). */
         fun canListSims(context: Context) =
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
                 granted(context, Manifest.permission.CALL_PHONE) &&
