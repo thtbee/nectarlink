@@ -315,6 +315,39 @@ class ElevatedLineProtocolTest {
     }
 
     @Test
+    fun aClipThatDoesntFitGoesWithoutItsHtmlOrNotAtAll() {
+        // The most a PC sends, text and HTML together (CLIP_MAX_BYTES).
+        val half = "a".repeat(256 * 1024)
+        assertEquals("${b64(half)} ${b64(half)} 0", Elevated.clipLine(half, half, false))
+        val whole = "a".repeat(500 * 1024)
+        assertEquals("${b64(whole)}  1", Elevated.clipLine(whole, whole, true))
+        assertNull(Elevated.clipLine("a".repeat(600 * 1024), null, false))
+        // The app writes such a clip itself, and typed text isn't replaced by a paste of what was copied before.
+        assertFalse(Elevated.setClipboard("a".repeat(600 * 1024), null, display = 2))
+        assertFalse(Elevated.handleOn(null, 1f, 1f, MirrorInputEvent.Text("a".repeat(600 * 1024))))
+        Elevated.pointerStop()
+        assertEquals("FX", helper.next())
+    }
+
+    @Test
+    fun controllingThisPhoneShowsThePointerAgainOnceAnotherTookIt() {
+        val starts = queue("pointerStartReplies")
+        helper.onLine = { if (it.startsWith("FS ")) starts.offer("FI 1920 1080 1.0") }
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val move = app.nectarlink.core.DeviceInput.Move(4f, 0f)
+        assertTrue(DeviceControl.handle(context, move))
+        assertTrue(DeviceControl.handle(context, move))
+        assertEquals(listOf("FS left 0.5", "FM 6 0 0 0", "FM 6 0 0 0"), List(3) { helper.next() })
+
+        // A PC's mouse left, and the pointer went with it.
+        Elevated.pointerStop()
+        assertTrue(DeviceControl.handle(context, move))
+        assertEquals(listOf("FX", "FS left 0.5", "FM 6 0 0 0"), List(3) { helper.next() })
+        DeviceControl.stop()
+        assertEquals("FX", helper.next())
+    }
+
+    @Test
     fun anAppWindowsClipboardIsNotAcked() {
         assertTrue(Elevated.setClipboard("x", null, display = 2))
         assertEquals("@2 B ${b64("x")}  0", helper.next())

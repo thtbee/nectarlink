@@ -87,15 +87,4 @@ class HelperOffersTest {
         assertTrue(source.contains("connected = helperConnected,"))
         assertTrue(source.contains("HelperOffers.connected(hasPort = helper != null, hasLine = input != null)"))
     }
-
-    /** A refused line used to throw inside the write and drop the helper's line while Elevated still showed it running. */
-    @Test
-    fun a_refused_line_keeps_the_helper_connected() {
-        val sendNow = source.substringAfter("private fun sendNow(writer: Writer, line: String): Boolean {")
-        val refused = sendNow.substringBefore("return try {")
-        assertTrue(refused.contains("if (!HelperOffers.sendable(line)) {"))
-        assertTrue(refused.contains("return false"))
-        assertFalse(refused.contains("input = null"))
-        assertFalse(sendNow.substringBefore("private val PACKAGE").contains("require("))
-    }
 }
