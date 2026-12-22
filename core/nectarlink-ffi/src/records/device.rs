@@ -466,7 +466,7 @@ pub enum AppManageResult {
 }
 
 /// A PC window that can be viewed on the phone.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PcWindow {
     pub id: String,
     pub title: String,

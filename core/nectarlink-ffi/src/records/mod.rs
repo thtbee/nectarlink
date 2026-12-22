@@ -320,7 +320,13 @@ private_debug!(
     StorageEntry,
     ClipboardHistoryEntry,
     TimelineEntry,
-    FfiQueueItem
+    FfiQueueItem,
+    FfiQueueFile,
+    WatchFileOffer,
+    RemoteStorageEntry,
+    PcWindow,
+    crate::HandoffLink,
+    crate::OutgoingReport
 );
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]

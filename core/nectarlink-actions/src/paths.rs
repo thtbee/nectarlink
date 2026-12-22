@@ -8,7 +8,7 @@ use crate::error::ActionError;
 
 /// Folder names that hold keys, logins or browser data. Matched anywhere in
 /// the resolved path, ignoring case.
-const NEVER: [&str; 18] = [
+const NEVER: [&str; 20] = [
     ".ssh",
     ".gnupg",
     ".aws",
@@ -30,18 +30,30 @@ const NEVER: [&str; 18] = [
     "microsoft-edge-beta",
     "microsoft-edge-dev",
     "keyrings",
+    // Opera on macOS, and KDE's wallet.
+    "com.operasoftware.opera",
+    "kwalletd",
 ];
 
 /// File names that are logins, wherever they are.
-const NEVER_FILES: [&str; 7] =
-    [".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", ".credentials.json", ".env"];
+const NEVER_FILES: [&str; 9] = [
+    ".git-credentials",
+    ".netrc",
+    "_netrc",
+    ".npmrc",
+    ".pypirc",
+    ".credentials.json",
+    ".env",
+    ".pgpass",
+    "pgpass.conf",
+];
 
-/// File extensions of password vaults and certificate keys.
-const NEVER_EXTENSIONS: [&str; 5] = ["kdbx", "kdb", "pem", "p12", "pfx"];
+/// File extensions of password vaults, certificate and signing keys, and VPN logins.
+const NEVER_EXTENSIONS: [&str; 9] = ["kdbx", "kdb", "pem", "p12", "pfx", "jks", "keystore", "ppk", "ovpn"];
 
 /// Folder pairs for browser profiles, apps' logins and data (GitHub's CLI,
 /// Signal, Thunderbird) and NectarLink's own data (its keys and tokens).
-const NEVER_PAIRS: [(&str, &str); 19] = [
+const NEVER_PAIRS: [(&str, &str); 27] = [
     (".config", "gh"),
     ("roaming", "signal"),
     (".config", "signal"),
@@ -51,6 +63,14 @@ const NEVER_PAIRS: [(&str, &str); 19] = [
     ("google", "chrome"),
     (".mozilla", "firefox"),
     ("microsoft", "edge"),
+    ("opera software", "opera stable"),
+    (".config", "opera"),
+    (".config", "vivaldi"),
+    ("local", "vivaldi"),
+    ("application support", "vivaldi"),
+    (".config", "gcloud"),
+    ("roaming", "gcloud"),
+    ("roaming", "github cli"),
     ("mozilla", "firefox"),
     ("bravesoftware", "brave-browser"),
     // Chromium's profile on Linux (Flatpak's config, snap's common), and
@@ -113,7 +133,11 @@ fn is_private(path: &Path) -> bool {
         return true;
     }
     if let Some(file) = names.last() {
-        if NEVER_FILES.contains(&file.as_str()) || file.starts_with(".env.") {
+        // `credentials.toml` (Cargo), `credentials.tfrc.json`, `credentials.json`…
+        if NEVER_FILES.contains(&file.as_str())
+            || file.starts_with(".env.")
+            || file.starts_with("credentials.")
+        {
             return true;
         }
         if file
@@ -169,6 +193,18 @@ mod tests {
             "/Users/bee/Library/Application Support/Microsoft Edge/Default/Login Data",
             "/Users/bee/Library/Application Support/Chromium/Default/Cookies",
             "/home/bee/.local/share/keyrings/login.keyring",
+            "/home/bee/.cargo/credentials.toml",
+            "/home/bee/.terraform.d/credentials.tfrc.json",
+            "/home/bee/.config/gcloud/application_default_credentials.json",
+            "/home/bee/.config/vivaldi/Default/Login Data",
+            "/home/bee/.config/opera/Login Data",
+            "/Users/bee/Library/Application Support/com.operasoftware.Opera/Login Data",
+            "/home/bee/.local/share/kwalletd/kdewallet.kwl",
+            "/home/bee/.pgpass",
+            "/home/bee/keys/upload.jks",
+            "/home/bee/keys/release.keystore",
+            "/home/bee/putty/server.ppk",
+            "/home/bee/vpn/work.ovpn",
         ] {
             assert!(is_private(Path::new(p)), "{p}");
         }
@@ -180,6 +216,7 @@ mod tests {
             "/home/bee/Documents/auth.json",
             "/home/bee/src/chromium/README.md",
             "/home/bee/Documents/firefox/notes.txt",
+            "/home/bee/Music/Vivaldi/Spring.flac",
             "/home/bee/project/env.txt",
             "/home/bee/project/environment.json",
         ] {
@@ -190,6 +227,9 @@ mod tests {
         for p in [
             r"C:\Users\bee\AppData\Roaming\Nectarlink\api-token.json",
             r"C:\Users\bee\AppData\Local\Google\Chrome\User Data\Default\Login Data",
+            r"C:\Users\bee\AppData\Roaming\GitHub CLI\hosts.yml",
+            r"C:\Users\bee\AppData\Roaming\Opera Software\Opera Stable\Default\Login Data",
+            r"C:\Users\bee\AppData\Roaming\gcloud\credentials.db",
         ] {
             assert!(is_private(Path::new(p)), "{p}");
         }

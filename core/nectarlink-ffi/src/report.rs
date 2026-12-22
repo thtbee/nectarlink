@@ -284,7 +284,7 @@ pub fn report_issue_url() -> Option<String> {
 }
 
 /// A report ready to POST to [`report_services`]`/v1/report`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct OutgoingReport {
     pub rid: String,
     /// Sent as is, as `application/json`.
