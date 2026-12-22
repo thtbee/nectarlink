@@ -26,7 +26,15 @@ class DeskTaskStoreTest {
 
     private val file by lazy { File(folder.root, "desk_tasks.json") }
 
-    private fun store() = DeskTaskStore(file, writer = { it.run() }, now = { 1_000L })
+    private fun store() = DeskTaskStore(
+        file,
+        writer = {
+            // AtomicFile renames over the old file, which Android can and a test on Windows can't.
+            if (File.separatorChar == '\\') file.delete()
+            it.run()
+        },
+        now = { 1_000L },
+    )
 
     private fun DeskTaskStore.texts() = tasks.value.map { it.text }
 

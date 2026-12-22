@@ -211,7 +211,8 @@ class DeskTasksUiTest {
     @Test
     fun aTappedTaskOpensForChangesAndDeleteCanBeUndone() {
         add("one", "two")
-        show(graphite = true) { Sheet(edit = store.tasks.value[0].id, landscape = true) }
+        val first = store.tasks.value[0].id
+        show(graphite = true) { Sheet(edit = first, landscape = true) }
         compose.onNodeWithText(string(R.string.chat_action_delete)).performScrollTo().performClick()
         assertEquals(listOf("two"), store.tasks.value.map { it.text })
         compose.onNodeWithText(string(R.string.home_undo)).performScrollTo().performClick()
