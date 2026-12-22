@@ -883,7 +883,7 @@ const LATE_FOLLOWERS: &[Follower] = &[
 /// event only: the others, and the next events, go on.
 fn hand_out(followers: &[Follower], event: &nectarlink_core::NodeEvent) {
     for (name, follow) in followers {
-        crate::worker::guard(*name, || follow(event));
+        crate::worker::guard(name, || follow(event));
     }
 }
 
