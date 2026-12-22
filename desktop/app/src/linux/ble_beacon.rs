@@ -268,18 +268,23 @@ fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBea
             }
         }
     };
-    if !super::dbus_name_has_owner(&conn, BLUEZ) {
-        tracing::debug!("BLE beacon: BlueZ isn't running; exiting worker");
-        report(PcBeacon::NoAdapter);
-        RUNNING.store(false, Ordering::SeqCst);
-        return;
-    }
-
     let mut reported = None;
+    let mut served_by = None;
     while RUNNING.load(Ordering::Relaxed) {
         let wake_seen = STOP_MU.lock().unwrap_or_else(|e| e.into_inner()).1;
         let wanted = frame();
-        let objects = managed_objects(&conn);
+        // Asked only while it runs. It can start later than the app, or stop
+        // and start again: a USB adapter plugged in, an update.
+        let bluez = super::dbus_name_owner(&conn, BLUEZ);
+        let objects = bluez.as_ref().and_then(|_| managed_objects(&conn));
+        if bluez != served_by {
+            served_by = bluez;
+            if let Some(beacon) = beacon.as_mut() {
+                // Another BlueZ has never heard of the beacon.
+                beacon.adapter = None;
+                beacon.registered = None;
+            }
+        }
         if let (Some(objects), Some(beacon)) = (objects.as_ref(), beacon.as_mut()) {
             beacon.sync(&conn, objects, wanted);
         }
@@ -289,7 +294,7 @@ fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBea
             report(state);
         }
 
-        let wait = if wanted.is_none() {
+        let wait = if wanted.is_none() || served_by.is_none() {
             IDLE_CHECK_INTERVAL
         } else if state == PcBeacon::Broadcasting {
             BROADCASTING_CHECK_INTERVAL

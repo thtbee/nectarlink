@@ -4,8 +4,8 @@
 //! `bluetoothctl` fallback) and PipeWire/PulseAudio (`pactl set-card-profile`).
 
 use std::collections::HashMap;
-use std::process::{Command, Stdio};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
+use std::time::Duration;
 
 use zbus::zvariant::{OwnedObjectPath, OwnedValue};
 
@@ -16,7 +16,7 @@ const UUID_HFP_HF: &str = "0000111e-0000-1000-8000-00805f9b34fb";
 const UUID_A2DP_SOURCE: &str = "0000110a-0000-1000-8000-00805f9b34fb";
 
 /// How long BlueZ may take to reach a phone; it gives up by itself before that.
-const CONNECT_WITHIN: std::time::Duration = std::time::Duration::from_secs(40);
+const CONNECT_WITHIN: Duration = Duration::from_secs(40);
 
 type ManagedObjectsMap = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
 
@@ -36,10 +36,10 @@ pub struct HfpStatus {
     pub detail: String,
 }
 
-static ACTIVE_MAC: OnceLock<Mutex<Option<(String, String)>>> = OnceLock::new();
+static ACTIVE: Mutex<Option<Active>> = Mutex::new(None);
 
-fn active_slot() -> &'static Mutex<Option<(String, String)>> {
-    ACTIVE_MAC.get_or_init(|| Mutex::new(None))
+fn active_slot() -> &'static Mutex<Option<Active>> {
+    &ACTIVE
 }
 
 pub(crate) fn is_valid_bt_mac(mac: &str) -> bool {
@@ -188,26 +188,26 @@ fn enumerate_bluez_dbus_devices() -> Option<Vec<BluezEndpoint>> {
     })
 }
 
+/// Runs `bluetoothctl` with `args`; it waits for a BlueZ that isn't there.
+fn bluetoothctl(args: &[&str], within: Duration) -> Option<String> {
+    let out = super::run_cmd_timeout("bluetoothctl", args, within)?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+const ASK_WITHIN: Duration = Duration::from_secs(3);
+
 fn enumerate_paired_devices() -> Vec<(String, String)> {
     if let Some(bluez) = enumerate_bluez_dbus_devices()
         && !bluez.is_empty()
     {
         return bluez.into_iter().map(|e| (e.mac, e.name)).collect();
     }
-    if let Ok(out) = Command::new("bluetoothctl").args(["devices", "Paired"]).output()
-        && out.status.success()
-    {
-        let parsed = parse_bluetoothctl_devices(&String::from_utf8_lossy(&out.stdout));
-        if !parsed.is_empty() {
-            return parsed;
-        }
-    }
-    if let Ok(out) = Command::new("bluetoothctl").arg("devices").output()
-        && out.status.success()
-    {
-        return parse_bluetoothctl_devices(&String::from_utf8_lossy(&out.stdout));
-    }
-    Vec::new()
+    [&["devices", "Paired"][..], &["devices"]]
+        .into_iter()
+        .filter_map(|args| bluetoothctl(args, ASK_WITHIN))
+        .map(|out| parse_bluetoothctl_devices(&out))
+        .find(|devices| !devices.is_empty())
+        .unwrap_or_default()
 }
 
 fn query_device_connected(mac: &str) -> bool {
@@ -216,13 +216,80 @@ fn query_device_connected(mac: &str) -> bool {
     {
         return found.connected;
     }
-    Command::new("bluetoothctl")
-        .args(["info", mac])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| parse_bluetoothctl_connected(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(false)
+    bluetoothctl(&["info", mac], ASK_WITHIN).is_some_and(|out| parse_bluetoothctl_connected(&out))
+}
+
+/// The profiles of the sound card `card` in what `pactl list cards` prints,
+/// and the one it's on.
+fn card_profiles(list: &str, card: &str) -> (Vec<String>, Option<String>) {
+    let mut profiles = Vec::new();
+    let mut active = None;
+    let (mut ours, mut listing) = (false, false);
+    for line in list.lines() {
+        let text = line.trim();
+        if !line.starts_with(char::is_whitespace) {
+            // "Card #51": the next one.
+            (ours, listing) = (false, false);
+        } else if let Some(name) = text.strip_prefix("Name:") {
+            ours = name.trim() == card;
+        } else if !ours {
+            continue;
+        } else if text == "Profiles:" {
+            listing = true;
+        } else if let Some(profile) = text.strip_prefix("Active Profile:") {
+            active = Some(profile.trim().to_owned());
+            listing = false;
+        } else if listing {
+            // "audio-gateway: Audio Gateway (A2DP Source & HSP/HFP AG) (sinks: 1, ...)"
+            match text.split_once(": ") {
+                Some((profile, _)) => profiles.push(profile.to_owned()),
+                None => listing = false,
+            }
+        }
+    }
+    (profiles, active)
+}
+
+/// The profile that brings a phone's calls here: to its card, the phone is the
+/// gateway. PipeWire's name for it first, then PulseAudio's.
+fn call_profile(profiles: &[String]) -> Option<&String> {
+    ["audio-gateway", "handsfree_audio_gateway", "headset_audio_gateway"]
+        .into_iter()
+        .find_map(|wanted| profiles.iter().find(|p| *p == wanted))
+}
+
+fn pactl(args: &[&str]) -> Option<String> {
+    let out = super::run_cmd_timeout("pactl", args, ASK_WITHIN)?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// A call's sound brought here: the phone, and the profile its card had.
+struct Active {
+    mac: String,
+    before: String,
+}
+
+/// Puts the phone's card on the call profile; false when it has none or the
+/// sound server said no. The card shows a moment after the phone connects.
+fn take_call_sound(mac: &str) -> bool {
+    let card = bluez_card_name_for_mac(mac);
+    for _ in 0..10 {
+        let (profiles, active) = card_profiles(&pactl(&["list", "cards"]).unwrap_or_default(), &card);
+        if let Some(profile) = call_profile(&profiles) {
+            let before = active.unwrap_or_else(|| "off".into());
+            if before != *profile && pactl(&["set-card-profile", &card, profile]).is_none() {
+                return false;
+            }
+            let mut slot = active_slot().lock().unwrap_or_else(|e| e.into_inner());
+            // Connected twice: what it had before the first time counts.
+            if slot.as_ref().is_none_or(|a| a.mac != mac) {
+                *slot = Some(Active { mac: mac.to_owned(), before });
+            }
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    false
 }
 
 pub fn probe_status(phone_name: Option<&str>) -> HfpStatus {
@@ -287,36 +354,14 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         })
         .is_some();
     if !connected_via_dbus {
-        let _ = Command::new("bluetoothctl").args(["connect", mac]).status();
+        let _ = bluetoothctl(&["connect", mac], CONNECT_WITHIN);
     }
 
-    let card = bluez_card_name_for_mac(mac);
-    for profile in [
-        "headset-audio-gateway",
-        "handsfree_head_unit",
-        "headset_head_unit",
-        "headset-head-unit",
-        "headset-head-unit-cvsd",
-        "hfp_hf",
-        "a2dp-sink",
-    ] {
-        if Command::new("pactl")
-            .args(["set-card-profile", &card, profile])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
-            break;
-        }
-    }
-
-    let connected = query_device_connected(mac);
-    if let Ok(mut guard) = active_slot().lock() {
-        *guard = Some((mac.clone(), display.clone()));
-    }
-    let detail = if connected {
+    let linked = query_device_connected(mac);
+    let connected = linked && take_call_sound(mac);
+    let detail = if linked && !connected {
+        tr!("CallsPage", "%1 is connected over Bluetooth, but this PC can't take its call sound.", display)
+    } else if connected {
         tr!("CallsPage", "Call sound connected over Bluetooth (%1).", display)
     } else {
         tr!("CallsPage", "Bluetooth paired with %1 (not currently connected).", display)
@@ -324,47 +369,77 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
     Ok(HfpStatus { available: true, connected, device_name: display, detail })
 }
 
+/// Gives the call's sound back to the phone: its card goes to the profile it
+/// had before.
 pub fn disconnect_audio() {
-    if let Ok(mut guard) = active_slot().lock()
-        && let Some((mac, _)) = guard.take()
-    {
-        let card = bluez_card_name_for_mac(&mac);
-        let _ = Command::new("pactl")
-            .args(["set-card-profile", &card, "a2dp-sink"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+    let Some(active) = active_slot().lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+    // On the call profile already before (PipeWire turns it on by itself):
+    // only turning the card off sends the sound back.
+    let was_on = call_profile(std::slice::from_ref(&active.before)).is_some();
+    let before = if was_on { "off" } else { &active.before };
+    if pactl(&["set-card-profile", &bluez_card_name_for_mac(&active.mac), before]).is_none() {
+        tracing::warn!("couldn't give the call's sound back to the phone");
     }
 }
 
 pub fn open_bluetooth_settings() {
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP")
-        .or_else(|_| std::env::var("DESKTOP_SESSION"))
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let is_kde = desktop.contains("kde") || desktop.contains("plasma");
-
-    if is_kde
-        && (Command::new("systemsettings").arg("kcm_bluetooth").spawn().is_ok()
-            || Command::new("kcmshell6").arg("kcm_bluetooth").spawn().is_ok())
-    {
-        return;
-    }
-
-    let _ = Command::new("gnome-control-center")
-        .arg("bluetooth")
-        .spawn()
-        .or_else(|_| Command::new("systemsettings").arg("kcm_bluetooth").spawn())
-        .or_else(|_| Command::new("kcmshell6").arg("kcm_bluetooth").spawn())
-        .or_else(|_| Command::new("blueman-manager").spawn())
-        .or_else(|_| Command::new("overskride").spawn())
-        .or_else(|_| Command::new("xdg-open").arg("settings://bluetooth").spawn());
+    let kde: &[(&str, &[&str])] =
+        &[("systemsettings", &["kcm_bluetooth"]), ("kcmshell6", &["kcm_bluetooth"])];
+    let others: &[(&str, &[&str])] =
+        &[("gnome-control-center", &["bluetooth"]), ("blueman-manager", &[]), ("overskride", &[])];
+    let programs = if super::desktop_is(&["kde"]) { [kde, others] } else { [others, kde] };
+    // It waits a moment to see that one opened.
+    std::thread::spawn(move || {
+        if !super::shell::open_first(&programs.concat()) {
+            tracing::info!("no Bluetooth settings to open on this desktop");
+        }
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_phones_card_goes_on_its_gateway_profile() {
+        let pipewire = "\
+Card #45
+\tName: alsa_card.pci-0000_00_1f.3
+\tProfiles:
+\t\toff: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+\tActive Profile: off
+Card #51
+\tName: bluez_card.AA_BB_CC_DD_EE_FF
+\tDriver: module-bluez5-device.c
+\tProfiles:
+\t\toff: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+\t\taudio-gateway: Audio Gateway (A2DP Source & HSP/HFP AG) (sinks: 1, sources: 1, priority: 256, available: yes)
+\tActive Profile: off
+\tPorts:
+\t\tphone-input: Phone (type: Phone, priority: 0)
+";
+        let card = bluez_card_name_for_mac("AA:BB:CC:DD:EE:FF");
+        let (profiles, active) = card_profiles(pipewire, &card);
+        assert_eq!(profiles, ["off", "audio-gateway"]);
+        assert_eq!(active.as_deref(), Some("off"));
+        assert_eq!(call_profile(&profiles).map(String::as_str), Some("audio-gateway"));
+
+        let pulse = "\
+Card #3
+\tName: bluez_card.AA_BB_CC_DD_EE_FF
+\tProfiles:
+\t\ta2dp_source: High Fidelity Capture (A2DP Source) (sinks: 0, sources: 1, priority: 20, available: yes)
+\t\thandsfree_audio_gateway: Handsfree Audio Gateway (HFP) (sinks: 1, sources: 1, priority: 20, available: yes)
+\t\toff: Off (sinks: 0, sources: 0, priority: 0, available: yes)
+\tActive Profile: a2dp_source
+";
+        let (profiles, active) = card_profiles(pulse, &card);
+        assert_eq!(active.as_deref(), Some("a2dp_source"));
+        assert_eq!(call_profile(&profiles).map(String::as_str), Some("handsfree_audio_gateway"));
+        // Another card, or a headset: nothing for a call from a phone.
+        assert_eq!(card_profiles(pulse, "bluez_card.11_22"), (Vec::new(), None));
+        assert_eq!(call_profile(&["a2dp-sink".into(), "headset-head-unit".into()]), None);
+    }
 
     #[test]
     fn match_endpoint_prefers_phone_name_case_insensitive() {
