@@ -68,7 +68,7 @@ impl<'a> Folders<'a> {
     async fn run(&mut self, read: fn(&Path) -> DirEntries, go_on: impl Fn(Step) -> GoOn) -> SyncReport {
         let mut pass = pass(&self.two.pc, &self.rule, &self.rule.phone_folder, &self.pc);
         pass.pc_files.read_dir = read;
-        let (report, records) = sync_rule_pass(&pass, self.records.clone(), go_on, |_, _, _| {}).await;
+        let (report, records, _) = sync_rule_pass(&pass, self.records.clone(), go_on, |_, _, _| {}).await;
         self.records = records.expect("both folders can be read");
         report
     }
@@ -311,10 +311,12 @@ async fn a_file_the_bin_cant_take_stays_on_the_pc() {
         for _ in 0..2 {
             let mut pass = pass(&two.pc, &s.rule, &s.rule.phone_folder, &s.pc);
             pass.pc_files.remove = |_| Err(NotRecycled::NoBin);
-            let (report, records) =
+            let (report, records, notes) =
                 sync_rule_pass(&pass, s.records.clone(), |_| GoOn::Yes, |_, _, _| {}).await;
             assert_eq!((report.no_bin, report.removed, report.copied), (1, 0, 0), "{mode}");
             s.records = records.unwrap();
+            let notes = notes.unwrap();
+            assert!(notes.warns() && notes.text().contains("Recycle Bin"), "its row says so");
             assert_eq!(text(&s.pc, "video.mp4").as_deref(), Some("synced"));
             assert_eq!(files(&s.phone), ["other.txt"], "and it doesn't go back to the phone");
         }
@@ -392,4 +394,136 @@ fn a_file_windows_hides_later_isnt_deleted_on_the_phone() {
         Removals::default(),
         "it's still on the PC"
     );
+}
+
+/// A rule from `phone_folder` to `pc_folder`, on this one phone.
+fn pair(id: &str, phone_folder: &str, pc_folder: &Path, mode: &str) -> FolderSyncRule {
+    FolderSyncRule {
+        id: id.into(),
+        phone_folder: phone_folder.into(),
+        pc_folder: pc_folder.to_string_lossy().into_owned(),
+        ..rule(mode, true)
+    }
+}
+
+#[test]
+fn rules_that_share_a_folder_are_paused_unless_both_only_come_from_the_phone() {
+    let dir = tempfile::tempdir().unwrap();
+    let (x, y) = (dir.path().join("X"), dir.path().join("Y"));
+    let paused = |rules: &[FolderSyncRule]| {
+        let mut ids: Vec<String> = paused_rules(rules).into_keys().collect();
+        ids.sort();
+        ids
+    };
+    let other_phone =
+        |rule: FolderSyncRule| FolderSyncRule { phone_id: DeviceId([9; 32]).to_string(), ..rule };
+
+    for mode in [MODE_TWO_WAY, MODE_PC_TO_PHONE] {
+        let camera = pair("a", "DCIM/Camera", &x, mode);
+        for shares in [
+            pair("b", "Download", &x, MODE_PHONE_TO_PC),
+            pair("b", "Download", &x.join("Sub"), MODE_PHONE_TO_PC),
+            pair("b", "Download", dir.path(), MODE_PHONE_TO_PC),
+            // The same phone folder, inside it or around it.
+            pair("b", "dcim/camera", &y, MODE_PHONE_TO_PC),
+            pair("b", "DCIM/Camera/Trip", &y, MODE_TWO_WAY),
+            pair("b", "DCIM", &y, MODE_TWO_WAY),
+            // Two phones into one folder here.
+            other_phone(pair("b", "Download", &x, MODE_PHONE_TO_PC)),
+        ] {
+            assert_eq!(paused(&[camera.clone(), shares.clone()]), ["a", "b"], "{shares:?}");
+            let off = FolderSyncRule { enabled: false, ..shares.clone() };
+            assert!(paused(&[camera.clone(), off]).is_empty(), "one is off");
+            assert!(first_clash(std::slice::from_ref(&shares), std::slice::from_ref(&camera)).is_some());
+        }
+        for apart in [
+            pair("b", "Download", &y, mode),
+            pair("b", "DCIM/Camera2", &dir.path().join("X2"), mode),
+            other_phone(pair("b", "DCIM/Camera", &y, mode)),
+        ] {
+            assert!(paused(&[camera.clone(), apart.clone()]).is_empty(), "{apart:?}");
+            assert!(first_clash(&[apart], std::slice::from_ref(&camera)).is_none());
+        }
+    }
+
+    // Phone to PC, both: nothing goes back to the phone.
+    let rules = [pair("a", "DCIM/Camera", &x, MODE_PHONE_TO_PC), pair("b", "Download", &x, MODE_PHONE_TO_PC)];
+    assert!(paused(&rules).is_empty());
+    // The very same pair is still one too many.
+    let twice = pair("c", "Download", &x, MODE_PHONE_TO_PC);
+    assert_eq!(first_clash(&[twice], &rules).map(|(shared, ..)| shared), Some(Shared::Both));
+    // Several added at once are held against each other too.
+    let both = [pair("", "Music", &y, MODE_TWO_WAY), pair("", "Movies", &y, MODE_TWO_WAY)];
+    assert_eq!(first_clash(&both, &[]).map(|(shared, ..)| shared), Some(Shared::OnPc));
+}
+
+#[test]
+fn a_link_to_a_synced_folder_is_that_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let (real, link) = (dir.path().join("real"), dir.path().join("link"));
+    std::fs::create_dir(&real).unwrap();
+    assert!(make_dir_link(&link, &real));
+    let rules = [
+        pair("a", "Music", &real, MODE_TWO_WAY),
+        pair("b", "Movies", &link.join("not made yet"), MODE_TWO_WAY),
+    ];
+    assert_eq!(paused_rules(&rules).len(), 2);
+    #[cfg(windows)]
+    {
+        let shouted = PathBuf::from(real.to_string_lossy().to_uppercase().replace('\\', "/"));
+        let rules = [pair("a", "Music", &real, MODE_TWO_WAY), pair("b", "Movies", &shouted, MODE_TWO_WAY)];
+        assert_eq!(paused_rules(&rules).len(), 2, "case and slashes don't make another folder");
+    }
+}
+
+#[test]
+fn folders_with_the_same_name_get_folders_of_their_own() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().to_string_lossy().into_owned();
+    let picked: Vec<String> = ["WhatsApp/Media", "Telegram/Media", "Download"].map(String::from).into();
+    let at = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+    assert_eq!(
+        pc_folders_for(&picked, &base, true, &[]),
+        [at("WhatsApp Media"), at("Telegram Media"), at("Download")]
+    );
+    // A rule added earlier has the plain name.
+    assert_eq!(pc_folders_for(&picked[1..2], &base, true, &[at("Media")]), [at("Telegram Media")]);
+    assert_eq!(pc_folders_for(&picked[1..2], &base, true, &[]), [at("Media")]);
+    assert_eq!(pc_folders_for(&picked, &base, false, &[]), [base.clone(), base.clone(), base]);
+    if dirs::document_dir().is_some() {
+        let suggested = pc_folders_for(&picked, "", true, &[]);
+        assert!(suggested[0] != suggested[1] && suggested[0].ends_with("Phone WhatsApp Media"));
+    }
+}
+
+#[test]
+fn sync_now_says_what_it_couldnt_do() {
+    let text = |report: SyncReport| report_text(&report);
+    let nothing = SyncReport::default();
+    assert_eq!(text(nothing), "Folders are up to date.");
+    for trouble in [
+        SyncReport { pc_unreadable: 1, ..nothing },
+        SyncReport { unreadable: 1, ..nothing },
+        SyncReport { stopped: 1, ..nothing },
+        SyncReport { no_bin: 1, ..nothing },
+    ] {
+        assert_ne!(text(trouble), "Folders are up to date.", "{trouble:?}");
+        assert_ne!(text(SyncReport { copied: 1, ..trouble }), text(trouble));
+    }
+    let partly = text(SyncReport { copied: 1, unreadable: 1, ..nothing });
+    assert!(partly.starts_with("Synced 1 file(s), but 1 folder(s)"), "{partly}");
+    let both = text(SyncReport { copied: 3, kept_both: 2, ..nothing });
+    assert!(both.contains("2 changed on both sides"), "{both}");
+}
+
+#[test]
+fn a_row_says_first_what_needs_the_user() {
+    assert_eq!(RuleNotes::default().text(), "");
+    assert!(!RuleNotes { too_deep: 2, conflicts: 1, ..Default::default() }.warns());
+    let notes = RuleNotes { unreadable: 1, too_deep: 2, ..Default::default() };
+    assert!(notes.warns());
+    let lines: Vec<String> = notes.text().lines().map(Into::into).collect();
+    assert!(lines.len() == 2 && lines[0].starts_with("1 folder(s) couldn't be read"), "{lines:?}");
+    let paused = RuleNotes::stopped("Paused".into());
+    assert_eq!(RuleNotes { too_deep: 2, ..paused }.text(), "Paused");
 }

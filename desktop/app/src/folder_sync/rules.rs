@@ -34,6 +34,23 @@ pub struct FolderSyncRule {
 }
 
 impl FolderSyncRule {
+    /// A rule that isn't saved yet, on and with nothing else chosen.
+    pub fn between(phone: &str, phone_folder: String, pc_folder: String, mode: &str) -> Self {
+        // Anything unknown gets the mode that can't change the phone.
+        let mode = if [MODE_PC_TO_PHONE, MODE_TWO_WAY].contains(&mode) { mode } else { MODE_PHONE_TO_PC };
+        FolderSyncRule {
+            id: String::new(),
+            phone_id: phone.trim().to_owned(),
+            phone_folder,
+            pc_folder,
+            mode: mode.to_owned(),
+            enabled: true,
+            remove_deleted: false,
+            ignore_patterns: Vec::new(),
+            include_dotfiles: false,
+        }
+    }
+
     /// Compiles this rule's ignore patterns and dotfile setting into a matcher
     /// evaluated identically on both the phone and PC listings.
     pub fn ignore_matcher(&self) -> IgnoreMatcher {

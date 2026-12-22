@@ -24,6 +24,8 @@ use crate::{core_host, settings};
 
 mod baseline;
 mod listing;
+mod notes;
+mod overlap;
 mod patterns;
 mod pcfs;
 mod phonefs;
@@ -33,6 +35,8 @@ mod runner;
 
 pub use baseline::*;
 use listing::*;
+pub use notes::*;
+pub use overlap::*;
 pub use patterns::*;
 pub use pcfs::*;
 use phonefs::*;

@@ -1752,7 +1752,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     };
 
     // Pass 1: syncs eligible files and explicit dotfile, skips ignored and other dotfiles.
-    let (report, baseline) = sync_rule_pass(
+    let (report, baseline, _) = sync_rule_pass(
         &pass(pc, &rule, "Rime", pc_sync.path()),
         Baseline::new(),
         |_| GoOn::Yes,
@@ -1788,7 +1788,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     std::fs::remove_file(pc_sync.path().join("will_ignore_untouched.tmp")).unwrap();
     std::fs::write(phone_rime.join("will_ignore_edited.tmp"), b"edited on phone after ignore").unwrap();
 
-    let (report2, baseline2) =
+    let (report2, baseline2, _) =
         sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline, |_| GoOn::Yes, |_, _, _| {}).await;
     let baseline2 = baseline2.expect("pass 2 completes");
     assert_eq!(report2.copied, 0);
@@ -1810,7 +1810,7 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
 
     // Pass 3: turning `include_dotfiles` on syncs remaining dotfiles both ways.
     rule.include_dotfiles = true;
-    let (report3, _) =
+    let (report3, _, _) =
         sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline2, |_| GoOn::Yes, |_, _, _| {})
             .await;
     assert_eq!(report3.failed, 0);

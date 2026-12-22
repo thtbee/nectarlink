@@ -50,6 +50,7 @@ pub(super) async fn list_phone_entries(
         }
         for entry in listed.entries {
             if is_internal_sync_name(&entry.name) {
+                out.conflicts += usize::from(is_conflict_copy(&entry.name));
                 continue;
             }
             if !storable_here(&entry.name) {

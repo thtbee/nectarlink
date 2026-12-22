@@ -518,7 +518,6 @@ QtObject {
     function obsPort() { return 4455 }
     property bool openSharedFiles: false
     property string ownName: ""
-    function pcFolderKeepingName(base, phoneFolder) { return "" }
     property int pcScreenFps: 30
     property int pcScreenResolution: 1080
     property string phoneBeside: ""
@@ -581,7 +580,6 @@ QtObject {
     property bool startWithWindows: false
     function stopRingSoundPreview() {}
     property bool suggestClipboardActions: false
-    function suggestedSyncFolder(phoneFolder) { return phoneFolder ? "C:/Sync/" + String(phoneFolder).split("/").pop() : "" }
     property bool syncDnd: false
     function syncFoldersNow() {}
     property bool syncPasswords: false

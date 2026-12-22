@@ -56,6 +56,7 @@ fn list_pc_folder(
             continue;
         };
         if is_internal_sync_name(&name) {
+            out.conflicts += usize::from(is_conflict_copy(&name));
             continue;
         }
         let rel_path = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };

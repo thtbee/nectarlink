@@ -41,6 +41,8 @@ pub struct SyncReport {
     pub unreadable: usize,
     /// Rules whose folder on this PC couldn't be made or read.
     pub pc_unreadable: usize,
+    /// Rules that are on but can't run (see [`paused_rules`]).
+    pub stopped: usize,
     /// Rules held back or cut short by "Sync on Wi-Fi only".
     pub held_back: usize,
 }
@@ -373,12 +375,15 @@ pub(super) struct Pass<'a> {
 /// syncing and are stripped from the removal baseline so newly-ignored files
 /// stay on both sides and are never deleted. A file in a folder that couldn't
 /// be read on either side is left alone, with its record (see [`Listing::hides`]).
+///
+/// Returns what it did, what to record, and what the rule's row should say
+/// (`None`: what it says already).
 pub(super) async fn sync_rule_pass<FGoOn, FProgress>(
     pass: &Pass<'_>,
     last_synced: Baseline,
     go_on: FGoOn,
     mut on_progress: FProgress,
-) -> (SyncReport, Option<Baseline>)
+) -> (SyncReport, Option<Baseline>, Option<RuleNotes>)
 where
     FGoOn: Fn(Step) -> GoOn,
     FProgress: FnMut(usize, usize, bool),
@@ -390,13 +395,15 @@ where
         Ok(listed) => listed,
         Err(nectarlink_core::Error::Denied) => {
             report.refused += 1;
-            return (report, None);
+            return (report, None, Some(RuleNotes::stopped(refused_text())));
         }
         Err(err) => {
             // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
             tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
             report.unreadable += 1;
-            return (report, None);
+            // A phone that went away isn't a problem with the folder.
+            let away = matches!(err, nectarlink_core::Error::Offline | nectarlink_core::Error::Timeout);
+            return (report, None, (!away).then(|| RuleNotes::stopped(phone_unreadable_text())));
         }
     };
     let listed = tokio::task::spawn_blocking({
@@ -411,7 +418,7 @@ where
         Err(error) => {
             tracing::warn!(rule = %rule.id, %error, "can't read the synced folder on this PC");
             report.pc_unreadable += 1;
-            return (report, None);
+            return (report, None, Some(RuleNotes::stopped(pc_unreadable_text())));
         }
     };
     phone.note_moved_too_deep(&last_synced);
@@ -441,6 +448,14 @@ where
         updated_baseline.insert(key, Synced { unverified: record.unverified || shared_name, ..record });
     }
     let mut updated_baseline = filter_ignored_baseline(&updated_baseline, &ignored, &matcher);
+    let mut notes = RuleNotes {
+        unreadable: phone.unreadable.len() + pc.unreadable.len(),
+        too_many: removals.too_many,
+        conflicts: phone.conflicts + pc.conflicts,
+        too_deep: phone.too_deep.union(&pc.too_deep).count(),
+        unstorable: if rule.mode == MODE_PC_TO_PHONE { 0 } else { phone.unstorable },
+        ..RuleNotes::default()
+    };
     let (phone_files, pc_files) = (phone.files, pc.files);
 
     let ambiguous = ambiguous_keys(&phone_files, &pc_files);
@@ -585,7 +600,68 @@ where
         }
     }
 
-    (report, Some(updated_baseline))
+    notes.no_bin = report.no_bin;
+    notes.conflicts += report.kept_both;
+    (report, Some(updated_baseline), Some(notes))
+}
+
+fn refused_text() -> String {
+    tr!("FolderSync", "The phone hasn't let this PC into its files yet. Allow it on the phone.")
+}
+
+fn phone_unreadable_text() -> String {
+    tr!("FolderSync", "Couldn't read the folder on the phone. Check that it's connected.")
+}
+
+fn pc_unreadable_text() -> String {
+    tr!("FolderSync", "Couldn't open the synced folder on this PC. Check that its drive is connected.")
+}
+
+/// The rules that can run, and how many that are on can't: their phone isn't
+/// paired any more, or they share a folder (see [`paused_rules`]). Their rows
+/// say so, whether a phone is connected or not.
+async fn runnable_rules(node: &Node) -> (Vec<FolderSyncRule>, usize) {
+    let (rules, off): (Vec<_>, Vec<_>) = settings::folder_sync_rules().into_iter().partition(|r| r.enabled);
+    for rule in off {
+        forget_notes(&rule.id);
+    }
+    // Without the list, every phone counts as paired: a pass finds out.
+    let paired: Option<HashSet<DeviceId>> =
+        node.paired_devices().ok().map(|devices| devices.iter().map(|d| d.id).collect());
+    let on = rules.len();
+    let (rules, gone): (Vec<_>, Vec<_>) = rules.into_iter().partition(|rule| {
+        rule.phone_id
+            .parse::<DeviceId>()
+            .is_ok_and(|phone| paired.as_ref().is_none_or(|p| p.contains(&phone)))
+    });
+    for rule in gone {
+        let text = tr!(
+            "FolderSync",
+            "The phone this folder synced with isn't paired any more. Edit it to choose another phone."
+        );
+        note(&rule.id, RuleNotes::stopped(text));
+    }
+    // Following links and mapped drives can wait on a disk or a network.
+    let Ok((rules, paused)) = tokio::task::spawn_blocking(move || {
+        let paused = paused_rules(&rules);
+        (rules, paused)
+    })
+    .await
+    else {
+        return (Vec::new(), on);
+    };
+    let mut runnable = Vec::with_capacity(rules.len());
+    for rule in rules {
+        match paused.get(&rule.id) {
+            Some((shared, other)) => note(&rule.id, RuleNotes::stopped(paused_text(*shared, other))),
+            None => {
+                clear_stopped(&rule.id);
+                runnable.push(rule);
+            }
+        }
+    }
+    let stopped = on - runnable.len();
+    (runnable, stopped)
 }
 
 /// Runs all enabled [`FolderSyncRule`]s once against `node`. `retry_failed`:
@@ -596,14 +672,11 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
     static PASS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _pass = PASS.lock().await;
 
-    let mut report = SyncReport::default();
-    let rules = settings::folder_sync_rules();
-    if rules.is_empty() {
-        return report;
-    }
+    let (rules, stopped) = runnable_rules(node).await;
+    let mut report = SyncReport { stopped, ..SyncReport::default() };
     let pc_hostname = hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into());
 
-    for rule in rules.into_iter().filter(|r| r.enabled) {
+    for rule in rules {
         let Ok(peer) = rule.phone_id.parse::<DeviceId>() else {
             continue;
         };
@@ -615,6 +688,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         if let Err(error) = tokio::fs::create_dir_all(&pc_dir).await {
             tracing::warn!(rule = %rule.id, %error, "can't make the synced folder on this PC");
             report.pc_unreadable += 1;
+            note(&rule.id, RuleNotes::stopped(pc_unreadable_text()));
             continue;
         }
         let Some(phone_folder) = phone_storage_relative(&rule.phone_folder) else {
@@ -645,7 +719,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             retry_failed,
             pc_files: PcFiles { read_dir, remove: crate::platform::shell::recycle_file },
         };
-        let (rule_report, updated_baseline) = sync_rule_pass(
+        let (rule_report, updated_baseline, notes) = sync_rule_pass(
             &pass,
             last_synced,
             |step| {
@@ -669,11 +743,16 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         report.unreadable += rule_report.unreadable;
         report.pc_unreadable += rule_report.pc_unreadable;
         report.held_back += rule_report.held_back;
+        if let Some(notes) = notes {
+            note(&rule.id, notes);
+        }
 
         if let Some(updated_baseline) = updated_baseline
             && let Err(error) = tokio::task::spawn_blocking(move || {
                 let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-                if still_syncing(&rule, &settings::folder_sync_rules()) {
+                if still_syncing(&rule, &settings::folder_sync_rules())
+                    && map.get(&rule.id) != Some(&updated_baseline)
+                {
                     map.insert(rule.id, updated_baseline);
                     save_baselines(&map);
                 }
@@ -687,36 +766,52 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
     report
 }
 
+/// What **Sync now** says about its pass.
+pub(super) fn report_text(report: &SyncReport) -> String {
+    let done = report.copied + report.removed;
+    let not_synced = report.unreadable + report.pc_unreadable + report.stopped;
+    // A refusal comes first: it's the one the user has to act on, on the phone.
+    if report.refused > 0 {
+        refused_text()
+    } else if report.held_back > 0 {
+        tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
+    } else if report.failed > 0 {
+        tr!("FolderSync", "Couldn't copy %1 of %2 file(s).", report.failed, report.copied + report.failed)
+    } else if done > 0 && not_synced > 0 {
+        tr!(
+            "FolderSync",
+            "Synced %1 file(s), but %2 folder(s) couldn't be synced. Settings › Files says why.",
+            done,
+            not_synced
+        )
+    } else if done > 0 && report.kept_both > 0 {
+        tr!(
+            "FolderSync",
+            "Synced %1 file(s). %2 changed on both sides, so both versions were kept.",
+            done,
+            report.kept_both
+        )
+    } else if done > 0 {
+        tr!("FolderSync", "Synced %1 file(s).", done)
+    } else if report.unreadable > 0 {
+        phone_unreadable_text()
+    } else if report.pc_unreadable > 0 {
+        pc_unreadable_text()
+    } else if report.stopped > 0 {
+        tr!("FolderSync", "%1 synced folder(s) are paused. Settings › Files says why.", report.stopped)
+    } else if report.no_bin > 0 {
+        RuleNotes { no_bin: report.no_bin, ..RuleNotes::default() }.text()
+    } else {
+        tr!("FolderSync", "Folders are up to date.")
+    }
+}
+
 /// Triggers an immediate folder sync pass on the core runtime.
 pub fn trigger_sync_now() {
     core_host::spawn(async {
         if let Some(node) = core_host::node() {
             let report = sync_now(&node, true).await;
-            // A refusal comes first: it's the one the user has to act on, on the phone.
-            let message = if report.refused > 0 {
-                tr!("FolderSync", "The phone hasn't let this PC into its files yet. Allow it on the phone.")
-            } else if report.held_back > 0 {
-                tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
-            } else if report.failed > 0 {
-                tr!(
-                    "FolderSync",
-                    "Couldn't copy %1 of %2 file(s).",
-                    report.failed,
-                    report.copied + report.failed
-                )
-            } else if report.copied + report.removed > 0 {
-                tr!("FolderSync", "Synced %1 file(s).", report.copied + report.removed)
-            } else if report.unreadable > 0 {
-                tr!("FolderSync", "Couldn't read the folder on the phone. Check that it's connected.")
-            } else if report.pc_unreadable > 0 {
-                tr!(
-                    "FolderSync",
-                    "Couldn't open the synced folder on this PC. Check that its drive is connected."
-                )
-            } else {
-                tr!("FolderSync", "Folders are up to date.")
-            };
-            crate::bridge::app::show_message(message);
+            crate::bridge::app::show_message(report_text(&report));
         }
     });
 }
@@ -854,10 +949,15 @@ pub fn on_event(event: &NodeEvent) {
 /// synced folders being opened or the rules changing bring it back.
 pub fn start_poller() {
     core_host::spawn(async {
+        let Some(node) = core_host::wait_for_node().await else { return };
         let mut quiet: u32 = 0;
         loop {
             let wake = POLLER_WAKE.notified();
             let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
+            if !(has_enabled && core_host::has_online_device()) {
+                // No pass now, but the rows still say which rules can't run.
+                runnable_rules(&node).await;
+            }
             if !has_enabled {
                 wake.await;
                 quiet = 0;
@@ -874,10 +974,8 @@ pub fn start_poller() {
             RUN_NOW.store(false, Ordering::SeqCst);
             HURRY.store(false, Ordering::SeqCst);
             INTERVAL_CHANGED.store(false, Ordering::SeqCst);
-            if let Some(node) = core_host::node() {
-                let report = sync_now(&node, false).await;
-                quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
-            }
+            let report = sync_now(&node, false).await;
+            quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
             let ran = tokio::time::Instant::now();
             let mut base = poll_base();
             let mut wait = poll_wait(base, quiet);
