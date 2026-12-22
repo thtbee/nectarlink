@@ -148,7 +148,7 @@ Item {
                 anchors.rightMargin: clearBtn.visible ? 10 : 0
                 height: 40
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+                color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
@@ -244,6 +244,7 @@ Item {
                         interactive: true
                         text: modelData.label
                         iconPath: modelData.icon
+                        raised: true
                         selected: TimelineModel.kindFilter === modelData.key
                         onClicked: {
                             page.deviceMenuOpen = false
@@ -266,7 +267,7 @@ Item {
                 readonly property bool filtered: TimelineModel.deviceFilter.length > 0
                 color: Theme.graphite
                     ? (filtered ? Theme.surfaceContent : "transparent")
-                    : (filtered ? Theme.secondaryContainer : Theme.surfaceContainerHigh)
+                    : (filtered ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerHigh))
                 border.width: Theme.graphite || page.deviceMenuOpen ? 1 : 0
                 border.color: page.deviceMenuOpen
                     ? Theme.primary
@@ -309,6 +310,7 @@ Item {
                         width: Math.min(implicitWidth, deviceDropdownBtn.maxAllowedWidth - 56)
                         elide: Text.ElideRight
                         role: "label"
+                        verbatim: true
                         text: page.selectedDeviceName
                         color: Theme.graphite
                             ? (deviceDropdownBtn.filtered ? Theme.surface : Theme.surfaceContent)
@@ -333,7 +335,7 @@ Item {
             height: confirmRow.height + 20
             visible: page.confirmClearAll && TimelineModel.count > 0
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Theme.outlineVariant
 
@@ -393,7 +395,7 @@ Item {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 48; height: 48; radius: 24
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: Theme.graphite ? 1 : 0
             border.color: Theme.outlineVariant
             Icon {

@@ -695,7 +695,7 @@ Item {
             implicitHeight: 42
             radius: Theme.radiusMd
             visible: !guide.hasConnectedPhone
-            color: Theme.surfaceContainerLow
+            color: Theme.pageFill(Theme.surfaceContainerLow)
             border.width: 1
             border.color: Theme.outlineVariant
 
@@ -732,7 +732,7 @@ Item {
                 implicitWidth: 640
                 implicitHeight: 40
                 radius: Theme.radiusMd
-                color: Theme.surfaceContainerLow
+                color: Theme.pageFill(Theme.surfaceContainerLow)
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
@@ -800,7 +800,7 @@ Item {
                         implicitWidth: chipText.implicitWidth + 24
                         implicitHeight: 30
                         radius: 15
-                        color: selected ? Theme.secondaryContainer : Theme.surfaceContainerLow
+                        color: selected ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerLow)
                         border.width: 1
                         border.color: selected ? Theme.primary : Theme.outlineVariant
 

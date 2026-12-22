@@ -417,7 +417,7 @@ Item {
             anchors.margins: 16
             height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
             radius: Theme.graphite ? Theme.radiusSm : 24
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
             border.width: input.activeFocus ? 2 : 1
             border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
 

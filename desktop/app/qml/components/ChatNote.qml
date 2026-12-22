@@ -73,7 +73,7 @@ Item {
         width: Math.min(body.implicitWidth, note.maxWidth - 28) + 28
         height: body.height + 18
         radius: 18
-        color: note.mine ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        color: note.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: note.editing ? 2 : (Theme.graphite ? 1 : 0)
         border.color: note.editing ? Theme.primary : Theme.outlineVariant
 

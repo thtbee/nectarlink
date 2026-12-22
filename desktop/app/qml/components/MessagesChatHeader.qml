@@ -53,6 +53,7 @@ Item {
                     id: headerAppPillLabel
                     anchors.centerIn: parent
                     role: "label"
+                    verbatim: true
                     size: 11
                     color: Theme.secondaryContainerContent
                     text: page.openThread && page.openThread.appName ? page.openThread.appName : Messages.currentAppName

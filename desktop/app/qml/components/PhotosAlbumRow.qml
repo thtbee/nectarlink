@@ -30,7 +30,7 @@ Item {
         anchors.bottomMargin: 2
         radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
         color: albumRow.selected
-            ? Theme.secondaryContainer
+            ? Theme.pageFill(Theme.secondaryContainer)
             : albumHover.hovered
               ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
               : "transparent"

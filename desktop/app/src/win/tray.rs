@@ -178,6 +178,7 @@ const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
 const NIN_KEYSELECT: u32 = NIN_SELECT | 0x1;
 const SPI_SETCLIENTAREAANIMATION: usize = 0x1043;
+const SPI_SETHIGHCONTRAST: usize = 0x0043;
 const SPI_SETDESKWALLPAPER: usize = 0x014;
 
 type Handler = Box<dyn Fn(TrayEvent)>;
@@ -634,6 +635,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 if lparam.0 == 0 { None } else { unsafe { PCWSTR(lparam.0 as *const u16).to_string().ok() } };
             if area.as_deref() == Some("ImmersiveColorSet")
                 || wparam.0 == SPI_SETCLIENTAREAANIMATION
+                || wparam.0 == SPI_SETHIGHCONTRAST
                 || wparam.0 == SPI_SETDESKWALLPAPER
             {
                 emit(TrayEvent::AppearanceChanged);

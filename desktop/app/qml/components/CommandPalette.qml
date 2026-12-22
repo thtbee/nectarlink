@@ -340,6 +340,7 @@ ModalLayer {
                                 width: parent.width
                                 text: row.title
                                 role: "label"
+                                verbatim: true
                                 size: 14
                                 color: row.selected ? Theme.secondaryContainerContent : Theme.surfaceContent
                             }

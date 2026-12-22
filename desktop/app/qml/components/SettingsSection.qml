@@ -73,9 +73,6 @@ Column {
         bottomPadding: 8
         leftPadding: 4
         role: "label"
-        font.family: Theme.fontLabel
-        font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
-        font.letterSpacing: Theme.graphite && !Theme.arabic ? 0.8 : 0
         muted: true
         text: section.groupLabel
         Accessible.role: Accessible.Heading

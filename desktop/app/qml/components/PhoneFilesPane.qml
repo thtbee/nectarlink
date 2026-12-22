@@ -508,7 +508,7 @@ Item {
             anchors.bottomMargin: 2
             radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
             color: placeRow.selected
-                ? Theme.secondaryContainer
+                ? Theme.pageFill(Theme.secondaryContainer)
                 : placeHover.hovered
                   ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                   : "transparent"
@@ -641,7 +641,7 @@ Item {
             width: parent.width
             height: visible ? 36 : 0
             visible: pane.ready && !PhoneFiles.connected
-            color: Theme.surfaceContainerHigh
+            color: Theme.pageFill(Theme.surfaceContainerHigh)
             Txt {
                 anchors.left: parent.left
                 anchors.leftMargin: 20

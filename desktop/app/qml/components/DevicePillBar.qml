@@ -54,6 +54,7 @@ Item {
                 visible: bar.showAllOption
                 interactive: true
                 text: bar.allLabel
+                raised: true
                 selected: bar.allSelected
                 onClicked: bar.allClicked()
             }
@@ -70,6 +71,8 @@ Item {
                     interactive: true
                     text: name
                     iconPath: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
+                    raised: true
+                    verbatim: true
                     selected: bar.showAllOption
                         ? (!bar.allSelected && deviceId === bar.selectedDeviceId)
                         : index === bar.current

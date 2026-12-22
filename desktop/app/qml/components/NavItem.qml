@@ -197,11 +197,13 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
         anchors.topMargin: item.compact ? 2 : 4
-        width: item.width - 8
+        width: item.width - 4
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: item.text
         role: "caption"
+        // Small enough for "Notifications" in one line, in every theme.
+        size: Theme.graphite ? 11 : Math.round(spec.size)
         weight: Theme.graphite || Theme.fluent ? 400 : (item.selected ? 600 : 500)
         // Full strength on Glass too: over a see-through rail the softer colour
         // turned faint, small CJK labels most of all (#733).

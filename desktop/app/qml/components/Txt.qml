@@ -4,7 +4,9 @@ import QtQuick.Window
 import app.nectarlink
 
 // Text in one of the design's type roles: displayLarge, displaySmall,
-// headline, title, body, bodySmall, label, caption, code.
+// headline, title, body, bodySmall, label, caption, code. In Graphite a
+// "label" of one or two words (a section's name, a button, a chip) is set in
+// mono capitals; everything longer, and every caption, in sentence case.
 Text {
     id: txt
     property string role: "body"
@@ -13,22 +15,27 @@ Text {
 
     readonly property var spec: Theme.typography[role] || Theme.typography.body
     readonly property bool isDisplay: role === "displayLarge" || role === "displaySmall" || role === "headline"
-    // Graphite labels are mono, uppercase and tracked (docs/design/README.md).
-    readonly property bool graphiteLabel: Theme.graphite && (role === "label" || role === "caption")
+    // Graphite's annotations are mono, uppercase and tracked (docs/design/README.md).
+    // Short labels only, and never a name someone chose (`verbatim`).
+    property bool verbatim: false
+    readonly property bool overline: Theme.monoLabels && role === "label" && !verbatim
+        && text.length > 0 && text.trim().split(/\s+/).length <= 2
 
     // Design size in pixels; set this (not font.pixelSize) to resize, so the
     // role's tracking and line height scale with it, and Text size with them.
-    property real size: Math.round(graphiteLabel ? Theme.labelStyle.size : spec.size)
+    // Graphite's labels and captions outside the capitals are a plain 12.
+    property real size: overline ? Math.round(Theme.labelStyle.size)
+        : (Theme.graphite && (role === "label" || role === "caption") ? 12 : Math.round(spec.size))
     // Set this (not font.weight) to change the weight: Figtree is a variable
     // font, and its weight axis is set to match, so in-between weights such
     // as 650 render exactly instead of snapping to a named style.
     // Fluent follows Windows' type ramp: semibold titles, regular text.
-    property int weight: graphiteLabel ? Theme.labelStyle.weight
-        : (isDisplay && Theme.graphite && !Theme.fontPicked ? 400
+    property int weight: overline ? Theme.labelStyle.weight
+        : (isDisplay && Theme.graphiteType && !Theme.fontPicked ? 400
             : (Theme.fluent ? (spec.weight >= 600 ? 600 : 400) : spec.weight))
 
     readonly property string family: role === "code" ? Theme.fontMono
-        : (graphiteLabel ? Theme.fontLabel : (isDisplay ? Theme.fontDisplay : Theme.fontUi))
+        : (overline ? Theme.fontLabel : (isDisplay ? Theme.fontDisplay : Theme.fontUi))
 
     // A window with a fixed layout (the Island, the media flyout, mirroring)
     // keeps its text at the design size, and may draw it its own way (the
@@ -51,13 +58,23 @@ Text {
     // tracking crowds their characters, and labels' positive tracking spreads
     // them apart. None for Arabic either, whose letters join.
     font.letterSpacing: Theme.fluent || Theme.cjk || Theme.arabic ? 0
-        : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * scaledSize
-    font.capitalization: graphiteLabel ? Font.AllUppercase : Font.MixedCase
+        : (overline ? Theme.labelStyle.tracking : spec.tracking) * scaledSize
+    font.capitalization: overline ? Font.AllUppercase : Font.MixedCase
     // Token line heights are CSS-style (a multiple of the font size), not
     // a multiple of the font's own line spacing.
     lineHeight: Math.round(drawnSize * spec.lineHeight)
     lineHeightMode: Text.FixedHeight
     verticalAlignment: Text.AlignVCenter
+    // Along the reading direction of the app, not of the text itself: a Latin
+    // name in an Arabic window stays beside its picture (Qt mirrors "left").
+    horizontalAlignment: Text.AlignLeft
     textFormat: Text.PlainText
     elide: Text.ElideRight
+
+    // Read out by screen readers. A label belongs to what it names (a button,
+    // a chip, a field), which says it; one with a role of its own (a section's
+    // heading) is read too.
+    Accessible.role: Accessible.StaticText
+    Accessible.name: txt.text
+    Accessible.ignored: txt.role === "label" && txt.Accessible.role === Accessible.StaticText
 }

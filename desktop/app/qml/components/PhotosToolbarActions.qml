@@ -55,6 +55,8 @@ Row {
     Chip {
         anchors.verticalCenter: parent.verticalCenter
         visible: Photos.count > 0
+        raised: true
+        verbatim: true
         iconPath: Icons.folder
         interactive: true
         text: {

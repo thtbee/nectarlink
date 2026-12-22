@@ -187,6 +187,7 @@ SettingsSection {
                                 required property var modelData
                                 interactive: true
                                 text: modelData.name
+                                verbatim: true
                                 selected: Webcam.selectedPhone === modelData.id
                                 onClicked: Webcam.selectPhone(modelData.id)
                             }
@@ -302,6 +303,7 @@ SettingsSection {
                                     width: Math.min(implicitWidth, webcamPcWindowRow.fullRoom)
                                     interactive: true
                                     text: modelData.title
+                                    verbatim: true
                                     selected: Webcam.pcWindowId === modelData.id
                                     onClicked: Webcam.selectPcWindow(modelData.id, modelData.title)
                                 }

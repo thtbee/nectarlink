@@ -432,6 +432,7 @@ SettingsSection {
                                             // A long name ends in "…" rather than running past the row.
                                             width: Math.min(implicitWidth, Math.max(60, phonePillsRow.width - 46))
                                             role: "label"
+                                            verbatim: true
                                             size: 12
                                             text: phoneSwatch.modelData.label
                                             color: phoneSwatch.selected ? Theme.secondaryContainerContent : Theme.surfaceContent

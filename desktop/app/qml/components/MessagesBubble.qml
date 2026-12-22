@@ -75,7 +75,7 @@ Item {
         width: Math.max(pictures.width, audiosCol.width, Math.min(text.implicitWidth, bubble.maxWidth - 28) + 28)
         height: pictures.height + audiosCol.height + (text.visible ? text.height + 18 : 0)
         radius: 18
-        color: bubble.mine ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        color: bubble.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: Theme.graphite ? 1 : 0
         border.color: Theme.outlineVariant
         Column {

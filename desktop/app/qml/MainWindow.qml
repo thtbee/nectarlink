@@ -560,6 +560,8 @@ NativeWindow {
     // theme's seed color is rich and clear), opaque otherwise.
     readonly property color windowSurface: Theme.graphite || Theme.amoled || Theme.hive || Theme.fluent
         ? Theme.surface
+        // The first-run pages are a page of their own: its tone (Bloom, light).
+        : window.welcome && Theme.bloomLight ? Theme.tonedSurface
         : Qt.tint(
             Theme.surface,
             Qt.rgba(
@@ -975,7 +977,10 @@ NativeWindow {
                                 ? (window.micaVisible
                                     ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
                                     : Theme.surfaceContainerLow)
-                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
+                                // Bloom, light: the deeper tone the cards stand out on.
+                                : Theme.bloomLight
+                                    ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
+                                    : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? 0.44 : 0.56)))))
             Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 

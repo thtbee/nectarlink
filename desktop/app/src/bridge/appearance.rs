@@ -40,6 +40,9 @@ pub mod qobject {
         /// Windows' accent color for the Fluent theme, `{"light": "#rrggbb", "dark": "#rrggbb"}`,
         /// or empty where there's none (other systems).
         #[qproperty(QString, system_accent)]
+        /// The colors of Windows' high contrast theme while one is on, as JSON
+        /// (`{ dark, window, text, highlight, highlightText, link }`), or empty.
+        #[qproperty(QString, contrast_colors)]
         /// Material You color schemes for paired phones (`[{ id, key, name, label, hasAccent, scheme }]`).
         #[qproperty(QString, phone_colors)]
         /// Whether Windows shows this app's notifications.
@@ -64,6 +67,7 @@ pub struct AppearanceRust {
     power_saver: bool,
     wallpaper_colors: QString,
     system_accent: QString,
+    contrast_colors: QString,
     phone_colors: QString,
     toasts_enabled: bool,
 }
@@ -127,6 +131,12 @@ impl qobject::Appearance {
         self.as_mut().set_system_accent(QString::from(
             platform::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
         ));
+        #[cfg(windows)]
+        self.as_mut().set_contrast_colors(QString::from(
+            platform::high_contrast_colors()
+                .map(|c| contrast_json([c.window, c.text, c.highlight, c.highlight_text, c.link]))
+                .unwrap_or_default(),
+        ));
         self.as_mut().set_reduce_motion(crate::settings::reduce_motion());
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
@@ -186,6 +196,24 @@ static WALLPAPER_GENERATION: AtomicU64 = AtomicU64::new(0);
 fn accent_json(light: [u8; 3], dark: [u8; 3]) -> String {
     let hex = |c: [u8; 3]| format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]);
     serde_json::json!({ "light": hex(light), "dark": hex(dark) }).to_string()
+}
+
+/// The high contrast colors QML reads (`Appearance.contrastColors`), from the
+/// window, text, highlight, highlighted text and link colors.
+#[cfg(any(windows, test))]
+fn contrast_json([window, text, highlight, highlight_text, link]: [[u8; 3]; 5]) -> String {
+    let hex = |c: [u8; 3]| format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]);
+    // Rough brightness is enough to tell a dark theme: its text is brighter.
+    let bright = |c: [u8; 3]| c.iter().map(|&v| u32::from(v)).sum::<u32>();
+    serde_json::json!({
+        "dark": bright(text) > bright(window),
+        "window": hex(window),
+        "text": hex(text),
+        "highlight": hex(highlight),
+        "highlightText": hex(highlight_text),
+        "link": hex(link),
+    })
+    .to_string()
 }
 
 /// Works out the wallpaper's colors on a worker thread (decoding a photo
@@ -314,6 +342,7 @@ mod tests {
         "powerSaver: bool",
         "wallpaperColors: QString",
         "systemAccent: QString",
+        "contrastColors: QString",
         "phoneColors: QString",
         "toastsEnabled: bool",
     ];
@@ -339,6 +368,7 @@ mod tests {
         for (name, value) in [
             ("wallpaper_colors", &a.wallpaper_colors),
             ("system_accent", &a.system_accent),
+            ("contrast_colors", &a.contrast_colors),
             ("phone_colors", &a.phone_colors),
         ] {
             assert_eq!(*value, QString::default(), "{name}");
@@ -409,6 +439,18 @@ mod tests {
             parse(&accent_json([0x12, 0x34, 0xAB], [0xCD, 0xEF, 0x01])),
             serde_json::json!({ "light": "#1234AB", "dark": "#CDEF01" })
         );
+    }
+
+    // The theme reads Appearance.contrastColors.
+    #[test]
+    fn contrast_colors_keep_the_shape_qml_reads() {
+        let (black, white, blue) = ([0, 0, 0], [0xFF; 3], [0x1A, 0xEB, 0xFF]);
+        assert_eq!(
+            parse(&contrast_json([black, white, blue, black, blue])),
+            serde_json::json!({ "dark": true, "window": "#000000", "text": "#FFFFFF",
+                "highlight": "#1AEBFF", "highlightText": "#000000", "link": "#1AEBFF" })
+        );
+        assert_eq!(parse(&contrast_json([white, black, blue, white, blue]))["dark"], false);
     }
 
     // The theme reads Appearance.wallpaperColors: a tokens.json seed.

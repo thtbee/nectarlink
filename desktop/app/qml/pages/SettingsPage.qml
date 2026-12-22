@@ -1114,7 +1114,7 @@ Item {
                     height: 40
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
                     color: Theme.graphite ? "transparent"
-                        : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50)) : Theme.surfaceContainerHighest)
+                        : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50)) : Theme.pageFill(Theme.surfaceContainerHighest))
                     border.width: searchInput.activeFocus ? 2 : 1
                     border.color: searchInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                     StrokeIcon {

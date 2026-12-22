@@ -22,6 +22,7 @@ FocusScope {
     property string text: ""
     property string label
     property bool tonal: false
+    property color tonalColor: Theme.secondaryContainer
     property bool filled: false
     // A small dot at the top right: something new behind this button.
     property bool dot: false
@@ -64,7 +65,7 @@ FocusScope {
         color: button.filled ? (Theme.graphite ? Theme.surfaceContent : Theme.primary)
             : button.tonal ? (Theme.glass
                 ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12))
-                : Theme.secondaryContainer)
+                : button.tonalColor)
             : "transparent"
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         border.width: Theme.graphite && button.hasText ? 1 : 0
@@ -104,11 +105,12 @@ FocusScope {
                 color: button.iconColor
             }
             Txt {
+                id: buttonText
                 visible: button.hasText
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.text
                 role: "label"
-                size: Theme.graphite ? 11 : 13
+                size: buttonText.overline ? 11 : 13
                 color: button.filled ? button.iconColor : (button.tonal ? Theme.secondaryContainerContent : Theme.surfaceContent)
             }
         }

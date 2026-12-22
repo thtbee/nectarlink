@@ -885,7 +885,7 @@ Item {
             anchors.rightMargin: 16
             height: 38
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
             border.width: search.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
             border.color: search.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
             Icon {
@@ -987,6 +987,8 @@ Item {
                     delegate: Chip {
                         required property var modelData
                         text: modelData.label
+                        raised: true
+                        verbatim: true
                         selected: Messages.appFilter === modelData.key
                         interactive: true
                         onClicked: Messages.filterByApp(modelData.key)
@@ -1315,7 +1317,7 @@ Item {
             anchors.bottomMargin: 8
             height: 64
             radius: Theme.radiusMd
-            color: Theme.surfaceContainerHigh
+            color: Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Messages.attachmentError.length > 0 ? Theme.error : Theme.outlineVariant
 

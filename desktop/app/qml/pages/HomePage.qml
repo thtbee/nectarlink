@@ -228,6 +228,8 @@ Item {
                         required property string name
                         required property string kind
                         interactive: true
+                        raised: true
+                        verbatim: true
                         text: name
                         iconPath: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                         selected: index === page.current

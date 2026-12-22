@@ -58,7 +58,7 @@ FocusScope {
     readonly property color fillColor: {
         if (active)
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
-        return Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+        return Theme.graphite ? "transparent" : (Theme.glass || Theme.bloomLight ? Theme.tileColor : Theme.surfaceContainerHigh)
     }
     readonly property color contentColor: {
         if (active)
@@ -115,8 +115,7 @@ FocusScope {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"
-                size: Theme.graphite ? 9 : 11
-                // Graphite's tracked capitals don't fit a short tile.
+                size: 11
                 font.letterSpacing: Theme.graphite || Theme.fluent || Theme.cjk || Theme.arabic ? 0 : nameText.spec.tracking * nameText.scaledSize
                 color: tile.contentColor
                 text: tile.label

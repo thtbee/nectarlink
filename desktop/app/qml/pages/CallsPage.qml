@@ -247,7 +247,7 @@ Item {
             anchors.rightMargin: 16
             height: 38
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
             border.width: search.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
             border.color: search.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
             Icon {
@@ -1176,7 +1176,7 @@ Item {
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
                 radius: Theme.radiusLg
-                color: crow.selected ? Theme.secondaryContainer
+                color: crow.selected ? Theme.pageFill(Theme.secondaryContainer)
                     : contactHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                     : "transparent"
                 border.width: Theme.focusVisible(crow) ? 2 : 0

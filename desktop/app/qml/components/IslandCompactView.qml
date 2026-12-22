@@ -317,6 +317,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: compactTitleClip.shouldMarquee ? compactTitleMetrics.width : compactTitleClip.width
             role: "label"
+            verbatim: true
             size: islandWin.small ? 11 : 12
             weight: Font.DemiBold
             color: islandWin.ink

@@ -179,6 +179,7 @@ ModalLayer {
                     anchors.bottomMargin: 4
                     text: row.modelData.kind === "head" ? row.modelData.text : ""
                     role: "label"
+                    verbatim: true
                     color: Theme.primary
                 }
                 Rectangle {

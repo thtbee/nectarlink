@@ -22,6 +22,8 @@ Item {
                 required property var modelData
                 required property int index
                 interactive: true
+                raised: true
+                verbatim: true
                 selected: index === page.currentPageIndex
                 text: "%1 (%2)".arg(modelData.name).arg((modelData.tiles || []).length)
                 onClicked: page.currentPageIndex = index

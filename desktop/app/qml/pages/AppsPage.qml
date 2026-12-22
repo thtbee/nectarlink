@@ -320,7 +320,7 @@ Item {
                     - (allChip.visible ? allChip.width + parent.spacing : 0)
                 height: parent.height
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+                color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
                 border.width: search.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
                 border.color: search.activeFocus ? Theme.primary : Theme.outlineVariant
                 Icon {
@@ -364,6 +364,7 @@ Item {
             // Every app on the phone, preinstalled ones too (#762).
             Chip {
                 id: allChip
+                raised: true
                 objectName: "systemAppsChip"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: page.canListAll
@@ -414,7 +415,7 @@ Item {
             visible: !page.canOpen
             height: visible ? noteRow.implicitHeight + 20 : 0
             radius: Theme.radiusMd
-            color: Theme.surfaceContainerHigh
+            color: Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: Theme.graphite ? 1 : 0
             border.color: Theme.outlineVariant
             Accessible.role: Accessible.StaticText

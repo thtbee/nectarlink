@@ -333,6 +333,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "powerSaver: bool",
     "wallpaperColors: QString",
     "systemAccent: QString",
+    "contrastColors: QString",
     "phoneColors: QString",
     "toastsEnabled: bool",
     "version: QString",

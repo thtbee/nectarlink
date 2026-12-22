@@ -30,6 +30,15 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   (Material You primary in Bloom, ink/chalk in Graphite).
 - Calm first: neutral surfaces, color only where it carries meaning (state, primary action, the
   connected device).
+- Bloom's light surfaces step page, card, tile (desktop `Theme.qml`): the page takes the deeper
+  tone (`tonedSurface`), a card `surface`, a tile or tonal button on it `secondaryContainer`.
+  The phone's card on Home keeps its peach. A box straight on the page goes through
+  `Theme.pageFill()`. Never a third filled box inside a tile.
+- Graphite's mono capitals are for labels of one or two words: a section's name, a button, a
+  chip. Sentences and captions are Figtree 12 in sentence case, and a name someone chose never
+  changes case (`verbatim` on `Txt` and `Chip`).
+- Windows' high contrast wins over the picked theme: its own colors only, a hairline round every
+  card and button, no transparency.
 - No sloppy decoration: every texture, shadow and annotation must survive a 9-hour workday.
 - Graphite's art-site effects (smudge physics, gritty lettering, scroll sound) are *not* used in
   the app; only its visual language is.

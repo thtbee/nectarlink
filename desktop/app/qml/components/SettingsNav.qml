@@ -108,9 +108,6 @@ Item {
                         leftPadding: 12
                         role: "label"
                         size: 11.5
-                        font.family: Theme.fontLabel
-                        font.capitalization: Theme.graphite ? Font.AllUppercase : Font.MixedCase
-                        font.letterSpacing: Theme.graphite && !Theme.arabic ? 0.8 : 0
                         muted: true
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -146,7 +143,7 @@ Item {
                                 ? (Theme.graphite ? Theme.surfaceContent
                                     : (Theme.glass
                                         ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.14 : 0.72), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.24 : 0.14))
-                                        : Theme.secondaryContainer))
+                                        : Theme.pageFill(Theme.secondaryContainer)))
                                 : (isHovered
                                     ? (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.08 : 0.36)
                                         : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.06 : 0.04))

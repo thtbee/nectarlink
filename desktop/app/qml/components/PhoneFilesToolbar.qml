@@ -116,6 +116,7 @@ Item {
                 Accessible.name: qsTranslate("PhoneFilesPane", "Folder path")
                 Chip {
                     id: foldChip
+                    raised: true
                     objectName: "filesPathFold"
                     anchors.verticalCenter: parent.verticalCenter
                     // Narrowed to nothing when unused, so it's measured the same.
@@ -156,6 +157,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: crumb.modelData.name.length > 0 ? crumb.modelData.name : pane.deviceName
                             iconPath: crumb.index === 0 ? Icons.phone : ""
+                            raised: true
+                            verbatim: true
                             selected: crumb.last
                             interactive: !crumb.last
                             enabled: !crumb.folded
@@ -178,7 +181,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
                 border.width: 2
                 border.color: pane.pathMessage.length > 0 ? Theme.error : Theme.primary
             }
@@ -257,7 +260,7 @@ Item {
             height: 34
             clip: true
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
             readonly property bool ringed: searchField.activeFocus || Theme.focusVisible(searchBox)
             border.width: ringed ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
             border.color: ringed ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)

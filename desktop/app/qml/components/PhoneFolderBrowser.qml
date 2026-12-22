@@ -99,6 +99,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: crumb.modelData.name.length > 0 ? crumb.modelData.name : qsTr("Phone")
                             iconPath: crumb.index === 0 ? Icons.phone : ""
+                            verbatim: true
                             selected: crumb.last
                             interactive: !crumb.last && !browser.loading
                             onClicked: browser.openFolder(crumb.modelData.path)
