@@ -738,6 +738,9 @@ Item {
         try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] }
     }
     readonly property int folderSyncRuleCount: folderSyncRules.length
+    readonly property var folderSyncNotes: {
+        try { return JSON.parse(FolderSync.notes || "{}") } catch (e) { return ({}) }
+    }
     readonly property var automationRules: {
         try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
     }
@@ -1826,15 +1829,23 @@ Item {
             if (folderOk(t) && all.indexOf(t) < 0) all.push(t)
             return all
         }
-        // Where each phone folder goes on this PC.
-        function pcFolderFor(folder) {
-            if (pcBase.length === 0) return Preferences.suggestedSyncFolder(folder)
-            return keepNames ? Preferences.pcFolderKeepingName(pcBase, folder) : pcBase
-        }
+        // Where each phone folder goes on this PC, in the order of phoneFolders.
+        readonly property var pcFolders: Preferences.folderSyncRulesJson.length >= 0
+            ? JSON.parse(FolderSync.foldersFor(phoneId, editId, JSON.stringify(phoneFolders), pcBase, keepNames)) : []
+        function pcFolderFor(folder) { return pcFolders[phoneFolders.indexOf(folder)] || "" }
+        // Why these can't sync beside the folders synced already, if they can't.
+        readonly property string folderProblem: Preferences.folderSyncRulesJson.length >= 0
+            ? FolderSync.problem(phoneId, editId, JSON.stringify(phoneFolders), JSON.stringify(pcFolders), mode) : ""
+        // The rule's phone, which may not be paired any more: then another is picked.
+        property string rulePhone: ""
+        readonly property var phones: JSON.parse(FolderSync.phones || "[]")
+        readonly property bool phoneGone: editId.length > 0 && !phones.some(p => p.id === rulePhone)
         readonly property bool ready: phoneFolders.length > 0
             && phoneFolders.every(f => pcFolderFor(f).length > 0)
             && (editId.length > 0 ? phoneFolders.length === 1 : true)
+            && (!phoneGone || phones.some(p => p.id === phoneId))
             && ignoreError.length === 0
+            && folderProblem.length === 0
         cardWidth: 480
 
         function openFor(id) {
@@ -1854,8 +1865,9 @@ Item {
         }
         function openToEdit(rule) {
             stopBrowsing()
-            phoneId = rule.phoneId
+            rulePhone = rule.phoneId
             editId = rule.id
+            phoneId = phoneGone && phones.length === 1 ? phones[0].id : rulePhone
             mode = rule.mode
             removeDeleted = Boolean(rule.removeDeleted)
             setIgnorePatternsText((rule.ignorePatterns || []).join("\n"))
@@ -1918,6 +1930,29 @@ Item {
                 role: "body"
                 muted: true
                 text: qsTr("The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.")
+            }
+
+            Txt {
+                visible: sheet.phoneGone
+                text: sheet.phones.length > 0 ? qsTr("Sync with") : qsTr("Pair a phone to sync this folder with.")
+                role: "label"
+            }
+            Flow {
+                objectName: "folderSyncPhones"
+                width: parent.width
+                spacing: 6
+                visible: sheet.phoneGone && sheet.phones.length > 0
+                Repeater {
+                    model: sheet.phoneGone ? sheet.phones : []
+                    delegate: Chip {
+                        required property var modelData
+                        objectName: "folderSyncPhone:" + modelData.id
+                        text: modelData.name
+                        interactive: true
+                        selected: sheet.phoneId === modelData.id
+                        onClicked: sheet.phoneId = modelData.id
+                    }
+                }
             }
 
             Txt { text: qsTr("Folder on the phone"); role: "label" }
@@ -2068,8 +2103,8 @@ Item {
                     visible: sheet.mode !== "one_way_pc_to_phone"
                     title: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
                     description: sheet.mode === "two_way"
-                    ? qsTr("A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.")
-                    : qsTr("A synced file you delete on the phone goes to the PC's Recycle Bin.")
+                    ? qsTr("A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.")
+                    : qsTr("A synced file you delete on the phone goes to the PC's Recycle Bin. It stays if its drive has none.")
                 Toggle {
                         label: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
                         checked: sheet.removeDeleted
@@ -2169,6 +2204,16 @@ Item {
                 }
             }
 
+            Txt {
+                objectName: "folderSyncProblem"
+                width: parent.width
+                visible: sheet.folderProblem.length > 0
+                wrapMode: Text.WordWrap
+                role: "caption"
+                color: Theme.error
+                text: sheet.folderProblem
+            }
+
             Row {
                 anchors.right: parent.right
                 spacing: 10
@@ -2182,12 +2227,16 @@ Item {
                     onClicked: {
                         if (sheet.editId.length > 0) {
                             const folder = sheet.phoneFolders[0]
+                            if (sheet.phoneId !== sheet.rulePhone)
+                                FolderSync.setPhone(sheet.editId, sheet.phoneId)
                             Preferences.updateFolderSyncRule(sheet.editId, folder, sheet.pcFolderFor(folder),
                                                              sheet.mode, sheet.removeDeleted,
                                                              sheet.ignorePatternsText, sheet.includeDotfiles)
                         } else {
-                            for (const folder of sheet.phoneFolders)
-                                Preferences.addFolderSyncRule(sheet.phoneId, folder, sheet.pcFolderFor(folder),
+                            // As shown now: each one added changes what the next would get.
+                            const places = sheet.phoneFolders.map((f, i) => [f, sheet.pcFolders[i]])
+                            for (const [folder, place] of places)
+                                Preferences.addFolderSyncRule(sheet.phoneId, folder, place,
                                                               sheet.mode, sheet.removeDeleted,
                                                               sheet.ignorePatternsText, sheet.includeDotfiles)
                         }

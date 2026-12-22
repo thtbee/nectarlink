@@ -12,6 +12,12 @@
 //! most one file, and a transfer that resumes after a restart is still
 //! filed: what each download is for is saved with the backup's state.
 //!
+//! What's backed up is a list of its own that only grows at its end, so a
+//! library of any size costs one line per photo. The settings beside it are a
+//! small file. An item counts as backed up while the phone still lists it as
+//! it was: a phone can give an old number to a new photo, and an edited photo
+//! keeps its number.
+//!
 //! An item that can't be saved (the phone can't send it, or its file can't be
 //! put in the folder) waits before it's tried again, longer after each try,
 //! while the backup carries on with the others. The waits are saved too, so a
@@ -28,6 +34,7 @@ use std::{
 
 use nectarlink_core::{
     ConnectionPath, DeviceId, Error, LinkState, NodeEvent, PhotoItem, Transfer, TransferState,
+    state_file::{self, Kept},
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
@@ -66,8 +73,13 @@ const RETRY_LONGEST: Duration = Duration::from_secs(6 * 60 * 60);
 /// After this many failures in a row for one item, the user is told.
 const TELL_AFTER: u32 = 3;
 
+/// How long a pass waits for a download to be filed before it looks whether
+/// the phone is still there.
+const LOOK_AT_COPY: Duration = Duration::from_millis(1_000);
+
 /// One phone's backup settings and progress, saved in
-/// `<data dir>/photo-backup/<device>.json`.
+/// `<data dir>/photo-backup/<device>.json`, and what's backed up beside it in
+/// `<device>.done` ([`Line`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DeviceBackup {
@@ -75,14 +87,48 @@ pub struct DeviceBackup {
     /// Where files go; `None` means the default (Pictures\NectarLink\<phone>).
     pub folder: Option<PathBuf>,
     pub videos: bool,
-    /// Items backed up, by the phone's ID, with their size.
-    pub done: HashMap<String, u64>,
+    /// Items backed up, by the phone's ID.
+    #[serde(skip)]
+    pub done: HashMap<String, Done>,
+    /// The same as versions before 0.1.8 kept them, with only their size.
+    #[serde(rename = "done", skip_serializing)]
+    old_done: HashMap<String, u64>,
     /// Downloads under way: transfer ID to the item it brings.
     pub pending: HashMap<String, Pending>,
     /// When the whole library was last looked through (Unix ms).
     pub full_scan_ms: i64,
     /// Items that couldn't be saved lately, by the phone's ID.
     pub retries: HashMap<String, Retry>,
+}
+
+/// A backed-up item as the phone listed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Done {
+    /// 0 when it isn't known.
+    pub size: u64,
+    /// Its date and name; unknown for items backed up before 0.1.8.
+    pub listed: Option<(i64, String)>,
+}
+
+impl Done {
+    /// Whether `item`, under the same ID, is still what was backed up. A new
+    /// date alone doesn't make another photo: Android reads dates again.
+    fn is_still(&self, item: &PhotoItem) -> bool {
+        let same_size = self.size == item.size || self.size == 0 || item.size == 0;
+        same_size && self.listed.as_ref().is_none_or(|(date, name)| *date == item.date || *name == item.name)
+    }
+}
+
+/// One line of `<device>.done`, as JSON. A later line for an ID replaces an
+/// earlier one, and a line cut off by a crash is skipped.
+#[derive(Debug, Serialize, Deserialize)]
+struct Line {
+    id: String,
+    size: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    date: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
 }
 
 /// An item that couldn't be saved, and when to try it again.
@@ -137,6 +183,9 @@ struct State {
     /// before have had no progress seen yet).
     since: Option<Instant>,
     devices: HashMap<DeviceId, DeviceBackup>,
+    /// Phones whose files are there but couldn't be read yet: they're not
+    /// written over.
+    unread: HashSet<DeviceId>,
     activity: HashMap<DeviceId, Activity>,
     /// Last progress seen for each download under way.
     seen: HashMap<String, Instant>,
@@ -145,8 +194,9 @@ struct State {
     recent: HashMap<String, (Instant, DeviceId, TransferState)>,
     /// Transfers being filed right now.
     filing: HashSet<String>,
-    /// Phones a download is being asked for (its transfer ID not known yet).
-    asking: HashSet<DeviceId>,
+    /// Phones a download is being asked for (its transfer ID not known yet),
+    /// with the transfers that came from each meanwhile.
+    asking: HashMap<DeviceId, HashSet<String>>,
     /// Phones whose backup should run again soon.
     wanted: HashSet<DeviceId>,
     /// Downloads that finished but couldn't be filed, and why.
@@ -176,13 +226,15 @@ impl Failure {
 
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
 static WAKE: OnceLock<Notify> = OnceLock::new();
+/// A download was filed, or couldn't be.
+static FILED: Notify = Notify::const_new();
 
 fn state() -> MutexGuard<'static, State> {
     let mut guard = STATE.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
     if !guard.loaded {
         guard.loaded = true;
         guard.since = Some(Instant::now());
-        guard.devices = load_all();
+        (guard.devices, guard.unread) = load_all();
     }
     guard
 }
@@ -225,12 +277,12 @@ pub struct Summary {
 
 pub fn summary(device: DeviceId, name: &str) -> Summary {
     let s = state();
-    let backup = s.devices.get(&device).cloned().unwrap_or_default();
+    let backup = s.devices.get(&device);
     Summary {
-        enabled: backup.enabled,
-        folder: folder_of(&backup, name),
-        videos: backup.videos,
-        done: backup.done.len(),
+        enabled: backup.is_some_and(|b| b.enabled),
+        folder: backup.map_or_else(|| default_folder(name), |b| folder_of(b, name)),
+        videos: backup.is_some_and(|b| b.videos),
+        done: backup.map_or(0, |b| b.done.len()),
         activity: s.activity.get(&device).cloned().unwrap_or_default(),
     }
 }
@@ -238,6 +290,11 @@ pub fn summary(device: DeviceId, name: &str) -> Summary {
 fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
     {
         let mut s = state();
+        read_unread(&mut s);
+        if s.unread.contains(&device) {
+            tracing::warn!("a photo backup's settings can't be read, so they aren't changed");
+            return;
+        }
         let backup = s.devices.entry(device).or_default();
         f(backup);
         save(device, &s);
@@ -268,6 +325,83 @@ pub fn set_folder(device: DeviceId, folder: PathBuf) {
         return;
     }
     update(device, |b| b.folder = Some(folder));
+}
+
+/// Backs up every item of `device` again, for a folder that was moved, emptied
+/// or whose drive was replaced. What's still in the folder isn't copied twice.
+pub fn back_up_again(device: DeviceId) {
+    {
+        let mut s = state();
+        let Some(backup) = s.devices.get_mut(&device) else { return };
+        backup.done.clear();
+        backup.retries.clear();
+        backup.full_scan_ms = 0;
+        // The list first: if the app stops here, it's just looked at again.
+        if let Err(e) = rewrite_done(&dir(), device, &HashMap::new()) {
+            tracing::warn!(error = %e, "can't clear the photo backup's list");
+        }
+        save(device, &s);
+    }
+    changed();
+    back_up_now(device);
+}
+
+/// What's kept for `old` goes to `new`, the same phone paired again: its photos
+/// are the same ones, so none are copied twice. Whether there was anything.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    let old_name = core_host::host().hub.read(|s| s.name_of(&old));
+    let enabled = {
+        let mut s = state();
+        read_unread(&mut s);
+        if s.unread.contains(&old) || s.unread.contains(&new) || !s.devices.contains_key(&old) {
+            return false;
+        }
+        let moved =
+            merged(s.devices.remove(&old).unwrap_or_default(), s.devices.get(&new), old_name.as_deref());
+        s.activity.remove(&old);
+        s.wanted.remove(&old);
+        let enabled = moved.enabled;
+        // Written whole under the new name before the old one goes.
+        let written = rewrite_done(&dir(), new, &moved.done).and_then(|()| save_to(&dir(), new, &moved));
+        s.devices.insert(new, moved);
+        match written {
+            Ok(()) => {
+                for ext in ["json", "done"] {
+                    let _ = std::fs::remove_file(dir().join(format!("{old}.{ext}")));
+                }
+            }
+            // The old files stay, and move at the next start.
+            Err(e) => tracing::warn!(error = %e, "can't move a photo backup to the phone's new identity"),
+        }
+        enabled
+    };
+    changed();
+    if enabled {
+        back_up_now(new);
+    }
+    true
+}
+
+/// `old`'s backup as the phone's new identity goes on with it. What the user
+/// set for that one already, `new`, comes first.
+fn merged(mut old: DeviceBackup, new: Option<&DeviceBackup>, old_name: Option<&str>) -> DeviceBackup {
+    // Downloads under way ended with the old pairing.
+    old.pending.clear();
+    // Looks at everything once: a photo may have been missed in between.
+    old.full_scan_ms = 0;
+    if old.folder.is_none() {
+        // Named after the phone, which may be called something else now.
+        old.folder = old_name.map(default_folder);
+    }
+    if let Some(new) = new {
+        old.enabled |= new.enabled;
+        old.videos |= new.videos;
+        old.folder = new.folder.clone().or(old.folder);
+        old.pending.clone_from(&new.pending);
+        old.done.extend(new.done.iter().map(|(id, done)| (id.clone(), done.clone())));
+        old.retries.extend(new.retries.iter().map(|(id, retry)| (id.clone(), retry.clone())));
+    }
+    old
 }
 
 /// Looks for new photos on `device` right away.
@@ -304,25 +438,88 @@ fn dir() -> PathBuf {
     core_host::host().data_dir.join("photo-backup")
 }
 
-fn load_all() -> HashMap<DeviceId, DeviceBackup> {
-    let Some(data_dir) = core_host::try_data_dir() else { return HashMap::new() };
+type Loaded = (HashMap<DeviceId, DeviceBackup>, HashSet<DeviceId>);
+
+fn load_all() -> Loaded {
+    let Some(data_dir) = core_host::try_data_dir() else { return Loaded::default() };
     load_from(&data_dir.join("photo-backup"))
 }
 
-fn load_from(dir: &Path) -> HashMap<DeviceId, DeviceBackup> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return HashMap::new() };
-    entries
+/// The backups in `dir`, and the phones whose files can't be read now.
+fn load_from(dir: &Path) -> Loaded {
+    let mut loaded = Loaded::default();
+    let Ok(entries) = std::fs::read_dir(dir) else { return loaded };
+    let devices: HashSet<DeviceId> = entries
         .flatten()
-        .filter_map(|e| {
-            let path = e.path();
-            let device: DeviceId = path.file_stem()?.to_str()?.parse().ok()?;
-            if path.extension()? != "json" {
-                return None;
+        .map(|e| e.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json" || ext == "done"))
+        .filter_map(|path| path.file_stem()?.to_str()?.parse().ok())
+        .collect();
+    for device in devices {
+        match load_device(dir, device, state_file::read) {
+            Some(backup) => {
+                loaded.0.insert(device, backup);
             }
-            let backup = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok())?;
-            Some((device, backup))
-        })
-        .collect()
+            None => {
+                loaded.1.insert(device);
+            }
+        }
+    }
+    loaded
+}
+
+/// One phone's backup; `None` while something holds its files.
+fn load_device(dir: &Path, device: DeviceId, read: fn(&Path) -> Kept<DeviceBackup>) -> Option<DeviceBackup> {
+    let mut backup = match read(&dir.join(format!("{device}.json"))) {
+        Kept::Read(backup) => backup,
+        // Its switch is off then, but what's backed up is still known.
+        Kept::Missing | Kept::Corrupt => DeviceBackup::default(),
+        Kept::Unreadable(_) => return None,
+    };
+    let old = std::mem::take(&mut backup.old_done);
+    let moving = !old.is_empty();
+    backup.done = old.into_iter().map(|(id, size)| (id, Done { size, listed: None })).collect();
+    let bytes = match std::fs::read(dir.join(format!("{device}.done"))) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => {
+            tracing::warn!(error = %e, "can't read what a photo backup copied");
+            return None;
+        }
+    };
+    let mut lines = 0;
+    for line in bytes.split(|&b| b == b'\n').filter(|line| !line.is_empty()) {
+        lines += 1;
+        if let Ok(line) = serde_json::from_slice::<Line>(line) {
+            backup.done.insert(line.id, Done { size: line.size, listed: line.date.zip(line.name) });
+        }
+    }
+    // Once: from the one file of before 0.1.8, or when most lines are stale.
+    if moving || lines > backup.done.len() * 2 + 1_000 {
+        let written = rewrite_done(dir, device, &backup.done).and_then(|()| save_to(dir, device, &backup));
+        if let Err(e) = written {
+            tracing::warn!(error = %e, "can't rewrite what a photo backup copied");
+        }
+    }
+    Some(backup)
+}
+
+/// Reads the files that couldn't be read before, if they can be now.
+fn read_unread(s: &mut State) {
+    if s.unread.is_empty() {
+        return;
+    }
+    let dir = dir();
+    for device in std::mem::take(&mut s.unread) {
+        match load_device(&dir, device, state_file::read_once) {
+            Some(backup) => {
+                s.devices.insert(device, backup);
+            }
+            None => {
+                s.unread.insert(device);
+            }
+        }
+    }
 }
 
 fn save(device: DeviceId, s: &MutexGuard<'_, State>) {
@@ -333,17 +530,41 @@ fn save(device: DeviceId, s: &MutexGuard<'_, State>) {
 
 // Keep the state locked through rename so saves cannot overtake one another.
 fn save_current(dir: &Path, device: DeviceId, s: &MutexGuard<'_, State>) -> std::io::Result<()> {
-    let Some(backup) = s.devices.get(&device) else { return Ok(()) };
+    let Some(backup) = s.devices.get(&device).filter(|_| !s.unread.contains(&device)) else { return Ok(()) };
     save_to(dir, device, backup)
 }
 
-/// Writes a new file and moves it over the old one, so a crash never leaves half a file.
+/// Saves the settings and what's under way, whole or not at all.
 fn save_to(dir: &Path, device: DeviceId, backup: &DeviceBackup) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let path = dir.join(format!("{device}.json"));
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec(backup).map_err(std::io::Error::other)?)?;
-    std::fs::rename(&tmp, &path)
+    state_file::write_json(&dir.join(format!("{device}.json")), backup)
+}
+
+fn line(id: &str, done: &Done) -> std::io::Result<String> {
+    let (date, name) = done.listed.clone().unzip();
+    serde_json::to_string(&Line { id: id.to_owned(), size: done.size, date, name })
+        .map_err(std::io::Error::other)
+}
+
+/// Adds one item to the end of what's backed up. The line break comes first,
+/// so a line cut off by a crash doesn't take the next one with it.
+fn append_done(dir: &Path, device: DeviceId, id: &str, done: &Done) -> std::io::Result<()> {
+    use std::io::Write;
+    std::fs::create_dir_all(dir)?;
+    let path = dir.join(format!("{device}.done"));
+    let mut file = std::fs::OpenOptions::new().append(true).create(true).open(path)?;
+    file.write_all(format!("\n{}", line(id, done)?).as_bytes())
+}
+
+/// Writes what's backed up whole.
+fn rewrite_done(dir: &Path, device: DeviceId, done: &HashMap<String, Done>) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let mut text = String::new();
+    for (id, done) in done {
+        text.push('\n');
+        text.push_str(&line(id, done)?);
+    }
+    state_file::write(&dir.join(format!("{device}.done")), text.as_bytes())
 }
 
 // ---- Events ----
@@ -382,11 +603,36 @@ fn resumes_on(news: bool, path: ConnectionPath, activity: Option<&Activity>) -> 
 
 /// Whether this transfer is (or may be) one of the backup's own downloads,
 /// which aren't listed with the user's transfers or announced.
+///
+/// While one is asked for, its ID isn't known, so any file that comes from the
+/// phone may be it. The ones that turn out not to be are given back
+/// ([`give_back`]).
 pub fn claims(t: &Transfer) -> bool {
-    let s = state();
-    s.filing.contains(&t.id)
-        || s.devices.get(&t.device).is_some_and(|b| b.pending.contains_key(&t.id))
-        || (s.asking.contains(&t.device) && t.direction == nectarlink_core::Direction::Incoming)
+    let mut s = state();
+    if s.filing.contains(&t.id) || s.devices.get(&t.device).is_some_and(|b| b.pending.contains_key(&t.id)) {
+        return true;
+    }
+    if t.direction != nectarlink_core::Direction::Incoming {
+        return false;
+    }
+    s.asking.get_mut(&t.device).is_some_and(|came| {
+        came.insert(t.id.clone());
+        true
+    })
+}
+
+/// Shows the transfers the user's phone sent while a download was asked for.
+fn give_back(node: &nectarlink_core::Node, came: &HashSet<String>) {
+    if came.is_empty() {
+        return;
+    }
+    for event in node.latest_state() {
+        if matches!(&event, NodeEvent::Transfer(t) if came.contains(&t.id)) {
+            crate::notifications::apply(&event);
+            crate::transfers::on_event(&event);
+            crate::photos::on_event(&event);
+        }
+    }
 }
 
 fn on_transfer(t: &Transfer) {
@@ -433,20 +679,33 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                 }
                 let backup = s.devices.entry(device).or_default();
                 let mut tell = false;
+                let mut saved = None;
                 match (backup.pending.remove(&transfer), &filed) {
                     (Some(item), Ok(size)) => {
                         backup.retries.remove(&item.id);
-                        backup.done.insert(item.id, *size);
+                        // As it's listed, which is what it's compared with later.
+                        let size = if item.size > 0 { item.size } else { *size };
+                        let done = Done { size, listed: Some((item.date, item.name)) };
+                        backup.done.insert(item.id.clone(), done.clone());
+                        saved = Some((item.id, done));
                     }
                     (Some(item), Err(failure)) if failure.counts_against_item() => {
                         tell = record_failure(backup, &item.id, now_ms());
                     }
                     _ => {}
                 }
+                // Before it stops being under way: stopped in between, it's
+                // filed again and found to be there.
+                if let Some((id, done)) = saved
+                    && let Err(e) = append_done(&dir(), device, &id, &done)
+                {
+                    tracing::warn!(error = %e, "can't note a backed-up item");
+                }
                 save(device, &s);
                 // Once per phone while the app runs, however many items it is.
                 tell && s.told.insert(device)
             };
+            FILED.notify_one();
             changed();
             if tell {
                 tell_some_not_saved(device);
@@ -515,11 +774,13 @@ fn file_download(device: DeviceId, transfer: &str, outcome: &TransferState) -> R
         return Err(Failure::Transfer);
     };
     let staged = saved.first().ok_or(Failure::Transfer)?;
+    // Asked for first: the hub takes this state's lock while it holds its own
+    // (`claims`), so the other way round the two could wait for each other.
+    let name = core_host::host().hub.read(|h| h.name_of(&device)).unwrap_or_default();
     let found = {
         let s = state();
         s.devices.get(&device).and_then(|backup| {
             let item = backup.pending.get(transfer).cloned()?;
-            let name = core_host::host().hub.read(|h| h.name_of(&device)).unwrap_or_default();
             Some((item, folder_of(backup, &name)))
         })
     };
@@ -632,7 +893,7 @@ fn has_room(dir: &Path, size: u64) -> bool {
 /// known: one that keeps failing mustn't make every pass read the whole library.
 fn new_on_page(
     page: &[PhotoItem],
-    done: &HashMap<String, u64>,
+    done: &HashMap<String, Done>,
     later: &HashSet<String>,
     videos: bool,
 ) -> (Vec<PhotoItem>, bool) {
@@ -642,7 +903,7 @@ fn new_on_page(
         if item.duration.is_some() && !videos {
             continue;
         }
-        if done.contains_key(&item.id) || later.contains(&item.id) {
+        if done.get(&item.id).is_some_and(|d| d.is_still(item)) || later.contains(&item.id) {
             continue;
         }
         all_known = false;
@@ -680,6 +941,7 @@ pub fn start() {
         loop {
             let enabled: Vec<DeviceId> = {
                 let mut s = state();
+                read_unread(&mut s);
                 let wanted: Vec<DeviceId> = s.wanted.drain().collect();
                 let all: Vec<DeviceId> =
                     s.devices.iter().filter(|(_, b)| b.enabled).map(|(d, _)| *d).collect();
@@ -712,7 +974,7 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
     set_activity(device, Activity::Looking);
     give_up_stalled(device);
     let now = now_ms();
-    let (done, videos, full_scan_ms, later) = {
+    let (videos, full_scan_ms, later) = {
         let s = state();
         let Some(b) = s.devices.get(&device) else { return };
         let later: HashSet<String> = b
@@ -721,7 +983,7 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             .map(|p| p.id.clone())
             .chain(b.retries.keys().filter(|id| waiting_to_retry(&b.retries, id, now)).cloned())
             .collect();
-        (b.done.clone(), b.videos, b.full_scan_ms, later)
+        (b.videos, b.full_scan_ms, later)
     };
     let early = may_stop_early(full_scan_ms, now);
     let mut todo = Vec::new();
@@ -732,7 +994,11 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
             Ok(page) => page,
             Err(e) => return stopped(device, &e),
         };
-        let (new, all_known) = new_on_page(&page, &done, &later, videos);
+        let (new, all_known) = {
+            let s = state();
+            let Some(b) = s.devices.get(&device) else { return };
+            new_on_page(&page, &b.done, &later, videos)
+        };
         todo.extend(new);
         let Some(last) = page.last() else {
             complete = true;
@@ -809,16 +1075,22 @@ async fn copy_one(
     if !has_room(&folder, item.size) {
         return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
     }
-    state().asking.insert(device);
+    state().asking.insert(device, HashSet::new());
     let asked = node.fetch_photos_quietly_to(device, vec![item.id.clone()], folder.clone()).await;
-    let transfer = {
+    let (asked, mut came) = {
         let mut s = state();
-        s.asking.remove(&device);
-        let transfer = asked?;
-        s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
-        s.seen.insert(transfer.clone(), Instant::now());
-        transfer
+        let came = s.asking.remove(&device).unwrap_or_default();
+        let asked = asked.inspect(|transfer| {
+            s.devices.entry(device).or_default().pending.insert(transfer.clone(), Pending::from(item));
+            s.seen.insert(transfer.clone(), Instant::now());
+        });
+        (asked, came)
     };
+    if let Ok(ours) = &asked {
+        came.remove(ours);
+    }
+    give_back(node, &came);
+    let transfer = asked?;
     // Keep the restart checkpoint. If filing already finished, save its newer state.
     tokio::task::spawn_blocking(move || save(device, &state()))
         .await
@@ -853,7 +1125,11 @@ async fn copy_one(
         if !online {
             return Err(Error::Offline);
         }
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        // Filed usually comes first; the rest is looked at now and then.
+        tokio::select! {
+            () = FILED.notified() => {}
+            () = tokio::time::sleep(LOOK_AT_COPY) => {}
+        }
     }
 }
 
@@ -945,7 +1221,7 @@ mod tests {
     fn a_page_adds_only_items_not_backed_up_and_videos_when_chosen() {
         let page = [item("a", 3, false), item("b", 2, true), item("c", 1, false)];
         let mut done = HashMap::new();
-        done.insert("a".to_owned(), 10);
+        done.insert("a".to_owned(), Done { size: 10, listed: None });
         let none = HashSet::new();
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert_eq!(new.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["c"]);
@@ -956,7 +1232,7 @@ mod tests {
         let (new, all_known) = new_on_page(&page, &done, &later, false);
         assert!(new.is_empty(), "an item under way or waiting to be tried again is left");
         assert!(all_known, "and doesn't keep a pass reading on through the library");
-        done.insert("c".into(), 10);
+        done.insert("c".into(), Done { size: 10, listed: Some((1, "c.jpg".into())) });
         let (new, all_known) = new_on_page(&page, &done, &none, false);
         assert!(new.is_empty() && all_known, "a skipped video doesn't count as new");
     }
@@ -1013,7 +1289,7 @@ mod tests {
         let mut backup = DeviceBackup { enabled: true, ..Default::default() };
         record_failure(&mut backup, "media:5", 42);
         save_to(dir.path(), device, &backup).unwrap();
-        assert_eq!(load_from(dir.path()).get(&device), Some(&backup));
+        assert_eq!(load_from(dir.path()).0.get(&device), Some(&backup));
 
         // Saved by a version from before the waits: none waiting.
         std::fs::write(
@@ -1021,9 +1297,111 @@ mod tests {
             br#"{"enabled":true,"done":{"media:1":3}}"#,
         )
         .unwrap();
-        let loaded = load_from(dir.path()).remove(&device).unwrap();
+        let loaded = load_from(dir.path()).0.remove(&device).unwrap();
         assert!(loaded.enabled && loaded.retries.is_empty());
-        assert_eq!(loaded.done.get("media:1"), Some(&3));
+        assert_eq!(loaded.done.get("media:1"), Some(&Done { size: 3, listed: None }));
+        // Its list is in a file of its own from then on.
+        let settings = std::fs::read_to_string(dir.path().join(format!("{device}.json"))).unwrap();
+        assert!(!settings.contains("media:1"), "{settings}");
+        assert_eq!(load_from(dir.path()).0.get(&device), Some(&loaded));
+    }
+
+    #[test]
+    fn a_new_photo_under_an_old_id_is_backed_up() {
+        let old = item("media:7", 1_000, false);
+        let done: HashMap<_, _> =
+            [("media:7".to_owned(), Done { size: old.size, listed: Some((old.date, old.name.clone())) })]
+                .into();
+        let none = HashSet::new();
+        let is_new =
+            |item: &PhotoItem| !new_on_page(std::slice::from_ref(item), &done, &none, true).0.is_empty();
+        assert!(!is_new(&old));
+        // Android numbered its media afresh, or the photo was edited.
+        assert!(is_new(&PhotoItem { size: 11, ..old.clone() }));
+        assert!(is_new(&PhotoItem { date: 9_000, name: "IMG_9.jpg".into(), ..old.clone() }));
+        assert!(!is_new(&PhotoItem { date: 9_000, ..old.clone() }), "only its date was read again");
+        assert!(!is_new(&PhotoItem { size: 0, ..old.clone() }), "the phone doesn't say");
+        // Kept by an older version, with only the size.
+        let before: HashMap<_, _> = [("media:7".to_owned(), Done { size: 10, listed: None })].into();
+        assert!(new_on_page(std::slice::from_ref(&old), &before, &none, true).0.is_empty());
+    }
+
+    #[test]
+    fn what_is_backed_up_grows_by_a_line_and_survives_a_cut_one() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let device = DeviceId([5; 32]);
+        save_to(dir.path(), device, &DeviceBackup { enabled: true, ..Default::default() }).unwrap();
+        let done = |n: u64| Done { size: n, listed: Some((1, format!("{n}.jpg"))) };
+        append_done(dir.path(), device, "media:1", &done(1)).unwrap();
+        let path = dir.path().join(format!("{device}.done"));
+        let one = std::fs::metadata(&path).unwrap().len();
+        append_done(dir.path(), device, "media:2", &done(2)).unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), one * 2, "a line each");
+        // A power cut in the middle of the next.
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(b"\n{\"id\":\"media:3\",\"si")
+            .unwrap();
+        append_done(dir.path(), device, "media:4", &done(4)).unwrap();
+        // Backed up again after an edit: the later line counts.
+        append_done(dir.path(), device, "media:1", &done(9)).unwrap();
+        let loaded = load_from(dir.path()).0.remove(&device).unwrap();
+        assert!(loaded.enabled);
+        let mut ids: Vec<_> = loaded.done.iter().map(|(id, d)| (id.as_str(), d.size)).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, [("media:1", 9), ("media:2", 2), ("media:4", 4)]);
+    }
+
+    #[test]
+    fn a_backup_that_cant_be_read_isnt_taken_for_one_thats_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let device = DeviceId([5; 32]);
+        // Reading a folder fails, as reading a file someone holds does.
+        let path = dir.path().join(format!("{device}.json"));
+        std::fs::create_dir(&path).unwrap();
+        let (loaded, unread) = load_from(dir.path());
+        assert!(loaded.is_empty() && unread.contains(&device));
+        let shared = Mutex::new(State { unread, ..State::default() });
+        let mut s = shared.lock().unwrap();
+        s.devices.insert(device, DeviceBackup::default());
+        save_current(dir.path(), device, &s).unwrap();
+        assert!(path.is_dir(), "left alone");
+    }
+
+    #[test]
+    fn a_phone_paired_again_goes_on_with_its_backup() {
+        let done = |size| Done { size, listed: None };
+        let old = DeviceBackup {
+            enabled: true,
+            videos: true,
+            done: [("media:1".to_owned(), done(1)), ("media:2".to_owned(), done(2))].into(),
+            pending: [("t".to_owned(), Pending { id: "x".into(), name: "x".into(), size: 1, date: 1 })]
+                .into(),
+            full_scan_ms: 42,
+            ..Default::default()
+        };
+        let moved = merged(old.clone(), None, Some("Pixel"));
+        assert!(moved.enabled && moved.videos);
+        assert_eq!(moved.done, old.done, "nothing is copied twice");
+        assert_eq!(moved.folder, Some(default_folder("Pixel")), "into the same folder");
+        assert!(moved.pending.is_empty());
+        assert_eq!(moved.full_scan_ms, 0, "and it looks for what it missed");
+
+        // Turned on for the new one already, with another folder.
+        let folder = Some(PathBuf::from("D:/Photos"));
+        let new = DeviceBackup {
+            enabled: true,
+            folder: folder.clone(),
+            done: [("media:2".to_owned(), done(5))].into(),
+            ..Default::default()
+        };
+        let both = merged(DeviceBackup { enabled: false, ..old }, Some(&new), Some("Pixel"));
+        assert!(both.enabled);
+        assert_eq!(both.folder, folder);
+        assert_eq!((both.done["media:1"].size, both.done["media:2"].size), (1, 5));
     }
 
     #[test]
@@ -1114,7 +1492,7 @@ mod tests {
                 });
             }
         });
-        assert_eq!(load_from(dir.path())[&device].full_scan_ms, 32);
+        assert_eq!(load_from(dir.path()).0[&device].full_scan_ms, 32);
     }
 
     #[test]
@@ -1122,14 +1500,16 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let device = DeviceId([7; 32]);
         let mut backup = DeviceBackup { enabled: true, videos: true, full_scan_ms: 42, ..Default::default() };
-        backup.done.insert("media:1".into(), 1_234);
+        let done = Done { size: 1_234, listed: Some((5, "a.jpg".into())) };
+        append_done(dir.path(), device, "media:1", &done).unwrap();
+        backup.done.insert("media:1".into(), done);
         backup
             .pending
             .insert("t1".into(), Pending { id: "media:2".into(), name: "a.jpg".into(), size: 9, date: 5 });
         save_to(dir.path(), device, &backup).unwrap();
         std::fs::write(dir.path().join("not-a-device.json"), b"{}").unwrap();
         std::fs::write(dir.path().join("notes.txt"), b"x").unwrap();
-        let loaded = load_from(dir.path());
+        let loaded = load_from(dir.path()).0;
         assert_eq!(loaded.len(), 1);
         assert_eq!(loaded.get(&device), Some(&backup));
         assert!(!dir.path().join(format!("{device}.json.tmp")).exists());

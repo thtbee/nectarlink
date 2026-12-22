@@ -13,7 +13,7 @@ pub(crate) async fn list(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
     path: String,
-) -> Result<Vec<StorageEntry>> {
+) -> Result<StorageFolder> {
     if !is_valid_storage_dir_path(&path) {
         return Err(Error::Protocol("invalid storage directory path".into()));
     }
@@ -25,18 +25,22 @@ pub(crate) async fn list(
     }
     // Page by page: a folder of thousands of photos doesn't fit one answer.
     let mut all: Vec<StorageEntry> = Vec::new();
-    loop {
+    let complete = loop {
         let offset = all.len() as u64;
         let req = Envelope::new(types::STORAGE_LIST, &StorageList { path: path.clone(), offset })?;
         let reply = session.request(req, REQUEST_TIMEOUT).await?;
         let body: StorageEntries = reply.expect_body(types::STORAGE_ENTRIES)?;
         let got = body.entries.len();
         all.extend(body.entries);
-        if !body.more || got == 0 || all.len() >= MAX_LISTED {
-            break;
+        if !body.more {
+            break true;
         }
-    }
-    Ok(all.into_iter().filter_map(StorageEntry::sanitized).collect())
+        if got == 0 || all.len() >= MAX_LISTED {
+            break false;
+        }
+    };
+    let entries = all.into_iter().filter_map(StorageEntry::sanitized).collect();
+    Ok(StorageFolder { entries, complete })
 }
 
 pub(crate) async fn mkdir(shared: &Arc<Shared>, session: &Arc<Session>, path: String) -> Result<()> {

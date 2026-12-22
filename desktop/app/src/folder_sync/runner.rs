@@ -26,6 +26,12 @@ pub struct SyncReport {
     pub copied: usize,
     /// Files moved to the Recycle Bin because they're gone from the phone.
     pub removed: usize,
+    /// Files changed on both sides, or on the side they'd have been written
+    /// over: that version was kept beside the other.
+    pub kept_both: usize,
+    /// Files gone from the phone that stay on this PC, as the Recycle Bin
+    /// can't take them.
+    pub no_bin: usize,
     /// Files that should have been copied but couldn't be.
     pub failed: usize,
     /// Rules whose phone said no: its "browse this phone's storage" switch
@@ -33,6 +39,10 @@ pub struct SyncReport {
     pub refused: usize,
     /// Rules whose phone folder couldn't be read for another reason.
     pub unreadable: usize,
+    /// Rules whose folder on this PC couldn't be made or read.
+    pub pc_unreadable: usize,
+    /// Rules that are on but can't run (see [`paused_rules`]).
+    pub stopped: usize,
     /// Rules held back or cut short by "Sync on Wi-Fi only".
     pub held_back: usize,
 }
@@ -103,23 +113,25 @@ pub(super) struct Copied {
     /// A write to a phone from before 0.1.6, whose answer carries the date
     /// asked for rather than the one the file kept: when the write ran.
     pub(super) unsure: Option<WriteWindow>,
+    /// The other side's own version was kept beside it.
+    pub(super) kept_both: bool,
 }
 
-/// Carries out one copy. `listed` is the PC file's size and date when the pass looked.
-/// `None`: the PC's file changed while it was compared, and nothing was done.
-pub(super) async fn copy(
-    node: &Node,
-    peer: DeviceId,
-    rule: &FolderSyncRule,
-    pc_dir: &Path,
+/// Carries out one copy. `phone_listed` and `listed` are the file's size and
+/// date on the phone and on the PC when the pass looked. `None`: the file
+/// changed since, and nothing was done.
+async fn copy(
+    pass: &Pass<'_>,
+    phone_now: &mut PhoneNow<'_>,
     action: SyncAction,
-    listed: Option<(u64, i64)>,
+    (phone_listed, listed): FileStates,
 ) -> Result<Option<Copied>, String> {
+    let Pass { node, peer, rule, pc_dir, .. } = *pass;
     let pc_ms = listed.map(|(_, ms)| ms);
-    let pulled = |size: u64, phone_ms: i64, dest: &Path| {
+    let pulled = |size: u64, phone_ms: i64, dest: &Path, kept_both: bool| {
         // The date the PC really kept: FAT drives round it, for one.
         let pc_ms = std::fs::symlink_metadata(dest).map_or(phone_ms, |m| mtime_ms(&m));
-        Some(Copied { synced: Synced::new(size, phone_ms, pc_ms), unsure: None })
+        Some(Copied { synced: Synced::new(size, phone_ms, pc_ms), unsure: None, kept_both })
     };
     match action {
         SyncAction::PullToPc { phone_path, pc_path } => {
@@ -145,28 +157,73 @@ pub(super) async fn copy(
                         &host,
                     ))
                 };
-                if !place_pull(&fetched.part, &dest, listed, conflict).map_err(|e| e.to_string())? {
+                let placed = place_pull(&fetched.part, &dest, listed, conflict).map_err(|e| e.to_string())?;
+                if placed == Pulled::Refused {
                     return Ok(None);
                 }
                 keep_phone_date(&dest, fetched.phone_ms);
-                Ok(pulled(fetched.size, fetched.phone_ms, &dest))
+                Ok(pulled(fetched.size, fetched.phone_ms, &dest, placed == Pulled::KeptBoth))
             })
             .await
             .map_err(|e| e.to_string())?
         }
         SyncAction::PushToPhone { pc_path, phone_path } => {
-            let src = resolve_inside_pc_dir(pc_dir, &pc_path).map_err(|e| e.to_string())?;
-            if !std::fs::symlink_metadata(&src).is_ok_and(|m| m.is_file()) {
-                return Err("refusing to push non-file or symlink from synced folder".into());
+            let src = pushable(pc_dir, &pc_path)?;
+            if !phone_now.is_still(&phone_path, phone_listed).await? {
+                return Ok(None);
             }
             if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
                 let remote_parent = join_phone_path(&rule.phone_folder, parent_rel);
                 let _ = node.storage_mkdir(peer, remote_parent).await;
             }
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            let from_ms = now_ms();
-            let done = node.storage_write(peer, remote, &src).await.map_err(|e| e.to_string())?;
-            Ok(Some(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() })))
+            Ok(Some(push_file(node, peer, remote, &src, pc_ms).await?))
+        }
+        SyncAction::ConflictRenamePhoneAndPush { pc_path, phone_path, conflict_rel_path } => {
+            let src = pushable(pc_dir, &pc_path)?;
+            let remote = join_phone_path(&rule.phone_folder, &phone_path);
+            // A file of another size can't hold the same bytes. Otherwise the
+            // phone can't hash one, so it's read across, which costs what
+            // writing it would.
+            if let (Some((phone_size, _)), Some((pc_size, pc_ms))) = (phone_listed, listed)
+                && phone_size == pc_size
+            {
+                let (_, phone_ms, phone_hash) = hash_phone_file(node, peer, remote.clone()).await?;
+                let path = src.clone();
+                let (pc_hash, unchanged) = tokio::task::spawn_blocking(move || {
+                    let hash = hash_file(&path)?;
+                    Ok::<_, std::io::Error>((hash, still_as_listed(&path, listed)?))
+                })
+                .await
+                .map_err(|e| e.to_string())?
+                .map_err(|e| e.to_string())?;
+                if !unchanged {
+                    return Ok(None);
+                }
+                if pc_hash == phone_hash {
+                    return Ok(Some(Copied {
+                        synced: Synced::new(pc_size, phone_ms, pc_ms),
+                        unsure: None,
+                        kept_both: false,
+                    }));
+                }
+            }
+            if !phone_now.is_still(&phone_path, phone_listed).await? {
+                return Ok(None);
+            }
+            // The phone's copy has to be safe before the PC's takes its place.
+            let kept = join_phone_path(&rule.phone_folder, &phone_now.free_name(&conflict_rel_path).await?);
+            node.storage_rename(peer, remote.clone(), kept.clone(), false)
+                .await
+                .map_err(|e| e.to_string())?;
+            match push_file(node, peer, remote.clone(), &src, pc_ms).await {
+                Ok(copied) => Ok(Some(Copied { kept_both: true, ..copied })),
+                Err(error) => {
+                    // Refused if the PC's copy did land: then both are there.
+                    let _ = node.storage_rename(peer, kept, remote, false).await;
+                    Err(error)
+                }
+            }
         }
         SyncAction::ConflictRenamePcAndPull { phone_path, pc_path, conflict_rel_path } => {
             let _ = resolve_inside_pc_dir(pc_dir, &conflict_rel_path).map_err(|e| e.to_string())?;
@@ -187,14 +244,15 @@ pub(super) async fn copy(
             .map_err(|e| e.to_string())
             .and_then(|settled| settled.map_err(|e| e.to_string()));
             match settled {
-                Ok((dest, Settled::Placed(_))) => {
+                Ok((dest, Settled::Placed(kept))) => {
                     keep_phone_date(&dest, fetched.phone_ms);
-                    Ok(pulled(fetched.size, fetched.phone_ms, &dest))
+                    Ok(pulled(fetched.size, fetched.phone_ms, &dest, kept.is_some()))
                 }
                 // What was compared, not a fresh look: an edit since is still an edit.
                 Ok((_, Settled::Alike { pc_ms })) => Ok(Some(Copied {
                     synced: Synced::new(fetched.size, fetched.phone_ms, pc_ms),
                     unsure: None,
+                    kept_both: false,
                 })),
                 Ok((_, Settled::Changed)) => Ok(None),
                 Err(error) => {
@@ -204,6 +262,27 @@ pub(super) async fn copy(
             }
         }
     }
+}
+
+/// The PC's file at `pc_path`, if it's one that may go to the phone.
+fn pushable(pc_dir: &Path, pc_path: &str) -> Result<PathBuf, String> {
+    let src = resolve_inside_pc_dir(pc_dir, pc_path).map_err(|e| e.to_string())?;
+    if !std::fs::symlink_metadata(&src).is_ok_and(|m| m.is_file()) {
+        return Err("refusing to push non-file or symlink from synced folder".into());
+    }
+    Ok(src)
+}
+
+async fn push_file(
+    node: &Node,
+    peer: DeviceId,
+    remote: String,
+    src: &Path,
+    pc_ms: Option<i64>,
+) -> Result<Copied, String> {
+    let from_ms = now_ms();
+    let done = node.storage_write(peer, remote, src).await.map_err(|e| e.to_string())?;
+    Ok(pushed(&done, pc_ms, WriteWindow { from_ms, to_ms: now_ms() }))
 }
 
 /// Says once per rule, while the app runs, that files sharing a name are left
@@ -221,96 +300,163 @@ fn note_ambiguous(rule: &str, count: usize) {
     }
 }
 
+/// Whether nothing is at `rel_path` in the PC's folder, and that's certain.
+fn gone_from_pc(pc_dir: &Path, rel_path: &str) -> bool {
+    pc_dir.is_dir()
+        && resolve_inside_pc_dir(pc_dir, rel_path).is_ok_and(|path| {
+            std::fs::symlink_metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        })
+}
+
+/// What a pass does with files on this PC, so tests can stand in for it.
+#[derive(Clone, Copy)]
+pub(super) struct PcFiles {
+    pub(super) read_dir: fn(&Path) -> DirEntries,
+    pub(super) remove: fn(&Path) -> Result<(), NotRecycled>,
+}
+
+/// Why a file didn't go to the Recycle Bin (or the Trash). It's still where it was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotRecycled {
+    /// The bin can't take it: its drive has none, or the file is too large.
+    NoBin,
+    Failed(String),
+}
+
+impl From<String> for NotRecycled {
+    fn from(reason: String) -> Self {
+        Self::Failed(reason)
+    }
+}
+
+/// What a pass is about to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Step {
+    Copy,
+    Remove,
+}
+
+/// Whether a pass may take its next [`Step`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GoOn {
+    Yes,
+    /// "Sync on Wi-Fi only" is on, and the phone went away.
+    WaitForWifi,
+    /// The rule was changed, turned off or removed since the pass began.
+    Stop,
+}
+
+/// Whether the pass that began with `rule` may still take `step`, going by the
+/// rules as they are `now`. A first pass can take hours.
+pub(super) fn rule_goes_on(rule: &FolderSyncRule, now: &[FolderSyncRule], step: Step) -> bool {
+    now.iter().any(|r| {
+        FolderSyncRule { remove_deleted: rule.remove_deleted, ..r.clone() } == *rule
+            && (step == Step::Copy || r.remove_deleted)
+    })
+}
+
+/// One pass over one rule's folders.
+pub(super) struct Pass<'a> {
+    pub(super) node: &'a Node,
+    pub(super) peer: DeviceId,
+    pub(super) rule: &'a FolderSyncRule,
+    pub(super) pc_dir: &'a Path,
+    pub(super) phone_folder: &'a str,
+    pub(super) pc_hostname: &'a str,
+    /// The user asked: copies that failed lately are tried again too.
+    pub(super) retry_failed: bool,
+    pub(super) pc_files: PcFiles,
+}
+
 /// Executes one sync pass for a single [`FolderSyncRule`].
 ///
 /// Both the phone listing (`storage.list`) and the PC scan are filtered by the
 /// same compiled [`IgnoreMatcher`]. Files that match an ignore pattern stop
 /// syncing and are stripped from the removal baseline so newly-ignored files
-/// stay on both sides and are never deleted.
-#[allow(clippy::too_many_arguments)]
-pub(super) async fn sync_rule_pass<FAllow, FProgress>(
-    node: &Node,
-    peer: DeviceId,
-    rule: &FolderSyncRule,
-    pc_dir: &Path,
-    phone_folder: &str,
+/// stay on both sides and are never deleted. A file in a folder that couldn't
+/// be read on either side is left alone, with its record (see [`Listing::hides`]).
+///
+/// Returns what it did, what to record, and what the rule's row should say
+/// (`None`: what it says already).
+pub(super) async fn sync_rule_pass<FGoOn, FProgress>(
+    pass: &Pass<'_>,
     last_synced: Baseline,
-    pc_hostname: &str,
-    retry_failed: bool,
-    allow_continue: FAllow,
+    go_on: FGoOn,
     mut on_progress: FProgress,
-    remove_pc_file: fn(&Path) -> Result<(), String>,
-) -> (SyncReport, Option<Baseline>)
+) -> (SyncReport, Option<Baseline>, Option<RuleNotes>)
 where
-    FAllow: Fn() -> bool,
+    FGoOn: Fn(Step) -> GoOn,
     FProgress: FnMut(usize, usize, bool),
 {
+    let Pass { node, peer, rule, pc_dir, phone_folder, pc_hostname, retry_failed, pc_files: io } = *pass;
     let mut report = SyncReport::default();
     let matcher = rule.ignore_matcher();
-    let (phone_files, listed_all, mut ignored) =
-        match list_phone_entries(node, peer, phone_folder, &matcher).await {
-            Ok(listed) => listed,
-            Err(nectarlink_core::Error::Denied) => {
-                report.refused += 1;
-                return (report, None);
-            }
-            Err(err) => {
-                // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
-                tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
-                report.unreadable += 1;
-                return (report, None);
-            }
-        };
-    let Ok((pc_files, skipped_symlinks, pc_ignored)) = tokio::task::spawn_blocking({
+    let mut phone = match list_phone_entries(node, peer, phone_folder, &matcher).await {
+        Ok(listed) => listed,
+        Err(nectarlink_core::Error::Denied) => {
+            report.refused += 1;
+            return (report, None, Some(RuleNotes::stopped(refused_text())));
+        }
+        Err(err) => {
+            // A warning: it's what the "Couldn't read the folder" message rests on (#1166).
+            tracing::warn!(rule = %rule.id, %err, "can't list the phone folder");
+            report.unreadable += 1;
+            // A phone that went away isn't a problem with the folder.
+            let away = matches!(err, nectarlink_core::Error::Offline | nectarlink_core::Error::Timeout);
+            return (report, None, (!away).then(|| RuleNotes::stopped(phone_unreadable_text())));
+        }
+    };
+    let listed = tokio::task::spawn_blocking({
         let pc_dir = pc_dir.to_path_buf();
         let matcher = matcher.clone();
-        move || read_pc_entries_with_filter(&pc_dir, &matcher)
+        move || list_pc_entries(&pc_dir, &matcher, io.read_dir)
     })
     .await
-    else {
-        report.unreadable += 1;
-        return (report, None);
-    };
-    ignored.extend(pc_ignored);
-
-    let actions = plan_two_way_sync(&phone_files, &pc_files, &last_synced, &rule.mode, pc_hostname);
-    // Skipped symlinks and ignored entries aren't deletions on either side and
-    // must neither cause removals nor inflate the `too_many_removals` threshold.
-    let removal_baseline = filter_ignored_baseline(
-        &filter_symlink_baseline(&last_synced, &skipped_symlinks),
-        &ignored,
-        &matcher,
-    );
-    // A subfolder that couldn't be read would look like its files were removed.
-    let (removals, phone_removals) = if !rule.remove_deleted || !listed_all {
-        (Vec::new(), Vec::new())
-    } else if rule.mode == MODE_TWO_WAY {
-        plan_two_way_removals(&phone_files, &pc_files, &removal_baseline)
-    } else if rule.mode == MODE_PHONE_TO_PC {
-        let removals = plan_removals(&phone_files, &pc_files, &removal_baseline);
-        if too_many_removals(removals.len(), removal_baseline.len()) {
-            (Vec::new(), Vec::new())
-        } else {
-            (removals, Vec::new())
+    .unwrap_or_else(|error| Err(std::io::Error::other(error)));
+    let mut pc = match listed {
+        Ok(listed) => listed,
+        Err(error) => {
+            tracing::warn!(rule = %rule.id, %error, "can't read the synced folder on this PC");
+            report.pc_unreadable += 1;
+            return (report, None, Some(RuleNotes::stopped(pc_unreadable_text())));
         }
-    } else {
-        (Vec::new(), Vec::new())
     };
+    phone.note_moved_too_deep(&last_synced);
+    pc.note_moved_too_deep(&last_synced);
+    let mut ignored = std::mem::take(&mut phone.ignored);
+    ignored.extend(std::mem::take(&mut pc.ignored));
+
+    let actions = plan_two_way_sync(&phone.files, &pc.files, &last_synced, &rule.mode, pc_hostname);
+    // What a side couldn't show and ignored entries aren't deletions, and must
+    // neither cause removals nor inflate the `too_many_removals` threshold.
+    let records =
+        filter_ignored_baseline(&hidden_records(&last_synced, &phone, &pc, false), &ignored, &matcher);
+    let removals = plan_rule_removals(rule, &phone, &pc, &records);
+    let leaving_pc: Vec<String> = [&removals.from_pc[..], &removals.waiting_on_pc].concat();
+    let leaving_phone: Vec<String> = [&removals.from_phone[..], &removals.waiting_on_phone].concat();
     // What's being removed isn't copied back from the side it's leaving, and
-    // entries skipped by symlinks or ignore rules are never copied either.
+    // entries a side hides or the rule ignores are never copied either.
     let actions = filter_ignored_actions(
-        filter_symlink_actions(
-            filter_removed_actions(actions, &removals, &phone_removals),
-            &skipped_symlinks,
-        ),
+        filter_hidden_actions(filter_removed_actions(actions, &leaving_pc, &leaving_phone), &phone, &pc),
         &ignored,
         &matcher,
     );
-    let mut updated_baseline = filter_ignored_baseline(
-        &reconcile_baseline(last_synced, &phone_files, &pc_files),
-        &ignored,
-        &matcher,
-    );
+    let hidden = hidden_records(&last_synced, &phone, &pc, true);
+    let mut updated_baseline = reconcile_baseline(last_synced, &phone.files, &pc.files);
+    for (key, record) in hidden {
+        let shared_name = unverified(&updated_baseline, &key);
+        updated_baseline.insert(key, Synced { unverified: record.unverified || shared_name, ..record });
+    }
+    let mut updated_baseline = filter_ignored_baseline(&updated_baseline, &ignored, &matcher);
+    let mut notes = RuleNotes {
+        unreadable: phone.unreadable.len() + pc.unreadable.len(),
+        too_many: removals.too_many,
+        conflicts: phone.conflicts + pc.conflicts,
+        too_deep: phone.too_deep.union(&pc.too_deep).count(),
+        unstorable: if rule.mode == MODE_PC_TO_PHONE { 0 } else { phone.unstorable },
+        ..RuleNotes::default()
+    };
+    let (phone_files, pc_files) = (phone.files, pc.files);
 
     let ambiguous = ambiguous_keys(&phone_files, &pc_files);
     if !ambiguous.is_empty() {
@@ -337,14 +483,19 @@ where
     let total = actions.len();
     let mut toast_shown = false;
     let mut unsure = Vec::new();
+    let mut phone_now = PhoneNow::new(node, peer, &rule.phone_folder);
     for (done, (key, states, action)) in actions.into_iter().enumerate() {
-        if !allow_continue() {
-            report.held_back += 1;
-            break;
+        match go_on(Step::Copy) {
+            GoOn::Yes => {}
+            GoOn::WaitForWifi => {
+                report.held_back = 1;
+                break;
+            }
+            GoOn::Stop => break,
         }
-        match copy(node, peer, rule, pc_dir, action, states.1).await {
+        match copy(pass, &mut phone_now, action, states).await {
             Ok(None) => {
-                // Being edited on the PC: the next pass looks again.
+                // Being edited on either side: the next pass looks again.
                 if toast_shown {
                     on_progress(done + 1, total, false);
                 }
@@ -356,6 +507,7 @@ where
                     unsure.push((key, window));
                 }
                 report.copied += 1;
+                report.kept_both += usize::from(copied.kept_both);
                 on_progress(done + 1, total, !toast_shown);
                 toast_shown = true;
             }
@@ -372,23 +524,40 @@ where
 
     // What a phone from before 0.1.6 really kept for what went to it.
     if !unsure.is_empty()
-        && let Ok((fresh, _, _)) = list_phone_entries(node, peer, phone_folder, &matcher).await
+        && let Ok(fresh) = list_phone_entries(node, peer, phone_folder, &matcher).await
     {
-        keep_listed_phone_dates(&mut updated_baseline, &unsure, &fresh);
+        keep_listed_phone_dates(&mut updated_baseline, &unsure, &fresh.files);
     }
 
-    for rel_path in removals {
+    // Whether to stop before the next removal.
+    let stop_removing = |report: &mut SyncReport| match go_on(Step::Remove) {
+        GoOn::Yes => false,
+        GoOn::WaitForWifi => {
+            report.held_back = 1;
+            true
+        }
+        GoOn::Stop => true,
+    };
+
+    for rel_path in removals.from_pc {
         let Some(entry) = pc_map.get(&sync_key(&rel_path)) else { continue };
+        if stop_removing(&mut report) {
+            break;
+        }
+        // Back on the phone, or it was only missed in a long listing.
+        if !phone_now.is_still(&rel_path, None).await.unwrap_or(false) {
+            continue;
+        }
         let listed = (entry.size, entry.modified_ms);
         let pc_dir_for_remove = pc_dir.to_path_buf();
         let rel_for_remove = rel_path.clone();
         let recycled = tokio::task::spawn_blocking(move || {
-            let path =
-                resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
-            if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
+            let failed = |e: std::io::Error| NotRecycled::Failed(e.to_string());
+            let path = resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(failed)?;
+            if !still_as_listed(&path, Some(listed)).map_err(failed)? {
                 return Ok(false);
             }
-            remove_pc_file(&path).map(|()| true)
+            (io.remove)(&path).map(|()| true)
         })
         .await;
         match recycled {
@@ -397,12 +566,24 @@ where
                 updated_baseline.remove(&sync_key(&rel_path));
                 report.removed += 1;
             }
-            Ok(Err(reason)) => tracing::warn!(reason, "can't remove a synced file"),
+            // Never deleted for good instead. The rule's row says it's still here.
+            Ok(Err(NotRecycled::NoBin)) => report.no_bin += 1,
+            Ok(Err(NotRecycled::Failed(reason))) => tracing::warn!(reason, "can't remove a synced file"),
             Err(error) => tracing::warn!(%error, "can't remove a synced file"),
         }
     }
 
-    for rel_path in phone_removals {
+    for rel_path in removals.from_phone {
+        let Some(entry) = phone_map.get(&sync_key(&rel_path)) else { continue };
+        if stop_removing(&mut report) {
+            break;
+        }
+        // Edited on the phone since, or back on the PC: a program that saves
+        // by writing a new file takes the old one away for a moment.
+        let listed = Some((entry.size, entry.modified_ms));
+        if !phone_now.is_still(&rel_path, listed).await.unwrap_or(false) || !gone_from_pc(pc_dir, &rel_path) {
+            continue;
+        }
         let remote = join_phone_path(&rule.phone_folder, &rel_path);
         // A photo or video goes to the phone's trash without confirming. Anything
         // else has to be confirmed, which turning on this folder's option did.
@@ -419,7 +600,68 @@ where
         }
     }
 
-    (report, Some(updated_baseline))
+    notes.no_bin = report.no_bin;
+    notes.conflicts += report.kept_both;
+    (report, Some(updated_baseline), Some(notes))
+}
+
+fn refused_text() -> String {
+    tr!("FolderSync", "The phone hasn't let this PC into its files yet. Allow it on the phone.")
+}
+
+fn phone_unreadable_text() -> String {
+    tr!("FolderSync", "Couldn't read the folder on the phone. Check that it's connected.")
+}
+
+fn pc_unreadable_text() -> String {
+    tr!("FolderSync", "Couldn't open the synced folder on this PC. Check that its drive is connected.")
+}
+
+/// The rules that can run, and how many that are on can't: their phone isn't
+/// paired any more, or they share a folder (see [`paused_rules`]). Their rows
+/// say so, whether a phone is connected or not.
+async fn runnable_rules(node: &Node) -> (Vec<FolderSyncRule>, usize) {
+    let (rules, off): (Vec<_>, Vec<_>) = settings::folder_sync_rules().into_iter().partition(|r| r.enabled);
+    for rule in off {
+        forget_notes(&rule.id);
+    }
+    // Without the list, every phone counts as paired: a pass finds out.
+    let paired: Option<HashSet<DeviceId>> =
+        node.paired_devices().ok().map(|devices| devices.iter().map(|d| d.id).collect());
+    let on = rules.len();
+    let (rules, gone): (Vec<_>, Vec<_>) = rules.into_iter().partition(|rule| {
+        rule.phone_id
+            .parse::<DeviceId>()
+            .is_ok_and(|phone| paired.as_ref().is_none_or(|p| p.contains(&phone)))
+    });
+    for rule in gone {
+        let text = tr!(
+            "FolderSync",
+            "The phone this folder synced with isn't paired any more. Edit it to choose another phone."
+        );
+        note(&rule.id, RuleNotes::stopped(text));
+    }
+    // Following links and mapped drives can wait on a disk or a network.
+    let Ok((rules, paused)) = tokio::task::spawn_blocking(move || {
+        let paused = paused_rules(&rules);
+        (rules, paused)
+    })
+    .await
+    else {
+        return (Vec::new(), on);
+    };
+    let mut runnable = Vec::with_capacity(rules.len());
+    for rule in rules {
+        match paused.get(&rule.id) {
+            Some((shared, other)) => note(&rule.id, RuleNotes::stopped(paused_text(*shared, other))),
+            None => {
+                clear_stopped(&rule.id);
+                runnable.push(rule);
+            }
+        }
+    }
+    let stopped = on - runnable.len();
+    (runnable, stopped)
 }
 
 /// Runs all enabled [`FolderSyncRule`]s once against `node`. `retry_failed`:
@@ -430,14 +672,11 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
     static PASS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _pass = PASS.lock().await;
 
-    let mut report = SyncReport::default();
-    let rules = settings::folder_sync_rules();
-    if rules.is_empty() {
-        return report;
-    }
+    let (rules, stopped) = runnable_rules(node).await;
+    let mut report = SyncReport { stopped, ..SyncReport::default() };
     let pc_hostname = hostname::get().ok().and_then(|h| h.into_string().ok()).unwrap_or_else(|| "PC".into());
 
-    for rule in rules.into_iter().filter(|r| r.enabled) {
+    for rule in rules {
         let Ok(peer) = rule.phone_id.parse::<DeviceId>() else {
             continue;
         };
@@ -446,7 +685,10 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
             continue;
         }
         let pc_dir = PathBuf::from(&rule.pc_folder);
-        if tokio::fs::create_dir_all(&pc_dir).await.is_err() {
+        if let Err(error) = tokio::fs::create_dir_all(&pc_dir).await {
+            tracing::warn!(rule = %rule.id, %error, "can't make the synced folder on this PC");
+            report.pc_unreadable += 1;
+            note(&rule.id, RuleNotes::stopped(pc_unreadable_text()));
             continue;
         }
         let Some(phone_folder) = phone_storage_relative(&rule.phone_folder) else {
@@ -467,31 +709,50 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         };
 
         let phone_name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_default();
-        let (rule_report, updated_baseline) = sync_rule_pass(
+        let pass = Pass {
             node,
             peer,
-            &rule,
-            &pc_dir,
-            &phone_folder,
-            last_synced,
-            &pc_hostname,
+            rule: &rule,
+            pc_dir: &pc_dir,
+            phone_folder: &phone_folder,
+            pc_hostname: &pc_hostname,
             retry_failed,
-            || sync_allowed(peer),
+            pc_files: PcFiles { read_dir, remove: crate::platform::shell::recycle_file },
+        };
+        let (rule_report, updated_baseline, notes) = sync_rule_pass(
+            &pass,
+            last_synced,
+            |step| {
+                if !rule_goes_on(&rule, &settings::folder_sync_rules(), step) {
+                    GoOn::Stop
+                } else if sync_allowed(peer) {
+                    GoOn::Yes
+                } else {
+                    GoOn::WaitForWifi
+                }
+            },
             |done, total, first| show_progress(&rule, &phone_name, done, total, first),
-            crate::platform::shell::recycle_file,
         )
         .await;
         report.copied += rule_report.copied;
         report.removed += rule_report.removed;
+        report.kept_both += rule_report.kept_both;
+        report.no_bin += rule_report.no_bin;
         report.failed += rule_report.failed;
         report.refused += rule_report.refused;
         report.unreadable += rule_report.unreadable;
+        report.pc_unreadable += rule_report.pc_unreadable;
         report.held_back += rule_report.held_back;
+        if let Some(notes) = notes {
+            note(&rule.id, notes);
+        }
 
         if let Some(updated_baseline) = updated_baseline
             && let Err(error) = tokio::task::spawn_blocking(move || {
                 let mut map = baselines().lock().unwrap_or_else(|e| e.into_inner());
-                if still_syncing(&rule, &settings::folder_sync_rules()) {
+                if still_syncing(&rule, &settings::folder_sync_rules())
+                    && map.get(&rule.id) != Some(&updated_baseline)
+                {
                     map.insert(rule.id, updated_baseline);
                     save_baselines(&map);
                 }
@@ -505,31 +766,52 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
     report
 }
 
+/// What **Sync now** says about its pass.
+pub(super) fn report_text(report: &SyncReport) -> String {
+    let done = report.copied + report.removed;
+    let not_synced = report.unreadable + report.pc_unreadable + report.stopped;
+    // A refusal comes first: it's the one the user has to act on, on the phone.
+    if report.refused > 0 {
+        refused_text()
+    } else if report.held_back > 0 {
+        tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
+    } else if report.failed > 0 {
+        tr!("FolderSync", "Couldn't copy %1 of %2 file(s).", report.failed, report.copied + report.failed)
+    } else if done > 0 && not_synced > 0 {
+        tr!(
+            "FolderSync",
+            "Synced %1 file(s), but %2 folder(s) couldn't be synced. Settings › Files says why.",
+            done,
+            not_synced
+        )
+    } else if done > 0 && report.kept_both > 0 {
+        tr!(
+            "FolderSync",
+            "Synced %1 file(s). %2 changed on both sides, so both versions were kept.",
+            done,
+            report.kept_both
+        )
+    } else if done > 0 {
+        tr!("FolderSync", "Synced %1 file(s).", done)
+    } else if report.unreadable > 0 {
+        phone_unreadable_text()
+    } else if report.pc_unreadable > 0 {
+        pc_unreadable_text()
+    } else if report.stopped > 0 {
+        tr!("FolderSync", "%1 synced folder(s) are paused. Settings › Files says why.", report.stopped)
+    } else if report.no_bin > 0 {
+        RuleNotes { no_bin: report.no_bin, ..RuleNotes::default() }.text()
+    } else {
+        tr!("FolderSync", "Folders are up to date.")
+    }
+}
+
 /// Triggers an immediate folder sync pass on the core runtime.
 pub fn trigger_sync_now() {
     core_host::spawn(async {
         if let Some(node) = core_host::node() {
             let report = sync_now(&node, true).await;
-            // A refusal comes first: it's the one the user has to act on, on the phone.
-            let message = if report.refused > 0 {
-                tr!("FolderSync", "The phone hasn't let this PC into its files yet. Allow it on the phone.")
-            } else if report.held_back > 0 {
-                tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
-            } else if report.failed > 0 {
-                tr!(
-                    "FolderSync",
-                    "Couldn't copy %1 of %2 file(s).",
-                    report.failed,
-                    report.copied + report.failed
-                )
-            } else if report.copied + report.removed > 0 {
-                tr!("FolderSync", "Synced %1 file(s).", report.copied + report.removed)
-            } else if report.unreadable > 0 {
-                tr!("FolderSync", "Couldn't read the folder on the phone. Check that it's connected.")
-            } else {
-                tr!("FolderSync", "Folders are up to date.")
-            };
-            crate::bridge::app::show_message(message);
+            crate::bridge::app::show_message(report_text(&report));
         }
     });
 }
@@ -667,10 +949,15 @@ pub fn on_event(event: &NodeEvent) {
 /// synced folders being opened or the rules changing bring it back.
 pub fn start_poller() {
     core_host::spawn(async {
+        let Some(node) = core_host::wait_for_node().await else { return };
         let mut quiet: u32 = 0;
         loop {
             let wake = POLLER_WAKE.notified();
             let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
+            if !(has_enabled && core_host::has_online_device()) {
+                // No pass now, but the rows still say which rules can't run.
+                runnable_rules(&node).await;
+            }
             if !has_enabled {
                 wake.await;
                 quiet = 0;
@@ -687,10 +974,8 @@ pub fn start_poller() {
             RUN_NOW.store(false, Ordering::SeqCst);
             HURRY.store(false, Ordering::SeqCst);
             INTERVAL_CHANGED.store(false, Ordering::SeqCst);
-            if let Some(node) = core_host::node() {
-                let report = sync_now(&node, false).await;
-                quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
-            }
+            let report = sync_now(&node, false).await;
+            quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
             let ran = tokio::time::Instant::now();
             let mut base = poll_base();
             let mut wait = poll_wait(base, quiet);

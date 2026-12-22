@@ -39,6 +39,7 @@ mod dev_qml;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
+mod drag_files;
 mod feed;
 mod folder_sync;
 pub(crate) use nectarlink_desktop_logic::fonts;
@@ -115,6 +116,7 @@ mod quit;
 pub(crate) use nectarlink_desktop_logic::quit_watchdog;
 mod recordings;
 mod remote;
+mod replaced;
 mod report_requests;
 mod ring_sound;
 pub(crate) use nectarlink_desktop_logic::search;
@@ -500,6 +502,7 @@ fn main() -> ExitCode {
     // Files staged to drag out of a mirror window last time (D845).
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
+    drag_files::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -785,6 +788,9 @@ fn main() -> ExitCode {
     if !settings::flush(Duration::from_secs(2)) {
         tracing::warn!("settings changes weren't all saved before quitting");
     }
+    if let Some(host) = core_host::try_host() {
+        notification_store::flush(&host.data_dir);
+    }
     quit.at(Step::Decoders);
     mirror::stop_decoders();
     quit.at(Step::PcSound);
@@ -801,6 +807,7 @@ fn main() -> ExitCode {
     phone_picker::clean_up();
     phone_files::clean_up();
     mirror_drag::clean_up();
+    drag_files::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

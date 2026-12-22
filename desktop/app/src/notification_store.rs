@@ -8,7 +8,6 @@
 use std::{
     collections::BTreeMap,
     fs,
-    io::Write,
     path::{Path, PathBuf},
     sync::{
         Mutex,
@@ -17,6 +16,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use nectarlink_core::state_file::{self, Kept};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -32,11 +32,25 @@ const SAVE_DELAY: Duration = Duration::from_secs(2);
 
 /// Serializes snapshot-through-write/remove for `notification-rules.json` and
 /// `notification-history.json`, including `clear_disk`, so a slow save can
-/// never overlap or overwrite a newer clear.
-static RULES_HISTORY_LOCK: Mutex<()> = Mutex::new(());
+/// never overlap or overwrite a newer clear. Holds which of the files couldn't
+/// be read yet: those aren't written over.
+static RULES_HISTORY_LOCK: Mutex<Unread> =
+    Mutex::new(Unread { rules: false, history: false, cleared: false });
 /// Serializes snapshot-through-write/remove for `notification-cleared.json`
 /// and tracks the last persisted set.
 static SAVED_CLEARED: Mutex<Option<Vec<Cleared>>> = Mutex::new(None);
+/// A save is waiting for its [`SAVE_DELAY`] to pass.
+static RULES_PENDING: AtomicBool = AtomicBool::new(false);
+static CLEARED_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// Files that are there but couldn't be read (security software holding them,
+/// say). Until they can be, what's in them isn't known.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Unread {
+    rules: bool,
+    history: bool,
+    cleared: bool,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -85,40 +99,66 @@ fn cleared_snapshot(state: &AppState) -> Vec<Cleared> {
     cleared
 }
 
-fn read<T: for<'de> Deserialize<'de> + Default>(path: &Path) -> T {
-    match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
-            tracing::warn!(error = %e, file = %path.display(), "unreadable; starting over");
-            T::default()
-        }),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => T::default(),
-        Err(e) => {
-            tracing::warn!(error = %e, file = %path.display(), "can't read");
-            T::default()
-        }
-    }
-}
-
-/// Writes a whole file or nothing (a temporary file renamed over it).
-fn write(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
-    let partial = path.with_extension("json.tmp");
-    let mut file = fs::File::create(&partial)?;
-    file.write_all(&serde_json::to_vec(value).map_err(std::io::Error::other)?)?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(&partial, path)
+/// What `path` holds, or the default; `unread` is set when that isn't known.
+fn read<T: for<'de> Deserialize<'de> + Default>(path: &Path, unread: &mut bool, wait: bool) -> T {
+    let kept = if wait { state_file::read(path) } else { state_file::read_once(path) };
+    *unread = matches!(kept, Kept::Unreadable(_));
+    kept.or_default()
 }
 
 /// Loads what was kept into the state.
 pub fn load(dir: &Path, state: &mut AppState) {
-    let rules: Rules = read(&dir.join(RULES_FILE));
+    let mut unread = Unread { rules: true, history: true, cleared: true };
+    load_unread(dir, &mut unread, state, true);
+    if unread != Unread::default() {
+        *RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner()) = unread;
+    }
+}
+
+/// Reads the files still `unread` into the state. What was changed since the
+/// app started stays on top of them. `wait`: tries for a moment where
+/// something holds a file, which only the start has time for.
+fn load_unread(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool) {
+    if unread.rules {
+        let rules: Rules = read(&dir.join(RULES_FILE), &mut unread.rules, wait);
+        if !unread.rules {
+            add_rules(dir, state, rules);
+        }
+    }
+    // Whether history is kept at all is in the rules.
+    if unread.history && !unread.rules {
+        if state.history_enabled {
+            let mut history: Vec<HistoryEntry> = read(&dir.join(HISTORY_FILE), &mut unread.history, wait);
+            history.append(&mut state.history);
+            state.history = history;
+            state.prune_history(unix_ms(SystemTime::now()));
+        } else {
+            unread.history = false;
+        }
+    }
+    if unread.cleared {
+        let cleared: Vec<Cleared> = read(&dir.join(CLEARED_FILE), &mut unread.cleared, wait);
+        for c in cleared {
+            // Devices unpaired since are dropped when they're removed; a bad ID is skipped.
+            if let Ok(device) = c.device.parse() {
+                let when = state.cleared.entry((device, c.key)).or_insert(c.when);
+                *when = (*when).max(c.when);
+            }
+        }
+    }
+}
+
+fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
     state.history_enabled = rules.history;
     for (app, entry) in rules.apps {
         if !entry.name.is_empty() {
-            state.app_names.insert(app.clone(), entry.name);
+            state.app_names.entry(app.clone()).or_insert(entry.name);
         }
         if entry.expanded {
             state.expanded_apps.insert(app.clone());
+        }
+        if state.app_rules.contains_key(&app) {
+            continue;
         }
         let rule = AppRule::deserialize(&entry.rule).unwrap_or_else(|_| {
             // Keep notifications in the feed without raising an alert.
@@ -137,17 +177,6 @@ pub fn load(dir: &Path, state: &mut AppState) {
             && let Some(path) = crate::icons::existing(dir, app)
         {
             state.app_icons.insert(app.clone(), path);
-        }
-    }
-    if state.history_enabled {
-        state.history = read(&dir.join(HISTORY_FILE));
-        state.prune_history(unix_ms(SystemTime::now()));
-    }
-    let cleared: Vec<Cleared> = read(&dir.join(CLEARED_FILE));
-    for c in cleared {
-        // Devices unpaired since are dropped when they're removed; a bad ID is skipped.
-        if let Ok(device) = c.device.parse() {
-            state.cleared.insert((device, c.key), c.when);
         }
     }
 }
@@ -174,15 +203,32 @@ fn clear_disk_in(data_dir: &Path) {
     }
 }
 
+/// Reads the files that couldn't be read at the start, if they can be now.
+fn catch_up(dir: &Path) {
+    let mut unread = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if *unread == Unread::default() {
+        return;
+    }
+    core_host::host().hub.update(|s| {
+        load_unread(dir, &mut unread, s, false);
+        Changes::APPS | Changes::HISTORY | Changes::NOTIFICATIONS
+    });
+}
+
 fn flush_rules_and_history(dir: &Path, read_state: impl FnOnce() -> (Rules, Vec<HistoryEntry>)) {
-    let _guard = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let unread = RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if unread.rules {
+        return;
+    }
     let (rules, history) = read_state();
-    if let Err(e) = write(&dir.join(RULES_FILE), &rules) {
+    if let Err(e) = state_file::write_json(&dir.join(RULES_FILE), &rules) {
         tracing::warn!(error = %e, "can't save notification rules");
     }
     let history_file = dir.join(HISTORY_FILE);
-    let saved = if rules.history && !history.is_empty() {
-        write(&history_file, &history)
+    let saved = if unread.history {
+        Ok(())
+    } else if rules.history && !history.is_empty() {
+        state_file::write_json(&history_file, &history)
     } else {
         remove(&history_file)
     };
@@ -198,7 +244,7 @@ fn flush_cleared(dir: &Path, read_state: impl FnOnce() -> Vec<Cleared>) {
         return;
     }
     let file = dir.join(CLEARED_FILE);
-    let written = if cleared.is_empty() { remove(&file) } else { write(&file, &cleared) };
+    let written = if cleared.is_empty() { remove(&file) } else { state_file::write_json(&file, &cleared) };
     match written {
         Ok(()) => *saved = Some(cleared),
         Err(e) => tracing::warn!(error = %e, "can't save the cleared notifications"),
@@ -229,10 +275,31 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
     (Rules { history: state.history_enabled, apps }, state.history.clone())
 }
 
+/// Saves what still waits for its delay. For quitting.
+pub fn flush(dir: &Path) {
+    if RULES_PENDING.swap(false, Ordering::AcqRel) {
+        save_rules_and_history(dir);
+    }
+    if CLEARED_PENDING.swap(false, Ordering::AcqRel) {
+        save_cleared(dir);
+    }
+}
+
+fn save_rules_and_history(dir: &Path) {
+    catch_up(dir);
+    flush_rules_and_history(dir, || core_host::host().hub.read(snapshot));
+}
+
+fn save_cleared(dir: &Path) {
+    catch_up(dir);
+    if !RULES_HISTORY_LOCK.lock().unwrap_or_else(|e| e.into_inner()).cleared {
+        flush_cleared(dir, || core_host::host().hub.read(cleared_snapshot));
+    }
+}
+
 /// Saves after changes from now on, and lets history older than the user keeps it go
 /// while the app runs.
 pub fn start(dir: PathBuf) {
-    static PENDING: AtomicBool = AtomicBool::new(false);
     save_cleared_on_change(dir.clone());
     let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(|| {
         loop {
@@ -246,15 +313,17 @@ pub fn start(dir: PathBuf) {
         tracing::warn!(error = %e, "history won't be trimmed while running");
     }
     core_host::host().hub.subscribe(Changes::APPS | Changes::HISTORY, move || {
-        if !PENDING.swap(true, Ordering::AcqRel) {
+        if !RULES_PENDING.swap(true, Ordering::AcqRel) {
             let dir = dir.clone();
             let spawned = std::thread::Builder::new().name("save-notifications".into()).spawn(move || {
                 std::thread::sleep(SAVE_DELAY);
-                PENDING.store(false, Ordering::Release);
-                flush_rules_and_history(&dir, || core_host::host().hub.read(snapshot));
+                // Unless quitting did it already.
+                if RULES_PENDING.swap(false, Ordering::AcqRel) {
+                    save_rules_and_history(&dir);
+                }
             });
             if spawned.is_err() {
-                PENDING.store(false, Ordering::Release);
+                RULES_PENDING.store(false, Ordering::Release);
             }
         }
         true
@@ -264,19 +333,19 @@ pub fn start(dir: PathBuf) {
 /// Saves the notifications cleared here after they change: they come with
 /// notification changes, which are frequent, so only a different set is written.
 fn save_cleared_on_change(dir: PathBuf) {
-    static PENDING: AtomicBool = AtomicBool::new(false);
     *SAVED_CLEARED.lock().unwrap_or_else(|e| e.into_inner()) =
         Some(core_host::host().hub.read(cleared_snapshot));
     core_host::host().hub.subscribe(Changes::NOTIFICATIONS, move || {
-        if !PENDING.swap(true, Ordering::AcqRel) {
+        if !CLEARED_PENDING.swap(true, Ordering::AcqRel) {
             let dir = dir.clone();
             let spawned = std::thread::Builder::new().name("save-cleared".into()).spawn(move || {
                 std::thread::sleep(SAVE_DELAY);
-                PENDING.store(false, Ordering::Release);
-                flush_cleared(&dir, || core_host::host().hub.read(cleared_snapshot));
+                if CLEARED_PENDING.swap(false, Ordering::AcqRel) {
+                    save_cleared(&dir);
+                }
             });
             if spawned.is_err() {
-                PENDING.store(false, Ordering::Release);
+                CLEARED_PENDING.store(false, Ordering::Release);
             }
         }
         true
@@ -336,8 +405,8 @@ mod tests {
             removed_at: now - crate::state::history_ms() - 1,
         });
         let (rules, history) = snapshot(&state);
-        write(&dir.path().join(RULES_FILE), &rules).unwrap();
-        write(&dir.path().join(HISTORY_FILE), &history).unwrap();
+        state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
+        state_file::write_json(&dir.path().join(HISTORY_FILE), &history).unwrap();
 
         let mut loaded = AppState::default();
         load(dir.path(), &mut loaded);
@@ -353,6 +422,34 @@ mod tests {
     }
 
     #[test]
+    fn rules_that_cant_be_read_are_read_later_under_what_changed_since() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut kept = AppState { history_enabled: false, ..AppState::default() };
+        kept.app_names.insert("com.game".into(), "Game".into());
+        kept.set_app_rule("com.game", AppRule::Hidden);
+        kept.set_app_rule("com.chat", AppRule::Quiet);
+        kept.cleared.insert((DeviceId([1; 32]), "k".into()), 5);
+
+        // Reading a folder fails, as reading a file someone holds does.
+        let rules_file = dir.path().join(RULES_FILE);
+        fs::create_dir(&rules_file).unwrap();
+        let mut unread = Unread { rules: true, history: true, cleared: true };
+        let mut state = AppState { history_enabled: true, ..AppState::default() };
+        load_unread(dir.path(), &mut unread, &mut state, false);
+        assert_eq!(unread, Unread { rules: true, history: true, cleared: false });
+
+        // The user changes a rule, and then the file can be read.
+        state.set_app_rule("com.chat", AppRule::Hidden);
+        fs::remove_dir(&rules_file).unwrap();
+        state_file::write_json(&rules_file, &snapshot(&kept).0).unwrap();
+        load_unread(dir.path(), &mut unread, &mut state, false);
+        assert_eq!(unread, Unread::default());
+        assert_eq!(state.app_rule("com.game"), AppRule::Hidden, "still hidden");
+        assert_eq!(state.app_rule("com.chat"), AppRule::Hidden, "the newer choice");
+        assert!(!state.history_enabled, "history stays off");
+    }
+
+    #[test]
     fn apps_get_the_icons_an_earlier_run_kept() {
         let dir = tempfile::tempdir().unwrap();
         let png = b"\x89PNG\r\n\x1a\nicon";
@@ -362,7 +459,7 @@ mod tests {
         state.app_names.insert("com.chat".into(), "Chat".into());
         state.app_names.insert("com.new".into(), "New".into());
         let (rules, _) = snapshot(&state);
-        write(&dir.path().join(RULES_FILE), &rules).unwrap();
+        state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
 
         let mut loaded = AppState::default();
         load(dir.path(), &mut loaded);
@@ -381,7 +478,7 @@ mod tests {
         state.set_app_expanded("com.gone", true);
         state.forget_app("com.gone");
         let (rules, _) = snapshot(&state);
-        write(&dir.path().join(RULES_FILE), &rules).unwrap();
+        state_file::write_json(&dir.path().join(RULES_FILE), &rules).unwrap();
 
         let mut loaded = AppState::default();
         load(dir.path(), &mut loaded);
@@ -400,7 +497,7 @@ mod tests {
         let mut cleared = cleared_snapshot(&state);
         // A device ID that doesn't parse is left out, not the whole file.
         cleared.push(Cleared { device: "nope".into(), key: "x".into(), when: 1 });
-        write(&dir.path().join(CLEARED_FILE), &cleared).unwrap();
+        state_file::write_json(&dir.path().join(CLEARED_FILE), &cleared).unwrap();
 
         let mut loaded = AppState::default();
         load(dir.path(), &mut loaded);
@@ -415,7 +512,7 @@ mod tests {
     fn newer_rules_are_quiet_and_survive_other_edits() {
         let dir = tempfile::tempdir().unwrap();
         let raw = serde_json::json!({"history":false,"apps":{"a":{"rule":"future"},"b":{"rule":"quiet"}}});
-        write(&dir.path().join(RULES_FILE), &raw).unwrap();
+        state_file::write_json(&dir.path().join(RULES_FILE), &raw).unwrap();
         let mut state = AppState::default();
         load(dir.path(), &mut state);
         assert!(!state.history_enabled);

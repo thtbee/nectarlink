@@ -22,6 +22,7 @@ import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
 import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
+import app.nectarlink.core.ReadFailure
 import app.nectarlink.core.ReportDevice
 import app.nectarlink.core.SmsAttachment
 import app.nectarlink.core.SmsMessage
@@ -103,6 +104,14 @@ internal class GuardedPlatform internal constructor(
             throw translate(e)
         }
 
+    /** A list that can't be read is an error: an empty one would say there's nothing. */
+    private inline fun <T> guardRead(what: String, block: () -> T): T = guardThrowing(
+        what = what,
+        isExpected = { it is ReadFailure },
+        translate = { ReadFailure.Failed(it.javaClass.name) },
+        block = block,
+    )
+
     private inline fun <T> guardStorage(what: String, block: () -> T): T = guardThrowing(
         what = what,
         isExpected = { it is StorageFailure },
@@ -163,9 +172,9 @@ internal class GuardedPlatform internal constructor(
     override fun openUri(uri: String): Int? =
         guard("openUri", null) { inner.openUri(uri) }
 
-    override fun photoAlbums(): List<PhotoAlbum> = guard("photoAlbums", emptyList()) { inner.photoAlbums() }
+    override fun photoAlbums(): List<PhotoAlbum> = guardRead("photoAlbums") { inner.photoAlbums() }
 
-    override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = guard("photoList", emptyList()) { inner.photoList(album, before, beforeId, limit) }
+    override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = guardRead("photoList") { inner.photoList(album, before, beforeId, limit) }
 
     override fun photoThumbs(ids: List<String>): List<PhotoThumb> = guard("photoThumbs", emptyList()) { inner.photoThumbs(ids) }
 
@@ -249,9 +258,9 @@ internal class GuardedPlatform internal constructor(
     override fun phoneApps(withOff: Boolean): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps(withOff) }
     override fun allPhoneApps(): List<PhoneApp> = guard("allPhoneApps", emptyList()) { inner.allPhoneApps() }
 
-    override fun smsThreads(limit: UInt): List<SmsThread> = guard("smsThreads", emptyList()) { inner.smsThreads(limit) }
+    override fun smsThreads(limit: UInt): List<SmsThread> = guardRead("smsThreads") { inner.smsThreads(limit) }
 
-    override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> = guard("smsMessages", emptyList()) { inner.smsMessages(thread, before, limit) }
+    override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> = guardRead("smsMessages") { inner.smsMessages(thread, before, limit) }
 
     override fun smsSend(to: List<String>, body: String): Boolean = guard("smsSend", false) { inner.smsSend(to, body) }
 

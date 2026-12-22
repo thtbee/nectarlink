@@ -242,6 +242,8 @@ SettingsSection {
                         id: syncRuleDelegate
                         required property int index
                         readonly property var rule: page.folderSyncRules[index] || ({})
+                        // What its last sync left undone, or why it's paused.
+                        readonly property var note: page.folderSyncNotes[rule.id] || ({})
                         width: parent.width
                         Divider { width: parent.width }
                         ListRow {
@@ -259,6 +261,8 @@ SettingsSection {
                             description: baseDescription
                                 + (ignoreCount > 0 ? " · " + qsTranslate("SettingsPage", "%1 ignore pattern(s)").arg(ignoreCount) : "")
                                 + (includesDotfiles ? " · " + qsTranslate("SettingsPage", "dotfiles included") : "")
+                            reason: syncRuleDelegate.note.text || ""
+                            reasonMuted: !syncRuleDelegate.note.warn
                             Row {
                                 spacing: 8
                                 Button {

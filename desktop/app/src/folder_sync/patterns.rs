@@ -32,7 +32,7 @@ pub fn parse_ignore_patterns(raw: &str) -> Vec<String> {
 /// returning `(1-based line number, message)` for the first invalid pattern.
 pub fn validate_ignore_patterns(raw: &str) -> Option<(usize, String)> {
     let mut builder = ignore::gitignore::GitignoreBuilder::new("");
-    let _ = builder.case_insensitive(cfg!(windows));
+    let _ = builder.case_insensitive(true);
     builder.allow_unclosed_class(false);
     for (idx, raw_line) in raw.lines().enumerate() {
         let line = raw_line.trim_end_matches('\r');
@@ -55,14 +55,20 @@ pub(super) fn is_internal_sync_name(name: &str) -> bool {
     name.starts_with(".nectarlink")
         || name.ends_with(".nectarlink.part")
         || name.ends_with(".nectarlink-part")
-        || name.contains(" (conflict-")
+        || is_conflict_copy(name)
+}
+
+/// Whether this is the other version of a file changed on both sides (see
+/// [`conflict_file_name`]).
+pub(super) fn is_conflict_copy(name: &str) -> bool {
+    name.contains(" (conflict-")
 }
 
 /// Collects literal ancestor directory prefixes that contain a dot-prefixed
 /// segment from a negated (`!`) pattern, e.g. `!.config/settings.json` records
 /// `.config` so traversal enters `.config` without descending into unrelated
 /// dot-directories such as `.git`.
-fn collect_dot_ancestors(pattern: &str, case_insensitive: bool, out: &mut HashSet<String>) {
+fn collect_dot_ancestors(pattern: &str, out: &mut HashSet<String>) {
     let trimmed = pattern.trim_start_matches('/').trim_end_matches('/');
     let parts: Vec<&str> = trimmed.split('/').filter(|p| !p.is_empty()).collect();
     if parts.len() < 2 {
@@ -82,8 +88,7 @@ fn collect_dot_ancestors(pattern: &str, case_insensitive: bool, out: &mut HashSe
             saw_dot = true;
         }
         if saw_dot {
-            let key = if case_insensitive { sync_key(&prefix) } else { prefix.clone() };
-            out.insert(key);
+            out.insert(sync_key(&prefix));
         }
     }
 }
@@ -94,7 +99,6 @@ fn collect_dot_ancestors(pattern: &str, case_insensitive: bool, out: &mut HashSe
 pub struct IgnoreMatcher {
     pub(super) user: ignore::gitignore::Gitignore,
     pub(super) include_dotfiles: bool,
-    case_insensitive: bool,
     whitelisted_dot_ancestors: HashSet<String>,
 }
 
@@ -105,19 +109,11 @@ impl Default for IgnoreMatcher {
 }
 
 impl IgnoreMatcher {
-    /// Builds a matcher using platform case sensitivity (`true` on Windows).
+    /// Case doesn't matter, on any system: the phone's storage ignores it, and
+    /// so does the way files are matched across the two sides ([`sync_key`]).
     pub fn new(patterns: &[String], include_dotfiles: bool) -> Self {
-        Self::with_case_insensitive(patterns, include_dotfiles, cfg!(windows))
-    }
-
-    /// Builds a matcher with explicit case sensitivity.
-    pub fn with_case_insensitive(
-        patterns: &[String],
-        include_dotfiles: bool,
-        case_insensitive: bool,
-    ) -> Self {
         let mut builder = ignore::gitignore::GitignoreBuilder::new("");
-        let _ = builder.case_insensitive(case_insensitive);
+        let _ = builder.case_insensitive(true);
         builder.allow_unclosed_class(false);
         let mut whitelisted_dot_ancestors = HashSet::new();
         for raw in patterns {
@@ -129,11 +125,11 @@ impl IgnoreMatcher {
                 && !include_dotfiles
                 && let Some(rest) = line.strip_prefix('!')
             {
-                collect_dot_ancestors(rest, case_insensitive, &mut whitelisted_dot_ancestors);
+                collect_dot_ancestors(rest, &mut whitelisted_dot_ancestors);
             }
         }
         let user = builder.build().unwrap_or_else(|_| ignore::gitignore::Gitignore::empty());
-        Self { user, include_dotfiles, case_insensitive, whitelisted_dot_ancestors }
+        Self { user, include_dotfiles, whitelisted_dot_ancestors }
     }
 
     /// Whether `rel_path` (slash-separated, relative to the synced folder root)
@@ -193,8 +189,7 @@ impl IgnoreMatcher {
         if !self.is_ignored(rel_dir, true) {
             return true;
         }
-        let key = if self.case_insensitive { sync_key(rel_dir) } else { rel_dir.to_owned() };
-        self.whitelisted_dot_ancestors.contains(&key)
+        self.whitelisted_dot_ancestors.contains(&sync_key(rel_dir))
     }
 }
 

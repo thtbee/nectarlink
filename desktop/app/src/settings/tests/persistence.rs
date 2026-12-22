@@ -58,7 +58,14 @@ fn missing_fields_take_defaults_and_corrupt_files_are_set_aside() {
 
     fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
     assert_eq!(Settings::load(dir.path()), Settings::default());
-    assert!(dir.path().join("desktop-settings.json.corrupt").exists());
+    let aside = dir.path().join("desktop-settings.json.corrupt");
+    assert!(aside.exists());
+
+    // Not even text: set aside too, rather than written over by the next save.
+    fs::remove_file(&aside).unwrap();
+    fs::write(dir.path().join(FILE_NAME), [0xFF, 0xFE, 0x00]).unwrap();
+    assert_eq!(Settings::load(dir.path()), Settings::default());
+    assert_eq!(fs::read(&aside).unwrap(), [0xFF, 0xFE, 0x00]);
 }
 
 #[test]

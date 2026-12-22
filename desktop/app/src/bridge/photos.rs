@@ -58,6 +58,8 @@ pub mod qobject {
         #[qproperty(bool, saving)]
         #[qproperty(QString, download_progress, cxx_name = "downloadProgress")]
         #[qproperty(QString, busy_item, cxx_name = "busyItem")]
+        /// The photo `prepareDrag` was last asked for, once it's here.
+        #[qproperty(QString, drag_ready, cxx_name = "dragReady")]
         #[qproperty(QString, save_folder, cxx_name = "saveFolder")]
         #[qproperty(i32, revision)]
         type Photos = super::PhotosRust;
@@ -191,6 +193,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "rowOf"]
         fn row_of(self: &Photos, id: &QString) -> i32;
+        /// Brings a photo or video over to drag it out (see `dragReady`).
+        #[qinvokable]
+        #[cxx_name = "prepareDrag"]
+        fn prepare_drag(self: &Photos, id: &QString);
+        /// Drags out the photo `dragReady` names, while the button is held.
         #[qinvokable]
         #[cxx_name = "startDrag"]
         fn start_drag(self: &Photos, id: &QString) -> bool;
@@ -213,6 +220,7 @@ pub struct PhotosRust {
     saving: bool,
     download_progress: QString,
     busy_item: QString,
+    drag_ready: QString,
     save_folder: QString,
     revision: i32,
     rows: Vec<ItemRow>,
@@ -314,6 +322,7 @@ impl qobject::Photos {
         self.as_mut().set_download_progress(QString::from(&view.download.to_string()));
         self.as_mut().set_busy_item(QString::from(&view.busy_item));
         self.as_mut().set_save_folder(QString::from(&view.save_folder));
+        self.as_mut().set_drag_ready(QString::from(&view.drag_ready));
 
         let root = QModelIndex::default();
         match view.rows {
@@ -597,6 +606,10 @@ impl qobject::Photos {
 
     pub fn date_at(&self, row: i32) -> f64 {
         usize::try_from(row).ok().and_then(|i| self.rows.get(i)).map_or(0.0, |r| r.date as f64)
+    }
+
+    pub fn prepare_drag(&self, id: &QString) {
+        photos::prepare_drag(String::from(id));
     }
 
     pub fn start_drag(&self, id: &QString) -> bool {

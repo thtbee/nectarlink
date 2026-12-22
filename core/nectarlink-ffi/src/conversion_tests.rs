@@ -676,6 +676,7 @@ fn an_exception_in_the_app_maps_to_a_safe_failure() {
     );
     assert_eq!(MediaFailure::from(unexpected()), MediaFailure::Failed { reason: "boom".into() });
     assert_eq!(StorageFailure::from(unexpected()), StorageFailure::Failed { reason: "boom".into() });
+    assert_eq!(ReadFailure::from(unexpected()), ReadFailure::Failed { reason: "boom".into() });
 }
 
 #[test]

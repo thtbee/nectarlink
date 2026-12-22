@@ -140,6 +140,15 @@ impl Store {
         saved
     }
 
+    /// Moves the profiles of `old` to `new`, unless `new` has its own.
+    pub fn move_phone(&self, old: &DeviceId, new: &DeviceId) -> io::Result<bool> {
+        let (from, to) = (self.phone_dir(old), self.phone_dir(new));
+        if !from.is_dir() || to.exists() {
+            return Ok(false);
+        }
+        std::fs::rename(from, to).map(|()| true)
+    }
+
     pub fn load(&self, phone: &DeviceId, file: &str) -> Option<Profile> {
         let path = self.path(phone, file)?;
         let bytes = read_capped(&path).ok()?;
@@ -195,11 +204,7 @@ impl Store {
     }
 
     pub fn settings(&self) -> Settings {
-        std::fs::read(self.root.join(SETTINGS))
-            .ok()
-            .filter(|b| b.len() <= MAX_FILE_BYTES)
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default()
+        nectarlink_core::state_file::read(&self.root.join(SETTINGS)).or_default()
     }
 
     pub fn save_settings(&self, settings: &Settings) -> io::Result<()> {
@@ -247,6 +252,21 @@ mod tests {
             items: vec![Item::Tap { key: "KeyE".into(), x: 0.5, y: 0.5 }],
             ..Profile::new(name, Some("com.example.game".into()), Orientation::Landscape)
         }
+    }
+
+    #[test]
+    fn a_phone_paired_again_keeps_its_profiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path());
+        let new = DeviceId([4; 32]);
+        assert!(!store.move_phone(&phone(), &new).unwrap(), "none yet");
+        store.create(&phone(), &game("Wild Rift")).unwrap();
+        assert!(store.move_phone(&phone(), &new).unwrap());
+        assert_eq!((store.list(&new).len(), store.list(&phone()).len()), (1, 0));
+        // Made for the new one since: those stay.
+        store.create(&phone(), &game("asphalt")).unwrap();
+        assert!(!store.move_phone(&phone(), &new).unwrap());
+        assert_eq!(store.list(&new)[0].profile.name, "Wild Rift");
     }
 
     #[test]

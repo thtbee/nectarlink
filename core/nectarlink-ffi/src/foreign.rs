@@ -139,6 +139,21 @@ impl From<StorageFailure> for core::StorageError {
     }
 }
 
+/// The phone's photos or texts couldn't be read. Not the same as having none:
+/// a PC would take that for an answer.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
+pub enum ReadFailure {
+    /// `reason` is for logs; never put a name or a text in it.
+    #[error("couldn't be read: {reason}")]
+    Failed { reason: String },
+}
+
+impl From<uniffi::UnexpectedUniFFICallbackError> for ReadFailure {
+    fn from(e: uniffi::UnexpectedUniFFICallbackError) -> Self {
+        ReadFailure::Failed { reason: e.reason }
+    }
+}
+
 /// What the app does for the core: ring the phone, act on its
 /// notifications.
 #[uniffi::export(with_foreign)]
@@ -210,7 +225,7 @@ pub trait Platform: Send + Sync {
     fn open_uri(&self, uri: String) -> Option<i32>;
     /// A PC asked for this phone's photo albums (folders), Camera and
     /// Screenshots first, then by count.
-    fn photo_albums(&self) -> Vec<PhotoAlbum>;
+    fn photo_albums(&self) -> Result<Vec<PhotoAlbum>, ReadFailure>;
     /// A PC asked for photos and videos in `album` (or all when null),
     /// newest first by date, then by media ID (highest first). When
     /// `before` is set, only items after the previous page's last one:
@@ -222,7 +237,7 @@ pub trait Platform: Send + Sync {
         before: Option<i64>,
         before_id: String,
         limit: u32,
-    ) -> Vec<PhotoItem>;
+    ) -> Result<Vec<PhotoItem>, ReadFailure>;
     /// A PC asked for small JPEG thumbnails (at most 32 KiB each) for
     /// these gallery item IDs.
     fn photo_thumbs(&self, ids: Vec<String>) -> Vec<PhotoThumb>;
@@ -348,10 +363,15 @@ pub trait Platform: Send + Sync {
     /// icons needed.
     fn all_phone_apps(&self) -> Vec<PhoneApp>;
     /// A PC asked for the latest conversations, newest first.
-    fn sms_threads(&self, limit: u32) -> Vec<SmsThread>;
+    fn sms_threads(&self, limit: u32) -> Result<Vec<SmsThread>, ReadFailure>;
     /// A PC asked for a conversation's messages before `before` (Unix ms;
     /// the latest when null), newest first.
-    fn sms_messages(&self, thread: String, before: Option<i64>, limit: u32) -> Vec<SmsMessage>;
+    fn sms_messages(
+        &self,
+        thread: String,
+        before: Option<i64>,
+        limit: u32,
+    ) -> Result<Vec<SmsMessage>, ReadFailure>;
     /// A PC asked to send a text (checked: 1-20 recipients, not empty).
     /// False if it couldn't be sent.
     fn sms_send(&self, to: Vec<String>, body: String) -> bool;

@@ -373,6 +373,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .sms_threads(limit)
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|t| core::SmsThread {
                 id: t.id,
@@ -395,6 +396,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .sms_messages(thread.to_owned(), before, limit)
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|m| core::SmsMessage {
                 id: m.id,
@@ -610,6 +612,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .photo_albums()
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|a| core::PhotoAlbum { id: a.id, name: a.name, count: a.count, cover: a.cover })
             .collect())
@@ -624,6 +627,7 @@ impl core::Platform for PlatformAdapter {
         Ok(self
             .0
             .photo_list(album.map(str::to_owned), date, id, limit)
+            .map_err(|e| e.to_string())?
             .into_iter()
             .map(|i| core::PhotoItem {
                 id: i.id,

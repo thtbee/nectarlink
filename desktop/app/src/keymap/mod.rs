@@ -25,7 +25,7 @@ use nectarlink_core::MirrorInput;
 use crate::mirror::{self, Phase, Window};
 use engine::{Engine, Touch};
 use profile::{Item, Orientation, Profile};
-use store::{Saved, Store, last_key};
+use store::{Saved, Settings, Store, last_key};
 
 struct Mapped {
     window: Window,
@@ -46,6 +46,43 @@ fn with<R>(f: impl FnOnce(&mut HashMap<String, Mapped>) -> R) -> R {
 
 fn store() -> Store {
     Store::new(&crate::core_host::host().data_dir)
+}
+
+/// The settings kept beside the profiles, read once: they're asked for on the
+/// window's thread, at every key the mirror takes.
+static SETTINGS: Mutex<Option<Settings>> = Mutex::new(None);
+
+fn settings() -> Settings {
+    SETTINGS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(|| store().settings()).clone()
+}
+
+fn save_settings(settings: Settings) -> std::io::Result<()> {
+    let saved = store().save_settings(&settings);
+    *SETTINGS.lock().unwrap_or_else(|e| e.into_inner()) = Some(settings);
+    saved
+}
+
+/// The profiles made for `old` go to `new`, the same phone paired again.
+/// Whether there were any.
+pub fn move_profiles(old: nectarlink_core::DeviceId, new: nectarlink_core::DeviceId) -> bool {
+    let moved = store().move_phone(&old, &new).unwrap_or_else(|error| {
+        tracing::warn!(%error, "can't move a phone's key mapping profiles");
+        false
+    });
+    let mut settings = settings();
+    let was = old.to_string();
+    let last: Vec<_> = settings.last.keys().filter(|key| key.starts_with(&was)).cloned().collect();
+    if !last.is_empty() {
+        for key in last {
+            if let Some(file) = settings.last.remove(&key) {
+                settings.last.entry(key.replacen(&was, &new.to_string(), 1)).or_insert(file);
+            }
+        }
+        if let Err(error) = save_settings(settings) {
+            tracing::warn!(%error, "can't move the key mapping profiles last used");
+        }
+    }
+    moved
 }
 
 /// Milliseconds since the first call: the engine's clock.
@@ -84,7 +121,7 @@ pub fn open(key: &str, app: Option<String>) {
         return;
     }
     let store = store();
-    let settings = store.settings();
+    let settings = settings();
     let options = choices(&store, &window, app.as_deref());
     let last = settings.last.get(&last_key(&window.device, app.as_deref()));
     let chosen = options
@@ -187,11 +224,11 @@ pub fn select(key: &str, file: &str) -> bool {
     let Some((window, app)) = with(|w| w.get(key).map(|m| (m.window, m.app.clone()))) else { return false };
     let store = store();
     let Some(profile) = store.load(&window.device, file) else { return false };
-    use_profile(key, &store, window, app.as_deref(), file, profile);
+    use_profile(key, window, app.as_deref(), file, profile);
     true
 }
 
-fn use_profile(key: &str, store: &Store, window: Window, app: Option<&str>, file: &str, profile: Profile) {
+fn use_profile(key: &str, window: Window, app: Option<&str>, file: &str, profile: Profile) {
     let lifted = with(|w| {
         let m = w.get_mut(key)?;
         let lifted = m.engine.take().map(|mut e| e.lift_all());
@@ -199,9 +236,9 @@ fn use_profile(key: &str, store: &Store, window: Window, app: Option<&str>, file
         lifted
     });
     send(window, lifted.unwrap_or_default());
-    let mut settings = store.settings();
+    let mut settings = settings();
     settings.last.insert(last_key(&window.device, app), file.to_owned());
-    if let Err(error) = store.save_settings(&settings) {
+    if let Err(error) = save_settings(settings) {
         tracing::warn!(%error, "couldn't remember the key mapping profile used");
     }
 }
@@ -215,7 +252,7 @@ pub fn create(key: &str, name: &str, landscape: bool) -> Option<String> {
     let profile = if profile.name.is_empty() { Profile { name: "Game".into(), ..profile } } else { profile };
     match store.create(&window.device, &profile) {
         Ok(file) => {
-            use_profile(key, &store, window, app.as_deref(), &file, profile);
+            use_profile(key, window, app.as_deref(), &file, profile);
             Some(file)
         }
         Err(error) => {
@@ -247,7 +284,7 @@ pub fn save(key: &str, json: &str) -> bool {
         tracing::warn!(%error, "couldn't save a key mapping profile");
         return false;
     }
-    use_profile(key, &store, window, app.as_deref(), &file, edited);
+    use_profile(key, window, app.as_deref(), &file, edited);
     true
 }
 
@@ -279,7 +316,7 @@ pub fn import(key: &str, path: &std::path::Path) -> bool {
     match store.import(&window.device, path) {
         Ok(file) => match store.load(&window.device, &file) {
             Some(profile) => {
-                use_profile(key, &store, window, app.as_deref(), &file, profile);
+                use_profile(key, window, app.as_deref(), &file, profile);
                 true
             }
             None => false,
@@ -310,11 +347,10 @@ pub fn export(key: &str, path: &std::path::Path) -> bool {
 
 /// The warning about online games was read: it isn't shown again.
 pub fn set_warned() {
-    let store = store();
-    let mut settings = store.settings();
+    let mut settings = settings();
     if !settings.warned {
         settings.warned = true;
-        if let Err(error) = store.save_settings(&settings) {
+        if let Err(error) = save_settings(settings) {
             tracing::warn!(%error, "couldn't remember the key mapping warning");
         }
     }
@@ -329,13 +365,12 @@ pub fn learn_key_cap(code: &str, text: &str) {
         return;
     }
     let cap: String = c.to_uppercase().collect();
-    let store = store();
-    let mut settings = store.settings();
+    let mut settings = settings();
     if settings.key_caps.get(code) == Some(&cap) {
         return;
     }
     settings.key_caps.insert(code.to_owned(), cap);
-    if let Err(error) = store.save_settings(&settings) {
+    if let Err(error) = save_settings(settings) {
         tracing::debug!(%error, "couldn't remember a key cap");
     }
 }
@@ -343,7 +378,7 @@ pub fn learn_key_cap(code: &str, text: &str) {
 /// What the key `code` is called here: the user's key cap when it's been
 /// seen, else as US keyboards print it.
 pub fn label(code: &str) -> String {
-    label_with(&store().settings().key_caps, code)
+    label_with(&settings().key_caps, code)
 }
 
 fn label_with(caps: &std::collections::BTreeMap<String, String>, code: &str) -> String {
@@ -363,7 +398,7 @@ pub fn state_json(key: &str) -> String {
         return "{}".to_owned();
     };
     let store = store();
-    let settings = store.settings();
+    let settings = settings();
     let caps = &settings.key_caps;
     let profiles: Vec<_> = choices(&store, &window, app.as_deref())
         .into_iter()

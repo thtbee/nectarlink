@@ -16,6 +16,10 @@ ListModel {
     property string albums: "[]"
     property string saveFolder: ""
     property string busyItem: ""
+    // The photo here to drag out, and what was asked for and dragged.
+    property string dragReady: ""
+    property var prepared: []
+    property var dragged: []
     property string downloadProgress: "{}"
     property var deleted: []
     property var savedCalls: []
@@ -110,5 +114,9 @@ ListModel {
     }
     function needThumb(id) {}
     function dropThumb(id) {}
-    function startDrag(id) { return false }
+    function prepareDrag(id) { prepared = prepared.concat([id]) }
+    function startDrag(id) {
+        dragged = dragged.concat([id])
+        return true
+    }
 }

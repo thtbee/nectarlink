@@ -14,12 +14,14 @@ pub struct SyncEntry {
 /// is spelled as that side has it: the two can differ in case or accents.
 /// A conflict is a file both sides may have changed. The phone's copy takes
 /// the PC's place, and the PC's is kept as `conflict_rel_path` (or a free name
-/// beside it) unless the two hold the same bytes.
+/// beside it) unless the two hold the same bytes. Where files only go to the
+/// phone it's the other way round: the phone's copy is renamed there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncAction {
     PullToPc { phone_path: String, pc_path: String },
     PushToPhone { pc_path: String, phone_path: String },
     ConflictRenamePcAndPull { phone_path: String, pc_path: String, conflict_rel_path: String },
+    ConflictRenamePhoneAndPush { pc_path: String, phone_path: String, conflict_rel_path: String },
 }
 
 impl SyncAction {
@@ -28,7 +30,9 @@ impl SyncAction {
             Self::PullToPc { phone_path, .. } | Self::ConflictRenamePcAndPull { phone_path, .. } => {
                 sync_key(phone_path)
             }
-            Self::PushToPhone { pc_path, .. } => sync_key(pc_path),
+            Self::PushToPhone { pc_path, .. } | Self::ConflictRenamePhoneAndPush { pc_path, .. } => {
+                sync_key(pc_path)
+            }
         }
     }
 }
@@ -128,7 +132,41 @@ pub fn replace_rules(rules: Vec<FolderSyncRule>, forgotten: &str) {
     settings::set_folder_sync_rules(rules);
     map.remove(forgotten);
     backoff().forget_rule(forgotten);
+    forget_notes(forgotten);
     save_baselines(&map);
+}
+
+/// Makes the rule `id` sync with `phone`. What was synced with another phone
+/// says nothing about this one's files: they're compared like on a first pass.
+pub fn set_phone(id: &str, phone: DeviceId) {
+    let mut rules = settings::folder_sync_rules();
+    let Some(rule) = rules.iter_mut().find(|r| r.id == id) else { return };
+    if rule.phone_id == phone.to_string() {
+        return;
+    }
+    rule.phone_id = phone.to_string();
+    replace_rules(rules, id);
+}
+
+/// Rules of the phone `old` go on with `new`, the same phone paired again.
+/// Their records stay: the files on it are the same ones. A rule the user
+/// already made again for `new` takes the old one's place. Whether any moved.
+pub fn move_rules(rules: &mut Vec<FolderSyncRule>, old: &str, new: &str) -> bool {
+    let made_again: Vec<(String, String)> = rules
+        .iter()
+        .filter(|r| r.phone_id == new)
+        .map(|r| (r.phone_folder.clone(), r.pc_folder.clone()))
+        .collect();
+    let before = rules.len();
+    rules.retain(|r| {
+        r.phone_id != old || !made_again.contains(&(r.phone_folder.clone(), r.pc_folder.clone()))
+    });
+    let mut moved = rules.len() != before;
+    for rule in rules.iter_mut().filter(|r| r.phone_id == old) {
+        new.clone_into(&mut rule.phone_id);
+        moved = true;
+    }
+    moved
 }
 
 pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {
@@ -142,9 +180,8 @@ pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> 
 
 pub(super) fn baselines() -> &'static Mutex<RuleBaselineMap> {
     LAST_SYNCED.get_or_init(|| {
-        let saved: Option<RuleBaselineMap> =
-            std::fs::read(baselines_path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
-        Mutex::new(saved.map(keyed).unwrap_or_default())
+        // Without it, every file is compared again: slow, but nothing is lost.
+        Mutex::new(keyed(state_file::read(&baselines_path()).or_default()))
     })
 }
 
@@ -177,14 +214,7 @@ fn baselines_path() -> PathBuf {
 /// recognised as removed rather than as one that was never synced.
 pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
     // Keep the map locked from snapshot through rename so saves cannot overtake one another.
-    let bytes = serde_json::to_vec(&**map);
-    let path = baselines_path();
-    let tmp = path.with_extension("json.tmp");
-    let saved = bytes
-        .map_err(std::io::Error::other)
-        .and_then(|bytes| std::fs::write(&tmp, bytes))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    if let Err(error) = saved {
+    if let Err(error) = state_file::write_json(&baselines_path(), &**map) {
         tracing::warn!(%error, "can't save what folder sync last synced");
     }
 }

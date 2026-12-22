@@ -99,6 +99,15 @@ pub struct StorageReadFile {
     pub modified: i64,
 }
 
+/// A folder's entries as another device listed them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StorageFolder {
+    pub entries: Vec<StorageEntry>,
+    /// Whether that's all of them: not when it has more than [`MAX_LISTED`],
+    /// or the other device stopped answering with some left.
+    pub complete: bool,
+}
+
 /// A background copy of a file from or to a phone's shared storage, started by
 /// [`crate::Node::storage_save`] or [`crate::Node::storage_upload`].
 #[derive(Debug, Clone, PartialEq, Eq)]

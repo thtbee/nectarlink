@@ -157,6 +157,19 @@ Item {
             }
         }
 
+        // It's coming over to be dragged out.
+        Rectangle {
+            objectName: "dragWaiting"
+            anchors.centerIn: parent
+            visible: page.dragWaiting && page.dragId === tile.itemId
+            width: 36; height: 36
+            radius: 18
+            color: Theme.surfaceContainerHigh
+            Accessible.role: Accessible.StaticText
+            Accessible.name: qsTranslate("PhotosPage", "Bringing the photo over to drag it")
+            Spinner { anchors.centerIn: parent }
+        }
+
         // Video duration badge in bottom-right.
         Rectangle {
             anchors.right: parent.right
@@ -256,18 +269,19 @@ Item {
                         page.startBand(mapToItem(grid.contentItem, pressPos.x, pressPos.y))
                         page.moveBand(mapToItem(grid, ev.x, ev.y))
                     } else {
-                        // Unwind MouseArea::onPositionChanged before starting the nested
-                        // OS drag loop so a concurrent gallery refresh cannot recycle this
-                        // delegate mid-delivery (#1143).
-                        const dragId = tile.itemId
-                        Qt.callLater(() => Photos.startDrag(dragId))
+                        page.dragPhoto(tile.itemId)
                     }
                 }
             }
-            onReleased: if (page.banding) page.endBand()
-            onCanceled: if (page.banding) page.endBand()
-            // Scrolled far enough to be dropped while painting a box: stop there.
-            Component.onDestruction: if (pressed && page.banding) page.endBand()
+            onReleased: letGo()
+            onCanceled: letGo()
+            function letGo() {
+                if (page.banding) page.endBand()
+                page.releaseDrag()
+            }
+            // Scrolled far enough to be dropped while painting a box or waiting
+            // for a photo to drag: stop there.
+            Component.onDestruction: if (pressed) letGo()
             onClicked: (ev) => {
                 if (dragStarted)
                     return

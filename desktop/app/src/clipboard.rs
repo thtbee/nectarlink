@@ -329,6 +329,7 @@ pub fn delete_history_item(id: &str) {
 }
 
 pub fn clear_history() {
+    crate::drag_files::clean_up();
     if let Some(node) = core_host::node()
         && let Err(error) = node.clear_clipboard_history()
     {
@@ -340,6 +341,7 @@ pub fn clear_history() {
 /// does (Home, the Shelf, Settings). Pins go only when the Shelf's Clear all
 /// history is told to remove them too (#1303).
 pub fn clear_unpinned_history() {
+    crate::drag_files::clean_up();
     if let Some(node) = core_host::node()
         && let Err(error) = node.clear_recent_clipboard_history()
     {
@@ -484,7 +486,7 @@ impl Content {
 pub fn send_now(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
     let (name, is_online) = core_host::host().hub.read(|s| {
-        let name = s.name_of(&device).unwrap_or_else(|| "the phone".into());
+        let name = s.name_of(&device).unwrap_or_else(|| tr!("App", "your phone"));
         let online = s.device(&device).is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
         (name, online)
     });
@@ -558,7 +560,7 @@ pub fn send_now(device: DeviceId) {
 pub fn send_history_item(device: DeviceId, id: &str) {
     let Some(node) = core_host::node() else { return };
     let id = id.to_owned();
-    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| "the phone".into());
+    let name = core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
     core_host::spawn(async move {
         match node.resend_clipboard_history(device, &id).await {
             Ok(()) => {

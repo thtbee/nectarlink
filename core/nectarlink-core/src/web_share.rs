@@ -901,7 +901,7 @@ fn share_addresses(interfaces: &[netdev::Interface], default_route: Option<Ipv4A
 /// The address this device sends from towards the internet, if it has a
 /// route there. Connecting a UDP socket sends nothing.
 fn default_route_ipv4() -> Option<Ipv4Addr> {
-    let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    let socket = std::net::UdpSocket::bind((crate::loopback::any_v4(), 0)).ok()?;
     socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
     match socket.local_addr().ok()? {
         SocketAddr::V4(local) if !local.ip().is_unspecified() => Some(*local.ip()),

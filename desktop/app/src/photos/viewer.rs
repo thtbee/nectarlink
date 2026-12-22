@@ -87,7 +87,7 @@ pub fn ensure_shown(id: String) {
             return Next::Done;
         }
         let Some(device) = s.device else { return Next::Done };
-        let kept = thumbs_dir(device).join(format!("shown-{:016x}.jpg", fingerprint(&id)));
+        let kept = thumbs_dir(device).join(format!("shown-{}.jpg", cache_key(device, &id)));
         if kept.exists() {
             s.shown_files.insert(id.clone(), kept);
             return Next::Done;
@@ -101,7 +101,11 @@ pub fn ensure_shown(id: String) {
         Next::ToShow(device) => device,
     };
     gallery_changed();
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else {
+        gallery_state(|s| s.busy_item = None);
+        gallery_changed();
+        return;
+    };
     core_host::spawn(async move {
         match node.fetch_photo_to_show(device, id.clone(), formats.to_vec()).await {
             Ok(transfer) => asked(transfer, Intent::View { device, item_id: id, to_show: true }),
@@ -195,15 +199,12 @@ pub fn open_latest_photo(device: DeviceId) {
         if let Some(existing) = s.full_files.get(&first.id).filter(|p| p.exists()).cloned() {
             return Some((first.id.clone(), Some(existing)));
         }
-        let dir = thumbs_dir(device);
-        for ext in ["jpg", "jpeg", "png", "webp", "heic"] {
-            let candidate = dir.join(format!("full-{:016x}.{ext}", fingerprint(&first.id)));
-            if candidate.exists() {
-                s.full_files.insert(first.id.clone(), candidate.clone());
-                return Some((first.id.clone(), Some(candidate)));
-            }
+        let id = first.id.clone();
+        let cached = cached_full(device, &id);
+        if let Some(cached) = &cached {
+            s.full_files.insert(id.clone(), cached.clone());
         }
-        Some((first.id.clone(), None))
+        Some((id, cached))
     });
 
     if let Some((id, Some(path))) = cached_or_first {
@@ -258,7 +259,7 @@ pub fn open_latest_photo(device: DeviceId) {
 
     show_message(tr!("Photos", "Opening latest photo…"));
     core_host::spawn(async move {
-        match node.photo_list(device, None, None, 1).await {
+        match list(&node, device, None, None, 1).await {
             Ok(items) => {
                 let Some(item) = items.into_iter().next() else {
                     if let Some(path) = timeline_fallback {
@@ -268,13 +269,9 @@ pub fn open_latest_photo(device: DeviceId) {
                     }
                     return;
                 };
-                let dir = thumbs_dir(device);
-                for ext in ["jpg", "jpeg", "png", "webp", "heic"] {
-                    let candidate = dir.join(format!("full-{:016x}.{ext}", fingerprint(&item.id)));
-                    if candidate.exists() {
-                        open_photo_file(&candidate);
-                        return;
-                    }
+                if let Some(cached) = cached_full(device, &item.id) {
+                    open_photo_file(&cached);
+                    return;
                 }
                 match node.fetch_photo(device, item.id.clone()).await {
                     Ok(transfer) => asked(transfer, Intent::Open { item_id: Some(item.id) }),

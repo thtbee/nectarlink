@@ -90,6 +90,8 @@ impl Changes {
     pub const LASER: Changes = Changes(1 << 36);
     /// Something shared from another app waits for its device (kept by crate::send_to).
     pub const SHARE_TO: Changes = Changes(1 << 37);
+    /// What a synced folder's row says (kept by crate::folder_sync).
+    pub const FOLDER_SYNC: Changes = Changes(1 << 38);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

@@ -48,6 +48,34 @@ Item {
             PhoneFiles.section = "photos"
         }
 
+        // The photo comes over first; the window never waits for it, and a
+        // thumbnail is never dragged in its place.
+        function test_a_photo_dragged_out_comes_over_first() {
+            Photos.dragReady = ""
+            Photos.prepared = []
+            Photos.dragged = []
+            page.dragPhoto("p1")
+            compare(Photos.prepared, ["p1"])
+            verify(page.dragWaiting)
+            compare(Photos.dragged.length, 0)
+            Photos.dragReady = "p1"
+            tryVerify(() => Photos.dragged.length === 1)
+            verify(!page.dragWaiting)
+
+            // Let go before it came: nothing is dropped where the pointer is.
+            page.dragPhoto("p2")
+            page.releaseDrag()
+            verify(!page.dragWaiting)
+            Photos.dragReady = "p2"
+            wait(20)
+            compare(Photos.dragged, ["p1"])
+            // The next drag starts at once.
+            page.dragPhoto("p2")
+            tryVerify(() => Photos.dragged.length === 2)
+            compare(Photos.prepared, ["p1", "p2"])
+            Photos.dragReady = ""
+        }
+
         function test_thumbnail_change_skips_day_scan_without_selection() {
             reads.clear()
             Photos.revision++

@@ -22,54 +22,61 @@ pub(super) fn storable_here(name: &str) -> bool {
     !cfg!(windows) || nectarlink_core::storable_name(name) == name
 }
 
-/// A phone folder's files, whether all non-ignored subfolders could be read,
-/// and the sync keys skipped by `matcher`.
+/// What's in the phone's folder of a rule. An error only when that folder
+/// itself can't be read: folders in it that can't are noted in the listing.
 pub(super) async fn list_phone_entries(
     node: &Node,
     peer: DeviceId,
     base_folder: &str,
     matcher: &IgnoreMatcher,
-) -> nectarlink_core::Result<(Vec<SyncEntry>, bool, IgnoredEntries)> {
-    let mut complete = true;
-    let mut out = Vec::new();
-    let mut ignored = IgnoredEntries::default();
+) -> nectarlink_core::Result<Listing> {
+    let mut out = Listing::default();
     let mut queue = std::collections::VecDeque::new();
     queue.push_back((String::new(), 0usize));
 
     while let Some((rel_dir, depth)) = queue.pop_front() {
         let remote_dir = join_phone_path(base_folder, &rel_dir);
-        let entries = match node.storage_list(peer, &remote_dir).await {
-            Ok(list) => list,
+        let listed = match node.storage_list_folder(peer, &remote_dir).await {
+            Ok(listed) => listed,
             Err(err) if rel_dir.is_empty() => return Err(err),
-            Err(_) => {
-                complete = false;
+            Err(err) => {
+                tracing::debug!(%err, "folder sync can't read a folder on the phone");
+                out.unreadable.insert(sync_key(&rel_dir));
                 continue;
             }
         };
-        for entry in entries {
-            if is_internal_sync_name(&entry.name) || !storable_here(&entry.name) {
+        if !listed.complete {
+            out.unreadable.insert(sync_key(&rel_dir));
+        }
+        for entry in listed.entries {
+            if is_internal_sync_name(&entry.name) {
+                out.conflicts += usize::from(is_conflict_copy(&entry.name));
+                continue;
+            }
+            if !storable_here(&entry.name) {
+                out.unstorable += 1;
                 continue;
             }
             let rel_path =
                 if rel_dir.is_empty() { entry.name.clone() } else { format!("{rel_dir}/{}", entry.name) };
             if entry.is_dir {
-                if matcher.should_descend_dir(&rel_path) {
-                    if depth < MAX_SUBFOLDER_DEPTH {
-                        queue.push_back((rel_path, depth + 1));
-                    }
+                if !matcher.should_descend_dir(&rel_path) {
+                    out.ignored.dirs.insert(sync_key(&rel_path));
+                } else if depth < MAX_SUBFOLDER_DEPTH {
+                    queue.push_back((rel_path, depth + 1));
                 } else {
-                    ignored.dirs.insert(sync_key(&rel_path));
+                    out.too_deep.insert(sync_key(&rel_path));
                 }
             } else if matcher.is_ignored(&rel_path, false) {
-                ignored.files.insert(sync_key(&rel_path));
+                out.ignored.files.insert(sync_key(&rel_path));
             } else {
-                out.push(SyncEntry { rel_path, size: entry.size, modified_ms: entry.modified });
+                out.files.push(SyncEntry { rel_path, size: entry.size, modified_ms: entry.modified });
             }
         }
     }
 
-    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    Ok((out, complete, ignored))
+    out.finish();
+    Ok(out)
 }
 
 pub(super) fn temp_part_path(dest: &Path) -> Option<PathBuf> {
@@ -180,27 +187,138 @@ pub(super) fn still_as_listed(path: &Path, listed: Option<(u64, i64)>) -> std::i
     }
 }
 
+/// What [`place_pull`] did with the phone's copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Pulled {
+    Placed,
+    /// The PC's file changed since it was listed, and was kept beside it.
+    KeptBoth,
+    /// Something that isn't a file is in the way: nothing was done.
+    Refused,
+}
+
+/// Puts the phone's copy at `dest`, where the pass listed `listed`.
 pub(super) fn place_pull(
     part: &Path,
     dest: &Path,
     listed: Option<(u64, i64)>,
     conflict: impl FnOnce() -> PathBuf,
-) -> std::io::Result<bool> {
+) -> std::io::Result<Pulled> {
     let placed = still_as_listed(dest, listed).and_then(|unchanged| {
         if unchanged {
             std::fs::rename(part, dest)?;
+            Ok(Pulled::Placed)
         } else if std::fs::symlink_metadata(dest).is_ok_and(|m| m.is_file()) {
-            // In phone-to-PC mode even the next pass may replace the edit.
             keep_both(part, dest, &conflict())?;
+            Ok(Pulled::KeptBoth)
         } else {
-            return Ok(false);
+            Ok(Pulled::Refused)
         }
-        Ok(true)
     });
-    if !matches!(placed, Ok(true)) {
+    if !matches!(placed, Ok(Pulled::Placed | Pulled::KeptBoth)) {
         let _ = std::fs::remove_file(part);
     }
     placed
+}
+
+/// The phone's folders looked at again right before a file there is replaced
+/// or removed. The pass listed everything at its start, and copying can take
+/// hours: what changed on the phone since is left for the next pass.
+pub(super) struct PhoneNow<'a> {
+    node: &'a Node,
+    peer: DeviceId,
+    folder: &'a str,
+    /// Each folder's entries by [`sync_key`] of their name, and until when
+    /// they're good enough.
+    seen: HashMap<String, (HashMap<String, PhoneEntry>, Instant)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PhoneEntry {
+    File(u64, i64),
+    /// A folder, or several entries sharing the name.
+    Other,
+}
+
+impl<'a> PhoneNow<'a> {
+    pub(super) fn new(node: &'a Node, peer: DeviceId, folder: &'a str) -> Self {
+        Self { node, peer, folder, seen: HashMap::new() }
+    }
+
+    /// The entries of `rel_dir`. A folder that isn't there has none.
+    async fn entries(&mut self, rel_dir: &str) -> Result<&mut HashMap<String, PhoneEntry>, String> {
+        let key = sync_key(rel_dir);
+        if !self.seen.get(&key).is_some_and(|(_, until)| Instant::now() < *until) {
+            let started = Instant::now();
+            let listed =
+                match self.node.storage_list_folder(self.peer, join_phone_path(self.folder, rel_dir)).await {
+                    Ok(listed) if listed.complete => listed.entries,
+                    Ok(_) => return Err("the phone's folder is too big to check".into()),
+                    Err(nectarlink_core::Error::NotFound) => Vec::new(),
+                    Err(error) => return Err(error.to_string()),
+                };
+            let mut entries = HashMap::with_capacity(listed.len());
+            for entry in listed {
+                let now = if entry.is_dir {
+                    PhoneEntry::Other
+                } else {
+                    PhoneEntry::File(entry.size, entry.modified)
+                };
+                entries.entry(sync_key(&entry.name)).and_modify(|e| *e = PhoneEntry::Other).or_insert(now);
+            }
+            // A few seconds, or longer for a folder that takes long to list:
+            // looking mustn't take more time than copying.
+            let good_for = (started.elapsed() * 4).clamp(Duration::from_secs(3), Duration::from_secs(30));
+            self.seen.insert(key.clone(), (entries, Instant::now() + good_for));
+        }
+        self.seen.get_mut(&key).map(|(entries, _)| entries).ok_or_else(|| "not listed".into())
+    }
+
+    /// Whether the phone's `rel_path` is still what the pass listed: that
+    /// size and date, or nothing.
+    pub(super) async fn is_still(
+        &mut self,
+        rel_path: &str,
+        listed: Option<(u64, i64)>,
+    ) -> Result<bool, String> {
+        let (dir, name) = rel_path.rsplit_once('/').unwrap_or(("", rel_path));
+        let now = self.entries(dir).await?.get(&sync_key(name)).copied();
+        Ok(now == listed.map(|(size, ms)| PhoneEntry::File(size, ms)))
+    }
+
+    /// `rel_path`, or the first numbered name beside it that's free on the phone.
+    pub(super) async fn free_name(&mut self, rel_path: &str) -> Result<String, String> {
+        let (dir, name) = rel_path.rsplit_once('/').unwrap_or(("", rel_path));
+        let entries = self.entries(dir).await?;
+        let free = (1..=1_000)
+            .map(|n| if n == 1 { name.to_owned() } else { numbered_name(name, n) })
+            .find(|name| !entries.contains_key(&sync_key(name)))
+            .ok_or("no free name for a conflict copy on the phone")?;
+        // Taken from here on, for the next one in this folder.
+        entries.insert(sync_key(&free), PhoneEntry::Other);
+        Ok(if dir.is_empty() { free } else { format!("{dir}/{free}") })
+    }
+}
+
+/// The size, date and BLAKE3 hash of a file on the phone, read across without
+/// keeping it.
+pub(super) async fn hash_phone_file(
+    node: &Node,
+    peer: DeviceId,
+    remote: String,
+) -> Result<(u64, i64, blake3::Hash), String> {
+    let (meta, mut recv) =
+        node.storage_read_stream(peer, remote, 0, None).await.map_err(|e| e.to_string())?;
+    let mut hasher = blake3::Hasher::new();
+    let mut read = 0u64;
+    while let Some(chunk) = recv.read_chunk(STREAM_CHUNK_SIZE).await.map_err(|e| e.to_string())? {
+        read = read.saturating_add(chunk.len() as u64);
+        hasher.update(&chunk);
+    }
+    if meta.length != meta.size || read != meta.size {
+        return Err("the phone sent part of the file".into());
+    }
+    Ok((meta.size, meta.modified, hasher.finalize()))
 }
 
 /// Reads a phone file into a `.nectarlink.part` file beside `dest` and checks

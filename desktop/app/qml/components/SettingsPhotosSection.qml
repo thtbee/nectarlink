@@ -92,6 +92,21 @@ SettingsSection {
                             }
                         }
                         ListRow {
+                            objectName: "backUpAgainRow:" + backupDelegate.modelData
+                            width: parent.width
+                            visible: Boolean(backupDelegate.phone.enabled) && backupDelegate.phone.done > 0
+                            iconPath: StrokeIcons.history
+                            title: qsTranslate("SettingsPage", "Back up everything again")
+                            description: qsTranslate("SettingsPage", "For a folder you moved or emptied. What's still in it isn't copied twice.")
+                            Button {
+                                variant: "text"
+                                size: "sm"
+                                text: qsTranslate("SettingsPage", "Start again")
+                                enabled: Boolean(backupDelegate.phone.online)
+                                onClicked: PhotoBackup.backUpAgain(backupDelegate.phone.id)
+                            }
+                        }
+                        ListRow {
                             width: parent.width
                             visible: Boolean(backupDelegate.phone.enabled)
                             iconPath: StrokeIcons.video

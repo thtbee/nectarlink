@@ -531,11 +531,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "validateIgnorePatterns"]
         fn validate_ignore_patterns(self: &Preferences, patterns: &QString) -> QString;
-        /// Where a phone folder could go on this PC (the user's Pictures,
-        /// Music, Videos or Documents), for the Add folder sheet.
-        #[qinvokable]
-        #[cxx_name = "suggestedSyncFolder"]
-        fn suggested_sync_folder(self: &Preferences, phone_folder: &QString) -> QString;
         /// The local path of a folder the picker chose (a `file:` URL), or empty.
         #[qinvokable]
         #[cxx_name = "localFolder"]
@@ -561,10 +556,6 @@ pub mod qobject {
             ignore_patterns: &QString,
             include_dotfiles: bool,
         );
-        /// `base` with the phone folder's name added, for "Keep each folder's name".
-        #[qinvokable]
-        #[cxx_name = "pcFolderKeepingName"]
-        fn pc_folder_keeping_name(self: &Preferences, base: &QString, phone_folder: &QString) -> QString;
         /// Enables or disables a folder sync rule by ID.
         #[qinvokable]
         fn set_folder_sync_rule_enabled(self: Pin<&mut Preferences>, rule_id: &QString, enabled: bool);
@@ -1086,6 +1077,20 @@ impl cxx_qt::Initialize for qobject::Preferences {
     }
 }
 
+/// Whether `rule` would share a folder with one of `others` that runs, which
+/// the user is told.
+fn sync_clash(
+    rule: &crate::folder_sync::FolderSyncRule,
+    others: &[crate::folder_sync::FolderSyncRule],
+) -> bool {
+    let others = crate::folder_sync::rules_with_a_phone(others.to_vec());
+    let clash = crate::folder_sync::first_clash(std::slice::from_ref(rule), &others);
+    if let Some(clash) = &clash {
+        super::app::show_message(crate::folder_sync::clash_text(clash));
+    }
+    clash.is_some()
+}
+
 impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
         // The folder for received files may have gone away or come back.
@@ -1122,6 +1127,22 @@ impl qobject::Preferences {
         let rail = rail_devices_json(&crate::settings::rail_devices());
         if *self.rail_devices() != rail {
             self.as_mut().set_rail_devices(rail);
+            self.as_mut().save();
+        }
+        // The phone beside this PC was paired again: its handler saves it.
+        let beside = String::from(self.phone_beside());
+        if let Ok(old) = beside.parse::<nectarlink_core::DeviceId>()
+            && let Some(replaced) = core_host::node().and_then(|node| node.replaced_devices().ok())
+            && let Some((_, new)) = replaced.into_iter().find(|(from, _)| *from == old)
+        {
+            self.as_mut().set_phone_beside(QString::from(&new.to_string()));
+        }
+        // So did a synced folder's phone.
+        let rules = QString::from(
+            &serde_json::to_string(&crate::settings::folder_sync_rules()).unwrap_or_else(|_| "[]".into()),
+        );
+        if *self.folder_sync_rules_json() != rules {
+            self.as_mut().set_folder_sync_rules_json(rules);
             self.as_mut().save();
         }
         // Only read: writing this snapshot back could undo a save that came
@@ -1738,31 +1759,20 @@ impl qobject::Preferences {
             return;
         }
         let mut rules = crate::settings::folder_sync_rules();
-        // The same pair twice would sync it twice.
-        if rules
-            .iter()
-            .any(|r| r.phone_id == phone_id && r.phone_folder == phone_trimmed && r.pc_folder == pc_trimmed)
-        {
+        let mut rule = crate::folder_sync::FolderSyncRule::between(
+            &phone_id,
+            phone_trimmed,
+            pc_trimmed.to_owned(),
+            &String::from(mode),
+        );
+        if sync_clash(&rule, &rules) {
             return;
         }
-        let next_id = new_rule_id("sync", rules.iter().map(|r| r.id.as_str()));
-        // Anything unknown gets the mode that can't change the phone.
-        let mode = match String::from(mode) {
-            m if m == crate::folder_sync::MODE_PC_TO_PHONE || m == crate::folder_sync::MODE_TWO_WAY => m,
-            _ => crate::folder_sync::MODE_PHONE_TO_PC.to_owned(),
-        };
-        let patterns = crate::folder_sync::parse_ignore_patterns(&String::from(ignore_patterns));
-        rules.push(crate::folder_sync::FolderSyncRule {
-            id: next_id,
-            phone_id,
-            phone_folder: phone_trimmed,
-            pc_folder: pc_trimmed.to_owned(),
-            remove_deleted: remove_deleted && mode != crate::folder_sync::MODE_PC_TO_PHONE,
-            mode,
-            enabled: true,
-            ignore_patterns: patterns,
-            include_dotfiles,
-        });
+        rule.id = new_rule_id("sync", rules.iter().map(|r| r.id.as_str()));
+        rule.remove_deleted = remove_deleted && rule.mode != crate::folder_sync::MODE_PC_TO_PHONE;
+        rule.ignore_patterns = crate::folder_sync::parse_ignore_patterns(&String::from(ignore_patterns));
+        rule.include_dotfiles = include_dotfiles;
+        rules.push(rule);
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_folder_sync_rules(rules);
         self.as_mut().set_folder_sync_rules_json(QString::from(&json));
@@ -1774,11 +1784,6 @@ impl qobject::Preferences {
             Some((line, _)) => QString::from(&tr!("FolderSync", "Invalid ignore pattern on line %1.", line)),
             None => QString::default(),
         }
-    }
-
-    pub fn suggested_sync_folder(&self, phone_folder: &QString) -> QString {
-        let path = crate::folder_sync::suggested_pc_folder(&String::from(phone_folder));
-        QString::from(&path.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())
     }
 
     pub fn local_folder(&self, url: &QString) -> QString {
@@ -1815,12 +1820,20 @@ impl qobject::Preferences {
         if pc_trimmed.is_empty() {
             return;
         }
-        let mode = match String::from(mode) {
-            m if m == crate::folder_sync::MODE_PC_TO_PHONE || m == crate::folder_sync::MODE_TWO_WAY => m,
-            _ => crate::folder_sync::MODE_PHONE_TO_PC.to_owned(),
-        };
         let patterns = crate::folder_sync::parse_ignore_patterns(&String::from(ignore_patterns));
         let mut rules = crate::settings::folder_sync_rules();
+        let Some(phone) = rules.iter().find(|r| r.id == id).map(|r| r.phone_id.clone()) else { return };
+        let wanted = crate::folder_sync::FolderSyncRule::between(
+            &phone,
+            phone_trimmed.clone(),
+            pc_trimmed.clone(),
+            &String::from(mode),
+        );
+        let others: Vec<_> = rules.iter().filter(|r| r.id != id).cloned().collect();
+        if sync_clash(&wanted, &others) {
+            return;
+        }
+        let mode = wanted.mode;
         let Some(rule) = rules.iter_mut().find(|r| r.id == id) else { return };
         // Other folders: what was synced before says nothing about them.
         let moved = rule.phone_folder != phone_trimmed || rule.pc_folder != pc_trimmed;
@@ -1840,16 +1853,6 @@ impl qobject::Preferences {
         self.save();
     }
 
-    pub fn pc_folder_keeping_name(&self, base: &QString, phone_folder: &QString) -> QString {
-        let base = folder_from_url(base)
-            .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|| String::from(base));
-        QString::from(
-            &crate::folder_sync::pc_folder_keeping_name(&base, &String::from(phone_folder))
-                .unwrap_or_default(),
-        )
-    }
-
     pub fn remove_folder_sync_rule(mut self: Pin<&mut Self>, rule_id: &QString) {
         let id = String::from(rule_id);
         let mut rules = crate::settings::folder_sync_rules();
@@ -1863,7 +1866,12 @@ impl qobject::Preferences {
     pub fn set_folder_sync_rule_enabled(mut self: Pin<&mut Self>, rule_id: &QString, enabled: bool) {
         let id = String::from(rule_id);
         let mut rules = crate::settings::folder_sync_rules();
+        let others: Vec<_> = rules.iter().filter(|r| r.id != id).cloned().collect();
         if let Some(rule) = rules.iter_mut().find(|r| r.id == id) {
+            // The switch goes back by itself when nothing changed.
+            if enabled && sync_clash(rule, &others) {
+                return;
+            }
             rule.enabled = enabled;
         }
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());

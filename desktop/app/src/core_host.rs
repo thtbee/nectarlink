@@ -705,6 +705,10 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         }
     });
 
+    // A phone paired again just before the app last stopped.
+    if let Some(node) = host.node.get() {
+        crate::replaced::move_kept(node);
+    }
     // What the UI was given, so after a lag it gets only what it missed.
     let mut given = nectarlink_core::Resync::new();
     // What the app last saw of each device's link (see `dispatch`).
@@ -718,6 +722,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             Err(RecvError::Lagged(missed)) => {
                 // Resynchronize what can be re-read; transient events are lost.
                 tracing::warn!(missed, "UI fell behind core events; resyncing");
+                if let Some(node) = host.node.get() {
+                    crate::replaced::move_kept(node);
+                }
                 let devices =
                     host.node.get().map(|n| n.paired_devices().unwrap_or_default()).unwrap_or_default();
                 let toggles: Vec<_> = host
@@ -776,6 +783,11 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
             Some(change)
         }
         nectarlink_core::NodeEvent::DeviceRemoved(device) => {
+            // Gone because it was paired again as a new device: what's kept
+            // for it moves there before anything below lets go of it.
+            if let Some(node) = host.node.get() {
+                crate::replaced::move_kept(node);
+            }
             links.forget(device);
             set_link_news(*device, true);
             // An unpaired device leaves the sidebar (#873). Preferences shows

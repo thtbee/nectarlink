@@ -283,6 +283,7 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
         "enabled toggle is preserved across re-pairing"
     );
     assert_eq!(store.toggle(&new, "unlock").unwrap(), None, "unlocking is turned on again by hand");
+    assert_eq!(store.replaced_devices().unwrap(), [(old, new)], "the app can move what it keeps");
 
     // An online peer in skip_ids is not deleted when another peer claims the same install_id.
     let online_new = DeviceId([0x05; 32]);
@@ -298,6 +299,25 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
     store.upsert_peer(&DeviceId([0x03; 32]), &bad, 300).unwrap();
     store.upsert_peer(&DeviceId([0x04; 32]), &bad, 400).unwrap();
     assert_eq!(store.list_peers().unwrap().len(), 3);
+}
+
+#[test]
+fn a_device_reinstalled_twice_leads_from_each_identity_to_the_last() {
+    let store = Store::in_memory().unwrap();
+    let [first, second, third] = [0x01, 0x02, 0x03].map(|n| DeviceId([n; 32]));
+    let mut phone = info("Test Phone");
+    phone.install_id = Some("0123456789abcdef0123456789abcdef".into());
+    for (id, at) in [(&first, 100), (&second, 200), (&third, 300)] {
+        store.upsert_peer(id, &phone, at).unwrap();
+    }
+    let mut replaced = store.replaced_devices().unwrap();
+    replaced.sort_by_key(|(old, _)| old.0);
+    assert_eq!(replaced, [(first, third), (second, third)]);
+
+    // Unpairing isn't replacing.
+    store.remove_peer(&third).unwrap();
+    store.upsert_peer(&DeviceId([0x09; 32]), &info("Another"), 400).unwrap();
+    assert_eq!(store.replaced_devices().unwrap().len(), 2);
 }
 
 #[test]
