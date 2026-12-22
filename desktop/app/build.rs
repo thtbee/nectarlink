@@ -887,6 +887,21 @@ fn main() {
         format!("#pragma once\n#define NECTARLINK_DEV_QML {}\n", u8::from(dev_qml)),
     );
 
+    // Before the early return below: Clippy has to see the code behind it.
+    if layer_shell.is_some() {
+        println!("cargo::rustc-cfg=linux_layer_shell");
+    }
+
+    // Nothing links in a lint, so it doesn't need the C++, which is most of
+    // this script's time. cargo-clippy sets CLIPPY_ARGS; for a `cargo check`,
+    // set NECTARLINK_LINT_ONLY. Watched, so a real build that finds a lint's
+    // output runs the script again.
+    println!("cargo::rerun-if-env-changed=CLIPPY_ARGS");
+    println!("cargo::rerun-if-env-changed=NECTARLINK_LINT_ONLY");
+    if std::env::var_os("CLIPPY_ARGS").is_some() || std::env::var_os("NECTARLINK_LINT_ONLY").is_some() {
+        return;
+    }
+
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
         .qml_files(QML_SINGLETONS.iter().map(|f| QmlFile::from(*f).singleton(true)));
@@ -1017,7 +1032,6 @@ fn main() {
         println!("cargo:rustc-link-lib=Qt6Quick");
         println!("cargo:rustc-link-lib=Qt6Widgets");
         if let Some((_, ref lib_dir)) = layer_shell {
-            println!("cargo::rustc-cfg=linux_layer_shell");
             let std_lib_dirs = [
                 "/usr/lib",
                 "/usr/lib64",

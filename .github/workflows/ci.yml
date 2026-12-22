@@ -531,6 +531,8 @@ jobs:
         if: matrix.arch == 'x64'
         env:
           LIBAVCODEC_NO_PKG_CONFIG: "1"
+          # Checks the Rust only: the tests above built the C++.
+          NECTARLINK_LINT_ONLY: "1"
         run: env 'GSTREAMER_APP_1.0_NO_PKG_CONFIG=1' cargo check --locked -p nectarlink-desktop --tests
 
   # Reports "Linux app (x64)", which main requires, when the change doesn't
