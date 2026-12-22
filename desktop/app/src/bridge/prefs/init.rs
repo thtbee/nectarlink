@@ -15,7 +15,6 @@ use super::{
 };
 use crate::{
     core_host,
-    i18n::tr,
     settings::{ColorMode, RecordingFormat, Settings},
 };
 
@@ -772,10 +771,7 @@ impl qobject::Preferences {
                             p.as_mut().set_start_with_windows(!on);
                             p.as_mut().switch_failed(
                                 QString::from("startWithWindows"),
-                                QString::from(&tr!(
-                                    "Prefs",
-                                    "Couldn't change this. Your system didn't allow it."
-                                )),
+                                QString::from(&crate::startup::why_not(&e)),
                             );
                         });
                     });
