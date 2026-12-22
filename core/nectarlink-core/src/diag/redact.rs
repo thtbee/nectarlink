@@ -268,8 +268,15 @@ fn is_build_path(path: &str) -> bool {
 
 /// How far the path at the start of `text` runs.
 fn path_len(text: &str) -> usize {
-    const ENDS: [&str; 7] = ["\"", "'", "\n", ": ", ", ", "; ", " -> "];
-    ENDS.iter().filter_map(|end| text.find(end)).min().unwrap_or(text.len())
+    const ENDS: [&str; 6] = ["\"", "\n", ": ", ", ", "; ", " -> "];
+    // One between two letters is in a name (`Mum's results.pdf`), not the end of a quote.
+    let ends_quote = |at: usize| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + 1..].chars().next();
+        !(before.is_some_and(char::is_alphanumeric) && after.is_some_and(char::is_alphanumeric))
+    };
+    let quote = text.match_indices('\'').map(|(at, _)| at).find(|at| ends_quote(*at));
+    ENDS.iter().filter_map(|end| text.find(end)).chain(quote).min().unwrap_or(text.len())
 }
 
 /// `<file>.ext` for a path whose last part has a short plain extension,
@@ -330,7 +337,16 @@ fn mask_word(word: &str) -> String {
         let end = trimmed.len() - trimmed.trim_end_matches(']').len();
         return format!("{}{kind}{}{tail}", &trimmed[..start], &trimmed[trimmed.len() - end..]);
     }
-    word.to_owned()
+    // Inside a longer word: `http://10.0.0.2:1/x`, `10.0.0.0/24`, `fe80::1%wlan0`.
+    let mut out = String::with_capacity(word.len());
+    let mut from = 0;
+    for (at, sep) in word.match_indices(['/', '%']).chain([(word.len(), "")]) {
+        let part = &word[from..at];
+        out.push_str(&address_kind(part.trim_end_matches(['.', ':'])).unwrap_or_else(|| part.to_owned()));
+        out.push_str(sep);
+        from = at + sep.len();
+    }
+    out
 }
 
 /// What `word` is written as, when it's something that identifies a person
@@ -557,6 +573,10 @@ mod tests {
         assert_eq!(mask_addresses("v6 [2001:db8::1]:443, done"), "v6 public-v6:443, done");
         assert_eq!(mask_addresses("ula fd12:3456::1"), "ula lan-v6");
         assert_eq!(mask_addresses("addrs=[10.0.0.2:1, 10.0.0.3:2]"), "addrs=[lan-v4:1, lan-v4:2]");
+        assert_eq!(mask_addresses("get http://192.168.1.5:53317/x"), "get http://lan-v4:53317/x");
+        assert_eq!(mask_addresses("route 192.168.1.0/24 via /192.168.1.5"), "route lan-v4/24 via /lan-v4");
+        assert_eq!(mask_addresses("scope fe80::1%wlan0"), "scope link-local-v6%wlan0");
+        assert_eq!(mask_addresses("see https://x.com/a/b 1/2"), "see https://x.com/a/b 1/2");
         // Versions and times aren't addresses.
         assert_eq!(mask_addresses("version 0.1.6 at 12:30:01"), "version 0.1.6 at 12:30:01");
     }
@@ -581,6 +601,8 @@ mod tests {
         assert_eq!(named(r"open D:\Photos\Trip\IMG_1.jpg: not found"), "open <file>.jpg: not found");
         assert_eq!(named(r#"can't read "/media/usb/Notes/diary.txt""#), r#"can't read "<file>.txt""#);
         assert_eq!(named("missing /mnt/backup/Plans for Q3"), "missing <file>");
+        assert_eq!(named("open /mnt/usb/Mum's results.pdf"), "open <file>.pdf");
+        assert_eq!(named("can't read '/mnt/usb/a.pdf' now"), "can't read '<file>.pdf' now");
         assert_eq!(named(r"\\nas\share\cv.pdf, retrying"), "<file>.pdf, retrying");
         // Codes, URLs and source locations aren't the user's paths.
         assert_eq!(named("io:NotFound/os2"), "io:NotFound/os2");

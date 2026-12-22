@@ -384,6 +384,13 @@ impl Current {
         self.peer_layouts.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         self.peer_states.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
     }
+
+    /// `peer` isn't paired any more: its tile pictures go too, which are kept for the next
+    /// connection otherwise.
+    pub fn forget_peer(&self, peer: &DeviceId) {
+        self.remove_peer(peer);
+        self.peer_images.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+    }
 }
 
 impl Shared {

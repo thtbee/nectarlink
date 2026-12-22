@@ -17,11 +17,10 @@ use std::{
 
 use serde::Serialize;
 
-const CHANGELOG: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../CHANGELOG.md"));
+/// CHANGELOG.md with each entry cut to its lead, followed by `\u{1}` and the ID its whole
+/// text gives (`build.rs`).
+const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new.md"));
 
-/// How many releases before this one the sheet offers.
-#[cfg(test)]
-const EARLIER: usize = 4;
 /// How many shown entries are remembered: far more than a release has.
 pub const SEEN_LIMIT: usize = 2000;
 /// Where the full notes are.
@@ -37,10 +36,8 @@ const MAX_POINT_CHARS: usize = 90;
 pub struct Release {
     /// "0.1.6", with its name when it has one ("0.1.0 \"Pollen\"").
     pub version: String,
-    /// "2026-11-05", or "" for the release in the making.
-    pub date: String,
-    /// The paragraph under the heading, as rich text.
-    pub summary: String,
+    /// There's a paragraph under the heading.
+    pub introduced: bool,
     pub sections: Vec<Section>,
 }
 
@@ -56,11 +53,6 @@ pub struct Entry {
     pub id: String,
     /// The bold lead, as plain text (may be empty).
     pub title: String,
-    /// The rest, as Qt rich text (bold, links).
-    pub body: String,
-    /// Not shown before on this device.
-    #[serde(rename = "new")]
-    pub unseen: bool,
     /// The markdown after the bold lead, for an entry without one.
     #[serde(skip)]
     pub text: String,
@@ -392,27 +384,6 @@ pub fn mark_seen(dir: &Path) {
     seen.save(dir);
 }
 
-/// This build's release first, then the ones before it.
-#[cfg(test)]
-pub fn releases(seen: &HashSet<String>) -> Vec<Release> {
-    let mut releases = parse(CHANGELOG);
-    releases.truncate(EARLIER + 1);
-    for entry in releases.iter_mut().flat_map(|r| &mut r.sections).flat_map(|s| &mut s.entries) {
-        entry.unseen = !seen.contains(&entry.id);
-    }
-    releases
-}
-
-/// The IDs of this build's entries, to mark them all seen.
-#[cfg(test)]
-pub fn current_ids() -> Vec<String> {
-    parse(CHANGELOG)
-        .into_iter()
-        .next()
-        .map(|r| r.sections.into_iter().flat_map(|s| s.entries).map(|e| e.id).collect())
-        .unwrap_or_default()
-}
-
 fn parse(text: &str) -> Vec<Release> {
     let mut releases: Vec<Release> = Vec::new();
     // The list item being read: its lines so far.
@@ -424,16 +395,12 @@ fn parse(text: &str) -> Vec<Release> {
         let Some(release) = releases.last_mut() else { return };
         let Some(section) = release.sections.last_mut() else { return };
         let text = lines.join(" ");
-        let (title, rest) = split_lead(&text);
-        let legacy_id = entry_id(&release.version, &section.title, &text);
-        let mut entry = Entry {
-            id: String::new(),
-            title,
-            body: rich(rest.trim()),
-            unseen: false,
-            text: rest.trim().to_owned(),
-            legacy_id,
+        let (text, legacy_id) = match text.split_once('\u{1}') {
+            Some((text, id)) => (text, id.to_owned()),
+            None => (text.as_str(), entry_id(&release.version, &section.title, &text)),
         };
+        let (title, rest) = split_lead(text);
+        let mut entry = Entry { id: String::new(), title, text: rest.trim().to_owned(), legacy_id };
         // Its point, so editing the rest (a credit, a reworded sentence)
         // keeps it the same entry; two with the same point stay apart.
         let key = point(&entry).unwrap_or_else(|| entry.text.clone());
@@ -450,8 +417,8 @@ fn parse(text: &str) -> Vec<Release> {
     for line in text.lines() {
         if let Some(heading) = line.strip_prefix("## ") {
             finish(&mut releases, &mut item);
-            let (version, date) = split_heading(heading);
-            releases.push(Release { version, date, summary: String::new(), sections: Vec::new() });
+            let version = version_in(heading);
+            releases.push(Release { version, introduced: false, sections: Vec::new() });
             in_table_section = false;
             continue;
         }
@@ -483,33 +450,22 @@ fn parse(text: &str) -> Vec<Release> {
             finish(&mut releases, &mut item);
             // The paragraph under a version's heading.
             if let Some(release) = releases.last_mut() {
-                if !release.summary.is_empty() {
-                    release.summary.push(' ');
-                }
-                release.summary.push_str(line.trim());
+                release.introduced = true;
             }
         }
     }
     finish(&mut releases, &mut item);
     for release in &mut releases {
-        release.summary = rich(&release.summary);
         release.sections.retain(|s| !s.entries.is_empty());
     }
-    releases.retain(|r| !r.sections.is_empty() || !r.summary.is_empty());
+    releases.retain(|r| !r.sections.is_empty() || r.introduced);
     releases
 }
 
-/// "0.1.6 (unreleased)" to ("0.1.6", ""); "0.1.5 (2026-11-05)" to its date.
-fn split_heading(heading: &str) -> (String, String) {
+/// "0.1.6 (unreleased)" and "0.1.6 (2026-12-02)" to "0.1.6".
+fn version_in(heading: &str) -> String {
     let heading = heading.trim();
-    match heading.rsplit_once(" (") {
-        Some((version, rest)) => {
-            let date = rest.trim_end_matches(')');
-            let date = if date.eq_ignore_ascii_case("unreleased") { "" } else { date };
-            (version.trim().to_owned(), date.to_owned())
-        }
-        None => (heading.to_owned(), String::new()),
-    }
+    heading.rsplit_once(" (").map_or(heading, |(version, _)| version.trim()).to_owned()
 }
 
 /// An entry's bold lead ("**Two PCs work together.** Pair a PC...") and the
@@ -574,50 +530,6 @@ fn link_at(text: &str) -> Option<(&str, &str, usize)> {
     Some((label, url, close + 2 + end + 1))
 }
 
-fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
-}
-
-/// Markdown's inline marks as Qt rich text: bold, code (bold too) and links.
-/// Anything else is escaped, so the text can't add markup of its own.
-fn rich(text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    let mut bold = false;
-    let mut code = false;
-    while !rest.is_empty() {
-        if let Some(after) = rest.strip_prefix("**") {
-            out.push_str(if bold { "</b>" } else { "<b>" });
-            bold = !bold;
-            rest = after;
-        } else if let Some(after) = rest.strip_prefix('`') {
-            out.push_str(if code { "</b>" } else { "<b>" });
-            code = !code;
-            rest = after;
-        } else if rest.starts_with('[')
-            && let Some((label, url, len)) = link_at(rest)
-            && (url.starts_with("https://") || url.starts_with("http://"))
-        {
-            // A URL from `link_at` has no whitespace; quotes and brackets are
-            // kept out, and `&` stays as it is (StyledText doesn't decode attributes).
-            let url = url.replace(['"', '<', '>'], "");
-            out.push_str(&format!("<a href=\"{url}\">{}</a>", escape(&plain(label))));
-            rest = &rest[len..];
-        } else {
-            let next = rest.char_indices().skip(1).map(|(i, _)| i).next().unwrap_or(rest.len());
-            out.push_str(&escape(&rest[..next]));
-            rest = &rest[next..];
-        }
-    }
-    if code {
-        out.push_str("</b>");
-    }
-    if bold {
-        out.push_str("</b>");
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -669,22 +581,16 @@ To [@someone](https://github.com/someone) for testing.
         let releases = parse(SAMPLE);
         assert_eq!(releases.len(), 3);
         let next = &releases[0];
-        assert_eq!((next.version.as_str(), next.date.as_str()), ("0.1.6", ""));
+        assert_eq!((next.version.as_str(), next.introduced), ("0.1.6", false));
         assert_eq!(next.sections.len(), 2);
         assert_eq!(next.sections[0].title, "New");
         let first = &next.sections[0].entries[0];
         assert_eq!(first.title, "Two PCs work together.");
-        assert_eq!(
-            first.body,
-            "Pair a PC with another PC, the same way as a phone \
-             (<a href=\"https://github.com/thtbee/nectarlink/issues/432\">#432</a>)."
-        );
         assert_eq!(next.sections[1].entries[0].title, "");
-        assert_eq!(next.sections[1].entries[0].body, "Voice typing comes through in <b>Notepad</b>.");
+        assert_eq!(next.sections[1].entries[0].text, "Voice typing comes through in `Notepad`.");
 
         let last = &releases[1];
-        assert_eq!((last.version.as_str(), last.date.as_str()), ("0.1.5", "2026-11-05"));
-        assert_eq!(last.summary, "The PC app on Linux, and the fixes for what people reported.");
+        assert_eq!((last.version.as_str(), last.introduced), ("0.1.5", true));
         assert_eq!(last.sections.len(), 1, "no Downloads or Thanks: {:?}", last.sections);
         assert_eq!(releases[2].version, "0.1.0 \"Pollen\"");
         assert_eq!(releases[2].sections[0].title, "Notifications");
@@ -734,10 +640,7 @@ To [@someone](https://github.com/someone) for testing.
     }
 
     #[test]
-    fn text_cant_add_markup_and_odd_links_stay_text() {
-        assert_eq!(rich("a <script> & \"b\""), "a &lt;script&gt; &amp; &quot;b&quot;");
-        assert_eq!(rich("[x](javascript:alert(1))"), "[x](javascript:alert(1))");
-        assert_eq!(rich("**open"), "<b>open</b>");
+    fn a_line_is_plain_text() {
         assert_eq!(plain("**Hi [there](https://x.y)** `now`"), "Hi there now");
     }
 
@@ -772,14 +675,7 @@ To [@someone](https://github.com/someone) for testing.
     }
 
     fn entry(title: &str, text: &str) -> Entry {
-        Entry {
-            id: String::new(),
-            title: title.into(),
-            body: String::new(),
-            unseen: false,
-            text: text.into(),
-            legacy_id: String::new(),
-        }
+        Entry { id: String::new(), title: title.into(), text: text.into(), legacy_id: String::new() }
     }
 
     #[test]
@@ -838,14 +734,25 @@ To [@someone](https://github.com/someone) for testing.
         assert_eq!(scope(&releases, "0.0.9").len(), 1, "an unknown version is this build's only");
     }
 
+    /// What's built in is only a part of the changelog, with the same entries under the same
+    /// IDs: what was seen stays seen.
     #[test]
-    fn this_builds_changelog_reads() {
-        let fresh = releases(&HashSet::new());
-        assert!(!fresh.is_empty());
-        assert!(fresh.len() <= EARLIER + 1);
-        assert!(fresh[0].sections.iter().all(|s| !s.entries.is_empty()));
-        assert!(fresh[0].sections.iter().flat_map(|s| &s.entries).all(|e| e.unseen));
-        let ids: HashSet<String> = current_ids().into_iter().collect();
-        assert!(releases(&ids)[0].sections.iter().flat_map(|s| &s.entries).all(|e| !e.unseen));
+    fn the_part_built_in_has_the_same_entries_as_the_changelog() {
+        let whole = parse(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../CHANGELOG.md")));
+        let built_in = parse(CHANGELOG);
+        assert!(!built_in.is_empty());
+        assert_eq!(whole.len(), built_in.len());
+        for (a, b) in whole.iter().zip(&built_in) {
+            assert_eq!(
+                (&a.version, a.introduced, a.sections.len()),
+                (&b.version, b.introduced, b.sections.len())
+            );
+            for (a, b) in a.sections.iter().zip(&b.sections) {
+                assert_eq!((&a.title, a.entries.len()), (&b.title, b.entries.len()));
+                for (a, b) in a.entries.iter().zip(&b.entries) {
+                    assert_eq!((&a.id, &a.legacy_id, point(a)), (&b.id, &b.legacy_id, point(b)));
+                }
+            }
+        }
     }
 }

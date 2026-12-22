@@ -8,7 +8,7 @@
 //! user's dismissals, replies and actions go back as requests.
 
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet, VecDeque},
     hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Mutex},
 };
@@ -45,6 +45,8 @@ pub const CHAT_ID: &str = "notify.chat_id";
 const SNAPSHOT_BUDGET: usize = 768 * 1024;
 /// Maximum cached app icons in memory.
 const MAX_CACHED_ICONS: usize = 256;
+/// How many notifications past a snapshot's worth are remembered as still in the shade.
+const MAX_DROPPED: usize = 200;
 /// Phone side: past this many notifications remembered for one session, the
 /// pictures each got are forgotten, and the next posts send theirs again.
 const MAX_SENT_PICTURES: usize = 2 * SNAPSHOT_ITEMS;
@@ -82,6 +84,9 @@ struct FeedState {
     /// its notifications sends snapshots.
     active: bool,
     items: HashMap<String, Notification>,
+    /// Ones that made room here but are still in the phone's shade, with their app: when
+    /// they go there, they go on the PCs too.
+    dropped: VecDeque<(String, String)>,
     icons: HashMap<String, Vec<u8>>,
     peer_icons: HashMap<(DeviceId, String), Vec<u8>>,
     /// On a phone: the apps each PC hides, read from the store once.
@@ -412,12 +417,17 @@ impl Feed {
             state.icons.insert(n.app.clone(), icon);
         }
         while state.items.len() >= SNAPSHOT_ITEMS && !state.items.contains_key(&n.key) {
-            if let Some(oldest) = state.items.iter().min_by_key(|(_, item)| item.when).map(|(k, _)| k.clone())
-            {
-                state.items.remove(&oldest);
-            } else {
-                break;
+            // One that's still going on (a call, a download) stays longest.
+            let oldest = state
+                .items
+                .iter()
+                .min_by_key(|(_, item)| (item.ongoing || item.live.is_some(), item.when))
+                .map(|(k, _)| k.clone());
+            let Some(oldest) = oldest.and_then(|key| state.items.remove(&key)) else { break };
+            if state.dropped.len() >= MAX_DROPPED {
+                state.dropped.pop_front();
             }
+            state.dropped.push_back((oldest.key, oldest.app));
         }
         state.items.insert(n.key.clone(), n.clone());
         Some(n)
@@ -432,13 +442,16 @@ impl Feed {
     fn remove(&self, key: &str) -> Option<String> {
         let mut state = self.lock();
         state.active = true;
-        state.items.remove(key).map(|n| n.app)
+        let dropped = state.dropped.iter().position(|(k, _)| k == key);
+        let dropped = dropped.and_then(|at| state.dropped.remove(at)).map(|(_, app)| app);
+        state.items.remove(key).map(|n| n.app).or(dropped)
     }
 
     fn reset(&self, items: Vec<Notification>) {
         let mut state = self.lock();
         state.active = true;
         state.items.clear();
+        state.dropped.clear();
         for n in items.into_iter().filter_map(Notification::sanitized) {
             let mut n = n;
             if let Some(icon) = n.icon.take() {
@@ -1225,6 +1238,22 @@ mod tests {
         assert_eq!(feed.lock().kept.len(), SNAPSHOT_ITEMS);
         feed.clear_peer(&phone);
         assert!(feed.lock().kept.is_empty());
+    }
+
+    #[test]
+    fn one_that_made_room_still_leaves_the_pcs_when_it_goes() {
+        let feed = Feed::default();
+        for i in 0..=SNAPSHOT_ITEMS as i64 {
+            let mut n = notification(&format!("Note {i}"), false);
+            n.key = format!("key-{i}");
+            n.when = 1_000 + i;
+            n.ongoing = i == 0;
+            assert!(feed.post(n).is_some());
+        }
+        assert!(feed.lock().items.contains_key("key-0"), "the oldest, but still going on");
+        assert!(!feed.lock().items.contains_key("key-1"), "this one made room");
+        assert_eq!(feed.remove("key-1").as_deref(), Some("com.example"));
+        assert_eq!(feed.remove("key-1"), None, "once");
     }
 
     #[test]

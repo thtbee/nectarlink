@@ -387,6 +387,7 @@ impl Shared {
         self.forget_session_state(peer);
         self.proximity.forget(peer);
         lock(&self.storage).forget_saves(peer);
+        self.deck.forget_peer(peer);
         self.shown_calls.forget(peer);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;

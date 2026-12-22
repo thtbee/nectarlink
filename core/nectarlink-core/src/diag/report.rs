@@ -36,6 +36,8 @@ const MAX_LOG_BYTES: usize = 24 * 1024;
 /// with the first occurrence's timestamp and a repeat count.
 const COLLAPSE_WINDOW_SECS: u64 = 10 * 60;
 const REPO: &str = "https://github.com/thtbee/nectarlink";
+/// The longest link made: GitHub refuses ones not much longer.
+const MAX_URL: usize = 6000;
 
 /// What the problem is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -319,16 +321,23 @@ impl Report {
             let _ = write!(out, "\nNot included: {}\n", missing.join(", "));
         }
         if p.log {
-            for device in &self.devices {
-                if device.log.is_empty() {
-                    continue;
-                }
+            let logs: Vec<_> = self.devices.iter().filter(|d| !d.log.is_empty()).collect();
+            for (at, device) in logs.iter().enumerate() {
                 let _ = write!(out, "\n## Recent activity log ({})\n\n", device.facts.role);
-                for line in &device.log {
-                    if out.len() + line.len() + 64 > MAX_BYTES {
-                        out.push_str("(the rest didn't fit)\n");
-                        break;
-                    }
+                // Its share of what's left. The newest lines matter most, so it's the
+                // oldest that go when there are too many.
+                let share = MAX_BYTES.saturating_sub(out.len()) / (logs.len() - at);
+                let mut room = share.saturating_sub(128);
+                let fits = device.log.iter().rev().take_while(|line| {
+                    let had = room;
+                    room = room.saturating_sub(line.len() + 1);
+                    had > line.len()
+                });
+                let fits = fits.count();
+                if fits < device.log.len() {
+                    out.push_str("(the older lines didn't fit)\n");
+                }
+                for line in &device.log[device.log.len() - fits..] {
                     out.push_str(line);
                     out.push('\n');
                 }
@@ -354,8 +363,12 @@ impl Report {
             .append_pair("title", &title)
             .append_pair("area", &self.area_line())
             .append_pair("versions", &versions.join("; "))
-            .append_pair("what", &first_words(&self.text, 1500));
-        url.into()
+            .append_pair("what", "");
+        let room = MAX_URL.saturating_sub(url.as_str().len());
+        let what = cut_encoded(self.text.trim(), room);
+        let mut link = String::from(url);
+        link.extend(url::form_urlencoded::byte_serialize(what.as_bytes()));
+        link
     }
 }
 
@@ -543,16 +556,14 @@ pub fn guess_area(diag_dir: &Path) -> Area {
 /// The feature that failed most today, if any did.
 fn recent_failure(diag_dir: &Path) -> Option<health::Feature> {
     use health::Feature;
-    let today = health::days(diag_dir).pop()?;
+    let today = health::days(diag_dir).pop().filter(|day| day.day == health::today())?;
     today
         .counts
         .iter()
         .filter_map(|(feature, codes)| {
             let failed: u32 = codes
                 .iter()
-                .filter(|(code, _)| {
-                    !matches!(code.as_str(), "ok" | "lan" | "usb" | "relay" | "bluetooth" | "cancelled")
-                })
+                .filter(|(code, _)| health::Code::parse(code).is_some_and(health::Code::is_failure))
                 .map(|(_, n)| n)
                 .sum();
             (failed > 0).then(|| (Feature::parse(feature), failed))
@@ -601,6 +612,26 @@ pub fn looks_like_contact(text: &str) -> bool {
         }
     }
     email || phone
+}
+
+/// As much of `text` as takes at most `max` bytes in a link: a letter outside Latin takes
+/// six to twelve there.
+fn cut_encoded(text: &str, max: usize) -> String {
+    let encoded = |c: char| {
+        let mut utf8 = [0u8; 4];
+        url::form_urlencoded::byte_serialize(c.encode_utf8(&mut utf8).as_bytes()).map(str::len).sum::<usize>()
+    };
+    let mut left = max.saturating_sub(encoded('…'));
+    let mut out = String::new();
+    for c in text.chars() {
+        let Some(rest) = left.checked_sub(encoded(c)) else {
+            out.push('…');
+            break;
+        };
+        left = rest;
+        out.push(c);
+    }
+    out
 }
 
 fn first_words(text: &str, max: usize) -> String {
@@ -785,8 +816,14 @@ mod tests {
     #[test]
     fn a_report_never_grows_past_its_cap() {
         let mut r = report();
-        r.devices[0].log = vec!["x".repeat(1000); 200];
-        assert!(r.render().len() <= MAX_BYTES);
+        r.devices[0].log = (0..200).map(|n| format!("{n:03} {}", "x".repeat(1000))).collect();
+        let mut second = r.devices[0].clone();
+        second.log.push("the moment it went wrong".into());
+        r.devices.push(second);
+        let text = r.render();
+        assert!(text.len() <= MAX_BYTES);
+        assert!(text.contains("the moment it went wrong"), "the newest lines of both logs are there");
+        assert!(text.matches("\n199 x").count() == 2 && !text.contains("\n000 x"));
     }
 
     #[test]
@@ -809,8 +846,15 @@ mod tests {
         let url = r.issue_url();
         assert!(url.starts_with("https://github.com/thtbee/nectarlink/issues/new?template=app-report.yml&"));
         assert!(url.contains("a%26b%3Dc%23d"), "{url}");
-        assert!(url.len() < 8000, "{}", url.len());
+        assert!(url.len() <= MAX_URL, "{}", url.len());
         assert!(!url.contains("send failed"));
+        // Each of these takes nine bytes in a link. Every line of it counts.
+        r.text = format!("पहली पंक्ति\n{}", "समस्या ".repeat(500));
+        let url = r.issue_url();
+        assert!(url.len() <= MAX_URL && url.len() > MAX_URL - 40, "{}", url.len());
+        let what = url::Url::parse(&url).unwrap();
+        let what = what.query_pairs().find(|(k, _)| k == "what").unwrap().1.into_owned();
+        assert!(what.starts_with("पहली पंक्ति\nसमस्या") && what.ends_with('…'), "{what}");
     }
 
     #[test]
