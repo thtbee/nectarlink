@@ -865,7 +865,7 @@ jobs:
           cmdline-tools-version: "16111833"
           packages: "platforms;android-37.1 ndk;30.0.16248370"
       # One Gradle cache for both Android jobs: the store job saves it.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: true
       # The GitHub build, as published (the Play build is android-stores). The
@@ -920,7 +920,7 @@ jobs:
         with:
           cmdline-tools-version: "16111833"
           packages: "platforms;android-37.1 ndk;30.0.16248370 build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Tools for the checks
         run: |
           {
