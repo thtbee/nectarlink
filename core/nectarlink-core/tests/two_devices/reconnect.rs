@@ -762,6 +762,8 @@ async fn back_after_dying(pc_higher: bool, lived: Duration) -> Duration {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     let back = died.elapsed();
+    // The old session writes down how it ended on its own time, after the new one is there.
+    eventually("the old session's end", || phone.node.last_session_end(&pc_id).is_some()).await;
     let ended = phone.node.last_session_end(&pc_id).expect("the old session ended");
     println!(
         "[#1613] PC with the {} ID, died {} ms after connecting: back {} ms after; the old session: {ended}",
