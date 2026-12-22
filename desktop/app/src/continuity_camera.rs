@@ -100,9 +100,10 @@ fn decide_delivery_action(
                 tr!("ContinuityCamera", "Scanned document ready on clipboard"),
                 tr!(
                     "ContinuityCamera",
-                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press %3 anywhere.",
                     target_name,
-                    device_name
+                    device_name,
+                    PASTE_KEYS
                 ),
             )
         } else {
@@ -110,9 +111,10 @@ fn decide_delivery_action(
                 tr!("ContinuityCamera", "Photo ready on clipboard"),
                 tr!(
                     "ContinuityCamera",
-                    "“%1” is no longer open, so NectarLink didn’t paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press Ctrl+V anywhere.",
+                    "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press %3 anywhere.",
                     target_name,
-                    device_name
+                    device_name,
+                    PASTE_KEYS
                 ),
             )
         };
@@ -274,11 +276,16 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
                             device_name
                         ),
                         Error::Unsupported => {
-                            tr!("ContinuityCamera", "%1 doesn’t support Continuity Camera yet.", device_name)
+                            tr!(
+                                "ContinuityCamera",
+                                "%1 can't take photos for this PC yet. Update NectarLink on it.",
+                                device_name
+                            )
                         }
                         Error::Offline => tr!("ContinuityCamera", "%1 is not connected.", device_name),
                         other => {
-                            tr!("ContinuityCamera", "Couldn’t open camera on %1: %2", device_name, other)
+                            tracing::info!(error = %other, "can't open the phone's camera");
+                            tr!("ContinuityCamera", "Couldn't open the camera on %1.", device_name)
                         }
                     };
                     crate::bridge::app::show_message(msg);
@@ -314,17 +321,16 @@ pub fn confirm_paste() {
     notify_continuity();
 
     if let Some((hwnd, title)) = crate::platform::tray::snapshot_target_window() {
-        spawn_focus_and_paste(hwnd);
-        crate::bridge::app::show_message(if title.is_empty() {
-            tr!("ContinuityCamera", "Pasted into the active window")
-        } else {
-            tr!("ContinuityCamera", "Pasted into %1", title)
-        });
+        paste_into(
+            hwnd,
+            if title.is_empty() {
+                tr!("ContinuityCamera", "Pasted into the active window")
+            } else {
+                tr!("ContinuityCamera", "Pasted into %1", title)
+            },
+        );
     } else {
-        crate::bridge::app::show_message(tr!(
-            "ContinuityCamera",
-            "Image is on your clipboard. Press Ctrl+V in your target app."
-        ));
+        crate::bridge::app::show_message(on_clipboard());
     }
 }
 
@@ -337,8 +343,19 @@ pub fn dismiss_paste() {
     notify_continuity();
 }
 
-fn spawn_focus_and_paste(hwnd: isize) {
-    crate::paste::spawn_focus_and_paste(hwnd);
+/// What pastes on this computer.
+const PASTE_KEYS: &str = if cfg!(target_os = "macos") { "Cmd+V" } else { "Ctrl+V" };
+
+/// What to say when the picture is there to paste, but wasn't pasted.
+fn on_clipboard() -> String {
+    tr!("ContinuityCamera", "Image is on your clipboard. Press %1 in your target app.", PASTE_KEYS)
+}
+
+/// Pastes the picture into `hwnd`, and says `pasted` once that's done.
+fn paste_into(hwnd: isize, pasted: String) {
+    crate::paste::spawn_focus_and_paste(hwnd, move |done| {
+        crate::bridge::app::show_message(if done { pasted } else { on_clipboard() });
+    });
 }
 
 /// Handles Continuity Camera events from `nectarlink_core`.
@@ -363,8 +380,7 @@ pub fn on_event(event: &NodeEvent) {
                 notify_continuity();
                 crate::bridge::app::show_message(tr!(
                     "ContinuityCamera",
-                    "Couldn’t copy image to clipboard: %1",
-                    e
+                    "The picture couldn't be copied to the clipboard."
                 ));
                 return;
             }
@@ -381,8 +397,7 @@ pub fn on_event(event: &NodeEvent) {
                         guard.prompt = None;
                     }
                     notify_continuity();
-                    crate::bridge::app::show_message(toast);
-                    spawn_focus_and_paste(hwnd);
+                    paste_into(hwnd, toast);
                 }
                 DeliveryDecision::PromptMissingTarget { title, body } => {
                     {

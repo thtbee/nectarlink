@@ -6,33 +6,26 @@ use super::*;
 /// (password managers, or kept out of clipboard history) reads as
 /// [`Clip::Private`].
 pub fn read() -> Clip {
-    read_limited_with_policy(window(), true, MAX_BITMAP_BYTES, MAX_BITMAP_BYTES).0
+    read_with_policy(window(), true, Limits::ASKED).0
 }
 
 /// Like [`read`], also reporting whether the clipboard owner is on the
 /// history-only exclusion list (`no_history`, #1279).
 pub fn read_for_sync() -> (Clip, bool) {
-    read_limited_with_policy(window(), true, MAX_BITMAP_BYTES, MAX_BITMAP_BYTES)
+    read_with_policy(window(), true, Limits::ASKED)
 }
 
 /// What's on the clipboard now, for a paste the user asked for (Ctrl+V,
 /// or an item picked in clipboard history, which Windows marks to keep
 /// monitors away). Pasting it is what any app does; only watchers skip it.
 pub fn read_for_paste() -> Clip {
-    read_limited_with_policy(window(), false, MAX_BITMAP_BYTES, MAX_BITMAP_BYTES).0
+    read_with_policy(window(), false, Limits::ASKED).0
 }
 
 /// Empties the clipboard if `text` is still what's on it.
 pub fn clear_private(text: &str) {
-    let Clip::Text { text: now, .. } = read_for_paste() else { return };
-    if now.replace("\r\n", "\n") != text.replace("\r\n", "\n") {
-        return;
-    }
-    let Some(_open) = Opened::open(window()) else { return };
-    // SAFETY: the clipboard is open on this thread until `_open` drops.
-    if let Err(error) = unsafe { EmptyClipboard() } {
-        tracing::warn!(%error, "can't clear a password from the clipboard");
-    }
+    let Some(mut open) = Opened::open(window()) else { return };
+    clear_if_unchanged(&mut open, text, None);
 }
 
 /// Puts a one-time code on the clipboard as [`write_private`] does, and gives
@@ -88,8 +81,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
     if let Some(ref r) = previous.rtf {
         let _ = set_block(format("Rich Text Format"), &encode_cf_rtf(r));
     }
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        fingerprint(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
+    note_reported(&Clip::Text { text: previous.text.clone(), html: None, rtf: None });
     // SAFETY: no preconditions.
     let next_seq = unsafe { GetClipboardSequenceNumber() };
     *LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(next_seq);
@@ -102,7 +94,7 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
 /// emptying, so no copy can land in between.
 pub fn clear_secret(text: &str, mark: u64) {
     let Some(mut open) = Opened::open(window()) else { return };
-    clear_if_unchanged(&mut open, text, mark);
+    clear_if_unchanged(&mut open, text, Some(mark));
 }
 
 /// The clipboard while it's open on this thread: no other app can copy to it
@@ -121,7 +113,7 @@ impl HeldClipboard for Opened {
     }
 
     fn text(&self) -> Option<String> {
-        read_unicode_text()
+        read_unicode_text(usize::MAX)
     }
 
     fn empty(&mut self) -> bool {
@@ -136,10 +128,11 @@ impl HeldClipboard for Opened {
     }
 }
 
-/// [`clear_secret`]'s check and emptying, on a held clipboard: emptied only
-/// while its sequence number is still `mark` and it still holds `text`.
-pub(super) fn clear_if_unchanged(clipboard: &mut impl HeldClipboard, text: &str, mark: u64) -> bool {
-    clipboard.sequence() == mark
+/// The check and emptying of [`clear_secret`] and [`clear_private`], on a held
+/// clipboard: emptied only while it still holds `text` and, given a `mark`,
+/// its sequence number is still that.
+pub(super) fn clear_if_unchanged(clipboard: &mut impl HeldClipboard, text: &str, mark: Option<u64>) -> bool {
+    mark.is_none_or(|mark| clipboard.sequence() == mark)
         && clipboard.text().is_some_and(|now| now.replace("\r\n", "\n") == text.replace("\r\n", "\n"))
         && clipboard.empty()
 }
@@ -237,34 +230,30 @@ fn write_text_with_history(
     }
     let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
     let _open = Opened::open(Some(owner)).ok_or("the clipboard is busy")?;
-    // SAFETY: the clipboard is open; the global block is sized for `wide`,
-    // and ownership passes to the clipboard only when SetClipboardData
-    // succeeds (it's freed otherwise).
-    unsafe {
-        EmptyClipboard().map_err(|e| e.to_string())?;
-        let block = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2).map_err(|e| e.to_string())?;
-        let target = GlobalLock(block).cast::<u16>();
-        if target.is_null() {
-            let _ = GlobalFree(Some(block));
-            return Err("can't lock memory".into());
-        }
-        std::ptr::copy_nonoverlapping(wide.as_ptr(), target, wide.len());
-        let _ = GlobalUnlock(block);
-        if let Err(e) = SetClipboardData(CF_UNICODETEXT, Some(HANDLE(block.0))) {
-            let _ = GlobalFree(Some(block));
-            return Err(e.to_string());
+    // SAFETY: the clipboard is open.
+    unsafe { EmptyClipboard() }.map_err(|e| e.to_string())?;
+    // The marks go first, so the text is never there without them: with one
+    // missing, the clipboard stays empty.
+    if private || no_history {
+        let marked = private
+            .then(|| set_block(format("ExcludeClipboardContentFromMonitorProcessing"), &[0]))
+            .into_iter()
+            .chain(
+                ["CanIncludeInClipboardHistory", "CanUploadToCloudClipboard"]
+                    .map(|mark| set_block(format(mark), &0u32.to_le_bytes())),
+            )
+            .collect::<Result<(), String>>();
+        if let Err(e) = marked {
+            // SAFETY: as above.
+            let _ = unsafe { EmptyClipboard() };
+            return Err(e);
         }
     }
+    let bytes: Vec<u8> = wide.iter().flat_map(|unit| unit.to_le_bytes()).collect();
+    set_block(CF_UNICODETEXT, &bytes)?;
     if private {
-        set_block(format("ExcludeClipboardContentFromMonitorProcessing"), &[0])?;
-        set_block(format("CanIncludeInClipboardHistory"), &0u32.to_le_bytes())?;
-        set_block(format("CanUploadToCloudClipboard"), &0u32.to_le_bytes())?;
         *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     } else {
-        if no_history {
-            set_block(format("CanIncludeInClipboardHistory"), &0u32.to_le_bytes())?;
-            set_block(format("CanUploadToCloudClipboard"), &0u32.to_le_bytes())?;
-        }
         if let Some(ref h) = html_owned {
             let _ = set_block(format("HTML Format"), &encode_cf_html(h));
         }
@@ -278,8 +267,7 @@ fn write_text_with_history(
                 None
             };
     }
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
-        fingerprint(&Clip::Text { text: text.to_owned(), html: None, rtf: None });
+    note_reported(&Clip::Text { text: text.to_owned(), html: None, rtf: None });
     crate::mirror::note_remote_clipboard(text);
     Ok(())
 }
@@ -298,8 +286,7 @@ pub fn write_received_image(mime: &str, bytes: &[u8], no_history: bool) -> Resul
 
 fn write_clipboard_image(mime: &str, bytes: &[u8], history: Option<bool>) -> Result<(), String> {
     let owner = window().ok_or("the clipboard watcher isn't running")?;
-    let bitmap = super::image::decode(bytes).map_err(|e| e.to_string())?;
-    let dib = super::image::dibv5(&bitmap);
+    let bitmap = super::image::decode_received(bytes).map_err(|e| e.to_string())?;
     let png = if mime == "image/png" {
         Some(bytes.to_vec())
     } else if history.is_some() {
@@ -307,10 +294,10 @@ fn write_clipboard_image(mime: &str, bytes: &[u8], history: Option<bool>) -> Res
     } else {
         None
     };
-    let reported_clip = match &png {
-        Some(png) => Clip::Image(Image::Png(png.clone())),
-        None => Clip::Image(Image::Bitmap(dib.clone())),
-    };
+    let dib = super::image::dibv5(&bitmap);
+    // A photo's pixels are tens of MB: each copy goes as soon as it's used.
+    drop(bitmap);
+    let print = image_print(png.as_deref().unwrap_or(&dib));
     let mut blocks = Vec::with_capacity(4);
     if let Some(png) = png {
         blocks.push((format("PNG"), png));
@@ -326,6 +313,6 @@ fn write_clipboard_image(mime: &str, bytes: &[u8], history: Option<bool>) -> Res
     for (format, data) in blocks {
         set_block(format, &data)?;
     }
-    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = fingerprint(&reported_clip);
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some((print, Instant::now()));
     Ok(())
 }

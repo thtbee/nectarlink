@@ -8,14 +8,15 @@
 use windows::{
     Win32::{
         Graphics::Imaging::{
-            CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
-            IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache,
-            WICBitmapInterpolationModeFant, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand,
+            CLSID_WICImagingFactory, GUID_ContainerFormatJpeg, GUID_ContainerFormatPng,
+            GUID_WICPixelFormat32bppBGRA, IWICBitmapDecoder, IWICImagingFactory, IWICStream,
+            WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapInterpolationModeFant,
+            WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand,
         },
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STATFLAG_NONAME, STREAM_SEEK_SET},
         UI::{Shell::SHCreateMemStream, WindowsAndMessaging::HICON},
     },
-    core::{Error, HRESULT, Result},
+    core::{Error, GUID, HRESULT, Result},
 };
 
 use super::with_com;
@@ -38,9 +39,59 @@ fn factory() -> Result<IWICImagingFactory> {
     unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
 }
 
+/// The two kinds of picture a phone sends, told by their first bytes.
+fn received_format(bytes: &[u8]) -> Result<GUID> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Ok(GUID_ContainerFormatPng)
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Ok(GUID_ContainerFormatJpeg)
+    } else {
+        Err(invalid("not a PNG or JPEG"))
+    }
+}
+
+/// The decoder for `stream`: Windows' own for `format`, or whichever knows
+/// what's in it.
+///
+/// # Safety
+/// COM is initialized on this thread, and what `stream` reads outlives the decoder.
+unsafe fn decoder_for(
+    factory: &IWICImagingFactory,
+    stream: &IWICStream,
+    format: Option<GUID>,
+) -> Result<IWICBitmapDecoder> {
+    // SAFETY: WIC calls on live objects.
+    unsafe {
+        let Some(format) = format else {
+            return factory.CreateDecoderFromStream(stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand);
+        };
+        let decoder = factory.CreateDecoder(&format, std::ptr::null())?;
+        decoder.Initialize(stream, WICDecodeMetadataCacheOnDemand)?;
+        Ok(decoder)
+    }
+}
+
+/// The most pixels of a picture for the clipboard. It's held several times
+/// over while it's written there, at 4 bytes each.
+const MAX_RECEIVED_PIXELS: u64 = 50_000_000;
+
+/// Decodes a picture a phone sent: a PNG or JPEG, going by what it holds and
+/// not by what the phone called it. Other formats this PC has a decoder for
+/// aren't opened.
+pub fn decode_received(bytes: &[u8]) -> Result<Bitmap> {
+    decode_as(bytes, Some(received_format(bytes)?), MAX_RECEIVED_PIXELS)
+}
+
 /// Decodes an image file in memory (PNG, JPEG, BMP and the other formats
 /// WIC knows).
 pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
+    // A compressed image can describe far more pixels than its bytes
+    // suggest; without a cap, allocating them can take the app down.
+    // Linux uses the same 100 MP ceiling (400 MB of BGRA pixels).
+    decode_as(bytes, None, 100_000_000)
+}
+
+fn decode_as(bytes: &[u8], format: Option<GUID>, max_pixels: u64) -> Result<Bitmap> {
     with_com(|| {
         // SAFETY: WIC calls on live objects; the memory stream reads from
         // `bytes`, which outlives the decoder, and the pixel buffer is sized
@@ -49,8 +100,7 @@ pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
             let factory = factory()?;
             let stream = factory.CreateStream()?;
             stream.InitializeFromMemory(bytes)?;
-            let decoder =
-                factory.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?;
+            let decoder = decoder_for(&factory, &stream, format)?;
             let frame = decoder.GetFrame(0)?;
             let converter = factory.CreateFormatConverter()?;
             converter.Initialize(
@@ -63,11 +113,7 @@ pub fn decode(bytes: &[u8]) -> Result<Bitmap> {
             )?;
             let (mut width, mut height) = (0, 0);
             converter.GetSize(&mut width, &mut height)?;
-            // A compressed image can describe far more pixels than its bytes
-            // suggest; without a cap, allocating them can take the app down.
-            // Linux uses the same 100 MP ceiling (400 MB of BGRA pixels).
-            const MAX_PIXELS: u64 = 100_000_000;
-            if u64::from(width) * u64::from(height) > MAX_PIXELS {
+            if u64::from(width) * u64::from(height) > max_pixels {
                 return Err(invalid("image too large"));
             }
             let len = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4));
@@ -94,14 +140,15 @@ pub fn scaled_dimensions(width: u32, height: u32, max: u32) -> Option<(u32, u32)
     Some((out_w, out_h))
 }
 
-/// Decodes an image in memory straight to at most `max_output_dim` on its
-/// longest side (never scaling up) via WIC's bitmap scaler, refusing sources
+/// Decodes a phone's picture (PNG or JPEG) in memory straight to at most
+/// `max_output_dim` on its longest side (never scaling up) via WIC's bitmap scaler, refusing sources
 /// whose dimensions exceed `max_source_dim` on either side before allocating
 /// pixel memory.
 pub fn decode_scaled(bytes: &[u8], max_output_dim: u32, max_source_dim: u32) -> Result<Bitmap> {
     if max_output_dim == 0 || max_source_dim == 0 {
         return Err(invalid("invalid image dimension limit"));
     }
+    let format = received_format(bytes)?;
     with_com(|| {
         // SAFETY: WIC calls on live COM objects; `bytes` outlives the stream and
         // decoder, and the pixel buffer matches the converter's dimensions and stride.
@@ -109,8 +156,7 @@ pub fn decode_scaled(bytes: &[u8], max_output_dim: u32, max_source_dim: u32) -> 
             let factory = factory()?;
             let stream = factory.CreateStream()?;
             stream.InitializeFromMemory(bytes)?;
-            let decoder =
-                factory.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?;
+            let decoder = decoder_for(&factory, &stream, Some(format))?;
             let frame = decoder.GetFrame(0)?;
             let (mut src_w, mut src_h) = (0, 0);
             frame.GetSize(&mut src_w, &mut src_h)?;
@@ -400,6 +446,19 @@ mod tests {
         assert_eq!(&decoded.bgra[8..12], &[0, 255, 0, 255]);
 
         assert_eq!(bmp_from_dib(&[1, 2, 3]), None);
+    }
+
+    #[test]
+    fn a_phones_picture_is_a_png_or_jpeg_whatever_it_is_called() {
+        let bitmap = checker(5, 3);
+        assert_eq!(decode_received(&encode_png(&bitmap).unwrap()).unwrap(), bitmap);
+        // A format this PC opens, but that no phone sends.
+        let bmp = bmp_from_dib(&dibv5(&bitmap)).unwrap();
+        assert!(decode(&bmp).is_ok());
+        assert!(decode_received(&bmp).is_err());
+        assert!(decode_scaled(&bmp, 10, 100).is_err());
+        assert!(decode_received(b"").is_err());
+        assert!(decode_received(b"II*\0 a TIFF").is_err());
     }
 
     #[test]

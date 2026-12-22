@@ -87,6 +87,7 @@ pub fn copied(code: &str, automatically: bool, mark: Option<u64>) {
         return;
     };
     let code = code.to_owned();
+    *WAITING.lock().unwrap_or_else(|e| e.into_inner()) = Some((code.clone(), mark));
     crate::core_host::spawn(async move {
         tokio::time::sleep(CLEAR_AFTER).await;
         if !still_ours(copy, COPIES.load(Ordering::Acquire), CLEAR_COPIED.load(Ordering::Relaxed)) {
@@ -95,6 +96,18 @@ pub fn copied(code: &str, automatically: bool, mark: Option<u64>) {
         let _ =
             tokio::task::spawn_blocking(move || crate::platform::clipboard::clear_secret(&code, mark)).await;
     });
+}
+
+/// The last code copied automatically, until it's cleared or replaced.
+static WAITING: Mutex<Option<(String, u64)>> = Mutex::new(None);
+
+/// NectarLink is quitting: a code still waiting to come off the clipboard goes
+/// now, unless something else was copied since.
+pub fn clear_waiting() {
+    let waiting = WAITING.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some((code, mark)) = waiting.filter(|_| CLEAR_COPIED.load(Ordering::Relaxed)) {
+        crate::platform::clipboard::clear_secret(&code, mark);
+    }
 }
 
 /// Whether a clear waiting for copy number `copy` may go ahead: no code was

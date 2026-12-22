@@ -805,6 +805,7 @@ fn main() -> ExitCode {
     quit.at(Step::Photos);
     #[cfg(windows)]
     platform::clipboard::clear_photo_copy();
+    otp::clear_waiting();
     photos::clear_shared_files();
     phone_picker::clean_up();
     phone_files::clean_up();

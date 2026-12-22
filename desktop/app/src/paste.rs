@@ -379,11 +379,19 @@ fn mac_accessibility_granted() -> bool {
     }
 }
 
-/// Sends the chosen paste shortcut to the currently focused window.
+/// Sends the chosen paste shortcut to `hwnd`, which was just brought to the
+/// front. False when it couldn't be: the clip would land in another app.
 fn send_paste_shortcut(hwnd: isize, shortcut: PasteShortcut) -> bool {
+    // Windows doesn't always let another window be put in front.
+    #[cfg(windows)]
+    if !crate::platform::tray::is_in_front(hwnd) {
+        tracing::info!("the window to paste into didn't come to the front");
+        return false;
+    }
     match shortcut {
         PasteShortcut::CtrlV => {
             crate::platform::input::press_key("paste", &[]);
+            #[cfg(not(windows))]
             crate::platform::tray::send_paste_fallback_if_not_foreground(hwnd);
             true
         }
@@ -405,19 +413,20 @@ fn send_paste_shortcut(hwnd: isize, shortcut: PasteShortcut) -> bool {
     }
 }
 
-/// Focuses `hwnd` and pastes into it on a background thread. Shared by
-/// Continuity Camera (`continuity_camera.rs`).
-pub fn spawn_focus_and_paste(hwnd: isize) {
-    let _ = std::thread::Builder::new().name("continuity-paste".into()).spawn(move || {
-        if crate::platform::tray::focus_window(hwnd) {
-            std::thread::sleep(FOCUS_SETTLE);
-            if crate::platform::tray::is_window_alive_and_visible(hwnd) {
-                let (class, exe) = crate::platform::tray::target_window_identity(hwnd);
-                let shortcut =
-                    paste_shortcut_for_target(std::env::consts::OS, class.as_deref(), exe.as_deref());
-                let _ = send_paste_shortcut(hwnd, shortcut);
-            }
+/// Focuses `hwnd` and pastes into it on a background thread, then tells `done`
+/// whether it did. For Take photo with phone (`continuity_camera.rs`).
+pub fn spawn_focus_and_paste(hwnd: isize, done: impl FnOnce(bool) + Send + 'static) {
+    nectarlink_core::threads::spawn("photo-paste", move || {
+        if !crate::platform::tray::focus_window(hwnd) {
+            return done(false);
         }
+        std::thread::sleep(FOCUS_SETTLE);
+        if !crate::platform::tray::is_window_alive_and_visible(hwnd) {
+            return done(false);
+        }
+        let (class, exe) = crate::platform::tray::target_window_identity(hwnd);
+        let shortcut = paste_shortcut_for_target(std::env::consts::OS, class.as_deref(), exe.as_deref());
+        done(send_paste_shortcut(hwnd, shortcut));
     });
 }
 
@@ -526,6 +535,11 @@ pub fn spawn_shelf_paste(
             return;
         }
         let pasted = send_paste_shortcut(hwnd, shortcut);
+        // The Shelf was told it pasted: the clip stays for Ctrl+V.
+        #[cfg(windows)]
+        if !pasted {
+            crate::bridge::app::show_message(tr!("Clipboard", "Copied to clipboard"));
+        }
 
         let (Some(prev), Some(mark)) = (previous, copied_mark) else {
             return;

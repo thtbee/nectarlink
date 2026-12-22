@@ -39,7 +39,7 @@ impl HeldClipboard for FakeClipboard {
 #[test]
 fn a_code_nothing_was_copied_over_is_cleared() {
     let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
-    assert!(clear_if_unchanged(&mut clipboard, "482913", 7));
+    assert!(clear_if_unchanged(&mut clipboard, "482913", Some(7)));
     assert!(clipboard.emptied);
 }
 
@@ -47,7 +47,7 @@ fn a_code_nothing_was_copied_over_is_cleared() {
 fn a_copy_made_since_stays() {
     let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
     clipboard.copied_elsewhere("meeting notes");
-    assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+    assert!(!clear_if_unchanged(&mut clipboard, "482913", Some(7)));
     assert!(!clipboard.emptied);
     assert_eq!(clipboard.text.as_deref(), Some("meeting notes"));
 }
@@ -57,8 +57,31 @@ fn the_same_code_copied_again_elsewhere_stays() {
     let mut clipboard = FakeClipboard::with_our_copy("482913", 7);
     // The user copies the same digits again from the SMS app.
     clipboard.copied_elsewhere("482913");
-    assert!(!clear_if_unchanged(&mut clipboard, "482913", 7));
+    assert!(!clear_if_unchanged(&mut clipboard, "482913", Some(7)));
     assert!(!clipboard.emptied, "the user's own copy of the code stays");
+}
+
+#[test]
+fn a_password_is_cleared_whatever_the_mark_unless_something_else_was_copied() {
+    let mut clipboard = FakeClipboard::with_our_copy("hunter2\r\n", 7);
+    assert!(clear_if_unchanged(&mut clipboard, "hunter2\n", None));
+    let mut clipboard = FakeClipboard::with_our_copy("hunter2", 7);
+    clipboard.copied_elsewhere("meeting notes");
+    assert!(!clear_if_unchanged(&mut clipboard, "hunter2", None));
+    assert_eq!(clipboard.text.as_deref(), Some("meeting notes"));
+}
+
+#[test]
+fn the_same_text_copied_again_later_is_a_copy_of_its_own() {
+    let text = |t: &str| fingerprint(&Clip::Text { text: t.into(), html: None, rtf: None }).unwrap();
+    let at = Instant::now();
+    let last = Some((text("address"), at));
+    // An app writing one copy in steps.
+    assert!(same_copy(text("address"), last, at + Duration::from_millis(500)));
+    assert!(!same_copy(text("other"), last, at + Duration::from_millis(500)));
+    // Copied again by hand: the phone may hold something else by now.
+    assert!(!same_copy(text("address"), last, at + SAME_COPY));
+    assert!(!same_copy(text("address"), None, at));
 }
 
 #[test]
