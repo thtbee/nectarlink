@@ -173,7 +173,7 @@ pub(super) const MIGRATIONS: &[&str] = &[
     // from a phone that sends none), and its number among chats of the same name.
     "ALTER TABLE chat_threads ADD COLUMN conversation_id TEXT;
      ALTER TABLE chat_threads ADD COLUMN ordinal INTEGER NOT NULL DEFAULT 1;",
-    // v15: received transfers that are saved. A sender whose confirmation got lost
+    // v16: received transfers that are saved. A sender whose confirmation got lost
     // offers the same ID again, and is told it's done instead of saved a second time.
     "CREATE TABLE finished_transfers (
         peer_id      TEXT NOT NULL,
@@ -181,7 +181,62 @@ pub(super) const MIGRATIONS: &[&str] = &[
         finished_at  INTEGER NOT NULL,
         PRIMARY KEY (peer_id, transfer_id)
     ) STRICT;",
+    // v17: a sender's picture once, however many of their messages are kept. Each of
+    // those had a copy of its own; `chat_messages.avatar` is the picture's ID now.
+    "CREATE TABLE chat_pictures (
+        id    BLOB PRIMARY KEY NOT NULL,
+        data  BLOB NOT NULL
+    ) STRICT;
+    INSERT OR IGNORE INTO chat_pictures (id, data)
+        SELECT picture_id(avatar), avatar FROM chat_messages WHERE avatar IS NOT NULL;
+    UPDATE chat_messages SET avatar = picture_id(avatar) WHERE avatar IS NOT NULL;",
 ];
+
+/// The functions statements here use beyond SQLite's own.
+pub(super) fn register_functions(conn: &Connection) -> rusqlite::Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    let flags =
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC | FunctionFlags::SQLITE_INNOCUOUS;
+    // SQLite's `lower` knows only A to Z, so a search for "привет" or "über" missed
+    // the same word with a capital.
+    conn.create_scalar_function("ulower", 1, flags, |ctx| {
+        Ok(ctx.get::<Option<String>>(0)?.map(|text| text.to_lowercase()))
+    })?;
+    conn.create_scalar_function(
+        "picture_id",
+        1,
+        flags,
+        |ctx| Ok(picture_id(&ctx.get::<Vec<u8>>(0)?).to_vec()),
+    )
+}
+
+/// The ID of a picture in `chat_pictures`: its digest.
+pub(super) fn picture_id(data: &[u8]) -> [u8; 32] {
+    *blake3::hash(data).as_bytes()
+}
+
+/// Removes pictures no message shows any more.
+pub(super) fn drop_unused_pictures(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM chat_pictures
+         WHERE id NOT IN (SELECT avatar FROM chat_messages WHERE avatar IS NOT NULL)",
+        [],
+    )
+    .map(|_| ())
+}
+
+/// Makes the file smaller when more than half of it, and more than 8 MB, is unused: a
+/// copied picture that waited for an offline device (up to 50 MB) left its size behind.
+pub(super) fn give_back_free_space(conn: &Connection) {
+    let read = |name: &str| conn.pragma_query_value(None, name, |r| r.get::<_, i64>(0)).unwrap_or(0);
+    let (free, all, page) = (read("freelist_count"), read("page_count"), read("page_size"));
+    if free * 2 > all
+        && free.saturating_mul(page) > 8 * 1024 * 1024
+        && let Err(e) = conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
+    {
+        tracing::debug!(error = %e, "can't make the database smaller now");
+    }
+}
 
 pub(super) fn migrate(conn: &Connection) -> Result<()> {
     let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;

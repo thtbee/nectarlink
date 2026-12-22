@@ -86,10 +86,25 @@ impl Store {
         })
     }
 
-    pub fn update_timeline_kind_by_ref(&self, ref_id: &str, kind: TimelineKind) -> Result<bool> {
+    /// Makes the entry of `device`'s transfer `ref_id` one of `kind`.
+    pub fn update_transfer_kind(&self, device: &DeviceId, ref_id: &str, kind: TimelineKind) -> Result<bool> {
         self.with(|c| {
-            c.execute("UPDATE timeline SET kind = ?2 WHERE ref_id = ?1", params![ref_id, kind.as_str()])
-                .map(|n| n > 0)
+            c.execute(
+                "UPDATE timeline SET kind = ?3 WHERE ref_id = ?1 AND device_id = ?2",
+                params![ref_id, device.as_bytes().as_slice(), kind.as_str()],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
+    /// Deletes the entry of `device`'s transfer `ref_id`, and no other device's.
+    pub fn delete_transfer_entry(&self, device: &DeviceId, ref_id: &str) -> Result<bool> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM timeline WHERE ref_id = ?1 AND device_id = ?2",
+                params![ref_id, device.as_bytes().as_slice()],
+            )
+            .map(|n| n > 0)
         })
     }
 
@@ -260,9 +275,9 @@ impl Store {
                 values.push(rusqlite::types::Value::Text(pattern));
                 let idx = values.len();
                 let mut search_or = format!(
-                    "(lower(title) LIKE ?{idx} ESCAPE '\\' \
-                     OR lower(detail) LIKE ?{idx} ESCAPE '\\' \
-                     OR lower(device_name) LIKE ?{idx} ESCAPE '\\'"
+                    "(ulower(title) LIKE ?{idx} ESCAPE '\\' \
+                     OR ulower(detail) LIKE ?{idx} ESCAPE '\\' \
+                     OR ulower(device_name) LIKE ?{idx} ESCAPE '\\'"
                 );
                 if !matching_clip_refs.is_empty() {
                     let mut placeholders = Vec::with_capacity(matching_clip_refs.len());
@@ -348,6 +363,7 @@ impl Store {
             tx.execute("DELETE FROM timeline", [])?;
             tx.execute("DELETE FROM chat_messages", [])?;
             tx.execute("DELETE FROM chat_threads", [])?;
+            tx.execute("DELETE FROM chat_pictures", [])?;
             tx.commit()?;
             let _ = c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
             Ok(())

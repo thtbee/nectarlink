@@ -4,7 +4,39 @@ use nectarlink_protocol::messages::{NotificationConversation, NotifyActionChat};
 
 use super::*;
 
+/// What's left of a deleted message's text: enough to know it when a notification
+/// repeats it, and nothing to read. The key is made from the device's own, which isn't in
+/// the database: without it, short messages could be found out by trying.
+pub(super) fn deleted_text(key: &[u8; 32], text: &str) -> String {
+    format!("deleted:{}", blake3::keyed_hash(key, text.as_bytes()).to_hex())
+}
+
 impl Store {
+    /// Sets the key for deleted chat messages, and takes out the text of those an earlier
+    /// version left whole. Call once, at startup.
+    pub fn key_deleted_chats(&self, key: [u8; 32]) -> Result<()> {
+        let _ = self.chat_key.set(key);
+        self.with(|c| {
+            let whole: Vec<(i64, String)> = c
+                .prepare(
+                    "SELECT id, text FROM chat_messages WHERE deleted = 1 AND text NOT GLOB 'deleted:*'",
+                )?
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (id, text) in whole {
+                c.execute(
+                    "UPDATE chat_messages SET text = ?2 WHERE id = ?1",
+                    params![id, deleted_text(&key, &text)],
+                )?;
+            }
+            Ok(())
+        })
+    }
+
+    fn chat_key(&self) -> [u8; 32] {
+        self.chat_key.get().copied().unwrap_or_default()
+    }
+
     // ---- Unified conversations (`MessagingStyle` notifications) ----
 
     pub fn upsert_chat_notification(
@@ -20,7 +52,8 @@ impl Store {
         let peer_str = peer.to_string();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
-            let thread = upsert_chat_notification_tx(&tx, &peer_str, n, app_icon, is_snapshot)?;
+            let thread =
+                upsert_chat_notification_tx(&tx, &self.chat_key(), &peer_str, n, app_icon, is_snapshot)?;
             if let Some(thread_id) = &thread {
                 prune_chat_conn(&tx, &peer_str, thread_id)?;
             }
@@ -45,6 +78,7 @@ impl Store {
             return Ok(None);
         }
         let peer_str = peer.to_string();
+        let key = self.chat_key();
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
             let mut last_changed = None;
@@ -70,7 +104,7 @@ impl Store {
             let mut touched: Vec<String> = Vec::new();
             for (n, icon) in items {
                 if let Some(thread_id) =
-                    upsert_chat_notification_tx(&tx, &peer_str, n, icon.as_deref(), is_snapshot)?
+                    upsert_chat_notification_tx(&tx, &key, &peer_str, n, icon.as_deref(), is_snapshot)?
                 {
                     if !touched.contains(&thread_id) {
                         touched.push(thread_id.clone());
@@ -296,10 +330,10 @@ impl Store {
         let capped = limit.clamp(1, MAX_CHAT_MESSAGES_PER_THREAD) as i64;
         self.with(|c| {
             let mut stmt = c.prepare_cached(
-                "SELECT id, thread_id, sender, text, time_ms, self_sent, avatar
-                 FROM chat_messages
+                "SELECT m.id, thread_id, sender, text, time_ms, self_sent, p.data
+                 FROM chat_messages m LEFT JOIN chat_pictures p ON p.id = m.avatar
                  WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0
-                 ORDER BY time_ms DESC, id DESC
+                 ORDER BY time_ms DESC, m.id DESC
                  LIMIT ?3",
             )?;
             stmt.query_map(params![peer_str, thread_id, capped], |r| row_to_chat_message(&peer_id, r))?
@@ -318,18 +352,35 @@ impl Store {
         })
     }
 
-    /// Deletes one message of a chat conversation, by its row ID. The row stays,
-    /// hidden and without its picture: the next notification repeats the recent
-    /// messages, and finding it there keeps it from coming back as a new one.
+    /// Deletes one message of a chat conversation, by its row ID. The row stays, hidden
+    /// and with only a hash of its text ([`deleted_text`]): the next notification repeats
+    /// the recent messages, and finding it there keeps it from coming back as a new one.
     pub fn delete_chat_message(&self, peer: &DeviceId, thread_id: &str, id: i64) -> Result<bool> {
         let peer_str = peer.to_string();
+        let key = self.chat_key();
         self.with(|c| {
-            c.execute(
-                "UPDATE chat_messages SET deleted = 1, avatar = NULL
-                 WHERE peer = ?1 AND thread_id = ?2 AND id = ?3 AND deleted = 0",
-                params![peer_str, thread_id, id],
-            )
-            .map(|n| n > 0)
+            let tx = c.unchecked_transaction()?;
+            let text: Option<String> = tx
+                .query_row(
+                    "SELECT text FROM chat_messages
+                     WHERE peer = ?1 AND thread_id = ?2 AND id = ?3 AND deleted = 0",
+                    params![peer_str, thread_id, id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let Some(text) = text else { return Ok(false) };
+            tx.execute(
+                "UPDATE chat_messages SET deleted = 1, avatar = NULL, text = ?2 WHERE id = ?1",
+                params![id, deleted_text(&key, &text)],
+            )?;
+            // The list showed it if it was the newest.
+            let (snippet, sender) = newest_shown(&tx, &peer_str, thread_id)?.unwrap_or_default();
+            tx.execute(
+                "UPDATE chat_threads SET snippet = ?3, last_sender = ?4 WHERE peer = ?1 AND thread_id = ?2",
+                params![peer_str, thread_id, snippet, sender],
+            )?;
+            tx.commit()?;
+            Ok(true)
         })
     }
 
@@ -345,6 +396,7 @@ impl Store {
                 "DELETE FROM chat_threads WHERE peer = ?1 AND thread_id = ?2",
                 params![peer_str, thread_id],
             )? > 0;
+            drop_unused_pictures(&tx)?;
             tx.commit()?;
             Ok(removed)
         })
@@ -355,6 +407,7 @@ impl Store {
             let tx = c.unchecked_transaction()?;
             tx.execute("DELETE FROM chat_messages", [])?;
             let removed = tx.execute("DELETE FROM chat_threads", [])?;
+            tx.execute("DELETE FROM chat_pictures", [])?;
             tx.commit()?;
             Ok(removed)
         })
@@ -372,6 +425,7 @@ pub(crate) fn is_chat_notification(n: &Notification) -> bool {
 /// Returns the thread, or `None` for a notification that isn't a conversation.
 fn upsert_chat_notification_tx(
     tx: &Connection,
+    key: &[u8; 32],
     peer_str: &str,
     n: &Notification,
     app_icon: Option<&[u8]>,
@@ -388,16 +442,14 @@ fn upsert_chat_notification_tx(
     let Some(latest) = conv.messages.last() else {
         return Ok(None);
     };
-    let snippet = latest.text.clone();
-    let last_sender = if latest.self_sent { None } else { latest.sender.clone() };
     let updated_ms = conv.messages.iter().map(|m| m.time).max().unwrap_or(n.when).max(n.when);
     let icon_bytes = app_icon.or(n.icon.as_deref());
 
-    let existing: Vec<(String, String, bool)> = {
+    let existing: Vec<((String, String, bool), bool)> = {
         let mut stmt = tx.prepare_cached(
-            "SELECT IFNULL(sender, ''), text, self_sent
+            "SELECT IFNULL(sender, ''), text, self_sent, deleted
              FROM (
-                 SELECT id, sender, text, time_ms, self_sent
+                 SELECT id, sender, text, time_ms, self_sent, deleted
                  FROM chat_messages
                  WHERE peer = ?1 AND thread_id = ?2
                  ORDER BY time_ms DESC, id DESC
@@ -406,7 +458,8 @@ fn upsert_chat_notification_tx(
              ORDER BY time_ms ASC, id ASC",
         )?;
         stmt.query_map(params![peer_str, thread_id], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0))
+            let message = (r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0);
+            Ok((message, r.get::<_, i64>(3)? != 0))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?
     };
@@ -417,10 +470,17 @@ fn upsert_chat_notification_tx(
         .map(|m| (m.sender.clone().unwrap_or_default(), m.text.clone(), m.self_sent))
         .collect();
 
+    let is_same = |(kept, deleted): &((String, String, bool), bool), new: &(String, String, bool)| {
+        if *deleted {
+            kept.0 == new.0 && kept.2 == new.2 && kept.1 == deleted_text(key, &new.1)
+        } else {
+            kept == new
+        }
+    };
     let mut matched_prefix = 0usize;
     for p in (1..=incoming_keys.len().min(existing.len())).rev() {
         let prefix = &incoming_keys[..p];
-        if existing.windows(p).any(|w| w == prefix) {
+        if existing.windows(p).any(|w| w.iter().zip(prefix).all(|(kept, new)| is_same(kept, new))) {
             matched_prefix = p;
             break;
         }
@@ -433,15 +493,30 @@ fn upsert_chat_notification_tx(
                 "SELECT id FROM chat_messages
                  WHERE peer = ?1 AND thread_id = ?2
                    AND IFNULL(sender, '') = IFNULL(?3, '')
-                   AND text = ?4
+                   AND text IN (?4, ?7)
                    AND self_sent = ?5
                    AND (time_ms = ?6 OR (self_sent != 0 AND ABS(time_ms - ?6) <= 5000))
                  LIMIT 1",
-                params![peer_str, thread_id, msg.sender, msg.text, i64::from(msg.self_sent), msg.time,],
+                params![
+                    peer_str,
+                    thread_id,
+                    msg.sender,
+                    msg.text,
+                    i64::from(msg.self_sent),
+                    msg.time,
+                    deleted_text(key, &msg.text),
+                ],
                 |r| r.get(0),
             )
             .optional()?;
         if exists.is_none() {
+            let picture = msg.avatar.as_deref().map(picture_id);
+            if let (Some(id), Some(data)) = (&picture, &msg.avatar) {
+                tx.execute(
+                    "INSERT OR IGNORE INTO chat_pictures (id, data) VALUES (?1, ?2)",
+                    params![id.as_slice(), data],
+                )?;
+            }
             tx.execute(
                 "INSERT INTO chat_messages (peer, thread_id, sender, text, time_ms, self_sent, avatar)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -452,7 +527,7 @@ fn upsert_chat_notification_tx(
                     msg.text,
                     msg.time,
                     i64::from(msg.self_sent),
-                    msg.avatar,
+                    picture.as_ref().map(|id| id.as_slice()),
                 ],
             )?;
             if !msg.self_sent {
@@ -460,6 +535,22 @@ fn upsert_chat_notification_tx(
             }
         }
     }
+
+    // What the list shows: the notification's latest message, or, when that was deleted
+    // here, the newest one left.
+    let latest_deleted: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM chat_messages
+             WHERE peer = ?1 AND thread_id = ?2 AND deleted = 1 AND text = ?3)
+           AND NOT EXISTS(SELECT 1 FROM chat_messages
+             WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0 AND text = ?4)",
+        params![peer_str, thread_id, deleted_text(key, &latest.text), latest.text],
+        |r| r.get(0),
+    )?;
+    let (snippet, last_sender) = if latest_deleted {
+        newest_shown(tx, peer_str, &thread_id)?.unwrap_or_default()
+    } else {
+        (latest.text.clone(), latest.sender.clone().filter(|_| !latest.self_sent))
+    };
 
     let snapshot_unread = new_incoming_count.min(conv.messages.len() as i64);
     let initial_unread = if is_snapshot { snapshot_unread } else { new_incoming_count };
@@ -532,6 +623,26 @@ fn upsert_chat_notification_tx(
         params![peer_str, n.key, thread_id],
     )?;
     Ok(Some(thread_id))
+}
+
+/// The newest message of a thread that's shown, as the list of chats has it: its text,
+/// and its sender unless that's the user.
+fn newest_shown(
+    c: &Connection,
+    peer_str: &str,
+    thread_id: &str,
+) -> rusqlite::Result<Option<(String, Option<String>)>> {
+    c.query_row(
+        "SELECT text, sender, self_sent FROM chat_messages
+         WHERE peer = ?1 AND thread_id = ?2 AND deleted = 0
+         ORDER BY time_ms DESC, id DESC LIMIT 1",
+        params![peer_str, thread_id],
+        |r| {
+            let (text, sender): (String, Option<String>) = (r.get(0)?, r.get(1)?);
+            Ok(if r.get::<_, i64>(2)? != 0 { (format!("You: {text}"), None) } else { (text, sender) })
+        },
+    )
+    .optional()
 }
 
 /// Which thread a conversation belongs in, and what it's called there.

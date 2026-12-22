@@ -28,6 +28,10 @@ impl Node {
         if let Err(e) = store.seal_queue_with(protector.clone()) {
             tracing::warn!(error = %e, "can't seal the send queue");
         }
+        let key = blake3::derive_key("nectarlink deleted chat messages v1", &secret.to_bytes());
+        if let Err(e) = store.key_deleted_chats(key) {
+            tracing::warn!(error = %e, "can't clear the text of deleted chat messages");
+        }
         let _ = store.reset_interrupted_sending();
         let _ = store.expire_stale_queue_items(crate::now_unix_ms());
         let _ = store.prune_cancelled_transfers(

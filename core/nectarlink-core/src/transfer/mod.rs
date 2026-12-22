@@ -442,7 +442,7 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
         map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
-    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
+    if shared.store.update_transfer_kind(&peer, transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
         take_photo_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);
@@ -454,7 +454,7 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
 /// was there for [`mark_photo_transfer`] to change.
 pub(crate) fn catch_late_photo_mark(shared: &Shared, peer: DeviceId, transfer_id: &str) {
     if take_photo_transfer(peer, transfer_id)
-        && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
+        && shared.store.update_transfer_kind(&peer, transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
     {
         shared.emit(NodeEvent::TimelineChanged);
     }
@@ -474,7 +474,7 @@ pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
         map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
-    if shared.store.delete_timeline_by_ref(transfer_id).unwrap_or(false) {
+    if shared.store.delete_transfer_entry(&peer, transfer_id).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
         take_quiet_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);

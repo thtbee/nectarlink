@@ -213,6 +213,9 @@ async fn fetch_inner(
     let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
     let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
+    if !nectarlink_protocol::messages::is_valid_transfer_id(&transfer) {
+        return Err(Error::Protocol("invalid transfer id".into()));
+    }
     if let Some(dir) = save_to {
         shared.set_incoming_save_to(session.peer, &transfer, dir);
     }

@@ -96,6 +96,8 @@ pub(crate) struct Store {
     conn: Mutex<Connection>,
     data_dir: Option<PathBuf>,
     queue_seal: QueueSeal,
+    /// What a deleted chat message is hashed under ([`Store::key_deleted_chats`]).
+    chat_key: OnceLock<[u8; 32]>,
     /// Each device's toggles as stored, read once: they're checked on every
     /// message (each touch while mirroring), and change only when the user
     /// flips one. Filled and cleared while `conn` is held, so a write never
@@ -303,11 +305,17 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         // What's deleted is overwritten, not left in free pages.
         conn.pragma_update(None, "secure_delete", "ON")?;
+        register_functions(&conn)?;
         migrate(&conn)?;
+        drop_unused_pictures(&conn)?;
+        if data_dir.is_some() {
+            give_back_free_space(&conn);
+        }
         Ok(Store {
             conn: Mutex::new(conn),
             data_dir,
             queue_seal: QueueSeal::default(),
+            chat_key: OnceLock::new(),
             toggles: Mutex::default(),
             peers: Mutex::default(),
             timeline_retention: Mutex::default(),
@@ -324,7 +332,9 @@ impl Store {
     fn lock_conn(&self) -> Result<ConnGuard<'_>> {
         #[cfg(feature = "perf-tests")]
         let asked = std::time::Instant::now();
-        let conn = self.conn.lock().map_err(|_| Error::Internal("store lock poisoned".into()))?;
+        // A panic while it was held rolled its transaction back with it, so the database is
+        // as good as before; refusing every call until a restart helped nobody.
+        let conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
         #[cfg(feature = "perf-tests")]
         let conn = ConnGuard::taken(conn, asked);
         Ok(conn)

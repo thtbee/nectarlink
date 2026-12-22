@@ -453,3 +453,65 @@ fn a_snapshot_without_a_chat_ends_replies_to_it() {
     assert!(store.upsert_chat_notifications_batch(&peer, &[], true).unwrap().is_some());
     assert!(store.chat_threads(&peer).unwrap().iter().all(|t| !t.can_reply()));
 }
+
+fn raw_rows(store: &Store, sql: &str) -> Vec<String> {
+    store.with(|c| c.prepare(sql)?.query_map([], |r| r.get(0))?.collect()).unwrap()
+}
+
+#[test]
+fn a_deleted_message_leaves_no_text_and_the_list_shows_the_one_before() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x67; 32]);
+    let post = |text: &str, at: i64| {
+        store.upsert_chat_notification(&peer, &chat_notification("Alice", text, now_ms + at), None, false)
+    };
+    let thread = post("see you", 0).unwrap().unwrap();
+    post("the door code is blue", 1_000).unwrap();
+    // One an earlier version deleted, with its text still there.
+    store.with(|c| c.execute("UPDATE chat_messages SET deleted = 1 WHERE text = 'see you'", [])).unwrap();
+    post("bye", 2_000).unwrap();
+    store.key_deleted_chats([7; 32]).unwrap();
+
+    let secret = store.chat_messages(&peer, &thread, 10).unwrap().remove(0);
+    assert_eq!(secret.text, "bye");
+    let secret = store.chat_messages(&peer, &thread, 10).unwrap().remove(1);
+    assert!(store.delete_chat_message(&peer, &thread, secret.id).unwrap());
+    let texts = raw_rows(&store, "SELECT text FROM chat_messages ORDER BY time_ms");
+    assert!(texts[0].starts_with("deleted:") && texts[1].starts_with("deleted:"), "{texts:?}");
+    assert_eq!(texts[2], "bye");
+    assert_ne!(texts[1], deleted_text(&[0; 32], "the door code is blue"), "not without the key");
+
+    // The newest one goes too: nothing of it stays in the list either.
+    let newest = store.chat_messages(&peer, &thread, 10).unwrap().remove(0);
+    assert!(store.delete_chat_message(&peer, &thread, newest.id).unwrap());
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), [""]);
+    // A repeated notification doesn't bring it back, nor its text to the list.
+    post("bye", 2_000).unwrap();
+    assert!(store.chat_messages(&peer, &thread, 10).unwrap().is_empty());
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), [""]);
+    post("hello again", 3_000).unwrap();
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), ["hello again"]);
+}
+
+#[test]
+fn a_senders_picture_is_kept_once() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x68; 32]);
+    let post = |text: &str, face: u8, at: i64| {
+        let mut n = chat_notification("Alice", text, now_ms + at);
+        n.conversation.as_mut().unwrap().messages[0].avatar = Some(vec![face; 2_000]);
+        store.upsert_chat_notification(&peer, &n, None, false).unwrap().unwrap()
+    };
+    let thread = post("one", 1, 0);
+    post("two", 1, 1_000);
+    post("three", 2, 2_000);
+    let count = || raw_rows(&store, "SELECT CAST(COUNT(*) AS TEXT) FROM chat_pictures");
+    assert_eq!(count(), ["2"]);
+    let faces: Vec<_> =
+        store.chat_messages(&peer, &thread, 10).unwrap().into_iter().map(|m| m.avatar.unwrap()[0]).collect();
+    assert_eq!(faces, [2, 1, 1]);
+    store.delete_chat_thread(&peer, &thread).unwrap();
+    assert_eq!(count(), ["0"]);
+}
