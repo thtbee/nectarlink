@@ -1389,7 +1389,6 @@ internal fun PcMirrorView(
                                 canSendInput = canSendInputNow,
                                 penTakenNow = { currentPenTaken },
                                 adjustPen = { PenMath.withPrefs(it, currentStylusPrefs) },
-                                isFullScreen = { currentIsFullScreen },
                                 onBumpOverlay = { bumpOverlay() },
                                 onTap = onTap,
                                 onStatus = onStatus,
@@ -1402,7 +1401,6 @@ internal fun PcMirrorView(
                                         },
                                     )
                                 },
-                                onDoubleTapFullScreen = { enterFullScreen(fromButton = true) },
                             ),
                     ) {
                 val pageCorner = if (isFullScreen) 0.dp else 12.dp

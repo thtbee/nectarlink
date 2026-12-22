@@ -65,12 +65,10 @@ internal fun Modifier.pcMirrorPointerGestures(
     canSendInput: () -> Boolean,
     penTakenNow: () -> Boolean,
     adjustPen: (PenSample) -> PenSample,
-    isFullScreen: () -> Boolean,
     onBumpOverlay: () -> Unit,
     onTap: () -> Unit,
     onStatus: (Core.RemoteAccess) -> Unit,
     onHoldHaptic: () -> Unit,
-    onDoubleTapFullScreen: () -> Unit,
 ): Modifier = this
     .pointerInput(appFullScreen, appHasSideControls) {
         if (appFullScreen && !appHasSideControls) {
@@ -149,8 +147,6 @@ internal fun Modifier.pcMirrorPointerGestures(
             zoomSpills = zoomSpills,
             canSendInput = canSendInput,
             penTaken = penTakenNow,
-            isFullScreen = isFullScreen,
-            onDoubleTapFullScreen = onDoubleTapFullScreen,
         )
     }
 
@@ -162,8 +158,8 @@ internal fun Modifier.pcMirrorPointerGestures(
  * - Two fingers scroll, or pinch-zoom the picture (never the PC); a quick
  *   two-finger tap right-clicks where it lands.
  * - Three fingers sideways switch the PC's screen; nothing goes to the PC.
- * - A double tap shows a zoomed picture whole again, or else goes full
- *   screen ([onDoubleTapFullScreen]) when it isn't already.
+ * - A double tap is a double click on the PC, and nothing else: the picture
+ *   stands for the PC. Full screen has its button, and pinching ends a zoom.
  * - A pen near the screen ([PcMirrorViewState.pen]) takes the touch as its palm.
  */
 internal suspend fun PointerInputScope.touchGestures(
@@ -174,8 +170,6 @@ internal suspend fun PointerInputScope.touchGestures(
     zoomSpills: () -> Boolean,
     canSendInput: () -> Boolean,
     penTaken: () -> Boolean,
-    isFullScreen: () -> Boolean,
-    onDoubleTapFullScreen: () -> Unit,
 ) {
     val pen = state.pen
     val swipe = state.swipe
@@ -183,9 +177,6 @@ internal suspend fun PointerInputScope.touchGestures(
     val tapSlop = viewConfiguration.touchSlop
     val scrollStepPx = 16.dp.toPx().coerceAtLeast(1f)
     val tapTimeoutMs = 280L
-    val doubleTapWindowMs = 300L
-    var lastTapUpTimeMs = 0L
-    var lastTapPos = Offset.Zero
 
     awaitEachGesture {
         val cw = size.width.toFloat().coerceAtLeast(1f)
@@ -203,7 +194,7 @@ internal suspend fun PointerInputScope.touchGestures(
         if (pen.ownsTouch(first, penTaken(), SystemClock.uptimeMillis())) {
             return@awaitEachGesture
         }
-        val downTime = System.currentTimeMillis()
+        val downTime = SystemClock.uptimeMillis()
         val downPos = first.position
         // A touch on the black bars beside the picture doesn't click its edge.
         // Zoomed in full screen, the picture covers them where it's drawn.
@@ -261,7 +252,7 @@ internal suspend fun PointerInputScope.touchGestures(
             while (true) {
                 val holding = touchStartedInVideo && !press.down && !twoFingerGesture && press.live()
                 val event = if (holding) {
-                    val waited = System.currentTimeMillis() - downTime
+                    val waited = SystemClock.uptimeMillis() - downTime
                     withTimeoutOrNull((PRESS_HOLD_MS - waited).coerceAtLeast(1L)) { awaitPointerEvent() }
                 } else {
                     awaitPointerEvent()
@@ -437,8 +428,7 @@ internal suspend fun PointerInputScope.touchGestures(
         }
         if (penTookOver) return@awaitEachGesture
 
-        val upTime = System.currentTimeMillis()
-        val elapsed = upTime - downTime
+        val elapsed = SystemClock.uptimeMillis() - downTime
         if (twoFingerGesture && maxPointers == 2 && !didTwoFingerScroll && !didPinch &&
             elapsed <= tapTimeoutMs && touchStartedInVideo
         ) {
@@ -450,24 +440,6 @@ internal suspend fun PointerInputScope.touchGestures(
                 )
                 core.remoteButton(pcId, "right", "click")
             }
-            lastTapUpTimeMs = 0L
-        } else if (maxPointers == 1 && elapsed <= tapTimeoutMs && totalMoved <= tapSlop * 1.5f) {
-            val isDoubleTap =
-                (upTime - lastTapUpTimeMs) <= doubleTapWindowMs &&
-                    hypot(downPos.x - lastTapPos.x, downPos.y - lastTapPos.y) <= tapSlop * 3f
-            if (isDoubleTap && state.zoom.zoomed) {
-                // Zoomed in, a double tap shows the whole screen again.
-                lastTapUpTimeMs = 0L
-                state.zoom = PcZoom()
-            } else if (isDoubleTap && !isFullScreen()) {
-                lastTapUpTimeMs = 0L
-                onDoubleTapFullScreen()
-            } else {
-                lastTapUpTimeMs = upTime
-                lastTapPos = downPos
-            }
-        } else {
-            lastTapUpTimeMs = 0L
         }
     }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -361,7 +362,7 @@ internal fun VoiceTypingBar(
                         val holdThresholdMs = 350L
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
-                            val downTime = System.currentTimeMillis()
+                            val downTime = SystemClock.uptimeMillis()
                             val wasListening = currentIsListening
 
                             if (wasListening) {
@@ -388,7 +389,7 @@ internal fun VoiceTypingBar(
                                         val ev = awaitPointerEvent()
                                         if (ev.changes.none { it.pressed }) break
                                     }
-                                    val heldMs = System.currentTimeMillis() - downTime
+                                    val heldMs = SystemClock.uptimeMillis() - downTime
                                     if (heldMs >= holdThresholdMs) {
                                         stopRecognition()
                                     }
