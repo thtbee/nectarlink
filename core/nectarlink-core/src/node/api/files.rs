@@ -272,7 +272,6 @@ impl Node {
         self.shared.localsend.bound_port()
     }
 
-    /// Returns the LocalSend peers currently discovered on the local network.
     /// LocalSend devices nearby, apart from paired devices that also answer
     /// LocalSend (a NectarLink phone does): those are reached as themselves.
     pub fn localsend_peers(&self) -> Vec<crate::LocalSendPeer> {

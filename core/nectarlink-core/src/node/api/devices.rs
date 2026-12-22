@@ -215,7 +215,6 @@ impl Node {
         }
     }
 
-    /// Devices discovered on the local network that aren't paired yet.
     /// Asks the LAN who's there often while a list of nearby devices is on
     /// screen (pairing), and rarely otherwise, which keeps phones asleep.
     /// No-op without LAN discovery.
@@ -254,6 +253,7 @@ impl Node {
         self.shared.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Devices discovered on the local network that aren't paired yet.
     pub fn discovered_devices(&self) -> Vec<DiscoveredDevice> {
         lock(&self.shared.discovered).values().cloned().collect()
     }

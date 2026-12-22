@@ -388,9 +388,9 @@ pub(crate) struct Shared {
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
     pub(crate) webcam_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
-    /// Stop signals for phone microphone streams arriving here, by phone.
     /// Problem-report requests in flight, both ways.
     pub(crate) diag_asks: crate::diag_ask::State,
+    /// Stop signals for phone microphone streams arriving here, by phone.
     pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Stop signals for a call's sound arriving here, by peer.
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
@@ -470,7 +470,6 @@ pub(crate) struct Shared {
     pub(crate) offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64,
     /// Wakes the clipboard history expiry task when a clip is saved or the limits change.
     pub(crate) clipboard_expiry: Arc<Notify>,
-    /// Peers currently being drained by a per-peer queue runner task.
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.

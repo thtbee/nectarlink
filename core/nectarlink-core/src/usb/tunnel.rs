@@ -183,8 +183,8 @@ pub(super) fn bind_phone_listener(preferred_port: u16) -> Option<std::net::TcpLi
 /// Maximum concurrent accepted connections on the phone loopback listener.
 const MAX_PHONE_LISTENER_CONNECTIONS: usize = 16;
 
-/// Starts the phone-side loopback TCP listener (`127.0.0.1:<preferred_port>`,
-/// falling back to an ephemeral port if busy). Returns the bound TCP port.
+/// Starts the phone-side loopback TCP listener (`127.0.0.1:<preferred_port>`, or the
+/// next free one of its range). Returns the bound TCP port.
 pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) -> Option<u16> {
     let std_listener = bind_phone_listener(preferred_port)?;
     std_listener.set_nonblocking(true).ok()?;

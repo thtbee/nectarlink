@@ -290,12 +290,6 @@ impl Node {
         self.shared.clipboard_history.set_enabled(enabled)
     }
 
-    /// Whether copying something already in clipboard history moves it to the
-    /// top of recent clips (#1293).
-    pub fn clipboard_history_move_to_top(&self) -> bool {
-        self.shared.clipboard_history.move_to_top()
-    }
-
     /// Sets whether copying something already in clipboard history moves it to
     /// the top of recent clips (#1293).
     pub fn set_clipboard_history_move_to_top(&self, move_to_top: bool) -> Result<()> {

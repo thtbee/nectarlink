@@ -85,7 +85,6 @@ pub(super) fn remember_sighting<V>(
     map.insert(id, value);
 }
 
-/// Announces this device on the LAN and watches for others.
 /// Tries to start LAN discovery again, waiting longer each time, until it
 /// runs or the node stops (#466). One task at a time.
 pub(super) fn retry_lan_discovery(shared: &Arc<Shared>) {
@@ -121,6 +120,7 @@ pub(super) fn retry_lan_discovery(shared: &Arc<Shared>) {
     });
 }
 
+/// Announces this device on the LAN and watches for others.
 pub(super) fn start_lan_discovery(shared: &Arc<Shared>) -> Result<()> {
     if crate::loopback::only() {
         return Ok(()); // mDNS listens on the network.

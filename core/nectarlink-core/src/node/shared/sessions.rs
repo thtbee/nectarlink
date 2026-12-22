@@ -534,7 +534,6 @@ impl Shared {
         probe_ep.close().await;
     }
 
-    /// Sends a message to every connected device.
     /// Tells `session`'s peer of the newest builds this device heard of.
     async fn send_update_hints(&self, session: &Session) {
         if !self.offers(&session.peer, nectarlink_protocol::messages::UPDATE_HINT).unwrap_or(false) {
@@ -549,6 +548,7 @@ impl Shared {
         }
     }
 
+    /// Sends a message to every connected device.
     pub(in crate::node) async fn broadcast(&self, env: Envelope) {
         for session in self.live_sessions() {
             if let Err(e) = session.send(env.clone()).await {

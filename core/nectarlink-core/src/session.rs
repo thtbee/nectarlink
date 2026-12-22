@@ -74,8 +74,6 @@ pub(crate) use handshake::*;
 pub use paths::*;
 pub(crate) use streams::*;
 
-/// A live session. Cheap to share; dropping the last handle does not close
-/// the connection (call [`Session::close`]).
 /// Runs a session's end once its task is over, normally or by a panic: cancels its
 /// work, fails the requests still waiting, then `on_end`.
 ///
@@ -109,6 +107,8 @@ impl<F: FnOnce(Arc<Session>)> Drop for SessionEnd<F> {
 /// Numbers sessions in the order they're made, process-wide ([`Session::epoch`]).
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 
+/// A live session. Cheap to share; dropping the last handle does not close
+/// the connection (call [`Session::close`]).
 pub(crate) struct Session {
     pub peer: DeviceId,
     /// From this connection's hello, not a previous connection's saved capabilities.
@@ -709,7 +709,6 @@ impl Session {
     }
 }
 
-/// Whether `mac` is the Wake-on-LAN address of a PC paired with this device.
 /// 16-bit PCM the player can take: a sane rate, mono or stereo, and whole
 /// frames. A rate or layout out of range would play at the wrong speed, and
 /// a ragged length makes a misaligned write to the audio device.

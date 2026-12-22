@@ -137,11 +137,6 @@ pub(super) fn bad_message_reply(req_id: Option<u64>, msg_type: &str, err: &Error
     Some(Envelope::error(ErrorCode::BadMessage, format!("malformed {msg_type}")).reply_to(Some(id)))
 }
 
-/// Requests that can take a while (the phone's user or apps, a whole photo
-/// to send) run on a task of their own so they never stall the control
-/// stream (heartbeats, and other messages). Ones whose order matters
-/// (clipboard, media and call commands: pause after play, unmute after
-/// mute) stay in order on the stream.
 /// Requests that stay in order on the stream, but wait for the phone's owner
 /// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
 /// then run beside it like [`is_background_rpc`].
@@ -149,6 +144,11 @@ pub(super) fn asks_when_unsure(t: &str) -> bool {
     matches!(t, types::MIC_START | types::PHOTOS_DELETE | types::PHONE_TOGGLE_SET)
 }
 
+/// Requests that can take a while (the phone's user or apps, a whole photo
+/// to send) run on a task of their own so they never stall the control
+/// stream (heartbeats, and other messages). Ones whose order matters
+/// (clipboard, media and call commands: pause after play, unmute after
+/// mute) stay in order on the stream.
 pub(super) fn is_background_rpc(t: &str) -> bool {
     matches!(
         t,
