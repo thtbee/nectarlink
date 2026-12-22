@@ -76,6 +76,20 @@ impl Shared {
         }
         lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
         let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), notify_peer);
+        self.trim_cancelled(peer);
+    }
+
+    /// Lets go of cancelled transfers of `peer` the store has let go of, now and then:
+    /// a device can name any number of them.
+    fn trim_cancelled(&self, peer: DeviceId) {
+        let many = {
+            let cancelled = lock(&self.cancelled_transfers);
+            cancelled.iter().filter(|(p, _)| *p == peer).count() > crate::store::MAX_CANCELLED_PER_PEER + 256
+        };
+        if many && let Ok(kept) = self.store.list_cancelled_transfers() {
+            let kept: std::collections::HashSet<_> = kept.into_iter().collect();
+            lock(&self.cancelled_transfers).retain(|entry| entry.0 != peer || kept.contains(entry));
+        }
     }
 
     pub(crate) fn clear_transfer_cancel_notification(&self, peer: DeviceId, id: &str) {
@@ -407,6 +421,7 @@ impl Shared {
         };
         if peer != DeviceId([0; 32]) && !id.is_empty() {
             let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), false);
+            self.trim_cancelled(peer);
         }
         // Remove any queued outgoing transfer belonging to `peer` so a cancel
         // arriving while the item is Waiting, idle after disconnect, or after

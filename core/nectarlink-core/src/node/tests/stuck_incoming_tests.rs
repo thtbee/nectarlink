@@ -720,3 +720,20 @@ async fn unseen_peer_cancel_and_offline_local_cancel_block_future_offers_and_que
     assert!(gone(&offline_dir).await, "rejecting a cancelled offer removes leftover partials");
     restarted.shutdown().await;
 }
+
+#[tokio::test]
+async fn only_so_many_cancelled_transfers_of_one_device_are_remembered() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir).await;
+    let most = crate::store::MAX_CANCELLED_PER_PEER;
+    for n in 0..most + 600 {
+        node.shared.record_transfer_cancelled(SENDER, &format!("transfer-{n}"), false);
+    }
+    assert_eq!(node.shared.store.list_cancelled_transfers().unwrap().len(), most);
+    assert!(lock(&node.shared.cancelled_transfers).len() <= most + 256);
+    assert!(
+        node.shared.is_transfer_cancelled(SENDER, &format!("transfer-{}", most + 599)),
+        "the newest stay"
+    );
+    node.shutdown().await;
+}

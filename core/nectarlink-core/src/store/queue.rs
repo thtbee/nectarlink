@@ -22,6 +22,9 @@ const FINISHED_TRANSFER_RETENTION_SECS: i64 = 8 * 24 * 60 * 60;
 const MAX_FINISHED_TRANSFERS: i64 = 500;
 /// Cap on persisted cancelled transfer records to keep the table bounded.
 const MAX_CANCELLED_TRANSFERS: usize = 4096;
+/// Cancelled transfers remembered for one device, newest first; those it still has to
+/// be told about come on top.
+pub(crate) const MAX_CANCELLED_PER_PEER: usize = 1024;
 
 impl Store {
     /// Seals queued content with `protector` from now on, and seals what
@@ -163,6 +166,14 @@ impl Store {
                     cancelled_at = MAX(cancelled_at, excluded.cancelled_at),
                     notify_peer = excluded.notify_peer",
                 params![peer_str, transfer_id, now_unix, notify],
+            )?;
+            c.execute(
+                "DELETE FROM cancelled_transfers
+                 WHERE peer_id = ?1 AND notify_peer = 0 AND rowid NOT IN (
+                     SELECT rowid FROM cancelled_transfers WHERE peer_id = ?1
+                     ORDER BY cancelled_at DESC, rowid DESC LIMIT ?2
+                 )",
+                params![peer_str, MAX_CANCELLED_PER_PEER as i64],
             )?;
             Ok(())
         })
