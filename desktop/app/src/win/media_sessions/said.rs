@@ -10,8 +10,7 @@
 //! a session's change events right after the swap, on the queue that did it
 //! and one at a time, so nothing is swapped while a handler of the session
 //! runs. They're read there and nowhere else, except once for a session that
-//! says nothing (see [`QUIET`]): a new one, or one that NectarLink just told to
-//! do something.
+//! says nothing (see [`QUIET`]).
 
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session, MediaPropertiesChangedEventArgs,
@@ -20,8 +19,8 @@ use windows::Media::Control::{
 
 use super::*;
 
-/// How long a session may say nothing, when it's new or after a command, before
-/// it's read without waiting for it to: a paused player can stay quiet for hours.
+/// How long a new session may say nothing before it's read without waiting
+/// for it to: a paused player can stay quiet for hours.
 pub(super) const QUIET: Duration = Duration::from_millis(300);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -92,13 +91,19 @@ impl Heard {
         self.times += 1;
     }
 
-    /// A command to the session was done at `now`; it had said something
-    /// `times` times before that. Some players don't say that they paused or
-    /// played (#1157), so one that hasn't said anything since is read once more.
-    pub(super) fn told(&mut self, times: u64, now: Instant) {
-        if self.times == times {
-            self.settled = false;
-            self.since = now;
+    /// The session took a command to play (`play`) or pause; it had said
+    /// something `times` times before that. Some players don't say that they
+    /// did it (#1157), so until one speaks up it counts as done.
+    pub(super) fn did(&mut self, times: u64, play: bool) {
+        if self.times != times {
+            return;
+        }
+        if let Some(playback) = self.said.as_mut().and_then(|said| said.playback.as_mut()) {
+            playback.status = if play {
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing
+            } else {
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused
+            };
         }
     }
 
@@ -202,14 +207,14 @@ impl Watched {
         lock(&self.heard).read(said);
     }
 
-    /// How often it said something, for [`Watched::told`].
+    /// How often it said something, for [`Watched::did`].
     pub(super) fn times(&self) -> u64 {
         lock(&self.heard).times()
     }
 
-    /// See [`Heard::told`].
-    pub(super) fn told(&self, times: u64) {
-        lock(&self.heard).told(times, Instant::now());
+    /// See [`Heard::did`].
+    pub(super) fn did(&self, times: u64, play: bool) {
+        lock(&self.heard).did(times, play);
     }
 
     /// Whether it's still to be heard or read.
@@ -231,7 +236,7 @@ impl Watched {
 }
 
 /// Copies what `session` says now. Only from its own event handlers (see the
-/// module's notes), and from [`Watched::read_if_quiet`].
+/// module's notes), and once from [`Watched::read_if_quiet`].
 fn read(session: &Session) -> Said {
     let playback = || -> windows::core::Result<Playback> {
         let info = session.GetPlaybackInfo()?;

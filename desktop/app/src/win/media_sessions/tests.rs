@@ -380,32 +380,30 @@ fn a_session_is_read_off_its_own_queue_once_at_most() {
 
 /// AIMP and Spotifast don't always say that they paused (#1157).
 #[test]
-fn a_player_that_says_nothing_after_a_command_is_read_once_more() {
+fn a_player_that_says_nothing_after_a_command_counts_as_having_done_it() {
     use GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
     let start = Instant::now();
-    let at = |ms: u64| start + Duration::from_millis(ms);
     let mut heard = Heard::new(None, start);
+    heard.did(0, false);
+    assert_eq!(heard.said(), None, "nothing known about it yet");
     heard.say(said(Status::Playing, 10));
 
-    // Told to pause, and silent about it.
+    // Told to pause, and silent about it: the next press plays.
     let times = heard.times();
-    heard.told(times, at(1_000));
-    assert!(!heard.read_due(at(1_100)), "it may still say something");
+    heard.did(times, false);
+    assert_eq!(heard.said(), Some(said(Status::Paused, 10)));
+    assert!(!heard.read_due(start + Duration::from_secs(60)), "nor is it read for that (#1510)");
+    heard.did(times, true);
     assert_eq!(heard.said(), Some(said(Status::Playing, 10)));
-    assert!(heard.read_due(at(1_300)));
-    heard.read(said(Status::Paused, 20));
-    assert_eq!(heard.said(), Some(said(Status::Paused, 20)));
-    assert!(!heard.read_due(at(60_000)), "once");
 
-    // One that says so, before the command is done or after, isn't read.
-    let before = heard.times();
+    // What it says itself counts, before the command is done or after.
     heard.say(said(Status::Playing, 30));
-    heard.told(before, at(2_000));
-    assert!(!heard.read_due(at(60_000)));
+    heard.did(times, false);
+    assert_eq!(heard.said(), Some(said(Status::Playing, 30)));
     let times = heard.times();
-    heard.told(times, at(3_000));
-    heard.say(said(Status::Paused, 40));
-    assert!(!heard.read_due(at(60_000)));
+    heard.did(times, false);
+    heard.say(said(Status::Playing, 40));
+    assert_eq!(heard.said(), Some(said(Status::Playing, 40)));
 }
 
 #[test]

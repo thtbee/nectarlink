@@ -78,7 +78,7 @@ fn run_on(watched: &Watched, action: MediaAction, position: Option<u64>) -> Resu
 }
 
 /// Runs a command from a phone or NectarLink on one of this PC's sessions,
-/// then reads the sessions again shortly after, in case the player doesn't
+/// then looks at the sessions again shortly after, in case the player doesn't
 /// say what changed (#1157).
 pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Result<(), MediaError> {
     // SAFETY: ensures the caller thread is in the multithreaded COM apartment before WinRT async calls.
@@ -89,7 +89,9 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     let result = session_for(player).and_then(|session| {
         let times = session.times();
         let result = run_on(&session, action, position);
-        session.told(times);
+        if result.is_ok() && matches!(action, MediaAction::Play | MediaAction::Pause) {
+            session.did(times, action == MediaAction::Play);
+        }
         result
     });
     let state = match &result {
