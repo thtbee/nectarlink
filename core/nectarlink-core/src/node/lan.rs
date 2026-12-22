@@ -20,9 +20,42 @@ pub(super) fn stop_lan_discovery(shared: &Arc<Shared>) {
 /// looking up, so a paired device found while it was being dialed (right
 /// after a restart) never counted as on this network, and a home network
 /// numbered outside the private ranges refused it (#131).
+///
+/// An announcement can also name a relay, and iroh connects to one it's told
+/// of whether or not it's in the relay map. Anything on the network can
+/// announce any device's ID, so while relays are off the relay is left out,
+/// and only the addresses count.
 pub(super) struct SeenOnLan<T> {
     pub(super) inner: T,
     pub(super) seen: Arc<dyn Fn(&iroh::address_lookup::EndpointInfo) + Send + Sync>,
+    /// Whether relays may be used now ([`Shared::internet_on`]).
+    pub(super) relays: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+impl<T> SeenOnLan<T> {
+    /// `inner` as `shared` uses it.
+    pub(super) fn new(shared: &Arc<Shared>, inner: T) -> Self {
+        let (recorder, switch) = (Arc::downgrade(shared), Arc::downgrade(shared));
+        Self {
+            inner,
+            seen: Arc::new(move |info| {
+                if let Some(shared) = recorder.upgrade() {
+                    record_mdns_sighting(&shared, info);
+                }
+            }),
+            relays: Arc::new(move || switch.upgrade().is_some_and(|shared| shared.internet_on())),
+        }
+    }
+}
+
+/// `item` without the relays it names.
+fn without_relays(item: iroh::address_lookup::Item) -> iroh::address_lookup::Item {
+    if item.endpoint_info().relay_urls().next().is_none() {
+        return item;
+    }
+    let mut info = item.endpoint_info().clone();
+    info.data.clear_relay_urls();
+    iroh::address_lookup::Item::new(info, item.provenance(), item.last_updated())
 }
 
 impl<T: std::fmt::Debug> std::fmt::Debug for SeenOnLan<T> {
@@ -45,12 +78,12 @@ impl<T: iroh::address_lookup::AddressLookup> iroh::address_lookup::AddressLookup
         >,
     > {
         use n0_future::StreamExt;
-        let seen = Arc::clone(&self.seen);
+        let (seen, relays) = (Arc::clone(&self.seen), Arc::clone(&self.relays));
         let found = self.inner.resolve(endpoint_id)?;
-        Some(Box::pin(found.inspect(move |item| {
-            if let Ok(item) = item {
-                seen(item.endpoint_info());
-            }
+        Some(Box::pin(found.map(move |item| {
+            let item = item?;
+            seen(item.endpoint_info());
+            Ok(if relays() { item } else { without_relays(item) })
         })))
     }
 }
@@ -197,15 +230,7 @@ pub(super) fn install_mdns_locked(
             }
         }
     }
-    let recorder = Arc::downgrade(shared);
-    lookups.add(SeenOnLan {
-        inner: mdns.clone(),
-        seen: Arc::new(move |info| {
-            if let Some(shared) = recorder.upgrade() {
-                record_mdns_sighting(&shared, info);
-            }
-        }),
-    });
+    lookups.add(SeenOnLan::new(shared, mdns.clone()));
 
     let weak = Arc::downgrade(shared);
     tokio::spawn(async move {

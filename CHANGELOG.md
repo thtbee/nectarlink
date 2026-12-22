@@ -321,6 +321,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **With Connect over mobile data off, NectarLink contacts no relay server at all.** A device on the same
+  network could name one when it announced itself, and NectarLink connected to it, which showed that
+  server the PC's or phone's internet address and device ID. Nothing you share was sent.
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
