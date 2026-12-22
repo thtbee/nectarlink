@@ -980,3 +980,28 @@ fn set_media_suppresses_empty_to_empty_and_preserves_device_order() {
     let ids: Vec<&str> = s.media.iter().map(|p| p.player.id.as_str()).collect();
     assert_eq!(ids, vec!["b1"]);
 }
+
+#[test]
+fn another_pc_is_never_taken_for_the_phone() {
+    let device = |n: u8, kind: DeviceKind, online: bool| {
+        let mut d = DeviceView::from(paired(n, i64::from(n)));
+        d.info.kind = kind;
+        if online {
+            d.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 3 };
+        }
+        d
+    };
+    let id = |d: Option<&DeviceView>| d.map(|d| d.id.0[0]);
+    let pc = device(1, DeviceKind::Desktop, true);
+    let away = device(2, DeviceKind::Phone, false);
+    let near = device(3, DeviceKind::Tablet, true);
+
+    let all = [pc.clone(), away.clone(), near.clone()];
+    assert_eq!(id(phone_to_use(&all, None)), Some(3));
+    assert_eq!(id(phone_to_use(&all, Some(pc.id))), Some(3));
+    assert_eq!(id(phone_to_use(&all, Some(away.id))), Some(3));
+    // Only the PC is connected: the phone is still the phone.
+    let one = [pc.clone(), away.clone()];
+    assert_eq!(id(phone_to_use(&one, None)), Some(2));
+    assert_eq!(id(phone_to_use(&[pc], None)), None);
+}

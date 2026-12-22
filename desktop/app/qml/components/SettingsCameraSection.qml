@@ -4,11 +4,23 @@ import app.nectarlink
 
 // Settings, Camera: webcam, photos and scans.
 SettingsSection {
+    id: section
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand webcamVideoPicker
     required property Flickable contentFlickable
 
+    // The paired phones and tablets (`[{ id, name }]`): another PC has no camera to lend.
+    readonly property var phones: {
+        const out = []
+        if (DeviceList.revision < 0)
+            return out
+        for (let i = 0; i < DeviceList.count; i++) {
+            if (settingsLogic.roleOf(DeviceList.roleAt(i, "kind"), DeviceList.roleAt(i, "os")) !== "pc")
+                out.push({ id: DeviceList.deviceIdAt(i), name: DeviceList.deviceNameAt(i) })
+        }
+        return out
+    }
     settingsSection: "camera"
     iconPath: page.category("camera").icon
     title: page.sectionTitle("camera")
@@ -155,25 +167,28 @@ SettingsSection {
 
                 Divider {
                     width: parent.width
-                    visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
+                    visible: (Webcam.source === "camera" || Webcam.source === "screen") && section.phones.length > 1
                 }
                 ListRow {
+                    id: phoneRow
                     objectName: "webcamPhoneRow"
                     width: parent.width
-                    visible: (Webcam.source === "camera" || Webcam.source === "screen") && DeviceList.count > 1
+                    visible: (Webcam.source === "camera" || Webcam.source === "screen") && section.phones.length > 1
                     iconPath: StrokeIcons.phone
+                    stackBelow: true
                     title: qsTranslate("SettingsPage", "Phone")
-                    Row {
+                    Flow {
+                        width: phoneRow.trailingRoom
                         spacing: 8
                         Repeater {
-                            model: DeviceList
+                            objectName: "webcamPhoneRepeater"
+                            model: section.phones
                             delegate: Chip {
-                                required property string deviceId
-                                required property string name
+                                required property var modelData
                                 interactive: true
-                                text: name
-                                selected: Webcam.selectedPhone === deviceId
-                                onClicked: Webcam.selectPhone(deviceId)
+                                text: modelData.name
+                                selected: Webcam.selectedPhone === modelData.id
+                                onClicked: Webcam.selectPhone(modelData.id)
                             }
                         }
                     }

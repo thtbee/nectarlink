@@ -227,11 +227,13 @@ fn ensure_worker() {
     }
 }
 
+/// The connected phones. Another PC isn't one: it would leave this PC muted and play nothing.
 fn online_peers(node: &nectarlink_core::Node) -> Vec<nectarlink_core::DeviceId> {
     node.paired_devices()
         .unwrap_or_default()
         .into_iter()
-        .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
+        .map(crate::state::DeviceView::from)
+        .filter(|d| !d.is_pc() && d.is_online())
         .map(|d| d.id)
         .collect()
 }
