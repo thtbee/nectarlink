@@ -86,20 +86,14 @@ jobs:
           # CI must have built and tested this commit, or one with only docs
           # after it: CI skips its builds for a docs-only push, so a passing
           # run on the newest commit alone doesn't mean its code was tested.
-          # The newest passing push run whose Windows app job ran is the last
-          # tested commit (a failure, or a run still going, waits for the
-          # next slot).
+          # ci_runs.py names the newest commit CI built and tested (a failure,
+          # or a run still going, waits for the next slot).
           tested=""
           if [ "$SKIP_CI_CHECK" = "true" ]; then
             echo "::warning::building ${commit:0:7} before CI on main has passed (skip_ci_check)"
             tested="$commit"
           fi
-          [ -n "$tested" ] || for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50" \
-            --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
-            built_here=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%%:*}/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.name == "Windows app (x64)" and .conclusion == "success")] | length')
-            if [ "$built_here" -gt 0 ]; then tested="${run#*:}"; break; fi
-          done
+          [ -n "$tested" ] || tested=$(python3 .github/scripts/ci_runs.py built)
           [ -n "$tested" ] || no "no CI run on main has built and tested the code yet"
           if [ "$tested" != "$commit" ]; then
             git merge-base --is-ancestor "$tested" "$commit" ||

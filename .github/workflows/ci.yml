@@ -16,12 +16,12 @@ permissions:
   contents: read
 
 # A newer run on the same branch or pull request cancels the older one. Main
-# never cancels its own runs, so every commit on it gets a full result: each
-# commit is its own group there (with one shared group, a newer run still
-# replaces one waiting behind the run going). Canary and Nightly take the newest passing run, so a slower run finishing
-# after a newer one changes nothing.
+# never cancels a run that's going, but only the newest push waits behind it:
+# the ones in between never run, and the next run builds what they changed
+# (the "changes" job compares with the last commit that passed). A run started
+# by hand has its own group, so a push can't take its place.
 concurrency:
-  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
@@ -42,6 +42,9 @@ jobs:
     name: What changed
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read  # which commit on main passed last
     outputs:
       code: ${{ steps.diff.outputs.code }}
       core: ${{ steps.diff.outputs.core }}
@@ -64,7 +67,7 @@ jobs:
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.event.pull_request.base.sha }}
           PR_SCOPE: ${{ inputs.pr_scope }}
         run: |
@@ -87,8 +90,11 @@ jobs:
                 surfaces --all
               fi ;;
             push)
-              if readable "$BEFORE"; then
-                git -c core.quotepath=off diff --name-only --no-renames "$BEFORE" HEAD | surfaces --push
+              # Not the push before this one: that may never have run.
+              passed=$(python3 .github/scripts/ci_runs.py passed || true)
+              if readable "$passed" && git merge-base --is-ancestor "$passed" HEAD; then
+                echo "Comparing with $passed, the last commit that passed"
+                git -c core.quotepath=off diff --name-only --no-renames "$passed" HEAD | surfaces --push
               else
                 surfaces --all
               fi ;;
