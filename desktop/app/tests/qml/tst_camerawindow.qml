@@ -63,6 +63,55 @@ Item {
             tryVerify(() => shapeIs(win, 16 / 9))
         }
 
+        // The phone dropped out: said within two seconds, on the last picture,
+        // long before the connection is given up.
+        function test_a_stopped_picture_says_so_until_the_next_one() {
+            const note = find(win.contentItem, (i) => i.objectName === "cameraStalled")
+            verify(!note.visible)
+            video(win).frames = 1
+            verify(!win.stalled)
+            tryVerify(() => note.visible, 4000)
+            tryCompare(video(win), "opacity", 0.5)
+            video(win).frames = 2
+            verify(!note.visible, "a new picture: it goes on")
+            Webcam.activeSource = "screen"
+            wait(2200)
+            verify(!win.stalled, "a phone's still screen sends nothing new, and that's fine")
+        }
+
+        function test_an_offline_phone_is_named_and_the_window_keeps_its_shape() {
+            DeviceList.clear()
+            DeviceList.append({ deviceId: "phone-1", name: "Pixel", kind: "phone", online: false })
+            DeviceList.revision += 1
+            try {
+                video(win).frameSize = Qt.size(1080, 1920)
+                tryVerify(() => shapeIs(win, 9 / 16))
+                Webcam.phase = "idle"
+                video(win).frameSize = Qt.size(0, 0)
+                wait(50)
+                verify(shapeIs(win, 9 / 16), "the last picture's shape")
+                verify(find(win.contentItem, (i) => i.text === "Pixel is offline." && i.visible))
+                const start = find(win.contentItem, (i) => i.text === "Start camera" && i.clicked !== undefined)
+                verify(!start.visible, "nothing to start while it's away")
+                DeviceList.setProperty(0, "online", true)
+                DeviceList.revision += 1
+                verify(start.visible)
+            } finally {
+                DeviceList.clear()
+                DeviceList.revision += 1
+            }
+        }
+
+        function test_controls_over_the_picture_are_white_in_every_theme() {
+            for (const look of ["bloom", "graphite", "hive"]) {
+                Preferences.theme = look
+                const pin = button(win, win.onTop ? "Don't keep on top" : "Keep on top")
+                compare(pin.iconColor.toString(), "#ffffff", look)
+                verify(pin.tonal === win.onTop)
+            }
+            Preferences.theme = "bloom"
+        }
+
         function test_turning_turns_only_this_window() {
             const turn = button(win, "Turn the picture (Ctrl+R)")
             verify(turn)

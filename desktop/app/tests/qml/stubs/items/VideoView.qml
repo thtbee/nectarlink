@@ -19,6 +19,8 @@ Item {
     property bool watchChanges: false
     property bool changedSinceFrozen: false
     property bool sizing: false
+    // New pictures so far.
+    property int frames: 0
     property size frameSize: Qt.size(1080, 2400)
     signal textCommitted(string text)
 
