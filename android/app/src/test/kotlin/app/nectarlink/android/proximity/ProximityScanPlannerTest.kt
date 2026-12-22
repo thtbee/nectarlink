@@ -133,8 +133,30 @@ class ProximityScanPlannerTest {
         planner.apply(spec(target("pc", 10)), now + ProximityScanPlanner.RETRY_MS)
         assertEquals(spec(target("pc", 10)), planner.running)
         planner.failed()
-        planner.apply(spec(target("pc", 10)), now + ProximityScanPlanner.RETRY_MS + 5_000)
+        // Not at once: a phone that always refuses would be asked without end.
+        val started = now + ProximityScanPlanner.RETRY_MS
+        assertEquals(started + ProximityScanPlanner.RETRY_MS, planner.apply(spec(target("pc", 10)), started + 5_000))
+        assertEquals(2, scanner.started.size)
+        planner.apply(spec(target("pc", 10)), started + ProximityScanPlanner.RETRY_MS)
         assertEquals(3, scanner.started.size)
+    }
+
+    @Test
+    fun `a scan that keeps stopping waits longer each time until something is heard`() {
+        val waits = (1..8).map { ProximityScanPlanner.backoffMs(it) / 1_000 }
+        assertEquals(listOf<Long>(30, 60, 120, 240, 480, 900, 900, 900), waits)
+
+        val scanner = FakeScanner()
+        val planner = ProximityScanPlanner(scanner, ignore)
+        val now = 10 * window + 1_000
+        planner.apply(spec(target("pc", 10)), now)
+        planner.failed()
+        planner.failed()
+        planner.apply(spec(target("pc", 10)), now + 45_000)
+        assertEquals(1, scanner.started.size)
+        planner.works()
+        planner.apply(spec(target("pc", 10)), now + 46_000)
+        assertEquals(2, scanner.started.size)
     }
 
     @Test

@@ -128,7 +128,7 @@ class MmsPduTest {
             attachments = emptyList(),
             transactionId = "nl-7",
         )
-        val parsed = PhoneSms.parseMmsPdu(pdu)!!
+        val parsed = MmsPduReader.parseMmsPdu(pdu)!!
         assertEquals(
             listOf("+15550100", "+15550199", "+15550142"),
             parsed.recipients,
@@ -228,13 +228,13 @@ class MmsPduTest {
                             randomBytes[k] = (randomBytes[k].toInt() or 0x80).toByte()
                         }
                     }
-                    val uintvar = PhoneSms.readUintvar(randomBytes, if (len > 0) rng.nextInt(len) else 0)
+                    val uintvar = MmsPduReader.readUintvar(randomBytes, if (len > 0) rng.nextInt(len) else 0)
                     if (uintvar != null) {
                         assertTrue(uintvar.first >= 0)
                         assertTrue(uintvar.second <= randomBytes.size)
                     }
                     // Must never throw on arbitrary/corrupted bytes
-                    PhoneSms.parseMmsPdu(randomBytes)
+                    MmsPduReader.parseMmsPdu(randomBytes)
                 }
                 1 -> {
                     // Valid round-trip buildMmsSendReqPdu + parseMmsPdu
@@ -256,7 +256,7 @@ class MmsPduTest {
                         attachments = attachments,
                         transactionId = txId,
                     )
-                    val parsed = PhoneSms.parseMmsPdu(pdu)
+                    val parsed = MmsPduReader.parseMmsPdu(pdu)
                     assertNotNull("Valid SendReq PDU should parse at iter=$iter", parsed)
                     assertEquals(0x80, parsed!!.messageType)
                     assertEquals(txId, parsed.transactionId)
@@ -287,7 +287,7 @@ class MmsPduTest {
                             }
                         }
                     }
-                    PhoneSms.parseMmsPdu(mutated)
+                    MmsPduReader.parseMmsPdu(mutated)
                 }
             }
         }
