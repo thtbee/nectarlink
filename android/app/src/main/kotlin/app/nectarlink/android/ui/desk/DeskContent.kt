@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -54,7 +55,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -420,6 +421,7 @@ internal fun DeskContent(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
+                            enabled = !customizing,
                             onClickLabel = stringResource(if (awake) R.string.desk_hide_controls else R.string.desk_show_controls),
                         ) {
                             touch()
@@ -469,7 +471,7 @@ internal fun DeskContent(
                         if (reduced) tween(120) else spring(dampingRatio = 0.77f, stiffness = 380f),
                         label = "topFraction",
                     )
-                    val stripAlpha by animateFloatAsState(
+                    val stripAlpha = animateFloatAsState(
                         when {
                             awake -> 0f
                             night -> 0.4f
@@ -494,7 +496,9 @@ internal fun DeskContent(
                             .graphicsLayer {
                                 translationX = dx.dp.toPx()
                                 translationY = dy.dp.toPx()
-                            },
+                            }
+                            // Behind Customize, TalkBack finds only the sheet.
+                            .then(if (customizing) Modifier.clearAndSetSemantics {} else Modifier),
                     ) {
                         val top: @Composable (Modifier) -> Unit = { m ->
                             Column(
@@ -558,7 +562,7 @@ internal fun DeskContent(
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(start = 8.dp)
-                                            .alpha(stripAlpha),
+                                            .fades(stripAlpha),
                                         enabled = !awake,
                                     )
                                 }
@@ -581,7 +585,7 @@ internal fun DeskContent(
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
                                         .padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
-                                        .alpha(stripAlpha),
+                                        .fades(stripAlpha),
                                     enabled = !awake,
                                 )
                             }
@@ -691,7 +695,7 @@ internal fun DeskContent(
 
         if (pages.size > 1) {
             val drifting = currentPage == DeskPage.Clock && !pagerState.isScrollInProgress
-            val indicatorAlpha by animateFloatAsState(
+            val indicatorAlpha = animateFloatAsState(
                 targetValue = when {
                     customizing -> 0f
                     currentPage != DeskPage.Clock -> if (night) 0.65f else 0.85f
@@ -715,7 +719,7 @@ internal fun DeskContent(
                             translationY = dy.dp.toPx()
                         }
                     }
-                    .alpha(indicatorAlpha),
+                    .fades(indicatorAlpha),
             ) {
                 DeskPageIndicator(
                     pages = pages,
@@ -769,8 +773,10 @@ private fun DeskPageIndicator(
                 else -> colors.onSurfaceVariant.copy(alpha = 0.45f)
             }
             Box(
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.TopCenter,
                 modifier = Modifier
+                    // Small dots, but room for a finger under them.
+                    .sizeIn(minWidth = 40.dp, minHeight = 48.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -803,12 +809,12 @@ private fun DeskNoticePill(text: String, night: Boolean, onDismiss: () -> Unit) 
     val colors = MaterialTheme.colorScheme
     val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(20.dp)
     val dismiss = stringResource(R.string.action_dismiss)
-    val alpha by animateFloatAsState(if (night) 0.55f else 0.95f, tween(400), label = "noticeAlpha")
+    val alpha = animateFloatAsState(if (night) 0.55f else 0.95f, tween(400), label = "noticeAlpha")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .alpha(alpha)
+            .fades(alpha)
             .padding(horizontal = 16.dp)
             .heightIn(min = 44.dp)
             .clip(shape)

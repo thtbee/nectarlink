@@ -167,7 +167,7 @@ class RecorderService : Service() {
             Log.w(TAG, "can't enter recorder foreground service", it)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_microphone)
             running = false
             paused = false
             _session.value = RecorderSession(lastSavedId = _session.value.lastSavedId)
@@ -560,7 +560,7 @@ class RecorderService : Service() {
         private fun send(context: Context, intent: Intent) {
             ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "recorder action refused: ${intent.action}", it)
-                ForegroundServiceStart.showRetry(context)
+                ForegroundServiceStart.showRetry(context, R.string.start_failed_microphone)
             }
         }
 

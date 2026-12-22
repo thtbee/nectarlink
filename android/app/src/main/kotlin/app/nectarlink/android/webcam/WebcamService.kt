@@ -163,7 +163,7 @@ class WebcamService : LifecycleService() {
             Log.w(TAG, "can't enter camera foreground service", e)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_camera)
             stopStreaming()
             (application as NectarlinkApplication).core.declineWebcamRequest(targetPc)
             return
@@ -438,7 +438,7 @@ class WebcamService : LifecycleService() {
                 .putExtra(EXTRA_CAMERA, camera)
             return ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start webcam service", it)
-                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context)
+                if (context is android.app.Activity) ForegroundServiceStart.showRetry(context, R.string.start_failed_camera)
             }.isSuccess
         }
 

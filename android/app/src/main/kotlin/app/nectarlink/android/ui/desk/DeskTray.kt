@@ -402,7 +402,7 @@ internal fun Transport(
                 icon = NectarIcons.forPlayback(playing),
                 description = stringResource(R.string.deck_default_play_pause),
                 size = 56.dp,
-                iconSize = 28.dp,
+                iconSize = 32.dp,
                 fill = if (graphite) colors.onSurface else colors.primaryContainer,
                 tint = if (graphite) colors.surface else colors.onPrimaryContainer,
                 onClick = onPlay,
@@ -548,7 +548,7 @@ private fun RowScope.ActionTile(icon: Int, label: String, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(22.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
         Text(look.caps(label, locale), style = look.label(12.5.sp).copy(color = colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -649,7 +649,7 @@ internal fun RowScope.HoldToLock(onLock: () -> Unit, onLocked: () -> Unit, onHol
             }
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
-        Icon(painterResource(NectarIcons.Lock), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        Icon(painterResource(NectarIcons.Lock), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         Text(look.caps(label, locale), style = look.label(12.5.sp).copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -701,7 +701,7 @@ private fun RowScope.UnlockTile(onUnlock: () -> Unit) {
             }
             .padding(horizontal = 4.dp, vertical = 6.dp),
     ) {
-        Icon(painterResource(NectarIcons.LockOpen), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        Icon(painterResource(NectarIcons.LockOpen), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         Text(look.caps(label, locale), style = look.label(12.5.sp).copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -731,7 +731,7 @@ private fun RowScope.UtilityButton(
         Modifier.clickable(role = Role.Button, onClick = onClick)
     }
     val content: @Composable () -> Unit = {
-        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(if (stacked) 20.dp else 22.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(if (stacked) 20.dp else 24.dp))
         Text(
             look.caps(label, locale),
             style = look.label(if (stacked) 11.5.sp else 12.5.sp).copy(color = ink),

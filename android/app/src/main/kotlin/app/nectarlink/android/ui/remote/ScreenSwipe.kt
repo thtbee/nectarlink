@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.WaitingSpinner
 import app.nectarlink.android.ui.remote.ScreenSwipeMath as M
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -507,7 +507,7 @@ internal fun ScreenCard(number: Int, width: Int, height: Int, ring: Boolean, mod
             // The ring's place is kept, so the label doesn't move when it shows.
             Box(Modifier.padding(top = 6.dp).size(20.dp)) {
                 if (ring) {
-                    CircularProgressIndicator(
+                    WaitingSpinner(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
                         color = Color.White.copy(alpha = 0.85f),

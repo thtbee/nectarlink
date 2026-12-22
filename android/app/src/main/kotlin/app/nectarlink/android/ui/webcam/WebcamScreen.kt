@@ -76,6 +76,7 @@ import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.PcMirrorView
+import app.nectarlink.android.ui.remote.VIDEO_BACKDROP
 import app.nectarlink.android.webcam.WebcamService
 
 @Composable
@@ -270,7 +271,7 @@ fun WebcamScreen(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
                     .clip(MaterialTheme.shapes.extraLarge)
-                    .background(Color(0xFF101216)),
+                    .background(VIDEO_BACKDROP),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isStreamingHere && hasCameraPermission) {
@@ -614,7 +615,7 @@ private fun PcCameraPane(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
                     .clip(MaterialTheme.shapes.extraLarge)
-                    .background(Color(0xFF101216))
+                    .background(VIDEO_BACKDROP)
             },
             contentAlignment = Alignment.Center,
         ) {

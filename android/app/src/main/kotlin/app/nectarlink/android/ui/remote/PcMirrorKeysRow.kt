@@ -109,7 +109,7 @@ internal fun PcMirrorKeysRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF101216))
+                .background(VIDEO_BACKDROP)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,

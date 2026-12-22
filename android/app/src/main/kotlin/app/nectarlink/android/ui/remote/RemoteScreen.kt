@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,8 +28,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -222,6 +225,7 @@ fun RemoteScreen(
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
 
+    val barsAndCutout = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val turnSlides = volumeKeysTurnSlides(mode, pageActive, device.online, access)
     val controlBlocked = mode != RemoteMode.Screen && device.online &&
         (access == Core.RemoteAccess.Denied || access == Core.RemoteAccess.Unsupported)
@@ -235,13 +239,16 @@ fun RemoteScreen(
         modifier = modifier
             .fillMaxSize()
             .then(
-                if (isFullScreen) {
+                if (isFullScreen && (embeddedInDesk || mode == RemoteMode.Screen)) {
                     Modifier
+                } else if (isFullScreen) {
+                    // The touchpad alone: clear of the cutout, or Left can lie under it.
+                    Modifier.windowInsetsPadding(barsAndCutout)
                 } else if (embeddedInDesk) {
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 } else {
                     Modifier
-                        .systemBarsPadding()
+                        .windowInsetsPadding(barsAndCutout)
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 },
             ),

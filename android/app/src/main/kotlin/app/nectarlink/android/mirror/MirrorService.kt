@@ -930,7 +930,6 @@ class MirrorService : Service() {
             service.requestElevatedKeyframe()
         }
 
-        /** Updates keep-awake and screen-off state while mirroring to [pcId]. */
         /** Sends the sound to the PC, or stops so the phone plays it again (#178). */
         fun setSound(pcId: String, on: Boolean) {
             val service = current ?: return
@@ -1014,6 +1013,7 @@ class MirrorService : Service() {
             return pc
         }
 
+        /** Updates keep-awake and screen-off state while mirroring to [pcId]. */
         fun setPower(pcId: String, stayAwake: Boolean, screenOff: Boolean) {
             val service = current ?: return
             service.main.post {

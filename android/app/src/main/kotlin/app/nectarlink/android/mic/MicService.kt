@@ -120,7 +120,7 @@ class MicService : Service() {
             Log.w(TAG, "can't enter mic foreground service", it)
         }.isSuccess
         if (!startedFg) {
-            ForegroundServiceStart.showRetry(this)
+            ForegroundServiceStart.showRetry(this, R.string.start_failed_microphone)
             core.micStop(pcId)
             stopSelf(lastStartId)
             return
@@ -288,7 +288,7 @@ class MicService : Service() {
             val intent = Intent(context, MicService::class.java).setAction(ACTION_START).putExtra(EXTRA_PC, pcId)
             ForegroundServiceStart.capture(context, intent).onFailure {
                 Log.w(TAG, "can't start mic service", it)
-                ForegroundServiceStart.showRetry(context)
+                ForegroundServiceStart.showRetry(context, R.string.start_failed_microphone)
                 (context.applicationContext as? NectarlinkApplication)?.core?.micStop(pcId)
             }
         }

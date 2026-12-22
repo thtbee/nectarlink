@@ -24,13 +24,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.WaitingSpinner
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.core.PenTool
@@ -128,7 +129,7 @@ internal fun BoxScope.PcMirrorStatusCard(
                 TextButton(onClick = onWake) { Text(stringResource(R.string.action_wake_pc)) }
             }
         } else {
-            CircularProgressIndicator(
+            WaitingSpinner(
                 modifier = Modifier.size(28.dp),
                 strokeWidth = 2.5.dp,
             )
@@ -266,7 +267,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
                         containerColor = Color.Black.copy(alpha = 0.58f),
                         contentColor = Color.White,
                     ),
-                    modifier = Modifier.size(38.dp).semantics {
+                    modifier = Modifier.minimumInteractiveComponentSize().size(38.dp).semantics {
                         contentDescription = hideControlsLabel
                     },
                 ) {
@@ -287,7 +288,7 @@ internal fun BoxScope.PcMirrorControlsOverlay(
                     containerColor = Color.Black.copy(alpha = 0.58f),
                     contentColor = Color.White,
                 ),
-                modifier = Modifier.size(38.dp).semantics {
+                modifier = Modifier.minimumInteractiveComponentSize().size(38.dp).semantics {
                     contentDescription = if (isFullScreen) exitFullScreenLabel else fullScreenLabel
                 },
             ) {
