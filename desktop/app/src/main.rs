@@ -449,7 +449,7 @@ fn main() -> ExitCode {
     } else if let Some(Ok(launch::TextLink { to, body })) = options.sms {
         Request::OpenMessages { to, body }
     } else if let Some(shared) = share_payload {
-        Request::Share { files: shared.files, url: shared.url, text: shared.text }
+        Request::Share { files: shared.files, url: shared.url, text: shared.text, ask: options.ask_share }
     } else if let Some(action) = options.task.clone() {
         Request::Task { action }
     } else {
@@ -1031,11 +1031,17 @@ mod tests {
             assert_eq!(uri_opts.share, None);
             let bad = parse_options_from(["TEL:555%ZZ"].into_iter().map(OsString::from));
             assert_eq!(bad.tel, Some(Err(())));
-            // Other links still go to the phone.
+            // Other links go to the phone the user picks.
             let geo = parse_options_from(["geo:1,2"].into_iter().map(OsString::from));
             assert_eq!(geo.tel, None);
             assert_eq!(geo.sms, None);
             assert!(geo.share.is_some());
+            assert!(geo.ask_share);
+            // What's shared on purpose isn't asked about.
+            for args in [&["--share", "geo:1,2"][..], &["/tmp/map.pdf"]] {
+                let shared = parse_options_from(args.iter().map(OsString::from));
+                assert!(shared.share.is_some() && !shared.ask_share, "{args:?}");
+            }
             // A clicked text link starts a text in Messages (#1057).
             let sms = parse_options_from(
                 ["--data-dir", "preview", "sms:+15105550101?body=hi"].into_iter().map(OsString::from),

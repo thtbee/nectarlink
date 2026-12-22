@@ -38,6 +38,10 @@ pub enum Request {
         url: Option<String>,
         #[serde(default)]
         text: Option<String>,
+        /// From a link clicked in another app, which may not be the user's own
+        /// idea: they pick the device, also when there's only one.
+        #[serde(default)]
+        ask: bool,
     },
     /// Show or update a watched CLI task (`nectarlink notify-when`) on a paired phone.
     TaskNotify {
@@ -335,6 +339,7 @@ mod tests {
             files: vec![PathBuf::from(r"C:\files\photo.png")],
             url: Some("https://example.com".into()),
             text: Some("note".into()),
+            ask: true,
         };
         let jump = Request::Task { action: "find-phone".into() };
         let sms = Request::OpenMessages { to: vec!["+15105550101".into()], body: Some("hi".into()) };

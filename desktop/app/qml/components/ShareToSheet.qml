@@ -3,7 +3,8 @@ import QtQuick
 import app.nectarlink
 
 // Something was shared to NectarLink from another app, and there's more than
-// one device it could go to: nothing is sent until one is picked.
+// one device it could go to, or it's a link clicked there: nothing is sent
+// until a device is picked.
 Sheet {
     id: sheet
     readonly property var request: {
