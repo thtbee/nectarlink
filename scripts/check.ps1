@@ -124,6 +124,7 @@ try {
         }
         Invoke-Step "Move check and QML files" {
             & $pythonExe @pythonOptions scripts/move-check.py --self-test
+            if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/record-moves.py --self-test }
             if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/check-qml-files.py }
         }
         Invoke-Step "QML mirroring" {
