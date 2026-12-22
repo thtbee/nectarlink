@@ -54,6 +54,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "refreshToastsEnabled"]
         fn refresh_toasts_enabled(self: Pin<&mut Appearance>);
+
+        /// Colors the title bars Windows draws (`#rrggbb` each; anything else
+        /// gives them back to the system).
+        #[qinvokable]
+        #[cxx_name = "tintTitleBars"]
+        fn tint_title_bars(self: &Appearance, surface: &QString, text: &QString);
     }
 
     impl cxx_qt::Threading for Appearance {}
@@ -150,6 +156,16 @@ impl qobject::Appearance {
         }
     }
 
+    pub fn tint_title_bars(&self, surface: &QString, text: &QString) {
+        let (surface, text) = (String::from(surface), String::from(text));
+        // Both or neither: one of them alone could be unreadable on the other.
+        let (surface, text) = match (rgb_number(&surface), rgb_number(&text)) {
+            (Some(surface), Some(text)) => (surface, text),
+            _ => (-1, -1),
+        };
+        crate::bridge::native::ffi::tint_title_bars(surface, text);
+    }
+
     pub fn refresh_toasts_enabled(self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
         // have changed meanwhile.
@@ -200,6 +216,13 @@ fn accent_json(light: [u8; 3], dark: [u8; 3]) -> String {
 
 /// The high contrast colors QML reads (`Appearance.contrastColors`), from the
 /// window, text, highlight, highlighted text and link colors.
+/// `#rrggbb` as 0xRRGGBB.
+fn rgb_number(color: &str) -> Option<i32> {
+    let digits =
+        color.strip_prefix('#').filter(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    i32::from_str_radix(digits, 16).ok()
+}
+
 #[cfg(any(windows, test))]
 fn contrast_json([window, text, highlight, highlight_text, link]: [[u8; 3]; 5]) -> String {
     let hex = |c: [u8; 3]| format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]);
@@ -439,6 +462,15 @@ mod tests {
             parse(&accent_json([0x12, 0x34, 0xAB], [0xCD, 0xEF, 0x01])),
             serde_json::json!({ "light": "#1234AB", "dark": "#CDEF01" })
         );
+    }
+
+    #[test]
+    fn a_title_bar_color_is_six_hex_digits() {
+        assert_eq!(rgb_number("#F8F6F2"), Some(0xF8F6F2));
+        assert_eq!(rgb_number("#000000"), Some(0));
+        for other in ["", "#", "red", "#fff", "#80F8F6F2", "#+12345"] {
+            assert_eq!(rgb_number(other), None, "{other}");
+        }
     }
 
     // The theme reads Appearance.contrastColors.

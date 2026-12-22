@@ -1324,16 +1324,18 @@ Window {
 
                 IconButton {
                     id: copyShotBtn
-                    iconPath: Icons.copy
+                    // The side bar has Save beside it, with the camera.
+                    iconPath: win.sideToolbar ? Icons.copy : Icons.camera
                     iconColor: "white"
                     label: qsTr("Copy screenshot (Ctrl+Shift+C)")
                     onClicked: Mirror.screenshotClipboard(win.mirrorKey)
                 }
-                // Behind More in the compact toolbar, as are the others with `shown`.
+                // Behind More in the top and compact toolbars, as are the
+                // others with `shown`; the side bar has room for them all.
                 IconButton {
                     id: saveShotBtn
                     readonly property bool shown: true
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.camera
                     iconColor: "white"
                     label: qsTr("Save screenshot (Ctrl+S)")
@@ -1387,7 +1389,7 @@ Window {
                     id: darkBtn
                     readonly property bool shown: true
                     readonly property bool on: win.dark
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.moon
                     iconColor: win.dark ? Theme.primary : "white"
                     label: win.dark ? qsTr("Show the picture as it is") : qsTr("Dark picture: swap light and dark")
@@ -1397,7 +1399,7 @@ Window {
                     id: flexibleBtn
                     readonly property bool shown: win.info.app === true
                     readonly property bool on: win.flexible
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.resize
                     iconColor: win.flexible ? Theme.primary : "white"
                     label: qsTr("Flex mode")
@@ -1407,7 +1409,7 @@ Window {
                     id: stayAwakeBtn
                     readonly property bool shown: win.info.canStayAwake !== false
                     readonly property bool on: win.info.stayAwake === true
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.coffee
                     iconColor: win.info.stayAwake === true ? Theme.primary : "white"
                     label: win.info.stayAwake === true
@@ -1419,7 +1421,7 @@ Window {
                     id: screenOffBtn
                     readonly property bool shown: win.info.canScreenOff === true
                     readonly property bool on: win.info.screenOff === true
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.screenOff
                     iconColor: win.info.screenOff === true ? Theme.primary : "white"
                     // Off for this mirroring only; Settings keeps it off every time (#1424).
@@ -1434,7 +1436,7 @@ Window {
                     id: rotateBtn
                     // The phone's screen only, and with Elevated (the phone turns itself).
                     readonly property bool shown: win.canControl && !win.info.app
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.rotate
                     iconColor: "white"
                     label: win.frame.width > win.frame.height ? qsTr("Turn the phone to portrait") : qsTr("Turn the phone to landscape")
@@ -1444,7 +1446,7 @@ Window {
                     id: lockBtn
                     // The phone's screen only: an app window runs whether it's locked or not.
                     readonly property bool shown: win.canControl && !win.info.app
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.lock
                     iconColor: "white"
                     label: qsTr("Lock phone")
@@ -1454,7 +1456,7 @@ Window {
                     id: pinBtn
                     readonly property bool shown: !win.fullscreen
                     readonly property bool on: win.staysOnTop
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.pin
                     iconColor: win.staysOnTop ? Theme.primary : "white"
                     label: win.staysOnTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
@@ -1470,7 +1472,9 @@ Window {
                 IconButton {
                     id: soundBtn
                     // Muted, no sound comes in: this brings it back.
-                    visible: win.info.sound === true || (Mirror.muted && !win.info.app)
+                    readonly property bool shown: win.info.sound === true || (Mirror.muted && !win.info.app)
+                    // In the top bar only while muted, so the way back is in sight.
+                    visible: shown && (win.sideToolbar || win.compactToolbar || Mirror.muted)
                     iconPath: Mirror.muted ? Icons.soundOff : Icons.speaker
                     iconColor: "white"
                     label: Mirror.muted ? qsTr("Play the phone's sound here") : qsTr("Play the sound on the phone")
@@ -1479,7 +1483,7 @@ Window {
                 IconButton {
                     id: hideToolbarBtn
                     readonly property bool shown: !win.fullscreen
-                    visible: shown && !win.compactToolbar
+                    visible: shown && win.sideToolbar
                     iconPath: Icons.eyeOff
                     iconColor: "white"
                     label: qsTr("Hide the toolbar (Ctrl+Shift+T)")
@@ -1487,7 +1491,7 @@ Window {
                 }
                 IconButton {
                     id: moreBtn
-                    visible: win.compactToolbar
+                    visible: !win.sideToolbar
                     iconPath: Icons.more
                     iconColor: toolbarMenu.opened && toolbarMenu.withActions ? Theme.primary : "white"
                     label: qsTr("More")
@@ -1507,7 +1511,7 @@ Window {
         toolbar: toolbar
     }
 
-    // The compact toolbar's More (the buttons it leaves out), and the
+    // The toolbar's More (the buttons the row leaves out), and the
     // toolbar's own menu from a right-click: how it lays out. A click
     // anywhere else, or Esc, closes it.
     MirrorToolbarMenu {
@@ -1527,6 +1531,7 @@ Window {
         lockBtn: lockBtn
         pinBtn: pinBtn
         hideToolbarBtn: hideToolbarBtn
+        soundBtn: soundBtn
     }
 
     // The phone's sound is muted (in every window): a small badge in the

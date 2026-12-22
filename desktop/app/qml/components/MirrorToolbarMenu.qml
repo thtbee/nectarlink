@@ -4,8 +4,8 @@ import QtQuick.Dialogs
 import QtQuick.Window
 import app.nectarlink
 
-// The mirror toolbar's menu: More (the buttons the compact toolbar leaves
-// out), the layouts, and key mapping's choices.
+// The mirror toolbar's menu: More (the buttons the row leaves out), the
+// layouts, and key mapping's choices.
 Item {
     id: toolbarMenu
     required property Window win
@@ -23,6 +23,7 @@ Item {
     required property Item lockBtn
     required property Item pinBtn
     required property Item hideToolbarBtn
+    required property Item soundBtn
 
     property bool opened: false
     // More: the left-out buttons above the layouts.
@@ -173,7 +174,9 @@ Item {
 
                 Repeater {
                     model: toolbarMenu.withActions
-                        ? [saveShotBtn, dragOutBtn, darkBtn, flexibleBtn, stayAwakeBtn, screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
+                        // Files is in the top bar's row, the sound in the compact one's.
+                        ? [saveShotBtn, win.compactToolbar ? dragOutBtn : soundBtn, darkBtn, flexibleBtn, stayAwakeBtn,
+                           screenOffBtn, rotateBtn, lockBtn, pinBtn, hideToolbarBtn]
                         : []
                     delegate: ToolbarMenuRow {
                         required property var modelData

@@ -3,7 +3,9 @@ import QtQuick
 import QtQuick.Window
 import app.nectarlink
 
-// How to control the mirrored phone, until the phone allows it.
+// How to control the mirrored phone, until the phone allows it. It goes after
+// eight seconds, so it doesn't stay over the picture, and comes back when
+// someone clicks or scrolls the picture (MirrorWindow).
 Rectangle {
     id: hintBanner
     required property Window win
@@ -23,6 +25,15 @@ Rectangle {
     radius: Theme.radiusMd
     visible: win.phase === "showing" && video.frameSize.width > 0 && !win.canControl && !win.info.app && !hintClose.closed
     color: Qt.rgba(0, 0, 0, 0.72)
+
+    // Not while the pointer or the keyboard is on it.
+    Timer {
+        objectName: "mirrorHintTimer"
+        interval: 8000
+        running: hintBanner.visible && !hintHover.hovered && !notifyPhoneBtn.activeFocus && !hintClose.activeFocus
+        onTriggered: hintClose.closed = true
+    }
+    HoverHandler { id: hintHover }
 
     SequentialAnimation {
         id: hintPulse

@@ -230,7 +230,7 @@ Item {
                 verify(hint.parent.visible, "the banner shows without control")
                 verify(hint.text.indexOf("turn on Control from your PC") >= 0)
                 verify(notify.visible)
-                verify(!button("Lock phone").visible, "no buttons that need control")
+                verify(!button("Lock phone").shown, "no buttons that need control")
                 mouseClick(v, v.width / 2, v.height / 3)
                 compare(Mirror.controlRequests, ["test"], "a click asks the phone")
 
@@ -242,22 +242,28 @@ Item {
                         + " To control it through Huawei's HDC tool, see Settings › Control.")
                 verify(!notify.visible, "nothing to notify")
                 verify(hint.parent.visible)
-                verify(!button("Lock phone").visible)
+                verify(!button("Lock phone").shown)
                 // The rotate button is labelled for the other orientation, so only one of these exists.
                 const turn = button("Turn the phone to landscape") || button("Turn the phone to portrait")
-                verify(turn === null || !turn.visible, "no turning the phone without control")
+                verify(turn === null || !turn.shown, "no turning the phone without control")
                 mouseClick(v, v.width / 2, v.height / 3)
                 v.forceActiveFocus()
                 keyClick(Qt.Key_A)
                 compare(Mirror.controlRequests, [], "a click doesn't ask the phone")
                 verify(hint.parent.visible, "the banner stays")
+                const timer = findChild(hint.parent, "mirrorHintTimer")
+                compare(timer.interval, 8000)
+                timer.triggered()
+                verify(!hint.parent.visible, "it doesn't stay over the picture")
+                mouseClick(v, v.width / 2, v.height / 3)
+                verify(hint.parent.visible, "a click brings it back")
 
                 // Control that works anyway (Elevated) wins over the flag.
                 info.canControl = true
                 Mirror.windows = JSON.stringify([info])
                 wait(20)
                 verify(!hint.parent.visible)
-                verify(button("Lock phone").visible)
+                verify(button("Lock phone").shown)
                 verify(button("Recent apps").visible)
 
                 // Through HDC (#541): controlled, but HDC has no Recents key.
@@ -265,7 +271,7 @@ Item {
                 Mirror.windows = JSON.stringify([info])
                 wait(20)
                 verify(!hint.parent.visible)
-                verify(button("Lock phone").visible)
+                verify(button("Lock phone").shown)
                 verify(!button("Recent apps").visible)
             } finally {
                 Mirror.windows = windows
@@ -338,13 +344,31 @@ Item {
             tray.close()
         }
 
-        function test_top_bar_shows_every_button() {
-            verify(button("Lock phone").visible)
-            verify(button("Save screenshot (Ctrl+S)").visible)
-            verify(!button("More").visible)
+        function test_top_bar_has_five_buttons_and_more_has_the_rest() {
+            for (const name of ["Copy screenshot (Ctrl+Shift+C)", "Record video (Ctrl+R)", "Drag files to your PC",
+                                "Enter fullscreen (F11)", "More"])
+                verify(button(name).visible, name)
+            verify(!button("Lock phone").visible)
+            verify(!button("Save screenshot (Ctrl+S)").visible)
             verify(button("Recent apps").visible)
             const bar = toolbar()
             verify(bar.width > bar.height, "a row")
+            verify(bar.height < 60, "one row")
+
+            button("More").clicked()
+            verify(menuRow("Lock phone").visible)
+            verify(menuRow("Save screenshot (Ctrl+S)").visible)
+            verify(menuRow("Keep on top").visible)
+            verify(!menuRow("Drag files to your PC"), "not twice")
+            menu().close(false)
+        }
+
+        function test_side_bar_shows_every_button() {
+            Preferences.mirrorToolbarLayout = "side"
+            wait(20)
+            verify(button("Lock phone").visible)
+            verify(button("Save screenshot (Ctrl+S)").visible)
+            verify(!button("More").visible)
         }
 
         function test_compact_keeps_the_rest_behind_more() {

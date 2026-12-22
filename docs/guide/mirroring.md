@@ -92,11 +92,11 @@ The `mirror` window header includes quick controls and keyboard shortcuts:
 
 #### Toolbar layouts
 
-A narrow, phone-shaped window doesn't have room for every button in one row. Right-click the toolbar or its grip (or press the menu key on one of its buttons) to pick a layout:
+Right-click the toolbar or its grip (or press the menu key on one of its buttons) to pick a layout:
 
-- **Top bar**: every button in one row, as before. When the window is narrower than the row, the buttons wrap onto more rows.
-- **Side bar**: the buttons go down the window's left or right edge, the side the toolbar was dragged to. When the window is too short for them all, the bar scrolls. With **Toolbar beside the picture** on, the side bar has a strip of its own and the window is wider by it instead of taller.
-- **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**. **More** opens a menu with the other buttons, which work as they do in the row.
+- **Top bar**: one row with Copy screenshot, Record, Drag files to your PC, Fullscreen and **More**. **More** opens a menu with the other buttons, by name. The sound button joins the row while the phone's sound is muted, and the controller while key mapping is available.
+- **Side bar**: every button, without a menu. They go down the window's left or right edge, the side the toolbar was dragged to. When the window is too short for them all, the bar scrolls. With **Toolbar beside the picture** on, the side bar has a strip of its own and the window is wider by it instead of taller.
+- **Compact**: one short row with Copy screenshot, Record, Fullscreen, the sound button and **More**.
 
 Back, Home and Recent apps keep their own pill in every layout: beside the toolbar or under it, or at the other end of the side bar's strip. In fullscreen the toolbar still shows when the pointer reaches the top edge, in the layout you picked.
 

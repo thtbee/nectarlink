@@ -11,6 +11,18 @@ import app.nectarlink
 QtObject {
     id: app
 
+    // The title bars Windows draws (a phone's screen, the camera) take the
+    // page's colour. A high contrast theme keeps the system's.
+    readonly property QtObject titleBars: QtObject {
+        function hex(c) { return Theme.contrast ? "" : String(Qt.rgba(c.r, c.g, c.b, 1)) }
+        readonly property string surface: hex(Theme.surface)
+        readonly property string text: hex(Theme.surfaceContent)
+        function apply() { Appearance.tintTitleBars(surface, text) }
+        onSurfaceChanged: Qt.callLater(apply)
+        onTextChanged: Qt.callLater(apply)
+        Component.onCompleted: apply()
+    }
+
     readonly property var mainWindow: mainLoader.item
     readonly property Loader mainLoader: Loader {
         active: false

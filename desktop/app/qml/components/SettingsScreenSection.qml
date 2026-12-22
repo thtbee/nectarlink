@@ -128,7 +128,7 @@ SettingsSection {
                     iconPath: StrokeIcons.more
                     title: qsTranslate("SettingsPage", "Toolbar layout")
                     newKey: "toolbar-layout"
-                    description: qsTranslate("SettingsPage", "Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                    description: qsTranslate("SettingsPage", "Top bar and Compact keep the most used buttons in one row and the rest behind More. Side bar shows them all, down the window's left or right edge. A right-click on the toolbar changes it too.")
                     Segmented {
                         maxWidth: toolbarLayoutRow.width
                         options: [
