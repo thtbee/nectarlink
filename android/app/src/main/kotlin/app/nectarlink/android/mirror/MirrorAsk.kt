@@ -35,6 +35,24 @@ object MirrorAsk {
         _pcs.value = next
     }
 
+    /**
+     * A PC paired again after a reinstall has a new ID: the choice made for it goes along.
+     * [replaced] is each old ID with the one after it.
+     */
+    @Synchronized
+    fun move(context: Context, replaced: Map<String, String>) {
+        load(context)
+        val next = moved(_pcs.value, replaced)
+        if (next == _pcs.value) return
+        prefs(context).edit { putStringSet(KEY, next) }
+        _pcs.value = next
+    }
+
+    internal fun moved(pcs: Set<String>, replaced: Map<String, String>): Set<String> = pcs.mapTo(mutableSetOf()) { pc ->
+        // Paired again more than once: on to the ID it has now.
+        generateSequence(pc) { replaced[it] }.take(replaced.size + 1).last()
+    }
+
     @Synchronized
     private fun load(context: Context) {
         if (loaded) return

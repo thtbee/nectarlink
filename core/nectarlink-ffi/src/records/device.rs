@@ -137,6 +137,14 @@ pub struct PairedDevice {
     pub removed_by_peer: bool,
 }
 
+/// A device paired again after a reinstall gave it a new ID.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ReplacedDevice {
+    pub old_id: String,
+    /// The ID it has now.
+    pub new_id: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct DiscoveredDevice {
     pub id: String,

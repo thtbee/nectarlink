@@ -69,6 +69,16 @@ impl NectarlinkNode {
         Ok(self.node.paired_devices()?.into_iter().map(Into::into).collect())
     }
 
+    /// Devices paired again after a reinstall gave them a new ID: what the app
+    /// keeps by device ID moves from the old one to the new one.
+    pub fn replaced_devices(&self) -> Result<Vec<ReplacedDevice>> {
+        let replaced = self.node.replaced_devices()?;
+        Ok(replaced
+            .into_iter()
+            .map(|(old, new)| ReplacedDevice { old_id: old.to_string(), new_id: new.to_string() })
+            .collect())
+    }
+
     pub async fn unpair(&self, id: String) -> Result<()> {
         let id = parse_id(&id)?;
         let node = self.node.clone();

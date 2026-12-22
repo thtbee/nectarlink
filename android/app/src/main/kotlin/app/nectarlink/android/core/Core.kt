@@ -674,6 +674,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 runCatching { started.setScreenInteractive(false) }
             }
             withContext(dialing) { applyDialing() }
+            moveKept(started)
             val devices = runCatching { started.pairedDevices() }.getOrDefault(emptyList())
             val pcToggles = perPcToggles(started, devices.map { it.id })
             val pcIds = devices.filterNot { it.toDevice().isAndroid }.map { it.id }
@@ -1442,7 +1443,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
                 // Managing apps is turned on again by hand too. "Ask before sharing my
-                // screen" stays: it only ever asks more.
+                // screen" stays: it only ever asks more. It goes along to the new ID of a
+                // PC that was paired again, which is known before this event.
+                launchEvent("MoveKept", Dispatchers.IO) { node?.let(::moveKept) }
                 app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
                     pcMedia.update(event.id, "", emptyList())
@@ -1746,6 +1749,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val backupAllowed: Set<String>,
         val accessOff: Map<String, Set<String>>,
     )
+
+    /**
+     * Moves what this app keeps by a PC's ID to the one the PC has since it was paired
+     * again. Also at the start, in case the app stopped in between. Blocking.
+     */
+    private fun moveKept(node: NectarlinkNode) {
+        val replaced = runCatching { node.replacedDevices() }.getOrDefault(emptyList())
+        if (replaced.isEmpty()) return
+        app.nectarlink.android.mirror.MirrorAsk.move(context, replaced.associate { it.oldId to it.newId })
+    }
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {
         val storage = mutableSetOf<String>()
