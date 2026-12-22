@@ -59,6 +59,19 @@ Item {
             verify(!note.visible)
         }
 
+        function test_a_public_network_opens_its_settings_not_the_firewall() {
+            const settings = findChild(panel, "pairingNetworkSettings")
+            verify(!settings.visible)
+            Pairing.blocker = "public"
+            verify(findChild(panel, "pairingBlocker").visible)
+            verify(!findChild(panel, "pairingAllow").visible)
+            verify(settings.visible)
+            Diagnostics.doctorFixes = []
+            settings.clicked()
+            compare(Diagnostics.doctorFixes, ["network-settings"])
+            compare(Pairing.calls, [])
+        }
+
         function test_no_network_has_nothing_to_allow() {
             Pairing.blocker = "network"
             verify(findChild(panel, "pairingBlocker").visible)

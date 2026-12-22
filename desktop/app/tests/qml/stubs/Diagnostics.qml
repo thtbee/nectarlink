@@ -24,7 +24,9 @@ QtObject {
         doctorRuns += 1
         doctorRequested()
     }
-    function doctorFix(id) {}
+    // The fixes asked for.
+    property var doctorFixes: []
+    function doctorFix(id) { doctorFixes = doctorFixes.concat(id) }
     function testConnection() {}
     property int turnOnBluetoothLinkCalls: 0
     property int pairOverBluetoothCalls: 0

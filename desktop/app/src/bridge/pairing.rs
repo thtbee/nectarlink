@@ -55,7 +55,7 @@ pub mod qobject {
         /// "unreachable", "not_pairing" or "other".
         #[qproperty(QString, failure)]
         /// What this PC knows keeps a phone from reaching it: "network",
-        /// "firewall" or "". Read by `checkReach`.
+        /// "firewall", "public" or "". Read by `checkReach`.
         #[qproperty(QString, blocker)]
         /// The name of a VPN that's up on this PC, or "".
         #[qproperty(QString, vpn)]

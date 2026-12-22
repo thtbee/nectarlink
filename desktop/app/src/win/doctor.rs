@@ -270,7 +270,13 @@ pub fn adapters() -> Adapters {
 /// Windows names the rules it makes from its "allow access" prompt.
 const FIREWALL_RULE: &str = "NectarLink phone connections";
 
-/// Lets `exe` through the firewall on all network profiles, removing any
+/// Where NectarLink's own rule lets devices in, as setup's does: private and
+/// domain networks. Never public ones: on a café's Wi-Fi nobody else there has
+/// any business reaching this PC, and a home network Windows took for a public
+/// one is put right by setting it to Private.
+const FIREWALL_PROFILES: &str = "profile=private,domain";
+
+/// Lets `exe` through the firewall on [`FIREWALL_PROFILES`], removing any
 /// rules that block it. Asks for administrator rights (the UAC prompt) and
 /// waits until it's done; `Ok(false)` if the user said no.
 pub fn fix_firewall(exe: &Path) -> windows::core::Result<bool> {
@@ -301,7 +307,7 @@ pub fn allow_this_copy() -> bool {
     // A missing old rule is fine.
     run("delete", &["name=all", &program]);
     run("delete", &[&name]);
-    run("add", &[&name, "action=allow", &program, "enable=yes", "profile=any"])
+    run("add", &[&name, "action=allow", &program, "enable=yes", FIREWALL_PROFILES])
 }
 
 /// Opens Windows Defender Firewall's Control Panel / settings page so the user
@@ -336,6 +342,17 @@ mod tests {
         networks().expect("networks");
         let _ = adapters();
         internet_interfaces().expect("route table");
+    }
+
+    #[test]
+    fn the_doctors_rule_covers_the_same_networks_as_setups() {
+        let setup = include_str!("../../../installer/nectarlink.nsi");
+        let rules: Vec<&str> =
+            setup.lines().filter(|l| l.contains("advfirewall firewall add rule")).collect();
+        assert!(!rules.is_empty(), "setup adds a rule");
+        for rule in rules {
+            assert!(rule.contains(&format!(" {FIREWALL_PROFILES} ")), "{rule}");
+        }
     }
 
     #[test]

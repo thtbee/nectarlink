@@ -197,6 +197,7 @@ Item {
                     text: {
                         switch (panel.inTheWay) {
                         case "firewall": return qsTr("This PC's firewall may keep your phone from connecting. Allow NectarLink, then scan the code.")
+                        case "public": return qsTranslate("Doctor", "On public networks Windows keeps other devices from finding this PC. If it's your home or work network, set it to Private.")
                         case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
                         case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
                         default: return ""
@@ -212,6 +213,15 @@ Item {
                     size: "sm"
                     text: qsTr("Allow")
                     onClicked: Pairing.allowInFirewall()
+                }
+                Button {
+                    objectName: "pairingNetworkSettings"
+                    anchors.right: parent.right
+                    visible: panel.inTheWay === "public"
+                    variant: "fill"
+                    size: "sm"
+                    text: qsTranslate("DoctorSheet", "Open settings")
+                    onClicked: Diagnostics.doctorFix("network-settings")
                 }
             }
         }
