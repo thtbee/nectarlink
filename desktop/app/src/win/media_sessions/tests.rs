@@ -169,7 +169,7 @@ fn app_ids_read_as_names() {
     assert_eq!(readable_name(""), "Media");
 }
 
-fn playing<'a>(title: &'a Option<String>, album: &'a Option<String>) -> Playing<'a> {
+fn track<'a>(title: &'a Option<String>, album: &'a Option<String>) -> Playing<'a> {
     Playing { id: "app", title, artist: &None, album }
 }
 
@@ -183,16 +183,16 @@ fn artwork_is_read_until_it_settles_and_then_not_again() {
     let mut reads = 0;
     // The browser still shows the last track's cover under the new title.
     for (ms, player_has, expected) in [(0, 9, 9), (400, 1, 1), (3000, 1, 1), (7000, 7, 1), (9000, 7, 1)] {
-        let art = cache.get(playing(&title, &album), true, at(ms), || {
+        let art = cache.get(track(&title, &album), true, at(ms), || {
             reads += 1;
             Some(vec![player_has])
         });
         assert_eq!(art.map(|(_, b)| b), Some(vec![expected]), "at {ms} ms");
     }
     assert_eq!(reads, 3, "final once it settled");
-    assert!(cache.get(playing(&Some("Other".into()), &None), false, at(0), || None).is_none());
+    assert!(cache.get(track(&Some("Other".into()), &None), false, at(0), || None).is_none());
     // Another track of the album without a cover gets the settled one.
-    let fallback = cache.get(playing(&Some("Track 2".into()), &album), false, at(9000), || None);
+    let fallback = cache.get(track(&Some("Track 2".into()), &album), false, at(9000), || None);
     assert_eq!(fallback.map(|(_, b)| b), Some(vec![1]));
 }
 
@@ -201,9 +201,9 @@ fn a_cover_that_cant_be_read_for_a_moment_stays() {
     let mut cache = ArtCache::default();
     let title = Some("Song".to_owned());
     let start = Instant::now();
-    assert!(cache.get(playing(&title, &None), true, start, || Some(vec![1])).is_some());
+    assert!(cache.get(track(&title, &None), true, start, || Some(vec![1])).is_some());
     let later = start + Duration::from_secs(1);
-    let art = cache.get(playing(&title, &None), true, later, || None);
+    let art = cache.get(track(&title, &None), true, later, || None);
     assert_eq!(art.map(|(_, b)| b), Some(vec![1]));
 }
 
