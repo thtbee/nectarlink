@@ -2,8 +2,10 @@
 package app.nectarlink.android.ui.kit
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -107,3 +109,7 @@ fun TextButton(
     contentPadding = contentPadding,
     content = content,
 )
+
+/** [unavailableBorder] for a control that takes no border of its own. */
+@Composable
+fun Modifier.unavailableOutline(): Modifier = border(unavailableBorder(), RoundedCornerShape(tileRadius()))
