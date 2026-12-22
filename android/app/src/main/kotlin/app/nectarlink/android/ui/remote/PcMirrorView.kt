@@ -207,7 +207,8 @@ internal fun PcMirrorView(
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
     val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
-    val chooseAfterFailure = onChooseSource
+    // Another source helps when the picked one is gone; the whole screen is worth asking for again.
+    val chooseAfterFailure = onChooseSource.takeIf { viewOnly != null || selectedDisplay != null }
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
     val effectiveCodec = activeConfig?.codec ?: "h264"
 
