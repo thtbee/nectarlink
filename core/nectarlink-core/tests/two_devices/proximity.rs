@@ -336,7 +336,7 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
 #[tokio::test(flavor = "multi_thread")]
 async fn what_comes_in_while_the_phone_is_away_stays_on_it_until_its_back() {
     let caps = [nectarlink_core::SMS_READ, nectarlink_core::SMS_SEND, nectarlink_core::CALLS_LOG];
-    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::SMS_SHOW]).await;
     let mut phone = device_with("Pixel", DeviceKind::Phone, &caps).await;
     pair_qr(&mut pc, &mut phone).await;
     let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
