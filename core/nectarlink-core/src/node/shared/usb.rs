@@ -70,6 +70,26 @@ impl Shared {
         })
     }
 
+    /// USB only: whether `conn`'s data goes through the cable, its tunnel or the phone's
+    /// USB tethering. Having a cable in isn't enough: a session over Wi-Fi goes on over
+    /// Wi-Fi beside it. While iroh hasn't picked a path (as a connection opens, or after
+    /// a network change) having one will do; this is asked again every few seconds.
+    pub(crate) fn runs_on_cable(&self, conn: &Connection) -> bool {
+        let peer = crate::device_id(&conn.remote_id());
+        let on_cable = |addr: &iroh::TransportAddr| match addr {
+            iroh::TransportAddr::Ip(addr) => {
+                (self.is_usb_addr_for(&peer, addr) && !self.is_bt_port(addr.port()))
+                    || self.local_nets.on_usb_network(*addr)
+            }
+            _ => false,
+        };
+        let paths = conn.paths();
+        match paths.iter().find(|p| p.is_selected()) {
+            Some(path) => on_cable(path.remote_addr()),
+            None => self.has_cable(&peer) || paths.iter().any(|p| on_cable(p.remote_addr())),
+        }
+    }
+
     /// Whether pairing over `conn` may go without pairing mode: it comes through a USB
     /// cable's tunnel that adb opened ([`Shared::usb_adb_ports`]), and adb is on. Any app
     /// on a phone can reach the tunnel's port: a tunnel adb didn't open still carries

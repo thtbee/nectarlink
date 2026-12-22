@@ -225,7 +225,7 @@ impl Shared {
 
     pub(crate) fn is_connection_allowed(&self, conn: &Connection) -> bool {
         if self.usb_only() {
-            return self.is_usb_connection(conn);
+            return self.runs_on_cable(conn);
         }
         if self.away_mode() || self.is_usb_connection(conn) {
             return true;
@@ -267,8 +267,9 @@ impl Shared {
         if !self.usb_only() && (self.away_mode() || self.is_usb_connection(conn)) {
             return true;
         }
-        // Up to 200 ms for a direct path, not just for the first path of any kind.
-        for _ in 0..20 {
+        // Up to 200 ms for a direct path, not just for the first path of any kind; the
+        // cable's can come up a while after one over Wi-Fi (`path_choice`).
+        for _ in 0..if self.usb_only() { 200 } else { 20 } {
             if self.is_connection_allowed(conn) {
                 return true;
             }

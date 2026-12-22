@@ -939,3 +939,38 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
     assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
 }
+
+/// A cable in, but the session goes over Wi-Fi: turning USB only on moves it to the
+/// cable, and it stays there although the two could reach each other faster directly.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_moves_a_wifi_session_to_the_cable_and_keeps_it_there() {
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let over_wifi = phone.node.session_epoch(&pc_id).expect("connected over Wi-Fi");
+    usb_tunnel_from_adb(&pc, &phone).await;
+
+    phone.node.set_usb_only(true);
+    pc.node.set_usb_only(true);
+    until("a session through the cable", || {
+        phone.node.session_epoch(&pc_id).is_some_and(|epoch| epoch != over_wifi)
+            && pc.node.session_epoch(&phone_id).is_some()
+    })
+    .await;
+    let settled = with_timeout("a ring over the cable", async {
+        loop {
+            match pc.node.ring(phone_id, true).await {
+                Err(Error::Offline) => tokio::time::sleep(Duration::from_millis(200)).await,
+                result => {
+                    result.expect("ring works");
+                    break phone.node.session_epoch(&pc_id);
+                }
+            }
+        }
+    })
+    .await;
+    // Past the next look at the path (every 7 s), which would close one off the cable.
+    tokio::time::sleep(Duration::from_secs(9)).await;
+    assert_eq!(phone.node.session_epoch(&pc_id), settled, "still the same session");
+}

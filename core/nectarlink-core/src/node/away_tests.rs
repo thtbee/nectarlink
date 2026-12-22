@@ -671,3 +671,62 @@ async fn only_devices_announcing_a_name_are_listed_nearby() {
     assert!(matches!(nearby_events().as_slice(), [NodeEvent::DiscoveryExpired(id)] if *id == open));
     node.shutdown().await;
 }
+
+#[tokio::test]
+async fn turning_mobile_data_off_or_the_cable_only_on_stops_dialing_the_old_addresses() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir, true).await;
+    let peer = crate::device_id(&iroh::SecretKey::from_bytes(&[7; 32]).public());
+    let dialed = || -> Vec<SocketAddr> {
+        let key = crate::public_key(&peer).unwrap();
+        node.shared
+            .memory
+            .get_endpoint_info(key)
+            .map(|info| info.ip_addrs().copied().collect())
+            .unwrap_or_default()
+    };
+    let (home, outside): (SocketAddr, SocketAddr) =
+        ("192.168.77.20:4000".parse().unwrap(), "203.0.113.9:4000".parse().unwrap());
+    node.shared.remember_addrs(&peer, &[home]);
+    // A session over mobile data adds its address; the one at home stays.
+    node.shared.remember_addrs(&peer, &[outside]);
+    assert_eq!(dialed(), [outside, home]);
+    // Another program's port on this device is never the peer's.
+    node.shared.remember_addrs(&peer, &["127.0.0.1:4000".parse().unwrap()]);
+    node.shared.remember_addrs(&peer, &["[::ffff:127.0.0.1]:4000".parse().unwrap()]);
+    assert_eq!(dialed(), [outside, home]);
+
+    node.set_away_mode(false);
+    settled(&node).await;
+    node.shared.remember_addrs(&peer, &[]);
+    assert_eq!(dialed(), [home]);
+    node.set_usb_only(true);
+    settled(&node).await;
+    node.shared.remember_addrs(&peer, &[]);
+    assert!(dialed().is_empty(), "nothing but the cable");
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn ipv6_is_back_after_a_start_without_mobile_data() {
+    // Nothing to see on a machine without IPv6.
+    if std::net::UdpSocket::bind("[::1]:0").is_err() {
+        return;
+    }
+    let dir = tempfile::TempDir::new().unwrap();
+    let v6_port = |node: &Node| {
+        let bound = node.shared.endpoint.bound_sockets();
+        bound.iter().find(|a| a.is_ipv6()).map(SocketAddr::port)
+    };
+    let first = node(&dir, false).await;
+    assert_eq!(v6_port(&first), None);
+    first.shutdown().await;
+    let second = node(&dir, true).await;
+    let port = v6_port(&second);
+    assert!(port.is_some(), "bound although no port was saved");
+    second.shutdown().await;
+    // One start without it doesn't forget its port.
+    node(&dir, false).await.shutdown().await;
+    let saved = Ports::load(dir.path()).unwrap();
+    assert_eq!(saved.v6, port);
+}

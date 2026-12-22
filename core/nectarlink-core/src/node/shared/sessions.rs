@@ -118,24 +118,7 @@ impl Shared {
                     && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
             })
             .collect();
-        let persisted_addrs = if addrs.is_empty() {
-            self.store
-                .get_peer(&peer)
-                .ok()
-                .flatten()
-                .map(|r| {
-                    r.last_addrs
-                        .into_iter()
-                        .filter(|a| {
-                            !crate::loopback::is_this_computer(a.ip())
-                                && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default()
-        } else {
-            addrs
-        };
+        let persisted_addrs = self.addrs_to_store(&peer, &addrs);
         if let Err(e) = self.store.record_seen(&peer, crate::now_unix(), &persisted_addrs) {
             tracing::warn!(error = %e, "failed to record peer addresses");
         }

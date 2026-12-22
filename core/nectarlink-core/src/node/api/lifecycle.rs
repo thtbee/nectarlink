@@ -60,6 +60,7 @@ impl Node {
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        let usb_only = Arc::new(std::sync::atomic::AtomicBool::new(config.usb_only));
         // Right after a restart the previous process may still be letting go
         // of the ports, so try them for a moment before taking others.
         let mut bound = bind_endpoint(
@@ -68,6 +69,7 @@ impl Node {
             wanted,
             relay_map.clone(),
             proxy,
+            &usb_only,
             #[cfg(feature = "test-support")]
             pin_first_path.clone(),
         )
@@ -83,6 +85,7 @@ impl Node {
                 wanted,
                 relay_map.clone(),
                 proxy,
+                &usb_only,
                 #[cfg(feature = "test-support")]
                 pin_first_path.clone(),
             )
@@ -98,6 +101,7 @@ impl Node {
                     None,
                     relay_map.clone(),
                     proxy,
+                    &usb_only,
                     #[cfg(feature = "test-support")]
                     pin_first_path.clone(),
                 )
@@ -106,10 +110,13 @@ impl Node {
             Err(e) => return Err(e),
         };
         if config.port == 0
-            && let Some(bound) = Ports::of(&endpoint.bound_sockets())
-            && Some(bound) != saved
+            && let Some(mut bound) = Ports::of(&endpoint.bound_sockets())
         {
-            bound.save(&config.data_dir);
+            // A start without mobile data doesn't bind IPv6: its port is for the next one.
+            bound.v6 = bound.v6.or(saved.and_then(|s| s.v6));
+            if Some(bound) != saved {
+                bound.save(&config.data_dir);
+            }
         }
         let id = crate::device_id(&endpoint.id());
 
@@ -162,7 +169,7 @@ impl Node {
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
-            usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
+            usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets: Default::default(),

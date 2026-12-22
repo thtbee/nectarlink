@@ -11,7 +11,8 @@ pub(super) const PORT_RETRY_DELAY: Duration = Duration::from_millis(200);
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Ports {
     pub(super) v4: u16,
-    /// None where the machine has no IPv6.
+    /// None where the machine has no IPv6, or it was never bound ("Connect over mobile
+    /// data" was off at every start).
     pub(super) v6: Option<u16>,
 }
 
@@ -49,6 +50,7 @@ pub(super) async fn bind_endpoint(
     ports: Option<Ports>,
     relay_map: RelayMap,
     proxy: Option<&url::Url>,
+    usb_only: &Arc<std::sync::atomic::AtomicBool>,
     #[cfg(feature = "test-support")] pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Endpoint> {
     let tuning = config.transport;
@@ -84,6 +86,7 @@ pub(super) async fn bind_endpoint(
         .crypto_provider(crate::tls::provider())
         .secret_key(secret)
         .alpns(vec![ALPN_SESSION.to_vec(), ALPN_PAIR.to_vec()])
+        .path_selector(Arc::new(crate::path_choice::PathChoice::new(usb_only.clone())))
         // Keep a relay transport even in LAN mode, so it can be enabled later.
         .relay_mode(RelayMode::Custom(relay_map))
         .transport_config(transport);
@@ -116,9 +119,16 @@ pub(super) async fn bind_endpoint(
             .map_err(crate::error::net)?;
     } else if let Some(ports) = ports {
         builder = builder.bind_addr(SocketAddr::from(([0, 0, 0, 0], ports.v4))).map_err(crate::error::net)?;
-        if let Some(v6) = ports.v6 {
-            builder = builder.bind_addr(SocketAddr::from(([0u16; 8], v6))).map_err(crate::error::net)?;
+        builder = match ports.v6 {
+            Some(v6) => builder.bind_addr(SocketAddr::from(([0u16; 8], v6))),
+            // None saved: the last start was without mobile data, which binds IPv4 only,
+            // or there is no IPv6 here. Any port will do, and none is no reason to stop.
+            None => builder.bind_addr_with_opts(
+                SocketAddr::from(([0u16; 8], 0)),
+                iroh::endpoint::BindOpts::default().set_is_required(false),
+            ),
         }
+        .map_err(crate::error::net)?;
     }
     builder.bind().await.map_err(crate::error::net)
 }

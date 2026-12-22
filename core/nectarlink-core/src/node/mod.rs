@@ -315,7 +315,7 @@ pub(crate) struct Shared {
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
-    usb_only: std::sync::atomic::AtomicBool,
+    usb_only: Arc<std::sync::atomic::AtomicBool>,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
     /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
     /// says otherwise.

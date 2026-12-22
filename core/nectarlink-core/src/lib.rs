@@ -43,6 +43,7 @@ mod notifications;
 pub mod otp;
 mod pairing;
 pub mod palette;
+mod path_choice;
 mod pen;
 mod photos;
 mod pkarr;
