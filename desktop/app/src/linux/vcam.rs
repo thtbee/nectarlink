@@ -798,11 +798,11 @@ fn v4l2_worker_loop(stop: &AtomicBool, waker: &Waker) {
             if frames.as_ref().is_none_or(|f| f.size != size) {
                 frames = Some(Frames::new(size));
             }
-            device = Some((file, dev_path));
             last_live_ts = None;
             // After opening it, so our own open isn't an event.
             watch = DeviceWatch::new(&dev_path);
             idle_gate = IdleFeedGate::new(watch.is_some());
+            device = Some((file, dev_path));
             next_resize = Instant::now() + RESIZE_RETRY;
         }
 
