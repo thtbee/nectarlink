@@ -125,6 +125,7 @@ mod send_to;
 mod settings;
 mod setup;
 mod sharing_sign;
+mod speakers;
 mod startup;
 mod state;
 mod storage;
@@ -550,11 +551,10 @@ fn main() -> ExitCode {
     platform::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::saved(&data_dir);
-    // Speakers muted for a phone when NectarLink last stopped come back (#1082).
-    pc_mute::recover();
+    // Speakers muted for a phone (#1082) or lowered for a call (#1090) when
+    // NectarLink last stopped go back as they were.
+    speakers::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
-    // And a volume lowered for a call goes back to where it was (#1090).
-    call_volume::recover();
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -795,10 +795,9 @@ fn main() -> ExitCode {
     quit.at(Step::Decoders);
     mirror::stop_decoders();
     quit.at(Step::PcSound);
-    pc_audio_stream::set_enabled(false);
-    pc_mute::close();
+    pc_audio_stream::stop();
     media_interruptions::close();
-    call_volume::close();
+    speakers::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);

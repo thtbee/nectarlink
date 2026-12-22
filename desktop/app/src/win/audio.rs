@@ -5,6 +5,11 @@
 
 #![allow(unsafe_code)]
 
+use std::{
+    sync::atomic::{AtomicU64, Ordering},
+    time::{Duration, Instant},
+};
+
 use windows::{
     Win32::{
         Foundation::PROPERTYKEY,
@@ -14,7 +19,7 @@ use windows::{
                 IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
             },
             IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl,
-            MMDeviceEnumerator, eCapture, eConsole, eRender,
+            MMDeviceEnumerator, eCapture, eCommunications, eConsole, eRender,
         },
         System::Com::{
             CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
@@ -28,10 +33,10 @@ use windows::{
 const PKEY_DEVICE_FRIENDLY_NAME: PROPERTYKEY =
     PROPERTYKEY { fmtid: GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0), pid: 14 };
 
-pub(super) struct ComGuard(bool);
+pub(crate) struct ComGuard(bool);
 
 impl ComGuard {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         // SAFETY: Initializes COM on the current thread if not already initialized.
         let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         Self(hr.is_ok())
@@ -45,6 +50,57 @@ impl Drop for ComGuard {
             unsafe { CoUninitialize() };
         }
     }
+}
+
+/// The console default output's endpoint ID, or `None` when there's none.
+pub fn default_output_id() -> Option<String> {
+    let _com = ComGuard::new();
+    // SAFETY: plain enumerator calls on this thread's apartment.
+    let device = unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?
+    };
+    device_id_string(&device)
+}
+
+/// The volume control of the device with this endpoint ID. An error while
+/// it's unplugged or turned off: Windows still knows it, but it can't be set.
+fn volume_of(id: &str) -> windows::core::Result<IAudioEndpointVolume> {
+    // SAFETY: standard Core Audio activation on an endpoint looked up by its ID.
+    unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        let device = enumerator.GetDevice(&windows::core::HSTRING::from(id))?;
+        device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)
+    }
+}
+
+/// The `(volume_percent, muted)` of the output with this endpoint ID, or
+/// `None` while it isn't there.
+pub fn output_state(id: &str) -> Option<(u8, bool)> {
+    let _com = ComGuard::new();
+    let ep = volume_of(id).ok()?;
+    // SAFETY: `ep` is a valid activated `IAudioEndpointVolume`.
+    unsafe {
+        let scalar = ep.GetMasterVolumeLevelScalar().ok()?;
+        Some(((scalar * 100.0).round().clamp(0.0, 100.0) as u8, ep.GetMute().ok()?.as_bool()))
+    }
+}
+
+/// Sets the volume (`0..=100`) of the output with this endpoint ID.
+pub fn set_output_volume(id: &str, level: u8) -> Result<(), String> {
+    let _com = ComGuard::new();
+    let ep = volume_of(id).map_err(|e| format!("that output isn't there: {e}"))?;
+    let scalar = f32::from(level.min(100)) / 100.0;
+    // SAFETY: `ep` is a valid activated `IAudioEndpointVolume`.
+    unsafe { ep.SetMasterVolumeLevelScalar(scalar, std::ptr::null()).map_err(|e| e.to_string()) }
+}
+
+/// Mutes or unmutes the output with this endpoint ID.
+pub fn set_output_mute(id: &str, muted: bool) -> Result<(), String> {
+    let _com = ComGuard::new();
+    let ep = volume_of(id).map_err(|e| format!("that output isn't there: {e}"))?;
+    // SAFETY: `ep` is a valid activated `IAudioEndpointVolume`.
+    unsafe { ep.SetMute(muted, std::ptr::null()).map_err(|e| e.to_string()) }
 }
 
 fn endpoint_volume(flow: EDataFlow) -> windows::core::Result<IAudioEndpointVolume> {
@@ -184,7 +240,7 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
 /// Lists active microphones on this PC, the default communications one
 /// (what calls record when none is chosen) first and marked `is_default`.
 pub fn input_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
-    endpoints(eCapture, windows::Win32::Media::Audio::eCommunications, "Microphone")
+    endpoints(eCapture, eCommunications, "Microphone")
 }
 
 fn endpoints(flow: EDataFlow, role: ERole, unnamed: &str) -> Vec<nectarlink_core::AudioOutputDevice> {
@@ -261,6 +317,22 @@ pub fn set_default_output_device(id: &str) -> Result<(), String> {
     }
 }
 
+/// Counts what Windows says about this PC's sound devices: one plugged in or
+/// out, turned on or off, or another default. Whatever plays or records
+/// compares it with the count it started at, and only looks at the devices
+/// again when it moved.
+static DEVICE_CHANGES: AtomicU64 = AtomicU64::new(0);
+
+/// How often the sound devices or the default ones changed so far (since
+/// [`watch`] started).
+pub(crate) fn device_changes() -> u64 {
+    DEVICE_CHANGES.load(Ordering::Acquire)
+}
+
+/// The most a burst of changes is waited out for: a slider that's dragged for
+/// long still shows where it is.
+const SETTLE_MOST: Duration = Duration::from_millis(500);
+
 /// Calls `changed` (on a worker thread, a moment after a burst of changes)
 /// whenever Windows reports a change to the default speaker's or
 /// microphone's volume or mute, or to the output devices (one plugged in or
@@ -272,6 +344,14 @@ pub fn watch(changed: fn()) {
 
 #[windows::core::implement(IMMNotificationClient)]
 struct DeviceEvents(std::sync::mpsc::Sender<Notice>);
+
+impl DeviceEvents {
+    /// Counted before anything is told, so whoever is told sees the new count.
+    fn changed(&self) {
+        DEVICE_CHANGES.fetch_add(1, Ordering::AcqRel);
+        let _ = self.0.send(Notice::Devices);
+    }
+}
 
 #[windows::core::implement(IAudioEndpointVolumeCallback)]
 struct VolumeEvents(std::sync::mpsc::Sender<Notice>);
@@ -285,20 +365,21 @@ enum Notice {
 
 impl IMMNotificationClient_Impl for DeviceEvents_Impl {
     fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> windows::core::Result<()> {
-        let _ = self.0.send(Notice::Devices);
+        self.changed();
         Ok(())
     }
     fn OnDeviceAdded(&self, _: &PCWSTR) -> windows::core::Result<()> {
-        let _ = self.0.send(Notice::Devices);
+        self.changed();
         Ok(())
     }
     fn OnDeviceRemoved(&self, _: &PCWSTR) -> windows::core::Result<()> {
-        let _ = self.0.send(Notice::Devices);
+        self.changed();
         Ok(())
     }
     fn OnDefaultDeviceChanged(&self, _: EDataFlow, role: ERole, _: &PCWSTR) -> windows::core::Result<()> {
-        if role == eConsole {
-            let _ = self.0.send(Notice::Devices);
+        // The communications one too: calls record from it.
+        if role == eConsole || role == eCommunications {
+            self.changed();
         }
         Ok(())
     }
@@ -350,7 +431,10 @@ fn watch_thread(changed: fn()) {
         while let Ok(first) = rx.recv() {
             // Settle: a slider drag or a device switch sends many at once.
             let mut devices_changed = matches!(first, Notice::Devices);
-            while let Ok(next) = rx.recv_timeout(std::time::Duration::from_millis(150)) {
+            let since = Instant::now();
+            while let Some(left) = SETTLE_MOST.checked_sub(since.elapsed())
+                && let Ok(next) = rx.recv_timeout(left.min(Duration::from_millis(150)))
+            {
                 devices_changed |= matches!(next, Notice::Devices);
             }
             if devices_changed {
@@ -372,6 +456,10 @@ mod tests {
         }
         let _ = mic_muted();
         let devices = output_devices();
+        if let Some(id) = default_output_id() {
+            assert!(output_state(&id).is_none_or(|(level, _)| level <= 100));
+        }
+        assert_eq!(output_state("{0.0.0.00000000}.{not-a-device}"), None);
         assert!(devices.iter().filter(|d| d.is_default).count() <= 1);
         for d in &devices {
             assert!(!d.id.is_empty());

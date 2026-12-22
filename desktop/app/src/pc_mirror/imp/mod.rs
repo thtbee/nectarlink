@@ -9,7 +9,7 @@ pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
 use std::mem::{ManuallyDrop, size_of};
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, AtomicU64, Ordering},
+    atomic::{AtomicBool, Ordering},
 };
 #[cfg(any(windows, target_os = "linux"))]
 use std::time::{Duration, Instant};
@@ -2216,41 +2216,33 @@ pub(crate) fn sends_sound(options: &MirrorStart) -> bool {
 /// as long as this lives; then as before. The PC's speakers go quiet
 /// meanwhile if the user wants (#1082): on Windows the sound to the phone
 /// mutes them, as for Phone speaker (`pc_audio_stream`); on Linux, this.
-/// A restart starts a new one before the old one ends, so the settings
-/// from before the first are kept here, and only the newest puts them back.
+/// A restart starts a new one before the old one ends, so only the newest ends it.
 struct SoundToPhone {
     generation: u64,
 }
 
-/// Whether the sound went to the phone, and where, before any of this.
-static BEFORE: Mutex<Option<(bool, Option<DeviceId>)>> = Mutex::new(None);
-static NEWEST: AtomicU64 = AtomicU64::new(0);
+/// Counts them; held while one starts or ends, so an old one's end can't come
+/// in between.
+static NEWEST: Mutex<u64> = Mutex::new(0);
 
 impl SoundToPhone {
     fn start(peer: DeviceId) -> SoundToPhone {
-        let generation = NEWEST.fetch_add(1, Ordering::AcqRel) + 1;
-        let mut before = BEFORE.lock().unwrap_or_else(|e| e.into_inner());
-        if before.is_none() {
-            #[cfg(target_os = "linux")]
-            crate::pc_mute::hold();
-            *before = Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target()));
-        }
-        crate::pc_audio_stream::set_target(Some(peer));
-        crate::pc_audio_stream::set_enabled(true);
-        SoundToPhone { generation }
+        let mut newest = NEWEST.lock().unwrap_or_else(|e| e.into_inner());
+        *newest += 1;
+        #[cfg(target_os = "linux")]
+        crate::pc_mute::hold();
+        crate::pc_audio_stream::set_viewer(Some(peer));
+        SoundToPhone { generation: *newest }
     }
 }
 
 impl Drop for SoundToPhone {
     fn drop(&mut self) {
-        if NEWEST.load(Ordering::Acquire) != self.generation {
+        let newest = NEWEST.lock().unwrap_or_else(|e| e.into_inner());
+        if *newest != self.generation {
             return;
         }
-        let Some((was_on, was_target)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take() else {
-            return;
-        };
-        crate::pc_audio_stream::set_target(was_target);
-        crate::pc_audio_stream::set_enabled(was_on);
+        crate::pc_audio_stream::set_viewer(None);
         // Unmuted only if this muted them.
         #[cfg(target_os = "linux")]
         crate::pc_mute::release();

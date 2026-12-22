@@ -184,7 +184,10 @@ pub fn init(data_dir: &Path) {
         }
         // Windows reports audio changes as they happen; the poll only
         // picks up edits to deck.json while the Deck page is open.
-        platform::audio::watch(|| core_host::spawn(refresh_live_state()));
+        platform::audio::watch(|| {
+            crate::speakers::devices_changed();
+            core_host::spawn(refresh_live_state());
+        });
         // Wi-Fi and Bluetooth switched on the PC itself, now and then (#636):
         // only while someone can see them (the Deck page, or a phone's Deck).
         // macOS doesn't report the radios yet, so nothing to look at there.
@@ -548,7 +551,12 @@ pub fn handle_set_audio_by_keys(
 pub fn play_on_phone(phone: Option<DeviceId>) {
     let on = phone.is_some();
     crate::pc_audio_stream::set_target(phone);
-    crate::pc_audio_stream::set_enabled(on);
+    if on {
+        crate::pc_audio_stream::set_enabled(true);
+    } else {
+        // Silent there now, also for a phone that watches with sound.
+        crate::pc_audio_stream::stop();
+    }
     let _ =
         crate::settings::Settings::update(&core_host::host().data_dir, |s| s.stream_pc_audio_to_phone = on);
     crate::settings::set_stream_pc_audio_to_phone(on);

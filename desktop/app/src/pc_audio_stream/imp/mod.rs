@@ -12,45 +12,108 @@ use std::{
 #[cfg(windows)]
 use windows::Win32::{
     Media::Audio::{
-        AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK,
-        IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator, MMDeviceEnumerator, WAVEFORMATEX, eConsole,
-        eRender,
+        AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+        AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
+        MMDeviceEnumerator, WAVEFORMATEX, eConsole, eRender,
     },
     System::{
         Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree},
-        Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL},
+        Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL, WaitForSingleObject,
+        },
     },
 };
 
 use crate::core_host;
+#[cfg(windows)]
+use crate::platform::audio_out::Event;
 
-static ENABLED: AtomicBool = AtomicBool::new(false);
+/// Who wants this PC's sound on a phone. Kept apart, so the end of one doesn't
+/// undo what was switched for the other meanwhile.
+struct Wanted {
+    /// Phone as speaker is on.
+    speaker: bool,
+    /// The phone that last turned it on. The sound goes only there; when the
+    /// PC turned it on, to the first phone that is online.
+    speaker_phone: Option<nectarlink_core::DeviceId>,
+    /// The phone that watches this PC with its sound (`pc_mirror`).
+    viewer: Option<nectarlink_core::DeviceId>,
+}
+
+impl Wanted {
+    const fn new() -> Wanted {
+        Wanted { speaker: false, speaker_phone: None, viewer: None }
+    }
+
+    fn any(&self) -> bool {
+        self.speaker || self.viewer.is_some()
+    }
+
+    fn phone(&self) -> Option<nectarlink_core::DeviceId> {
+        self.viewer.or(self.speaker_phone)
+    }
+
+    /// The latest ask wins: a phone made the speaker takes the sound from
+    /// another one that watches.
+    fn set_speaker_phone(&mut self, phone: Option<nectarlink_core::DeviceId>) {
+        self.speaker_phone = phone;
+        if phone.is_some() && self.viewer != phone {
+            self.viewer = None;
+        }
+    }
+}
+
+static WANTED: std::sync::Mutex<Wanted> = std::sync::Mutex::new(Wanted::new());
 static WORKER_RUNNING: AtomicBool = AtomicBool::new(false);
-/// The phone that last turned "Phone speaker" on. Audio goes only there; when
-/// the PC turned it on, to the first phone that is online.
-static TARGET: std::sync::Mutex<Option<nectarlink_core::DeviceId>> = std::sync::Mutex::new(None);
+/// Whether the sound is changed for a phone's own small speaker.
+static BOOST: AtomicBool = AtomicBool::new(false);
+
+fn wanted() -> std::sync::MutexGuard<'static, Wanted> {
+    WANTED.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// The phone the sound goes to first, if one asked.
 pub fn target() -> Option<nectarlink_core::DeviceId> {
-    *TARGET.lock().unwrap_or_else(|e| e.into_inner())
+    wanted().phone()
 }
 
 /// Records which phone asked to be the speaker.
 pub fn set_target(phone: Option<nectarlink_core::DeviceId>) {
-    *TARGET.lock().unwrap_or_else(|e| e.into_inner()) = phone;
+    wanted().set_speaker_phone(phone);
 }
 
-/// Returns whether PC-to-phone audio streaming is currently enabled.
+/// Whether this PC's sound goes to a phone, for Phone as speaker or one that watches.
 pub fn is_enabled() -> bool {
-    ENABLED.load(Ordering::SeqCst)
+    wanted().any()
 }
 
-/// Enables or disables PC-to-phone audio loopback streaming.
+/// Whether Phone as speaker is on (a phone that watches doesn't count).
+pub fn speaker_on() -> bool {
+    wanted().speaker
+}
+
+/// Turns Phone as speaker on or off.
 pub fn set_enabled(enabled: bool) {
-    ENABLED.store(enabled, Ordering::SeqCst);
-    if enabled && core_host::node().is_some() {
-        ensure_worker();
-    }
+    wanted().speaker = enabled;
+    ensure_worker();
+}
+
+/// This PC's sound goes to `viewer` while it watches; `None` once it doesn't.
+pub(crate) fn set_viewer(viewer: Option<nectarlink_core::DeviceId>) {
+    wanted().viewer = viewer;
+    ensure_worker();
+}
+
+/// No phone gets this PC's sound any more, one that watches included.
+pub fn stop() {
+    let mut wanted = wanted();
+    wanted.speaker = false;
+    wanted.viewer = None;
+}
+
+/// The setting Boost for phone speakers: more bass, treble and loudness.
+pub fn set_boost(on: bool) {
+    BOOST.store(on, Ordering::Relaxed);
 }
 
 /// Converts interleaved stereo `f32` samples (`[-1.0, 1.0]`) into 16-bit
@@ -149,6 +212,8 @@ impl Biquad {
     }
 }
 
+/// Turns captured sound into what's sent: as it is, or with [`BOOST`] on with
+/// more bass and treble and a little louder, for a phone's small speaker.
 struct SpeakerEnhancer {
     low_shelf: Biquad,
     high_shelf: Biquad,
@@ -169,16 +234,27 @@ impl SpeakerEnhancer {
         (boosted / (1.0 + 0.18 * boosted.abs())).clamp(-1.0, 1.0)
     }
 
+    /// One frame, both channels as 16-bit samples.
+    fn frame(&mut self, boost: bool, left: f32, right: f32) -> [i16; 2] {
+        if !boost {
+            return [left, right].map(|s| (s.clamp(-1.0, 1.0) * 32767.0).round() as i16);
+        }
+        let (left, right) = self.low_shelf.process_stereo(left, right);
+        let (left, right) = self.high_shelf.process_stereo(left, right);
+        [left, right].map(|s| (Self::soft_limit(s) * 32767.0).round() as i16)
+    }
+
     fn encode_stereo_f32(&mut self, floats: &[f32], channels: usize) -> Vec<u8> {
+        self.encode_f32(BOOST.load(Ordering::Relaxed), floats, channels)
+    }
+
+    fn encode_f32(&mut self, boost: bool, floats: &[f32], channels: usize) -> Vec<u8> {
         let frames = floats.len() / channels.max(1);
         let mut out = Vec::with_capacity(frames * 4);
         for frame in floats.chunks_exact(channels.max(1)) {
             let l_in = if frame[0].is_finite() { frame[0] } else { 0.0 };
             let r_in = if channels > 1 && frame[1].is_finite() { frame[1] } else { l_in };
-            let (l1, r1) = self.low_shelf.process_stereo(l_in, r_in);
-            let (l2, r2) = self.high_shelf.process_stereo(l1, r1);
-            let l_i16 = (Self::soft_limit(l2) * 32767.0).round() as i16;
-            let r_i16 = (Self::soft_limit(r2) * 32767.0).round() as i16;
+            let [l_i16, r_i16] = self.frame(boost, l_in, r_in);
             out.extend_from_slice(&l_i16.to_le_bytes());
             out.extend_from_slice(&r_i16.to_le_bytes());
         }
@@ -187,15 +263,13 @@ impl SpeakerEnhancer {
 
     #[cfg_attr(any(target_os = "linux", target_os = "macos"), allow(dead_code))]
     fn encode_stereo_i16(&mut self, samples: &[i16], channels: usize) -> Vec<u8> {
+        let boost = BOOST.load(Ordering::Relaxed);
         let frames = samples.len() / channels.max(1);
         let mut out = Vec::with_capacity(frames * 4);
         for frame in samples.chunks_exact(channels.max(1)) {
             let l_in = (frame[0] as f32) / 32768.0;
             let r_in = if channels > 1 { (frame[1] as f32) / 32768.0 } else { l_in };
-            let (l1, r1) = self.low_shelf.process_stereo(l_in, r_in);
-            let (l2, r2) = self.high_shelf.process_stereo(l1, r1);
-            let l_i16 = (Self::soft_limit(l2) * 32767.0).round() as i16;
-            let r_i16 = (Self::soft_limit(r2) * 32767.0).round() as i16;
+            let [l_i16, r_i16] = self.frame(boost, l_in, r_in);
             out.extend_from_slice(&l_i16.to_le_bytes());
             out.extend_from_slice(&r_i16.to_le_bytes());
         }
@@ -213,13 +287,21 @@ impl Drop for WorkerRunningGuard {
     }
 }
 
+/// Starts the capture if the sound is wanted and it isn't running yet.
 fn ensure_worker() {
+    if !is_enabled() || core_host::node().is_none() {
+        return;
+    }
     if WORKER_RUNNING.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
         return;
     }
     let spawned = std::thread::Builder::new().name("nectarlink-pc-audio-loopback".into()).spawn(|| {
-        let _running = WorkerRunningGuard(&WORKER_RUNNING);
-        run_loopback_worker();
+        {
+            let _running = WorkerRunningGuard(&WORKER_RUNNING);
+            run_loopback_worker();
+        }
+        // Wanted again while this one ended, when it still counted as running.
+        ensure_worker();
     });
     if let Err(e) = spawned {
         WORKER_RUNNING.store(false, Ordering::SeqCst);
@@ -323,11 +405,76 @@ mod win;
 #[cfg(windows)]
 use win::*;
 
-/// Whether an output playing at `native_rate` is captured converted to
-/// 48 kHz: more than the phone's 96 kHz.
+/// Whether an output playing `channels` at `native_rate` is captured converted
+/// to 48 kHz stereo: it's faster than the phone's 96 kHz, or has more than two
+/// channels, where the first two alone would leave the voices out.
 #[cfg_attr(not(windows), allow(dead_code))]
-fn converts_to_48k(native_rate: u32) -> bool {
-    native_rate > 96_000
+fn converts_to_48k_stereo(native_rate: u32, channels: u16) -> bool {
+    native_rate > 96_000 || channels > 2
+}
+
+/// How sending the sound to a phone went, for the capture to see.
+#[derive(Clone, Default)]
+struct Sent(std::sync::Arc<std::sync::Mutex<Option<nectarlink_core::Error>>>);
+
+impl Sent {
+    fn failed(&self, e: nectarlink_core::Error) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(e);
+    }
+
+    /// Why sending ended, if it did.
+    fn why(&self) -> Option<nectarlink_core::Error> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
+/// Sends the captured sound to `peer` (its rate, channels and samples, as they
+/// come from the returned queue) until the queue is dropped or a send fails.
+fn send_to(
+    node: &nectarlink_core::Node,
+    peer: nectarlink_core::DeviceId,
+) -> (tokio::sync::mpsc::Sender<(u32, u8, Vec<u8>)>, Sent) {
+    let (tx, mut rx) = tokio::sync::mpsc::channel::<(u32, u8, Vec<u8>)>(64);
+    let (node, sent) = (node.clone(), Sent::default());
+    let result = sent.clone();
+    core_host::spawn(async move {
+        while let Some((rate, channels, pcm)) = rx.recv().await {
+            // Slice into 960-byte (5 ms at 48 kHz stereo) sub-MTU chunks so each
+            // chunk travels in a single QUIC datagram without HOL blocking.
+            for chunk in pcm.chunks(960) {
+                if let Err(e) = node.send_pc_audio_pcm(&peer, rate, channels, chunk.to_vec()).await {
+                    result.failed(e);
+                    return;
+                }
+            }
+        }
+    });
+    (tx, sent)
+}
+
+/// `peer` takes no sound from this PC (Media is off for it): asking again and
+/// again changes nothing, so it's switched off, saying why.
+fn refused(peer: nectarlink_core::DeviceId) {
+    use crate::i18n::tr;
+    tracing::info!(peer = %peer.short(), "the phone takes no sound: Media is off for it");
+    let was_speaker = {
+        let mut wanted = wanted();
+        if wanted.viewer == Some(peer) {
+            wanted.viewer = None;
+            false
+        } else {
+            true
+        }
+    };
+    if was_speaker {
+        crate::deck::play_on_phone(None);
+    }
+    let name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_else(|| tr!("App", "your phone"));
+    crate::bridge::app::show_message(tr!(
+        "PcAudio",
+        "This PC's sound isn't going to %1: Media is off for it. Turn it on in Settings, then try again.",
+        name
+    ));
 }
 
 #[cfg(test)]

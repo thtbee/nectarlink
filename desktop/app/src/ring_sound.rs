@@ -41,14 +41,30 @@ pub fn display_name(path: &Path) -> String {
     path.file_name().map_or_else(|| path.to_string_lossy().into_owned(), |n| n.to_string_lossy().into_owned())
 }
 
-/// Plays the ring sound briefly, the way a ring would.
+/// A phone looks for this PC: rings, with the speakers turned on and up so
+/// it's heard on a muted PC too, until [`stop_ring`] (which the core calls
+/// after a minute at the latest). They go back as they were then.
+pub fn ring() {
+    crate::speakers::loud();
+    crate::platform::sound::start_ringing();
+}
+
+/// The PC was found, or the phone stopped looking.
+pub fn stop_ring() {
+    // Silent first: the ring's last moment isn't heard at another volume.
+    crate::platform::sound::stop_ringing();
+    crate::speakers::loud_over();
+}
+
+/// Plays the ring sound briefly, the way a ring would, at the volume the
+/// speakers have.
 pub fn preview() {
     crate::platform::sound::ring_for(PREVIEW);
 }
 
 /// Stops a preview (or a ring) early.
 pub fn stop_preview() {
-    crate::platform::sound::stop_ringing();
+    stop_ring();
 }
 
 #[cfg(test)]

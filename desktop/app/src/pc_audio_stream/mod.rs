@@ -127,7 +127,17 @@ mod imp {
         false
     }
 
+    pub fn speaker_on() -> bool {
+        false
+    }
+
     pub fn set_enabled(_enabled: bool) {}
+
+    pub fn set_viewer(_viewer: Option<nectarlink_core::DeviceId>) {}
+
+    pub fn stop() {}
+
+    pub fn set_boost(_on: bool) {}
 
     pub fn f32_stereo_to_i16le(_samples: &[f32]) -> Vec<u8> {
         Vec::new()

@@ -195,19 +195,7 @@ fn capture_and_stream_once(permission_warned: bool) -> Result<(), MacLoopbackErr
     }
 
     let rate: u32 = 48_000;
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<(u32, u8, Vec<u8>)>(64);
-    let send_node = node.clone();
-    core_host::spawn(async move {
-        while let Some((r, ch, pcm)) = rx.recv().await {
-            // Slice into 960-byte (5 ms at 48 kHz stereo) sub-MTU chunks so each
-            // chunk travels in a single QUIC datagram without HOL blocking.
-            for chunk in pcm.chunks(960) {
-                if send_node.send_pc_audio_pcm(&peer, r, ch, chunk.to_vec()).await.is_err() {
-                    return;
-                }
-            }
-        }
-    });
+    let (tx, sent) = send_to(&node, peer);
 
     let stopped = std::sync::Arc::new(AtomicBool::new(false));
     let mut audio_ctx = Box::new(MacAudioState {
@@ -256,6 +244,10 @@ fn capture_and_stream_once(permission_warned: bool) -> Result<(), MacLoopbackErr
             break;
         }
         std::thread::sleep(Duration::from_millis(50));
+    }
+
+    if matches!(sent.why(), Some(nectarlink_core::Error::Denied)) {
+        refused(peer);
     }
 
     // `_guard` drops first, stopping the SCStream and draining `audioQueue`, before `ctx` drops.

@@ -3,11 +3,49 @@
 use super::*;
 
 #[test]
-fn outputs_faster_than_the_phone_plays_are_captured_at_48k() {
-    assert!(converts_to_48k(192_000));
-    assert!(converts_to_48k(176_400));
-    assert!(!converts_to_48k(96_000));
-    assert!(!converts_to_48k(48_000));
+fn outputs_the_phone_cant_play_as_they_are_are_captured_as_48k_stereo() {
+    assert!(converts_to_48k_stereo(192_000, 2));
+    assert!(converts_to_48k_stereo(176_400, 2));
+    assert!(!converts_to_48k_stereo(96_000, 2));
+    assert!(!converts_to_48k_stereo(48_000, 1));
+    // The voices of 5.1 and 7.1 are in the centre channel.
+    assert!(converts_to_48k_stereo(48_000, 6));
+    assert!(converts_to_48k_stereo(48_000, 8));
+}
+
+#[test]
+fn a_phone_that_watched_leaves_phone_as_speaker_as_it_was() {
+    let [a, b] = [1, 2].map(|n| nectarlink_core::DeviceId([n; 32]));
+    // Turned on while a phone watches: still on afterwards.
+    let mut wanted = Wanted::new();
+    wanted.viewer = Some(a);
+    wanted.set_speaker_phone(None);
+    wanted.speaker = true;
+    assert_eq!(wanted.phone(), Some(a));
+    wanted.viewer = None;
+    assert!(wanted.any());
+    assert_eq!(wanted.phone(), None, "the first online phone, as the PC asked");
+    // Turned off while a phone watches: off afterwards.
+    wanted.viewer = Some(a);
+    wanted.speaker = false;
+    assert!(wanted.any());
+    wanted.viewer = None;
+    assert!(!wanted.any());
+    // The latest ask gets the sound.
+    wanted.viewer = Some(a);
+    wanted.set_speaker_phone(Some(b));
+    assert_eq!(wanted.phone(), Some(b));
+}
+
+#[test]
+fn the_sound_goes_as_it_is_unless_boosted() {
+    let mut enhancer = SpeakerEnhancer::new(48_000);
+    let samples = [0.0f32, 0.5, -0.5, 1.0, 1.5, f32::NAN];
+    let decode = |bytes: Vec<u8>| -> Vec<i16> {
+        bytes.as_chunks::<2>().0.iter().map(|&c| i16::from_le_bytes(c)).collect()
+    };
+    assert_eq!(decode(enhancer.encode_f32(false, &samples, 2)), [0, 16384, -16384, 32767, 32767, 32767]);
+    assert_ne!(decode(enhancer.encode_f32(true, &samples, 2)), [0, 16384, -16384, 32767, 32767, 32767]);
 }
 
 /// Plays a tone too quiet to hear and checks what each capture picks up:

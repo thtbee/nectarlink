@@ -1095,7 +1095,7 @@ impl qobject::Preferences {
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
-        let on = crate::pc_audio_stream::is_enabled();
+        let on = crate::pc_audio_stream::speaker_on();
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
         }
