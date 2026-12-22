@@ -6,7 +6,13 @@ use super::*;
 #[derive(Debug, Clone)]
 pub(super) enum ToastAction {
     ClipSuggestion,
-    UndoQueuedSend { device: DeviceId, item_id: Option<String> },
+    /// Opens this address (a page of Windows Settings).
+    #[cfg(windows)]
+    Open(&'static str),
+    UndoQueuedSend {
+        device: DeviceId,
+        item_id: Option<String>,
+    },
 }
 
 pub(super) static LAST_TOAST_ACTION: OnceLock<Mutex<Option<ToastAction>>> = OnceLock::new();
@@ -32,9 +38,22 @@ pub(crate) fn emit_toast(message: impl Into<String>) {
 
 /// Shows a short message with a context action chip in the app (from any thread).
 pub(crate) fn show_message_with_action(message: impl Into<String>, action_label: impl Into<String>) {
-    let message = message.into();
-    let action_label = action_label.into();
-    set_last_toast_action(ToastAction::ClipSuggestion);
+    show_with(ToastAction::ClipSuggestion, message.into(), action_label.into());
+}
+
+/// Shows a short message with a chip that opens `address`, one of the app's
+/// own (from any thread).
+#[cfg(windows)]
+pub(crate) fn show_message_to_open(
+    message: impl Into<String>,
+    action_label: impl Into<String>,
+    address: &'static str,
+) {
+    show_with(ToastAction::Open(address), message.into(), action_label.into());
+}
+
+fn show_with(action: ToastAction, message: String, action_label: String) {
+    set_last_toast_action(action);
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| {
             object.toast_with_action(QString::from(&message), QString::from(&action_label));

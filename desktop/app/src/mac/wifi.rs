@@ -8,6 +8,8 @@ pub enum Reach {
     NotInRange,
     InRange,
     Connected,
+    /// The system doesn't say (Windows, without the location permission).
+    NotAllowed,
 }
 
 /// Saved Wi-Fi networks known to the OS.

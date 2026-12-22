@@ -843,6 +843,12 @@ impl qobject::AppController {
                 }
                 show_message(tr!("App", "Send cancelled"));
             }
+            #[cfg(windows)]
+            Some(ToastAction::Open(address)) => {
+                if let Err(e) = crate::platform::shell::open_url(address) {
+                    tracing::warn!(error = %e, address, "can't open the page");
+                }
+            }
             _ => crate::clipboard::run_last_suggestion(),
         }
     }
