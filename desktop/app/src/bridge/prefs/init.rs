@@ -534,6 +534,11 @@ impl qobject::Preferences {
                 crate::i18n::apply_text_rendering(&String::from(&p.text_rendering), &shown, &theme);
                 p.as_mut().set_default_native_text(crate::i18n::native_text_here("auto", &shown, &theme));
                 p.as_mut().set_ui_language(QString::from(&shown));
+                // The Deck's tile states and actions are put into words in Rust,
+                // so QML's own retranslation doesn't reach them.
+                if let Some(host) = crate::core_host::try_host() {
+                    host.hub.update(|_| crate::state::Changes::DECK);
+                }
                 p.save();
             })
             .release();
