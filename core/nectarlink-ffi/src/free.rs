@@ -266,10 +266,11 @@ pub fn whats_new_pending(dir: String) -> bool {
 
 /// What's new as JSON: `{version, mode, groups: [{title, items, more}], pc}`,
 /// one short line per change. `groups` is about the phone, `pc` (the same
-/// shape) is what only the PC app has.
+/// shape) is what only the PC app has. In `language`, the app's as a BCP 47
+/// tag, where the changelog is translated, else in English.
 #[uniffi::export]
-pub fn whats_new_json(dir: String) -> String {
-    nectarlink_core::whats_new::phone_json(std::path::Path::new(&dir))
+pub fn whats_new_json(dir: String, language: String) -> String {
+    nectarlink_core::whats_new::phone_json(std::path::Path::new(&dir), &language)
 }
 
 /// What's new was opened: the dot goes, and what it showed stays to show again.

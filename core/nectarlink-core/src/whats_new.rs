@@ -9,9 +9,12 @@
 //! new, a dot on the What's new button says so, and the panel lists only what
 //! changed since the last look, one short line per change (its bold lead),
 //! Nightly to Nightly too, where the version's section only grows.
+//!
+//! In Simplified Chinese, a line shows as CHANGELOG.zh-CN.md has it, and in
+//! English when it isn't there (#1164).
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
 };
 
@@ -20,6 +23,9 @@ use serde::Serialize;
 /// CHANGELOG.md with each entry cut to its lead, followed by `\u{1}` and the ID its whole
 /// text gives (`build.rs`).
 const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new.md"));
+/// The lines in Simplified Chinese, each after the ID of its English [`sentence`]
+/// (`build.rs`, from CHANGELOG.zh-CN.md).
+const CHINESE: &str = include_str!(concat!(env!("OUT_DIR"), "/whats_new_zh.txt"));
 
 /// How many shown entries are remembered: far more than a release has.
 pub const SEEN_LIMIT: usize = 2000;
@@ -104,7 +110,7 @@ impl Seen {
     /// Carries what was seen over from whole-text IDs to point IDs. An entry
     /// edited since it was seen can't be matched and counts as unseen once.
     fn upgrade(&mut self, releases: &[Release]) {
-        let renamed: std::collections::HashMap<&str, &str> = releases
+        let renamed: HashMap<&str, &str> = releases
             .iter()
             .flat_map(|r| &r.sections)
             .flat_map(|s| &s.entries)
@@ -197,10 +203,11 @@ fn ids_of(releases: &[Release]) -> impl Iterator<Item = &String> {
     releases.iter().flat_map(|r| &r.sections).flat_map(|s| &s.entries).map(|e| &e.id)
 }
 
-/// An entry as one short line: its bold lead, or else its first sentence
-/// without credits or issue links.
-fn point(entry: &Entry) -> Option<String> {
-    let mut line = if entry.title.is_empty() {
+/// What an entry says first: its bold lead, or else its first sentence
+/// without credits or issue links. `.github/scripts/whats_new_zh.py` reads
+/// entries the same way.
+fn sentence(entry: &Entry) -> String {
+    let line = if entry.title.is_empty() {
         let mut text = plain(&entry.text);
         if let Some(at) = text.find(" Thanks to ") {
             text.truncate(at);
@@ -212,7 +219,12 @@ fn point(entry: &Entry) -> Option<String> {
     } else {
         entry.title.clone()
     };
-    line = line.trim().trim_end_matches('.').trim_end().to_owned();
+    line.trim().trim_end_matches('.').trim_end().to_owned()
+}
+
+/// An entry as one short line: its [`sentence`], cut when it's long.
+fn point(entry: &Entry) -> Option<String> {
+    let mut line = sentence(entry);
     if line.chars().count() > MAX_POINT_CHARS {
         let cut: String = line.chars().take(MAX_POINT_CHARS - 2).collect();
         let at = cut.rfind(' ').unwrap_or(cut.len());
@@ -243,11 +255,41 @@ fn drop_references(text: &str) -> String {
     out
 }
 
+/// The lines in another language, by the ID of the English one.
+type Translated<'a> = HashMap<&'a str, &'a str>;
+
+/// Whether an app shown in `language` ("zh_CN", "zh-Hans-SG") is in
+/// Simplified Chinese.
+fn is_simplified_chinese(language: &str) -> bool {
+    let language = language.to_ascii_lowercase().replace('_', "-");
+    let parts: Vec<&str> = language.split('-').collect();
+    parts[0] == "zh"
+        && (parts.contains(&"hans") || !parts.iter().any(|p| matches!(*p, "hant" | "tw" | "hk" | "mo")))
+}
+
+/// The lines there are in `language`: none in English.
+fn translated(language: &str) -> Translated<'static> {
+    if !is_simplified_chinese(language) {
+        return HashMap::new();
+    }
+    CHINESE.lines().filter_map(|line| line.split_once(' ')).collect()
+}
+
+/// An entry's line as shown: translated, or else its English [`point`].
+fn shown_line(entry: &Entry, translated: &Translated) -> Option<String> {
+    if !translated.is_empty()
+        && let Some(line) = translated.get(entry_id("", "", &sentence(entry)).as_str())
+    {
+        return Some((*line).to_owned());
+    }
+    point(entry)
+}
+
 /// Groups `entries` by section, in the order New, Changed, Fixed, then others.
-fn groups<'a>(entries: impl Iterator<Item = (&'a str, &'a Entry)>) -> Vec<Group> {
+fn groups<'a>(entries: impl Iterator<Item = (&'a str, &'a Entry)>, translated: &Translated) -> Vec<Group> {
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();
     for (section, entry) in entries {
-        let Some(line) = point(entry) else { continue };
+        let Some(line) = shown_line(entry, translated) else { continue };
         match groups.iter_mut().find(|(title, _)| title == section) {
             Some((_, items)) => {
                 if !items.contains(&line) {
@@ -314,16 +356,17 @@ fn shown(dir: &Path) -> Shown {
     Shown { version, mode, new_count, entries }
 }
 
-/// What the panel shows.
-pub fn summary(dir: &Path) -> Summary {
+/// What the panel shows, in the app's `language` where there's a translation.
+pub fn summary(dir: &Path, language: &str) -> Summary {
     let Shown { version, mode, new_count, entries } = shown(dir);
-    let groups = groups(entries.iter().map(|(section, e)| (section.as_str(), e)));
+    let groups = groups(entries.iter().map(|(section, e)| (section.as_str(), e)), &translated(language));
     let mode = if groups.is_empty() { "empty" } else { mode };
     Summary { version, mode, new_count, groups, url: RELEASES_URL }
 }
 
 /// Whether an entry is about the phone: its point names the phone or
 /// something only the phone app has. One that names neither is the PC's.
+/// Read from the English, whatever language it shows in.
 fn on_phone(entry: &Entry) -> bool {
     const PHONE: [&str; 6] = ["phone", "android", "elevated", "desk clock", "assist", "control pc"];
     let text = if entry.title.is_empty() { &entry.text } else { &entry.title };
@@ -342,22 +385,26 @@ pub struct PhoneSummary {
 }
 
 /// [`summary`] for the phone app.
-pub fn phone_summary(dir: &Path) -> PhoneSummary {
+pub fn phone_summary(dir: &Path, language: &str) -> PhoneSummary {
     let Shown { version, mode, entries, .. } = shown(dir);
+    let translated = translated(language);
     let part = |phone: bool| {
-        groups(entries.iter().filter(|(_, e)| on_phone(e) == phone).map(|(s, e)| (s.as_str(), e)))
+        groups(
+            entries.iter().filter(|(_, e)| on_phone(e) == phone).map(|(s, e)| (s.as_str(), e)),
+            &translated,
+        )
     };
     PhoneSummary { version, mode, groups: part(true), pc: part(false) }
 }
 
 /// The phone's panel as JSON.
-pub fn phone_json(dir: &Path) -> String {
-    serde_json::to_string(&phone_summary(dir)).unwrap_or_else(|_| "{}".into())
+pub fn phone_json(dir: &Path, language: &str) -> String {
+    serde_json::to_string(&phone_summary(dir, language)).unwrap_or_else(|_| "{}".into())
 }
 
 /// The panel as JSON.
-pub fn json(dir: &Path) -> String {
-    serde_json::to_string(&summary(dir)).unwrap_or_else(|_| "{}".into())
+pub fn json(dir: &Path, language: &str) -> String {
+    serde_json::to_string(&summary(dir, language)).unwrap_or_else(|_| "{}".into())
 }
 
 /// The panel opened: what it shows stays as the last update's, the dot goes.
@@ -649,7 +696,7 @@ To [@someone](https://github.com/someone) for testing.
         let fresh = tempfile::tempdir().unwrap();
         note_start(fresh.path(), false);
         assert!(!pending(fresh.path()));
-        let first = summary(fresh.path());
+        let first = summary(fresh.path(), "en");
         assert_eq!((first.new_count, first.mode), (0, "highlights"));
         assert!(first.groups.iter().all(|g| g.items.len() <= MAX_POINTS));
         // Updated to a build with nothing new: no dot.
@@ -660,13 +707,13 @@ To [@someone](https://github.com/someone) for testing.
         let dir = tempfile::tempdir().unwrap();
         note_start(dir.path(), true);
         assert!(pending(dir.path()));
-        let before = summary(dir.path());
+        let before = summary(dir.path(), "en");
         assert_eq!(before.mode, "new");
         assert!(before.new_count > 0);
         mark_seen(dir.path());
         assert!(!pending(dir.path()));
         // Opened again: still what that update brought.
-        let after = summary(dir.path());
+        let after = summary(dir.path(), "en");
         assert_eq!((after.mode, after.new_count), ("new", 0));
         assert_eq!(after.groups, before.groups);
         // A later start without an update changes nothing.
@@ -711,7 +758,7 @@ To [@someone](https://github.com/someone) for testing.
         assert!(!on_phone(&entry("", "The sidebar keeps its width.")));
 
         let dir = tempfile::tempdir().unwrap();
-        let (all, phone) = (summary(dir.path()), phone_summary(dir.path()));
+        let (all, phone) = (summary(dir.path(), "en"), phone_summary(dir.path(), "en"));
         let count = |groups: &[Group]| groups.iter().map(|g| g.items.len() + g.more).sum::<usize>();
         assert_eq!(count(&all.groups), count(&phone.groups) + count(&phone.pc), "nothing goes missing");
     }
@@ -721,9 +768,60 @@ To [@someone](https://github.com/someone) for testing.
         let fixed: Vec<Entry> = (0..8).map(|i| entry(&format!("Fix {i}."), "")).collect();
         let new = [entry("Gamepad.", "")];
         let all = fixed.iter().map(|e| ("Fixed", e)).chain(new.iter().map(|e| ("New", e)));
-        let g = groups(all);
+        let g = groups(all, &HashMap::new());
         assert_eq!(g[0].title, "New");
         assert_eq!((g[1].title.as_str(), g[1].items.len(), g[1].more), ("Fixed", 5, 3));
+    }
+
+    /// The cases the script that lists what's left to translate is tested with too.
+    #[test]
+    fn a_sentence_reads_as_the_translation_script_reads_it() {
+        let cases: Vec<(String, String)> =
+            serde_json::from_str(include_str!("../tests/whats-new-lines.json")).unwrap();
+        assert!(!cases.is_empty());
+        for (text, expected) in cases {
+            let (title, rest) = split_lead(&text);
+            assert_eq!(sentence(&entry(&title, rest.trim())), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_line_shows_translated_or_all_in_english() {
+        let gamepad = entry_id("", "", "Gamepad");
+        let translated = HashMap::from([(gamepad.as_str(), "手柄")]);
+        let entries = [entry("Gamepad.", "More."), entry("Gamepad on the phone.", "")];
+        let g = groups(entries.iter().map(|e| ("New", e)), &translated);
+        assert_eq!(g[0].items, ["手柄", "Gamepad on the phone"]);
+    }
+
+    #[test]
+    fn only_simplified_chinese_is_translated() {
+        for language in ["zh_CN", "zh-CN", "zh-Hans-CN", "zh-Hans-HK", "zh-SG", "zh"] {
+            assert!(is_simplified_chinese(language), "{language}");
+        }
+        for language in ["", "en", "ja", "zh_TW", "zh-TW", "zh-Hant-HK", "zh-HK", "zh-MO"] {
+            assert!(!is_simplified_chinese(language), "{language}");
+            assert!(translated(language).is_empty(), "{language}");
+        }
+    }
+
+    /// Every line of CHANGELOG.zh-CN.md with its Chinese is built in under its English.
+    #[test]
+    fn the_chinese_built_in_is_the_files() {
+        let file = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../CHANGELOG.zh-CN.md"));
+        let built_in = translated("zh_CN");
+        let lines: Vec<&str> = file.lines().collect();
+        let mut count = 0;
+        for pair in lines.windows(2) {
+            let (Some(english), Some(chinese)) = (pair[0].strip_prefix("- "), pair[1].strip_prefix("  "))
+            else {
+                continue;
+            };
+            count += 1;
+            let id = entry_id("", "", english);
+            assert_eq!(built_in.get(id.as_str()), Some(&chinese.trim_end_matches('。')), "{english}");
+        }
+        assert!(count > 0);
     }
 
     #[test]

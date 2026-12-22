@@ -52,7 +52,7 @@ CHECKS_ONLY = re.compile(
 # (desktop/logic) is tested with the core crates; its Home layout tests and
 # the Android app's read the shared Home layout cases.
 CORE = re.compile(
-    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG\.md$"
+    r"^(core/|tools/xtask/|desktop/logic/|docs/design/(tokens|home-layout-cases)\.json$|CHANGELOG(\.zh-CN)?\.md$"
     # The capability list, its Kotlin output and the pins its check reads.
     r"|docs/protocol/capabilities\.json$|desktop/app/src/core_host\.rs$"
     r"|android/app/src/main/kotlin/app/nectarlink/android/core/CapabilityIds\.kt$"
@@ -208,12 +208,13 @@ def classify(paths, mode, root=Path(".")):
     core_macos = any(mentions(root, p, APPLE_CFG) for p in core_files)
     core_arm64 = touched(ARM64_CLI) or any(mentions(root, p, ARM64_CFG) for p in core_files)
     linux_desktop = touched(LINUX_DESKTOP)
+    changelog = "CHANGELOG.md" in code or "CHANGELOG.zh-CN.md" in code
 
     out = {
         "code": True,
         "core": touched(CORE),
-        "desktop": touched(DESKTOP) or "CHANGELOG.md" in code,
-        "android": touched(ANDROID) or "CHANGELOG.md" in code,
+        "desktop": touched(DESKTOP) or changelog,
+        "android": touched(ANDROID) or changelog,
         "play": touched(PLAY),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),

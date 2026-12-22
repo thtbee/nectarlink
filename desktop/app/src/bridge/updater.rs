@@ -58,7 +58,8 @@ pub mod qobject {
         /// Downloads and installs the update found.
         #[qinvokable]
         fn install_update(self: Pin<&mut Updater>);
-        /// This build's release notes and the ones before, as JSON (#461).
+        /// This build's release notes and the ones before, as JSON (#461), in
+        /// Chinese where they're translated and the app is in it (#1164).
         #[qinvokable]
         #[cxx_name = "whatsNew"]
         fn whats_new(self: &Updater) -> QString;
@@ -285,7 +286,9 @@ impl qobject::Updater {
     }
 
     pub fn whats_new(&self) -> QString {
-        QString::from(&nectarlink_core::whats_new::json(&core_host::host().data_dir))
+        let dir = &core_host::host().data_dir;
+        let language = crate::i18n::effective(&crate::settings::saved(dir).language);
+        QString::from(&nectarlink_core::whats_new::json(dir, &language))
     }
 
     pub fn open_whats_new(self: Pin<&mut Self>) {

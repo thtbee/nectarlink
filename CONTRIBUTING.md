@@ -61,10 +61,10 @@ Without Qt, `./scripts/check.ps1 -Core` runs what CI's Core job runs (add
 
 A pull request that changes only docs (Markdown, `docs/` apart from
 `docs/design/`, `LICENSES/`) skips CI's builds; the rule is in
-`.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md`, so a
-change to it still runs them. Other pull requests build the parts of the
-project they touch (only the Android app for a change in `android/`, for
-example), and changes to `Cargo.toml`, `Cargo.lock` or the CI workflow build
+`.github/scripts/docs-only.sh`. The core's tests read `CHANGELOG.md` and
+`CHANGELOG.zh-CN.md`, so a change to either still runs them. Other pull requests
+build the parts of the project they touch (only the Android app for a change in
+`android/`, for example), and changes to `Cargo.toml`, `Cargo.lock` or the CI workflow build
 everything; the rules are in `.github/scripts/ci_surfaces.py`. main always
 builds everything. To see what a branch's pull request would build, run CI
 by hand on the branch with `pr_scope` ticked.
@@ -74,6 +74,18 @@ The desktop app's shared QML components have tests in
 through `./scripts/qml-tests.ps1`. The Rust singletons the components read
 are stubbed in `desktop/app/tests/qml/stubs`; a test that needs one more
 adds it there.
+
+## Changelog entries
+
+Start an entry in `CHANGELOG.md` with its point in bold: What's new in both
+apps shows only that line. In Simplified Chinese it shows the line's
+translation from `CHANGELOG.zh-CN.md`, looked up by the English. You don't have
+to write it: a line that's new or reworded shows in English until it has one,
+and CI only warns. To add it, run
+`python .github/scripts/whats_new_zh.py --update`, which lists the lines that
+are missing, and write the Chinese under yours. If you reword an entry that has
+its Chinese, the same command puts that under **Unused**, to move back under
+the new line.
 
 ## Following code that moved
 

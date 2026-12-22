@@ -139,6 +139,10 @@ jobs:
         run: |
           python3 -m unittest discover -s .github/scripts -p 'test_*.py'
           python3 .github/scripts/check_log_privacy.py
+      # Fails on Chinese that would show wrong; a line without any only warns.
+      - name: What's new in Chinese
+        if: matrix.os == 'ubuntu-latest'
+        run: python3 .github/scripts/whats_new_zh.py
       - name: The move check works, build.rs lists every QML file, and the QML mirrors
         if: matrix.os == 'ubuntu-latest'
         run: |

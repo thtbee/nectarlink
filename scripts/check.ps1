@@ -122,6 +122,7 @@ try {
             & $pythonExe @pythonOptions -m unittest discover -s .github/scripts -p "test_*.py"
             if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions .github/scripts/check_log_privacy.py }
         }
+        Invoke-Step "What's new in Chinese" { & $pythonExe @pythonOptions .github/scripts/whats_new_zh.py }
         Invoke-Step "Move check and QML files" {
             & $pythonExe @pythonOptions scripts/move-check.py --self-test
             if ($LASTEXITCODE -eq 0) { & $pythonExe @pythonOptions scripts/record-moves.py --self-test }

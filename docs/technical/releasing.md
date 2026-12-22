@@ -61,7 +61,10 @@ Linux install takes its own kind of package.
    reads; the Android build stops if a release's two don't match.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
-   like the last release's.
+   like the last release's. What's new in the apps is built in from this file
+   and, in Simplified Chinese, from CHANGELOG.zh-CN.md, for Nightlies too, so
+   there's nothing to do for it here; CI warns of lines without their Chinese.
+   The notes on GitHub, which the update feeds link to, are in English.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
    the commit to release. On main only the newest waiting push gets a run, so
    a commit in between may have none: tag the one that ran, or start CI by hand

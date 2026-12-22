@@ -1,0 +1,11 @@
+[
+  ["**Hide the tray icon.** Turn on **Hide tray icon**.", "Hide the tray icon"],
+  ["**Choose what to share while you set up,** before you pair.", "Choose what to share while you set up"],
+  ["**Choose what each PC can use:** texts and calls.", "Choose what each PC can use"],
+  ["**Press `Ctrl+L` in [Photos](https://x.y/p).** It turns.", "Press Ctrl+L in Photos"],
+  ["Voice typing works in `Notepad` ([#52](https://x.y/52)). It typed too fast.", "Voice typing works in Notepad"],
+  ["Send to opens faster Thanks to [@someone](https://x.y) ([#9](https://x.y/9)).", "Send to opens faster"],
+  ["The list (on a phone) keeps [its order. (#7)", "The list (on a phone) keeps [its order"],
+  ["The volume (0 to 100) is right ([#3](https://x.y/3)).", "The volume (0 to 100) is right"],
+  ["A **bold** word in the middle, and a very long line that goes on well past what one point in the panel has room for.", "A bold word in the middle, and a very long line that goes on well past what one point in the panel has room for"]
+]

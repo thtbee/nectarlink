@@ -176,8 +176,8 @@ class PullRequests(unittest.TestCase):
         self.assertIn("macos_release", ran(pr("assets/brand/icon-512.png")))
 
     def test_the_changelog_runs_the_core_tests(self):
-        # whats_new.rs embeds CHANGELOG.md and tests it.
-        for paths in (["CHANGELOG.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
+        # whats_new.rs embeds CHANGELOG.md and its Chinese, and tests them.
+        for paths in (["CHANGELOG.md"], ["CHANGELOG.zh-CN.md"], ["CHANGELOG.md", "android/app/build.gradle.kts"]):
             self.assertTrue({"core", "android", "desktop"} <= ran(pr(*paths)))
         self.assertEqual(classify(["CHANGELOG.md"], "push"), classify([], "all"))
 

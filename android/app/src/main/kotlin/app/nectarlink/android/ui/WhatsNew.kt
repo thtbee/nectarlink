@@ -62,10 +62,10 @@ import org.json.JSONObject
 
 /**
  * What's new (#461), as on the PC: the changes since the last look, one short
- * line each, read from the changelog this build was made from (the core does
- * that, and keeps what was seen). It never opens by itself; a dot on Home's
- * menu says an update brought something new, and opening it clears
- * the dot.
+ * line each, read from the changelog this build was made from, in Chinese where
+ * it's translated (the core does that, and keeps what was seen). It never opens
+ * by itself; a dot on Home's menu says an update brought something new, and
+ * opening it clears the dot.
  */
 internal object WhatsNew {
     private const val PREFS = "whats_new"
@@ -110,7 +110,9 @@ internal object WhatsNew {
     suspend fun open(context: Context): Summary? = withContext(Dispatchers.IO) {
         runCatching {
             val dir = dir(context.applicationContext)
-            val summary = parse(whatsNewJson(dir))
+            // From the screen's context: the application's may not follow the app's own language.
+            val language = context.resources.configuration.locales[0]?.toLanguageTag().orEmpty()
+            val summary = parse(whatsNewJson(dir, language))
             whatsNewMarkSeen(dir)
             _pending.value = false
             summary

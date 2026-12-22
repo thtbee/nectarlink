@@ -39,6 +39,25 @@ A few things that keep translations consistent:
 - If a string's meaning isn't clear from its context, ask in the pull request
   or on [Discussions](https://github.com/thtbee/nectarlink/discussions).
 
+## What's new in Simplified Chinese
+
+What's new in both apps shows one line per change, and `CHANGELOG.zh-CN.md`
+has those lines in Simplified Chinese; in every other language they're in
+English. Write the Chinese under its English line, indented by two spaces, and
+leave the English as it is:
+
+```markdown
+- Hide the tray icon
+  可隐藏托盘图标
+```
+
+It's plain text on one line, up to 48 characters, with no full stop. Call
+features and settings what the app calls them in Chinese (`nectarlink_zh_CN.ts`
+and `values-zh-rCN/strings.xml`); the names above stay in English. A line
+without Chinese shows in English.
+`python .github/scripts/whats_new_zh.py --update` adds lines that are missing,
+and without `--update` it checks the file.
+
 ## Partly translated languages
 
 A language can be merged while it's still in progress. Until it's complete it

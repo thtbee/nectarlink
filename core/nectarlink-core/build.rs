@@ -2,17 +2,43 @@
 //! Writes the part of CHANGELOG.md that What's new shows (`src/whats_new.rs`): each
 //! release, its sections, and of each entry its bold lead. The whole file is close to half
 //! a megabyte in every app, and only that is ever read from it.
+//!
+//! And the Chinese of those lines, from CHANGELOG.zh-CN.md.
 
 use std::{fmt::Write as _, path::Path};
 
 fn main() {
-    let changelog =
-        Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("set by Cargo")).join("../../CHANGELOG.md");
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed={}", changelog.display());
-    let text = std::fs::read_to_string(&changelog).expect("CHANGELOG.md is readable");
-    let out = Path::new(&std::env::var("OUT_DIR").expect("set by Cargo")).join("whats_new.md");
-    std::fs::write(out, shorten(&text)).expect("the output folder is writable");
+    let root = Path::new(&std::env::var("CARGO_MANIFEST_DIR").expect("set by Cargo")).join("../..");
+    let out = std::env::var("OUT_DIR").expect("set by Cargo");
+    let write = |from: &str, to: &str, convert: fn(&str) -> String| {
+        let from = root.join(from);
+        println!("cargo:rerun-if-changed={}", from.display());
+        let text = std::fs::read_to_string(&from).expect("the changelog is readable");
+        std::fs::write(Path::new(&out).join(to), convert(&text)).expect("the output folder is writable");
+    };
+    write("CHANGELOG.md", "whats_new.md", shorten);
+    write("CHANGELOG.zh-CN.md", "whats_new_zh.txt", chinese);
+}
+
+/// The lines of CHANGELOG.zh-CN.md that have their Chinese ("- English", then the Chinese
+/// indented under it), each as the English line's ID, a space and the Chinese.
+fn chinese(text: &str) -> String {
+    let mut out = String::new();
+    let mut english = None;
+    for line in text.lines() {
+        if let Some(line) = line.strip_prefix("- ") {
+            english = Some(line.trim());
+        } else if let Some(english) = english.take()
+            && line.starts_with("  ")
+        {
+            let chinese = line.trim().trim_end_matches('。');
+            if !chinese.is_empty() {
+                let _ = writeln!(out, "{} {chinese}", entry_id("", "", english));
+            }
+        }
+    }
+    out
 }
 
 /// The changelog with each entry cut to its lead. Reads lines as `whats_new::parse` does;
