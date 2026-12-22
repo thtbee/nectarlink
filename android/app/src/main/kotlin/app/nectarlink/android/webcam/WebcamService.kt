@@ -242,7 +242,7 @@ class WebcamService : LifecycleService() {
                     lifecycleOwner = this@WebcamService,
                     stream = stream,
                     initialHeight = normHeight,
-                    fps = fps,
+                    askedFps = fps,
                     initialCamera = probedCamera,
                     preferredCodec = preferredCodec,
                     initialZoomRatio = initialZoom,

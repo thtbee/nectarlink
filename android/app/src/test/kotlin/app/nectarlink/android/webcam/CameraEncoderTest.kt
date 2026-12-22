@@ -24,6 +24,14 @@ class CameraEncoderTest {
     }
 
     @Test
+    fun `the pc hears the rate the camera really gives`() {
+        assertEquals(60, CameraEncoder.fpsFor(60, listOf(15, 30, 60)))
+        assertEquals(30, CameraEncoder.fpsFor(60, listOf(15, 30)))
+        assertEquals(30, CameraEncoder.fpsFor(60, emptyList()))
+        assertEquals(24, CameraEncoder.fpsFor(24, listOf(30)))
+    }
+
+    @Test
     fun `drops stale or stopped codec surface updates while still allowing preview detach`() {
         assertTrue(CameraEncoder.shouldApplyCodecSurface(running = true, isCurrentCodec = true))
         assertFalse(CameraEncoder.shouldApplyCodecSurface(running = false, isCurrentCodec = true))

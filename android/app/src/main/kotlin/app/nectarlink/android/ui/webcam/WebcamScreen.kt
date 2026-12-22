@@ -436,8 +436,8 @@ fun WebcamScreen(
                         }
                     }
 
-                    // Zoom controls: presets + smooth high-contrast slider
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Zoom controls: presets + smooth high-contrast slider, for a camera that zooms
+                    if (session.maxZoomRatio > session.minZoomRatio) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val zoomLabel = stringResource(
                             R.string.webcam_zoom_label,
                             session.zoomRatio,
@@ -452,11 +452,13 @@ fun WebcamScreen(
                                 onClick = { WebcamService.setZoomRatio(1f) },
                                 label = { Text(stringResource(R.string.webcam_zoom_preset, 1)) },
                             )
-                            FilterChip(
-                                selected = kotlin.math.abs(session.zoomRatio - 2f) < 0.08f,
-                                onClick = { WebcamService.setZoomRatio(2f.coerceAtMost(session.maxZoomRatio)) },
-                                label = { Text(stringResource(R.string.webcam_zoom_preset, 2)) },
-                            )
+                            if (session.maxZoomRatio >= 2f) {
+                                FilterChip(
+                                    selected = kotlin.math.abs(session.zoomRatio - 2f) < 0.08f,
+                                    onClick = { WebcamService.setZoomRatio(2f) },
+                                    label = { Text(stringResource(R.string.webcam_zoom_preset, 2)) },
+                                )
+                            }
                             if (session.maxZoomRatio >= 4f) {
                                 FilterChip(
                                     selected = kotlin.math.abs(session.zoomRatio - 4f) < 0.08f,
