@@ -37,12 +37,18 @@ class LoopbackFallbackTest {
     }
 
     @Test(expected = AdbPairingRequiredException::class)
-    fun aForgottenPairingIsNotHiddenByTheLoopback() {
+    fun aForgottenPairingIsToldWhenTheLoopbackFindsNothingEither() {
         runBlocking {
             LoopbackAdb.foundOrLoopback(
                 found = { throw AdbPairingRequiredException("pair again") },
-                loopback = { true },
+                loopback = { false },
             )
         }
+    }
+
+    /** What mDNS found first need not be this phone's own adbd. */
+    @Test
+    fun aForgottenPairingStillTriesTheLoopback() = runBlocking {
+        assertTrue(LoopbackAdb.foundOrLoopback(found = { throw AdbPairingRequiredException("pair again") }, loopback = { true }))
     }
 }
