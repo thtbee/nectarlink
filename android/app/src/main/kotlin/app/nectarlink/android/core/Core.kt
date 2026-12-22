@@ -684,6 +684,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val initialQueue = initialRawQueue?.map { it.toUi() }.orEmpty()
             updateLocalSendMulticast(lsEnabled)
             timeline.pruneOldTempCaches()
+            transfers.saveLeftovers()
             _state.update {
                 it.withDevices(
                     devices,
@@ -1923,6 +1924,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun clearFinishedTransfers() = transfers.clearFinishedTransfers()
 
     fun cancelTransfer(id: String) = transfers.cancelTransfer(id)
+
+    /** Copies a finished transfer's files to Downloads again, after that failed. */
+    fun saveReceivedAgain(id: String) = transfers.saveAgain(id)
 
     fun pauseTransfer(id: String) = transfers.pauseTransfer(id)
 

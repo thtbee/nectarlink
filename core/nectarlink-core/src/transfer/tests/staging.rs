@@ -263,6 +263,15 @@ fn choose_incoming_staging_prefers_destination_and_falls_back_when_unwritable() 
 }
 
 #[test]
+fn an_app_that_copies_files_on_needs_room_for_the_largest_twice() {
+    let entry = |size| FileEntry { name: "a".into(), size, folder: None, blake3: None };
+    let files = [entry(5), entry(70), entry(20)];
+    assert_eq!(room_to_copy_out(&files, true), 70);
+    assert_eq!(room_to_copy_out(&files, false), 0);
+    assert_eq!(room_to_copy_out(&[], true), 0);
+}
+
+#[test]
 fn has_space_for_incoming_checks_only_destination_volume_when_staged_there() {
     let need = 10 * 1024 * 1024 * 1024u64; // 10 GiB
     let plenty = 50 * 1024 * 1024 * 1024u64;

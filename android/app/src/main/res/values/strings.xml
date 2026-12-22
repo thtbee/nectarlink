@@ -194,6 +194,11 @@
     <string name="transfer_resume">Resume</string>
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <string name="transfer_received_from">From %1$s · in Download/Nectarlink</string>
+    <string name="transfer_unsaved">Arrived, but couldn’t be saved to Downloads.</string>
+    <!-- %1$d files of %2$d couldn’t be copied from the app to Downloads. -->
+    <string name="transfer_unsaved_some">%1$d of %2$d files arrived, but couldn’t be saved to Downloads.</string>
+    <!-- Follows one of the two texts above, before a Try again button. -->
+    <string name="transfer_unsaved_no_space">The phone is too full. Make some space, then try again.</string>
     <string name="transfer_app_received_from">From %1$s · tap to install</string>
     <string name="transfer_install">Install</string>
     <string name="transfer_sent_to">Sent to %1$s</string>

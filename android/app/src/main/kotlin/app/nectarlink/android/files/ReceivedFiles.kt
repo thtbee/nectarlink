@@ -7,10 +7,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileDescriptor
+import java.io.FileOutputStream
 import java.nio.file.Files
 import java.util.Locale
 
@@ -60,22 +63,27 @@ object ReceivedFiles {
     /**
      * Moves a received file, or a folder with everything in it, into
      * Downloads. Returns what's there now; a file that failed stays where
-     * it is and is left out.
+     * it is, is left out and is told to [onFailed].
      */
-    fun publish(context: Context, item: File, forSharing: Boolean = false): List<Published> =
+    fun publish(
+        context: Context,
+        item: File,
+        forSharing: Boolean = false,
+        onFailed: (File) -> Unit = {},
+    ): List<Published> =
         if (item.isDirectory) {
             item.walkTopDown().filter { it.isFile }.mapNotNull { file ->
                 val fileParent = file.parentFile ?: return@mapNotNull null
                 val itemParent = item.parentFile ?: return@mapNotNull null
                 val folder = fileParent.relativeTo(itemParent).invariantSeparatorsPath
-                publishFile(context, file, folder, forSharing)
+                publishFile(context, file, folder, forSharing, onFailed)
             }.toList().also {
                 item.walkBottomUp().filter { it.isDirectory }.forEach { dir ->
                     if (dir.list()?.isEmpty() == true) dir.delete()
                 }
             }
         } else {
-            listOfNotNull(publishFile(context, item, folder = null, forSharing = forSharing))
+            listOfNotNull(publishFile(context, item, folder = null, forSharing, onFailed))
         }
 
     /**
@@ -97,7 +105,13 @@ object ReceivedFiles {
     }.getOrNull()
 
     /** `folder`: where it goes in Download/Nectarlink (`Trip/Day 1`). */
-    private fun publishFile(context: Context, file: File, folder: String?, forSharing: Boolean): Published? = runCatching {
+    private fun publishFile(
+        context: Context,
+        file: File,
+        folder: String?,
+        forSharing: Boolean,
+        onFailed: (File) -> Unit,
+    ): Published? = runCatching {
         if (!file.isFile) return null
         val mime = mimeOf(file.name)
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -112,6 +126,9 @@ object ReceivedFiles {
         }
         file.delete()
         Published(uri, file.name, mime, shareUri, folder)
+    }.onFailure {
+        Log.w("Nectarlink", "couldn't save a received file to Downloads", it)
+        onFailed(file)
     }.getOrNull()
 
     // MediaStore already has the permanent Downloads copy. Move the received
@@ -144,7 +161,10 @@ object ReceivedFiles {
         val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values))
         try {
             // 1 MiB at a time: the default 8 KiB made publishing a big file take a while.
-            checkNotNull(resolver.openOutputStream(uri)).use { out -> file.inputStream().use { it.copyTo(out, COPY_BUFFER) } }
+            checkNotNull(resolver.openFileDescriptor(uri, "rw")).use { pfd ->
+                copySynced(file, pfd.fileDescriptor)
+                check(pfd.statSize == file.length()) { "the copy isn't complete" }
+            }
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
@@ -167,8 +187,20 @@ object ReceivedFiles {
             )
             n++
         }
-        file.copyTo(target, bufferSize = COPY_BUFFER)
+        try {
+            FileOutputStream(target).use { copySynced(file, it.fd) }
+            check(target.length() == file.length()) { "the copy isn't complete" }
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
         return FileProvider.getUriForFile(context, "${context.packageName}.files", target)
+    }
+
+    /** Copies [file] and returns once it's on the disk: a full phone may only show up then. */
+    private fun copySynced(file: File, to: FileDescriptor) {
+        file.inputStream().use { it.copyTo(FileOutputStream(to), COPY_BUFFER) }
+        to.sync()
     }
 
     private const val COPY_BUFFER = 1 shl 20
