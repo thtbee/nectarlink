@@ -190,6 +190,8 @@ Item {
                 Item {
                     id: fill
                     anchors.fill: track
+                    // Fills from where reading starts, highlight included.
+                    transform: Scale { origin.x: fill.width / 2; xScale: fill.LayoutMirroring.enabled ? -1 : 1 }
                     readonly property real reach: item.shown <= 0 ? 0 : Math.max(track.height, track.width * item.shown)
                     readonly property real breath: breathClock.running ? 0.4 + 0.4 * breathClock.wave : 0.55
                     opacity: item.status === "waiting" ? breath : item.status === "paused" ? 0.45 : 1

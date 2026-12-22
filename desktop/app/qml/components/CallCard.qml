@@ -356,6 +356,9 @@ Card {
 
         Grid {
             id: keys
+            // 1 2 3 from the left in every language, as on a phone.
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
             visible: !card.ringing && PhoneCall.controls && card.keypad
             anchors.horizontalCenter: parent.horizontalCenter
             columns: 3

@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -881,23 +883,26 @@ private fun CodeDigits(code: String) {
         val digitWidth = codeDigitWidthDp(maxWidth.value, digitCount).dp
         val digitHeight = digitWidth * (56f / 44f)
         val fontSize = (26f * (digitWidth.value / 44f)).sp
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
-        ) {
-            code.forEach { digit ->
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(width = digitWidth, height = digitHeight),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            digit.toString(),
-                            fontFamily = LocalAppFonts.current.mono,
-                            fontSize = fontSize,
-                            fontWeight = FontWeight.Bold,
-                        )
+        // A number reads from the left in Arabic too, and has to match the PC's.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.semantics { contentDescription = code.toList().joinToString(" ") },
+            ) {
+                code.forEach { digit ->
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(width = digitWidth, height = digitHeight),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                digit.toString(),
+                                fontFamily = LocalAppFonts.current.mono,
+                                fontSize = fontSize,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
             }

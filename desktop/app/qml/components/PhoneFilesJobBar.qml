@@ -84,7 +84,8 @@ Rectangle {
             color: Theme.primary
             // Without a size to go by, a short piece sweeps across.
             width: jobBar.progress >= 0 ? parent.width * jobBar.progress : parent.width * 0.25
-            x: jobBar.progress >= 0 ? 0 : sweep.x
+            readonly property real start: jobBar.progress >= 0 ? 0 : sweep.x
+            x: LayoutMirroring.enabled ? parent.width - width - start : start
             Behavior on width { enabled: jobBar.progress >= 0 && !Theme.reduceMotion; NumberAnimation { duration: 160 } }
         }
         Item {

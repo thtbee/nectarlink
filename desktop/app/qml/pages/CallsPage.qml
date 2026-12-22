@@ -591,6 +591,9 @@ Item {
                         columns: 3
                         columnSpacing: 12
                         rowSpacing: 10
+                        // Phone keys are in the same places in every language.
+                        LayoutMirroring.enabled: false
+                        LayoutMirroring.childrenInherit: true
                         Repeater {
                             model: [
                                 { digit: "1", sub: "" },

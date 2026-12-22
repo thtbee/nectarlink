@@ -35,22 +35,11 @@ SettingsSection {
                 Row {
                     spacing: 8
                     // The download's progress, or a spinner while its size isn't known.
-                    Rectangle {
+                    ProgressBar {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Updater.updateBusy && Updater.updateProgress >= 0
-                        width: 120
-                        height: 4
-                        radius: 2
-                        color: Theme.surfaceContainerHighest
-                        Accessible.role: Accessible.ProgressBar
-                        Accessible.name: qsTranslate("SettingsPage", "Update download")
-                        Rectangle {
-                            height: parent.height
-                            radius: parent.radius
-                            width: parent.width * Math.max(0, Math.min(1, Updater.updateProgress))
-                            color: Theme.primary
-                            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
-                        }
+                        value: Updater.updateProgress
+                        label: qsTranslate("SettingsPage", "Update download")
                     }
                     Spinner {
                         anchors.verticalCenter: parent.verticalCenter

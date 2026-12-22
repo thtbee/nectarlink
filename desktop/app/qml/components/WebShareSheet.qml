@@ -656,20 +656,13 @@ Sheet {
                                 elide: Text.ElideRight
                                 text: sheet.activityText(activityRow.transfer)
                             }
-                            Rectangle {
+                            ProgressBar {
                                 width: parent.width
                                 height: 3
-                                radius: 1.5
                                 visible: activityRow.transfer.state === "running"
                                 color: Theme.surfaceContainerHigh
-                                Rectangle {
-                                    width: activityRow.transfer.total > 0
-                                           ? parent.width * Math.min(1, activityRow.transfer.done / activityRow.transfer.total) : 0
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: Theme.primary
-                                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                }
+                                value: activityRow.transfer.total > 0 ? activityRow.transfer.done / activityRow.transfer.total : 0
+                                label: activityRow.transfer.name
                             }
                         }
                         Row {

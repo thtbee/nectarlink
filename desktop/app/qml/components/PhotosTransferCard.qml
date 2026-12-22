@@ -261,20 +261,12 @@ Rectangle {
                             }
                         }
                     }
-                    Rectangle {
+                    ProgressBar {
                         width: parent.width
-                        height: 4
-                        radius: 2
                         color: Theme.outlineVariant
-                        Accessible.role: Accessible.ProgressBar
-                        Accessible.name: qsTranslate("PhotosPage", "Transfer progress")
-                        Accessible.description: qsTranslate("PhotosPage", "%1%").arg(Math.round(transfer.progress * 100))
-                        Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, transfer.progress))
-                            height: parent.height
-                            radius: parent.radius
-                            color: transfer.status === "paused" ? Theme.surfaceContentVariant : Theme.primary
-                        }
+                        value: transfer.progress
+                        fill: transfer.status === "paused" ? Theme.surfaceContentVariant : Theme.primary
+                        label: qsTranslate("PhotosPage", "Transfer progress")
                     }
                 }
             }

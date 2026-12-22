@@ -459,6 +459,8 @@ Column {
         clip: true
         Rectangle {
             visible: !line.indeterminate
+            // Fills from where reading starts.
+            anchors.left: parent.left
             height: parent.height
             radius: parent.radius
             width: parent.width * Math.max(0, Math.min(1, line.value))

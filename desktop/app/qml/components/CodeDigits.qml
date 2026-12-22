@@ -7,6 +7,9 @@ Row {
     id: digits
     property string code
     spacing: 8
+    // A number reads from the left in Arabic too, and has to match the phone's.
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
 
     Accessible.role: Accessible.StaticText
     Accessible.name: code.split("").join(" ")

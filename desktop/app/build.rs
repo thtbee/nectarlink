@@ -229,6 +229,7 @@ const QML: &[&str] = &[
     "qml/components/PhotosPhotoTile.qml",
     "qml/components/PhotosToolbarActions.qml",
     "qml/components/PhotosTransferCard.qml",
+    "qml/components/ProgressBar.qml",
     "qml/components/PhotosViewerStage.qml",
     "qml/components/ShelfClearSheet.qml",
     "qml/components/ShelfDropBanner.qml",
