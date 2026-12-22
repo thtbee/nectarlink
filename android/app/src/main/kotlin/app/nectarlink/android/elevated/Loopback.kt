@@ -8,6 +8,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 
 /**
  * This phone's loopback, for the helper and the app's connections to it.
@@ -48,16 +49,24 @@ internal object Loopback {
         bind: (InetAddress) -> ServerSocket = { ServerSocket(0, backlog, it) },
     ): ServerSocket = firstThatWorks(addresses, bind)
 
-    /** A connection to [port] on the first of [addresses] that takes it, giving each one [timeoutMs]. */
-    fun connect(port: Int, timeoutMs: Int, addresses: List<InetAddress> = candidates()): Socket =
-        firstThatWorks(addresses) { address ->
+    /**
+     * A connection to [port] on the first of [addresses] that takes it. Only
+     * one where nothing listens, or that the phone doesn't have, leads to the
+     * next: one that doesn't answer within [timeoutMs] is there but busy.
+     */
+    fun connect(port: Int, timeoutMs: Int, addresses: List<InetAddress> = candidates()): Socket {
+        var failure: IOException? = null
+        for (address in addresses) {
             val socket = Socket()
             try {
                 socket.connect(InetSocketAddress(address, port), timeoutMs)
-                socket
-            } catch (e: Exception) {
+                return socket
+            } catch (e: IOException) {
                 runCatching { socket.close() }
-                throw e
+                failure?.addSuppressed(e) ?: run { failure = e }
+                if (e is SocketTimeoutException) break
             }
         }
+        throw failure ?: IOException("no loopback address to try")
+    }
 }

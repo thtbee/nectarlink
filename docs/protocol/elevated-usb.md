@@ -36,8 +36,8 @@ The phone sends `elevated.usb.start`. The PC:
    seconds for its first line, `ready <port>`.
 4. Answers `elevated.usb.ready` with that port, or an error.
 
-The phone connects to the helper on `127.0.0.1:<port>` with the token, as when
-it starts the helper itself. The helper runs while the PC holds its adb shell:
+The phone connects to the helper on its own loopback address and that port, and
+the two check each other with the token, as when it starts the helper itself. The helper runs while the PC holds its adb shell:
 until the phone asks again, the adb connection ends, or the PC's node stops.
 
 ## 3. What the PC accepts

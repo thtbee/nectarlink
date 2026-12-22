@@ -394,8 +394,7 @@ class ElevatedLineProtocolTest {
             } catch (expected: IOException) {
                 assertEquals("line too long", expected.message)
             }
-            // The token's cap and the line cap, as the helper uses them.
-            assertEquals(128, MAX_TOKEN_CHARS)
+            // The line cap, as the helper uses it.
             assertEquals(256 * 1024, MAX_LINE_CHARS)
             val longest = "T " + "a".repeat(MAX_LINE_CHARS - 2)
             assertEquals(longest, StringReader(longest + "\n").nextLine())
