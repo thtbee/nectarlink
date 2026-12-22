@@ -15,11 +15,15 @@ path = "src/bin/nectarlink-agent.rs"
 [dependencies]
 anyhow.workspace = true
 clap = { workspace = true, features = ["env"] }
+data-encoding.workspace = true
 dirs.workspace = true
+hmac.workspace = true
+rand.workspace = true
 # Held to a release at least a week old; it moves quickly. Only this crate uses it.
 rmcp = { version = "=3.13.0", default-features = false, features = ["server", "transport-io"] }
 serde_json.workspace = true
-tokio = { workspace = true, features = ["net", "io-std", "rt-multi-thread"] }
+sha2.workspace = true
+tokio = { workspace = true, features = ["net", "io-std"] }
 
 [dev-dependencies]
 tempfile.workspace = true

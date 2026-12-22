@@ -14,8 +14,12 @@ use tokio::{
     net::TcpStream,
 };
 
-/// Longest a call may take, a confirmation included.
-const CALL_TIMEOUT: Duration = Duration::from_secs(65);
+/// Longest a call may take, a confirmation included: a little more than the
+/// app gives it (`CALL_TIMEOUT` in desktop/app/src/agents.rs), so its answer
+/// still arrives.
+const CALL_TIMEOUT: Duration = Duration::from_secs(125);
+/// Longest the app may take to say it's there.
+const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_RESPONSE: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, PartialEq)]
@@ -26,6 +30,8 @@ pub enum ClientError {
     AccessOff,
     /// The app is running with agent access on, but couldn't start listening.
     NotListening(String),
+    /// Something other than NectarLink answers on its port.
+    NotTheApp,
     /// No token for this agent.
     UnknownAgent(String),
     Io(String),
@@ -38,6 +44,9 @@ impl std::fmt::Display for ClientError {
             ClientError::AccessOff => write!(f, "AI agent access is turned off in NectarLink."),
             ClientError::NotListening(e) => {
                 write!(f, "NectarLink is running, but agent access couldn't start: {e}")
+            }
+            ClientError::NotTheApp => {
+                write!(f, "Another program answers where NectarLink should be, so nothing was sent to it.")
             }
             ClientError::UnknownAgent(a) => write!(
                 f,
@@ -64,6 +73,7 @@ impl ClientError {
                     "Turn AI agent access off and on again in NectarLink (Settings > AI agents), or restart NectarLink.",
                 ),
             ),
+            ClientError::NotTheApp => ("APP_NOT_RUNNING", Some("Open NectarLink on this PC, or restart it.")),
             ClientError::UnknownAgent(_) => ("UNAUTHENTICATED", None),
             ClientError::Io(_) => ("APP_NOT_RUNNING", None),
         };
@@ -103,6 +113,31 @@ fn gateway_port(agents_dir: &Path) -> Result<u16, ClientError> {
         None => Err(ClientError::AppNotRunning),
     }
 }
+
+/// The other side of `nectarlink_actions::hello`: the app shows it's the app
+/// before it gets the agent's token.
+mod hello {
+    use hmac::{Hmac, KeyInit, Mac};
+    use sha2::{Digest, Sha256};
+
+    fn keyed(token: &str, message: &str) -> String {
+        let hash = data_encoding::HEXLOWER.encode(&Sha256::digest(token.as_bytes()));
+        let mut mac =
+            Hmac::<Sha256>::new_from_slice(hash.as_bytes()).expect("HMAC takes a key of any length");
+        mac.update(message.as_bytes());
+        data_encoding::HEXLOWER.encode(&mac.finalize().into_bytes())
+    }
+
+    pub fn who(token: &str) -> String {
+        keyed(token, "nectarlink agents who v1")
+    }
+
+    pub fn proof(token: &str, nonce: &str, port: u16) -> String {
+        keyed(token, &format!("nectarlink agents app v1|{nonce}|{port}"))
+    }
+}
+#[cfg(test)]
+pub(crate) use hello::proof as app_proof;
 
 #[derive(Debug, Clone)]
 pub struct AppClient {
@@ -164,14 +199,44 @@ impl AppClient {
         self.request("POST", &format!("/v2/actions/{action}"), Some(args)).await
     }
 
+    /// Asks the app to show it's NectarLink, and only then sends the token with
+    /// the call: after a crash another program, in another account even, may
+    /// hold the port `server.json` still names.
     async fn request(&self, method: &str, path: &str, body: Option<Value>) -> Result<Value, Value> {
+        let nonce = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 16]>());
+        let hello = format!("/v2/hello?who={}&nonce={nonce}", hello::who(&self.token));
+        let answer = self.send("GET", &hello, None, false, HELLO_TIMEOUT).await?;
+        if answer.pointer("/result/proof").and_then(Value::as_str)
+            != Some(hello::proof(&self.token, &nonce, self.port).as_str())
+        {
+            // NectarLink itself says which agents it doesn't know, or that access is off.
+            let known = ["UNAUTHENTICATED", "AGENT_ACCESS_OFF"];
+            let code = answer.pointer("/error/code").and_then(Value::as_str);
+            return Err(match code.filter(|c| known.contains(c)) {
+                Some("AGENT_ACCESS_OFF") => ClientError::AccessOff.to_json(),
+                Some(_) => answer,
+                None => ClientError::NotTheApp.to_json(),
+            });
+        }
+        self.send(method, path, body, true, CALL_TIMEOUT).await
+    }
+
+    async fn send(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+        with_token: bool,
+        limit: Duration,
+    ) -> Result<Value, Value> {
         let run = async {
             let mut stream = TcpStream::connect(("127.0.0.1", self.port)).await?;
             let body = body.map(|b| b.to_string()).unwrap_or_default();
+            let auth =
+                if with_token { format!("Authorization: Bearer {}\r\n", self.token) } else { String::new() };
             let head = format!(
-                "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Bearer {}\r\nX-Nectarlink-Channel: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n{auth}X-Nectarlink-Channel: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 self.port,
-                self.token,
                 self.channel,
                 body.len()
             );
@@ -192,7 +257,7 @@ impl AppClient {
             }
             Ok::<_, std::io::Error>(buf)
         };
-        let raw = match tokio::time::timeout(CALL_TIMEOUT, run).await {
+        let raw = match tokio::time::timeout(limit, run).await {
             Ok(Ok(raw)) => raw,
             Ok(Err(e)) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
                 return Err(ClientError::AppNotRunning.to_json());
@@ -231,6 +296,42 @@ mod tests {
         );
         assert_eq!(port_for(Some("not json")), Err(ClientError::AppNotRunning));
         assert_eq!(port_for(Some(r#"{"port":70000}"#)), Err(ClientError::AppNotRunning));
+    }
+
+    /// The same values as in `nectarlink-actions` (hello.rs).
+    #[test]
+    fn both_sides_make_the_same_proof() {
+        let token = "ab".repeat(32);
+        assert_eq!(hello::who(&token), "016ab70d9d9c8a480e62b7664ae571809661865e57bb80dfa80a9527dec6bd81");
+        assert_eq!(
+            hello::proof(&token, "00112233445566778899aabbccddeeff", 53321),
+            "696ede28bd276db5b09f656405d3f78444902b41f33d2ec471380f5dbda428b8"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_program_that_isnt_the_app_never_gets_the_token() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let stranger = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = vec![0u8; 4096];
+            let n = stream.read(&mut request).await.unwrap();
+            let body = r#"{"ok":true,"result":{"proof":"no idea"}}"#;
+            let reply = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            stream.write_all(reply.as_bytes()).await.unwrap();
+            drop(stream);
+            // Nothing more comes after it.
+            let again = tokio::time::timeout(Duration::from_millis(300), listener.accept()).await;
+            assert!(again.is_err(), "the call itself was never sent");
+            String::from_utf8_lossy(&request[..n]).into_owned()
+        });
+        let client = AppClient::with(port, "a-secret-token", "cli");
+        let error = client.call("sms.send", json!({ "body": "private" })).await.unwrap_err();
+        assert!(error["error"]["message"].as_str().unwrap().contains("Another program"), "{error}");
+        let seen = stranger.await.unwrap();
+        assert!(seen.starts_with("GET /v2/hello?who="), "{seen}");
+        assert!(!seen.contains("a-secret-token") && !seen.contains("private"), "{seen}");
     }
 
     #[test]
