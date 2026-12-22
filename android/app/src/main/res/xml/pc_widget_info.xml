@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/widget_pc_description"
     android:initialLayout="@layout/widget_pc"
-    android:previewLayout="@layout/widget_pc"
+    android:previewLayout="@layout/widget_pc_preview"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

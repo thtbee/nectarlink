@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import app.nectarlink.android.R
+import app.nectarlink.android.clipboard.looksSecret
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.ClipboardItemKind
@@ -35,6 +36,9 @@ class FromPcWidgetProvider : BloomWidget() {
             views.setViewVisibility(R.id.fp_clip, View.VISIBLE)
             val text = if (clip.kind == ClipboardItemKind.IMAGE) {
                 context.getString(R.string.clipboard_history_image)
+            } else if (looksSecret(clip.text)) {
+                // A home screen is seen by whoever holds the phone: Copy still copies it.
+                context.getString(R.string.clip_hidden)
             } else {
                 // One paragraph: line breaks waste the two lines the well has.
                 clip.text.trim().replace(Regex("\\s+"), " ")
