@@ -1448,8 +1448,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
                 // Managing apps is turned on again by hand too. "Ask before sharing my
-                // screen" stays: it only ever asks more. It goes along to the new ID of a
-                // PC that was paired again, which is known before this event.
+                // screen" and a clipboard that isn't shared stay: they only ever ask more
+                // and send less. They go along to the new ID of a PC that was paired
+                // again, which is known before this event.
                 launchEvent("MoveKept", Dispatchers.IO) { node?.let(::moveKept) }
                 app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
@@ -1763,7 +1764,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun moveKept(node: NectarlinkNode) {
         val replaced = runCatching { node.replacedDevices() }.getOrDefault(emptyList())
         if (replaced.isEmpty()) return
-        app.nectarlink.android.mirror.MirrorAsk.move(context, replaced.associate { it.oldId to it.newId })
+        val newIds = replaced.associate { it.oldId to it.newId }
+        app.nectarlink.android.mirror.MirrorAsk.move(context, newIds)
+        app.nectarlink.android.clipboard.ClipboardPeers.move(context, newIds)
     }
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {

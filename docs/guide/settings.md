@@ -517,7 +517,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 | **Screen and control › Let it control this device** *(phone or tablet)* | **Off** | That device can use this one as its touchpad and keyboard target. Needs Elevated here. |
 | **Microphone and camera › Use this phone as a microphone** *(PC)* | **On** | This PC can ask for the microphone. It turns on only when you tap **Start**, or right away with the next setting on. |
 | **Microphone and camera › Start the camera and microphone without asking** *(PC, not Play)* | **Off** | When this PC asks, they turn on with no tap on the phone. Needs Elevated. |
-| **Clipboard and links › Share my clipboard with it** | **On** | What you copy goes there by itself while Elevated is on. Sending it by hand works without. |
+| **Clipboard and links › Share my clipboard with it** | **On** | What you copy goes there by itself while Elevated is on. Sending it by hand works without. Off stays off for a device you pair again. |
 | **Clipboard and links › Accept its clipboard** | **On** | What it copies lands here. |
 | **Clipboard and links › Open its links here** | **On** | Links it sends open in this phone's browser. Turned off, it hears that links are off for it. |
 | **Backup › Back up texts and calls on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them. The PC must turn it on too. |

@@ -3,6 +3,7 @@ package app.nectarlink.android.mirror
 
 import android.content.Context
 import androidx.core.content.edit
+import app.nectarlink.android.core.movedIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,15 +43,10 @@ object MirrorAsk {
     @Synchronized
     fun move(context: Context, replaced: Map<String, String>) {
         load(context)
-        val next = moved(_pcs.value, replaced)
+        val next = movedIds(_pcs.value, replaced)
         if (next == _pcs.value) return
         prefs(context).edit { putStringSet(KEY, next) }
         _pcs.value = next
-    }
-
-    internal fun moved(pcs: Set<String>, replaced: Map<String, String>): Set<String> = pcs.mapTo(mutableSetOf()) { pc ->
-        // Paired again more than once: on to the ID it has now.
-        generateSequence(pc) { replaced[it] }.take(replaced.size + 1).last()
     }
 
     @Synchronized
