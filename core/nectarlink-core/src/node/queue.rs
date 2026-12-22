@@ -98,7 +98,7 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
             if shared.store.expire_stale_queue_items(now_ms).unwrap_or(0) > 0 {
                 shared.emit(NodeEvent::QueueChanged);
             }
-            if let Ok(lanes) = shared.store.lanes_with_waiting_items() {
+            if let Ok(lanes) = shared.store.lanes_with_waiting_items(now_ms) {
                 for (peer, lane) in lanes {
                     if shared.session(&peer).is_some() {
                         let should_spawn = lock(&shared.queue_active_peers).insert((peer, lane));
@@ -138,6 +138,47 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
     });
 }
 
+/// How a lane's worker tells a queue that moves on from one that doesn't: the session,
+/// and the first item's ID, tries and next try.
+type HeadState = (usize, String, u32, i64);
+
+/// Slows a lane's worker down while what it does to its first item doesn't stick.
+#[derive(Default)]
+struct Stalls {
+    last: Option<HeadState>,
+    in_a_row: u32,
+}
+
+impl Stalls {
+    /// Notes the first item, about to be sent. `None` to go on; how long to wait first
+    /// when it's just as it was the last time.
+    fn seen(&mut self, head: HeadState) -> Option<Duration> {
+        if self.last.as_ref() == Some(&head) {
+            // Tried again after the wait.
+            self.last = None;
+            return Some(self.wait());
+        }
+        if self.last.as_ref().is_some_and(|last| last.1 != head.1) {
+            self.in_a_row = 0;
+        }
+        self.last = Some(head);
+        None
+    }
+
+    fn failed(&mut self, error: &Error) -> Duration {
+        let wait = self.wait();
+        tracing::warn!(%error, wait_secs = wait.as_secs(), "can't work on the send queue; waiting");
+        wait
+    }
+
+    /// 1 s, doubling to 60 s.
+    fn wait(&mut self) -> Duration {
+        let wait = Duration::from_secs(1 << self.in_a_row.min(6)).min(Duration::from_secs(60));
+        self.in_a_row += 1;
+        wait
+    }
+}
+
 /// Works through one lane of `peer`'s queue, oldest first, while it's online.
 async fn run_peer_queue(
     weak: Weak<Shared>,
@@ -146,6 +187,7 @@ async fn run_peer_queue(
     cancel: CancellationToken,
 ) {
     let _guard = ActivePeerQueueGuard { weak: weak.clone(), peer, lane };
+    let mut stalls = Stalls::default();
     loop {
         if cancel.is_cancelled() {
             return;
@@ -166,16 +208,35 @@ async fn run_peer_queue(
             return;
         };
 
-        let head = match shared.store.head_waiting_item_for_peer(&peer, lane) {
-            Ok(Some(h)) => h,
+        let stalled = match shared.store.head_waiting_item_for_peer(&peer, lane, now_ms) {
+            Ok(Some(crate::store::QueueHead::Item(head))) => Ok(head),
+            Ok(Some(crate::store::QueueHead::Unreadable { id, attempts })) => {
+                match shared.store.put_off_unreadable(&id, attempts, now_ms) {
+                    Ok(()) => {
+                        shared.emit(NodeEvent::QueueChanged);
+                        continue;
+                    }
+                    Err(e) => Err(stalls.failed(&e)),
+                }
+            }
             Ok(None) => return,
-            Err(e) => {
-                tracing::warn!(peer = %peer.short(), error = %e, "failed to query send queue head");
-                return;
+            Err(e) => Err(stalls.failed(&e)),
+        };
+        let head = match stalled {
+            Ok(head) => head,
+            Err(wait) => {
+                let session_cancel = session.cancel.clone();
+                drop(session);
+                drop(shared);
+                tokio::select! {
+                    _ = cancel.cancelled() => return,
+                    _ = session_cancel.cancelled() => continue,
+                    _ = tokio::time::sleep(wait) => continue,
+                }
             }
         };
 
-        let (item, payload, blob, next_retry_ms) = head;
+        let (item, payload, blob, next_retry_ms) = *head;
         if next_retry_ms > now_ms {
             let wait_ms = (next_retry_ms - now_ms).min(15_000) as u64;
             let session_cancel = session.cancel.clone();
@@ -205,6 +266,20 @@ async fn run_peer_queue(
                 _ = session_cancel.cancelled() => continue,
                 _ = &mut notified => continue,
                 _ = tokio::time::sleep(crate::bluetooth::LOOK_FOR_A_NETWORK_EVERY) => continue,
+            }
+        }
+
+        // As it was when it was last worked on: the database can't be written (a full disk,
+        // say), and it would come up again at once, over and over.
+        let state = (Arc::as_ptr(&session) as usize, item.id.clone(), item.attempts, next_retry_ms);
+        if let Some(wait) = stalls.seen(state) {
+            let session_cancel = session.cancel.clone();
+            drop(session);
+            drop(shared);
+            tokio::select! {
+                _ = cancel.cancelled() => return,
+                _ = session_cancel.cancelled() => continue,
+                _ = tokio::time::sleep(wait) => continue,
             }
         }
 
@@ -487,5 +562,25 @@ pub(super) async fn persist_queue_state_with_delays<T>(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lane_whose_first_item_never_changes_waits_longer_each_time() {
+        let mut stalls = Stalls::default();
+        let head = |id: &str, attempts| (1usize, id.to_owned(), attempts, 0i64);
+        let mut waits = Vec::new();
+        for _ in 0..16 {
+            waits.extend(stalls.seen(head("a", 0)).map(|w| w.as_secs()));
+        }
+        assert_eq!(waits, [1, 2, 4, 8, 16, 32, 60, 60]);
+        // A try that was noted, or the next item, goes at once.
+        assert_eq!(stalls.seen(head("a", 1)), None);
+        assert_eq!(stalls.seen(head("b", 0)), None);
+        assert_eq!(stalls.seen(head("b", 0)), Some(Duration::from_secs(1)));
     }
 }

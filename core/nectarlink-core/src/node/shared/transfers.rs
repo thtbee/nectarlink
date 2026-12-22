@@ -519,6 +519,8 @@ impl Shared {
         {
             let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
         }
+        // One that can't be read is removed like any other, but there's nothing to tell of it.
+        let was_queued = self.store.has_queue_item(id);
         let removed_queue = match self.store.remove_queue_item(id) {
             Ok(removed) => removed,
             // Only an error when there was nothing live to cancel either.
@@ -581,7 +583,11 @@ impl Shared {
             return Ok(true);
         }
 
-        Ok(false)
+        if was_queued {
+            self.emit(NodeEvent::QueueChanged);
+            self.queue_notify.notify_waiters();
+        }
+        Ok(was_queued)
     }
 
     pub fn unregister_transfer(&self, id: &str) {

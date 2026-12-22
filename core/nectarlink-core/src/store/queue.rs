@@ -20,6 +20,12 @@ pub const CANCELLED_TRANSFER_RETENTION_SECS: i64 = 30 * 24 * 60 * 60;
 const FINISHED_TRANSFER_RETENTION_SECS: i64 = 8 * 24 * 60 * 60;
 /// Finished transfers remembered for one device, newest first.
 const MAX_FINISHED_TRANSFERS: i64 = 500;
+/// The note on a waiting row that can't be read now ([`QueueHead::Unreadable`]). Such a
+/// row is put off without holding up the ones behind it.
+pub(super) const UNREADABLE: &str = "Can't be read right now";
+/// How long an unreadable row is put off, one try after the other. A key store can be
+/// locked or busy for a while, so a good send isn't given up at once.
+const UNREADABLE_RETRY_MS: [i64; 6] = [60_000, 120_000, 240_000, 480_000, 900_000, 1_800_000];
 /// Cap on persisted cancelled transfer records to keep the table bounded.
 const MAX_CANCELLED_TRANSFERS: usize = 4096;
 /// Cancelled transfers remembered for one device, newest first; those it still has to
@@ -126,8 +132,9 @@ impl Store {
             c.execute(
                 "UPDATE send_queue
                  SET next_retry_ms = 0
-                 WHERE peer_id = ?1 AND status = 'waiting' AND next_retry_ms != 0",
-                [&peer_str],
+                 WHERE peer_id = ?1 AND status = 'waiting' AND next_retry_ms != 0
+                   AND error_msg IS NOT ?2",
+                params![peer_str, UNREADABLE],
             )
         })
     }
@@ -572,9 +579,9 @@ impl Store {
                 let mapped = stmt.query_map(params![&peer_str, kind.as_str()], raw_queue_row)?;
                 mapped.collect::<rusqlite::Result<Vec<_>>>()?
             };
-            for raw in active_rows {
+            for mut raw in active_rows {
                 if let Some((existing_item, existing_payload, _, _)) =
-                    decode_queue_row(&tx, &self.queue_seal, raw, false)
+                    decode_queue_row(&tx, &self.queue_seal, &mut raw, false)
                     && same_active_file_payload(&existing_payload, payload)
                 {
                     return Ok((existing_item, false));
@@ -775,10 +782,9 @@ impl Store {
                 mapped.collect::<rusqlite::Result<Vec<_>>>()?
             };
             let mut out = Vec::with_capacity(rows.len());
-            for raw in rows {
-                if let Some((item, _, _, _)) = decode_queue_row(c, &self.queue_seal, raw, false) {
-                    out.push(item);
-                }
+            for mut raw in rows {
+                let decoded = decode_queue_row(c, &self.queue_seal, &mut raw, false);
+                out.extend(decoded.map(|(item, ..)| item).or_else(|| plain_queue_item(c, &raw)));
             }
             Ok(out)
         })
@@ -817,13 +823,14 @@ impl Store {
         })
     }
 
-    /// Returns the head-of-line (`seq ASC LIMIT 1`) `'waiting'` item in `lane` for `peer` along
-    /// with its decoded `QueuePayload`, optional `payload_blob`, and `next_retry_ms`.
+    /// The head of the line (lowest `seq`) among `'waiting'` items in `lane` for `peer`.
+    /// One that couldn't be read is passed over until it's looked at again.
     pub(crate) fn head_waiting_item_for_peer(
         &self,
         peer: &DeviceId,
         lane: QueueLane,
-    ) -> Result<Option<DecodedQueueRow>> {
+        now_ms: i64,
+    ) -> Result<Option<QueueHead>> {
         let peer_str = peer.to_string();
         self.with(|c| {
             let raw = c
@@ -831,15 +838,38 @@ impl Store {
                     &format!(
                         "{SELECT_SEND_QUEUE_WITH_BLOB}
                          WHERE peer_id = ?1 AND status = 'waiting' AND {}
+                           AND NOT (error_msg IS ?2 AND next_retry_ms > ?3)
                          ORDER BY seq ASC LIMIT 1",
                         lane.kind_sql()
                     ),
-                    [&peer_str],
+                    params![peer_str, UNREADABLE, now_ms],
                     raw_queue_row_with_blob,
                 )
                 .optional()?;
-            Ok(raw.and_then(|r| decode_queue_row(c, &self.queue_seal, r, true)))
+            Ok(raw.map(|raw| raw.into_head(c, &self.queue_seal)))
         })
+    }
+
+    /// Puts off a row that can't be read, tried `attempts` times before this one, or
+    /// marks it failed when that's enough. It stays in the list, where the user can
+    /// remove or retry it.
+    pub(crate) fn put_off_unreadable(&self, id: &str, attempts: u32, now_ms: i64) -> Result<()> {
+        match UNREADABLE_RETRY_MS.get(attempts as usize) {
+            Some(wait) => {
+                tracing::warn!(%id, attempts, "can't read a queued send; trying again later");
+                self.mark_queue_retry_or_wait(
+                    id,
+                    attempts + 1,
+                    now_ms.saturating_add(*wait),
+                    Some(UNREADABLE),
+                )
+            }
+            None => {
+                tracing::warn!(%id, "giving up on a queued send that can't be read");
+                self.mark_queue_failed(id, "Failed to send")
+            }
+        }
+        .map(|_| ())
     }
 
     /// Returns a specific queue item by `id` along with its `QueuePayload`, `payload_blob`, and `next_retry_ms`.
@@ -852,17 +882,22 @@ impl Store {
                     raw_queue_row_with_blob,
                 )
                 .optional()?;
-            Ok(raw.and_then(|r| decode_queue_row(c, &self.queue_seal, r, true)))
+            Ok(raw.and_then(|mut r| decode_queue_row(c, &self.queue_seal, &mut r, true)))
         })
     }
 
-    /// Each device and lane with an item waiting.
-    pub(crate) fn lanes_with_waiting_items(&self) -> Result<Vec<(DeviceId, QueueLane)>> {
+    /// Each device and lane with an item waiting, unless it's only one that can't be
+    /// read and isn't due yet.
+    pub(crate) fn lanes_with_waiting_items(&self, now_ms: i64) -> Result<Vec<(DeviceId, QueueLane)>> {
         self.with(|c| {
-            let mut stmt =
-                c.prepare_cached("SELECT DISTINCT peer_id, kind FROM send_queue WHERE status = 'waiting'")?;
+            let mut stmt = c.prepare_cached(
+                "SELECT DISTINCT peer_id, kind FROM send_queue
+                 WHERE status = 'waiting' AND NOT (error_msg IS ?1 AND next_retry_ms > ?2)",
+            )?;
             let rows = stmt
-                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+                .query_map(params![UNREADABLE, now_ms], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             let mut lanes = Vec::new();
             for (peer, kind) in rows {
@@ -1193,11 +1228,12 @@ impl Store {
         let removed = self.with(|c| {
             let raw =
                 c.query_row(&format!("{SELECT_SEND_QUEUE} WHERE id = ?1"), [id], raw_queue_row).optional()?;
-            let Some(raw) = raw else {
+            let Some(mut raw) = raw else {
                 return Ok(None);
             };
             c.execute("DELETE FROM send_queue WHERE id = ?1", [id])?;
-            Ok(decode_queue_row(c, &self.queue_seal, raw, false).map(|(item, payload, _, _)| (item, payload)))
+            Ok(decode_queue_row(c, &self.queue_seal, &mut raw, false)
+                .map(|(item, payload, _, _)| (item, payload)))
         })?;
         if let Some((_, ref payload)) = removed {
             cleanup_staged_payload(self.data_dir.as_deref(), id, Some(payload));
@@ -1223,13 +1259,13 @@ impl Store {
                     raw_queue_row,
                 )
                 .optional()?;
-            let Some(raw) = raw else {
+            let Some(mut raw) = raw else {
                 return Ok((false, None));
             };
             c.execute("DELETE FROM send_queue WHERE id = ?1 AND peer_id = ?2", params![id, peer_str])?;
             Ok((
                 true,
-                decode_queue_row(c, &self.queue_seal, raw, false)
+                decode_queue_row(c, &self.queue_seal, &mut raw, false)
                     .map(|(item, payload, _, _)| (item, payload)),
             ))
         })?;
