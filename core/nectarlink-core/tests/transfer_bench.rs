@@ -22,6 +22,10 @@ use nectarlink_core::{
 use tempfile::TempDir;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[path = "transfer_bench/wifi.rs"]
+mod wifi;
+
 fn config(dir: &TempDir, name: &str, kind: DeviceKind) -> NodeConfig {
     let mut cfg = NodeConfig::new(
         dir.path().to_path_buf(),
