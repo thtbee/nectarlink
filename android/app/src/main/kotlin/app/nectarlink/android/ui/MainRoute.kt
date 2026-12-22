@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -72,6 +74,7 @@ internal fun MainRoute(
     }
     val pairedCount = state.devices.size
     var homeEditing by remember { mutableStateOf(false) }
+    val dockShown = !atSide && !(nav.tab == Tab.Home && homeEditing) && !(nav.tab == Tab.Settings && nav.settingsDeep)
     val undoSnackbarScope = rememberCoroutineScope()
     val showUndoSnackbar: (String, String, () -> Unit) -> Unit = remember(snackbar, undoSnackbarScope) {
         { message, actionLabel, onUndo ->
@@ -107,7 +110,7 @@ internal fun MainRoute(
             snackbarHost = { NectarSnackbarHost(snackbar) },
             bottomBar = {
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = !atSide && !(nav.tab == Tab.Home && homeEditing) && !(nav.tab == Tab.Settings && nav.settingsDeep),
+                    visible = dockShown,
                     enter = if (reducedMotion) {
                         EnterTransition.None
                     } else {
@@ -189,6 +192,15 @@ internal fun MainRoute(
                         )
                     }
                 }
+            }
+            // Over the page but under a message, which the dock's own fade would wash over.
+            if (!isGlass) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = dockShown,
+                    enter = if (reducedMotion) EnterTransition.None else fadeIn(Motion.fade()),
+                    exit = if (reducedMotion) ExitTransition.None else fadeOut(Motion.fade(Motion.FAST)),
+                    modifier = Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom),
+                ) { DockFade() }
             }
         }
     }

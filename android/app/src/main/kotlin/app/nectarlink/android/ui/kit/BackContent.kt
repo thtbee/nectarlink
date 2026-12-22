@@ -31,6 +31,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -106,6 +109,7 @@ fun <T : Any> BackContent(
     }
 
     val page = MaterialTheme.colorScheme.background.takeIf { it.alpha == 1f } ?: MaterialTheme.colorScheme.surface
+    val edge = MaterialTheme.colorScheme.outline
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     rememberTransition(seek, label = "pages").AnimatedContent(
         modifier = modifier.fillMaxSize(),
@@ -126,7 +130,14 @@ fun <T : Any> BackContent(
                     }
                 }
                 // Pages lie on the window's own background; one that moves over another needs it with it.
-                .then(if (leaving) Modifier.drawBehind { drawRect(page) } else Modifier),
+                .then(if (leaving) Modifier.drawBehind { drawRect(page) } else Modifier)
+                // Half of it lies outside the page and is cut off with its corners.
+                .drawWithContent {
+                    drawContent()
+                    if (leaving && corner.value > 0.dp) {
+                        drawRoundRect(edge, cornerRadius = CornerRadius(corner.value.toPx()), style = Stroke(2.dp.toPx()))
+                    }
+                },
         ) { content(value) }
     }
 }

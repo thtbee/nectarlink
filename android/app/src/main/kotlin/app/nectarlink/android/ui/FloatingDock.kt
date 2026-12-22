@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -40,7 +41,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -104,7 +104,7 @@ private fun pillColor(): Color =
 private fun onPillColor(): Color =
     if (LocalGraphiteTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
 
-/** Home and Settings, floating over the bottom of the page. The page fades out behind it. */
+/** Home and Settings, floating over the bottom of the page, which fades out behind it ([DockFade]). */
 @Composable
 internal fun FloatingBottomPillDock(
     selectedTab: Tab,
@@ -125,13 +125,11 @@ internal fun FloatingBottomPillDock(
     }
     // Graphite and Hive AMOLED: the rim at full strength, or the dock melts into the page.
     val rim = if (isGlass || graphite || LocalHiveAmoled.current) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.6f)
-    val page = if (scheme.background.alpha == 1f) scheme.background else scheme.surface
     val corner = if (graphite) 6.dp else 30.dp
     val place = rememberPillPlace(selectedTab, reducedMotion)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (isGlass) Modifier else Modifier.fadeBehind(page))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 24.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -206,18 +204,16 @@ private fun homeDot(onlineCount: Int, pairedCount: Int): Color? = when {
     else -> null
 }
 
-private fun Modifier.fadeBehind(page: Color): Modifier = drawBehind {
-    val height = FADE_HEIGHT.toPx()
-    val top = size.height - height
-    drawRect(
-        brush = Brush.verticalGradient(
-            0f to page.copy(alpha = 0f),
-            FADE_SHARE to page,
-            startY = top,
-            endY = size.height,
-        ),
-        topLeft = Offset(0f, top),
-        size = Size(size.width, height),
+/** The page's end fading out behind the dock. It's part of the page, so a message over the dock stays clear of it. */
+@Composable
+internal fun DockFade(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val page = if (scheme.background.alpha == 1f) scheme.background else scheme.surface
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(FADE_HEIGHT)
+            .drawBehind { drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0f), FADE_SHARE to page)) },
     )
 }
 
