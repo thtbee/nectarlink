@@ -62,6 +62,75 @@ impl Rereads {
     }
 }
 
+/// Which version of a file the phone has: its size and date there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct PhoneVersion {
+    size: u64,
+    modified: i64,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl PhoneVersion {
+    fn listed(entry: &nectarlink_core::StorageEntry) -> Self {
+        PhoneVersion { size: entry.size, modified: entry.modified.max(0) }
+    }
+}
+
+/// What a placeholder carries for the app: the file's path on the phone, and
+/// the phone's version it was made from. Versions before 0.1.7 wrote only the
+/// path.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn identity_of(rel: &str, version: Option<PhoneVersion>) -> Vec<u8> {
+    match version {
+        Some(v) => format!("{rel}\0{}:{}", v.size, v.modified).into_bytes(),
+        None => rel.as_bytes().to_vec(),
+    }
+}
+
+/// The version in what [`identity_of`] made.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn version_in(identity: &[u8]) -> Option<PhoneVersion> {
+    let text = std::str::from_utf8(identity).ok()?;
+    let (size, modified) = text.split_once('\0')?.1.split_once(':')?;
+    Some(PhoneVersion { size: size.parse().ok()?, modified: modified.parse().ok()? })
+}
+
+/// What to do with a file the PC shows, in sync, when the phone is listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Shown {
+    /// It's the version the phone has.
+    Current,
+    /// The phone has another: show that one.
+    Outdated,
+    /// It may hold a save the phone never got: keep both.
+    MaybeNewer,
+}
+
+/// Compares the version a placeholder was made from (`base`), its size and
+/// date `here`, and what the phone lists. Without a `base`, a downloaded file
+/// that's newer here may be a save an earlier version of the app took for the
+/// phone's copy.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn compare_shown(
+    base: Option<PhoneVersion>,
+    here: PhoneVersion,
+    listed: PhoneVersion,
+    downloaded: bool,
+) -> Shown {
+    const CLOCK_SLACK_MS: i64 = 2_000;
+    match base {
+        Some(base) if base == listed => Shown::Current,
+        Some(_) => Shown::Outdated,
+        None if here == listed => Shown::Current,
+        None if downloaded && here.modified > listed.modified.saturating_add(CLOCK_SLACK_MS) => {
+            Shown::MaybeNewer
+        }
+        None => Shown::Outdated,
+    }
+}
+
 /// How sending a file or folder to the phone went.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]

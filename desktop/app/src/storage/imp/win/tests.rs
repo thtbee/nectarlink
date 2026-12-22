@@ -86,10 +86,35 @@ fn a_file_saved_while_it_was_sent_isnt_marked_as_the_phones() {
     let before = file_stamp(&path).unwrap();
     assert_eq!(file_stamp(&path), Some(before), "reading it changes nothing");
     std::fs::write(&path, b"second, longer").unwrap();
-    assert_eq!(mark_sent(&path, "notes.txt", before), Marked::ChangedSince);
+    assert_eq!(mark_sent(&path, "notes.txt", before, None), Marked::ChangedSince);
     assert_eq!(local_state(&path), LocalState::NeedsUpload);
     assert_eq!(std::fs::read(&path).unwrap(), b"second, longer");
     assert_eq!(file_stamp(&dir.path().join("missing")), None);
+}
+
+/// Files that aren't the phone's copies are never replaced by its version,
+/// and neither is one another program has open.
+#[cfg(windows)]
+#[test]
+fn only_a_copy_of_the_phones_file_is_replaced_by_its_new_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"mine").unwrap();
+    let version = PhoneVersion { size: 9, modified: 1_700_000_000_000 };
+    assert_eq!(placeholder_version(&path), None);
+    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::Kept));
+    let open = std::fs::File::open(&path).unwrap();
+    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::InUse));
+    drop(open);
+    assert_eq!(std::fs::read(&path).unwrap(), b"mine");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_taken_name_gets_a_number_before_its_extension() {
+    assert_eq!(numbered("Docs/a (conflict).txt", 2), "Docs/a (conflict) 2.txt");
+    assert_eq!(numbered("Docs.old/README", 3), "Docs.old/README 3");
+    assert_eq!(numbered(".profile", 2), ".profile 2");
 }
 
 #[cfg(windows)]
