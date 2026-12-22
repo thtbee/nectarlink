@@ -73,6 +73,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         }
         // The media volume, if the app stopped while the phone's sound played on the PC.
         app.nectarlink.android.mirror.PhoneQuiet.end(this)
+        // The rotation, if it stopped while a PC had the phone turned.
+        app.nectarlink.android.mirror.PhoneRotation.giveBack(this)
         // The call volume, if it stopped while a call's sound was on a PC (#133).
         app.nectarlink.android.calls.CallEarpiece.end(this)
         Elevated.init(this)
@@ -87,6 +89,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         Elevated.onChange = {
             core.refreshNotificationAccess()
             core.onElevatedChanged()
+            app.nectarlink.android.mirror.PhoneRotation.giveBack(this)
             app.nectarlink.android.banking.AssistOnDemand.reconcile(this)
         }
         Elevated.onClipboardChanged = { text, html, timestampMs -> core.onElevatedClipboardChanged(text, html, timestampMs) }
