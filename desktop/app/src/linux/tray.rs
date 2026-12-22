@@ -650,9 +650,9 @@ impl Tray {
                 let mut clicks = tray_clicks::Dispatcher::default();
                 while !stop_clone.load(Ordering::Acquire) {
                     // Wake for a click waiting to see if a second one follows.
-                    let timeout = clicks
-                        .wait(double_click_time(), Instant::now())
-                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                    let timeout = clicks.wait(double_click_time(), Instant::now()).map_or(u32::MAX, |wait| {
+                        u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200)
+                    });
                     let action = crate::bridge::native::ffi::linux_tray_wait_action(timeout);
                     if stop_clone.load(Ordering::Acquire) {
                         break;
