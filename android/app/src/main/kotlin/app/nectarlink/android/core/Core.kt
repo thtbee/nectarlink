@@ -72,6 +72,7 @@ import app.nectarlink.core.Transfer
 import app.nectarlink.core.initLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -1727,7 +1728,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setMicEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withMicEnabled(pcId, enabled) }
         if (!enabled) app.nectarlink.android.mic.MicRequests.dismiss(context, pcId)
-        saveToggle(pcId, app.nectarlink.android.mic.MicService.TOGGLE_NAME, enabled) { it.withMicEnabled(pcId, !enabled) }
+        saveToggle(pcId, app.nectarlink.android.mic.MicService.TOGGLE_NAME, enabled) { state, kept -> state.withMicEnabled(pcId, kept) }
     }
 
     /**
@@ -1867,19 +1868,30 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /** One save at a time, in the order the switches were tapped. */
+    private val toggleSaves = Mutex()
+
     /**
      * Saves a device's switch in the core, which is what applies. When it can't be saved,
-     * [undo] shows the switch as it still is, and the user is told.
+     * [show] puts the switch back to what the core has, and the user is told.
      */
-    private fun saveToggle(deviceId: String, toggle: String, on: Boolean, undo: (CoreState) -> CoreState): Job =
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            runCatching { checkNotNull(node) { "the core isn't running" }.setDeviceToggle(deviceId, toggle, on) }
-                .onFailure {
-                    Log.w(TAG, "can't change a device's switch", it)
-                    _state.update(undo)
-                    _messages.tryEmit(context.getString(R.string.error_generic))
+    private fun saveToggle(deviceId: String, toggle: String, on: Boolean, show: (CoreState, Boolean) -> CoreState): Job =
+        // Undispatched: it takes its place in line before the next tap can.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            toggleSaves.withLock {
+                withContext(Dispatchers.IO) {
+                    startJob?.join()
+                    val running = node
+                    runCatching { checkNotNull(running) { "the core isn't running" }.setDeviceToggle(deviceId, toggle, on) }
+                        .onFailure {
+                            Log.w(TAG, "can't change a device's switch", it)
+                            val kept = runCatching { running?.deviceToggles(deviceId) }.getOrNull()
+                                ?.find { t -> t.name == toggle }?.enabled
+                            _state.update { state -> show(state, kept ?: !on) }
+                            _messages.tryEmit(context.getString(R.string.error_generic))
+                        }
                 }
+            }
         }
 
     /**
@@ -1888,7 +1900,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun setLinksAllowed(deviceId: String, allowed: Boolean) {
         _state.update { it.withLinksAllowed(deviceId, allowed) }
-        saveToggle(deviceId, LINKS_TOGGLE, allowed) { it.withLinksAllowed(deviceId, !allowed) }
+        saveToggle(deviceId, LINKS_TOGGLE, allowed) { state, kept -> state.withLinksAllowed(deviceId, kept) }
     }
 
     /**
@@ -1897,7 +1909,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun setDeviceAccess(deviceId: String, toggle: String, allowed: Boolean) {
         _state.update { it.withDeviceAccess(deviceId, toggle, allowed) }
-        saveToggle(deviceId, toggle, allowed) { it.withDeviceAccess(deviceId, toggle, !allowed) }
+        saveToggle(deviceId, toggle, allowed) { state, kept -> state.withDeviceAccess(deviceId, toggle, kept) }
     }
 
     /**
@@ -1907,7 +1919,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setBackupAllowed(pcId: String, allowed: Boolean) {
         if (!StoreCapabilities.backup()) return
         _state.update { it.withBackupAllowed(pcId, allowed) }
-        saveToggle(pcId, BACKUP_TOGGLE, allowed) { it.withBackupAllowed(pcId, !allowed) }
+        saveToggle(pcId, BACKUP_TOGGLE, allowed) { state, kept -> state.withBackupAllowed(pcId, kept) }
     }
 
     /**
@@ -1916,7 +1928,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      */
     fun setUnlockEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withUnlockEnabled(pcId, enabled) }
-        saveToggle(pcId, UNLOCK_TOGGLE, enabled) { it.withUnlockEnabled(pcId, !enabled) }
+        saveToggle(pcId, UNLOCK_TOGGLE, enabled) { state, kept -> state.withUnlockEnabled(pcId, kept) }
     }
 
     /**
@@ -1928,7 +1940,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.withControlAllowed(deviceId, allowed) }
         if (!allowed) app.nectarlink.android.elevated.DeviceControl.stop()
         app.nectarlink.android.elevated.DeviceControlRequest.dismiss(context, deviceId)
-        saveToggle(deviceId, CONTROL_TOGGLE, allowed) { it.withControlAllowed(deviceId, !allowed) }
+        saveToggle(deviceId, CONTROL_TOGGLE, allowed) { state, kept -> state.withControlAllowed(deviceId, kept) }
     }
 
     fun clearWebcamRequest(pcId: String? = null) {
@@ -3543,7 +3555,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun setStorageEnabled(pcId: String, enabled: Boolean) {
         _state.update { it.withStorageEnabled(pcId, enabled) }
         scope.launch(Dispatchers.IO) {
-            saveToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) { it.withStorageEnabled(pcId, !enabled) }.join()
+            saveToggle(pcId, PhoneStorage.TOGGLE_NAME, enabled) { state, kept -> state.withStorageEnabled(pcId, kept) }.join()
             enqueueNotificationOp {
                 it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
             }

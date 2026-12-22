@@ -74,7 +74,7 @@ internal fun SendSheet(ask: ShareAsk, onDismiss: () -> Unit) {
             answered = true
             scope.launch { sheet.hide() }.invokeOnCompletion { stopped ->
                 // Held or dragged back up: nothing was sent, and another tap counts.
-                if (stopped == null) {
+                if (stopped == null && !sheet.isVisible) {
                     then()
                 } else {
                     answered = false
