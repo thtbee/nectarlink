@@ -178,17 +178,22 @@ pub fn scale_to(bitmap: &Bitmap, max: u32) -> Bitmap {
             let x1 = ((u64::from(x + 1) * u64::from(bitmap.width) / u64::from(width)) as u32)
                 .max(x0 + 1)
                 .min(bitmap.width);
-            let mut sum = [0u32; 4];
+            // Each color counts by how solid it is: a clear pixel is usually
+            // black underneath, which would darken the edges.
+            let (mut sum, mut alpha) = ([0u64; 3], 0u64);
             for sy in y0..y1 {
                 for sx in x0..x1 {
-                    let i = ((sy * bitmap.width + sx) * 4) as usize;
-                    for (total, &val) in sum.iter_mut().zip(&bitmap.bgra[i..i + 4]) {
-                        *total += u32::from(val);
+                    let i = (sy as usize * bitmap.width as usize + sx as usize) * 4;
+                    let a = u64::from(bitmap.bgra[i + 3]);
+                    alpha += a;
+                    for (total, &val) in sum.iter_mut().zip(&bitmap.bgra[i..i + 3]) {
+                        *total += u64::from(val) * a;
                     }
                 }
             }
-            let n = ((y1 - y0) * (x1 - x0)).max(1);
-            bgra.extend(sum.map(|s| (s / n) as u8));
+            let n = u64::from((y1 - y0) * (x1 - x0)).max(1);
+            bgra.extend(sum.map(|s| (s / alpha.max(1)) as u8));
+            bgra.push((alpha / n) as u8);
         }
     }
     Bitmap { width, height, bgra }
@@ -236,6 +241,12 @@ pub fn bmp_from_dib(dib: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clear_pixels_dont_darken_a_shrunk_picture() {
+        let half_clear = Bitmap { width: 2, height: 1, bgra: vec![200, 100, 50, 255, 0, 0, 0, 0] };
+        assert_eq!(scale_to(&half_clear, 1).bgra, [200, 100, 50, 127]);
+    }
 
     fn sample_bitmap(width: u32, height: u32) -> Bitmap {
         let mut bgra = Vec::with_capacity((width * height * 4) as usize);
