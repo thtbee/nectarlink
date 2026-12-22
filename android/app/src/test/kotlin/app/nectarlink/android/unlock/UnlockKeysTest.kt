@@ -77,4 +77,12 @@ class UnlockKeysTest {
             assertTrue(e.suppressed.any { it is UnlockRefusal.Unsupported })
         }
     }
+
+    @Test
+    fun `a key made by setting up again belongs to the same PC and user only`() {
+        assertTrue(UnlockKeys.isFor("nl-unlock-aa-bb", "nl-unlock-aa-bb"))
+        assertTrue(UnlockKeys.isFor("nl-unlock-aa-bb", "nl-unlock-aa-bb.1234"))
+        assertFalse(UnlockKeys.isFor("nl-unlock-aa-bb", "nl-unlock-aa-bbcc"))
+        assertFalse(UnlockKeys.isFor("nl-unlock-aa-bb", "nl-unlock-aa-cc.1234"))
+    }
 }
