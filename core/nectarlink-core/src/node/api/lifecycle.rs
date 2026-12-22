@@ -237,7 +237,9 @@ impl Node {
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
-            usb_poke: Arc::new(Notify::new()),
+            usb_poke: Arc::new(tokio::sync::watch::Sender::new(0)),
+            usb_forwards: Mutex::default(),
+            usb_probe_ports: Mutex::default(),
             queue_notify: Arc::new(Notify::new()),
             offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64::new(
                 crate::OfflineClipboardExpiry::DEFAULT_MS,
@@ -611,6 +613,7 @@ impl Node {
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
+        crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
             session.close(CLOSE_NORMAL, SHUTTING_DOWN);

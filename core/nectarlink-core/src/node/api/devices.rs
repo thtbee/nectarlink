@@ -178,14 +178,14 @@ impl Node {
     /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
     /// debugging sessions are probed immediately.
     pub fn poke_usb(&self) {
-        self.shared.usb_poke.notify_one();
+        self.shared.poke_usb();
     }
 
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
     pub async fn refresh(&self) {
-        self.shared.usb_poke.notify_one();
+        self.shared.poke_usb();
         self.shared.retry_usb_auto_pair();
         // The user asks, so one that removed this device gets one more try too.
         for refused in lock(&self.shared.removed_by_peer).values_mut() {

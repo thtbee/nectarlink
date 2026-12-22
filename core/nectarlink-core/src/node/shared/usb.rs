@@ -12,6 +12,17 @@ impl Shared {
             .map(|addr| addr.port())
     }
 
+    /// Wakes everything that waits to look at the USB phones again.
+    pub(crate) fn poke_usb(&self) {
+        self.usb_poke.send_modify(|pokes| *pokes = pokes.wrapping_add(1));
+    }
+
+    /// Whether a datagram from the local port `port` may go into a tunnel: this node's own,
+    /// or a running probe's. Any other program can send to a tunnel's port too.
+    pub(crate) fn may_use_tunnel(&self, port: u16) -> bool {
+        self.bound_v4_port() == Some(port) || lock(&self.usb_probe_ports).contains(&port)
+    }
+
     pub(crate) fn register_usb_bridge_port(&self, port: u16, peer: DeviceId) {
         lock(&self.usb_bridge_ports).insert(port, peer);
     }

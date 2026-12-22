@@ -39,6 +39,22 @@ impl SerialProfiles {
     }
 }
 
+/// Removes the adb forwards that are open, for at most half a second: this node stops, and
+/// the workers that opened them may not get to it any more.
+pub(crate) async fn remove_forwards(shared: &Shared) {
+    let open = std::mem::take(&mut *shared.usb_forwards.lock().unwrap_or_else(|e| e.into_inner()));
+    let mut removing = tokio::task::JoinSet::new();
+    for (adb_addr, serial, port) in open {
+        removing.spawn(async move {
+            let _ = nectarlink_adb::kill_forward_tcp(adb_addr, &serial, port).await;
+        });
+    }
+    let _ = tokio::time::timeout(Duration::from_millis(500), async {
+        while removing.join_next().await.is_some() {}
+    })
+    .await;
+}
+
 async fn run_port_worker(
     shared: Arc<Shared>,
     adb_addr: SocketAddr,
@@ -47,6 +63,7 @@ async fn run_port_worker(
     cancel: CancellationToken,
     profiles: Arc<Mutex<SerialProfiles>>,
 ) {
+    let mut poked = shared.usb_poke.subscribe();
     let mut delay = ADB_RETRY_DELAY;
     let mut wake_gate = WakeGate::default();
     // What adb just said about this port, for the next tunnel's hello.
@@ -65,6 +82,8 @@ async fn run_port_worker(
             tracing::debug!(serial = %shown_serial(&serial), phone_port, error = %e, "adb wouldn't forward the tunnel port");
         }
         if let Ok(host_port) = forward {
+            let open = (adb_addr, serial.clone(), host_port);
+            shared.usb_forwards.lock().unwrap_or_else(|e| e.into_inner()).insert(open.clone());
             let forwarded = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), host_port);
             let target = UsbTarget {
                 phone_port,
@@ -82,6 +101,7 @@ async fn run_port_worker(
                 unanswered = 0;
             }
             let _ = nectarlink_adb::kill_forward_tcp(adb_addr, &serial, host_port).await;
+            shared.usb_forwards.lock().unwrap_or_else(|e| e.into_inner()).remove(&open);
             answered = outcome != Tunnel::NoAnswer;
             if let Tunnel::NeedsNonce(phone) = outcome {
                 // A phone this PC isn't paired with: it takes pairing only on a tunnel adb
@@ -101,7 +121,7 @@ async fn run_port_worker(
                 let poke = proof == TunnelProof::NoAnswer;
                 tokio::select! {
                     _ = cancel.cancelled() => return,
-                    _ = shared.usb_poke.notified(), if poke => {}
+                    _ = poked.changed(), if poke => {}
                     _ = tokio::time::sleep(refused_delay) => {}
                 }
                 refused_delay = (refused_delay * 2).min(REFUSED_MAX_DELAY);
@@ -124,7 +144,7 @@ async fn run_port_worker(
         delay = next_port_delay(delay, answered, phone_port == DEFAULT_USB_PORT, forward_failed);
         tokio::select! {
             _ = cancel.cancelled() => return,
-            _ = shared.usb_poke.notified() => delay = ADB_RETRY_DELAY,
+            _ = poked.changed() => delay = ADB_RETRY_DELAY,
             _ = tokio::time::sleep(delay) => {}
         }
     }

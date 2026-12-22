@@ -455,8 +455,15 @@ pub(crate) struct Shared {
     /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
     /// pairing mode ([`Shared::may_pair_over_usb`]).
     pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
-    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
-    pub(crate) usb_poke: Arc<Notify>,
+    /// Counts the pokes that wake the PC-side ADB watcher and every phone port's worker at
+    /// once, on `refresh()` or `poke_usb()`: each keeps a receiver, so none takes another's.
+    pub(crate) usb_poke: Arc<tokio::sync::watch::Sender<u64>>,
+    /// The adb forwards the port workers have open, removed when this node stops: adb's
+    /// server keeps them otherwise, until the phone is unplugged.
+    pub(crate) usb_forwards: Mutex<std::collections::HashSet<(SocketAddr, String, u16)>>,
+    /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
+    /// besides this node's own port, only they talk to a tunnel.
+    pub(crate) usb_probe_ports: Mutex<std::collections::HashSet<u16>>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
     /// How long offline clipboard sends wait before expiring (`OfflineClipboardExpiry::to_atomic`, #1300).

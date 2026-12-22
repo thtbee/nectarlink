@@ -506,6 +506,20 @@ impl Shared {
             self.cancel_pending_usb_port(bridge_addr.port());
             return;
         };
+        // The tunnel takes nothing from a port it doesn't know.
+        struct ProbePort<'a>(&'a Shared, Option<u16>);
+        impl Drop for ProbePort<'_> {
+            fn drop(&mut self) {
+                if let Some(port) = self.1 {
+                    lock(&self.0.usb_probe_ports).remove(&port);
+                }
+            }
+        }
+        let port = probe_ep.bound_sockets().first().map(SocketAddr::port);
+        if let Some(port) = port {
+            lock(&self.usb_probe_ports).insert(port);
+        }
+        let _port = ProbePort(self, port);
         let addr = EndpointAddr::new(key).with_ip_addr(bridge_addr);
         let Ok(Ok(conn)) = tokio::time::timeout(DIAL_TIMEOUT, probe_ep.connect(addr, ALPN_SESSION)).await
         else {
