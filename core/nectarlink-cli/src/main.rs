@@ -90,6 +90,8 @@ fn main() -> Result<()> {
                         tracing_subscriber::EnvFilter::try_new(&cli.log).unwrap_or_else(|_| "warn".into()),
                     )
                     .with_writer(std::io::stderr)
+                    // Said on stderr too, that error would panic when stderr is what's gone.
+                    .log_internal_errors(false)
                     .init();
 
                 // Agent commands talk to the running app and never start a node.

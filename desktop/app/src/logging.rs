@@ -71,7 +71,11 @@ pub fn init(data_dir: &Path) {
     let full = std::env::var_os("NECTARLINK_LOG_FULL").is_some_and(|v| v == "1");
     let (ring_layer, full_layer) = if full {
         let layer = match open_full_log(&dir) {
-            Ok(file) => Some(fmt::layer().with_ansi(false).with_writer(Mutex::new(file))),
+            // A line that can't be written is dropped: said on stderr instead, it
+            // would end the app when stderr is gone too (#1652).
+            Ok(file) => {
+                Some(fmt::layer().with_ansi(false).log_internal_errors(false).with_writer(Mutex::new(file)))
+            }
             Err(e) => {
                 eprintln!("nectarlink: can't open the log file: {e}");
                 None
@@ -90,7 +94,8 @@ pub fn init(data_dir: &Path) {
         (layer, None)
     };
     // Debug builds also log to the terminal.
-    let stderr_layer = cfg!(debug_assertions).then(|| fmt::layer().with_writer(std::io::stderr));
+    let stderr_layer =
+        cfg!(debug_assertions).then(|| fmt::layer().log_internal_errors(false).with_writer(std::io::stderr));
     let _ = tracing_subscriber::registry()
         .with(filter)
         .with(ring_layer)

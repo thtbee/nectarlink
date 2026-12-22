@@ -430,6 +430,8 @@ fn main() -> ExitCode {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
     }
+    // It runs on after the terminal it was started from closes.
+    nectarlink_core::diag::terminal::outlive();
     logging::init(&data_dir);
     nectarlink_core::diag::crash::install_panic_hook();
     // A thread Windows refused notes what the app held then (#1222).

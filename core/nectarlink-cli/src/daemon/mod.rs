@@ -31,6 +31,14 @@ use tokio::sync::broadcast::error::RecvError;
 
 pub(crate) use config::ClipboardMode;
 
+/// A line on stderr (journald keeps it) that is dropped when nothing can take
+/// it: a daemon goes on after its terminal closes, where `eprintln!` panics.
+macro_rules! note {
+    ($($arg:tt)*) => {{
+        let _ = writeln!(std::io::stderr(), $($arg)*);
+    }};
+}
+
 /// The file a running daemon keeps locked in its data folder.
 const LOCK_FILE: &str = "daemon.lock";
 
@@ -44,6 +52,7 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
         return Ok(());
     }
 
+    nectarlink_core::diag::terminal::outlive();
     prepare_data_dir(&config.data_dir)?;
     let _lock = lock(&config.data_dir)?;
     std::fs::create_dir_all(&config.folder)
@@ -79,14 +88,14 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
             return Err(e);
         }
     };
-    eprintln!(
+    note!(
         "NectarLink is running as {} ({}). Received files go to {}.",
         config.name,
         node.device_id(),
         config.folder.display()
     );
     if node.paired_devices().map(|d| d.is_empty()).unwrap_or(false) {
-        eprintln!("Nothing is paired yet: run `nectarlink pair` to pair a phone or PC.");
+        note!("Nothing is paired yet: run `nectarlink pair` to pair a phone or PC.");
     }
 
     let stop = Arc::new(tokio::sync::Notify::new());
@@ -105,7 +114,7 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
                 }
                 // Out of file handles for a moment, say: the node goes on.
                 Err(e) => {
-                    eprintln!("Couldn't take a command: {e}");
+                    note!("Couldn't take a command: {e}");
                     tokio::time::sleep(Duration::from_secs(1)).await;
                 }
             },
@@ -114,7 +123,7 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
         }
     };
     drop(listener);
-    eprintln!("NectarLink is stopping.");
+    note!("NectarLink is stopping.");
     log.abort();
     node.shutdown().await;
     result
@@ -450,14 +459,14 @@ fn run_clip_command(
             match child.try_wait() {
                 Ok(Some(status)) => {
                     if !status.success() {
-                        eprintln!("The clipboard command ended with {status}.");
+                        note!("The clipboard command ended with {status}.");
                     }
                     break;
                 }
                 Ok(None) if started.elapsed() >= limit => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    eprintln!("The clipboard command took too long and was stopped.");
+                    note!("The clipboard command took too long and was stopped.");
                     break;
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(100)),
@@ -516,27 +525,27 @@ async fn log_events(node: Node) {
                 if online.insert(device, now).unwrap_or(false) != now {
                     let name = name_of(&node, device);
                     if now {
-                        eprintln!("{name} connected.");
+                        note!("{name} connected.");
                     } else if matches!(link, LinkState::Offline { .. }) {
-                        eprintln!("{name} disconnected.");
+                        note!("{name} disconnected.");
                     }
                 }
             }
-            NodeEvent::Pairing(PairingEvent::Paired(d)) => eprintln!("Paired with {}.", d.info.name),
+            NodeEvent::Pairing(PairingEvent::Paired(d)) => note!("Paired with {}.", d.info.name),
             NodeEvent::DeviceRemoved(device) => {
                 online.remove(&device);
-                eprintln!("A device was unpaired.");
+                note!("A device was unpaired.");
             }
-            NodeEvent::Ring { device, on: true } => eprintln!("{} rang this server.", name_of(&node, device)),
+            NodeEvent::Ring { device, on: true } => note!("{} rang this server.", name_of(&node, device)),
             NodeEvent::ClipboardReceived { device } => {
-                eprintln!("Kept text from {}.", name_of(&node, device));
+                note!("Kept text from {}.", name_of(&node, device));
             }
             NodeEvent::Transfer(t) if t.direction == Direction::Incoming => match t.state {
                 TransferState::Done { .. } => {
-                    eprintln!("Received {} file(s) from {}.", t.files, name_of(&node, t.device));
+                    note!("Received {} file(s) from {}.", t.files, name_of(&node, t.device));
                 }
                 TransferState::Failed(_) => {
-                    eprintln!("Files from {} didn't arrive.", name_of(&node, t.device));
+                    note!("Files from {} didn't arrive.", name_of(&node, t.device));
                 }
                 _ => {}
             },

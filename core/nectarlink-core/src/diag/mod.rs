@@ -18,6 +18,7 @@ pub mod redact;
 pub mod report;
 pub mod ring;
 pub mod send;
+pub mod terminal;
 pub mod usage;
 
 pub use layer::{RedactedLayer, RingLayer};
