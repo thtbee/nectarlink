@@ -15,6 +15,11 @@ pub const MAX_QUEUE_CLIPBOARD_IMAGE_BYTES: usize = 50 * 1024 * 1024;
 /// restart never revives a cancelled transfer (30 days; queued file sends expire
 /// after 7 days and partial downloads after 1 hour).
 pub const CANCELLED_TRANSFER_RETENTION_SECS: i64 = 30 * 24 * 60 * 60;
+/// How long a received transfer's ID is remembered: as long as its sender keeps trying
+/// to send it ([`QueueKind::ttl_ms`] of files), and a day.
+const FINISHED_TRANSFER_RETENTION_SECS: i64 = 8 * 24 * 60 * 60;
+/// Finished transfers remembered for one device, newest first.
+const MAX_FINISHED_TRANSFERS: i64 = 500;
 /// Cap on persisted cancelled transfer records to keep the table bounded.
 const MAX_CANCELLED_TRANSFERS: usize = 4096;
 
@@ -176,6 +181,45 @@ impl Store {
                 )
                 .optional()?;
             Ok(found.is_some())
+        })
+    }
+
+    /// Notes that everything of `(peer, transfer_id)` is received and saved.
+    pub fn record_finished_transfer(&self, peer: &DeviceId, transfer_id: &str, now_unix: i64) -> Result<()> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            let tx = c.unchecked_transaction()?;
+            tx.execute(
+                "INSERT OR REPLACE INTO finished_transfers (peer_id, transfer_id, finished_at)
+                 VALUES (?1, ?2, ?3)",
+                params![peer_str, transfer_id, now_unix],
+            )?;
+            tx.execute(
+                "DELETE FROM finished_transfers WHERE finished_at < ?1",
+                [now_unix.saturating_sub(FINISHED_TRANSFER_RETENTION_SECS)],
+            )?;
+            tx.execute(
+                "DELETE FROM finished_transfers WHERE peer_id = ?1 AND transfer_id NOT IN (
+                     SELECT transfer_id FROM finished_transfers WHERE peer_id = ?1
+                     ORDER BY finished_at DESC, rowid DESC LIMIT ?2
+                 )",
+                params![peer_str, MAX_FINISHED_TRANSFERS],
+            )?;
+            tx.commit()
+        })
+    }
+
+    /// Whether `(peer, transfer_id)` was received and saved already.
+    pub fn is_transfer_finished(&self, peer: &DeviceId, transfer_id: &str) -> Result<bool> {
+        let peer_str = peer.to_string();
+        self.with(|c| {
+            c.query_row(
+                "SELECT 1 FROM finished_transfers WHERE peer_id = ?1 AND transfer_id = ?2",
+                params![peer_str, transfer_id],
+                |_| Ok(()),
+            )
+            .optional()
+            .map(|found| found.is_some())
         })
     }
 

@@ -145,7 +145,7 @@ const MAX_HASH_THREADS: usize = 4;
 /// How much hashing reads at a time.
 pub(super) const HASH_READ: usize = 1024 * 1024;
 
-fn hash_threads() -> usize {
+pub(super) fn hash_threads() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get).clamp(1, MAX_HASH_THREADS)
 }
 
@@ -335,31 +335,9 @@ pub(super) fn hash_queued_cancellable(
         .collect()
 }
 
-pub(super) fn hash_file_prefix(path: &Path, mut left: u64) -> std::io::Result<blake3::Hasher> {
-    use std::io::Read;
-    let mut hasher = blake3::Hasher::new();
-    if left == 0 {
-        return Ok(hasher);
-    }
-    let mut f = std::fs::File::open(path)?;
-    let mut buf = vec![0u8; 64 * 1024];
-    while left > 0 {
-        let to_read = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
-        let n = f.read(&mut buf[..to_read])?;
-        if n == 0 {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::UnexpectedEof,
-                "part file shorter than expected",
-            ));
-        }
-        hasher.update(&buf[..n]);
-        left -= n as u64;
-    }
-    Ok(hasher)
-}
-
 /// How much of each offered file is already here and can be kept: a part
-/// file's length, or nothing for a complete one whose digest doesn't match.
+/// file's length, or nothing for a complete one whose digest doesn't match (or
+/// one longer than what's offered). What it says is complete has been checked.
 pub(super) fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
     files
         .iter()
@@ -372,15 +350,57 @@ pub(super) fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
                 .map(|m| m.len())
                 .unwrap_or(0);
             match &file.blake3 {
+                _ if len > file.size => 0,
                 Some(expected) if len == file.size && file.size > 0 => {
+                    if is_noted_checked(&path, expected) {
+                        return file.size;
+                    }
                     let matches = hash_path(&path, hash_threads())
                         .is_ok_and(|(_, actual)| actual.eq_ignore_ascii_case(expected));
-                    if matches { file.size } else { 0 }
+                    if matches {
+                        note_checked(&path, expected);
+                        file.size
+                    } else {
+                        0
+                    }
                 }
-                _ => len.min(file.size),
+                _ => len,
             }
         })
         .collect()
+}
+
+/// Where the note is that a part file's digest was checked: `0.ok` beside `0.part`.
+fn checked_note(part: &Path) -> PathBuf {
+    part.with_extension("ok")
+}
+
+/// What the note says: the digest, and the part's size and time, which change when
+/// anything writes to it again.
+fn checked_line(part: &Path, digest: &str) -> Option<String> {
+    let meta = std::fs::symlink_metadata(part).ok().filter(std::fs::Metadata::is_file)?;
+    let line = format!("{} {} {}", digest.to_ascii_lowercase(), meta.len(), crate::file_mtime_ms(&meta));
+    Some(line)
+}
+
+/// Notes that the complete `part`, no longer open, has this digest. Best effort:
+/// without the note it's read again on a resume.
+pub(super) fn note_checked(part: &Path, digest: &str) {
+    use std::io::Write;
+    let big = std::fs::symlink_metadata(part).is_ok_and(|m| m.len() >= NOTE_CHECKED_MIN);
+    let Some(line) = checked_line(part, digest).filter(|_| big) else { return };
+    if let Ok(mut note) = open_safe_part_file(&checked_note(part), false) {
+        let _ = note.set_len(0).and_then(|()| note.write_all(line.as_bytes()));
+    }
+}
+
+fn is_noted_checked(part: &Path, digest: &str) -> bool {
+    let note = checked_note(part);
+    let small = std::fs::symlink_metadata(&note)
+        .is_ok_and(|m| m.is_file() && m.len() < 256 && !is_symlink_or_redirect_path(&note, &m));
+    small
+        && checked_line(part, digest)
+            .is_some_and(|line| std::fs::read(&note).is_ok_and(|n| n == line.as_bytes()))
 }
 
 /// Holds an incoming transfer's turn on its part files (`Shared::incoming_turn`).
@@ -472,6 +492,22 @@ where
     }
 }
 
+/// Answers an offer of files that are saved already: nothing is missing, and it's done.
+/// The sender didn't hear so the first time (it paused or lost the connection just then).
+async fn confirm_finished(offer: &FilesOffer, send: &mut SendStream, recv: &mut RecvStream) {
+    let have = offer.files.iter().map(|f| f.size).collect();
+    let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have }) else { return };
+    if write_frame(send, &accept.to_cbor()).await.is_err()
+        || write_frame(send, &Envelope::empty(files::DONE).to_cbor()).await.is_err()
+    {
+        return;
+    }
+    let _ = send.finish();
+    // The sender ends its side without a byte; then the answer has to reach it.
+    let _ = tokio::time::timeout(REPLY_TIMEOUT, recv.read_to_end(1)).await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+}
+
 async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
     let offer = match tokio::time::timeout(REPLY_TIMEOUT, read_frame(&mut recv)).await {
         Ok(Ok(Some(bytes))) => {
@@ -504,6 +540,11 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         return;
     }
     let turn = shared.incoming_turn(peer, &offer.id).await;
+    // Only now: the attempt before this one may just have saved it all.
+    if shared.store.is_transfer_finished(&peer, &offer.id).unwrap_or(false) {
+        tracing::debug!(peer = %peer.short(), id = %offer.id, "a transfer that's saved was offered again");
+        return confirm_finished(&offer, &mut send, &mut recv).await;
+    }
     shared.wait_for_pending_photo_target(peer, &offer.id).await;
     let (save_to, staging) = match shared.prepare_incoming_staging_async(peer, &offer.id).await {
         Ok(pair) => pair,
@@ -621,7 +662,12 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
         Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
+                if let Err(e) = shared.store.record_finished_transfer(&peer, &offer.id, crate::now_unix()) {
+                    tracing::warn!(error = %e, "can't note a finished transfer");
+                }
                 shared.clear_incoming_target(peer, &offer.id);
+                #[cfg(feature = "test-support")]
+                shared.holds.pass("files.saved").await;
                 let _ = write_frame(&mut send, &Envelope::empty(files::DONE).to_cbor()).await;
                 let _ = send.finish();
                 // Let the confirmation reach the sender before the stream goes.

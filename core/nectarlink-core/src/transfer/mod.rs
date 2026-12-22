@@ -32,8 +32,15 @@ pub(crate) const RECORDINGS_TOGGLE: &str = "recordings";
 
 /// How long a sender keeps trying to reach the device before giving up.
 const RETRY_FOR: Duration = Duration::from_secs(10 * 60);
-/// Waiting for the other side's answer or confirmation.
+/// Waiting for a stream's first messages, which are sent at once.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// The longest wait for the receiver's answer or confirmation. It checks and saves the
+/// files first, which takes minutes for many gigabytes on a slow drive; a receiver
+/// that's gone ends the wait with the connection.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+/// A received file at least this big gets a note that its digest was checked, so a
+/// resumed transfer doesn't read it again to find out.
+const NOTE_CHECKED_MIN: u64 = 1024 * 1024;
 /// Progress events, at most this often per transfer.
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 /// Queue progress updates and `QueueChanged` events, at most this often per transfer.

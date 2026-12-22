@@ -582,7 +582,7 @@ impl Shared {
 
     /// Whether `peer` gives and checks conversation IDs ([`CHAT_ID`]).
     pub(crate) fn tells_chats_apart(&self, peer: &DeviceId) -> bool {
-        self.store.peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(CHAT_ID))
+        self.store.peer_has_cap(peer, CHAT_ID).unwrap_or(false)
     }
 
     pub(crate) fn is_desktop(&self, peer: &DeviceId) -> bool {

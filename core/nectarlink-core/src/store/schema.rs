@@ -173,6 +173,14 @@ pub(super) const MIGRATIONS: &[&str] = &[
     // from a phone that sends none), and its number among chats of the same name.
     "ALTER TABLE chat_threads ADD COLUMN conversation_id TEXT;
      ALTER TABLE chat_threads ADD COLUMN ordinal INTEGER NOT NULL DEFAULT 1;",
+    // v15: received transfers that are saved. A sender whose confirmation got lost
+    // offers the same ID again, and is told it's done instead of saved a second time.
+    "CREATE TABLE finished_transfers (
+        peer_id      TEXT NOT NULL,
+        transfer_id  TEXT NOT NULL,
+        finished_at  INTEGER NOT NULL,
+        PRIMARY KEY (peer_id, transfer_id)
+    ) STRICT;",
 ];
 
 pub(super) fn migrate(conn: &Connection) -> Result<()> {

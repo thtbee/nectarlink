@@ -1446,7 +1446,7 @@ async fn attempt(
     if let Err(e) = write_frame(&mut send, &offer.to_cbor()).await {
         return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
     }
-    let have = match read_reply(&mut recv, cancel, pause_rx).await {
+    let have = match read_reply(&mut recv, session, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
             Ok(accept) if accept.have.len() == files.len() => accept.have,
             _ => return Attempt::Fatal(TransferFailure::Other("bad answer to the offer".into())),
@@ -1565,7 +1565,7 @@ async fn attempt(
             return outcome;
         }
     }
-    match read_reply(&mut recv, cancel, pause_rx).await {
+    match read_reply(&mut recv, session, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::DONE => Attempt::Done,
         Reply::Envelope(env) => Attempt::Fatal(refusal(&env)),
         Reply::Cancelled => Attempt::Cancelled,
@@ -1618,8 +1618,22 @@ enum Reply {
     Failed,
 }
 
+/// The receiver's next message, for as long as it's there ([`ANSWER_TIMEOUT`] at most).
+/// `None` when it's gone; one that came in just before that still counts.
+async fn answer_frame(
+    recv: &mut RecvStream,
+    session: &Session,
+) -> Option<std::result::Result<Option<Vec<u8>>, nectarlink_protocol::ProtocolError>> {
+    tokio::select! {
+        biased;
+        frame = tokio::time::timeout(ANSWER_TIMEOUT, read_frame(recv)) => frame.ok(),
+        _ = session.cancel.cancelled() => None,
+    }
+}
+
 async fn read_reply(
     recv: &mut RecvStream,
+    session: &Session,
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Reply {
@@ -1629,12 +1643,12 @@ async fn read_reply(
     let frame = tokio::select! {
         _ = cancel.cancelled() => return Reply::Cancelled,
         _ = wait_paused(pause_rx) => return Reply::Paused,
-        frame = tokio::time::timeout(REPLY_TIMEOUT, read_frame(recv)) => frame,
+        frame = answer_frame(recv, session) => frame,
     };
     match frame {
-        Ok(Ok(Some(bytes))) => Envelope::from_cbor(&bytes).map_or(Reply::Failed, Reply::Envelope),
-        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_cancel(&e) => Reply::Cancelled,
-        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_pause(&e) => Reply::Paused,
+        Some(Ok(Some(bytes))) => Envelope::from_cbor(&bytes).map_or(Reply::Failed, Reply::Envelope),
+        Some(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_cancel(&e) => Reply::Cancelled,
+        Some(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_pause(&e) => Reply::Paused,
         _ => Reply::Failed,
     }
 }

@@ -673,3 +673,39 @@ fn staging_cleanup_never_deletes_outside_empty_dirs_through_link() {
     assert!(!chosen2.on_destination);
     assert!(outside2_offer.is_dir(), "must not delete empty offer dir through linked bucket dir");
 }
+
+#[test]
+fn a_complete_part_is_read_only_until_its_digest_was_checked() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = dir.path().join("0.part");
+    let content = vec![7u8; 2 * 1024 * 1024];
+    let digest = blake3::hash(&content).to_hex().to_string();
+    let size = content.len() as u64;
+    let offered =
+        |digest: &str| [FileEntry { name: "a".into(), size, folder: None, blake3: Some(digest.into()) }];
+    std::fs::write(&part, &content).unwrap();
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [size]);
+
+    // Other bytes with the same size and time: only reading them would tell.
+    let time = std::fs::metadata(&part).unwrap().modified().unwrap();
+    let change = |time| {
+        std::fs::write(&part, vec![8u8; content.len()]).unwrap();
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(time).unwrap();
+    };
+    change(time);
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [size], "not read a second time");
+    // Written to since, or offered as something else: read again.
+    change(time + Duration::from_secs(5));
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [0]);
+    let other = blake3::hash(b"other").to_hex().to_string();
+    assert_eq!(received_lengths(dir.path(), &offered(&other)), [0]);
+}
+
+#[test]
+fn a_part_longer_than_the_offered_file_starts_over() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("0.part"), b"too much").unwrap();
+    let file = |blake3| [FileEntry { name: "a".into(), size: 3, folder: None, blake3 }];
+    assert_eq!(received_lengths(dir.path(), &file(None)), [0]);
+    assert_eq!(received_lengths(dir.path(), &file(Some(blake3::hash(b"too").to_hex().to_string()))), [0]);
+}

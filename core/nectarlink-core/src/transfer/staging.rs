@@ -111,22 +111,13 @@ pub(super) async fn receive_bytes(
     // The last file's buffer, filled again for the next one.
     let mut spare: Option<Vec<u8>> = None;
     for (i, (file, have)) in offer.files.iter().zip(have).enumerate() {
+        // Here already, and checked before the offer was answered.
+        if *have == file.size && file.size > 0 {
+            continue;
+        }
         let part_path = part(i);
-        let hasher = if file.blake3.is_some() && *have == 0 {
-            Some(blake3::Hasher::new())
-        } else if file.blake3.is_some() {
-            let have_bytes = *have;
-            let p = part_path.clone();
-            let seeded = tokio::task::spawn_blocking(move || hash_file_prefix(&p, have_bytes))
-                .await
-                .map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?
-                .map_err(|e| {
-                    TransferState::Failed(TransferFailure::Other(format!("can't read part: {}", e.kind())))
-                })?;
-            Some(seeded)
-        } else {
-            None
-        };
+        // One that goes on from what's here is read once, whole, when it's complete.
+        let hasher = (file.blake3.is_some() && *have == 0).then(blake3::Hasher::new);
         let mut out =
             PartWriter::open(part_path.clone(), *have, hasher, spare.take()).await.map_err(|e| {
                 TransferState::Failed(TransferFailure::Other(format!("can't write: {}", e.kind())))
@@ -217,29 +208,26 @@ pub(super) async fn receive_bytes(
         reporter.progress(on_disk);
         // What the last write gave back, or the unused buffer of an empty file.
         spare = out.spare.take().or(Some(piece)).filter(|buf| buf.capacity() > 0);
+        // Closed here, so the part's time stays what the note says.
         let hasher = out.idle.take().and_then(|(_, hasher)| hasher);
-        if let (Some(expected), Some(h)) = (file.blake3.as_deref(), hasher) {
-            let actual = h.finalize().to_hex();
-            if !actual.as_str().eq_ignore_ascii_case(expected) {
-                refuse(send, ErrorCode::BadMessage, "blake3 integrity check failed").await;
-                return Err(TransferState::Failed(TransferFailure::Integrity));
+        let Some(expected) = file.blake3.clone() else { continue };
+        let arrived = hasher.map(|h| h.finalize().to_hex());
+        let checked = tokio::task::spawn_blocking(move || {
+            let matches = match arrived {
+                Some(actual) => actual.as_str().eq_ignore_ascii_case(&expected),
+                None => hash_path(&part_path, hash_threads())
+                    .is_ok_and(|(_, actual)| actual.eq_ignore_ascii_case(&expected)),
+            };
+            if matches {
+                note_checked(&part_path, &expected);
             }
-            // A resumed file was hashed partly from disk and partly as it
-            // arrived: check what's actually there before it's saved.
-            if *have > 0 {
-                let (p, size, want) = (part_path.clone(), file.size, expected.to_owned());
-                let on_disk = tokio::task::spawn_blocking(move || {
-                    hash_file_prefix(&p, size).map(|h| h.finalize().to_hex().to_string())
-                })
-                .await
-                .ok()
-                .and_then(std::result::Result::ok)
-                .is_some_and(|actual| actual.eq_ignore_ascii_case(&want));
-                if !on_disk {
-                    refuse(send, ErrorCode::BadMessage, "blake3 integrity check failed").await;
-                    return Err(TransferState::Failed(TransferFailure::Integrity));
-                }
-            }
+            matches
+        })
+        .await
+        .unwrap_or(false);
+        if !checked {
+            refuse(send, ErrorCode::BadMessage, "blake3 integrity check failed").await;
+            return Err(TransferState::Failed(TransferFailure::Integrity));
         }
     }
     Ok(())

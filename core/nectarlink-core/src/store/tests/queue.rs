@@ -1216,3 +1216,19 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
         .unwrap();
     assert!(ins_s1 && !ins_s2 && s1.id == "tx-s1" && s2.id == "tx-s1");
 }
+
+#[test]
+fn a_finished_transfer_is_remembered_for_its_own_sender_and_not_forever() {
+    let store = Store::in_memory().unwrap();
+    let (peer, other) = (DeviceId([0x91; 32]), DeviceId([0x92; 32]));
+    let now = 1_750_000_000i64;
+    store.record_finished_transfer(&peer, "tx", now).unwrap();
+    assert!(store.is_transfer_finished(&peer, "tx").unwrap());
+    assert!(!store.is_transfer_finished(&other, "tx").unwrap());
+    // Still there when the sender's queue gives up on it, a week later.
+    let week = 7 * 24 * 60 * 60;
+    store.record_finished_transfer(&other, "later", now + week).unwrap();
+    assert!(store.is_transfer_finished(&peer, "tx").unwrap());
+    store.record_finished_transfer(&other, "much later", now + 2 * week).unwrap();
+    assert!(!store.is_transfer_finished(&peer, "tx").unwrap());
+}
