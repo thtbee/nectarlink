@@ -38,8 +38,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
@@ -93,6 +95,7 @@ internal fun PcAudioCardSection(
             Triple(streaming, hw, def)
         }
         val volumeLabel = stringResource(R.string.pc_audio_volume)
+        val soundMuted by PcSoundMute.muted.collectAsStateWithLifecycle()
 
         Row(
             modifier = Modifier
@@ -102,7 +105,11 @@ internal fun PcAudioCardSection(
                     fillColor = fillInk.copy(alpha = if (streamingToPhone) 0.14f else 0.06f),
                 )
                 .clickable(role = Role.Switch) {
-                    onSetPcAudio(if (!streamingToPhone) 201 else 200, null)
+                    if (streamingToPhone && soundMuted) {
+                        PcSoundMute.unmute(context)
+                    } else {
+                        onSetPcAudio(if (!streamingToPhone) 201 else 200, null)
+                    }
                 }
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -124,10 +131,10 @@ internal fun PcAudioCardSection(
                 )
                 Text(
                     text = stringResource(
-                        if (streamingToPhone) {
-                            R.string.pc_audio_use_phone_speaker_on
-                        } else {
-                            R.string.pc_audio_use_phone_speaker_sub
+                        when {
+                            streamingToPhone && soundMuted -> R.string.pc_sound_muted_chip
+                            streamingToPhone -> R.string.pc_audio_use_phone_speaker_on
+                            else -> R.string.pc_audio_use_phone_speaker_sub
                         }
                     ),
                     style = MaterialTheme.typography.labelSmall,

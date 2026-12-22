@@ -168,6 +168,11 @@ object PhoneQuiet {
         return isSpeakerFromOutputTypes(outputs)
     }
 
+    /** Whether headphones, or any output but the phone's own speaker, are connected. */
+    internal fun hasExternalOutput(audio: AudioManager): Boolean = runCatching {
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in EXTERNAL_MEDIA_OUTPUTS }
+    }.getOrDefault(false)
+
     /** API 33+ routing decision from `getAudioDevicesForAttributes(USAGE_MEDIA)`. */
     internal fun isSpeakerFromRoutedTypes(deviceTypes: List<Int>): Boolean =
         deviceTypes.isNotEmpty() && deviceTypes.all { it == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }

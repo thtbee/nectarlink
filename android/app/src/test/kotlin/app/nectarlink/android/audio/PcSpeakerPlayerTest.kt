@@ -45,4 +45,12 @@ class PcSpeakerPlayerTest {
         player.stopForPc("pc-a")
         assertFalse(player.playing.value)
     }
+
+    @Test
+    fun mutedSoundStillCountsAsComingIn() {
+        val player = PcSpeakerPlayer(ActivityWindow(windowMs = 3_000L, now = { 1_000L }), muted = { true })
+        player.playFrame(44_100, 2, ByteArray(16), pcId = "pc-a")
+        assertTrue(player.playing.value)
+        player.stop()
+    }
 }

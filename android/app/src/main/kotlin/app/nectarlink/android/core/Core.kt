@@ -467,6 +467,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 Pair(pcs.any { (it.link as? Link.Online)?.bluetooth == true }, pcs.any { !it.online })
             }.distinctUntilChanged().drop(1).collect { refreshBluetoothLinkStatus() }
         }
+        // Headphones unplugged while this phone plays a PC's sound mute it.
+        scope.launch(Dispatchers.Default) {
+            pcSpeakerPlayer.playing.collect { app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it) }
+        }
+        // Phone as speaker turned off: turned on again, it's meant to be heard.
+        scope.launch(Dispatchers.Default) {
+            _state.map { it.pcSpeakerRelayOn }.distinctUntilChanged().drop(1).collect { on ->
+                if (!on) app.nectarlink.android.audio.PcSoundMute.unmute(this@Core.context)
+            }
+        }
     }
 
     /** Short messages for the user (a command failed). */

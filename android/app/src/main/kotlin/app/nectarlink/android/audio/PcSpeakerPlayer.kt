@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class PcSpeakerPlayer(
     private val activity: ActivityWindow = ActivityWindow(ACTIVE_WINDOW_MS),
+    /** Whether the sound is held back ([PcSoundMute]): it still counts as coming in. */
+    private val muted: () -> Boolean = { PcSoundMute.muted.value },
 ) {
     private class AudioChunk(
         val sampleRate: Int,
@@ -67,6 +69,7 @@ class PcSpeakerPlayer(
             _playing.value = true
         }
         ensureWatchdog()
+        if (muted()) return
 
         val safeRate = sampleRate.coerceIn(8_000, 96_000)
         val safeChannels = if (channels >= 2) 2 else 1
@@ -183,6 +186,8 @@ class PcSpeakerPlayer(
             while (true) {
                 val first = pollChunk(INACTIVITY_TIMEOUT_MS) ?: break
                 if (first.sampleRate == 0) break
+                // Queued just before the headphones went.
+                if (muted()) continue
 
                 if (track == null ||
                     track.state != AudioTrack.STATE_INITIALIZED ||
