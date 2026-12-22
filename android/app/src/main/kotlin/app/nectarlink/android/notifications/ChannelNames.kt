@@ -17,6 +17,8 @@ internal object ChannelNames {
         "chat" to R.string.channel_chat,
         "connection" to R.string.channel_connection,
         "continuity_camera_requests" to R.string.channel_camera_requests,
+        "desk_task_reminders" to R.string.channel_desk_tasks,
+        "desk_task_ringing" to R.string.channel_desk_tasks_ringing,
         "device_control" to R.string.channel_device_control,
         "elevated_pairing" to R.string.channel_elevated,
         "links" to R.string.channel_links,

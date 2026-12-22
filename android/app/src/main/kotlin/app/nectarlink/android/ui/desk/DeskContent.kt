@@ -95,11 +95,14 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.PhoneBatteryAlerts
 import app.nectarlink.android.tasks.DeskTaskStore
+import app.nectarlink.android.tasks.TaskReminderRules
+import app.nectarlink.android.tasks.TaskReminders
 import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.rememberControlsTimeout
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import java.time.ZoneId
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -373,6 +376,12 @@ internal fun DeskContent(
     LaunchedEffect(minute, style.clearTasksDaily) {
         if (style.clearTasksDaily) taskStore.clearDaily()
     }
+    // On the clock a reminder comes with its minute, also where Android holds back the alarm.
+    LaunchedEffect(minute) {
+        val next = TaskReminderRules.next(taskStore.tasks.value, ZoneId.systemDefault())
+        if (next != null && next <= System.currentTimeMillis()) TaskReminders.check(context, TaskReminderRules.Trigger.Check)
+    }
+    val reminder = tasks.firstOrNull { it.alerting }
     val (driftX, driftY) = DeskDrift.offset(minute)
     val driftSpec = tween<Float>(if (reduced) 0 else 1_600, easing = FastOutSlowInEasing)
     val dx by animateFloatAsState(driftX.toFloat(), driftSpec, label = "driftX")
@@ -581,6 +590,16 @@ internal fun DeskContent(
                                         onDismiss = { dismissedAlert = reached },
                                     )
                                 }
+                                reminder?.let { task ->
+                                    ReminderPill(
+                                        task = task,
+                                        minute = minute,
+                                        night = night,
+                                        onStop = { taskStore.answer(task.id) },
+                                        onSnooze = { taskStore.snooze(task.id) },
+                                        onDone = { taskStore.finish(task.id) },
+                                    )
+                                }
                                 notice?.let { text ->
                                     DeskNoticePill(text = text, night = night, onDismiss = { notice = null })
                                 }
@@ -607,6 +626,7 @@ internal fun DeskContent(
                         val list: @Composable (Modifier) -> Unit = { m ->
                             DeskTaskLines(
                                 tasks = tasks,
+                                minute = minute,
                                 night = night,
                                 media = hasMedia,
                                 landscape = landscape,
@@ -703,6 +723,7 @@ internal fun DeskContent(
                     DeskTasksSheet(
                         visible = tasksOpen,
                         store = taskStore,
+                        minute = minute,
                         edit = taskToEdit,
                         landscape = landscape,
                         // Adding the first task is what turns the list on.

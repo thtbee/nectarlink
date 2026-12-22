@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.tasks.DeskTask
 import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalAppFonts
@@ -43,7 +46,10 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import app.nectarlink.android.ui.theme.Tokens
 import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -99,6 +105,7 @@ class DeskTasksUiTest {
         Box(Modifier.requiredSize(width.dp, height.dp).clickable { clockTaps++ }) {
             DeskTaskLines(
                 tasks = tasks,
+                minute = NOON,
                 night = night,
                 media = media,
                 landscape = false,
@@ -108,6 +115,11 @@ class DeskTasksUiTest {
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
+
+    private companion object {
+        /** 2030-01-07 12:00 where the test runs, in minutes: the clock's own count. */
+        val NOON: Long = LocalDateTime.of(2030, 1, 7, 12, 0).atZone(ZoneId.systemDefault()).toEpochSecond() / 60
     }
 
     private fun add(vararg texts: String) = texts.forEach(store::add)
@@ -180,7 +192,7 @@ class DeskTasksUiTest {
 
     @Composable
     private fun Sheet(edit: String? = null, landscape: Boolean = false, onFirst: () -> Unit = {}) =
-        DeskTasksSheet(visible = true, store = store, edit = edit, landscape = landscape, onFirst = onFirst, onDismiss = {})
+        DeskTasksSheet(visible = true, store = store, minute = NOON, edit = edit, landscape = landscape, onFirst = onFirst, onDismiss = {})
 
     @Test
     fun theFirstTaskIsAddedFromTheKeyboardAndTurnsTheListOn() {
@@ -204,6 +216,66 @@ class DeskTasksUiTest {
         assertEquals(listOf("two"), store.tasks.value.map { it.text })
         compose.onNodeWithText(string(R.string.home_undo)).performScrollTo().performClick()
         assertEquals(listOf("one", "two"), store.tasks.value.map { it.text })
+    }
+
+    @Test
+    fun aTimeIsSaidWithTheTaskAndGoesOnceItsDone() {
+        store.add("soon", LocalDateTime.of(2030, 1, 7, 12, 30))
+        store.add("over", LocalDateTime.of(2030, 1, 7, 11, 0))
+        show { Resting() }
+        fun spoken(text: String) = compose.onNodeWithContentDescription(text, substring = true).fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription].single()
+        assertTrue(spoken("soon").contains(string(R.string.desk_task_due, "").trim()))
+        assertTrue(spoken("over").contains(string(R.string.desk_task_overdue, "").trim()))
+        store.toggle(store.tasks.value[1].id)
+        assertEquals("over", spoken("over"))
+    }
+
+    @Test
+    fun aQuickTimeIsKeptWithTheTaskAndCanRing() {
+        show(fontScale = 2f, direction = LayoutDirection.Rtl) { Sheet() }
+        compose.onNode(hasSetTextAction()).performTextInput("Meeting")
+        compose.onNodeWithText(string(R.string.desk_task_in_30)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.desk_task_ring)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.home_add)).performScrollTo().performClick()
+        val task = store.tasks.value.single()
+        assertTrue(task.ring)
+        val minutes = java.time.Duration.between(LocalDateTime.now(), task.due).toMinutes()
+        assertTrue("$minutes", minutes in 27..30)
+    }
+
+    @Test
+    fun theReminderPillOffersNoDoneAtNight() {
+        val task = DeskTask("a", "Meeting", due = LocalDateTime.of(2030, 1, 7, 12, 0), alerting = true, ringingSince = 1L)
+        val said = mutableListOf<String>()
+        var night by mutableStateOf(false)
+        show { ReminderPill(task, NOON, night, onStop = { said += "stop" }, onSnooze = { said += "snooze" }, onDone = { said += "done" }) }
+        compose.onNodeWithContentDescription(string(R.string.desk_task_snooze)).performClick()
+        compose.onNodeWithText(string(R.string.action_done)).performClick()
+        compose.onNodeWithText("Meeting").performClick()
+        assertEquals(listOf("snooze", "done", "stop"), said)
+        night = true
+        compose.waitForIdle()
+        compose.onNodeWithText(string(R.string.action_done)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLockedPhoneDoesNotSayWhatTheReminderIs() {
+        var stopped = false
+        show {
+            TaskReminderScreen(
+                text = null,
+                due = LocalDateTime.of(2030, 1, 7, 12, 0),
+                ringing = true,
+                onStop = { stopped = true },
+                onSnooze = {},
+                onDone = {},
+            )
+        }
+        compose.onNodeWithText(string(R.string.desk_task_reminder)).assertExists()
+        assertFalse(stopped)
+        compose.onNodeWithText(string(R.string.action_stop)).performClick()
+        assertTrue(stopped)
     }
 
     @Test

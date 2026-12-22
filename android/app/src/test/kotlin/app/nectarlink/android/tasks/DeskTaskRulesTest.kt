@@ -40,12 +40,12 @@ class DeskTaskRulesTest {
 
     @Test
     fun tickingKeepsThePlaceSoUntickingPutsItBack() {
-        val ticked = DeskTaskRules.toggled(list, "a", now = 5)
+        val ticked = DeskTaskRules.toggled(list, "a", now = 5, zone)
         assertTrue(ticked[0].done)
         assertEquals(5L, ticked[0].doneAt)
         assertEquals("bca", DeskTaskRules.ordered(ticked).ids())
-        assertEquals(list, DeskTaskRules.toggled(ticked, "a", now = 9))
-        assertEquals(list, DeskTaskRules.toggled(list, "gone", now = 9))
+        assertEquals(list, DeskTaskRules.toggled(ticked, "a", now = 9, zone))
+        assertEquals(list, DeskTaskRules.toggled(list, "gone", now = 9, zone))
     }
 
     @Test
@@ -61,8 +61,8 @@ class DeskTaskRulesTest {
 
     @Test
     fun editingKeepsTheOldTextOverNothing() {
-        assertEquals("new", DeskTaskRules.edited(list, "b", " new ")[1].text)
-        assertEquals(list, DeskTaskRules.edited(list, "b", "  "))
+        assertEquals("new", DeskTaskRules.edited(list, "b", " new ", null, false)[1].text)
+        assertEquals(list, DeskTaskRules.edited(list, "b", "  ", null, false))
     }
 
     @Test

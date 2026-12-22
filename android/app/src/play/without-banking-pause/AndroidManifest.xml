@@ -12,6 +12,11 @@
     <uses-permission
         android:name="android.permission.USE_FULL_SCREEN_INTENT"
         tools:node="remove" />
+    <!-- Play reviews apps that ask for exact alarms: Desk clock reminders come to the minute
+         while the app runs, and a bit later otherwise. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:node="remove" />
     <!-- The unlock prompt waits for a tap on its notification, or opens
          directly when the PC is associated as a companion device. -->
     <uses-permission

@@ -47,7 +47,7 @@ PLAY_REMOVED_PERMISSIONS = [
 ]
 # What no library may bring into the Play build either: Play reviews each of these on
 # its own (advertising ID, location, exact alarms, SMS beyond reading and sending,
-# outgoing calls, device admin), and NectarLink asks for none of them.
+# outgoing calls, device admin), and the Play build asks for none of them.
 PLAY_HIGH_RISK_PERMISSIONS = [
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_FINE_LOCATION",

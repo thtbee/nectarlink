@@ -707,7 +707,7 @@ private fun RowScope.UnlockTile(onUnlock: () -> Unit) {
 }
 
 /** From this font scale on, four names don't fit side by side. */
-private const val LARGE_TEXT = 1.3f
+internal const val LARGE_TEXT = 1.3f
 
 /** Night, Tasks, Customize, Exit: along the bottom edge, the icon over its name, quiet until on. */
 @Composable

@@ -15,6 +15,7 @@ their store allows and in who updates them.
 | Installing an app sent from a PC | Yes | No: its notification opens Downloads | Yes |
 | All files access for phone storage on the PC | Yes | No: picked folders only | Yes |
 | Ring and unlock prompts over the lock screen (full-screen intent, draw over apps) | Yes | No: a high-priority notification | Yes |
+| Desk clock reminders at the exact minute (Alarms & reminders permission, #1470) | Yes, asked for the first time a task gets a time | No: exact while the app runs, else up to an hour late, and the app says so | Yes |
 | Asks to run unrestricted in the background | Yes | No: opens the battery settings list | Yes |
 | Nectarlink Services (custom ROM add-on) | Yes | No | Yes |
 | A PC stopping, clearing or turning off phone apps (Elevated, #762) | Yes | No | Yes |

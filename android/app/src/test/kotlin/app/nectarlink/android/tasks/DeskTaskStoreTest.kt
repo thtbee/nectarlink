@@ -3,6 +3,7 @@ package app.nectarlink.android.tasks
 
 import android.app.Application
 import java.io.File
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +41,19 @@ class DeskTaskStoreTest {
         assertEquals(store.tasks.value, store().tasks.value)
         assertEquals(listOf("one", "two"), store().texts())
         assertEquals(1_000L, store().tasks.value[0].doneAt)
+    }
+
+    @Test
+    fun aReminderSurvivesTheAppBeingClosed() {
+        val due = LocalDateTime.of(1970, 1, 1, 0, 0)
+        val store = store()
+        store.add("meeting", due, ring = true)
+        store.add("no time", null, ring = true)
+        assertFalse(store.tasks.value[1].ring)
+        // Everything about it, as it's kept.
+        val task = store.tasks.value[0].copy(reminded = true, snoozedUntil = 5L, alerting = true, ringingSince = 7L)
+        assertEquals(listOf(task), DeskTaskJson.read(DeskTaskJson.write(listOf(task))))
+        assertEquals(due, store().tasks.value[0].due)
     }
 
     @Test

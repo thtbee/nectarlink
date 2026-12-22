@@ -17,6 +17,8 @@ import app.nectarlink.android.core.Core
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.service.ConnectionService
+import app.nectarlink.android.tasks.TaskReminderRules
+import app.nectarlink.android.tasks.TaskReminders
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -109,6 +111,14 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         getSharedPreferences("appearance", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefListener)
+
+        // Desk clock reminders (#1470): the alarm is gone after a force stop or when Android's
+        // exact alarm permission is taken away. A moment later, so an alarm that started the
+        // app is handled as itself.
+        scope.launch {
+            delay(REMINDERS_DELAY_MS)
+            TaskReminders.check(this@NectarlinkApplication, TaskReminderRules.Trigger.Check)
+        }
 
         // USB-only starts through UsbWakeReceiver or a visible activity, not a widget redraw.
         fun startInBackground() {
@@ -213,6 +223,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
 
     companion object {
         const val STOP_DELAY_MS = 5_000L
+        private const val REMINDERS_DELAY_MS = 5_000L
         const val STOP_IDLE_DEBOUNCE_MS = 2_000L
     }
 }

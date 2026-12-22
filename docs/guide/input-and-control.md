@@ -225,6 +225,14 @@ Keep a few short tasks beside the time. Tap the clock, then **Tasks**, and write
 - **At night** the list dims with the clock and can't be ticked by a stray touch: the first tap brings up the tray, as everywhere on the clock. **Customize › To-do list** can hide it at night instead.
 - **Customize** also has **Show on the clock**, and **Clear done tasks each day**, which takes ticked ones off early in the morning (off by default).
 
+**Reminders:** give a task a time with **In 30 min**, **Today…** or **Tomorrow…** under its text. When it's due, the phone makes one short sound and vibrates; with **Ring until stopped** on for that task, it rings like an alarm until you answer it, for up to 10 minutes. Answer with **Done**, **Snooze 10 min** or **Stop** on the notification, or on the pill under the time while Desk clock is open (tap its words to stop it).
+
+- The time is what the clock on the wall shows: 14:30 stays 14:30 when you travel or change the phone's clock.
+- Reminders come with NectarLink closed, and are set again after a restart (once you unlock the phone) or an update. One that came due while the phone was off shows once, without ringing.
+- The first time you set a time, Android asks for notifications, and for **Alarms & reminders** so they come to the minute. Without the second, a reminder can come up to an hour late while the phone sleeps, and **Tasks** says so. The Google Play build never asks for it: its reminders are on time while NectarLink runs in the background and the phone is awake or charging.
+- Do Not Disturb decides as it does for other apps: a ringing task counts as an alarm, a plain one as a notification. Change either one's sound in Android's notification settings for NectarLink (**Task reminders**, **Task reminders that ring**).
+- On the lock screen, what the task says follows Android's setting for sensitive notifications, and the full-screen alarm only says **Task reminder** until you unlock.
+
 It's one list for the phone, whichever PC's clock you open. It's kept only on the phone, in NectarLink's private storage: never sent to a PC, never in a report, and left out of Android's backups. Delete it in **Settings › Storage and privacy › Desk clock tasks**; **Clear everything** takes it too.
 
 #### Charging limits

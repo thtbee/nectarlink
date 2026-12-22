@@ -83,6 +83,7 @@ internal const val TICK_HOLD_MS = 1_500L
 @Composable
 internal fun DeskTaskLines(
     tasks: List<DeskTask>,
+    minute: Long,
     night: Boolean,
     media: Boolean,
     landscape: Boolean,
@@ -109,6 +110,7 @@ internal fun DeskTaskLines(
                 key(task.id) {
                     TaskLine(
                         task = task,
+                        minute = minute,
                         style = TextStyle(fontFamily = look.fonts.sans, fontSize = size, fontWeight = FontWeight.Medium, lineHeight = size * LINE),
                         touchable = enabled && !night,
                         onToggle = { onToggle(task.id) },
@@ -154,6 +156,7 @@ internal fun DeskTaskLines(
 @Composable
 private fun TaskLine(
     task: DeskTask,
+    minute: Long,
     style: TextStyle,
     touchable: Boolean,
     onToggle: () -> Unit,
@@ -162,13 +165,14 @@ private fun TaskLine(
 ) {
     val tick = stringResource(if (task.done) R.string.desk_task_mark_open else R.string.desk_task_mark_done)
     val edit = stringResource(R.string.chat_action_edit)
+    val spoken = listOfNotNull(task.text, dueDescription(task, minute)).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .clearAndSetSemantics {
-                contentDescription = task.text
+                contentDescription = spoken
                 role = Role.Checkbox
                 toggleableState = ToggleableState(task.done)
                 onClick(label = tick) {
@@ -190,13 +194,16 @@ private fun TaskLine(
                 .fillMaxHeight()
                 .then(if (touchable) Modifier.quietClick(onToggle) else Modifier),
         ) { TaskTick(task.done) }
-        Box(
-            contentAlignment = Alignment.CenterStart,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
                 .then(if (touchable) Modifier.quietClick(onOpen) else Modifier),
-        ) { TaskText(task, style, maxLines = 1) }
+        ) {
+            TaskText(task, style, maxLines = 1, modifier = Modifier.weight(1f))
+            DueTag(task, minute, Modifier.padding(start = 10.dp))
+        }
     }
 }
 
@@ -268,7 +275,7 @@ internal fun TaskText(task: DeskTask, style: TextStyle, maxLines: Int, modifier:
         color = (if (task.done) colors.onSurfaceVariant else colors.onSurface).copy(alpha = strength),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
     )
 }
 

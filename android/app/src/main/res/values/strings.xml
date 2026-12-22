@@ -1810,6 +1810,24 @@
     <string name="desk_task_deleted">Task deleted</string>
     <string name="desk_task_mark_done">Mark as done</string>
     <string name="desk_task_mark_open">Mark as not done</string>
+    <!-- %1$s is a time, with the day when it isn't today: "14:30", "Thu 14:30" -->
+    <string name="desk_task_due">Due %1$s</string>
+    <string name="desk_task_was_due">Was due %1$s</string>
+    <string name="desk_task_overdue">Overdue, %1$s</string>
+    <string name="desk_task_reminder">Task reminder</string>
+    <string name="desk_task_snooze">Snooze 10 min</string>
+    <string name="desk_task_snooze_short">10 min</string>
+    <string name="desk_task_no_time">No time</string>
+    <string name="desk_task_in_30">In 30 min</string>
+    <string name="desk_task_today">Today…</string>
+    <string name="desk_task_tomorrow">Tomorrow…</string>
+    <string name="desk_task_change_time">Change the time</string>
+    <string name="desk_task_ring">Ring until stopped</string>
+    <string name="desk_task_pick_time">Remind me at</string>
+    <string name="desk_task_exact_title">Remind you to the minute?</string>
+    <string name="desk_task_exact_text">Allow Alarms &amp; reminders on the next page. Without it, a reminder can come up to an hour late while the phone sleeps.</string>
+    <string name="desk_task_late_note">Reminders can come up to an hour late while the phone sleeps.</string>
+    <string name="desk_task_silent_note">Notifications are off for NectarLink, so reminders only show on this clock, without a sound.</string>
     <string name="queue_kind_clipboard">Clipboard</string>
     <string name="queue_kind_clipboard_image">Clipboard image</string>
     <string name="queue_kind_files">Files</string>
@@ -1958,6 +1976,8 @@
     <string name="battery_limits_pc_hint">Your PCs alert at these levels too, instead of their own.</string>
     <string name="battery_limits_notifications_off">Notifications are off for NectarLink, so these alerts can\'t show.</string>
     <string name="channel_battery_limits">Battery limits</string>
+    <string name="channel_desk_tasks">Task reminders</string>
+    <string name="channel_desk_tasks_ringing">Task reminders that ring</string>
     <string name="battery_limit_unplug_title">Unplug your phone</string>
     <string name="battery_limit_unplug_text">Reached %1$d%%.</string>
     <string name="battery_limit_plug_in_title">Plug in your phone</string>

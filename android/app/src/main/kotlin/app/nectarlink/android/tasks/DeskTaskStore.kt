@@ -5,6 +5,8 @@ import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
 import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -27,6 +29,12 @@ internal object DeskTaskJson {
                     put("text", task.text)
                     if (task.done) put("done", true)
                     task.doneAt?.let { put("done_at", it) }
+                    task.due?.let { put("due", it.toString()) }
+                    if (task.ring) put("ring", true)
+                    if (task.reminded) put("reminded", true)
+                    task.snoozedUntil?.let { put("snoozed_until", it) }
+                    if (task.alerting) put("alerting", true)
+                    task.ringingSince?.let { put("ringing_since", it) }
                 },
             )
         }
@@ -48,8 +56,16 @@ internal object DeskTaskJson {
             text = text,
             done = done,
             doneAt = if (done) json.optLong("done_at", 0L) else null,
+            due = json.optString("due").ifEmpty { null }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
+            ring = json.optBoolean("ring"),
+            reminded = json.optBoolean("reminded"),
+            snoozedUntil = json.time("snoozed_until"),
+            alerting = json.optBoolean("alerting"),
+            ringingSince = json.time("ringing_since"),
         )
     }
+
+    private fun JSONObject.time(key: String): Long? = optLong(key, 0L).takeIf { it > 0L }
 }
 
 /**
@@ -61,26 +77,51 @@ class DeskTaskStore internal constructor(
     private val file: File,
     private val writer: Executor,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Hears the list before and after each change, for the alarm and the notifications. */
+    private val onChange: (List<DeskTask>, List<DeskTask>) -> Unit = { _, _ -> },
 ) {
     private val _tasks = MutableStateFlow(load())
 
     /** The tasks in the user's order; [DeskTaskRules.ordered] is how they're shown. */
     val tasks: StateFlow<List<DeskTask>> = _tasks.asStateFlow()
 
-    /** Guards a change, apart from [write]: a tick never waits for the disk. */
+    /** Guards a change, apart from [flush]: a tick never waits for the disk. */
     private val changes = Any()
     private var written: List<DeskTask> = _tasks.value
 
     /** Adds [text] at the end of the open ones; false when there's nothing in it. */
-    fun add(text: String): Boolean {
+    fun add(text: String, due: LocalDateTime? = null, ring: Boolean = false): Boolean {
         val clean = DeskTaskRules.clean(text).ifEmpty { return false }
-        change { DeskTaskRules.added(it, DeskTask(id = UUID.randomUUID().toString(), text = clean)) }
+        val task = DeskTask(id = UUID.randomUUID().toString(), text = clean, due = due, ring = ring && due != null)
+        change { DeskTaskRules.added(it, task) }
         return true
     }
 
-    fun toggle(id: String) = change { DeskTaskRules.toggled(it, id, now()) }
+    fun toggle(id: String) = change { DeskTaskRules.toggled(it, id, now(), ZoneId.systemDefault()) }
 
-    fun edit(id: String, text: String) = change { DeskTaskRules.edited(it, id, text) }
+    fun edit(id: String, text: String, due: LocalDateTime?, ring: Boolean) =
+        change { DeskTaskRules.edited(it, id, text, due, ring) }
+
+    /** Marks [id] done; already done, it stays so. */
+    fun finish(id: String) = change { tasks ->
+        DeskTaskRules.changed(tasks, id) { if (it.done) it else TaskReminderRules.ticked(it, now()) }
+    }
+
+    /** Puts [id]'s reminder off for ten minutes. */
+    fun snooze(id: String) = change { tasks -> DeskTaskRules.changed(tasks, id) { TaskReminderRules.snoozed(it, now()) } }
+
+    /** Ends [id]'s reminder; the task stays on the list. */
+    fun answer(id: String) = change { tasks -> DeskTaskRules.changed(tasks, id, TaskReminderRules::answered) }
+
+    /** Marks the reminders that have come, each once whoever looks first, and says which. */
+    internal fun remind(trigger: TaskReminderRules.Trigger): TaskReminderRules.Round {
+        var round = TaskReminderRules.Round(emptyList(), emptyList(), emptyList())
+        change { tasks ->
+            round = TaskReminderRules.round(tasks, now(), ZoneId.systemDefault(), trigger)
+            round.tasks
+        }
+        return round
+    }
 
     fun move(id: String, by: Int) = change { DeskTaskRules.moved(it, id, by) }
 
@@ -95,7 +136,7 @@ class DeskTaskStore internal constructor(
     internal fun restore(removed: List<RemovedTask>) = change { DeskTaskRules.restored(it, removed) }
 
     /** Takes off what was done before 4 in the morning. */
-    fun clearDaily() = change { DeskTaskRules.clearedDaily(it, now(), java.time.ZoneId.systemDefault()) }
+    fun clearDaily() = change { DeskTaskRules.clearedDaily(it, now(), ZoneId.systemDefault()) }
 
     /** Deletes every task (Settings › Storage and privacy). */
     fun clear() = change { emptyList() }
@@ -115,8 +156,10 @@ class DeskTaskStore internal constructor(
             val after = edit(before)
             if (after == before) return
             _tasks.value = after
+            // In here, so the alarm set last is for the newest list.
+            onChange(before, after)
         }
-        writer.execute(::write)
+        writer.execute(::flush)
     }
 
     private fun load(): List<DeskTask> {
@@ -124,9 +167,12 @@ class DeskTaskStore internal constructor(
         return DeskTaskJson.read(json)
     }
 
-    /** Writes the newest list; the writes that queued up behind it then have nothing left to do. */
+    /**
+     * Writes the newest list now, if it isn't yet; the writes queued up behind it then have
+     * nothing left to do. A receiver calls it: Android may end the app right after one.
+     */
     @Synchronized
-    private fun write() {
+    internal fun flush() {
         val tasks = _tasks.value
         if (tasks === written) return
         val target = AtomicFile(file)
@@ -159,11 +205,18 @@ class DeskTaskStore internal constructor(
 
         @Volatile private var instance: DeskTaskStore? = null
 
+        /** For tests, where each has an app and files of its own. */
+        internal fun forget() {
+            instance = null
+        }
+
         /** The phone's one list, shared by every PC it's paired with. */
         fun get(context: Context): DeskTaskStore = instance ?: synchronized(this) {
+            val app = context.applicationContext
             instance ?: DeskTaskStore(
-                file(context.applicationContext),
+                file(app),
                 Executors.newSingleThreadExecutor { Thread(it, "desk-tasks") },
+                onChange = { before, after -> TaskReminders.onChange(app, before, after) },
             ).also { instance = it }
         }
     }

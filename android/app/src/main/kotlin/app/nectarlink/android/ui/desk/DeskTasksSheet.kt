@@ -3,6 +3,7 @@ package app.nectarlink.android.ui.desk
 
 import android.view.View
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,10 +75,13 @@ import app.nectarlink.android.tasks.DeskTask
 import app.nectarlink.android.tasks.DeskTaskRules
 import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.android.tasks.RemovedTask
+import app.nectarlink.android.tasks.TaskTimes
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.rememberControlsTimeout
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
 /** How long Undo is offered. */
@@ -88,6 +96,7 @@ private const val UNDO_MS = 4_000L
 internal fun DeskTasksSheet(
     visible: Boolean,
     store: DeskTaskStore,
+    minute: Long,
     edit: String?,
     landscape: Boolean,
     onFirst: () -> Unit,
@@ -99,7 +108,7 @@ internal fun DeskTasksSheet(
         closeLabel = stringResource(R.string.desk_tasks_close),
         onDismiss = onDismiss,
     ) {
-        TasksBody(store, edit, onFirst)
+        TasksBody(store, minute, edit, onFirst)
     }
 }
 
@@ -107,10 +116,11 @@ internal fun DeskTasksSheet(
 private class Undo(val message: Int, val removed: List<RemovedTask>)
 
 @Composable
-private fun TasksBody(store: DeskTaskStore, edit: String?, onFirst: () -> Unit) {
+private fun TasksBody(store: DeskTaskStore, minute: Long, edit: String?, onFirst: () -> Unit) {
     val tasks by store.tasks.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(edit) }
     var undo by remember { mutableStateOf<Undo?>(null) }
+    val access = rememberReminderAccess()
     val undoFor = rememberControlsTimeout(UNDO_MS)
     LaunchedEffect(undo, undoFor) {
         if (undo != null && undoFor != null) {
@@ -145,19 +155,23 @@ private fun TasksBody(store: DeskTaskStore, edit: String?, onFirst: () -> Unit) 
             task = current,
             // Straight to typing on an empty list; otherwise the list comes first.
             focus = current == null && tasks.isEmpty() && undo == null,
-            onSave = { text ->
+            onSave = { text, due, ring ->
+                val newTime = due != null && due != current?.due
                 if (current != null) {
-                    store.edit(current.id, text)
+                    store.edit(current.id, text, due, ring)
                     editing = null
                 } else {
                     val first = tasks.isEmpty()
-                    if (store.add(text) && first) onFirst()
+                    if (store.add(text, due, ring) && first) onFirst()
                 }
+                if (newTime) access.onTimeSet()
             },
             onDelete = { current?.let { delete(it.id) } },
             onCancel = { editing = null },
         )
     }
+
+    if (tasks.any { !it.done && it.due != null }) ReminderNote(access)
 
     undo?.let { gone ->
         UndoLine(stringResource(gone.message)) {
@@ -176,6 +190,7 @@ private fun TasksBody(store: DeskTaskStore, edit: String?, onFirst: () -> Unit) 
     } else {
         TaskRows(
             tasks = tasks,
+            minute = minute,
             editing = editing,
             onToggle = store::toggle,
             onEdit = { editing = it },
@@ -187,18 +202,47 @@ private fun TasksBody(store: DeskTaskStore, edit: String?, onFirst: () -> Unit) 
     Note(stringResource(R.string.desk_tasks_private))
 }
 
-/** The line a task is written on, for a new one or for [task]. Enter saves, also from a PC's keyboard. */
+/** What keeps reminders from coming on time or being heard, with the way to change it. Nothing when all is well. */
+@Composable
+private fun ReminderNote(access: ReminderAccess) {
+    val text: Int
+    val action: Pair<Int, () -> Unit>?
+    when {
+        access.silent -> {
+            text = R.string.desk_task_silent_note
+            action = R.string.action_turn_on to access.allowNotifications
+        }
+        access.inexact -> {
+            text = R.string.desk_task_late_note
+            action = access.allowExact?.let { R.string.action_allow to it }
+        }
+        else -> return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.weight(1f)) { Note(stringResource(text)) }
+        action?.let { (label, onClick) ->
+            TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(label)) }
+        }
+    }
+}
+
+/**
+ * The line a task is written on, for a new one or for [task], and when to remind. Enter
+ * saves, also from a PC's keyboard.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskEditor(
     task: DeskTask?,
     focus: Boolean,
-    onSave: (String) -> Unit,
+    onSave: (String, LocalDateTime?, Boolean) -> Unit,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val look = LocalDeskLook.current
     var text by remember { mutableStateOf(task?.text.orEmpty()) }
+    var due by remember { mutableStateOf(task?.due) }
+    var ring by remember { mutableStateOf(task?.ring == true) }
     val ready = DeskTaskRules.clean(text).isNotEmpty()
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -210,8 +254,12 @@ private fun TaskEditor(
     }
     val save = {
         if (ready) {
-            onSave(text)
-            if (task == null) text = ""
+            onSave(text, due, ring)
+            if (task == null) {
+                text = ""
+                due = null
+                ring = false
+            }
         }
     }
     OutlinedTextField(
@@ -224,6 +272,12 @@ private fun TaskEditor(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { save() }),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(focusRequester),
+    )
+    TimeChips(
+        due = due,
+        ring = ring,
+        onDue = { due = it },
+        onRing = { ring = it },
     )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -241,6 +295,99 @@ private fun TaskEditor(
         Button(onClick = save, enabled = ready, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(if (task == null) R.string.home_add else R.string.chat_save))
         }
+    }
+}
+
+/** When to remind: a few quick times, then the one that was picked and whether it rings. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimeChips(due: LocalDateTime?, ring: Boolean, onDue: (LocalDateTime?) -> Unit, onRing: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
+    // The day a time is being picked for, and where the clock starts.
+    var picking by remember { mutableStateOf<LocalDateTime?>(null) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        if (due == null) {
+            DeskChip(stringResource(R.string.desk_task_in_30)) {
+                onDue(LocalDateTime.now().plusMinutes(30).truncatedTo(ChronoUnit.MINUTES))
+            }
+            val nextHour = { LocalDateTime.now().plusHours(1).truncatedTo(ChronoUnit.HOURS) }
+            DeskChip(stringResource(R.string.desk_task_today)) {
+                picking = LocalDateTime.now().toLocalDate().atTime(nextHour().toLocalTime())
+            }
+            DeskChip(stringResource(R.string.desk_task_tomorrow)) {
+                picking = LocalDateTime.now().toLocalDate().plusDays(1).atTime(9, 0)
+            }
+        } else {
+            DeskChip(
+                TaskTimes.text(context, locale, due, LocalDateTime.now()),
+                on = true,
+                icon = NectarIcons.Schedule,
+                label = stringResource(R.string.desk_task_change_time),
+            ) { picking = due }
+            DeskChip(stringResource(R.string.desk_task_no_time)) { onDue(null) }
+            DeskChip(stringResource(R.string.desk_task_ring), on = ring, toggles = true) { onRing(!ring) }
+        }
+    }
+    picking?.let { from ->
+        TaskTimeDialog(
+            initial = from.toLocalTime(),
+            onPick = { time ->
+                picking = null
+                onDue(TaskTimes.pick(from.toLocalDate(), time, LocalDateTime.now()))
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
+/** A small choice, filled while it's [on]. [toggles] is one that's switched on and off. */
+@Composable
+private fun DeskChip(
+    text: String,
+    on: Boolean = false,
+    toggles: Boolean = false,
+    icon: Int? = null,
+    label: String? = null,
+    onClick: () -> Unit,
+) {
+    val look = LocalDeskLook.current
+    val colors = MaterialTheme.colorScheme
+    val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(24.dp)
+    val ink = when {
+        !on -> colors.onSurface
+        look.graphite -> colors.surface
+        else -> colors.onSecondaryContainer
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(
+                when {
+                    !on -> Color.Transparent
+                    look.graphite -> colors.onSurface
+                    else -> colors.secondaryContainer
+                },
+            )
+            .border(1.dp, if (on) Color.Transparent else colors.outlineVariant, shape)
+            .then(
+                if (toggles) {
+                    Modifier.toggleable(value = on, role = Role.Switch, onValueChange = { onClick() })
+                } else {
+                    Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+                },
+            )
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+        Text(text, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 14.sp), color = ink)
     }
 }
 
@@ -308,6 +455,7 @@ private class DragState {
 @Composable
 private fun TaskRows(
     tasks: List<DeskTask>,
+    minute: Long,
     editing: String?,
     onToggle: (String) -> Unit,
     onEdit: (String) -> Unit,
@@ -330,6 +478,7 @@ private fun TaskRows(
                 val dragged = drag.id == task.id
                 TaskRow(
                     task = task,
+                    minute = minute,
                     place = place,
                     count = open.size,
                     selected = task.id == editing,
@@ -376,6 +525,7 @@ private fun TaskRows(
 @Composable
 private fun TaskRow(
     task: DeskTask,
+    minute: Long,
     place: Int,
     count: Int,
     selected: Boolean,
@@ -397,6 +547,7 @@ private fun TaskRow(
     // Places are said from 1.
     val movedUp = stringResource(R.string.home_moved_to_position, place)
     val movedDown = stringResource(R.string.home_moved_to_position, place + 2)
+    val spoken = listOfNotNull(task.text, dueDescription(task, minute)).joinToString(", ")
     val sorts = place >= 0 && count > 1
     fun move(by: Int, said: String): Boolean {
         onMove(by)
@@ -414,7 +565,7 @@ private fun TaskRow(
             // One stop for TalkBack, with everything the row can do.
             .semantics(mergeDescendants = true) {}
             .clearAndSetSemantics {
-                contentDescription = task.text
+                contentDescription = spoken
                 role = Role.Checkbox
                 toggleableState = ToggleableState(task.done)
                 onClick(label = tick) {
@@ -433,12 +584,20 @@ private fun TaskRow(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier.size(TICK_ROOM).clickable(onClick = onToggle).padding(start = 4.dp),
         ) { TaskTick(task.done) }
-        TaskText(
-            task,
-            TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp, lineHeight = 21.sp),
-            maxLines = 3,
-            modifier = Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 13.dp),
-        )
+        // The time beside the words, or under them when the text is large.
+        val style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp, lineHeight = 21.sp)
+        val edits = Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 13.dp)
+        if (LocalDensity.current.fontScale > LARGE_TEXT) {
+            Column(edits) {
+                TaskText(task, style, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                DueTag(task, minute)
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = edits) {
+                TaskText(task, style, maxLines = 3, modifier = Modifier.weight(1f))
+                DueTag(task, minute, Modifier.padding(start = 10.dp))
+            }
+        }
         if (sorts) {
             Box(contentAlignment = Alignment.CenterEnd, modifier = handle.width(44.dp).heightIn(min = 48.dp)) {
                 Icon(

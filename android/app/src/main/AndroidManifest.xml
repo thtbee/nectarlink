@@ -46,6 +46,9 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Desk clock reminders at the exact minute (#1470). Android asks the user, the first
+         time a task gets a time; without it they come a bit later. Not in the Play build. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Unlock with phone: open the fingerprint prompt from the background instead of a notification to tap. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Keeps other apps' floating windows off the pairing questions (Android 12+). -->
@@ -212,6 +215,14 @@
             android:launchMode="singleTask"
             android:taskAffinity="" />
 
+        <!-- One reminder of a Desk clock task, with its answers (#1470). -->
+        <activity
+            android:name=".ui.desk.TaskReminderActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="" />
+
         <!-- Sending text to the PC: shared from other apps, or the clipboard
              (from the tile and the connection notification). No screen of
              its own. It stays while shared files open, so turning the phone
@@ -285,6 +296,19 @@
         <receiver
             android:name=".notifications.PhoneBatteryAlerts$ActionReceiver"
             android:exported="false" />
+
+        <!-- Desk clock reminders (#1470): their alarm, their buttons, and what moves the alarm. -->
+        <receiver
+            android:name=".tasks.TaskReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Reconnects after the phone restarts or NectarLink updates. -->
         <receiver
