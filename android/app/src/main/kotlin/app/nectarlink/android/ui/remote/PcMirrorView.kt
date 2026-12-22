@@ -146,6 +146,17 @@ private fun isSystemAutoRotateOn(context: Context): Boolean =
 /** What [PcMirrorView] keys its view-only state by while it shows the PC's webcam. */
 private const val PC_CAMERA_SOURCE = "camera"
 
+/**
+ * Live PC-to-Phone Reverse Mirroring viewer ("View Your PC").
+ * Decodes the PC's low-latency H.264/H.265/AV1 stream onto a single persistent [TextureView]
+ * across portrait and immersive landscape full-screen modes, mapping touch, Mouse pointer,
+ * drag, two-finger scroll, pinch zoom, right-click, and keyboard input back to the PC.
+ *
+ * With [watch] (Play on phone), it shows what that PC player plays instead, full screen,
+ * and sends the PC nothing: a tap calls [onTap].
+ *
+ * [touchpadSensitivity] sets the pointer speed in full-screen Mouse mode (defaults to `1f`).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PcMirrorView(

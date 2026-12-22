@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,17 +74,10 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 
-/**
- * Live PC-to-Phone Reverse Mirroring viewer ("View Your PC").
- * Decodes the PC's low-latency H.264/H.265/AV1 stream onto a single persistent [TextureView]
- * across portrait and immersive landscape full-screen modes, mapping touch, Mouse pointer,
- * drag, two-finger scroll, pinch zoom, right-click, and keyboard input back to the PC.
- *
- * With [watch] (Play on phone), it shows what that PC player plays instead, full screen,
- * and sends the PC nothing: a tap calls [onTap].
- *
- * [touchpadSensitivity] sets the pointer speed in full-screen Mouse mode (defaults to `1f`).
- */
+/** What a video stands on where it doesn't reach: a shade off black, in every theme. */
+internal val VIDEO_BACKDROP = Color(0xFF101216)
+
+/** An app window's rail in full screen, without labels. */
 internal val COMPACT_APP_RAIL_WIDTH = PcMirrorMath.MIN_RAIL_WIDTH_DP.dp
 
 /** The tallest and shortest a full-screen control gets. */
@@ -246,7 +240,7 @@ internal fun HiddenScreenControls(buttons: List<ViewerButton>, size: Dp = 38.dp,
             IconButton(
                 onClick = { expanded = true },
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.container, contentColor = colors.content),
-                modifier = Modifier.size(size),
+                modifier = Modifier.minimumInteractiveComponentSize().size(size),
             ) {
                 Icon(painterResource(NectarIcons.MoreVertical), label)
             }

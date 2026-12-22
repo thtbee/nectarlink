@@ -452,8 +452,8 @@ private val PAD_WHILE_TYPING = 96.dp
 private val ROOM_FOR_PAD_WHILE_TYPING = 280.dp
 
 /** Height that leaves the pad 160 dp beside the mouse buttons and Dictate, and with the keys as well. */
-private val ROOM_FOR_VOICE = 290.dp
-private val ROOM_FOR_KEYS = 380.dp
+private val ROOM_FOR_VOICE = 300.dp
+private val ROOM_FOR_KEYS = 410.dp
 
 @Composable
 private fun SpecialKeysBar(
@@ -502,7 +502,7 @@ private fun SpecialKeysBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Switch
                             this.selected = selected
@@ -545,7 +545,7 @@ private fun SpecialKeysBar(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
                             contentDescription = navKey.a11yLabel
@@ -593,7 +593,7 @@ private fun SpecialKeysBar(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .height(48.dp)
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
                                 contentDescription = a11yLabel

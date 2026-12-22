@@ -64,10 +64,6 @@ object PcMirrorMath {
     private const val DEFAULT_ASPECT = 16f / 9f
 
     /**
-     * Computes the exact fitted video rectangle inside a container of `(containerWidth, containerHeight)`
-     * while preserving `videoAspect` (`width / height`), letterboxing or pillarboxing as needed.
-     */
-    /**
      * The largest [aspect]-shaped size (`width / height`) inside [maxWidth] x [maxHeight]
      * pixels, never past either: with no height to spare it's 0 tall and 0 wide. An unbounded
      * side ([Constraints.Infinity]) follows from the other one.
@@ -88,6 +84,10 @@ object PcMirrorMath {
         return IntSize(if (wBounded) width.coerceAtMost(w) else width, h)
     }
 
+    /**
+     * Computes the exact fitted video rectangle inside a container of `(containerWidth, containerHeight)`
+     * while preserving `videoAspect` (`width / height`), letterboxing or pillarboxing as needed.
+     */
     fun computeVideoViewport(
         containerWidth: Float,
         containerHeight: Float,

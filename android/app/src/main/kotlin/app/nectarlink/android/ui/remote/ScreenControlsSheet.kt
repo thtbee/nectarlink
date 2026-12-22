@@ -188,7 +188,7 @@ internal fun ScreenControlsSheet(
                                                 onChange(controls.withActions(panel, actions - action)
                                                     .withActions(other, controls.actions(other) + action))
                                             },
-                                            modifier = Modifier.size(34.dp),
+                                            modifier = Modifier.size(48.dp),
                                         ) {
                                             Icon(
                                                 painterResource(if (left) NectarIcons.ArrowLeft else NectarIcons.ArrowRight),

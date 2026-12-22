@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.WaitingBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -107,7 +107,7 @@ internal fun PcWindowPicker(
                             displayRetry++
                         }) { Text(stringResource(R.string.action_try_again)) }
                     } else if (available == null) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        WaitingBar(Modifier.fillMaxWidth())
                     } else {
                         PcSourceGrid(maxOf(1, available.size)) { index ->
                             val display = available.getOrNull(index)
@@ -134,7 +134,7 @@ internal fun PcWindowPicker(
                                 windowRetry++
                             }) { Text(stringResource(R.string.action_try_again)) }
                         }
-                        available == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        available == null -> WaitingBar(Modifier.fillMaxWidth())
                         available.isEmpty() -> Text(stringResource(R.string.pc_mirror_no_windows))
                         else -> PcSourceGrid(available.size, key = { available[it].id }) { index ->
                             val window = available[index]

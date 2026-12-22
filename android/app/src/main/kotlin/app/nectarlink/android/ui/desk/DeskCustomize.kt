@@ -3,9 +3,13 @@ package app.nectarlink.android.ui.desk
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -19,7 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -55,7 +59,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -63,6 +66,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -113,8 +117,8 @@ internal fun DeskCustomize(
             visible = visible,
             enter = when {
                 reduced -> fadeIn(tween(120))
-                landscape -> slideInHorizontally(tween(450)) { DeskDirection.customizeSlideOffset(it, rtl) }
-                else -> slideInVertically(tween(450)) { it }
+                landscape -> slideInHorizontally(GENTLE) { DeskDirection.customizeSlideOffset(it, rtl) }
+                else -> slideInVertically(GENTLE) { it }
             },
             exit = when {
                 reduced -> fadeOut(tween(120))
@@ -145,34 +149,25 @@ internal fun DeskCustomize(
                     .verticalScroll(rememberScrollState())
                     .padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 24.dp),
             ) {
-                CustomizeBody(style, onStyle, limits, onLimits, landscape)
+                CustomizeBody(style, onStyle, limits, onLimits)
             }
         }
     }
 }
 
+/** The gentle spring for panels (docs/design/tokens.json). */
+private val GENTLE = spring<IntOffset>(dampingRatio = 0.88f, stiffness = 220f)
+
 @Composable
-private fun ColumnScope.CustomizeBody(
+private fun CustomizeBody(
     style: DeskStyle,
     onStyle: (DeskStyle) -> Unit,
     limits: BatteryLimits,
     onLimits: (BatteryLimits) -> Unit,
-    landscape: Boolean,
 ) {
     val look = LocalDeskLook.current
     val colors = MaterialTheme.colorScheme
-    if (!landscape) {
-        Box(
-            Modifier
-                .padding(bottom = 14.dp)
-                .align(Alignment.CenterHorizontally)
-                .size(width = 32.dp, height = 4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(colors.outline.copy(alpha = 0.5f)),
-        )
-    } else {
-        Box(Modifier.size(14.dp))
-    }
+    Box(Modifier.size(14.dp))
     Text(
         stringResource(R.string.desk_customize),
         style = if (look.graphite) {
@@ -244,6 +239,7 @@ private fun ColumnScope.CustomizeBody(
 
     SectionLabel(stringResource(R.string.desk_section_battery))
     var open by remember { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
     val summary = when {
         limits.unplugAt != null && limits.plugInAt != null ->
             stringResource(R.string.desk_limits_both, limits.upper, limits.lower)
@@ -265,15 +261,23 @@ private fun ColumnScope.CustomizeBody(
             Text(title, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp), color = colors.onSurface)
             Text(summary, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 13.sp), color = colors.onSurfaceVariant)
         }
-        val turn by animateFloatAsState(if (open) 180f else 0f, label = "limitsChevron")
+        val turn by animateFloatAsState(
+            if (open) 180f else 0f,
+            if (reduced) snap() else spring(),
+            label = "limitsChevron",
+        )
         Icon(
             painterResource(NectarIcons.ExpandMore),
             contentDescription = null,
             tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(22.dp).rotate(turn),
+            modifier = Modifier.size(24.dp).rotate(turn),
         )
     }
-    AnimatedVisibility(visible = open) {
+    AnimatedVisibility(
+        visible = open,
+        enter = if (reduced) fadeIn(tween(120)) else fadeIn() + expandVertically(),
+        exit = if (reduced) fadeOut(tween(120)) else shrinkVertically() + fadeOut(),
+    ) {
         val rule = colors.outlineVariant
         Box(
             Modifier
@@ -373,7 +377,11 @@ private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onC
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            // The whole row, read once with its state.
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChecked),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = TextStyle(fontFamily = look.fonts.sans, fontSize = 16.sp), color = MaterialTheme.colorScheme.onSurface)
@@ -387,9 +395,8 @@ private fun SwitchRow(label: String, checked: Boolean, hint: String? = null, onC
         }
         Switch(
             checked = checked,
-            onCheckedChange = onChecked,
+            onCheckedChange = null,
             colors = nectarSwitchColors(),
-            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }

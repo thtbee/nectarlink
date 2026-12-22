@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -77,6 +79,7 @@ import app.nectarlink.core.Battery
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.delay
 
 /** The time, as wide as the screen allows: tabular digits, a soft colon, a quiet AM/PM. Changed digits ease in. */
@@ -106,7 +109,9 @@ internal fun DeskTime(
             }
         }
     }
-    val formats = remember(locale, h12) { TimeFormats(locale, h12) }
+    // The formats keep the zone they were made in; the phone may have travelled since.
+    val zone = TimeZone.getDefault().id
+    val formats = remember(locale, h12, zone) { TimeFormats(locale, h12) }
     val at = Date(minute * 60_000L)
     val ink by animateFloatAsState(if (night) 0.42f else 1f, tween(1_400), label = "clockInk")
     val color = MaterialTheme.colorScheme.onSurface.copy(alpha = ink).compositeOver(Color.Black)
@@ -207,6 +212,9 @@ internal fun DeskWideTime(
     }
 }
 
+/** As transparent as [alpha] says, read while drawing: a fade over a second doesn't compose each frame. */
+internal fun Modifier.fades(alpha: State<Float>): Modifier = graphicsLayer { this.alpha = alpha.value }
+
 /** Strips invisible BiDi control marks so digit rows never create empty slots or miss leading `a`. */
 internal fun deskDigitChars(text: String): String = text.replace(BIDI_CONTROLS, "")
 
@@ -261,9 +269,10 @@ internal class TimeFormats(locale: Locale, h12: Boolean) {
 internal fun DeskDate(minute: Long, night: Boolean, modifier: Modifier = Modifier) {
     val look = LocalDeskLook.current
     val locale = LocalLocale.current.platformLocale
-    val format = remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale) }
+    val zone = TimeZone.getDefault().id
+    val format = remember(locale, zone) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale) }
     val text = remember(minute, format) { format.format(Date(minute * 60_000L)) }
-    val alpha by animateFloatAsState(if (night) 0.45f else 0.8f, tween(1_400), label = "dateAlpha")
+    val alpha = animateFloatAsState(if (night) 0.45f else 0.8f, tween(1_400), label = "dateAlpha")
     Text(
         look.caps(text, locale),
         style = if (look.graphite) {
@@ -283,7 +292,7 @@ internal fun DeskDate(minute: Long, night: Boolean, modifier: Modifier = Modifie
         },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        modifier = modifier.alpha(alpha),
+        modifier = modifier.fades(alpha),
     )
 }
 
@@ -299,13 +308,13 @@ internal fun DeskStatus(
     val look = LocalDeskLook.current
     val locale = LocalLocale.current.platformLocale
     val colors = MaterialTheme.colorScheme
-    val alpha by animateFloatAsState(if (night) 0.45f else 1f, tween(1_400), label = "statusAlpha")
+    val alpha = animateFloatAsState(if (night) 0.45f else 1f, tween(1_400), label = "statusAlpha")
     val text = look.label(15.sp, FontWeight.Medium).copy(fontFeatureSettings = "tnum")
     val strong = text.copy(fontWeight = if (look.graphite) FontWeight.Bold else FontWeight.SemiBold, color = colors.onSurface)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.alpha(alpha),
+        modifier = Modifier.fades(alpha),
     ) {
         if (battery != null) {
             val level = battery.level.toInt()
@@ -396,12 +405,12 @@ internal fun LimitPill(reached: BatteryLimits.Reached, level: Int, night: Boolea
     val dismiss = stringResource(R.string.action_dismiss)
     val described = stringResource(R.string.desk_alert_description, label, level)
     val shape = if (look.graphite) RoundedCornerShape(3.dp) else RoundedCornerShape(24.dp)
-    val alpha by animateFloatAsState(if (night) 0.5f else 1f, tween(1_400), label = "pillAlpha")
+    val alpha = animateFloatAsState(if (night) 0.5f else 1f, tween(1_400), label = "pillAlpha")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .alpha(alpha)
+            .fades(alpha)
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (look.graphite) Color.Transparent else fill)
@@ -551,7 +560,7 @@ internal fun DeskArt(artwork: android.graphics.Bitmap?, size: Dp) {
                 painterResource(NectarIcons.Music),
                 contentDescription = null,
                 tint = if (look.graphite) colors.onSurfaceVariant else colors.onPrimaryContainer.copy(alpha = 0.8f),
-                modifier = Modifier.size(if (size > 60.dp) 32.dp else 22.dp),
+                modifier = Modifier.size(if (size > 60.dp) 32.dp else 24.dp),
             )
         }
     }

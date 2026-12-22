@@ -313,6 +313,8 @@
     <string name="action_codes_match">Codes match</string>
     <string name="action_codes_differ">They don\'t match</string>
     <string name="action_try_again">Try again</string>
+    <string name="start_failed_microphone">Couldn\'t start the microphone. Try again.</string>
+    <string name="start_failed_camera">Couldn\'t start the camera. Try again.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_allow_camera">Allow camera</string>
     <string name="permission_in_settings">Android won\'t ask again. You can allow it here, under Permissions.</string>
