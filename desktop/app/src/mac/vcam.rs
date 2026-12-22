@@ -11,6 +11,7 @@ use std::{
         atomic::{AtomicBool, AtomicI32, Ordering},
     },
     thread,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::WebcamPicture;
@@ -27,27 +28,123 @@ pub const UNREGISTER_ARG: &str = "--unregister-vcam";
 /// Parses `systemextensionsctl list` output and returns `true` when
 /// [`BUNDLE_ID`] is both activated and enabled (`[activated enabled]`).
 pub fn parse_systemextensionsctl_list(output: &str) -> bool {
-    output.lines().any(|line| {
-        let Some(pos) = line.find(BUNDLE_ID) else {
-            return false;
-        };
-        let rest = &line[pos + BUNDLE_ID.len()..];
+    active_extension(output).is_some()
+}
+
+/// What follows [`BUNDLE_ID`] on the line of the extension that's activated
+/// and enabled: its versions, name and state.
+fn active_extension(output: &str) -> Option<&str> {
+    output.lines().find_map(|line| {
+        let rest = &line[line.find(BUNDLE_ID)? + BUNDLE_ID.len()..];
         let boundary_ok = rest.is_empty() || rest.starts_with(char::is_whitespace) || rest.starts_with('(');
-        boundary_ok && line.contains("[activated enabled]")
+        (boundary_ok && line.contains("[activated enabled]")).then_some(rest)
     })
 }
 
+/// The installed extension's version as `systemextensionsctl list` shows it,
+/// "short version/bundle version".
+fn installed_version(output: &str) -> Option<&str> {
+    let version = active_extension(output)?.trim_start().strip_prefix('(')?;
+    version.split_once(')').map(|(version, _)| version)
+}
+
+/// The version of the extension whose `Info.plist` this is, written the same way.
+fn bundled_version(plist: &str) -> Option<String> {
+    let value = |key: &str| {
+        let after = plist.split_once(&format!("<key>{key}</key>"))?.1;
+        let value = after.trim_start().strip_prefix("<string>")?;
+        value.split_once("</string>").map(|(value, _)| value.trim().to_owned())
+    };
+    Some(format!("{}/{}", value("CFBundleShortVersionString")?, value("CFBundleVersion")?))
+}
+
+/// The system extensions macOS knows, as `systemextensionsctl list` prints them.
+fn list_extensions() -> Option<String> {
+    ["/usr/bin/systemextensionsctl", "systemextensionsctl"].into_iter().find_map(|bin| {
+        let out = Command::new(bin).arg("list").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    })
+}
+
+/// How long after a set-up or removal macOS's list may still change.
+const SETTLES_IN: Duration = Duration::from_secs(10);
+
+/// Whether the extension is registered, as last read. Asking starts a program,
+/// and only a set-up or removal changes the answer.
+struct Registered {
+    answer: Option<bool>,
+    changed_at: Option<Instant>,
+}
+
+impl Registered {
+    /// The answer that still holds, or `None` when macOS has to be asked.
+    fn known(&self, now: Instant) -> Option<bool> {
+        let settling = self.changed_at.is_some_and(|at| now.saturating_duration_since(at) < SETTLES_IN);
+        if settling { None } else { self.answer }
+    }
+}
+
+static REGISTERED: Mutex<Registered> = Mutex::new(Registered { answer: None, changed_at: None });
+
+fn registered() -> std::sync::MutexGuard<'static, Registered> {
+    REGISTERED.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A set-up or removal starts or ended: macOS is asked again.
+fn registration_changed() {
+    *registered() = Registered { answer: None, changed_at: Some(Instant::now()) };
+}
+
 /// Returns `true` if the NectarLink CoreMediaIO Camera Extension is currently
-/// activated and enabled in macOS (`systemextensionsctl list`).
+/// activated and enabled in macOS (`systemextensionsctl list`). Never for a
+/// copy of NectarLink that can't install it.
 pub fn is_registered() -> bool {
-    for bin in ["/usr/bin/systemextensionsctl", "systemextensionsctl"] {
-        if let Ok(out) = Command::new(bin).arg("list").stdin(Stdio::null()).stderr(Stdio::null()).output()
-            && out.status.success()
-        {
-            return parse_systemextensionsctl_list(&String::from_utf8_lossy(&out.stdout));
+    if !can_install() {
+        return false;
+    }
+    // Held while asking, so callers at the same moment ask once.
+    let mut registered = registered();
+    if let Some(known) = registered.known(Instant::now()) {
+        return known;
+    }
+    let answer = list_extensions().is_some_and(|list| parse_systemextensionsctl_list(&list));
+    registered.answer = Some(answer);
+    answer
+}
+
+/// After an app update, asks macOS to replace the camera extension with the
+/// one in this copy of NectarLink: macOS keeps the installed one until asked.
+/// Waits for macOS, so off the main thread.
+fn update_extension() {
+    if !is_registered() {
+        return;
+    }
+    let bundled = extension_bundle_path()
+        .and_then(|bundle| std::fs::read_to_string(bundle.join("Contents/Info.plist")).ok())
+        .and_then(|plist| bundled_version(&plist));
+    let list = list_extensions().unwrap_or_default();
+    let (Some(bundled), Some(installed)) = (bundled, installed_version(&list)) else { return };
+    if bundled == installed {
+        return;
+    }
+    tracing::info!(installed, bundled, "updating the camera extension");
+    let result = request_extension(false);
+    AWAITING_APPROVAL.store(false, Ordering::Relaxed);
+    registration_changed();
+    match result {
+        Ok(()) => set_status(""),
+        Err(error) => {
+            tracing::warn!(%error, "couldn't update the camera extension");
+            set_status(error);
         }
     }
-    false
+}
+
+/// [`update_extension`] on its own thread, once at start.
+pub fn update_in_background() {
+    if can_install() {
+        let _ = thread::Builder::new().name("vcam-update".into()).spawn(update_extension);
+    }
 }
 
 /// Locates the `.systemextension` bundle inside the `.app` bundle (or alongside
@@ -71,7 +168,7 @@ fn find_extension_bundle_near(exe_dir: &Path) -> Option<PathBuf> {
 /// Returns `true` when the macOS Camera Extension is registered or its
 /// `.systemextension` bundle is present in the app bundle.
 pub fn is_available() -> bool {
-    is_registered() || extension_bundle_path().is_some()
+    extension_bundle_path().is_some() || is_registered()
 }
 
 /// How long to wait for the user to approve the extension in System Settings.
@@ -250,12 +347,14 @@ pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'stat
     thread::spawn(move || {
         AWAITING_APPROVAL.store(false, Ordering::Relaxed);
         set_status("");
+        registration_changed();
         let res = match arg {
             REGISTER_ARG => register_hklm(),
             UNREGISTER_ARG => unregister_hklm(),
             _ => Err(format!("unknown vcam action: {arg}")),
         };
         AWAITING_APPROVAL.store(false, Ordering::Relaxed);
+        registration_changed();
         match &res {
             Ok(()) => set_status(""),
             Err(e) => {
@@ -406,6 +505,38 @@ enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
 *\t*\tR84MX49LQY\tcom.iriun.macwebcam.extension (1.2/3)\tExtension\t[activated enabled]
 ";
         assert!(!parse_systemextensionsctl_list(other));
+    }
+
+    #[test]
+    fn the_installed_and_bundled_versions_compare() {
+        let list = "\
+--- com.apple.system_extension.cmio
+\t\tABC1234567\tapp.nectarlink.desktop.camera-extension (0.1.6/0.1.6)\tNectarLink Webcam\t[terminated waiting to uninstall on reboot]
+*\t*\tABC1234567\tapp.nectarlink.desktop.camera-extension (0.1.8-nightly.3/108003)\tNectarLink Webcam\t[activated enabled]
+";
+        assert_eq!(installed_version(list), Some("0.1.8-nightly.3/108003"));
+        assert_eq!(installed_version("--- com.apple.system_extension.cmio\n"), None);
+
+        let plist = |short: &str, bundle: &str| {
+            include_str!("../../../vcam/macos/NectarLinkCamera/Info.plist.in")
+                .replace("@VERSION@", short)
+                .replace("@BUNDLE_VERSION@", bundle)
+        };
+        assert_eq!(bundled_version(&plist("0.1.8-nightly.3", "108003")).as_deref(), installed_version(list));
+        assert_ne!(bundled_version(&plist("0.1.8-nightly.4", "108004")).as_deref(), installed_version(list));
+        assert_eq!(bundled_version("<plist/>"), None);
+    }
+
+    #[test]
+    fn the_registration_is_asked_again_only_around_a_change() {
+        let now = Instant::now();
+        let mut state = Registered { answer: None, changed_at: None };
+        assert_eq!(state.known(now), None, "not asked yet");
+        state.answer = Some(true);
+        assert_eq!(state.known(now), Some(true));
+        state.changed_at = Some(now);
+        assert_eq!(state.known(now + Duration::from_secs(1)), None, "macOS's list may trail");
+        assert_eq!(state.known(now + SETTLES_IN), Some(true));
     }
 
     #[test]
