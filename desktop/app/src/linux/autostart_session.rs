@@ -261,7 +261,10 @@ pub(crate) fn wants_path(config_dir: &Path) -> PathBuf {
     config_dir.join("systemd").join("user").join("graphical-session.target.wants").join(UNIT_NAME)
 }
 
-/// The unit, or None when a word of `args` can't go in one.
+/// The unit, or None when a word of `args` can't go in one. `ExitType=cgroup`
+/// (as systemd writes for desktop autostart entries) leaves what the app
+/// started running when it quits: the programs opened from the Deck, and the
+/// little script that opens the new version after an update.
 pub(crate) fn unit_text(args: &[String]) -> Option<String> {
     let exec = args.iter().map(|a| systemd_arg(a)).collect::<Option<Vec<_>>>()?.join(" ");
     Some(format!(
@@ -274,6 +277,7 @@ pub(crate) fn unit_text(args: &[String]) -> Option<String> {
          \n\
          [Service]\n\
          ExecStart={exec}\n\
+         ExitType=cgroup\n\
          Restart=on-failure\n\
          RestartSec=5\n\
          \n\
@@ -690,6 +694,8 @@ mod tests {
         assert!(text.contains("ExecStart=/usr/bin/nectarlink-desktop --minimized\n"));
         assert!(text.contains("WantedBy=graphical-session.target"));
         assert!(text.contains("PartOf=graphical-session.target"));
+        // Or quitting ends what the app started, and an update never opens the new version.
+        assert!(text.contains("ExitType=cgroup\n"));
     }
 
     #[test]
