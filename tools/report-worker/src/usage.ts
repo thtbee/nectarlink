@@ -8,6 +8,7 @@
 // the COUNT_KEY secret, never the ID itself) is kept per day, platform and
 // channel, in a table of its own with nothing else in it, for 30 days.
 
+import { readBody } from "./body";
 import type { Env } from "./index";
 import { hex, sha256, verify } from "./pow";
 
@@ -24,6 +25,20 @@ const CANARY = /^\d{1,3}\.\d{1,3}\.\d{1,4}-nightly\.\d{1,10}\+canary\.[a-f0-9]{7
 const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?$/;
 const TEXT = /^[0-9A-Za-z ._()+/-]{0,60}$/;
 const NAME = /^[a-z][a-z0-9_]{0,23}$/;
+/**
+ * What the apps count, and how it went: `Feature` and `Code` in
+ * `core/nectarlink-core/src/diag/health.rs`. A new name goes in both; one
+ * that isn't here isn't counted. A name no app sends any more stays while
+ * older apps do.
+ */
+export const FEATURES = [
+  "connect", "drop", "pairing", "files", "mirror", "app_window", "webcam", "mic",
+  "clipboard", "crash", "unclean_exit", "background_kill", "foreground", "watchdog",
+];
+export const CODES = [
+  "ok", "lan", "usb", "relay", "bluetooth", "usbnet", "cancelled", "denied", "declined",
+  "rejected", "expired", "unreachable", "no_space", "interrupted", "integrity", "queue_full", "other",
+];
 /** An install's count ID: 128 random bits, lowercase hex. */
 const ID = /^[0-9a-f]{32}$/;
 /** Days of install hashes kept: today and the 29 before. */
@@ -60,11 +75,12 @@ export function parsePing(value: unknown): Ping | string {
     if (!NAME.test(feature) || typeof codes !== "object" || codes === null || Array.isArray(codes)) return "features";
     const list = Object.entries(codes as Record<string, unknown>);
     if (list.length > 16) return "features";
-    features[feature] = {};
+    const known: Record<string, number> = {};
     for (const [code, n] of list) {
       if (!NAME.test(code) || typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > 100_000) return "features";
-      features[feature][code] = n;
+      if (CODES.includes(code)) known[code] = n;
     }
+    if (FEATURES.includes(feature)) features[feature] = known;
   }
   const ping: Ping = { app: v.app, channel: CANARY.test(v.app) ? "canary" : v.channel, platform: v.platform, os: v.os.trim(), hardware: hardware.trim(), features };
   if (typeof v.id === "string") ping.id = v.id;
@@ -78,19 +94,37 @@ export async function installHash(key: string, id: string): Promise<string> {
   return hex(new Uint8Array(await crypto.subtle.sign("HMAC", hmac, encode(id))));
 }
 
-/** The sender's address hashed with today's random salt, which is deleted tomorrow. */
+/**
+ * The part of an address that stands for one sender: all of an IPv4 address,
+ * and the first 64 bits of an IPv6 one, which is what a connection is given.
+ */
+export function senderNetwork(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i);
+  if (mapped) return mapped[1];
+  const groups = (part: string) => (part === "" ? [] : part.split(":"));
+  const [head, tail] = ip.toLowerCase().split("::");
+  const start = groups(head);
+  if (tail !== undefined) {
+    const end = groups(tail);
+    // A dotted end takes the place of two groups.
+    const used = start.length + end.length + (tail.includes(".") ? 1 : 0);
+    start.push(...Array<string>(Math.max(0, 8 - used)).fill("0"), ...end);
+  }
+  return `${start.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+/** The sender's network hashed with today's random salt, which is deleted tomorrow. */
 export async function senderHash(env: Env, day: string, ip: string): Promise<string> {
   const fresh = hex(crypto.getRandomValues(new Uint8Array(32)));
   await env.DB.prepare("INSERT OR IGNORE INTO salts (day, salt) VALUES (?1, ?2)").bind(day, fresh).run();
   const row = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?1").bind(day).first<{ salt: string }>();
-  return hex(await sha256(`${row?.salt ?? fresh}|${ip}`));
+  return hex(await sha256(`${row?.salt ?? fresh}|${senderNetwork(ip)}`));
 }
 
 export async function receivePing(request: Request, env: Env, now: number): Promise<Response> {
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_PING) return json(413, { error: "size" });
-  const raw = new Uint8Array(await request.arrayBuffer());
-  if (raw.length > MAX_PING) return json(413, { error: "size" });
+  const raw = await readBody(request, MAX_PING);
+  if (raw === null) return json(413, { error: "size" });
   const proofBits = Math.min(PING_BITS, Number(env.POW_BITS));
   if (!(await verify(request.headers.get("x-proof"), hex(await sha256(raw)), proofBits, now))) {
     return json(403, { error: "proof" });
@@ -134,11 +168,13 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
   }
   // All of this report's feature counts in one write: D1's free plan counts
   // every row written, and one row per feature and code made a report cost
-  // ten or more.
+  // ten or more. On its own, after the rest, so the day's totals don't depend
+  // on it.
+  await env.DB.batch(statements);
   const counts = featureCounts(ping.features);
   if (Object.keys(counts).length > 0) {
-    statements.push(
-      env.DB.prepare(
+    await env.DB
+      .prepare(
         `INSERT INTO feature_counts (day, platform, counts) VALUES (?1, ?2, ?3)
          ON CONFLICT (day, platform) DO UPDATE SET counts = (
            SELECT json_group_object(key, total) FROM (
@@ -149,10 +185,11 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
              ) GROUP BY key
            )
          )`,
-      ).bind(day, ping.platform, JSON.stringify(counts)),
-    );
+      )
+      .bind(day, ping.platform, JSON.stringify(counts))
+      .run()
+      .catch((e) => console.error("feature counts failed", e instanceof Error ? e.message : "unknown"));
   }
-  await env.DB.batch(statements);
   return new Response(null, { status: 204 });
 }
 
