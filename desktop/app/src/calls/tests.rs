@@ -272,3 +272,14 @@ fn dialers_and_in_call_screens_are_call_notifications_but_message_apps_are_not()
         assert!(!is_dialer_app(app), "{app}");
     }
 }
+
+#[test]
+fn only_a_clear_no_to_an_answer_counts() {
+    for refused in [Error::Denied, Error::Unsupported, Error::Declined, Error::NotFound] {
+        assert!(super::state::answer_refused(&refused), "{refused}");
+    }
+    // The phone may have answered the call.
+    for unknown in [Error::Timeout, Error::Offline, Error::Network("reset".into())] {
+        assert!(!super::state::answer_refused(&unknown), "{unknown}");
+    }
+}

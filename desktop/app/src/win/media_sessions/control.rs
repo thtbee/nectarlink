@@ -67,7 +67,7 @@ fn run_on(
                     Call::Pause => session.TryPauseAsync(),
                     Call::Toggle => session.TryTogglePlayPauseAsync(),
                 }
-                .and_then(|op| op.join());
+                .and_then(|op| answer(|done| op.when(done)));
                 match done {
                     Ok(true) => return Ok(if call == Call::Toggle { "toggled" } else { "done" }),
                     Ok(false) => {}
@@ -83,7 +83,11 @@ fn run_on(
             session.TryChangePlaybackPositionAsync(ticks)
         }
     };
-    if call.and_then(|op| op.join()).map_err(failed)? { Ok("done") } else { Err(MediaError::Unsupported) }
+    if call.and_then(|op| answer(|done| op.when(done))).map_err(failed)? {
+        Ok("done")
+    } else {
+        Err(MediaError::Unsupported)
+    }
 }
 
 /// Runs a command from a phone or NectarLink on one of this PC's sessions,
@@ -253,7 +257,7 @@ fn pause_playing(remember: bool, discard_previous: bool) {
             continue;
         }
         let id = with_sessions(|ids| ids.id_for(&session).map(str::to_owned)).unwrap_or(raw_aumid);
-        if session.TryPauseAsync().and_then(|op| op.join()).unwrap_or(false) && remember {
+        if session.TryPauseAsync().and_then(|op| answer(|done| op.when(done))).unwrap_or(false) && remember {
             tracing::debug!(session = %id, "temporarily paused PC media");
             paused_for_call(|p| p.record_paused(id, Instant::now()));
         }
@@ -282,7 +286,7 @@ pub fn resume_after_call_now() {
             .and_then(|info| info.PlaybackStatus())
             .is_ok_and(|s| s == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused);
         if is_paused {
-            let _ = session.TryPlayAsync().and_then(|op| op.join());
+            let _ = session.TryPlayAsync().and_then(|op| answer(|done| op.when(done)));
             tracing::debug!(session = %id, "resumed PC media after interruption");
         }
     }

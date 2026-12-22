@@ -187,6 +187,7 @@ fn round_trips_and_defaults() {
         exclusive_playback: true,
         discord_presence: true,
         mute_while_watched: false,
+        boost_phone_speaker: true,
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
         own_name: "Study PC".into(),

@@ -27,6 +27,7 @@ const ALWAYS_SAVED_KEYS: [&str; 164] = [
     "batteryFullThreshold",
     "batteryLowThreshold",
     "bluetoothLink",
+    "boostPhoneSpeaker",
     "callMedia",
     "callMediaSkipQuiet",
     "chatRetentionDays",

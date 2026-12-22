@@ -485,7 +485,6 @@ fn show_in_progress(device: DeviceId, call: &CallState) {
     });
 }
 
-/// Asks a phone to do something with its call; problems are shown.
 /// The call answered from this PC, until the phone says it's active: its
 /// sound then moves here on its own (`call_audio`).
 static ANSWERED_HERE: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
@@ -505,11 +504,27 @@ fn note_answered_here(device: DeviceId, call: &str, command: CallCommand) {
     }
 }
 
+/// The phone clearly didn't answer the call. After a timeout or a lost
+/// connection it may have.
+pub(super) fn answer_refused(error: &Error) -> bool {
+    matches!(error, Error::Denied | Error::Unsupported | Error::Declined | Error::NotFound)
+}
+
+/// The phone refused to answer `call` from here: answered on the phone after
+/// all, its sound stays there.
+fn forget_answered_here(device: DeviceId, call: &str, command: CallCommand, error: &Error) {
+    if command == CallCommand::Answer && answer_refused(error) {
+        ANSWERED_HERE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|(d, id)| *d == device && id == call);
+    }
+}
+
+/// Asks a phone to do something with its call; problems are shown.
 pub fn command(device: DeviceId, call: String, command: CallCommand) {
     note_answered_here(device, &call, command);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        if let Err(e) = node.call_command(device, call, command).await {
+        if let Err(e) = node.call_command(device, call.clone(), command).await {
+            forget_answered_here(device, &call, command, &e);
             show_command_error(command, e);
         }
     });
@@ -612,7 +627,10 @@ pub fn on_toast(key: &str, action: &str) {
                     show_in_progress(device, &active);
                 }
             }
-            Err(e) => show_command_error(command, e),
+            Err(e) => {
+                forget_answered_here(device, &call, command, &e);
+                show_command_error(command, e);
+            }
         }
     });
 }

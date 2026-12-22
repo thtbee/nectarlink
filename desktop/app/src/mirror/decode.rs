@@ -143,17 +143,6 @@ pub(super) fn publish_wait_ms(waiting: usize) -> u32 {
     if waiting == 0 { 8 } else { 0 }
 }
 
-/// Whether a stream already running (`previous_*` is the last config it sent)
-/// now comes at another size or in another codec.
-pub(super) fn stream_format_changed(
-    previous_size: Option<(u32, u32)>,
-    size: (u32, u32),
-    previous_codec: Option<VideoCodec>,
-    codec: VideoCodec,
-) -> bool {
-    previous_size.is_some_and(|s| s != size) || previous_codec.is_some_and(|c| c != codec)
-}
-
 impl Sink {
     fn keyframe_please(&self) {
         ask_keyframe(self.window);
@@ -188,22 +177,15 @@ impl MirrorSink for Sink {
         {
             sps.remove(&self.window);
         }
-        let format_changed =
-            stream_format_changed(previous_size, (config.width, config.height), previous, codec);
-        let mut finish_recording = false;
-        if let Some(rec) =
-            RECORDERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|m| m.get_mut(&self.window))
-        {
-            if format_changed && rec.is_writing() {
-                finish_recording = true;
-            } else {
-                rec.on_config(config.width, config.height);
-                rec.set_codec(codec);
+        // A file holds one size and codec: the recording goes on in another
+        // one when the phone turned, the window resized or the stream started over.
+        with_recording(&self.window, |r| {
+            if previous_size.is_none() {
+                r.new_stream();
             }
-        }
-        // A saved file holds one size and codec: the phone turned or the window
-        // resized, so save what's recorded so far while it still plays.
-        if finish_recording {
+            r.set_format(config.width, config.height, codec);
+        });
+        if !can_record(codec) {
             stop_recording(self.window);
         }
         let video = self.video.get_or_init(|| Video::start(self.window, config.codec.clone()));
@@ -212,21 +194,18 @@ impl MirrorSink for Sink {
     }
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
+        let mut parameter_sets = Vec::new();
         if keyframe {
             let codec = codec_of(&self.window);
             let mut sps_map = LAST_SPS_PPS.lock().unwrap_or_else(|e| e.into_inner());
             let entry = sps_map.get_or_insert_with(HashMap::new).entry(self.window).or_default();
             merge_sps_pps(codec, entry, &data);
+            parameter_sets.clone_from(entry);
         }
-        if ACTIVE_RECORDERS.load(Ordering::Relaxed) > 0
-            && let Some(rec) = RECORDERS
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_mut()
-                .and_then(|m| m.get_mut(&self.window))
-            && let Err(e) = rec.on_packet(keyframe, time_us, &data)
+        if with_recording(&self.window, |r| r.picture(keyframe, &parameter_sets, time_us, &data))
+            == Some(false)
         {
-            tracing::warn!(error = %e, "mirror recording packet failed");
+            self.keyframe_please();
         }
         let Some(video) = self.video.get() else { return };
         let sequence = video.sequence.fetch_add(1, Ordering::Relaxed);
@@ -252,7 +231,11 @@ impl MirrorSink for Sink {
     }
 
     fn ended(&self) {
-        stop_recording(self.window);
+        // A window waiting for its stream to start over (another size or
+        // quality) goes on being recorded.
+        if !matches!(phase(&self.window), Some(Phase::Asking)) {
+            stop_recording(self.window);
+        }
         if let Some(video) = self.video.get() {
             let _ = video.queue.send(Item::Ended);
         }
@@ -264,15 +247,8 @@ impl MirrorSink for Sink {
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(HashMap::new)
             .insert(self.window.device, (config.rate, config.channels));
-        if self.window.session == MIRROR_SCREEN
-            && ACTIVE_RECORDERS.load(Ordering::Relaxed) > 0
-            && let Some(rec) = RECORDERS
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_mut()
-                .and_then(|m| m.get_mut(&self.window))
-        {
-            rec.on_audio_config(config.rate, config.channels);
+        if self.window.session == MIRROR_SCREEN {
+            with_recording(&self.window, |r| r.set_audio(config.rate, config.channels));
         }
         let mut sound = self.sound.lock().unwrap_or_else(|e| e.into_inner());
         // A new format: a new player (the old one ends when dropped).
@@ -290,16 +266,8 @@ impl MirrorSink for Sink {
     }
 
     fn audio(&self, time_us: u64, mut data: Vec<u8>) {
-        if self.window.session == MIRROR_SCREEN
-            && ACTIVE_RECORDERS.load(Ordering::Relaxed) > 0
-            && let Some(rec) = RECORDERS
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_mut()
-                .and_then(|m| m.get_mut(&self.window))
-            && let Err(e) = rec.on_audio(time_us, &data)
-        {
-            tracing::debug!(error = %e, "mirror recording audio packet failed");
+        if self.window.session == MIRROR_SCREEN {
+            with_recording(&self.window, |r| r.sound(time_us, &data));
         }
         if muted() {
             return;
@@ -317,6 +285,23 @@ impl MirrorSink for Sink {
     }
 }
 
+/// Why a phone's video in `codec` can't be shown, for the person.
+pub(crate) fn cant_decode(codec: &str) -> String {
+    // Windows N editions have no decoder until the Media Feature Pack is added (#883).
+    #[cfg(windows)]
+    if !crate::platform::h264::media_foundation_available() {
+        return tr!(
+            "Mirror",
+            "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
+        );
+    }
+    match codec {
+        "h264" => tr!("Mirror", "This PC can't decode the phone's video."),
+        "h265" => tr!("Mirror", "This PC can't decode %1 video.", "H.265"),
+        other => tr!("Mirror", "This PC can't decode %1 video.", other.to_uppercase()),
+    }
+}
+
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
 pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
@@ -327,30 +312,9 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     // to replace it at once.
     let mut decoder = match Decoder::new_gpu(codec) {
         Ok(decoder) => decoder,
-        Err(e) if codec != "h264" => {
-            tracing::error!(error = %e, %codec, "no decoder for codec");
-            set_phase(
-                window,
-                Phase::Ended(Some(format!("This PC can't decode {} video.", codec.to_uppercase()))),
-            );
-            return;
-        }
         Err(e) => {
-            tracing::error!(error = %e, "no H.264 decoder");
-            // Windows N editions have no decoder until the Media Feature Pack is added (#883).
-            #[cfg(windows)]
-            let needs_media_pack = !crate::platform::h264::media_foundation_available();
-            #[cfg(not(windows))]
-            let needs_media_pack = false;
-            let message = if needs_media_pack {
-                tr!(
-                    "Mirror",
-                    "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."
-                )
-            } else {
-                tr!("Mirror", "This PC can't decode the phone's video.")
-            };
-            set_phase(window, Phase::Ended(Some(message)));
+            tracing::error!(error = %e, %codec, "no decoder for codec");
+            set_phase(window, Phase::Ended(Some(cant_decode(codec))));
             return;
         }
     };
@@ -361,7 +325,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     #[cfg(windows)]
     let mut gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
     #[cfg(windows)]
-    let mut gpu_disabled = false;
+    let mut gpu_off = GpuOff::default();
     #[cfg(windows)]
     let mut last_saved_epoch = 0u64;
     // After a gap, pictures are garbage until the next keyframe.
@@ -377,7 +341,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                             decoder = next;
                             #[cfg(windows)]
                             {
-                                gpu_disabled = false;
+                                gpu_off = GpuOff::default();
                             }
                             tracing::info!(
                                 gpu = decoder.gpu_known(),
@@ -387,13 +351,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                         }
                         Err(e) => {
                             tracing::error!(error = %e, codec = %config.codec, "no decoder for codec");
-                            set_phase(
-                                window,
-                                Phase::Ended(Some(format!(
-                                    "This PC can't decode {} video.",
-                                    config.codec.to_uppercase()
-                                ))),
-                            );
+                            set_phase(window, Phase::Ended(Some(cant_decode(&config.codec))));
                             return;
                         }
                     }
@@ -447,7 +405,13 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                     let (w, h) = if size.0 > 0 { size } else { (frame.width, frame.height) };
                     let (src_w, src_h) = (w.min(frame.width), h.min(frame.height));
                     #[cfg(windows)]
-                    let gpu_published = if !gpu_disabled && decoder.on_gpu() && src_w > 0 && src_h > 0 {
+                    if gpu_off.again(Instant::now()) {
+                        // A driver that restarted: from scratch, on the device
+                        // the decoder uses now.
+                        gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
+                    }
+                    #[cfg(windows)]
+                    let gpu_published = if !gpu_off.is_off() && decoder.on_gpu() && src_w > 0 && src_h > 0 {
                         match frame.gpu_surface() {
                             Ok(Some((texture, index))) => {
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
@@ -482,7 +446,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                                             tracing::info!(
                                                 "GPU video presentation unavailable; falling back to CPU frames"
                                             );
-                                            gpu_disabled = true;
+                                            gpu_off = GpuOff::ForGood;
                                             false
                                         }
                                     }
@@ -492,7 +456,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                                             %error,
                                             "GPU video conversion unavailable; falling back to CPU frames"
                                         );
-                                        gpu_disabled = true;
+                                        gpu_off = GpuOff::Until(Instant::now() + GPU_RETRY);
                                         false
                                     }
                                 }
@@ -593,6 +557,39 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
     }
     clear_window_buffers(&window);
     ffi::video_clear(&stream);
+}
+
+/// How long after the GPU failed to hand over a picture it's tried again. In
+/// between, the pictures go through the CPU, which is slow for large ones.
+#[cfg(any(windows, test))]
+const GPU_RETRY: Duration = Duration::from_secs(10);
+
+/// Whether a window's pictures stay off the GPU path.
+#[cfg(any(windows, test))]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum GpuOff {
+    #[default]
+    On,
+    /// It failed: a driver that restarted, for one.
+    Until(Instant),
+    /// This window can't show such pictures.
+    ForGood,
+}
+
+#[cfg(any(windows, test))]
+impl GpuOff {
+    pub(super) fn is_off(self) -> bool {
+        self != GpuOff::On
+    }
+
+    /// Turns it back on once its time is up; whether it just did.
+    pub(super) fn again(&mut self, now: Instant) -> bool {
+        let due = matches!(self, GpuOff::Until(at) if now >= *at);
+        if due {
+            *self = GpuOff::On;
+        }
+        due
+    }
 }
 
 pub(crate) fn should_show_frame(queued: usize, since_shown: Duration) -> bool {

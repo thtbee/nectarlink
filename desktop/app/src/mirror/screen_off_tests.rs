@@ -7,7 +7,6 @@ fn empty() -> State {
     State {
         windows: HashMap::new(),
         focus_requested: None,
-        active_window: None,
         last_focus_clip: None,
         sound: HashSet::new(),
         stay_awake: HashSet::new(),

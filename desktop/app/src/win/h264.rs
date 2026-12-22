@@ -279,6 +279,35 @@ fn has_slice(codec: &str, data: &[u8]) -> bool {
     }
 }
 
+/// How long a decoder may say it's full without giving a picture back. One
+/// that goes on is stuck, and another adapter or software takes over.
+const FULL_FOR: Duration = Duration::from_millis(500);
+
+/// Puts one access unit into a decoder. `put` says `Some(why)` while it's full:
+/// then what's ready is taken out first (`take`) and it's tried again, until
+/// nothing came out for `patience`.
+fn feed<D, P, E>(
+    decoder: &mut D,
+    patience: Duration,
+    mut put: impl FnMut(&mut D) -> Result<Option<E>, E>,
+    mut take: impl FnMut(&mut D) -> Result<Vec<P>, E>,
+) -> Result<Vec<P>, E> {
+    let mut taken = Vec::new();
+    let mut since = std::time::Instant::now();
+    while let Some(full) = put(decoder)? {
+        let ready = take(decoder)?;
+        if !ready.is_empty() {
+            taken.extend(ready);
+            since = std::time::Instant::now();
+        } else if since.elapsed() >= patience {
+            return Err(full);
+        } else {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    Ok(taken)
+}
+
 pub struct Decoder {
     codec: String,
     transform: IMFTransform,
@@ -521,16 +550,17 @@ impl Decoder {
         // delimiter (type 35, any slice types) lets it out at once.
         let end = if self.codec == "h265" { &HEVC_AUD[..] } else { &[] };
         let sample = sample_of(data, end, time_us)?;
-        let mut pictures = Vec::new();
-        // SAFETY: as above.
-        loop {
-            match unsafe { self.transform.ProcessInput(0, &sample, 0) } {
-                Ok(()) => break,
-                // Full: take what's ready first, then try again.
-                Err(e) if e.code() == MF_E_NOTACCEPTING => pictures.extend(self.drain(false)?),
-                Err(e) => return Err(e),
-            }
-        }
+        let mut pictures = feed(
+            self,
+            FULL_FOR,
+            // SAFETY: as above.
+            |decoder| match unsafe { decoder.transform.ProcessInput(0, &sample, 0) } {
+                Ok(()) => Ok(None),
+                Err(e) if e.code() == MF_E_NOTACCEPTING => Ok(Some(e)),
+                Err(e) => Err(e),
+            },
+            |decoder| decoder.drain(false),
+        )?;
         pictures.extend(self.drain(expects_picture)?);
         Ok(pictures)
     }
@@ -807,6 +837,25 @@ fn clamp(v: i32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_decoder_that_stays_full_is_given_up_on() {
+        // Full twice, with a picture ready each time, then it takes the unit.
+        let mut left = 2;
+        let taken = feed(
+            &mut left,
+            Duration::from_secs(5),
+            |left| Ok::<_, &str>((*left > 0).then_some("full")),
+            |left| {
+                *left -= 1;
+                Ok(vec![*left])
+            },
+        );
+        assert_eq!(taken, Ok(vec![1, 0]));
+        // Full for good, with nothing to take.
+        let stuck = feed(&mut (), Duration::from_millis(20), |_| Ok(Some("full")), |_| Ok(Vec::<u8>::new()));
+        assert_eq!(stuck, Err("full"));
+    }
 
     /// How long a test waits for a picture a busy GPU is slow to finish.
     const LATE: Duration = Duration::from_secs(10);

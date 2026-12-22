@@ -9,7 +9,7 @@
 //!   (Win+Plus, Win+Minus, Win+Esc) instead.
 //! - **Linux:** GNOME's magnifier (its `mag-factor` setting) or KDE's Zoom
 //!   effect; other desktops don't offer it.
-//! - **macOS:** not offered: the Mac takes no input from a phone yet.
+//! - **macOS:** not offered yet.
 //!
 //! The step sizes, the easing and where the zoomed view sits are worked out
 //! here, apart from the platform, and tested.
@@ -83,11 +83,32 @@ pub fn is_available() -> bool {
 
 /// Takes one step. `Err` with [`nectarlink_core::MAGNIFIER_UNAVAILABLE`] when
 /// this PC can't zoom right now, which the phone shows as not available.
-pub fn apply(_peer: Option<DeviceId>, action: MagnifyAction) -> Result<(), String> {
+pub fn apply(peer: Option<DeviceId>, action: MagnifyAction) -> Result<(), String> {
     #[cfg(windows)]
-    return imp::apply(_peer, action);
+    return imp::apply(peer, action);
     #[cfg(not(windows))]
-    imp::apply(action)
+    {
+        *zoomed_by() = peer;
+        imp::apply(action)
+    }
+}
+
+/// The phone that zoomed last, where the platform doesn't keep track itself.
+#[cfg(not(windows))]
+fn zoomed_by() -> std::sync::MutexGuard<'static, Option<DeviceId>> {
+    static BY: std::sync::Mutex<Option<DeviceId>> = std::sync::Mutex::new(None);
+    BY.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Puts the screen back to its normal size if `peer` zoomed it: it left, and
+/// can't zoom out any more.
+pub fn reset_for(peer: DeviceId) {
+    #[cfg(windows)]
+    imp::reset_for(peer);
+    #[cfg(not(windows))]
+    if zoomed_by().take_if(|by| *by == peer).is_some() {
+        imp::reset();
+    }
 }
 
 /// Puts the screen back to its normal size, as NectarLink quits.

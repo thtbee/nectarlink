@@ -532,13 +532,58 @@ fn only_the_last_queued_picture_waits_for_the_window() {
 }
 
 #[test]
-fn a_turn_or_resize_mid_stream_counts_as_a_new_format() {
-    use super::{VideoCodec, stream_format_changed};
-    let h264 = VideoCodec::H264;
-    assert!(!stream_format_changed(None, (1080, 2400), None, h264), "the first config");
-    assert!(!stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), h264), "the same again");
-    assert!(stream_format_changed(Some((1080, 2400)), (2400, 1080), Some(h264), h264), "turned");
-    assert!(stream_format_changed(Some((1080, 2400)), (1080, 2400), Some(h264), VideoCodec::Hevc));
+fn an_unpaired_phones_windows_are_forgotten() {
+    use super::state::SavedWindows;
+    let [gone, kept] = [1, 2].map(|n| nectarlink_core::DeviceId([n; 32]));
+    let geometry = super::WindowGeometry { x: 0, y: 0, width: 400, height: 800 };
+    let mut saved = SavedWindows::default();
+    for device in [gone, kept] {
+        let app = format!("{device}/com.example.bank");
+        saved.recent.insert(device.to_string(), vec!["com.example.bank".into()]);
+        saved.geometry.insert(app.clone(), geometry);
+        saved.zoom.insert(app.clone(), 120);
+        saved.fixed.insert(app.clone());
+        saved.dark.insert(app);
+    }
+    assert!(saved.forget(&gone));
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(!json.contains(&gone.to_string()), "{json}");
+    assert!(json.contains(&kept.to_string()));
+    assert_eq!((saved.recent.len(), saved.geometry.len(), saved.zoom.len()), (1, 1, 1));
+    assert!(!saved.forget(&gone), "nothing left of it");
+}
+
+#[test]
+fn a_gpu_that_failed_once_is_tried_again() {
+    use super::GpuOff;
+    use std::time::{Duration, Instant};
+    let now = Instant::now();
+    let mut off = GpuOff::Until(now + Duration::from_secs(10));
+    assert!(!off.again(now));
+    assert!(off.is_off());
+    assert!(off.again(now + Duration::from_secs(10)), "from scratch, once");
+    assert!(!off.is_off());
+    assert!(!off.again(now + Duration::from_secs(11)));
+    let mut never = GpuOff::ForGood;
+    assert!(!never.again(now + Duration::from_secs(3600)));
+    assert!(never.is_off());
+}
+
+#[test]
+fn a_controller_lets_go_in_the_window_it_leaves() {
+    use super::{GamepadState, PadLine, Window};
+    let device = nectarlink_core::DeviceId([9; 32]);
+    let [a, b] = [0, 3].map(|session| Window { device, session });
+    let (free, held) = (GamepadState::default(), GamepadState { lx: 20_000, ..GamepadState::default() });
+    let mut line = PadLine::default();
+    assert!(line.step(Some(a), free).is_empty());
+    assert_eq!(line.step(Some(a), held), [(a, held)]);
+    assert!(line.step(Some(a), held).is_empty(), "told once");
+    // Another mirror window comes to the front with the stick still held.
+    assert_eq!(line.step(Some(b), held), [(a, free), (b, held)]);
+    // A game comes to the front: nothing for the phone any more.
+    assert_eq!(line.step(None, held), [(b, free)]);
+    assert!(line.step(None, held).is_empty());
 }
 
 #[test]

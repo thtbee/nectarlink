@@ -467,6 +467,7 @@ Window {
     }
 
     onActiveChanged: {
+        Mirror.setInFront(win.mirrorKey, win.active)
         if (win.active)
             Mirror.syncClipboardOnFocus(win.mirrorKey)
         else

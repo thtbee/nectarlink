@@ -156,8 +156,10 @@ fn exe_version_string(path: &str) -> Option<String> {
         let ok =
             unsafe { VerQueryValueW(data.as_ptr().cast(), &query, &mut val_ptr, &mut val_len) }.as_bool();
         if ok && !val_ptr.is_null() && val_len > 0 {
-            let byte_len = (val_len as usize).saturating_mul(2);
-            // SAFETY: `val_ptr` points to `val_len` UTF-16 code units inside `data`.
+            // Never past the end of `data`: the length is what the program's file says.
+            let start = (val_ptr as usize).saturating_sub(data.as_ptr() as usize);
+            let byte_len = (val_len as usize).saturating_mul(2).min(data.len().saturating_sub(start));
+            // SAFETY: `val_ptr` points into `data`, with at least `byte_len` bytes left in it.
             let raw = unsafe { std::slice::from_raw_parts(val_ptr.cast::<u8>(), byte_len) };
             let units: Vec<u16> = raw.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
             let end = units.iter().position(|&c| c == 0).unwrap_or(units.len());

@@ -36,6 +36,7 @@ mod deck;
 mod deck_images;
 #[cfg(debug_assertions)]
 mod dev_qml;
+mod device_gone;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
@@ -125,6 +126,7 @@ mod send_to;
 mod settings;
 mod setup;
 mod sharing_sign;
+mod speakers;
 mod startup;
 mod state;
 mod storage;
@@ -550,11 +552,11 @@ fn main() -> ExitCode {
     platform::media_sessions::start(media::local_changed);
     deck::init(&data_dir);
     let settings = settings::saved(&data_dir);
-    // Speakers muted for a phone when NectarLink last stopped come back (#1082).
-    pc_mute::recover();
+    // Speakers muted for a phone (#1082) or lowered for a call (#1090) when
+    // NectarLink last stopped go back as they were.
+    speakers::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
-    // And a volume lowered for a call goes back to where it was (#1090).
-    call_volume::recover();
+    pc_audio_stream::set_boost(settings.boost_phone_speaker);
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
@@ -776,6 +778,8 @@ fn main() -> ExitCode {
 
     tracing::info!(code, "shutting down");
     disconnect_alerts::shutdown();
+    // Before the deadline below: a recording that isn't finished doesn't play.
+    mirror::finish_recordings();
     let quit = quit_watchdog::Watchdog::start(quit_watchdog::DEADLINE, move |step| {
         tracing::error!(step = step.name(), "shutdown stuck, ending the process");
         nectarlink_core::diag::crash::end_run();
@@ -795,15 +799,15 @@ fn main() -> ExitCode {
     quit.at(Step::Decoders);
     mirror::stop_decoders();
     quit.at(Step::PcSound);
-    pc_audio_stream::set_enabled(false);
-    pc_mute::close();
+    pc_audio_stream::stop();
     media_interruptions::close();
-    call_volume::close();
+    speakers::close();
     quit.at(Step::PcMirror);
     pc_mirror::stop_all();
     quit.at(Step::Photos);
     #[cfg(windows)]
     platform::clipboard::clear_photo_copy();
+    otp::clear_waiting();
     photos::clear_shared_files();
     phone_picker::clean_up();
     phone_files::clean_up();

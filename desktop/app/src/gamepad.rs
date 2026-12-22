@@ -85,7 +85,13 @@ struct Slot {
 fn run(rx: &Receiver<Cmd>) {
     let mut pads: HashMap<DeviceId, Slot> = HashMap::new();
     loop {
-        match rx.recv_timeout(TICK) {
+        // Nothing to look after while there's no controller.
+        let next = if pads.is_empty() {
+            rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        } else {
+            rx.recv_timeout(TICK)
+        };
+        match next {
             Ok(Cmd::Set { peer, pad, reply }) => {
                 let result = apply(&mut pads, peer, pad);
                 if let Err(e) = &result {
@@ -106,9 +112,8 @@ fn run(rx: &Receiver<Cmd>) {
         for slot in pads.values_mut() {
             if !slot.released && now.duration_since(slot.seen) >= RELEASE_AFTER {
                 slot.released = true;
-                if slot.pad != PadState::default() {
+                if slot.pad != PadState::default() && slot.device.update(&PadState::default()).is_ok() {
                     slot.pad = PadState::default();
-                    let _ = slot.device.update(&slot.pad);
                 }
             }
         }
@@ -124,8 +129,13 @@ fn apply(pads: &mut HashMap<DeviceId, Slot>, peer: DeviceId, pad: PadState) -> R
         slot.seen = now;
         slot.released = false;
         if slot.pad != pad {
+            if let Err(e) = slot.device.update(&pad) {
+                // The driver may have restarted, and this controller with it:
+                // the phone's next update plugs in a new one.
+                pads.remove(&peer);
+                return Err(e);
+            }
             slot.pad = pad;
-            slot.device.update(&pad)?;
         }
         return Ok(());
     }

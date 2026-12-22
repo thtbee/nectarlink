@@ -1166,6 +1166,11 @@ impl WaylandScreenCaster {
         Ok(false)
     }
 
+    /// When the latest picture came, if one did.
+    pub(super) fn latest_at(&self) -> Option<Instant> {
+        self.latest_frame.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|frame| frame.received)
+    }
+
     pub(super) fn capture(
         &mut self,
         runtime: &tokio::runtime::Runtime,

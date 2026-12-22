@@ -207,20 +207,10 @@ pub fn target_window_identity(hwnd: isize) -> (Option<String>, Option<String>) {
     (class, exe)
 }
 
-/// If the OS foreground lock prevented `SetForegroundWindow` from making `hwnd`
-/// the foreground window, sends `WM_PASTE` directly to `hwnd` so it still receives
-/// the paste action.
-pub fn send_paste_fallback_if_not_foreground(hwnd: isize) {
-    if !is_window_alive_and_visible(hwnd) {
-        return;
-    }
-    let h = HWND(hwnd as *mut _);
-    // SAFETY: `h` is a valid live window handle.
-    unsafe {
-        if GetForegroundWindow() != h {
-            let _ = SendMessageW(h, WM_PASTE_MSG, Some(WPARAM(0)), Some(LPARAM(0)));
-        }
-    }
+/// Whether `hwnd` is the window that gets what's typed now.
+pub fn is_in_front(hwnd: isize) -> bool {
+    // SAFETY: a plain query.
+    hwnd != 0 && unsafe { GetForegroundWindow() }.0 as isize == hwnd
 }
 
 pub(super) fn find_own_window_by_title(title: &str) -> Option<HWND> {

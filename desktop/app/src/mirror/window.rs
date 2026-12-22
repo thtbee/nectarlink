@@ -90,7 +90,8 @@ pub(super) fn restart(window: Window) {
     if started.is_none() {
         return;
     }
-    stop_recording(window);
+    // Goes on in another file with the new stream.
+    with_recording(&window, |r| r.new_stream());
     clear_window_buffers(&window);
     ffi::video_clear(&window.key());
     core_host::host().hub.changed(Changes::MIRROR);
@@ -100,6 +101,11 @@ pub(super) fn restart(window: Window) {
         tokio::time::sleep(RESTART_FALLBACK).await;
         finish_restart(window);
     });
+}
+
+/// Whether `window`'s stream is starting over ([`restart`]).
+pub(super) fn is_restarting(window: &Window) -> bool {
+    state(|s| s.windows.get(window).is_some_and(|w| w.restarting))
 }
 
 /// How long a restart waits for the old stream's end before asking anyway.

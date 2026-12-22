@@ -31,7 +31,7 @@ use windows::{
         UI::WindowsAndMessaging::{
             ASFW_ANY, AllowSetForegroundWindow, EnumWindows, GW_OWNER, GWL_EXSTYLE, GWL_STYLE, GetClassNameW,
             GetForegroundWindow, GetWindow, GetWindowLongW, GetWindowPlacement, GetWindowTextW,
-            GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SW_SHOW, ShowWindow,
+            GetWindowThreadProcessId, IsIconic, IsWindowVisible, SW_RESTORE, SW_SHOW, ShowWindowAsync,
             WINDOWPLACEMENT, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
         },
     },
@@ -259,7 +259,8 @@ pub fn bring_up(bring: Bring) -> (bool, bool) {
             // SAFETY: shows another app's hidden window; a stale handle just fails.
             unsafe {
                 let how = if IsIconic(hwnd).as_bool() { SW_RESTORE } else { SW_SHOW };
-                let _ = ShowWindow(hwnd, how);
+                // Not waited for: a player that hangs would hold this up.
+                let _ = ShowWindowAsync(hwnd, how);
             }
             raw
         }

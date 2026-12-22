@@ -17,8 +17,7 @@ use crate::{
     bridge::app::describe,
     core_host,
     platform::{
-        clipboard::{self, Clip},
-        shell,
+        clipboard, shell,
         toast::{self, Toast},
     },
 };
@@ -115,7 +114,7 @@ pub fn is_handoff_text(text: &str) -> bool {
 /// is about to send one, else `None`. A clip marked private (a password
 /// manager) is never read out.
 pub fn copied_handoff_text() -> Option<String> {
-    let Clip::Text { text, .. } = clipboard::read() else { return None };
+    let text = clipboard::peek_text()?;
     handoff_text(&text)
 }
 
@@ -136,8 +135,8 @@ fn handoff_text(text: &str) -> Option<String> {
 /// `http://`/`https://` links, YouTube/video links with timestamps, `geo:` URIs,
 /// map links, and copied street addresses).
 pub fn handoff_from_clipboard() -> Option<HandoffLink> {
-    let Clip::Text { text, .. } = clipboard::read() else { return None };
-    handoff_from_text(&text)
+    // Only the text, never a copied image: this runs on the window's thread.
+    handoff_from_text(&clipboard::peek_text()?)
 }
 
 fn notice(title: &str, body: &str) {
@@ -161,7 +160,7 @@ fn notice(title: &str, body: &str) {
 /// "Open copied link on phone" (tray / Command Palette): opens the link, video
 /// with timestamp, or map location on the clipboard on a connected phone.
 pub fn open_copied_link_on_phone() {
-    let Clip::Text { .. } = clipboard::read() else {
+    if clipboard::peek_text().is_none() {
         return notice(
             &tr!("Links", "Copy a link or address first"),
             &tr!(
@@ -169,7 +168,7 @@ pub fn open_copied_link_on_phone() {
                 "Copy a web link, video URL, or street address, then choose this again to open it on your phone."
             ),
         );
-    };
+    }
     let Some(handoff) = handoff_from_clipboard() else {
         return notice(
             &tr!("Links", "That's not a link or address"),

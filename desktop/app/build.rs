@@ -237,6 +237,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsScreenSection.qml",
     "qml/components/SettingsCameraSection.qml",
     "qml/components/SettingsSoundSection.qml",
+    "qml/components/SettingsSpeakerBoostRow.qml",
     "qml/components/SettingsControlSection.qml",
     "qml/components/SettingsLockWakeSection.qml",
     "qml/components/SettingsAppearanceSection.qml",

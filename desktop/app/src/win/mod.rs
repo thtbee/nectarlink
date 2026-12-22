@@ -55,6 +55,7 @@ pub mod single_instance;
 pub mod smtc;
 pub mod sound;
 pub mod stack_overflow;
+mod stuck_pointer;
 pub mod thumb_pipe;
 pub mod toast;
 pub mod tray;

@@ -84,6 +84,21 @@ pub struct DxgiScreenCapture {
     /// false, and drawing another would show it twice.
     dxgi_pointer_visible: Option<bool>,
     pointer: PointerOverlay,
+    /// What the last picture handed out was, and how many different ones
+    /// there were so far.
+    last_picture: Option<(u64, Option<PointerPlace>)>,
+    pictures: u64,
+}
+
+/// The pointer's handle and where its image is drawn.
+type PointerPlace = (usize, (i32, i32));
+
+/// The latest picture of a monitor.
+#[derive(Debug)]
+pub struct Captured<'a> {
+    pub texture: &'a ID3D11Texture2D,
+    /// Another one each time the picture, or the pointer in it, changed.
+    pub number: u64,
 }
 
 impl std::fmt::Debug for DxgiScreenCapture {
@@ -209,6 +224,8 @@ impl DxgiScreenCapture {
                                 frame_serial: 0,
                                 dxgi_pointer_visible: None,
                                 pointer: PointerOverlay::default(),
+                                last_picture: None,
+                                pictures: 0,
                             });
                         }
                         Err(e) => {
@@ -241,7 +258,7 @@ impl DxgiScreenCapture {
     /// Desktop duplication leaves the pointer out, so it's drawn on a copy of
     /// the frame while it shows on this monitor (#781). That happens on every
     /// call, a timed out one too: moving only the mouse changes no frame.
-    pub fn acquire_texture(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
+    pub fn acquire_texture(&mut self) -> windows::core::Result<Option<Captured<'_>>> {
         let mut frame_info = DXGI_OUTDUPL_FRAME_INFO::default();
         let mut resource: Option<IDXGIResource> = None;
         let duplication = self.duplication.as_ref().ok_or(E_FAIL)?;
@@ -330,7 +347,7 @@ impl DxgiScreenCapture {
 
     /// The latest frame, or its copy with the pointer drawn in when the
     /// pointer shows on this monitor.
-    fn frame_with_pointer(&mut self) -> windows::core::Result<Option<&ID3D11Texture2D>> {
+    fn frame_with_pointer(&mut self) -> windows::core::Result<Option<Captured<'_>>> {
         let (Some(frame), Some((width, height, format))) =
             (self.texture.as_ref().filter(|_| self.has_frame), self.texture_desc)
         else {
@@ -372,12 +389,16 @@ impl DxgiScreenCapture {
             (converter.output(), (width, height, DXGI_FORMAT_B8G8R8A8_UNORM))
         };
 
-        if !should_draw_pointer(self.dxgi_pointer_visible) {
-            return Ok(Some(frame));
+        let drawn = should_draw_pointer(self.dxgi_pointer_visible)
+            && self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
+        let place = self.pointer.drawn.filter(|_| drawn).map(|(_, cursor, at)| (cursor, at));
+        let picture = Some((self.frame_serial, place));
+        if self.last_picture != picture {
+            self.last_picture = picture;
+            self.pictures = self.pictures.wrapping_add(1);
         }
-        let drawn =
-            self.pointer.compose(&self.device, &self.context, frame, desc, self.area, self.frame_serial);
-        Ok(if drawn { self.pointer.texture.as_ref() } else { Some(frame) })
+        let texture = if drawn { self.pointer.texture.as_ref() } else { Some(frame) };
+        Ok(texture.map(|texture| Captured { texture, number: self.pictures }))
     }
 }
 

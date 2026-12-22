@@ -9,7 +9,7 @@ pub(crate) const MAX_PC_SCREEN_FPS: u32 = 90;
 use std::mem::{ManuallyDrop, size_of};
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, AtomicU64, Ordering},
+    atomic::{AtomicBool, Ordering},
 };
 #[cfg(any(windows, target_os = "linux"))]
 use std::time::{Duration, Instant};
@@ -718,6 +718,8 @@ pub(crate) fn bgra_to_nv12(bgra: &[u8], width: usize, height: usize, nv12: &mut 
     }
 }
 
+mod still;
+
 #[cfg(windows)]
 mod win;
 
@@ -954,6 +956,15 @@ struct ScreenShare<'a> {
     encoder: Option<ScreenEncoder>,
     #[cfg(target_os = "linux")]
     drawn_pointer: DrawnPointer,
+    /// The pictures sent, so one that stays the same goes out less often.
+    #[cfg(windows)]
+    still: still::Still<u64>,
+    #[cfg(target_os = "linux")]
+    still: still::Still<(Instant, Option<((i32, i32), (u32, u32))>)>,
+    /// A keyframe was asked for, or a new encoder started, and no picture
+    /// went out since.
+    #[cfg(windows)]
+    keyframe_owed: bool,
     stream_dims: Option<(u32, u32)>,
     nv12: Vec<u8>,
     bgra: Vec<u8>,
@@ -1283,6 +1294,9 @@ impl<'a> ScreenShare<'a> {
             encoder,
             #[cfg(target_os = "linux")]
             drawn_pointer,
+            still: still::Still::new(),
+            #[cfg(windows)]
+            keyframe_owed: false,
             stream_dims,
             nv12,
             bgra,
@@ -1544,7 +1558,16 @@ impl<'a> ScreenShare<'a> {
     /// window's place, or `None` for the screen. Follows a window that moved
     /// or changed size.
     fn find_place(&mut self) -> Result<Option<crate::play_on_phone::Place>, FrameStep> {
-        let place = self.watched.as_ref().and_then(crate::play_on_phone::Watched::place);
+        use crate::play_on_phone::{Look, Watched};
+        let place = match self.watched.as_ref().map(Watched::look) {
+            Some(Look::At(place)) => Some(place),
+            // Another tab is over the player: the phone keeps its last picture.
+            Some(Look::Held) => {
+                std::thread::sleep(self.frame_interval);
+                return Err(FrameStep::Skip);
+            }
+            Some(Look::Unknown) | None => None,
+        };
         #[cfg(windows)]
         let place = if let Some(hwnd) = self.chosen_window {
             if platform::browser::shareable_id(hwnd).as_deref() != self.options.window.as_deref() {
@@ -1682,6 +1705,16 @@ impl<'a> ScreenShare<'a> {
     #[cfg(target_os = "linux")]
     fn capture_wayland_or_camera(&mut self) -> FrameStep {
         if let (Some(caster), Some(portal)) = (self.wayland.as_mut(), self.portal.as_deref()) {
+            // Nothing changed on the screen, and the phone has it: not copied,
+            // converted and encoded again just yet.
+            if let Some(received) = caster.latest_at() {
+                let pointer = portal.draws_pointer().then(x11_pointer).flatten();
+                let wanted = self.encoder.is_none() || self.force_keyframe.load(Ordering::Relaxed);
+                if !self.still.send((received, pointer), wanted, Instant::now()) {
+                    std::thread::sleep(self.frame_interval);
+                    return FrameStep::Skip;
+                }
+            }
             match caster.capture(self.runtime, portal, &mut self.bgra) {
                 Ok(true) => {
                     if portal.draws_pointer() {
@@ -1755,6 +1788,10 @@ impl<'a> ScreenShare<'a> {
                 && !keyframe_in_place
                 && self.last_reinit.elapsed() >= Duration::from_millis(1400));
 
+        #[cfg(windows)]
+        {
+            self.keyframe_owed |= requested_kf || need_reinit;
+        }
         if need_reinit {
             #[cfg(windows)]
             let init_result = if let Some((ref dev, luid)) = *gpu_device {
@@ -1861,9 +1898,17 @@ impl<'a> ScreenShare<'a> {
             } else if let Some(dxgi) = self.dxgi_capture.as_mut() {
                 let dev = dxgi.device().clone();
                 match dxgi.acquire_texture() {
-                    Ok(Some(src_tex)) => {
+                    // Nothing changed on the screen, and the phone has it.
+                    Ok(Some(picture))
+                        if !self.still.send(picture.number, self.keyframe_owed, Instant::now()) =>
+                    {
                         self.dxgi_wait_started = None;
-                        match convert_to_gpu_nv12(&mut self.gpu_nv12, &dev, src_tex, dst_w, dst_h) {
+                        wait_for_frame = true;
+                    }
+                    Ok(Some(picture)) => {
+                        self.dxgi_wait_started = None;
+                        self.keyframe_owed = false;
+                        match convert_to_gpu_nv12(&mut self.gpu_nv12, &dev, picture.texture, dst_w, dst_h) {
                             Ok(frame) => {
                                 let time_us = self.started.elapsed().as_micros() as u64;
                                 let hns = (time_us * 10) as i64;
@@ -2216,41 +2261,33 @@ pub(crate) fn sends_sound(options: &MirrorStart) -> bool {
 /// as long as this lives; then as before. The PC's speakers go quiet
 /// meanwhile if the user wants (#1082): on Windows the sound to the phone
 /// mutes them, as for Phone speaker (`pc_audio_stream`); on Linux, this.
-/// A restart starts a new one before the old one ends, so the settings
-/// from before the first are kept here, and only the newest puts them back.
+/// A restart starts a new one before the old one ends, so only the newest ends it.
 struct SoundToPhone {
     generation: u64,
 }
 
-/// Whether the sound went to the phone, and where, before any of this.
-static BEFORE: Mutex<Option<(bool, Option<DeviceId>)>> = Mutex::new(None);
-static NEWEST: AtomicU64 = AtomicU64::new(0);
+/// Counts them; held while one starts or ends, so an old one's end can't come
+/// in between.
+static NEWEST: Mutex<u64> = Mutex::new(0);
 
 impl SoundToPhone {
     fn start(peer: DeviceId) -> SoundToPhone {
-        let generation = NEWEST.fetch_add(1, Ordering::AcqRel) + 1;
-        let mut before = BEFORE.lock().unwrap_or_else(|e| e.into_inner());
-        if before.is_none() {
-            #[cfg(target_os = "linux")]
-            crate::pc_mute::hold();
-            *before = Some((crate::pc_audio_stream::is_enabled(), crate::pc_audio_stream::target()));
-        }
-        crate::pc_audio_stream::set_target(Some(peer));
-        crate::pc_audio_stream::set_enabled(true);
-        SoundToPhone { generation }
+        let mut newest = NEWEST.lock().unwrap_or_else(|e| e.into_inner());
+        *newest += 1;
+        #[cfg(target_os = "linux")]
+        crate::pc_mute::hold();
+        crate::pc_audio_stream::set_viewer(Some(peer));
+        SoundToPhone { generation: *newest }
     }
 }
 
 impl Drop for SoundToPhone {
     fn drop(&mut self) {
-        if NEWEST.load(Ordering::Acquire) != self.generation {
+        let newest = NEWEST.lock().unwrap_or_else(|e| e.into_inner());
+        if *newest != self.generation {
             return;
         }
-        let Some((was_on, was_target)) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take() else {
-            return;
-        };
-        crate::pc_audio_stream::set_target(was_target);
-        crate::pc_audio_stream::set_enabled(was_on);
+        crate::pc_audio_stream::set_viewer(None);
         // Unmuted only if this muted them.
         #[cfg(target_os = "linux")]
         crate::pc_mute::release();

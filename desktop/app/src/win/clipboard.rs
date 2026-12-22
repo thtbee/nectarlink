@@ -19,7 +19,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex, OnceLock,
-        atomic::{AtomicIsize, Ordering},
+        atomic::{AtomicIsize, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -81,6 +81,18 @@ const WATCH_MAX_BITMAP_BYTES: usize = 64 * 1024 * 1024;
 /// such as Snipping Tool write in steps (a bitmap, then a PNG a few hundred
 /// ms later), and reading in between would get in their way (#688).
 const SETTLE: Duration = Duration::from_millis(400);
+/// The same content again this soon is still the same copy: apps write one in
+/// steps, and clipboard tools write it again. Later it's a copy of its own,
+/// which the phone may have copied over meanwhile.
+const SAME_COPY: Duration = Duration::from_secs(2);
+/// How many times in a row the watcher finds the clipboard busy before it
+/// gives a copy up.
+const BUSY_TRIES: u32 = 5;
+/// Copied text of more UTF-16 units than this is more than a phone takes,
+/// however it's encoded; the rest allows for how Windows rounds sizes up.
+const WATCH_MAX_TEXT_UNITS: usize = nectarlink_core::CLIP_MAX_BYTES + 4096;
+/// HTML and RTF blocks larger than this aren't read: they'd be refused.
+const MAX_RICH_BYTES: usize = nectarlink_core::CLIP_MAX_BYTES + 4096;
 /// The watcher's timer for [`SETTLE`].
 const SETTLE_TIMER: usize = 1;
 
@@ -140,9 +152,10 @@ type WrittenRich = (Instant, String, Option<String>, Option<String>);
 /// The listener window, once started (as an isize: HWND isn't Send).
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
-/// A fingerprint of the last content reported, so one copy reported several
-/// times (apps often write the clipboard in steps) is sent once.
-static LAST_REPORTED: Mutex<Option<u64>> = Mutex::new(None);
+/// A fingerprint of the last content reported or written here, and when, so
+/// one copy reported several times (apps often write the clipboard in steps)
+/// is sent once ([`SAME_COPY`]).
+static LAST_REPORTED: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
 /// The last rich-text clip written by NectarLink, so if a host-clipboard bridge
 /// (such as the Android emulator's QEMU clipboard pipe) immediately echoes the
 /// same plain text without rich formats, we preserve the rich formats.
@@ -169,14 +182,32 @@ fn rich_echo_possible() -> bool {
         .is_some_and(|(at, ..)| at.elapsed() < Duration::from_secs(2))
 }
 
+/// The fingerprint of an image's bytes.
+fn image_print(bytes: &[u8]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    hasher.finish()
+}
+
 fn fingerprint(clip: &Clip) -> Option<u64> {
     let mut hasher = DefaultHasher::new();
     match clip {
         Clip::Text { text, .. } => text.replace("\r\n", "\n").hash(&mut hasher),
-        Clip::Image(Image::Png(bytes) | Image::Bitmap(bytes)) => bytes.hash(&mut hasher),
+        Clip::Image(Image::Png(bytes) | Image::Bitmap(bytes)) => return Some(image_print(bytes)),
         Clip::Private | Clip::Excluded | Clip::Empty => return None,
     }
     Some(hasher.finish())
+}
+
+/// Notes `clip` as the last content reported or written here.
+fn note_reported(clip: &Clip) {
+    *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) =
+        fingerprint(clip).map(|print| (print, Instant::now()));
+}
+
+/// Whether content with this fingerprint is still the copy in `last`, `now`.
+fn same_copy(print: u64, last: Option<(u64, Instant)>, now: Instant) -> bool {
+    last.is_some_and(|(seen, at)| seen == print && now.saturating_duration_since(at) < SAME_COPY)
 }
 
 /// Starts watching the clipboard; `on_copy` gets each newly copied text or
@@ -254,7 +285,19 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         if *last != Some(sequence) {
             *last = Some(sequence);
             drop(last);
-            on_clipboard_changed(hwnd);
+            /// Times in a row it was busy.
+            static BUSY: AtomicU32 = AtomicU32::new(0);
+            if on_clipboard_changed(hwnd) {
+                BUSY.store(0, Ordering::Relaxed);
+            } else if BUSY.fetch_add(1, Ordering::Relaxed) + 1 < BUSY_TRIES {
+                // Another app still holds it: this copy hasn't been read yet.
+                *LAST_SEQUENCE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                // SAFETY: as above.
+                unsafe { SetTimer(Some(hwnd), SETTLE_TIMER, SETTLE.as_millis() as u32, None) };
+            } else {
+                BUSY.store(0, Ordering::Relaxed);
+                tracing::info!("the clipboard stayed busy; a copy wasn't read");
+            }
         }
         return LRESULT(0);
     }
@@ -262,28 +305,35 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }
 
-fn on_clipboard_changed(hwnd: HWND) {
+/// Reads a new copy and hands it on. False when another app holds the
+/// clipboard, so it has to be tried again.
+fn on_clipboard_changed(hwnd: HWND) -> bool {
     // What NectarLink wrote (a phone's text) isn't sent back.
     // SAFETY: GetClipboardOwner has no preconditions.
     if unsafe { GetClipboardOwner() }.is_ok_and(|owner| owner == hwnd) {
-        return;
+        return true;
     }
     // Nothing takes it: leave the clipboard alone, unopened (#688).
     if !WANTED.get().is_none_or(|wanted| wanted()) && !rich_echo_possible() {
-        return;
+        return true;
     }
-    let (clip, no_history) =
-        read_limited_with_policy(Some(hwnd), true, WATCH_MAX_PNG_BYTES, WATCH_MAX_BITMAP_BYTES);
+    let limits =
+        Limits { text: WATCH_MAX_TEXT_UNITS, png: WATCH_MAX_PNG_BYTES, bitmap: WATCH_MAX_BITMAP_BYTES };
+    let Some((clip, no_history)) = try_read(Some(hwnd), true, limits) else { return false };
+    if fingerprint(&clip).is_none() {
+        // Something else was copied: what was before it is a new copy again.
+        *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
     // An app on the user's exclusion list (#1279): never saved or sent.
     if matches!(clip, Clip::Excluded) {
-        return;
+        return true;
     }
     // A password manager's: the listener decides, by the user's choice.
     if matches!(clip, Clip::Private) {
         if let Some(on_copy) = ON_COPY.get() {
             on_copy(clip, false);
         }
-        return;
+        return true;
     }
     if let Clip::Text { ref text, html: None, rtf: None } = clip {
         let restore = LAST_WRITTEN_RICH
@@ -296,20 +346,22 @@ fn on_clipboard_changed(hwnd: HWND) {
             .map(|(_, _, h, r)| (h.clone(), r.clone()));
         if let Some((saved_html, saved_rtf)) = restore {
             let _ = write_text(text, saved_html.as_deref(), saved_rtf.as_deref(), false);
-            return;
+            return true;
         }
     }
-    let Some(print) = fingerprint(&clip) else { return };
+    let Some(print) = fingerprint(&clip) else { return true };
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
-        if *last == Some(print) {
-            return;
+        let now = Instant::now();
+        if same_copy(print, *last, now) {
+            return true;
         }
-        *last = Some(print);
+        *last = Some((print, now));
     }
     if let Some(on_copy) = ON_COPY.get() {
         on_copy(clip, no_history);
     }
+    true
 }
 
 fn window() -> Option<HWND> {

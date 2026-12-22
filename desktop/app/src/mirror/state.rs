@@ -150,6 +150,22 @@ impl SavedWindows {
             .unwrap_or_default()
     }
 
+    /// Drops everything of `device`; whether there was anything.
+    pub(super) fn forget(&mut self, device: &DeviceId) -> bool {
+        let before = self.len();
+        let (id, theirs) = (device.to_string(), format!("{device}/"));
+        self.recent.remove(&id);
+        self.geometry.retain(|key, _| !key.starts_with(&theirs));
+        self.zoom.retain(|key, _| !key.starts_with(&theirs));
+        self.fixed.retain(|key| !key.starts_with(&theirs));
+        self.dark.retain(|key| !key.starts_with(&theirs));
+        self.len() != before
+    }
+
+    fn len(&self) -> usize {
+        self.recent.len() + self.geometry.len() + self.zoom.len() + self.fixed.len() + self.dark.len()
+    }
+
     pub(super) fn save(&self) {
         let path = Self::path();
         if let Ok(json) = serde_json::to_string_pretty(self) {
@@ -206,8 +222,6 @@ pub(super) struct State {
     pub(super) windows: HashMap<Window, Shown>,
     /// See [`take_focus_request`].
     pub(super) focus_requested: Option<Window>,
-    /// Most recently focused or interacted-with mirror window.
-    pub(super) active_window: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
     pub(super) last_focus_clip: Option<String>,
     /// Phones whose sound is coming in.
@@ -316,7 +330,6 @@ impl Default for State {
         Self {
             windows: HashMap::new(),
             focus_requested: None,
-            active_window: None,
             last_focus_clip: None,
             sound: HashSet::new(),
             stay_awake: HashSet::new(),
@@ -343,19 +356,14 @@ pub(super) fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
 
 pub(super) fn set_phase(window: Window, phase: Phase) {
     let showing = matches!(phase, Phase::Showing);
+    // Also when the stream was to start over, and didn't.
+    if matches!(phase, Phase::Ended(_)) {
+        stop_recording(window);
+    }
     let (showing, pending_notification) = state(|s| {
-        // A share with no window here (the phone's sound on its own, or the
-        // webcam's) never becomes the active window.
+        // Not a share with no window here (the phone's sound on its own, or
+        // the webcam's).
         let showing = showing && s.windows.contains_key(&window);
-        if showing && s.active_window.is_none() {
-            s.active_window = Some(window);
-        } else if !showing && s.active_window == Some(window) {
-            s.active_window = s
-                .windows
-                .iter()
-                .find(|(w, shown)| **w != window && matches!(shown.phase, Phase::Showing))
-                .map(|(w, _)| *w);
-        }
         let pending = s.windows.get_mut(&window).and_then(|shown| {
             shown.phase = phase;
             shown.pending_notification.take()
@@ -385,7 +393,7 @@ pub fn take_focus_request() -> Option<Window> {
     state(|s| s.focus_requested.take())
 }
 
-/// Every mirroring the PC asked for, oldest first.
+/// Every mirroring the PC asked for, by phone and then oldest first.
 pub fn windows() -> Vec<(Window, Shown)> {
     let mut all: Vec<_> = state(|s| s.windows.iter().map(|(w, s)| (*w, s.clone())).collect());
     all.sort_by_key(|(w, _)| (w.device.to_string(), w.session));

@@ -175,6 +175,7 @@ mod audio;
 mod decode;
 mod input;
 mod record;
+mod recording;
 mod state;
 mod window;
 
@@ -668,6 +669,7 @@ pub fn stop(window: Window) {
     if window.session == MIRROR_SCREEN {
         crate::hdc::window_closed(window.device);
     }
+    set_in_front(window, false);
     stop_recording(window);
     clear_window_buffers(&window);
     state(|s| {
@@ -853,7 +855,9 @@ pub fn on_event(event: &NodeEvent) {
         // Closed here: nothing to say. Stopped on the phone: say so.
         NodeEvent::Mirroring { device, session, on: false } => {
             let window = Window { device: *device, session: *session };
-            stop_recording(window);
+            if !is_restarting(&window) {
+                stop_recording(window);
+            }
             clear_window_buffers(&window);
             if *session == MIRROR_SCREEN {
                 let cleared_kb = state(|s| {
@@ -915,6 +919,7 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::DeviceRemoved(id) => {
             crate::hdc::forget(*id);
+            crate::device_gone::forget(*id);
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
                 s.all_apps.remove(id);

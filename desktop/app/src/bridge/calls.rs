@@ -398,7 +398,21 @@ impl qobject::PhoneCall {
         self.as_mut().set_voice_chat_starting(picked.as_ref().is_some_and(|(_, starting)| *starting));
         self.as_mut().set_voice_chat(QString::from(&picked.map(|(name, _)| name).unwrap_or_default()));
 
-        let view = calls::view();
+        // Joining the call log with thousands of contacts takes a while: off the
+        // window's thread, and only the newest one asked for is shown.
+        static ASKED: AtomicU64 = AtomicU64::new(0);
+        let asked = ASKED.fetch_add(1, Ordering::AcqRel) + 1;
+        let qt = self.qt_thread();
+        nectarlink_core::threads::spawn("calls-view", move || {
+            let view = calls::view();
+            if ASKED.load(Ordering::Acquire) == asked {
+                let _ = qt.queue(move |call| call.show_view(view));
+            }
+        });
+    }
+
+    /// Shows the call log, contacts and SIMs.
+    fn show_view(mut self: Pin<&mut Self>, view: calls::View) {
         if self.rust().last_view.as_ref() != Some(&view) {
             let last = self.rust().last_view.as_ref();
             let log_changed = last.is_none_or(|v| v.call_log != view.call_log);

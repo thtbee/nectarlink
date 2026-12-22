@@ -521,8 +521,7 @@ pub fn magnify(peer: &DeviceId, action: nectarlink_core::MagnifyAction) -> Resul
 /// Clears any active remote-input state owned by `peer` (e.g. when
 /// `remote_input` is turned off).
 pub fn stop_all(peer: DeviceId) {
-    #[cfg(windows)]
-    platform::magnifier::reset_for(peer);
+    crate::magnifier::reset_for(peer);
     crate::pointer_in::leave(&peer);
     let _ = crate::input_share::leave_remote_for(peer);
     release_peer(
@@ -541,8 +540,7 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::LinkChanged { link: LinkState::Offline { .. }, device, .. }
         | NodeEvent::DeviceRemoved(device) => {
-            #[cfg(windows)]
-            platform::magnifier::reset_for(*device);
+            crate::magnifier::reset_for(*device);
             crate::pointer_in::leave(device);
             let _ = crate::input_share::leave_remote_for(*device);
             release_peer(

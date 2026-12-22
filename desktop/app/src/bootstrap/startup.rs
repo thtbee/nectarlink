@@ -20,10 +20,10 @@ impl Platform for DesktopPlatform {
         Some(bridge::report::own_facts())
     }
     fn start_ringing(&self) {
-        platform::sound::start_ringing();
+        ring_sound::ring();
     }
     fn stop_ringing(&self) {
-        platform::sound::stop_ringing();
+        ring_sound::stop_ring();
     }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         platform::clipboard::write(text)?;

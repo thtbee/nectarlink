@@ -302,6 +302,8 @@ impl Memory {
         let blocked = self.entries.iter().any(|entry| {
             entry.matches(key)
                 && entry.runs >= BLOCK_AFTER_RUNS
+                // Noted while the clock was ahead: it would block until then.
+                && entry.last_day <= today
                 && today < entry.last_day.saturating_add(RETRY_AFTER_DAYS)
         });
         blocked.then_some(Skip::FailedBefore)
@@ -401,8 +403,13 @@ pub fn take_in_use(data_dir: &Path) -> Vec<InUse> {
 
 /// Runtimes the vendors' encoder DLLs drive, by GPU vendor: a crash in one
 /// while that vendor's encoder was in use is the encoder's too.
-const VENDOR_RUNTIMES: [(u32, &str); 3] =
-    [(0x1002, "amfrt64.dll"), (0x10DE, "nvencodeapi64.dll"), (0x8086, "libmfxhw64.dll")];
+const VENDOR_RUNTIMES: [(u32, &str); 4] = [
+    (0x1002, "amfrt64.dll"),
+    (0x10DE, "nvencodeapi64.dll"),
+    (0x8086, "libmfxhw64.dll"),
+    // 11th generation processors and later, and Arc.
+    (0x8086, "libmfx64-gen.dll"),
+];
 
 /// Whether a crash at `location` (`amdh264enc64.dll+0x1a2b`) with the stack
 /// `frames` (`a.dll+0x10, b.dll+0x20`, innermost first) was in `encoder`: in
@@ -614,6 +621,27 @@ mod tests {
     }
 
     #[test]
+    fn failures_noted_with_the_clock_ahead_dont_count() {
+        let gpu = key(Surface::Gpu);
+        let mut memory = Memory::load(None, 1);
+        memory.entries.push(Entry {
+            clsid: gpu.clsid.clone(),
+            codec: gpu.codec.clone(),
+            surface: gpu.surface,
+            adapter: gpu.adapter.unwrap(),
+            logic: LOGIC_VERSION,
+            stage: "output_wait".into(),
+            error: 1,
+            runs: 5,
+            run: 0,
+            first_day: DAY,
+            last_day: DAY,
+        });
+        assert_eq!(memory.skip(&gpu, DAY, at(0)), Some(Skip::FailedBefore));
+        assert_eq!(memory.skip(&gpu, DAY - 1000, at(0)), None);
+    }
+
+    #[test]
     fn a_success_forgets_the_failures() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(FILE_NAME);
@@ -697,6 +725,12 @@ mod tests {
             Some("ntdll.dll+0x9f1c, amdh264enc64.dll+0x4410, mfplat.dll+0x10")
         ));
         assert!(crashed_in(&amd, "amfrt64.dll+0x2c0", None), "AMD's runtime under it");
+        let mut intel = amd_encoder();
+        intel.adapter.vendor = 0x8086;
+        intel.dll = Some("mfx_mft_h264ve_64.dll".into());
+        assert!(crashed_in(&intel, "libmfxhw64.dll+0x10", None));
+        assert!(crashed_in(&intel, "libmfx64-gen.dll+0x10", None), "Intel's newer runtime");
+        assert!(!crashed_in(&amd, "libmfx64-gen.dll+0x10", None));
     }
 
     #[test]

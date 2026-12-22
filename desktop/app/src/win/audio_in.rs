@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The PC's microphone as 16-bit mono PCM at a rate the caller picks, from
 //! the default communications microphone (WASAPI shared capture, converted
-//! by Windows): for a phone call's sound on this PC (`call.audio`).
+//! by Windows): for a phone call's sound on this PC (`call.audio`). When
+//! the microphone goes away, or another is the one to use, it goes on with
+//! that.
 
 #![allow(unsafe_code)]
 
@@ -17,10 +19,10 @@ use std::{
 
 use windows::Win32::{
     Media::Audio::{
-        AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-        AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE, IAudioCaptureClient, IAudioClient,
-        IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, WAVE_FORMAT_PCM, WAVEFORMATEX, eCapture,
-        eCommunications, eConsole,
+        AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
+        AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE,
+        IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+        WAVE_FORMAT_PCM, WAVEFORMATEX, eCapture, eCommunications, eConsole,
     },
     System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize},
 };
@@ -84,7 +86,7 @@ pub struct Recorder {
 impl Recorder {
     /// Starts recording from `device` (an endpoint ID from
     /// [`super::audio::input_devices`]; the default communications microphone
-    /// when `None` or gone); `on_pcm` gets each piece of sound as it comes, on
+    /// when `None` or, for as long as it is, gone); `on_pcm` gets each piece of sound as it comes, on
     /// the recorder's thread. An error if there's no microphone to record.
     pub fn start(
         device: Option<String>,
@@ -100,14 +102,9 @@ impl Recorder {
                 // SAFETY: COM for this thread only, undone below.
                 let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
                 match open(device.as_deref(), rate) {
-                    Ok((client, capture)) => {
+                    Ok(first) => {
                         let _ = ready.send(Ok(()));
-                        while keep.load(Ordering::Acquire) {
-                            std::thread::sleep(Duration::from_millis(10));
-                            drain(&capture, &mut on_pcm);
-                        }
-                        // SAFETY: the client this thread started.
-                        let _ = unsafe { client.Stop() };
+                        record(&keep, first, || open(device.as_deref(), rate), &mut on_pcm);
                     }
                     Err(e) => {
                         let _ = ready.send(Err(e));
@@ -138,42 +135,187 @@ impl Drop for Recorder {
     }
 }
 
-fn open(device: Option<&str>, rate: u32) -> Result<(IAudioClient, IAudioCaptureClient), MicError> {
+/// A microphone being recorded.
+trait Source {
+    /// Hands on the sound that's ready. An error once the microphone is gone.
+    fn drain(&mut self, on_pcm: &mut dyn FnMut(Vec<u8>)) -> Result<(), MicError>;
+    /// Whether another microphone is the one to record now.
+    fn outdated(&mut self) -> bool;
+}
+
+/// How often the sound that's ready is picked up.
+const PICK_UP: Duration = Duration::from_millis(10);
+
+/// Records `source` until `keep` is off, and then whatever `open` gives, each
+/// time the microphone goes away or another should be used.
+fn record<S: Source>(
+    keep: &AtomicBool,
+    source: S,
+    mut open: impl FnMut() -> Result<S, MicError>,
+    on_pcm: &mut dyn FnMut(Vec<u8>),
+) {
+    let mut current = Some(source);
+    let mut failures = 0;
+    while keep.load(Ordering::Acquire) {
+        std::thread::sleep(PICK_UP);
+        let Some(source) = current.as_mut() else {
+            match open() {
+                Ok(next) => {
+                    tracing::info!("recording a microphone again");
+                    current = Some(next);
+                    failures = 0;
+                }
+                Err(e) => {
+                    failures += 1;
+                    if failures == 1 {
+                        tracing::warn!(error = %e, "no microphone to go on with; looking for one");
+                    }
+                    wait(keep, retry_after(failures));
+                }
+            }
+            continue;
+        };
+        if let Err(e) = source.drain(on_pcm) {
+            tracing::warn!(error = %e, "the microphone stopped; opening it, or the next one, again");
+            current = None;
+        } else if source.outdated() {
+            tracing::info!("the microphone to record changed");
+            current = None;
+        }
+    }
+}
+
+/// How long until a microphone is looked for again, after this many tries in
+/// a row that found none.
+fn retry_after(failures: u32) -> Duration {
+    Duration::from_millis(200 << failures.saturating_sub(1).min(4)).min(Duration::from_secs(2))
+}
+
+/// Waits, but not longer than the recorder lives.
+fn wait(keep: &AtomicBool, most: Duration) {
+    let until = std::time::Instant::now() + most;
+    while keep.load(Ordering::Acquire) && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// A microphone Windows records for us.
+struct Mic {
+    enumerator: IMMDeviceEnumerator,
+    client: IAudioClient,
+    capture: IAudioCaptureClient,
+    /// The microphone chosen in Settings.
+    chosen: Option<String>,
+    /// The one that was first choice when this opened (it may be another
+    /// that's recorded, when the first wouldn't).
+    first: Option<String>,
+    /// [`super::audio::device_changes`] when `first` was last looked up.
+    changes: u64,
+    /// Times Windows said sound was lost because it wasn't picked up in time.
+    lost: u32,
+}
+
+impl Source for Mic {
+    fn drain(&mut self, on_pcm: &mut dyn FnMut(Vec<u8>)) -> Result<(), MicError> {
+        // SAFETY: each buffer is read before it's released, in the format `start_on` set (2 bytes a frame).
+        unsafe {
+            while self.capture.GetNextPacketSize()? > 0 {
+                let mut data: *mut u8 = std::ptr::null_mut();
+                let (mut frames, mut flags) = (0u32, 0u32);
+                self.capture.GetBuffer(&mut data, &mut frames, &mut flags, None, None)?;
+                if flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0 {
+                    self.lost += 1;
+                }
+                let bytes = frames as usize * 2;
+                let pcm = if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null() {
+                    vec![0u8; bytes]
+                } else {
+                    std::slice::from_raw_parts(data, bytes).to_vec()
+                };
+                self.capture.ReleaseBuffer(frames)?;
+                if !pcm.is_empty() {
+                    on_pcm(pcm);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn outdated(&mut self) -> bool {
+        let now = super::audio::device_changes();
+        if now == self.changes {
+            return false;
+        }
+        self.changes = now;
+        let first = candidates(&self.enumerator, self.chosen.as_deref()).0;
+        // With none left, this one says so itself.
+        first.first().is_some_and(|(_, id)| Some(id) != self.first.as_ref())
+    }
+}
+
+impl Drop for Mic {
+    fn drop(&mut self) {
+        // SAFETY: the client this started.
+        let _ = unsafe { self.client.Stop() };
+        // The first packet always says so.
+        if self.lost > 1 {
+            tracing::info!(times = self.lost - 1, "some of the microphone's sound was lost");
+        }
+    }
+}
+
+/// The microphones to try, with their IDs: the chosen one while it's plugged
+/// in and on, then Windows' default communications one, then its default one,
+/// as a PC whose communications default is a turned-off or virtual device
+/// still talks. And why there was no default, if there wasn't.
+fn candidates(
+    enumerator: &IMMDeviceEnumerator,
+    chosen: Option<&str>,
+) -> (Vec<(IMMDevice, String)>, Option<MicError>) {
+    let mut missing = None;
+    let mut found: Vec<(IMMDevice, String)> = Vec::new();
+    // SAFETY: an endpoint ID from input_devices, and plain enumerator calls.
+    let chosen =
+        chosen.and_then(|id| unsafe { enumerator.GetDevice(&windows::core::HSTRING::from(id)) }.ok());
+    let defaults = [eCommunications, eConsole].map(|role| {
+        // SAFETY: as above.
+        unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, role) }
+            .inspect_err(|e| {
+                missing.get_or_insert_with(|| mic_error(e.code()));
+            })
+            .ok()
+    });
+    for device in std::iter::once(chosen).chain(defaults).flatten() {
+        // SAFETY: a plain endpoint call.
+        let active = unsafe { device.GetState() }.is_ok_and(|s| s == DEVICE_STATE_ACTIVE);
+        let id = super::audio::device_id_string(&device).unwrap_or_default();
+        if active && !found.iter().any(|(_, known)| *known == id) {
+            found.push((device, id));
+        }
+    }
+    (found, missing)
+}
+
+fn open(device: Option<&str>, rate: u32) -> Result<Mic, MicError> {
     // SAFETY: COM on this thread (the recorder's).
     let enumerator: IMMDeviceEnumerator = unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }?;
-    // The chosen microphone while it's plugged in and on, then Windows'
-    // default communications one, then its default one: a PC whose
-    // communications default is a turned-off or virtual device still talks.
-    let mut tried: Vec<String> = Vec::new();
-    let mut last = MicError::Missing;
-    let chosen = device.and_then(|id| {
-        // SAFETY: an endpoint ID from input_devices.
-        unsafe { enumerator.GetDevice(&windows::core::HSTRING::from(id)) }.ok()
-    });
-    for role in [None, Some(eCommunications), Some(eConsole)] {
-        let candidate = match role {
-            None => chosen.clone(),
-            // SAFETY: a plain enumerator call.
-            Some(role) => match unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, role) } {
-                Ok(d) => Some(d),
-                Err(e) => {
-                    if last == MicError::Missing {
-                        last = e.into();
-                    }
-                    None
-                }
-            },
-        };
-        let Some(candidate) = candidate else { continue };
-        // SAFETY: a plain endpoint call.
-        let active = unsafe { candidate.GetState() }.is_ok_and(|s| s == DEVICE_STATE_ACTIVE);
-        let id = super::audio::device_id_string(&candidate).unwrap_or_default();
-        if !active || tried.contains(&id) {
-            continue;
-        }
-        tried.push(id);
-        match start_on(&candidate, rate) {
-            Ok(opened) => return Ok(opened),
+    let changes = super::audio::device_changes();
+    let (found, missing) = candidates(&enumerator, device);
+    let first = found.first().map(|(_, id)| id.clone());
+    let mut last = missing.unwrap_or(MicError::Missing);
+    for (candidate, _) in &found {
+        match start_on(candidate, rate) {
+            Ok((client, capture)) => {
+                return Ok(Mic {
+                    enumerator,
+                    client,
+                    capture,
+                    chosen: device.map(str::to_owned),
+                    first,
+                    changes,
+                    lost: 0,
+                });
+            }
             Err(e) => {
                 tracing::info!(error = %e, "can't record this microphone, trying the next");
                 // Denied says the most: the others would be denied too.
@@ -201,11 +343,12 @@ fn start_on(device: &IMMDevice, rate: u32) -> Result<(IAudioClient, IAudioCaptur
     // microphone's own to it.
     unsafe {
         let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
-        // 20 ms of buffer, in 100-ns units.
+        // Room for 200 ms, in 100-ns units: what's ready is picked up every
+        // 10 ms, so this adds no delay, and a busy PC loses nothing.
         client.Initialize(
             AUDCLNT_SHAREMODE_SHARED,
             AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-            200_000,
+            2_000_000,
             0,
             &format,
             None,
@@ -213,30 +356,6 @@ fn start_on(device: &IMMDevice, rate: u32) -> Result<(IAudioClient, IAudioCaptur
         let capture: IAudioCaptureClient = client.GetService()?;
         client.Start()?;
         Ok((client, capture))
-    }
-}
-
-/// Hands on every packet the microphone has ready.
-fn drain(capture: &IAudioCaptureClient, on_pcm: &mut impl FnMut(Vec<u8>)) {
-    // SAFETY: each buffer is read before it's released, in the format `open` set (2 bytes a frame).
-    unsafe {
-        while capture.GetNextPacketSize().is_ok_and(|n| n > 0) {
-            let mut data: *mut u8 = std::ptr::null_mut();
-            let (mut frames, mut flags) = (0u32, 0u32);
-            if capture.GetBuffer(&mut data, &mut frames, &mut flags, None, None).is_err() {
-                return;
-            }
-            let bytes = frames as usize * 2;
-            let pcm = if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null() {
-                vec![0u8; bytes]
-            } else {
-                std::slice::from_raw_parts(data, bytes).to_vec()
-            };
-            let _ = capture.ReleaseBuffer(frames);
-            if !pcm.is_empty() {
-                on_pcm(pcm);
-            }
-        }
     }
 }
 
@@ -254,6 +373,67 @@ mod tests {
         assert_eq!(mic_error(ERROR_NOT_FOUND.to_hresult()), MicError::Missing);
         assert_eq!(mic_error(AUDCLNT_E_DEVICE_INVALIDATED), MicError::Missing);
         assert!(matches!(mic_error(E_FAIL), MicError::Other(_)));
+    }
+
+    /// A microphone that gives its number once and is then unplugged, or
+    /// replaced by another.
+    struct Fake {
+        number: u8,
+        given: bool,
+        replaced: bool,
+    }
+
+    impl Fake {
+        fn new(number: u8) -> Fake {
+            Fake { number, given: false, replaced: false }
+        }
+    }
+
+    impl Source for Fake {
+        fn drain(&mut self, on_pcm: &mut dyn FnMut(Vec<u8>)) -> Result<(), MicError> {
+            if self.given {
+                return Err(MicError::Missing);
+            }
+            on_pcm(vec![self.number]);
+            // The replaced one would go on giving sound.
+            self.given = !self.replaced;
+            Ok(())
+        }
+
+        fn outdated(&mut self) -> bool {
+            self.replaced
+        }
+    }
+
+    #[test]
+    fn a_microphone_that_goes_away_is_followed_by_the_next() {
+        let keep = AtomicBool::new(true);
+        let (mut heard, mut opened) = (Vec::new(), 0u8);
+        record(
+            &keep,
+            Fake::new(0),
+            || {
+                opened += 1;
+                match opened {
+                    // Nothing plugged in for a moment.
+                    1 | 2 => Err(MicError::Missing),
+                    3 => Ok(Fake { replaced: true, ..Fake::new(1) }),
+                    n => Ok(Fake::new(n)),
+                }
+            },
+            &mut |pcm| {
+                heard.extend(pcm);
+                keep.store(heard.len() < 3, Ordering::Release);
+            },
+        );
+        assert_eq!(heard, [0, 1, 4]);
+    }
+
+    #[test]
+    fn a_microphone_is_looked_for_less_and_less_often() {
+        assert_eq!(retry_after(1), Duration::from_millis(200));
+        assert_eq!(retry_after(3), Duration::from_millis(800));
+        assert_eq!(retry_after(u32::MAX), Duration::from_secs(2));
     }
 
     /// Opens whatever microphone this PC has; skipped on one without any.

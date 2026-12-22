@@ -464,6 +464,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
+        // The volume buttons are the phone's own while it's a PC's speaker (#1641).
+        scope.launch { pcSpeakerPlayer.playing.collect { pcMedia.phoneIsSpeaker(it) } }
         // A PC connecting over Bluetooth, or going offline, changes the link's status. The
         // first look is when the core starts, once the activity log is ready for it.
         scope.launch(Dispatchers.Default) {

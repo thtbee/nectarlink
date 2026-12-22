@@ -92,14 +92,18 @@ pub(crate) fn decode_cf_rtf(bytes: &[u8]) -> Option<String> {
     s.starts_with("{\\rtf").then(|| s.to_owned())
 }
 
-/// The clipboard's text (`CF_UNICODETEXT`). The clipboard must be open.
-pub(super) fn read_unicode_text() -> Option<String> {
+/// The clipboard's text (`CF_UNICODETEXT`), unless it's more than `max`
+/// UTF-16 units: then it's left where it is, unread. The clipboard must be open.
+pub(super) fn read_unicode_text(max: usize) -> Option<String> {
     // SAFETY: the caller opened the clipboard; the data handle is valid until
     // it's closed, and the text is read within the block's size.
     unsafe {
         let handle = GetClipboardData(CF_UNICODETEXT).ok()?;
         let block = HGLOBAL(handle.0);
         let units = GlobalSize(block) / 2;
+        if units > max {
+            return None;
+        }
         let data = GlobalLock(block).cast::<u16>();
         if data.is_null() {
             return None;
@@ -114,7 +118,9 @@ pub(super) fn read_unicode_text() -> Option<String> {
 
 /// The copied text, for a glance at it (the Shelf): only text, never an
 /// image or rich formats, and read only when the clipboard changed since the
-/// last glance (#688). Content marked private reads as nothing.
+/// last glance (#688). Content marked private reads as nothing, and so does a
+/// text too long to send. Never waits long for a busy clipboard: it's called on
+/// the window's thread, and the next glance looks again.
 pub fn peek_text() -> Option<String> {
     static LAST: Mutex<Option<(u32, u64, Option<String>)>> = Mutex::new(None);
     // SAFETY: no preconditions.
@@ -133,12 +139,12 @@ pub fn peek_text() -> Option<String> {
         || has(format("ExcludeClipboardContentFromMonitorProcessing"))
         || has(format("Clipboard Viewer Ignore"));
     let text = if has(CF_UNICODETEXT) && !private {
-        Opened::open(window()).and_then(|_open| {
-            if let Some(0) = read_dword(format("CanIncludeInClipboardHistory")) {
-                return None;
-            }
-            read_unicode_text().filter(|t| !t.trim().is_empty())
-        })
+        let _open = Opened::open_quickly(window())?;
+        if read_dword(format("CanIncludeInClipboardHistory")) == Some(0) {
+            None
+        } else {
+            read_unicode_text(WATCH_MAX_TEXT_UNITS).filter(|t| !t.trim().is_empty())
+        }
     } else {
         None
     };

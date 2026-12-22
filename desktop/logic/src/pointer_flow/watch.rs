@@ -167,6 +167,51 @@ impl EdgeWatch {
     }
 }
 
+/// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push, and
+/// the way back to where another one counts ([`REARM`]).
+const NEAR: i32 = 2 * REARM;
+
+/// A move of the PC's mouse as the hook sees it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Seen {
+    pub x: i32,
+    pub y: i32,
+    /// The hook's clock.
+    pub ms: u32,
+    /// Whether it may be part of a push (no button held, for one).
+    pub can_push: bool,
+}
+
+/// Picks the few moves [`EdgeWatch`] has to hear of. The hook sees every move
+/// of the PC's mouse, thousands a second with some, and nearly all of them are
+/// nowhere near the edge.
+#[derive(Debug, Default)]
+pub struct NearEdge {
+    /// The last move that wasn't passed on.
+    before: Option<Seen>,
+    near: bool,
+}
+
+impl NearEdge {
+    /// The moves to pass on now that `seen` happened, in order: it, when it's
+    /// near the edge facing the phone (`left` to `right` are the PC's screens
+    /// together) or just left it, and before it the one it came from, which
+    /// says how fast it got there.
+    pub fn pass(&mut self, side: Side, left: i32, right: i32, seen: Seen) -> [Option<Seen>; 2] {
+        let from_edge = match side {
+            Side::Left => seen.x - left,
+            Side::Right => right - 1 - seen.x,
+        };
+        let was_near = std::mem::replace(&mut self.near, from_edge < NEAR);
+        if self.near || was_near {
+            [self.before.take(), Some(seen)]
+        } else {
+            self.before = Some(seen);
+            [None, None]
+        }
+    }
+}
+
 /// `y` as a fraction of the way down from `top` to `bottom` (one past the last pixel).
 pub fn fraction(y: i32, top: i32, bottom: i32) -> f32 {
     let span = (bottom - top - 1).max(1) as f32;

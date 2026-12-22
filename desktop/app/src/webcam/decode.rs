@@ -121,7 +121,7 @@ impl WebcamSink for Sink {
         }
         let (screen, local_stop) = state(|s| {
             s.preferred_phone = Some(self.device);
-            let yielded = yield_to_camera(s);
+            let yielded = yield_to_camera(s, self.device);
             s.phase = Phase::Streaming {
                 source: Source::Camera,
                 device: Some(self.device),
@@ -241,6 +241,16 @@ pub fn probe_hevc() -> bool {
     })
 }
 
+/// This PC can't show `device`'s video: says so, and the phone stops filming
+/// (or sharing its screen) for nothing.
+fn give_up(device: DeviceId, source: Source, codec: &str) {
+    let reason = crate::mirror::cant_decode(codec);
+    let remote = state(|s| end_undecodable(s, device, source, reason));
+    spawn_remote_stop(remote);
+    refresh_idle_frame();
+    core_host::host().hub.changed(Changes::WEBCAM);
+}
+
 pub(super) fn decode(
     device: DeviceId,
     source: Source,
@@ -252,15 +262,7 @@ pub(super) fn decode(
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder for webcam");
-            state(|s| {
-                s.phase = Phase::Ended {
-                    reason: crate::i18n::tr!("Webcam", "This PC can't decode the phone's camera video."),
-                };
-                s.owns_mirror = false;
-                sync_mirror_tap(s);
-            });
-            refresh_idle_frame();
-            core_host::host().hub.changed(Changes::WEBCAM);
+            give_up(device, source, "h264");
             return;
         }
     };
@@ -309,6 +311,7 @@ pub(super) fn decode(
                         }
                         Err(error) => {
                             tracing::error!(codec = %config.codec, %error, "negotiated webcam decoder unavailable");
+                            give_up(device, source, &config.codec);
                             break;
                         }
                     }

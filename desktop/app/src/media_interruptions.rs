@@ -214,7 +214,7 @@ impl Interruptions {
 
     /// NectarLink is quitting: a notification's pause or lowering is undone,
     /// but media a call paused stays paused while the call goes on, as before
-    /// this worker. `call_volume::close` puts a lowered volume back after this.
+    /// this worker. `speakers::close` puts a lowered volume back after this.
     fn at_close(&self) -> Effects {
         Effects { paused: self.call.is_some_and(|c| c.paused), lowered: false }
     }

@@ -198,8 +198,14 @@ pub fn set_output(id: String) {
     }
     save(|s| s.phone_mic_output = Some(id));
     // Already playing: move there now rather than on the next start.
+    // Closing one output and opening another takes a moment: off the window's thread.
     if let Some(sink) = ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).upgrade() {
-        sink.restart();
+        nectarlink_core::threads::spawn("phone-mic-output", move || {
+            // One at a time, each with the output chosen by then.
+            static MOVING: Mutex<()> = Mutex::new(());
+            let _moving = MOVING.lock().unwrap_or_else(|e| e.into_inner());
+            sink.restart();
+        });
     }
     core_host::host().hub.changed(Changes::MIC);
 }
@@ -266,7 +272,21 @@ pub fn stop() {
 }
 
 pub fn on_event(event: &NodeEvent) {
-    set_phase(after(phase(), event));
+    let before = phase();
+    let now = after(before, event);
+    set_phase(now);
+    if let (Some(phone), Some(node)) = (replaced(before, now), core_host::node()) {
+        core_host::spawn(async move { node.mic_stop(phone).await });
+    }
+}
+
+/// The phone whose microphone another one's took the place of: it has to stop,
+/// or both would play here.
+fn replaced(before: Phase, now: Phase) -> Option<DeviceId> {
+    match (before, now) {
+        (Phase::Asking(old) | Phase::Live(old), Phase::Live(new)) if old != new => Some(old),
+        _ => None,
+    }
 }
 
 /// Where the microphone is after `event`.
@@ -432,6 +452,10 @@ mod tests {
         // Another phone stopping changes nothing here.
         assert_eq!(after(Phase::Asking(phone), &mic(other, false)), Phase::Asking(phone));
         assert_eq!(after(Phase::Live(phone), &NodeEvent::DeviceRemoved(phone)), Phase::Off);
+        // Another phone's microphone starts: the first one has to stop.
+        assert_eq!(replaced(Phase::Live(phone), Phase::Live(other)), Some(phone));
+        assert_eq!(replaced(Phase::Live(phone), Phase::Live(phone)), None);
+        assert_eq!(replaced(Phase::Live(phone), Phase::Off), None);
     }
 
     #[test]

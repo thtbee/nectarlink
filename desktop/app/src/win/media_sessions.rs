@@ -65,6 +65,36 @@ fn with_sessions<T>(f: impl FnOnce(&mut SessionIds<GlobalSystemMediaTransportCon
     f(SESSIONS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
 }
 
+/// How long an app has to answer. Its media session is served by the app
+/// itself: one that hangs would hold up the media of every other app.
+const ANSWER_WITHIN: Duration = Duration::from_secs(3);
+
+/// Waits for what `ask` started, but not longer than [`ANSWER_WITHIN`]. `ask`
+/// gets what to call with the answer: `answer(|done| operation.when(done))`.
+fn answer<T: 'static>(ask: impl FnOnce(Done<T>) -> windows::core::Result<()>) -> windows::core::Result<T> {
+    /// An answer on its way to the thread that asked.
+    struct Handover<T>(T);
+    // SAFETY: Windows gives the answer on a thread of the multithreaded
+    // apartment, and only threads of that apartment ask here, so the objects
+    // in it are used from where they may be.
+    unsafe impl<T> Send for Handover<T> {}
+
+    let (tx, rx) = mpsc::channel::<Handover<windows::core::Result<T>>>();
+    ask(Box::new(move |result| {
+        let _ = tx.send(Handover(result));
+    }))?;
+    match rx.recv_timeout(ANSWER_WITHIN) {
+        Ok(Handover(result)) => result,
+        Err(_) => Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult(),
+            "the app didn't answer",
+        )),
+    }
+}
+
+/// Takes an operation's result once it's there.
+type Done<T> = Box<dyn FnOnce(windows::core::Result<T>) + Send>;
+
 fn truncate_id_bytes(s: &str, max_bytes: usize) -> &str {
     if s.len() <= max_bytes {
         return s;

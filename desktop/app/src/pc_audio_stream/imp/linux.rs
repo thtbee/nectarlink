@@ -3,12 +3,11 @@
 use super::*;
 
 fn resolve_default_monitor_source() -> String {
-    let default_sink = std::process::Command::new("pactl")
-        .arg("get-default-sink")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    // With a limit: a sound server that hangs would hold the capture up.
+    let default_sink =
+        crate::platform::run_cmd_timeout("pactl", &["get-default-sink"], Duration::from_secs(1))
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
     format_monitor_source_name(default_sink.as_deref())
 }
 
@@ -83,6 +82,8 @@ fn capture_and_stream_once(recorder: &str) -> super::Run {
     };
     let mut target_watch = TargetWatch::new(wanted);
 
+    // Read first: a change while the recorder starts is seen below.
+    let mut changes = crate::speakers::changes();
     let monitor = resolve_default_monitor_source();
     let rate: u32 = 48_000;
     let channels: usize = 2;
@@ -122,17 +123,7 @@ fn capture_and_stream_once(recorder: &str) -> super::Run {
     };
 
     let mut enhancer = SpeakerEnhancer::new(rate);
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<(u32, u8, Vec<u8>)>(64);
-    let send_node = node.clone();
-    core_host::spawn(async move {
-        while let Some((r, ch, pcm)) = rx.recv().await {
-            for chunk in pcm.chunks(960) {
-                if send_node.send_pc_audio_pcm(&peer, r, ch, chunk.to_vec()).await.is_err() {
-                    return;
-                }
-            }
-        }
-    });
+    let (tx, sent) = send_to(&node, peer);
 
     // 480 stereo f32 frames = 10 ms = 3840 bytes.
     let frames_per_read = 480usize;
@@ -146,6 +137,16 @@ fn capture_and_stream_once(recorder: &str) -> super::Run {
         if target_watch.should_switch(&node) {
             run = Run::Done;
             break;
+        }
+        // One output is recorded: when the sound plays on another one now,
+        // record that.
+        let now = crate::speakers::changes();
+        if now != changes {
+            changes = now;
+            if resolve_default_monitor_source() != monitor {
+                run = Run::Done;
+                break;
+            }
         }
         if stdout.read_exact(&mut raw_buf).is_err() {
             break;
@@ -177,6 +178,9 @@ fn capture_and_stream_once(recorder: &str) -> super::Run {
 
     let _ = child.kill();
     let _ = child.wait();
+    if matches!(sent.why(), Some(nectarlink_core::Error::Denied)) {
+        refused(peer);
+    }
     if run == Run::Failed && is_enabled() {
         tracing::debug!(recorder, "the recorder for this PC's sound ended before giving any");
         run
