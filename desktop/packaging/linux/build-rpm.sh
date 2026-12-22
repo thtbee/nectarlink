@@ -53,10 +53,9 @@ done
 declare -A NEEDED=()
 for f in "${ELF_FILES[@]}"; do
     # Optional, loaded only when what they need is there: the FFmpeg video
-    # adapters (one per libavcodec version), Qt's GTK theme and its embedded
-    # (eglfs) display plugin.
+    # adapters (one per libavcodec version) and Qt's GTK theme.
     case "${f}" in
-        */libnectarlink-video-ffmpeg*|*/platformthemes/*|*/libqeglfs*) continue ;;
+        */libnectarlink-video-ffmpeg*|*/platformthemes/*) continue ;;
     esac
     while read -r lib; do
         [[ -n "${lib}" && -z "${BUNDLED[${lib}]:-}" ]] && NEEDED["${lib}"]=1

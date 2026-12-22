@@ -158,6 +158,7 @@ fn with_x11_display<R>(f: impl FnOnce(&X11Api, *mut std::ffi::c_void) -> Option<
         if borrow.is_none() {
             let dpy = unsafe { (api.open_display)(std::ptr::null()) };
             if !dpy.is_null() {
+                super::survive_x11_loss(dpy);
                 *borrow = Some(ThreadX11Display(dpy));
             }
         }
@@ -244,6 +245,35 @@ fn compute_window_crop(crop: RECT, src_w: u32, src_h: u32) -> (u32, u32, u32, u3
     (0, 0, src_w, src_h)
 }
 
+/// One row of an X11 picture, `bpp` bytes a pixel, as BGRA. `masks` say where
+/// a pixel's blue, green and red are; zeros where X11 doesn't say.
+fn row_to_bgra(src: &[u8], bpp: usize, masks: [u32; 3], dst: &mut [u8]) {
+    let usual = masks == [0xFF, 0xFF00, 0x00FF_0000] || masks.contains(&0);
+    if bpp == 4 && usual {
+        dst.copy_from_slice(src);
+        for px in dst.as_chunks_mut::<4>().0 {
+            px[3] = 0xFF;
+        }
+        return;
+    }
+    for (px, out) in src.chunks_exact(bpp).zip(dst.as_chunks_mut::<4>().0) {
+        *out = if usual {
+            [px[0], px[1], px[2], 0xFF]
+        } else {
+            // 10 bits a color, say: the top 8 of each.
+            let value = px.iter().rev().fold(0u32, |v, &b| (v << 8) | u32::from(b));
+            let [b, g, r] = masks.map(|mask| {
+                let color = (value & mask) >> mask.trailing_zeros();
+                match mask.count_ones() {
+                    bits @ 8.. => (color >> (bits - 8)) as u8,
+                    bits => (color << (8 - bits)) as u8,
+                }
+            });
+            [b, g, r, 0xFF]
+        };
+    }
+}
+
 fn capture_x11_window_in_process(xid: usize, out: &mut Vec<u8>) -> Option<(u32, u32)> {
     with_x11_display(|api, dpy| unsafe {
         // It's process-wide, and a window can vanish at any frame: set it once.
@@ -289,17 +319,12 @@ fn capture_x11_window_in_process(xid: usize, out: &mut Vec<u8>) -> Option<(u32, 
         let needed = (src_w as usize).checked_mul(src_h as usize)?.checked_mul(4)?;
         out.resize(needed, 0);
 
-        for y in 0..src_h as usize {
-            let src_row = (*img).data.add(y * bytes_per_line);
-            let dst_row_offset = y * (src_w as usize) * 4;
-            for x in 0..src_w as usize {
-                let px = src_row.add(x * bpp);
-                let dst_idx = dst_row_offset + x * 4;
-                out[dst_idx] = *px;
-                out[dst_idx + 1] = *px.add(1);
-                out[dst_idx + 2] = *px.add(2);
-                out[dst_idx + 3] = 0xFF;
-            }
+        let masks = [(*img).blue_mask, (*img).green_mask, (*img).red_mask].map(|mask| mask as u32);
+        for (y, row) in out.chunks_exact_mut(src_w as usize * 4).enumerate() {
+            // Xlib's picture has `bytes_per_line` bytes for each of its rows,
+            // checked above to hold a row of pixels.
+            let src = std::slice::from_raw_parts((*img).data.add(y * bytes_per_line), src_w as usize * bpp);
+            row_to_bgra(src, bpp, masks, row);
         }
 
         if let Some(destroy) = (*img).f.destroy_image {
@@ -458,6 +483,21 @@ pub(crate) fn scale_bgra(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_row_keeps_its_colors_in_every_layout() {
+        let mut out = [0; 8];
+        let usual = [0xFF, 0xFF00, 0x00FF_0000];
+        row_to_bgra(&[1, 2, 3, 0, 4, 5, 6, 0], 4, usual, &mut out);
+        assert_eq!(out, [1, 2, 3, 255, 4, 5, 6, 255]);
+        row_to_bgra(&[1, 2, 3, 4, 5, 6], 3, usual, &mut out);
+        assert_eq!(out, [1, 2, 3, 255, 4, 5, 6, 255]);
+        // 10 bits a color: full red, then half blue with full green.
+        let deep = [0x3FF, 0x3FF << 10, 0x3FF << 20];
+        let pixels = [0x3FFu32 << 20, (0x3FF << 10) | 0x200].map(u32::to_le_bytes).concat();
+        row_to_bgra(&pixels, 4, deep, &mut out);
+        assert_eq!(out, [0, 0, 255, 255, 128, 255, 0, 255]);
+    }
 
     #[test]
     fn import_reads_exactly_one_frame_and_stops_while_waiting() {

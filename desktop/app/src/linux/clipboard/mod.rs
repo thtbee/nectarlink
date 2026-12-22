@@ -16,7 +16,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
 use super::image::{self, Bitmap};
@@ -207,12 +207,28 @@ where
 
 /// `read` waits on other apps, so not on the connection's own thread: our own
 /// clip would then wait on the thread that has to send it.
+///
+/// One thread reads for all changes. A change during a read asks for one more
+/// read after it, however many there were.
 fn on_data_control_change() {
-    let _ = std::thread::Builder::new().name("clipboard-changed".into()).spawn(|| {
-        if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(read(), |clip| on_copy(clip, false));
-        }
+    static READER: OnceLock<Option<mpsc::SyncSender<()>>> = OnceLock::new();
+    let reader = READER.get_or_init(|| {
+        let (changed, changes) = mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .name("clipboard-changed".into())
+            .spawn(move || {
+                while changes.recv().is_ok() {
+                    if let Some(on_copy) = ON_COPY.get() {
+                        let _ = report_if_changed(read(), |clip| on_copy(clip, false));
+                    }
+                }
+            })
+            .ok()
+            .map(|_| changed)
     });
+    if let Some(reader) = reader {
+        let _ = reader.try_send(());
+    }
 }
 
 /// Follows the clipboard while another app has focus, on compositors with only
@@ -257,7 +273,10 @@ fn watcher_loop() {
     let mut seeded_from_qt = false;
     let mut last_seq = crate::bridge::native::ffi::linux_clipboard_sequence();
     loop {
-        let next_seq = crate::bridge::native::ffi::linux_clipboard_wait_change(last_seq, 2000);
+        // Every change is announced. Only the first read, which waits for Qt,
+        // is worth another look before one.
+        let wait = if seeded_from_qt { 10 * 60 * 1000 } else { 2000 };
+        let next_seq = crate::bridge::native::ffi::linux_clipboard_wait_change(last_seq, wait);
         if !seeded_from_qt {
             let mut is_priv = false;
             let mut has_files = false;

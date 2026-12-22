@@ -13,7 +13,7 @@
 use std::{
     collections::HashMap,
     ffi::{CString, c_char, c_int, c_void},
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
@@ -52,27 +52,19 @@ impl Keymap {
     }
 }
 
-/// The keymap for the desktop's current layout, compiled once. `None` when
-/// the layout can't be found or compiled: callers then must not type through
-/// uinput, since guessing a layout types the wrong characters.
+/// The keymap for the layout the desktop types with now. `None` when it can't
+/// be found or compiled: callers then must not type through uinput, since
+/// guessing a layout types the wrong characters.
 pub fn current() -> Option<Arc<Keymap>> {
-    // Niri says which of its layouts is active, and that changes as the user
-    // switches: ask it (at most once a second) and compile each layout once.
-    // If it can't say, typing would guess, so don't (D511).
-    if std::env::var_os("NIRI_SOCKET").is_some() {
-        return niri_layout().and_then(|layout| compiled(&layout));
+    // The user switches layouts while the app runs: asked again every second.
+    static LAST: Mutex<Option<(Instant, Option<Layout>)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if last.as_ref().is_none_or(|(at, _)| at.elapsed() >= Duration::from_secs(1)) {
+        *last = Some((Instant::now(), active_layout()));
     }
-    static KEYMAP: OnceLock<Option<Arc<Keymap>>> = OnceLock::new();
-    KEYMAP
-        .get_or_init(|| {
-            let layout = detect_layout()?;
-            let keymap = compile(&layout);
-            if keymap.is_none() {
-                tracing::warn!(layout = %layout.layout, "can't compile the keyboard layout");
-            }
-            keymap.map(Arc::new)
-        })
-        .clone()
+    let layout = last.as_ref().and_then(|(_, layout)| layout.clone())?;
+    drop(last);
+    compiled(&layout)
 }
 
 /// `layout`'s keymap, compiled the first time it's asked for.
@@ -90,33 +82,150 @@ fn compiled(layout: &Layout) -> Option<Arc<Keymap>> {
     keymap
 }
 
-/// Niri's active layout, as an XKB layout and variant.
-fn niri_layout() -> Option<Layout> {
-    static LAST: Mutex<Option<(Instant, Option<Layout>)>> = Mutex::new(None);
-    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((at, layout)) = last.as_ref()
-        && at.elapsed() < Duration::from_secs(1)
-    {
+/// The layout in use: what the desktop says, or the only one configured. With
+/// several and no word on which, `None` (D511).
+fn active_layout() -> Option<Layout> {
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+    let ask = |program: &str, args: &[&str]| {
+        super::run_cmd_timeout(program, args, Duration::from_secs(1))
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    if set("NIRI_SOCKET") {
+        return ask("niri", &["msg", "-j", "keyboard-layouts"])
+            .and_then(|json| parse_niri_layouts(&json))
+            .and_then(|name| named_layout(&name));
+    }
+    let named = if set("HYPRLAND_INSTANCE_SIGNATURE") {
+        ask("hyprctl", &["-j", "devices"]).and_then(|json| parse_hyprland_layout(&json))
+    } else if set("SWAYSOCK") {
+        ask("swaymsg", &["-r", "-t", "get_inputs"]).and_then(|json| parse_sway_layout(&json))
+    } else {
+        None
+    };
+    if let Some(layout) = named.and_then(|name| named_layout(&name)) {
+        return Some(layout);
+    }
+
+    let gnome = |key: &str| {
+        ask("gsettings", &["get", "org.gnome.desktop.input-sources", key])
+            .map(|text| parse_gnome_sources(&text))
+            .unwrap_or_default()
+    };
+    let sources = gnome("sources");
+    if sources.len() > 1 && super::desktop_is(&["gnome", "unity", "ubuntu"]) {
+        // The one used last is the one in use; another input method isn't a layout.
+        return gnome("mru-sources").into_iter().next().flatten();
+    }
+    let configured = detect_layouts(sources.into_iter().flatten().collect());
+    if configured.len() < 2 {
+        return configured.into_iter().next();
+    }
+    let index = if super::desktop_is(&["kde"]) {
+        kde_layout_index()
+    } else if std::env::var_os("WAYLAND_DISPLAY").is_none_or(|v| v.is_empty()) {
+        x11_layout_index()
+    } else {
+        None
+    };
+    index.and_then(|index| configured.into_iter().nth(index))
+}
+
+/// The layout a compositor calls `name` ("German (no dead keys)").
+fn named_layout(name: &str) -> Option<Layout> {
+    static KNOWN: Mutex<Vec<(String, Option<Layout>)>> = Mutex::new(Vec::new());
+    let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, layout)) = known.iter().find(|(n, _)| n == name) {
         return layout.clone();
     }
-    let layout = std::process::Command::new("niri")
-        .args(["msg", "-j", "keyboard-layouts"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| parse_niri_layouts(&String::from_utf8_lossy(&o.stdout)))
-        .and_then(|name| {
-            let rules = xkb_rules_xml()?;
-            let found = layout_for_description(&rules, &name);
-            if found.is_none() {
-                tracing::warn!(layout = %name, "Niri's keyboard layout isn't in the XKB rules");
-            }
-            found
-        });
-    *last = Some((Instant::now(), layout.clone()));
-    layout
+    let found = xkb_rules_xml().and_then(|rules| layout_for_description(&rules, name));
+    if found.is_none() {
+        tracing::warn!(layout = %name, "the keyboard layout isn't in the XKB rules");
+    }
+    known.push((name.to_owned(), found.clone()));
+    found
+}
+
+/// The keyboard whose layout counts: each has its own on these compositors, so
+/// our virtual one if it's listed, else the first that `main` picks.
+fn typing_keyboard<'a>(
+    keyboards: &'a [serde_json::Value],
+    name: &str,
+    main: impl Fn(&serde_json::Value) -> bool,
+) -> Option<&'a serde_json::Value> {
+    let ours = |k: &&serde_json::Value| {
+        let name = k.get(name).and_then(|n| n.as_str()).unwrap_or_default().to_ascii_lowercase();
+        name.replace(['-', '_'], " ").contains("nectarlink virtual input")
+    };
+    keyboards.iter().find(ours).or_else(|| keyboards.iter().find(|k| main(k)))
+}
+
+/// The active layout's name from `hyprctl -j devices`.
+pub(crate) fn parse_hyprland_layout(json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    let main = |k: &serde_json::Value| k.get("main").and_then(|m| m.as_bool()).unwrap_or(false);
+    let keyboard = typing_keyboard(value.get("keyboards")?.as_array()?, "name", main)?;
+    Some(keyboard.get("active_keymap")?.as_str()?.to_owned())
+}
+
+/// The active layout's name from `swaymsg -r -t get_inputs`.
+pub(crate) fn parse_sway_layout(json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    let main = |k: &serde_json::Value| k.get("xkb_active_layout_name").is_some_and(|n| n.is_string());
+    let keyboard = typing_keyboard(value.as_array()?, "name", main)?;
+    Some(keyboard.get("xkb_active_layout_name")?.as_str()?.to_owned())
+}
+
+/// The place of KDE's layout in use in its list.
+fn kde_layout_index() -> Option<usize> {
+    super::non_tokio(|| {
+        let conn = super::session_bus().ok()?;
+        if !super::dbus_name_has_owner(&conn, "org.kde.keyboard") {
+            return None;
+        }
+        let service = "org.kde.keyboard";
+        conn.call_method(Some(service), "/Layouts", Some("org.kde.KeyboardLayouts"), "getLayout", &())
+            .ok()?
+            .body()
+            .deserialize::<u32>()
+            .ok()
+            .map(|index| index as usize)
+    })
+}
+
+/// The X server's layout in use (its XKB group).
+fn x11_layout_index() -> Option<usize> {
+    const XKB_USE_CORE_KEYBOARD: std::ffi::c_uint = 0x100;
+    type Open = unsafe extern "C" fn(*const c_char) -> *mut c_void;
+    type Close = unsafe extern "C" fn(*mut c_void) -> c_int;
+    type GetState = unsafe extern "C" fn(*mut c_void, std::ffi::c_uint, *mut u8) -> c_int;
+    // SAFETY: functions of the system's libX11 by the signatures in XKBlib.h;
+    // the display is opened and closed here, and `state` is more than the 18
+    // bytes of an XkbStateRec, which starts with the group.
+    unsafe {
+        let lib = libc::dlopen(c"libX11.so.6".as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL);
+        if lib.is_null() {
+            return None;
+        }
+        let find = |name: &std::ffi::CStr| {
+            let found = libc::dlsym(lib, name.as_ptr());
+            (!found.is_null()).then_some(found)
+        };
+        let open = std::mem::transmute::<*mut c_void, Open>(find(c"XOpenDisplay")?);
+        let close = std::mem::transmute::<*mut c_void, Close>(find(c"XCloseDisplay")?);
+        let get_state = std::mem::transmute::<*mut c_void, GetState>(find(c"XkbGetState")?);
+        let display = open(std::ptr::null());
+        if display.is_null() {
+            return None;
+        }
+        super::survive_x11_loss(display);
+        #[repr(align(8))]
+        struct State([u8; 64]);
+        let mut state = State([0; 64]);
+        let status = get_state(display, XKB_USE_CORE_KEYBOARD, state.0.as_mut_ptr());
+        close(display);
+        (status == 0).then(|| usize::from(state.0[0]))
+    }
 }
 
 /// The active layout's name from `niri msg -j keyboard-layouts`
@@ -188,75 +297,74 @@ fn is_keypad(code: u16) -> bool {
 
 // ---- Finding the layout ----
 
-/// The layout the desktop types with, from (in order) the `XKB_DEFAULT_*`
-/// variables, GNOME's input sources, KDE's keyboard settings, and the
-/// system's keyboard configuration.
-pub fn detect_layout() -> Option<Layout> {
-    if let Some(layout) = from_env() {
-        return Some(layout);
+/// The layouts the desktop has, in its order, from the `XKB_DEFAULT_*`
+/// variables, GNOME's input sources (`gnome`), KDE's keyboard settings, or the
+/// system's keyboard configuration: the first of these that names any.
+fn detect_layouts(gnome: Vec<Layout>) -> Vec<Layout> {
+    let read = |path: &std::path::Path| std::fs::read_to_string(path).unwrap_or_default();
+    let kde = || dirs::config_dir().map(|d| parse_kxkbrc(&read(&d.join("kxkbrc")))).unwrap_or_default();
+    let debian = || parse_default_keyboard(&read("/etc/default/keyboard".as_ref()));
+    let xorg = || parse_xorg_keyboard(&read("/etc/X11/xorg.conf.d/00-keyboard.conf".as_ref()));
+    let mut found = from_env();
+    if found.is_empty() {
+        found = gnome;
     }
-    if let Some(layout) = std::process::Command::new("gsettings")
-        .args(["get", "org.gnome.desktop.input-sources", "sources"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| parse_gnome_sources(&String::from_utf8_lossy(&o.stdout)))
-    {
-        return Some(layout);
+    for more in [&kde as &dyn Fn() -> Vec<Layout>, &debian, &xorg] {
+        if found.is_empty() {
+            found = more();
+        }
     }
-    if let Some(layout) = dirs::config_dir()
-        .and_then(|d| std::fs::read_to_string(d.join("kxkbrc")).ok())
-        .and_then(|text| parse_kxkbrc(&text))
-    {
-        return Some(layout);
-    }
-    if let Some(layout) =
-        std::fs::read_to_string("/etc/default/keyboard").ok().and_then(|text| parse_default_keyboard(&text))
-    {
-        return Some(layout);
-    }
-    std::fs::read_to_string("/etc/X11/xorg.conf.d/00-keyboard.conf")
-        .ok()
-        .and_then(|text| parse_xorg_keyboard(&text))
+    found
 }
 
-fn from_env() -> Option<Layout> {
+fn from_env() -> Vec<Layout> {
     let var = |name: &str| std::env::var(name).unwrap_or_default().trim().to_owned();
-    let layout = first_of(&var("XKB_DEFAULT_LAYOUT"));
-    (!layout.is_empty()).then(|| Layout {
-        model: var("XKB_DEFAULT_MODEL"),
-        layout,
-        variant: first_of(&var("XKB_DEFAULT_VARIANT")),
-        options: var("XKB_DEFAULT_OPTIONS"),
-    })
+    each_layout(
+        &var("XKB_DEFAULT_LAYOUT"),
+        &var("XKB_DEFAULT_VARIANT"),
+        &var("XKB_DEFAULT_MODEL"),
+        &var("XKB_DEFAULT_OPTIONS"),
+    )
 }
 
-/// The first entry of a comma-separated XKB list ("de,us" -> "de").
-fn first_of(list: &str) -> String {
-    list.split(',').next().unwrap_or_default().trim().to_owned()
+/// The layouts of XKB's comma-separated lists: "us,ru" with the variants
+/// ",phonetic" is English, then phonetic Russian.
+fn each_layout(layouts: &str, variants: &str, model: &str, options: &str) -> Vec<Layout> {
+    let mut variants = variants.split(',');
+    layouts
+        .split(',')
+        .map(|layout| Layout {
+            model: model.to_owned(),
+            layout: layout.trim().to_owned(),
+            variant: variants.next().unwrap_or_default().trim().to_owned(),
+            options: options.to_owned(),
+        })
+        .filter(|l| !l.layout.is_empty())
+        .collect()
 }
 
-/// GNOME: `[('xkb', 'de+nodeadkeys'), ('ibus', 'mozc-jp')]`, first XKB source.
-/// An empty list (`@a(ss) []`) means GNOME follows the system layout.
-pub(crate) fn parse_gnome_sources(text: &str) -> Option<Layout> {
+/// GNOME: `[('xkb', 'de+nodeadkeys'), ('ibus', 'mozc-jp')]`, `None` for what
+/// isn't a layout. An empty list (`@a(ss) []`) means the system's layout.
+pub(crate) fn parse_gnome_sources(text: &str) -> Vec<Option<Layout>> {
+    let mut sources = Vec::new();
     let mut rest = text;
     while let Some(start) = rest.find("('") {
         rest = &rest[start + 2..];
-        let (kind, after) = rest.split_once("', '")?;
-        let (id, after) = after.split_once("')")?;
+        let Some((kind, after)) = rest.split_once("', '") else { break };
+        let Some((id, after)) = after.split_once("')") else { break };
         rest = after;
-        if kind == "xkb" && !id.is_empty() {
-            let (layout, variant) = id.split_once('+').unwrap_or((id, ""));
-            return Some(Layout { layout: layout.into(), variant: variant.into(), ..Layout::default() });
-        }
+        let (layout, variant) = id.split_once('+').unwrap_or((id, ""));
+        sources.push((kind == "xkb" && !id.is_empty()).then(|| Layout {
+            layout: layout.into(),
+            variant: variant.into(),
+            ..Layout::default()
+        }));
     }
-    None
+    sources
 }
 
 /// KDE: `~/.config/kxkbrc`, used only when `Use=true` (otherwise KDE keeps the system layout).
-pub(crate) fn parse_kxkbrc(text: &str) -> Option<Layout> {
+pub(crate) fn parse_kxkbrc(text: &str) -> Vec<Layout> {
     let mut in_layout = false;
     let mut values = HashMap::new();
     for line in text.lines() {
@@ -264,57 +372,43 @@ pub(crate) fn parse_kxkbrc(text: &str) -> Option<Layout> {
         if line.starts_with('[') {
             in_layout = line == "[Layout]";
         } else if in_layout && let Some((key, value)) = line.split_once('=') {
-            values.insert(key.trim().to_owned(), value.trim().to_owned());
+            values.insert(key.trim(), value.trim());
         }
     }
-    if values.get("Use").map(String::as_str) != Some("true") {
-        return None;
+    let value = |key: &str| values.get(key).copied().unwrap_or_default();
+    if value("Use") != "true" {
+        return Vec::new();
     }
-    let layout = first_of(values.get("LayoutList")?);
-    (!layout.is_empty()).then(|| Layout {
-        model: values.get("Model").cloned().unwrap_or_default(),
-        layout,
-        variant: first_of(values.get("VariantList").map(String::as_str).unwrap_or_default()),
-        options: values.get("Options").cloned().unwrap_or_default(),
-    })
+    each_layout(value("LayoutList"), value("VariantList"), value("Model"), value("Options"))
 }
 
 /// Debian and Ubuntu: `/etc/default/keyboard` (`XKBLAYOUT="de"`, ...).
-pub(crate) fn parse_default_keyboard(text: &str) -> Option<Layout> {
+pub(crate) fn parse_default_keyboard(text: &str) -> Vec<Layout> {
     let mut values = HashMap::new();
     for line in text.lines() {
         if let Some((key, value)) = line.trim().split_once('=') {
-            values.insert(key.trim(), value.trim().trim_matches('"').to_owned());
+            values.insert(key.trim(), value.trim().trim_matches('"'));
         }
     }
-    let layout = first_of(values.get("XKBLAYOUT")?);
-    (!layout.is_empty()).then(|| Layout {
-        model: values.get("XKBMODEL").cloned().unwrap_or_default(),
-        layout,
-        variant: first_of(values.get("XKBVARIANT").map(String::as_str).unwrap_or_default()),
-        options: values.get("XKBOPTIONS").cloned().unwrap_or_default(),
-    })
+    let value = |key: &str| values.get(key).copied().unwrap_or_default();
+    each_layout(value("XKBLAYOUT"), value("XKBVARIANT"), value("XKBMODEL"), value("XKBOPTIONS"))
 }
 
 /// Fedora, Arch and others: `/etc/X11/xorg.conf.d/00-keyboard.conf`
 /// (`Option "XkbLayout" "de"`), as written by `localectl`.
-pub(crate) fn parse_xorg_keyboard(text: &str) -> Option<Layout> {
-    let mut layout = Layout::default();
+pub(crate) fn parse_xorg_keyboard(text: &str) -> Vec<Layout> {
+    let mut values = HashMap::new();
     for line in text.lines() {
-        let mut parts = line.split('"').map(str::trim).filter(|p| !p.is_empty());
-        if parts.next() != Some("Option") {
-            continue;
-        }
-        let (Some(key), Some(value)) = (parts.next(), parts.next()) else { continue };
-        match key {
-            "XkbModel" => layout.model = value.into(),
-            "XkbLayout" => layout.layout = first_of(value),
-            "XkbVariant" => layout.variant = first_of(value),
-            "XkbOptions" => layout.options = value.into(),
-            _ => {}
+        // Option "XkbVariant" ",phonetic"
+        let parts: Vec<&str> = line.split('"').collect();
+        if let [option, key, _, value, ..] = parts[..]
+            && option.trim() == "Option"
+        {
+            values.insert(key, value);
         }
     }
-    (!layout.layout.is_empty()).then_some(layout)
+    let value = |key: &str| values.get(key).copied().unwrap_or_default();
+    each_layout(value("XkbLayout"), value("XkbVariant"), value("XkbModel"), value("XkbOptions"))
 }
 
 // ---- Compiling it with libxkbcommon ----
@@ -440,30 +534,46 @@ mod tests {
         assert_eq!(found("Klingon"), None);
     }
 
-    #[test]
-    fn reads_the_layout_from_each_desktop() {
-        let gnome = parse_gnome_sources("[('ibus', 'mozc-jp'), ('xkb', 'de+nodeadkeys'), ('xkb', 'us')]\n");
-        assert_eq!(gnome.map(|l| (l.layout, l.variant)), Some(("de".into(), "nodeadkeys".into())));
-        assert_eq!(parse_gnome_sources("@a(ss) []\n"), None);
+    fn names(layouts: &[Layout]) -> Vec<(&str, &str)> {
+        layouts.iter().map(|l| (l.layout.as_str(), l.variant.as_str())).collect()
+    }
 
-        let kde = "[Layout]\nDisplayNames=,\nLayoutList=fr,us\nModel=pc105\nUse=true\nVariantList=azerty,\n";
-        let kde = parse_kxkbrc(kde).unwrap();
-        assert_eq!(
-            (kde.layout.as_str(), kde.variant.as_str(), kde.model.as_str()),
-            ("fr", "azerty", "pc105")
+    #[test]
+    fn reads_every_layout_from_each_desktop() {
+        let gnome = parse_gnome_sources("[('ibus', 'mozc-jp'), ('xkb', 'de+nodeadkeys'), ('xkb', 'us')]\n");
+        assert!(gnome[0].is_none(), "an input method isn't a layout");
+        let gnome: Vec<Layout> = gnome.into_iter().flatten().collect();
+        assert_eq!(names(&gnome), [("de", "nodeadkeys"), ("us", "")]);
+        assert!(parse_gnome_sources("@a(ss) []\n").is_empty());
+
+        let kde = parse_kxkbrc(
+            "[Layout]\nDisplayNames=,\nLayoutList=us,ru\nModel=pc105\nUse=true\nVariantList=,phonetic\n",
         );
-        assert_eq!(
-            parse_kxkbrc("[Layout]\nLayoutList=fr\nUse=false\n"),
-            None,
-            "Use=false keeps the system layout"
-        );
+        assert_eq!(names(&kde), [("us", ""), ("ru", "phonetic")]);
+        assert_eq!(kde[1].model, "pc105");
+        let unused = parse_kxkbrc("[Layout]\nLayoutList=fr\nUse=false\n");
+        assert!(unused.is_empty(), "Use=false keeps the system layout");
 
         let debian = "XKBMODEL=\"pc105\"\nXKBLAYOUT=\"de,us\"\nXKBVARIANT=\"\"\nXKBOPTIONS=\"\"\n";
-        assert_eq!(parse_default_keyboard(debian).map(|l| l.layout), Some("de".into()));
+        assert_eq!(names(&parse_default_keyboard(debian)), [("de", ""), ("us", "")]);
 
-        let xorg = "Section \"InputClass\"\n        Identifier \"system-keyboard\"\n        Option \"XkbLayout\" \"ch\"\n        Option \"XkbVariant\" \"fr\"\nEndSection\n";
-        let xorg = parse_xorg_keyboard(xorg).unwrap();
-        assert_eq!((xorg.layout.as_str(), xorg.variant.as_str()), ("ch", "fr"));
+        let xorg = "Section \"InputClass\"\n        Identifier \"system-keyboard\"\n        Option \"XkbLayout\" \"us,ch\"\n        Option \"XkbVariant\" \",fr\"\nEndSection\n";
+        assert_eq!(names(&parse_xorg_keyboard(xorg)), [("us", ""), ("ch", "fr")]);
+    }
+
+    #[test]
+    fn our_own_keyboards_layout_counts_where_each_has_one() {
+        let real = r#"{"name":"at-translated-set-2-keyboard","main":true,"active_keymap":"Russian"}"#;
+        let ours = r#"{"name":"nectarlink-virtual-input","main":false,"active_keymap":"English (US)"}"#;
+        let hyprland = |list: &str| parse_hyprland_layout(&format!(r#"{{"keyboards":[{list}]}}"#));
+        assert_eq!(hyprland(real).as_deref(), Some("Russian"));
+        assert_eq!(hyprland(&format!("{real},{ours}")).as_deref(), Some("English (US)"));
+        assert_eq!(hyprland(""), None);
+
+        let sway = r#"[{"name":"Mouse","type":"pointer"},
+            {"name":"AT Keyboard","type":"keyboard","xkb_active_layout_name":"German"},
+            {"name":"NectarLink Virtual Input","type":"keyboard","xkb_active_layout_name":"Russian"}]"#;
+        assert_eq!(parse_sway_layout(sway).as_deref(), Some("Russian"));
     }
 
     fn layout(name: &str, variant: &str) -> Keymap {

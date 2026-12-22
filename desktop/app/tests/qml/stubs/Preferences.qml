@@ -561,6 +561,16 @@ QtObject {
     function ringSoundPatterns() { return "" }
     function saveObs(port, password, replacePassword) {}
     property bool sendToMenu: false
+    property string desktopShortcutsJson: ""
+    property int shortcutChangesAsked: 0
+    function refreshDesktopShortcuts() {}
+    function changeDesktopShortcuts() { shortcutChangesAsked++ }
+    property bool canTell: true
+    function canTellIfUsed() { return canTell }
+    function setAutomationRuleDevice(ruleId, device) {
+        automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { device: device || undefined }) : r))
+    }
     function setAutomationRuleEnabled(ruleId, enabled) {
         automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
             .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))

@@ -15,6 +15,10 @@ use std::{
 
 const ALLOWED_URL_SCHEMES: &[&str] = &["http", "https", "mailto", "tel", "sms", "mms", "geo", "nectarlink"];
 
+/// How long the portal or the file manager has to take something to open: long
+/// enough for a file manager that starts cold, or it would open twice.
+const OPEN_WITHIN: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// Spawns `cmd` with null stdio and reaps the child in a background thread so
 /// terminated subprocesses never remain as `<defunct>` zombies.
 fn spawn_and_reap(mut cmd: Command) -> std::io::Result<()> {
@@ -25,10 +29,36 @@ fn spawn_and_reap(mut cmd: Command) -> std::io::Result<()> {
     Ok(())
 }
 
-fn spawn_detached(program: &str, args: &[&str]) -> Result<(), String> {
+pub(crate) fn spawn_detached(program: &str, args: &[&str]) -> Result<(), String> {
     let mut cmd = Command::new(program);
     cmd.args(args);
     spawn_and_reap(cmd).map_err(|e| format!("{program}: {e}"))
+}
+
+/// Opens the first of `programs` that starts here; whether one did. One that
+/// ends with an error right away (a settings page this version doesn't have)
+/// didn't.
+pub(crate) fn open_first(programs: &[(&str, &[&str])]) -> bool {
+    programs.iter().any(|(program, args)| {
+        let started = Command::new(program)
+            .args(*args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        let Ok(mut child) = started else { return false };
+        for _ in 0..10 {
+            match child.try_wait() {
+                Ok(Some(status)) => return status.success(),
+                Ok(None) => std::thread::sleep(std::time::Duration::from_millis(50)),
+                Err(_) => return false,
+            }
+        }
+        let _ = std::thread::Builder::new().name("child-reaper".into()).spawn(move || {
+            let _ = child.wait();
+        });
+        true
+    })
 }
 
 /// Validates that `url` uses an allowed scheme (`http`, `https`, `mailto`, `tel`,
@@ -71,7 +101,7 @@ pub fn open_url(url: &str) -> Result<(), String> {
 
     if !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
@@ -180,7 +210,7 @@ pub fn open_file(path: &Path) -> Result<(), String> {
     if !cfg!(test)
         && let Ok(file) = fs::File::open(path)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
@@ -216,7 +246,7 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
 
     if !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if super::dbus_name_has_owner(&conn, "org.freedesktop.FileManager1")
@@ -280,7 +310,7 @@ pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
     if !uris.is_empty()
         && !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             let items: Vec<&str> = uris.iter().map(String::as_str).collect();
@@ -333,41 +363,89 @@ fn split_args(arguments: &str) -> Vec<String> {
     out
 }
 
-/// Locks the current user session (`loginctl lock-session` or `xdg-screensaver lock`).
+/// Runs `program` to its end within a few seconds; its own words on failure.
+fn run_to_end(program: &str, args: &[&str]) -> Result<(), String> {
+    match super::run_cmd_timeout(program, args, std::time::Duration::from_secs(5)) {
+        Some(out) if out.status.success() => Ok(()),
+        Some(out) => Err(format!(
+            "{program} exited with {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )),
+        None => Err(format!("{program} didn't run or didn't finish")),
+    }
+}
+
+/// Locks the current user session (`loginctl lock-session` or
+/// `xdg-screensaver lock`), and checks that it did: logind only passes the
+/// wish on, and a plain sway or Hyprland may have nothing that listens. Some
+/// lockers never tell logind, so the answer then is that nobody confirmed it.
 pub fn lock() -> Result<(), String> {
-    if Command::new("loginctl")
-        .arg("lock-session")
+    let mut logind = || run_to_end("loginctl", &["lock-session"]);
+    let mut screensaver = || run_to_end("xdg-screensaver", &["lock"]);
+    let mut ways: [crate::lock_check::LockWay; 2] =
+        [("logind", &mut logind), ("xdg-screensaver", &mut screensaver)];
+    crate::lock_check::lock_and_check(
+        &mut ways,
+        "it stayed unlocked",
+        super::session_lock_state,
+        std::thread::sleep,
+    )
+    .map_err(|error| {
+        tracing::warn!(%error, "this desktop didn't confirm that it locked");
+        "This desktop didn't confirm that it locked".to_owned()
+    })
+}
+
+/// Asks logind for a power action through `systemctl`. A refusal (someone else
+/// signed in, a program that holds it back, no room to hibernate) comes back
+/// in a moment and is passed on; no answer by then means it's under way.
+fn power(action: &str) -> Result<(), String> {
+    let mut child = Command::new("systemctl")
+        .arg(action)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
-    {
-        return Ok(());
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("systemctl: {e}"))?;
+    let mut errors = child.stderr.take();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(errors) = errors.as_mut() {
+            let _ = std::io::Read::read_to_string(errors, &mut text);
+        }
+        let _ = sender.send((child.wait(), text));
+    });
+    match receiver.recv_timeout(std::time::Duration::from_secs(3)) {
+        Ok((Ok(status), _)) if status.success() => Ok(()),
+        Ok((Ok(status), text)) if text.trim().is_empty() => Err(format!("systemctl {action}: {status}")),
+        Ok((Ok(_), text)) => Err(text.trim().to_owned()),
+        Ok((Err(e), _)) => Err(e.to_string()),
+        Err(_) => Ok(()),
     }
-    spawn_detached("xdg-screensaver", &["lock"])
 }
 
 /// Suspends the system (`systemctl suspend`).
 pub fn sleep() -> Result<(), String> {
-    spawn_detached("systemctl", &["suspend"])
+    power("suspend")
 }
 
 /// Shuts the system down (`systemctl poweroff`, D372); logind may still
 /// ask when other sessions are signed in.
 pub fn shutdown() -> Result<(), String> {
-    spawn_detached("systemctl", &["poweroff"])
+    power("poweroff")
 }
 
 /// Restarts the system (`systemctl reboot`, #490); logind may still ask
 /// when other sessions are signed in.
 pub fn restart() -> Result<(), String> {
-    spawn_detached("systemctl", &["reboot"])
+    power("reboot")
 }
 
 /// Hibernates the system (`systemctl hibernate`, #355).
 pub fn hibernate() -> Result<(), String> {
-    spawn_detached("systemctl", &["hibernate"])
+    power("hibernate")
 }
 
 /// How this session turns its screens off and leaves the rest running. Each
@@ -447,7 +525,7 @@ fn screen_off_way() -> Option<ScreenOff> {
         };
         let mutter = || {
             super::non_tokio(|| {
-                zbus::blocking::Connection::session()
+                super::session_bus()
                     .is_ok_and(|conn| super::dbus_name_has_owner(&conn, MUTTER_DISPLAY_CONFIG))
             })
         };
@@ -465,25 +543,13 @@ pub fn can_screen_off() -> bool {
 /// Turns the screens off and leaves the rest running; the mouse or keyboard
 /// turns them back on.
 pub fn screen_off() -> Result<(), String> {
-    let run = |program: &str, args: &[&str]| match super::run_cmd_timeout(
-        program,
-        args,
-        std::time::Duration::from_secs(5),
-    ) {
-        Some(out) if out.status.success() => Ok(()),
-        Some(out) => Err(format!(
-            "{program} exited with {}: {}",
-            out.status,
-            String::from_utf8_lossy(&out.stderr).trim()
-        )),
-        None => Err(format!("{program} didn't run or didn't finish")),
-    };
+    let run = run_to_end;
     match screen_off_way() {
         Some(ScreenOff::Niri) => run("niri", &["msg", "action", "power-off-monitors"]),
         Some(ScreenOff::Xset) => run("xset", &["dpms", "force", "off"]),
         Some(ScreenOff::KscreenDoctor) => run("kscreen-doctor", &["--dpms", "off"]),
         Some(ScreenOff::Mutter) => super::non_tokio(|| {
-            let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
+            let conn = super::session_bus().map_err(|e| e.to_string())?;
             // 3 is "off" (0 on, 1 standby, 2 suspend).
             conn.call_method(
                 Some(MUTTER_DISPLAY_CONFIG),
@@ -503,7 +569,7 @@ pub fn screen_off() -> Result<(), String> {
 pub fn can_hibernate() -> bool {
     super::non_tokio(|| {
         let ask = || -> zbus::Result<String> {
-            let conn = zbus::blocking::Connection::system()?;
+            let conn = super::system_bus()?;
             let manager = zbus::blocking::Proxy::new(
                 &conn,
                 "org.freedesktop.login1",
@@ -897,8 +963,11 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 
     let files_dir = trash_dir.join("files");
     let info_dir = trash_dir.join("info");
-    fs::create_dir_all(&files_dir).map_err(|e| e.to_string())?;
-    fs::create_dir_all(&info_dir).map_err(|e| e.to_string())?;
+    for dir in [&files_dir, &info_dir] {
+        use std::os::unix::fs::DirBuilderExt;
+        // Deleted files are nobody else's to read, wherever they were.
+        fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(|e| e.to_string())?;
+    }
 
     let base_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("trashed_item");
     let mut chosen_name = base_name.to_owned();
@@ -943,7 +1012,11 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
     if let Err(e) = fs::rename(path, &dest_file) {
         if e.raw_os_error() == Some(libc::EXDEV) {
             if let Err(copy_err) = move_across_filesystems(path, &dest_file) {
-                let _ = fs::remove_file(&dest_info);
+                // A folder whose original won't go is whole in the Trash, and
+                // maybe only there: its record stays, to restore it with.
+                if dest_file.symlink_metadata().is_err() {
+                    let _ = fs::remove_file(&dest_info);
+                }
                 return Err(copy_err.to_string());
             }
         } else {
@@ -957,6 +1030,13 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_program_that_really_opens_is_used() {
+        assert!(open_first(&[("nl-no-such-program", &[]), ("false", &[]), ("true", &[])]));
+        assert!(!open_first(&[("nl-no-such-program", &[]), ("false", &[])]));
+        assert!(open_first(&[("sleep", &["2"]), ("false", &[])]), "still running: open");
+    }
 
     #[test]
     fn gnome_files_gets_one_item_so_it_opens_one_window() {
@@ -1027,6 +1107,11 @@ mod tests {
         recycle_file_in(&trash, &file).unwrap();
         assert!(!file.exists());
         assert!(trash.join("files").join("my note #1.txt").is_file());
+        use std::os::unix::fs::PermissionsExt;
+        for dir in ["files", "info"] {
+            let mode = trash.join(dir).metadata().unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700, "{dir}");
+        }
         let info_path = trash.join("info").join("my note #1.txt.trashinfo");
         assert!(info_path.is_file());
 

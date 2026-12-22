@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Linux Wi-Fi scan and connection helper for Instant Hotspot via NetworkManager (`nmcli`).
 
-use std::process::Command;
+use std::time::Duration;
+
+/// Long enough for a look around, which NetworkManager may do first.
+const LOOK_WITHIN: Duration = Duration::from_secs(20);
+/// How long NetworkManager may take to join a network.
+const JOIN_WITHIN: Duration = Duration::from_secs(60);
+
+/// Runs `nmcli` with `args`; what it printed, when it worked.
+pub(super) fn nmcli(args: &[&str], within: Duration) -> Option<String> {
+    let out = super::run_cmd_timeout("nmcli", args, within)?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InRange {
@@ -61,24 +72,20 @@ fn parse_saved_profiles(stdout: &str) -> Vec<String> {
 }
 
 pub fn saved_networks() -> Vec<String> {
-    let Ok(out) = Command::new("nmcli").args(["-t", "-f", "TYPE,NAME", "connection", "show"]).output() else {
-        return Vec::new();
-    };
-    if !out.status.success() {
-        return Vec::new();
-    }
-    parse_saved_profiles(&String::from_utf8_lossy(&out.stdout))
+    nmcli(&["-t", "-f", "TYPE,NAME", "connection", "show"], LOOK_WITHIN)
+        .map(|out| parse_saved_profiles(&out))
+        .unwrap_or_default()
 }
 
 pub fn scan() {
-    let _ = Command::new("nmcli").args(["device", "wifi", "rescan"]).output();
+    let _ = nmcli(&["device", "wifi", "rescan"], LOOK_WITHIN);
 }
 
 fn parse_in_range(stdout: &str) -> Vec<InRange> {
     let mut out = Vec::new();
     for line in stdout.lines() {
-        // Format from `nmcli -t -f ACTIVE,SSID device wifi list`:
-        // yes:MyHotspot
+        // Format from `nmcli -t -f IN-USE,SSID device wifi list`, which has no
+        // words to translate: "*:MyHotspot" while connected, " :Other" if not.
         if let Some((active, raw_ssid)) = line.split_once(':') {
             let unescaped = unescape_nmcli(raw_ssid);
             let ssid = unescaped.trim();
@@ -86,7 +93,7 @@ fn parse_in_range(stdout: &str) -> Vec<InRange> {
                 out.push(InRange {
                     profile: ssid.to_string(),
                     connectable: true,
-                    connected: active.trim() == "yes",
+                    connected: active.trim() == "*",
                 });
             }
         }
@@ -105,16 +112,20 @@ fn reach_in(networks: &[InRange], profile: &str) -> Reach {
     }
 }
 
+/// The network name of the saved connection `profile`, which can be called
+/// something else ("Pixel 9 1" for a second one named "Pixel 9").
+fn ssid_of(profile: &str) -> Option<String> {
+    let out = nmcli(&["-g", "802-11-wireless.ssid", "connection", "show", "id", profile], LOOK_WITHIN)?;
+    let ssid = unescape_nmcli(out.trim());
+    (!ssid.is_empty()).then_some(ssid)
+}
+
 pub fn reach(profile: &str) -> Reach {
-    let Ok(out) = Command::new("nmcli").args(["-t", "-f", "ACTIVE,SSID", "device", "wifi", "list"]).output()
-    else {
+    let Some(out) = nmcli(&["-t", "-f", "IN-USE,SSID", "device", "wifi", "list"], LOOK_WITHIN) else {
         return Reach::NotInRange;
     };
-    if !out.status.success() {
-        return Reach::NotInRange;
-    }
-    let networks = parse_in_range(&String::from_utf8_lossy(&out.stdout));
-    reach_in(&networks, profile)
+    let ssid = ssid_of(profile).unwrap_or_else(|| profile.to_owned());
+    reach_in(&parse_in_range(&out), &ssid)
 }
 
 pub fn connect(profile: &str) -> Result<(), String> {
@@ -122,10 +133,8 @@ pub fn connect(profile: &str) -> Result<(), String> {
     if trimmed.is_empty() || trimmed.starts_with('-') || trimmed.chars().any(char::is_control) {
         return Err("invalid Wi-Fi profile name".into());
     }
-    let out = Command::new("nmcli")
-        .args(["connection", "up", "id", trimmed])
-        .output()
-        .map_err(|e| format!("failed to run nmcli: {e}"))?;
+    let out = super::run_cmd_timeout("nmcli", &["connection", "up", "id", trimmed], JOIN_WITHIN)
+        .ok_or("nmcli didn't run or didn't finish")?;
     if out.status.success() {
         Ok(())
     } else {
@@ -155,7 +164,7 @@ mod tests {
 
     #[test]
     fn reach_in_reports_connected_in_range_or_not() {
-        let sample = "yes:Home\nno:Pixel 9a\n";
+        let sample = "*:Home\n :Pixel 9a\n";
         let list = parse_in_range(sample);
         assert_eq!(reach_in(&list, "Home"), Reach::Connected);
         assert_eq!(reach_in(&list, "Pixel 9a"), Reach::InRange);

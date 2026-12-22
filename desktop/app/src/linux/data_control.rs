@@ -409,6 +409,35 @@ impl Dispatch<ExtDataControlOfferV1, ()> for Handler {
     }
 }
 
+/// How long an app that pastes may stop reading before we give up on it.
+const HAND_OVER_WAIT: Duration = Duration::from_secs(10);
+
+/// Writes `bytes` into the pipe `to`, which another program made: it can be a
+/// non-blocking one (Sway's for X11 apps), where a full pipe is an error, and
+/// its reader can stop reading. Gives up after `wait` without progress.
+fn hand_over(to: &std::fs::File, bytes: &[u8], wait: Duration) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind, Write};
+    use std::os::fd::AsRawFd;
+    let wait = wait.as_millis().try_into().unwrap_or(libc::c_int::MAX);
+    // As much as a pipe that has room takes without blocking (PIPE_BUF).
+    for mut chunk in bytes.chunks(4096) {
+        while !chunk.is_empty() {
+            let mut fd = libc::pollfd { fd: to.as_raw_fd(), events: libc::POLLOUT, revents: 0 };
+            // SAFETY: one live pollfd for an open descriptor.
+            if unsafe { libc::poll(&mut fd, 1, wait) } == 0 {
+                return Err(ErrorKind::TimedOut.into());
+            }
+            match (&*to).write(chunk) {
+                Ok(0) => return Err(Error::from(ErrorKind::WriteZero)),
+                Ok(n) => chunk = &chunk[n..],
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
+                Err(e) => return Err(e),
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Dispatch<ExtDataControlSourceV1, ()> for Handler {
     fn event(
         state: &mut Self,
@@ -429,9 +458,10 @@ impl Dispatch<ExtDataControlSourceV1, ()> for Handler {
                 // Off this thread: a pipe holds only so much, and an app may read
                 // what we're offering while this connection has more to do.
                 let _ = std::thread::Builder::new().name("clipboard-send".into()).spawn(move || {
-                    use std::io::Write;
-                    if let Some((_, bytes)) = contents.iter().find(|(mime, _)| *mime == mime_type) {
-                        let _ = std::fs::File::from(fd).write_all(bytes);
+                    if let Some((_, bytes)) = contents.iter().find(|(mime, _)| *mime == mime_type)
+                        && let Err(error) = hand_over(&std::fs::File::from(fd), bytes, HAND_OVER_WAIT)
+                    {
+                        tracing::debug!(%error, "an app didn't take the whole clipboard");
                     }
                 });
             }
@@ -452,6 +482,28 @@ impl Dispatch<ExtDataControlSourceV1, ()> for Handler {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_big_clip_goes_through_a_non_blocking_pipe_whole() {
+        use std::os::fd::{AsRawFd, OwnedFd};
+        let (mut reader, writer) = std::io::pipe().unwrap();
+        let writer = std::fs::File::from(OwnedFd::from(writer));
+        // SAFETY: sets a flag on our own descriptor.
+        unsafe { libc::fcntl(writer.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) };
+        let clip: Vec<u8> = (0..1_000_000u32).map(|i| i as u8).collect();
+        let sent = clip.clone();
+        let sender = std::thread::spawn(move || hand_over(&writer, &sent, Duration::from_secs(5)));
+        let mut got = Vec::new();
+        reader.read_to_end(&mut got).unwrap();
+        sender.join().unwrap().unwrap();
+        assert!(got == clip, "{} bytes", got.len());
+
+        // A reader that never reads isn't waited for.
+        let (_reader, writer) = std::io::pipe().unwrap();
+        let writer = std::fs::File::from(OwnedFd::from(writer));
+        let stuck = hand_over(&writer, &clip, Duration::from_millis(50)).unwrap_err();
+        assert_eq!(stuck.kind(), std::io::ErrorKind::TimedOut);
+    }
 
     #[test]
     fn our_copy_is_ours_until_another_replaces_it() {

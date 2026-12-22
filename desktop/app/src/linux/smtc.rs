@@ -1,22 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What plays on a phone, exported to Linux desktop media controls (MPRIS2
-//! D-Bus service `org.mpris.MediaPlayer2.nectarlink` on `/org/mpris/MediaPlayer2`
-//! and atomic JSON state snapshot).
+//! D-Bus service `org.mpris.MediaPlayer2.nectarlink` on `/org/mpris/MediaPlayer2`).
 //!
 //! Mirrors the public API of `win::smtc`: [`start`] registers the command
 //! callback and spawns the `"media-controls"` worker thread; [`show`] updates
 //! or clears the currently displayed phone media session.
 
-#![allow(unsafe_code)]
-
 use std::collections::HashMap;
-use std::fs;
-use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock, mpsc};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 
 use nectarlink_core::{DeviceId, MediaAction};
-use serde::{Deserialize, Serialize};
 use zbus::zvariant::{ObjectPath, OwnedValue, Str, Value};
 
 use crate::state::PlayerView;
@@ -36,13 +30,9 @@ static QUEUE: OnceLock<Mutex<mpsc::Sender<Option<Shown>>>> = OnceLock::new();
 static CURRENT: Mutex<Option<(DeviceId, String)>> = Mutex::new(None);
 static LAST_SHOWN: Mutex<Option<Shown>> = Mutex::new(None);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MprisExportState {
-    pub bus_name: String,
     pub enabled: bool,
-    pub device_id: Option<String>,
-    pub device_name: Option<String>,
     pub player_id: Option<String>,
     pub playback_status: String,
     pub title: String,
@@ -304,42 +294,115 @@ impl MprisPlayer {
     }
 }
 
-fn init_mpris_dbus_service() -> Option<zbus::blocking::Connection> {
-    let builder = zbus::blocking::connection::Builder::session().ok()?;
-    let builder = builder.name("org.mpris.MediaPlayer2.nectarlink").ok()?;
-    let builder = builder.serve_at("/org/mpris/MediaPlayer2", MprisRoot).ok()?;
-    let builder = builder.serve_at("/org/mpris/MediaPlayer2", MprisPlayer).ok()?;
-    builder.build().ok()
+const BUS_NAME: &str = "org.mpris.MediaPlayer2.nectarlink";
+const PLAYER_PATH: &str = "/org/mpris/MediaPlayer2";
+const PLAYER_INTERFACE: &str = "org.mpris.MediaPlayer2.Player";
+
+/// How far the phone's position may be from where playing on would have
+/// brought it before it counts as a jump, in microseconds.
+const JUMP_US: u64 = 1_500_000;
+
+/// The player on the session bus. It has its name only while there's
+/// something to show: a desktop lists every name as a player.
+#[derive(Default)]
+struct Exported {
+    conn: Option<zbus::blocking::Connection>,
+    named: bool,
+    last: Option<(MprisExportState, Instant)>,
 }
 
-fn emit_mpris_properties_changed(conn: &zbus::blocking::Connection, state: &MprisExportState) {
-    let changed = build_mpris_player_properties(state);
-    let invalidated: Vec<&str> = Vec::new();
-    let _ = conn.emit_signal(
-        None::<&str>,
-        "/org/mpris/MediaPlayer2",
-        "org.freedesktop.DBus.Properties",
-        "PropertiesChanged",
-        &("org.mpris.MediaPlayer2.Player", changed, invalidated),
-    );
+impl Exported {
+    fn update(
+        &mut self,
+        state: MprisExportState,
+        connect: impl FnOnce() -> zbus::Result<zbus::blocking::Connection>,
+    ) {
+        if !state.enabled && !self.named {
+            return;
+        }
+        if let Err(e) = self.send(&state, connect) {
+            tracing::debug!(error = %e, "can't reach the desktop's media controls");
+            if super::dbus_connection_broke(&e) {
+                self.conn = None;
+                self.named = false;
+            }
+        }
+        self.last = state.enabled.then(|| (state, Instant::now()));
+    }
+
+    fn send(
+        &mut self,
+        state: &MprisExportState,
+        connect: impl FnOnce() -> zbus::Result<zbus::blocking::Connection>,
+    ) -> zbus::Result<()> {
+        if self.conn.is_none() {
+            self.conn = Some(connect()?);
+        }
+        let Some(conn) = &self.conn else { return Ok(()) };
+        if state.enabled && !self.named {
+            conn.request_name(BUS_NAME)?;
+            self.named = true;
+        }
+        let invalidated: Vec<&str> = Vec::new();
+        conn.emit_signal(
+            None::<&str>,
+            PLAYER_PATH,
+            "org.freedesktop.DBus.Properties",
+            "PropertiesChanged",
+            &(PLAYER_INTERFACE, build_mpris_player_properties(state), invalidated),
+        )?;
+        if !state.enabled {
+            self.named = false;
+            conn.release_name(BUS_NAME)?;
+            return Ok(());
+        }
+        if let Some((before, at)) = &self.last
+            && let Some(position) = jumped(before, at.elapsed(), state)
+        {
+            conn.emit_signal(None::<&str>, PLAYER_PATH, PLAYER_INTERFACE, "Seeked", &(position,))?;
+        }
+        Ok(())
+    }
+}
+
+/// Where the same track went on, when it isn't where playing on for `since`
+/// would have brought it: desktops count on by themselves until they're told.
+fn jumped(before: &MprisExportState, since: Duration, now: &MprisExportState) -> Option<i64> {
+    if before.player_id != now.player_id || before.title != now.title || before.artist != now.artist {
+        return None;
+    }
+    let (from, to) = (before.position_us?, now.position_us?);
+    let played = if before.playback_status == "Playing" {
+        u64::try_from(since.as_micros()).unwrap_or(u64::MAX)
+    } else {
+        0
+    };
+    (from.saturating_add(played).abs_diff(to) > JUMP_US).then(|| i64::try_from(to).unwrap_or(i64::MAX))
+}
+
+fn connect_player() -> zbus::Result<zbus::blocking::Connection> {
+    serve_player(zbus::blocking::connection::Builder::session()?)
+}
+
+fn serve_player(
+    builder: zbus::blocking::connection::Builder<'_>,
+) -> zbus::Result<zbus::blocking::Connection> {
+    builder
+        .method_timeout(super::BUS_ANSWER)
+        .serve_at(PLAYER_PATH, MprisRoot)?
+        .serve_at(PLAYER_PATH, MprisPlayer)?
+        .build()
 }
 
 fn run_worker(receiver: mpsc::Receiver<Option<Shown>>) {
-    let mut dbus_conn = if cfg!(test) { None } else { init_mpris_dbus_service() };
+    let mut exported = Exported::default();
     while let Ok(first) = receiver.recv() {
         let mut latest = first;
         while let Ok(next) = receiver.try_recv() {
             latest = next;
         }
-        let export = build_export_state(latest.as_ref());
-        write_mpris_state_file(&export);
         if !cfg!(test) {
-            if dbus_conn.is_none() {
-                dbus_conn = init_mpris_dbus_service();
-            }
-            if let Some(conn) = &dbus_conn {
-                emit_mpris_properties_changed(conn, &export);
-            }
+            exported.update(build_export_state(latest.as_ref()), connect_player);
         }
     }
 }
@@ -357,19 +420,13 @@ pub fn show(current: Option<Shown>) {
     *lock(&LAST_SHOWN) = current.clone();
     if let Some(queue) = QUEUE.get() {
         let _ = lock(queue).send(current);
-    } else {
-        let export = build_export_state(current.as_ref());
-        write_mpris_state_file(&export);
     }
 }
 
 pub(crate) fn build_export_state(shown: Option<&Shown>) -> MprisExportState {
     let Some(shown) = shown else {
         return MprisExportState {
-            bus_name: "org.mpris.MediaPlayer2.nectarlink".to_owned(),
             enabled: false,
-            device_id: None,
-            device_name: None,
             player_id: None,
             playback_status: "Stopped".to_owned(),
             title: String::new(),
@@ -391,7 +448,7 @@ pub(crate) fn build_export_state(shown: Option<&Shown>) -> MprisExportState {
     let title = player.title.as_deref().unwrap_or(&player.app).to_owned();
     let artist = format_artist_line(player.artist.as_deref(), &player.app, &shown.device_name);
     let album = player.album.clone().unwrap_or_default();
-    let art_url = shown.view.art.as_ref().map(|p| format!("file://{}", p.display()));
+    let art_url = shown.view.art.as_ref().map(|p| super::clipboard::to_file_uri(p));
 
     let elapsed_ms = if player.playing {
         SystemTime::now().duration_since(shown.view.at).map_or(0, |d| d.as_millis() as u64)
@@ -405,10 +462,7 @@ pub(crate) fn build_export_state(shown: Option<&Shown>) -> MprisExportState {
     });
 
     MprisExportState {
-        bus_name: "org.mpris.MediaPlayer2.nectarlink".to_owned(),
         enabled: true,
-        device_id: Some(shown.device.to_string()),
-        device_name: Some(shown.device_name.clone()),
         player_id: Some(player.id.clone()),
         playback_status: if player.playing { "Playing".to_owned() } else { "Paused".to_owned() },
         title,
@@ -422,55 +476,6 @@ pub(crate) fn build_export_state(shown: Option<&Shown>) -> MprisExportState {
         can_go_next: can("next"),
         can_go_previous: can("previous"),
         can_seek: can("seek"),
-    }
-}
-
-fn mpris_state_path() -> Option<PathBuf> {
-    if let Some(base) = dirs::runtime_dir().or_else(dirs::cache_dir).filter(|p| p.is_absolute()) {
-        Some(base.join("nectarlink").join("mpris-state.json"))
-    } else {
-        let uid = unsafe { libc::geteuid() };
-        Some(std::env::temp_dir().join(format!("nectarlink-{uid}")).join("mpris-state.json"))
-    }
-}
-
-fn write_mpris_state_file(state: &MprisExportState) {
-    use std::io::Write;
-    use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
-
-    let Some(path) = mpris_state_path() else {
-        return;
-    };
-    let Some(parent) = path.parent() else {
-        return;
-    };
-    let _ = fs::DirBuilder::new().recursive(true).mode(0o700).create(parent);
-    let euid = unsafe { libc::geteuid() };
-    let Ok(meta) = fs::symlink_metadata(parent) else {
-        return;
-    };
-    if meta.file_type().is_symlink() || !meta.is_dir() || meta.uid() != euid {
-        return;
-    }
-    let Ok(json) = serde_json::to_vec_pretty(state) else {
-        return;
-    };
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.subsec_nanos());
-    let tmp_path = parent.join(format!(".mpris-state.{}.{}.tmp", std::process::id(), nanos));
-    let Ok(mut file) = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o600)
-        .open(&tmp_path)
-    else {
-        return;
-    };
-    if file.write_all(&json).is_ok() {
-        let _ = fs::rename(&tmp_path, &path);
-    } else {
-        let _ = fs::remove_file(&tmp_path);
     }
 }
 
@@ -524,6 +529,7 @@ pub fn handle_mpris_seek_offset(offset_us: i64) -> bool {
 mod tests {
     use super::*;
     use nectarlink_core::MediaPlayer;
+    use std::path::PathBuf;
     use std::sync::Arc;
 
     static TEST_LOCK: Mutex<()> = Mutex::new(());
@@ -614,6 +620,50 @@ mod tests {
         let cleared_state = build_export_state(None);
         assert!(!cleared_state.enabled);
         assert_eq!(cleared_state.playback_status, "Stopped");
+    }
+
+    #[test]
+    fn the_player_is_on_the_bus_only_while_something_is_shown() {
+        let Some(bus) = crate::platform::test_bus::TestBus::start() else { return };
+        let desktop = bus.connect().build().unwrap();
+        let listed = || crate::platform::dbus_name_has_owner(&desktop, BUS_NAME);
+        let mut exported = Exported::default();
+        let connect = || serve_player(bus.connect());
+
+        exported.update(build_export_state(None), connect);
+        assert!(!listed());
+        assert!(exported.conn.is_none(), "nothing to show, nothing to connect for");
+        exported.update(build_export_state(Some(&sample_shown(true))), connect);
+        assert!(listed());
+        exported.update(build_export_state(None), connect);
+        assert!(!listed());
+        exported.update(build_export_state(Some(&sample_shown(false))), connect);
+        assert!(listed());
+    }
+
+    #[test]
+    fn a_jump_on_the_phone_is_told_and_playing_on_isnt() {
+        let at = |playing, seconds: u64| {
+            let mut state = build_export_state(Some(&sample_shown(playing)));
+            state.position_us = Some(seconds * 1_000_000);
+            state
+        };
+        let secs = Duration::from_secs;
+        assert_eq!(jumped(&at(true, 10), secs(5), &at(true, 15)), None);
+        assert_eq!(jumped(&at(true, 10), secs(5), &at(true, 100)), Some(100_000_000));
+        assert_eq!(jumped(&at(true, 100), secs(5), &at(true, 3)), Some(3_000_000));
+        assert_eq!(jumped(&at(false, 10), secs(60), &at(true, 10)), None, "paused for a minute");
+        let mut other = at(true, 0);
+        other.title = "Something else".to_owned();
+        assert_eq!(jumped(&at(true, 100), secs(5), &other), None, "a new track starts over");
+    }
+
+    #[test]
+    fn a_covers_address_is_encoded() {
+        let mut shown = sample_shown(true);
+        shown.view.art = Some(PathBuf::from("/tmp/100% #1 hits.jpg"));
+        let url = build_export_state(Some(&shown)).art_url;
+        assert_eq!(url.as_deref(), Some("file:///tmp/100%25%20%231%20hits.jpg"));
     }
 
     #[test]

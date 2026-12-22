@@ -397,13 +397,7 @@ fn query_enabled() -> bool {
         .map(|d| d.to_ascii_lowercase().contains("gnome"))
         .unwrap_or(false);
     if is_gnome
-        && let Ok(output) = std::process::Command::new("gsettings")
-            .args(["get", "org.gnome.desktop.notifications", "show-banners"])
-            .stdin(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .output()
-        && output.status.success()
-        && String::from_utf8_lossy(&output.stdout).trim() == "false"
+        && super::gsettings_get("org.gnome.desktop.notifications", "show-banners").as_deref() == Some("false")
     {
         return false;
     }

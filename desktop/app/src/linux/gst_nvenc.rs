@@ -142,7 +142,7 @@ impl Capture {
     ) -> std::io::Result<Self> {
         let fd = remote.as_raw_fd();
         let mut command = Command::new(std::env::current_exe()?);
-        command
+        super::launch_env::for_own_program(&mut command)
             .arg(WORKER)
             .arg(target)
             .args([u32::from(exact), w, h, fps, bitrate].map(|n| n.to_string()))

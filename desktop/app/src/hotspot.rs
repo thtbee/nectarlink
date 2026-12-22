@@ -169,6 +169,14 @@ pub fn hotspot_turned_on(device: DeviceId) {
             match outcome {
                 JoinOutcome::Already => {}
                 JoinOutcome::Joined => show_message(tr!("Hotspot", "Connected to %1's hotspot.", name)),
+                #[cfg(not(windows))]
+                JoinOutcome::NotFound => show_message(tr!(
+                    "Hotspot",
+                    "%1's hotspot didn't show up. Check that it's on, then pick %2 in this PC's Wi-Fi list.",
+                    name,
+                    profile
+                )),
+                #[cfg(windows)]
                 JoinOutcome::NotFound => show_message(tr!(
                     "Hotspot",
                     "%1's hotspot didn't show up. Check that it's on, then pick %2 in Windows' Wi-Fi list.",
@@ -177,6 +185,14 @@ pub fn hotspot_turned_on(device: DeviceId) {
                 )),
                 JoinOutcome::Failed(e) => {
                     tracing::warn!(error = e, "couldn't join the phone's hotspot");
+                    #[cfg(not(windows))]
+                    show_message(tr!(
+                        "Hotspot",
+                        "Couldn't join %1's hotspot. Pick %2 in this PC's Wi-Fi list.",
+                        name,
+                        profile
+                    ));
+                    #[cfg(windows)]
                     show_message(tr!(
                         "Hotspot",
                         "Couldn't join %1's hotspot. Pick %2 in Windows' Wi-Fi list.",

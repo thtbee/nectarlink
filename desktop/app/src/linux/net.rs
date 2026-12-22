@@ -46,8 +46,8 @@ static STOP_STATE: Mutex<Option<StopHandle>> = Mutex::new(None);
 fn proc_network_snapshot() -> String {
     let route = fs::read_to_string("/proc/net/route").unwrap_or_default();
     let inet6 = fs::read_to_string("/proc/net/if_inet6").unwrap_or_default();
-    let fib_trie = fs::read_to_string("/proc/net/arp").unwrap_or_default();
-    format!("{route}\n---\n{inet6}\n---\n{fib_trie}")
+    let arp = fs::read_to_string("/proc/net/arp").unwrap_or_default();
+    format!("{route}\n---\n{inet6}\n---\n{arp}")
 }
 
 fn create_wake_eventfd() -> Option<Arc<OwnedFd>> {
@@ -80,13 +80,15 @@ fn watch_netlink_loop(fd: i32, wake_fd: i32, stop_flag: &AtomicBool, on_change: 
             libc::pollfd { fd, events: libc::POLLIN, revents: 0 },
             libc::pollfd { fd: wake_fd, events: libc::POLLIN, revents: 0 },
         ];
-        let nfds: libc::nfds_t = if wake_fd >= 0 { 2 } else { 1 };
+        // Without a way to be woken, it looks every second whether to stop.
+        let (nfds, limit): (libc::nfds_t, libc::c_int) = if wake_fd >= 0 { (2, -1) } else { (1, 1000) };
         // SAFETY: `pfds` is a valid stack array of `nfds` pollfd structs.
-        let rc = unsafe { libc::poll(pfds.as_mut_ptr(), nfds, 1000) };
+        let rc = unsafe { libc::poll(pfds.as_mut_ptr(), nfds, limit) };
         if stop_flag.load(Ordering::Relaxed) || (wake_fd >= 0 && (pfds[1].revents & libc::POLLIN) != 0) {
             break;
         }
-        if rc <= 0 || (pfds[0].revents & libc::POLLIN) == 0 {
+        // An error on the socket is read off it too, or poll would return at once for ever.
+        if rc <= 0 || pfds[0].revents == 0 {
             continue;
         }
 

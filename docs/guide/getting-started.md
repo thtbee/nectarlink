@@ -38,7 +38,7 @@ It shows each step as it runs, and `sudo` asks for your password once. It:
 5. Lets the phone type and move the pointer: a udev rule gives the signed-in user access to `/dev/uinput`, as game controller drivers do.
 6. Opens NectarLink's ports (7718, mDNS on 5353, and LocalSend on 53317) in ufw or firewalld, to your local network only.
 
-To install only the app, end the command with `sh -s -- --no-extras` instead of `sh`. Without `sudo` or `doas`, it installs the tarball in your home folder and skips steps 4 to 6.
+To install only the app, end the command with `sh -s -- --no-extras` instead of `sh`. Without administrator rights (no `sudo` or `doas`, or an account that may not use them), it installs the tarball in your home folder and skips steps 4 to 6; `sh -s -- --user` does that on purpose.
 
 It works on 64-bit Intel and AMD PCs and, from 0.1.7, on 64-bit ARM ones too, with the same systems (Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer), and picks the right package by itself. A 32-bit system on an ARM board can't run it.
 

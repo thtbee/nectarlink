@@ -225,7 +225,7 @@ pub fn handle(request: Request) {
         Request::Show => request_activation(),
         Request::Quit => crate::bridge::app::request_quit(),
         Request::Send { device, paths } => send(device, paths),
-        Request::Share { files, url, text } => share(files, url, text),
+        Request::Share { files, url, text, ask } => share(files, url, text, ask),
         Request::TaskNotify { device, task } => task_notify(device, task),
         Request::OpenDialer { number } => crate::bridge::app::open_dialer(None, &number),
         Request::OpenMessages { to, body } => open_text_link(to, body),
@@ -266,8 +266,8 @@ struct Shared {
     text: Option<String>,
 }
 
-/// Shared with more than one device it could go to: it waits for the user to
-/// pick one. A newer one takes its place.
+/// Shared with more than one device it could go to, or from a clicked link: it
+/// waits for the user to pick one. A newer one takes its place.
 static WAITING: Mutex<Option<Shared>> = Mutex::new(None);
 
 /// Where something shared goes.
@@ -278,6 +278,11 @@ enum Target {
     /// The user picks.
     Ask,
     Nobody,
+}
+
+/// Where it goes when the user is to be asked in any case.
+fn target_asked(devices: &[(DeviceId, bool)]) -> Target {
+    if devices.is_empty() { Target::Nobody } else { Target::Ask }
 }
 
 /// `devices`: each paired device, and whether it's connected.
@@ -291,7 +296,7 @@ fn target_of(devices: &[(DeviceId, bool)]) -> Target {
     }
 }
 
-fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
+fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>, ask: bool) {
     core_host::spawn(async move {
         if !matches!(tokio::time::timeout(START_TIMEOUT, core_host::wait_for_node()).await, Ok(Some(_))) {
             tracing::warn!("share target wasn't handled: the core didn't start");
@@ -305,7 +310,8 @@ fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
                 .collect()
         });
         let shared = Shared { files, url, text };
-        match target_of(&devices) {
+        let target = if ask { target_asked(&devices) } else { target_of(&devices) };
+        match target {
             Target::One(device) => share_with(device, shared).await,
             Target::Ask => {
                 *lock(&WAITING) = Some(shared);
@@ -742,6 +748,9 @@ mod tests {
         assert_eq!(target_of(&[(a, true), (b, true)]), Target::Ask);
         assert_eq!(target_of(&[(a, false), (b, false)]), Target::Ask);
         assert_eq!(target_of(&[(a, true), (b, true), (c, false)]), Target::Ask);
+        // A link clicked in another app: always the user's choice.
+        assert_eq!(target_asked(&[(a, true)]), Target::Ask);
+        assert_eq!(target_asked(&[]), Target::Nobody);
     }
 
     #[test]

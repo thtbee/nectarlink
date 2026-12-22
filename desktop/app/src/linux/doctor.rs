@@ -8,12 +8,11 @@ use std::io::Result;
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, SystemTime};
 
 pub const DEFAULT_PORT: u16 = 7718;
 pub const MDNS_PORT: u16 = 5353;
-
-static FIREWALL_VERIFIED: AtomicBool = AtomicBool::new(false);
+const LOCALSEND_PORT: u16 = 53317;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Firewall {
@@ -49,24 +48,47 @@ pub fn active_node_port() -> u16 {
         .unwrap_or(DEFAULT_PORT)
 }
 
-fn record_firewall_verified(port: u16) {
-    FIREWALL_VERIFIED.store(true, Ordering::SeqCst);
-    let verified_path = crate::core_host::host().data_dir.join("firewall_verified");
-    let _ = fs::write(verified_path, format!("{port}\n"));
+/// Where the ports this app (or install.sh) opened are noted, one a line: the
+/// rules themselves mostly need root to read.
+fn opened_file() -> std::path::PathBuf {
+    crate::core_host::host().data_dir.join("firewall_verified")
 }
 
-fn is_firewall_verified(port: u16) -> bool {
-    if FIREWALL_VERIFIED.load(Ordering::SeqCst) {
-        return true;
-    }
-    let verified_path = crate::core_host::host().data_dir.join("firewall_verified");
-    if let Ok(content) = fs::read_to_string(verified_path)
-        && content.lines().any(|l| l.trim().parse::<u16>().ok() == Some(port))
-    {
-        FIREWALL_VERIFIED.store(true, Ordering::SeqCst);
-        return true;
-    }
-    false
+fn record_opened(ports: &[u16]) {
+    let text: String = ports.iter().map(|port| format!("{port}\n")).collect();
+    let _ = fs::write(opened_file(), text);
+}
+
+/// Whether `port` was opened, by the note in `opened`, and the firewall's
+/// `rules` (a file only root can read, but anyone can see when it changed)
+/// weren't changed since: a rule taken out again makes the note wrong.
+fn was_opened(opened: &Path, rules: Option<&Path>, port: u16) -> bool {
+    let noted = fs::read_to_string(opened)
+        .is_ok_and(|text| text.lines().any(|line| line.trim().parse::<u16>().ok() == Some(port)));
+    let changed = |path: &Path| fs::metadata(path).and_then(|meta| meta.modified()).ok();
+    // The note is written right after the rules; a few seconds are no change.
+    let since = |rules: SystemTime, note: SystemTime| {
+        rules.duration_since(note).is_ok_and(|later| later > Duration::from_secs(10))
+    };
+    noted
+        && match (rules.and_then(changed), changed(opened)) {
+            (Some(rules), Some(note)) => !since(rules, note),
+            _ => true,
+        }
+}
+
+/// Whether files from LocalSend devices are wanted here (Settings, Files).
+fn localsend_on() -> bool {
+    crate::core_host::node().is_some_and(|node| node.localsend_enabled())
+}
+
+const UFW_RULES: &str = "/etc/ufw/user.rules";
+
+/// Runs a firewall program for its answer, in English; `None` when it isn't
+/// there or needs more rights.
+fn ask(program: &str, args: &[&str]) -> Option<String> {
+    let out = super::run_cmd_timeout(program, args, Duration::from_secs(5))?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
@@ -104,24 +126,21 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         let touches_port = port_spec == port_str
             || port_spec == port_tcp
             || port_spec == port_udp
-            || port_spec.starts_with(&port_colon)
-            || port_spec == "7718"
-            || port_spec == "7718/tcp"
-            || port_spec == "7718/udp"
-            || port_spec.starts_with("7718:");
+            || port_spec.starts_with(&port_colon);
         if !touches_port {
             continue;
         }
         let upper_line = trimmed.to_ascii_uppercase();
         if upper_line.contains("DENY") || upper_line.contains("REJECT") {
-            blocked = true;
+            // The first rule that fits decides, so one after ours does nothing.
+            blocked |= !(tcp_allowed && udp_allowed);
         } else if upper_line.contains("ALLOW") {
-            if port_spec == port_str || port_spec == "7718" {
+            if port_spec == port_str {
                 tcp_allowed = true;
                 udp_allowed = true;
-            } else if port_spec == port_tcp || port_spec == "7718/tcp" || port_spec.ends_with("/tcp") {
+            } else if port_spec.ends_with("/tcp") {
                 tcp_allowed = true;
-            } else if port_spec == port_udp || port_spec == "7718/udp" || port_spec.ends_with("/udp") {
+            } else if port_spec.ends_with("/udp") {
                 udp_allowed = true;
             }
         }
@@ -143,7 +162,7 @@ pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &st
     let mut rich_allowed = false;
     for line in rich_rules.lines() {
         let lower = line.to_ascii_lowercase();
-        if lower.contains(&port_attr) || lower.contains("port=\"7718\"") {
+        if lower.contains(&port_attr) {
             if lower.contains("reject") || lower.contains("drop") {
                 blocked = true;
             } else if lower.contains("accept") {
@@ -152,12 +171,8 @@ pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &st
         }
     }
 
-    let port_allowed = ports.split_whitespace().any(|p| {
-        p.eq_ignore_ascii_case(&port_tcp)
-            || p.starts_with(&port_dash)
-            || p.eq_ignore_ascii_case("7718/tcp")
-            || p.starts_with("7718-")
-    });
+    let port_allowed =
+        ports.split_whitespace().any(|p| p.eq_ignore_ascii_case(&port_tcp) || p.starts_with(&port_dash));
     Firewall { on: true, allowed: !blocked && (port_allowed || rich_allowed), blocked }
 }
 
@@ -171,18 +186,19 @@ fn check_ufw_config_fallback(port: u16) -> Option<Firewall> {
         return Some(Firewall { on: false, allowed: true, blocked: false });
     }
     let port_str = port.to_string();
-    for rules_path in ["/etc/ufw/user.rules", "/lib/ufw/user.rules"] {
+    for rules_path in [UFW_RULES, "/lib/ufw/user.rules"] {
         if let Ok(rules) = fs::read_to_string(rules_path) {
-            let touches = |l: &str| l.contains(&port_str) || l.contains("7718");
-            let has_drop =
-                rules.lines().any(|l| touches(l) && (l.contains("-j DROP") || l.contains("-j REJECT")));
-            let has_accept = rules.lines().any(|l| touches(l) && l.contains("-j ACCEPT"));
-            return Some(Firewall { on: true, allowed: !has_drop && has_accept, blocked: has_drop });
+            let touches = |l: &str| l.contains(&port_str);
+            let first = rules.lines().filter(|l| touches(l)).find_map(|l| {
+                let refuses = l.contains("-j DROP") || l.contains("-j REJECT");
+                (refuses || l.contains("-j ACCEPT")).then_some(refuses)
+            });
+            return Some(Firewall { on: true, allowed: first == Some(false), blocked: first == Some(true) });
         }
     }
-    // Non-root users cannot read `/etc/ufw/user.rules` (0640 root:root); consult verified state.
-    let verified = is_firewall_verified(port) || is_firewall_verified(DEFAULT_PORT);
-    Some(Firewall { on: true, allowed: verified, blocked: false })
+    // Non-root users cannot read `/etc/ufw/user.rules` (0640 root:root): go by our note.
+    let opened = was_opened(&opened_file(), Some(Path::new(UFW_RULES)), port);
+    Some(Firewall { on: true, allowed: opened, blocked: false })
 }
 
 fn is_service_active(service: &str) -> bool {
@@ -220,66 +236,62 @@ fn has_command(cmd: &str) -> bool {
     })
 }
 
+/// The firewall programs the app can read and change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Ufw,
+    Firewalld,
+}
+
+/// What ufw says about `port`, if it's on: installed and off, another firewall
+/// may be the one that counts.
+fn ufw(port: u16) -> Option<Firewall> {
+    ask("ufw", &["status"])
+        .and_then(|status| parse_ufw_status_for_port(&status, port))
+        .or_else(|| if is_service_active("ufw") { check_ufw_config_fallback(port) } else { None })
+        .filter(|ufw| ufw.on)
+}
+
+/// What firewalld says about `port`, if it's running.
+fn firewalld(port: u16) -> Option<Firewall> {
+    let state = ask("firewall-cmd", &["--state"])?;
+    let ports = ask("firewall-cmd", &["--list-ports"]);
+    let rich = ask("firewall-cmd", &["--list-rich-rules"]);
+    let mut found = parse_firewalld_output_for_port(
+        &state,
+        ports.as_deref().unwrap_or_default(),
+        rich.as_deref().unwrap_or_default(),
+        port,
+    );
+    // The note only counts while the rules themselves can't be read.
+    if (ports.is_none() || rich.is_none()) && !found.blocked {
+        found.allowed |= was_opened(&opened_file(), None, port);
+    }
+    found.on.then_some(found)
+}
+
+/// The firewall that's on, and what it does with `port`.
+fn active_firewall(port: u16) -> Option<(Kind, Firewall)> {
+    ufw(port).map(|f| (Kind::Ufw, f)).or_else(|| firewalld(port).map(|f| (Kind::Firewalld, f)))
+}
+
 pub fn firewall(_exe: &Path) -> Result<Firewall> {
     let port = active_node_port();
-
-    // 1. Try ufw status
-    if let Ok(out) = Command::new("ufw").arg("status").output()
-        && out.status.success()
-    {
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        if let Some(fw) = parse_ufw_status_for_port(&stdout, port) {
-            return Ok(fw);
-        }
-    }
-    if is_service_active("ufw")
-        && let Some(fw) = check_ufw_config_fallback(port)
-    {
-        return Ok(fw);
+    if let Some((_, found)) = active_firewall(port) {
+        return Ok(found);
     }
 
-    // 2. Try firewalld (firewall-cmd --state, --list-ports, --list-rich-rules)
-    if let Ok(state_out) = Command::new("firewall-cmd").arg("--state").output() {
-        let state_str = String::from_utf8_lossy(&state_out.stdout);
-        if state_str.trim().eq_ignore_ascii_case("running") {
-            let ports_str = Command::new("firewall-cmd")
-                .arg("--list-ports")
-                .output()
-                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-                .unwrap_or_default();
-            let rich_str = Command::new("firewall-cmd")
-                .arg("--list-rich-rules")
-                .output()
-                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-                .unwrap_or_default();
-            let mut fw = parse_firewalld_output_for_port(&state_str, &ports_str, &rich_str, port);
-            if !fw.allowed
-                && !fw.blocked
-                && (is_firewall_verified(port) || is_firewall_verified(DEFAULT_PORT))
-            {
-                fw.allowed = true;
-            }
-            return Ok(fw);
-        }
-    }
-
-    // 3. Try nftables
+    // nftables on its own.
     if is_service_active("nftables") {
-        let ruleset = Command::new("nft")
-            .args(["list", "ruleset"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-            .or_else(|| fs::read_to_string("/etc/nftables.conf").ok());
+        let ruleset =
+            ask("nft", &["list", "ruleset"]).or_else(|| fs::read_to_string("/etc/nftables.conf").ok());
         if let Some(conf) = ruleset {
             let lower = conf.to_ascii_lowercase();
             let has_policy_drop = lower.contains("policy drop");
-            let port_str = port.to_string();
-            let has_port = lower.contains(&port_str) || lower.contains("7718");
+            let has_port = lower.contains(&port.to_string());
             if has_policy_drop || has_port {
-                let verified = is_firewall_verified(port) || is_firewall_verified(DEFAULT_PORT);
-                return Ok(Firewall { on: true, allowed: has_port || verified, blocked: false });
+                let opened = was_opened(&opened_file(), None, port);
+                return Ok(Firewall { on: true, allowed: has_port || opened, blocked: false });
             }
         }
     }
@@ -407,19 +419,12 @@ fn interfaces_with_ipv4() -> (Vec<String>, Option<String>) {
 }
 
 pub fn networks() -> Result<Vec<Network>> {
-    if let Ok(active_out) = Command::new("nmcli")
-        .args(["-t", "-f", "DEVICE,NAME,TYPE,STATE", "connection", "show", "--active"])
-        .output()
-        && active_out.status.success()
-    {
-        let zones = Command::new("nmcli")
-            .args(["-t", "-f", "GENERAL.CONNECTION,GENERAL.ZONE", "device", "show"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| parse_nmcli_device_zones(&String::from_utf8_lossy(&o.stdout)))
+    let nmcli = |args: &[&str]| super::wifi::nmcli(args, std::time::Duration::from_secs(5));
+    let active = nmcli(&["-t", "-f", "DEVICE,NAME,TYPE,STATE", "connection", "show", "--active"]);
+    if let Some(active_str) = active {
+        let zones = nmcli(&["-t", "-f", "GENERAL.CONNECTION,GENERAL.ZONE", "device", "show"])
+            .map(|out| parse_nmcli_device_zones(&out))
             .unwrap_or_default();
-        let active_str = String::from_utf8_lossy(&active_out.stdout);
         let parsed = parse_nmcli_active_networks(&active_str, &zones);
         if !parsed.is_empty() {
             return Ok(parsed);
@@ -477,7 +482,7 @@ pub fn missing_tools() -> Vec<&'static str> {
 
 fn session_dbus_has_owner(bus_name: &str) -> bool {
     super::non_tokio(|| {
-        let Ok(conn) = zbus::blocking::Connection::session() else {
+        let Ok(conn) = super::session_bus() else {
             return false;
         };
         super::dbus_name_has_owner(&conn, bus_name)
@@ -519,15 +524,30 @@ fn has_v4l2loopback() -> bool {
 pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>)> {
     use crate::i18n::tr;
     let mut out = Vec::new();
-    let mut check = |id: &str, ok: bool, ready: String, needs: String, how: String| {
-        out.push((
-            id.to_owned(),
-            if ok { ready } else { needs },
-            ok,
-            if ok { String::new() } else { how },
-            None,
-        ));
-    };
+    let mut check =
+        |id: &str, ok: bool, ready: String, needs: String, how: String, fix: Option<&'static str>| {
+            out.push((
+                id.to_owned(),
+                if ok { ready } else { needs },
+                ok,
+                if ok { String::new() } else { how },
+                fix.filter(|_| !ok),
+            ));
+        };
+
+    // Phones reach the PC, but LocalSend has a port of its own.
+    if localsend_on()
+        && let Some((_, found)) = active_firewall(LOCALSEND_PORT)
+    {
+        check(
+            "linux-localsend-firewall",
+            found.allowed,
+            tr!("Doctor", "The firewall lets LocalSend devices send to this PC"),
+            tr!("Doctor", "The firewall blocks files from LocalSend devices"),
+            tr!("Doctor", "Allow NectarLink here again: it opens LocalSend's port (53317) too."),
+            Some("firewall"),
+        );
+    }
 
     // GNOME hides tray icons unless the AppIndicator extension is on.
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
@@ -541,6 +561,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
                 "Doctor",
                 "GNOME shows app icons there only with the AppIndicator extension. Install it (gnome-shell-extension-appindicator) and turn it on in Extensions."
             ),
+            None,
         );
     }
 
@@ -556,6 +577,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
             "Doctor",
             "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."
         ),
+        None,
     );
 
     check(
@@ -564,6 +586,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         tr!("Doctor", "Phone storage can open in your file manager"),
         tr!("Doctor", "Phone storage needs one more step"),
         tr!("Doctor", "Install fuse3 to browse your phone's files in your file manager."),
+        None,
     );
 
     // What plays sound here (the phone's, calls, alerts), and what records
@@ -575,6 +598,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         tr!("Doctor", "Sound is ready"),
         tr!("Doctor", "Calls and alerts can't play sound yet"),
         tr!("Doctor", "Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC."),
+        None,
     );
     check(
         "linux-pc-sound",
@@ -585,6 +609,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
             "Doctor",
             "Phone as speaker records this PC's sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin."
         ),
+        None,
     );
 
     // Sharing this PC's screen on Wayland goes through the ScreenCast portal
@@ -599,6 +624,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
                 "Doctor",
                 "Install gstreamer1.0-pipewire and gstreamer1.0-tools, and the desktop portal (xdg-desktop-portal) if it's missing."
             ),
+            None,
         );
     }
 
@@ -608,107 +634,105 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         tr!("Doctor", "Phone as webcam is ready"),
         tr!("Doctor", "Phone as webcam needs one more step"),
         tr!("Doctor", "Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera."),
+        None,
     );
 
     out
 }
 
-pub fn build_ufw_fix_script(node_port: u16) -> String {
+const PRIVATE_NETWORKS: [&str; 3] = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
+const LINK_LOCAL: &str = "fe80::/10";
+
+/// The ports to open: the usual one, the one in use if that's another, and
+/// LocalSend's while it's on.
+fn ports_to_open(node_port: u16, localsend: bool) -> Vec<u16> {
     let mut ports = vec![DEFAULT_PORT];
     if node_port != DEFAULT_PORT && node_port != MDNS_PORT && node_port > 0 {
         ports.push(node_port);
     }
-    let port_cmds: Vec<String> = ports
-        .iter()
-        .map(|p| {
-            format!(
-                "ufw allow from \"$cidr\" to any port {p} proto tcp && ufw allow from \"$cidr\" to any port {p} proto udp"
-            )
-        })
-        .collect();
-    let joined = port_cmds.join(" && ");
-    format!(
-        "for cidr in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12 fe80::/10; do \
-           {joined} && \
-           ufw allow from \"$cidr\" to any port {MDNS_PORT} proto udp || exit 1; \
-         done"
-    )
+    if localsend {
+        ports.push(LOCALSEND_PORT);
+    }
+    ports
 }
 
-pub fn build_firewalld_fix_script(node_port: u16) -> String {
-    let mut ports = vec![DEFAULT_PORT];
-    if node_port != DEFAULT_PORT && node_port != MDNS_PORT && node_port > 0 {
-        ports.push(node_port);
-    }
-    let mut cmds = Vec::new();
-    for cidr in ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"] {
-        for &p in &ports {
-            cmds.push(format!(
-                "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"{cidr}\" port port=\"{p}\" protocol=\"tcp\" accept'"
-            ));
-            cmds.push(format!(
-                "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"{cidr}\" port port=\"{p}\" protocol=\"udp\" accept'"
-            ));
+/// Each rule to add: a network, a port and its protocol.
+fn rules_to_add(ports: &[u16]) -> Vec<(&'static str, u16, &'static str)> {
+    let mut rules = Vec::new();
+    for network in PRIVATE_NETWORKS.into_iter().chain([LINK_LOCAL]) {
+        for &port in ports {
+            rules.push((network, port, "tcp"));
+            rules.push((network, port, "udp"));
         }
-        cmds.push(format!(
-            "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"{cidr}\" port port=\"{MDNS_PORT}\" protocol=\"udp\" accept'"
-        ));
+        rules.push((network, MDNS_PORT, "udp"));
     }
-    for &p in &ports {
-        cmds.push(format!(
-            "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"{p}\" protocol=\"tcp\" accept'"
-        ));
-        cmds.push(format!(
-            "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"{p}\" protocol=\"udp\" accept'"
-        ));
-    }
-    cmds.push(format!(
-        "firewall-cmd --permanent --add-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"{MDNS_PORT}\" protocol=\"udp\" accept'"
-    ));
-    cmds.push("firewall-cmd --reload".into());
-    cmds.join(" && ")
+    rules
+}
+
+/// Put before the rules that are there, since the first that fits decides and
+/// that may be one that denies. The IPv6 ones fail where ufw has IPv6 turned
+/// off, and then nothing comes in that way anyway.
+pub fn build_ufw_fix_script(ports: &[u16]) -> String {
+    rules_to_add(ports)
+        .into_iter()
+        .map(|(network, port, protocol)| {
+            let may_fail = if network == LINK_LOCAL { " || true" } else { "" };
+            format!("ufw prepend allow from {network} to any port {port} proto {protocol}{may_fail}\n")
+        })
+        .collect()
+}
+
+/// Added for good and to the running firewall, instead of reloading it, which
+/// would drop what other programs (Docker, say) added while it runs.
+pub fn build_firewalld_fix_script(ports: &[u16]) -> String {
+    rules_to_add(ports)
+        .into_iter()
+        .map(|(network, port, protocol)| {
+            let family = if network == LINK_LOCAL { "ipv6" } else { "ipv4" };
+            let rule = format!(
+                "--add-rich-rule='rule family=\"{family}\" source address=\"{network}\" port port=\"{port}\" protocol=\"{protocol}\" accept'"
+            );
+            format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")
+        })
+        .collect()
 }
 
 pub fn fix_firewall(_exe: &Path) -> Result<bool> {
     let port = active_node_port();
-    if is_service_active("ufw") || has_command("ufw") {
-        let script = build_ufw_fix_script(port);
-        let status = super::elevated::run_elevated(Path::new("sh"), &["-c", &script]);
-        if matches!(status, Ok(0)) {
-            record_firewall_verified(port);
-            return Ok(true);
+    let ports = ports_to_open(port, localsend_on());
+    let script = match active_firewall(port) {
+        Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports),
+        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports),
+        None => return Ok(false),
+    };
+    match super::elevated::run_script(&script, &[]) {
+        Ok(0) => {
+            record_opened(&ports);
+            Ok(true)
         }
-        return Ok(false);
-    }
-    if is_service_active("firewalld") || has_command("firewall-cmd") {
-        let script = build_firewalld_fix_script(port);
-        let status = super::elevated::run_elevated(Path::new("sh"), &["-c", &script]);
-        if matches!(status, Ok(0)) {
-            record_firewall_verified(port);
-            return Ok(true);
+        result => {
+            tracing::warn!(?result, "the firewall rules weren't added");
+            Ok(false)
         }
-        return Ok(false);
     }
-    Ok(false)
 }
 
 pub fn open_firewall_settings() -> bool {
-    Command::new("gufw")
-        .spawn()
-        .or_else(|_| Command::new("firewall-config").spawn())
-        .or_else(|_| Command::new("plasma-firewall").spawn())
-        .or_else(|_| Command::new("gnome-control-center").arg("network").spawn())
-        .is_ok()
+    super::shell::open_first(&[
+        ("gufw", &[]),
+        ("firewall-config", &[]),
+        ("plasma-firewall", &[]),
+        ("systemsettings", &["kcm_firewall"]),
+        ("gnome-control-center", &["network"]),
+    ])
 }
 
 pub fn open_network_settings() -> bool {
-    Command::new("nm-connection-editor")
-        .spawn()
-        .or_else(|_| Command::new("gnome-control-center").arg("network").spawn())
-        .or_else(|_| Command::new("gnome-control-center").arg("wifi").spawn())
-        .or_else(|_| Command::new("plasma-nm").spawn())
-        .or_else(|_| Command::new("systemsettings").arg("kcm_networkmanagement").spawn())
-        .is_ok()
+    super::shell::open_first(&[
+        ("nm-connection-editor", &[]),
+        ("gnome-control-center", &["network"]),
+        ("systemsettings", &["kcm_networkmanagement"]),
+    ])
 }
 
 #[cfg(test)]
@@ -823,17 +847,60 @@ To                         Action      From
 
     #[test]
     fn builds_scoped_ufw_and_firewalld_scripts_with_dynamic_port() {
-        let ufw_script = build_ufw_fix_script(45678);
-        assert!(ufw_script.contains("port 7718 proto tcp"));
-        assert!(ufw_script.contains("port 45678 proto tcp"));
-        assert!(ufw_script.contains("port 5353 proto udp"));
-        assert!(ufw_script.contains("fe80::/10"));
+        let ports = ports_to_open(45678, true);
+        assert_eq!(ports, [7718, 45678, 53317]);
+        assert_eq!(ports_to_open(DEFAULT_PORT, false), [7718]);
 
-        let fwd_script = build_firewalld_fix_script(45678);
-        assert!(fwd_script.contains("--add-rich-rule='rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"7718\" protocol=\"tcp\" accept'"));
-        assert!(fwd_script.contains("port=\"45678\""));
-        assert!(fwd_script.contains("family=\"ipv6\" source address=\"fe80::/10\""));
-        assert!(fwd_script.ends_with("firewall-cmd --reload"));
+        let ufw = build_ufw_fix_script(&ports);
+        for port in ports {
+            assert!(
+                ufw.contains(&format!("ufw prepend allow from 10.0.0.0/8 to any port {port} proto tcp\n"))
+            );
+        }
+        assert!(ufw.contains("port 5353 proto udp\n"));
+        // Only the IPv6 rules may fail.
+        assert!(ufw.lines().all(|l| l.contains("fe80::/10") == l.ends_with("|| true")), "{ufw}");
+
+        let firewalld = build_firewalld_fix_script(&[7718, 45678]);
+        let rule = "--add-rich-rule='rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"7718\" protocol=\"tcp\" accept'";
+        assert!(firewalld.contains(&format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")));
+        assert!(firewalld.contains("port=\"45678\""));
+        assert!(firewalld.contains("family=\"ipv6\" source address=\"fe80::/10\""));
+        assert!(!firewalld.contains("--reload"));
+    }
+
+    #[test]
+    fn a_note_of_opened_ports_is_for_those_ports_and_until_the_rules_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let (note, rules) = (dir.path().join("note"), dir.path().join("user.rules"));
+        assert!(!was_opened(&note, Some(&rules), 7718));
+        fs::write(&rules, "").unwrap();
+        fs::write(&note, "7718\n53317\n").unwrap();
+        assert!(was_opened(&note, Some(&rules), 7718));
+        assert!(!was_opened(&note, Some(&rules), 45678), "another port");
+
+        let later = SystemTime::now() + Duration::from_secs(60);
+        fs::File::options().write(true).open(&rules).unwrap().set_modified(later).unwrap();
+        assert!(!was_opened(&note, Some(&rules), 7718));
+        assert!(was_opened(&note, None, 7718));
+    }
+
+    #[test]
+    fn a_rule_that_denies_after_ours_blocks_nothing() {
+        let ours = "7718/tcp ALLOW 10.0.0.0/8\n7718/udp ALLOW 10.0.0.0/8\n";
+        let deny = "7718 DENY Anywhere\n";
+        let after = parse_ufw_status_for_port(&format!("Status: active\n{ours}{deny}"), 7718).unwrap();
+        assert!(after.allowed && !after.blocked);
+        let before = parse_ufw_status_for_port(&format!("Status: active\n{deny}{ours}"), 7718).unwrap();
+        assert!(before.blocked && !before.allowed);
+    }
+
+    #[test]
+    fn a_rule_for_another_port_doesnt_count() {
+        let ufw = "Status: active\n\n7718/tcp ALLOW Anywhere\n7718/udp ALLOW Anywhere\n";
+        assert!(parse_ufw_status_for_port(ufw, 7718).unwrap().allowed);
+        assert!(!parse_ufw_status_for_port(ufw, 45678).unwrap().allowed);
+        assert!(!parse_firewalld_output_for_port("running", "7718/tcp", "", 45678).allowed);
     }
 
     #[test]

@@ -137,15 +137,22 @@ fn gst_elements_installed() -> bool {
     })
 }
 
+fn query_capability(fd: libc::c_int) -> Option<V4l2Capability> {
+    // SAFETY: `cap` is a plain C struct of the size VIDIOC_QUERYCAP writes.
+    let mut cap: V4l2Capability = unsafe { std::mem::zeroed() };
+    (unsafe { libc::ioctl(fd, VIDIOC_QUERYCAP, &mut cap) } >= 0).then_some(cap)
+}
+
+/// Whether `file` is a device of the v4l2loopback module.
+pub(super) fn is_loopback(file: &std::fs::File) -> bool {
+    query_capability(file.as_raw_fd()).is_some_and(|cap| c_text(&cap.driver).contains("loopback"))
+}
+
 fn probe(path: PathBuf) -> Option<Camera> {
     // Opening a node doesn't start the camera; only streaming does.
     let file = OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(&path).ok()?;
     let fd = file.as_raw_fd();
-    // SAFETY: `cap` is a plain C struct of the size VIDIOC_QUERYCAP writes.
-    let mut cap: V4l2Capability = unsafe { std::mem::zeroed() };
-    if unsafe { libc::ioctl(fd, VIDIOC_QUERYCAP, &mut cap) } < 0 {
-        return None;
-    }
+    let cap = query_capability(fd)?;
     let caps = if cap.capabilities & V4L2_CAP_DEVICE_CAPS != 0 { cap.device_caps } else { cap.capabilities };
     let driver = c_text(&cap.driver);
     let name = c_text(&cap.card);
@@ -256,12 +263,38 @@ fn pipeline_args(camera: &Camera, (dst_w, dst_h): (u32, u32)) -> Vec<String> {
     args
 }
 
-type LatestFrame = Arc<Mutex<Option<(Instant, Vec<u8>)>>>;
+/// The camera's newest picture. Its buffers go round between the camera, this
+/// and the encoder, so no picture is copied.
+#[derive(Default)]
+struct Latest {
+    /// When the last one came.
+    at: Option<Instant>,
+    /// Not taken yet.
+    fresh: bool,
+    pixels: Vec<u8>,
+}
+
+impl Latest {
+    fn put(&mut self, pixels: &mut Vec<u8>) {
+        std::mem::swap(&mut self.pixels, pixels);
+        self.at = Some(Instant::now());
+        self.fresh = true;
+    }
+
+    /// Swaps the newest picture into `pixels`; false when that one was taken already.
+    fn take(&mut self, pixels: &mut Vec<u8>) -> bool {
+        let fresh = std::mem::take(&mut self.fresh);
+        if fresh {
+            std::mem::swap(&mut self.pixels, pixels);
+        }
+        fresh
+    }
+}
 
 /// A webcam streaming to the phone. The camera turns off when it's dropped.
 pub struct CameraCapture {
     child: Child,
-    latest: LatestFrame,
+    latest: Arc<Mutex<Latest>>,
     started: Instant,
 }
 
@@ -291,7 +324,7 @@ impl CameraCapture {
         let mut child = cmd.spawn()?;
         let mut stdout = child.stdout.take().expect("GStreamer stdout is piped");
         let stderr = child.stderr.take().expect("GStreamer stderr is piped");
-        let latest: LatestFrame = Arc::new(Mutex::new(None));
+        let latest = Arc::new(Mutex::new(Latest::default()));
         let slot = Arc::clone(&latest);
         let frame_bytes = (size.0 as usize) * (size.1 as usize) * 4;
         let spawned = std::thread::Builder::new().name("pc-camera-log".into()).spawn(move || {
@@ -306,7 +339,8 @@ impl CameraCapture {
                     for px in buf.as_chunks_mut::<4>().0 {
                         px[3] = 0xFF;
                     }
-                    *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), buf.clone()));
+                    slot.lock().unwrap_or_else(|e| e.into_inner()).put(&mut buf);
+                    buf.resize(frame_bytes, 0);
                 }
             })
         });
@@ -320,21 +354,17 @@ impl CameraCapture {
         Ok(Self { child, latest, started: Instant::now() })
     }
 
-    /// The latest picture into `bgra`: `Ok(false)` while there's none yet.
+    /// The latest picture into `bgra`: `Ok(false)` while there's no new one.
     pub fn capture(&mut self, bgra: &mut Vec<u8>) -> anyhow::Result<bool> {
         if let Some(status) = self.child.try_wait()? {
             anyhow::bail!("the webcam stopped ({status}); another app may be using it");
         }
-        let latest = self.latest.lock().unwrap_or_else(|e| e.into_inner());
-        match latest.as_ref() {
-            Some((at, _)) if at.elapsed() >= FRAME_TIMEOUT => {
+        let mut latest = self.latest.lock().unwrap_or_else(|e| e.into_inner());
+        match latest.at {
+            Some(at) if at.elapsed() >= FRAME_TIMEOUT => {
                 anyhow::bail!("the webcam stopped sending pictures")
             }
-            Some((_, pixels)) => {
-                bgra.clear();
-                bgra.extend_from_slice(pixels);
-                Ok(true)
-            }
+            Some(_) => Ok(latest.take(bgra)),
             None if self.started.elapsed() >= FRAME_TIMEOUT => anyhow::bail!("the webcam sent no picture"),
             None => Ok(false),
         }
@@ -344,6 +374,21 @@ impl CameraCapture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_is_handed_over_once() {
+        let (mut latest, mut camera, mut encoder) = (Latest::default(), vec![1; 4], vec![0; 4]);
+        assert!(!latest.take(&mut encoder));
+        latest.put(&mut camera);
+        assert!(latest.take(&mut encoder));
+        assert_eq!(encoder, [1; 4]);
+        assert!(!latest.take(&mut encoder), "nothing new");
+        assert_eq!(encoder, [1; 4], "and the last one stays");
+        latest.put(&mut vec![2; 4]);
+        latest.put(&mut vec![3; 4]);
+        assert!(latest.take(&mut encoder));
+        assert_eq!(encoder, [3; 4], "the newest");
+    }
 
     #[test]
     fn a_stepwise_range_gives_sizes_on_its_steps() {

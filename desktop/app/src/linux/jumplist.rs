@@ -53,12 +53,31 @@ fn hicolor_icon_path() -> Option<PathBuf> {
     Some(base.join("icons/hicolor/256x256/apps/nectarlink.png"))
 }
 
-fn ensure_desktop_icon() -> PathBuf {
-    let icon_path = hicolor_icon_path().unwrap_or_else(|| PathBuf::from("nectarlink"));
-    if icon_path.is_absolute() && !icon_path.exists() {
-        let _ = super::icon::write_png(&icon_path, 256);
+/// Where a package puts the icon for everyone, in every size.
+const PACKAGED_ICONS: [&str; 2] = [
+    "/usr/share/icons/hicolor/scalable/apps/nectarlink.svg",
+    "/usr/local/share/icons/hicolor/scalable/apps/nectarlink.svg",
+];
+
+/// What the entry names as its icon: the package's, by name, so the desktop
+/// picks the right size; otherwise a picture of the app's own, kept up to date.
+fn desktop_icon() -> PathBuf {
+    let named = PathBuf::from("nectarlink");
+    let Some(own) = hicolor_icon_path() else { return named };
+    if PACKAGED_ICONS.iter().any(|icon| Path::new(icon).is_file()) {
+        // An earlier version's picture would go before the package's.
+        let _ = std::fs::remove_file(&own);
+        return named;
     }
-    icon_path
+    // The tarball in the home folder brings the sharper ones itself.
+    let scalable = own.ancestors().nth(3).map(|theme| theme.join("scalable/apps/nectarlink.svg"));
+    if scalable.is_some_and(|icon| icon.is_file()) {
+        return named;
+    }
+    if let Err(e) = super::icon::write_png(&own, 256) {
+        tracing::debug!(error = %e, "couldn't write the app menu's icon");
+    }
+    own
 }
 
 /// Register the application `.desktop` entry and 256x256 PNG icon in the user's XDG data dir.
@@ -77,7 +96,7 @@ pub fn register(custom_data_dir: Option<&Path>) {
     let Some(apps_dir) = applications_dir() else {
         return;
     };
-    let icon_path = ensure_desktop_icon();
+    let icon_path = desktop_icon();
     if let Err(e) = write_desktop_file_to(&apps_dir, &exe, &icon_path, custom_data_dir) {
         tracing::debug!(error = %e, "couldn't update the desktop launcher actions");
     }
@@ -89,6 +108,12 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
     let icon_str: String =
         icon_path.to_string_lossy().chars().filter(|&c| c != '\n' && c != '\r' && !c.is_control()).collect();
 
+    let program = super::autostart::try_exec(exe);
+    // One line of a key file each, in the app's language.
+    let line = |text: String| text.chars().filter(|c| !c.is_control()).collect::<String>();
+    let kind = line(tr!("JumpList", "Phone companion"));
+    let about = line(tr!("JumpList", "Connect your Android phone and Linux PC"));
+
     let tasks = tasks();
     let actions_list: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
     let mut content = format!(
@@ -96,12 +121,15 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
          Type=Application\n\
          Version=1.1\n\
          Name=NectarLink\n\
-         GenericName=Phone Companion\n\
-         Comment=Connect your Android phone and Linux PC\n\
+         GenericName={kind}\n\
+         Comment={about}\n\
          Exec=\"{exe_str}\" %U\n\
+         TryExec={program}\n\
          Icon={icon_str}\n\
          Terminal=false\n\
          Categories=Network;FileTransfer;Telephony;\n\
+         Keywords=android;phone;sync;clipboard;notifications;files;mirror;sms;calls;\n\
+         StartupNotify=true\n\
          MimeType=x-scheme-handler/nectarlink;x-scheme-handler/tel;x-scheme-handler/sms;x-scheme-handler/smsto;x-scheme-handler/geo;\n\
          StartupWMClass=nectarlink\n\
          Actions={};\n",
@@ -133,23 +161,8 @@ pub fn write_desktop_file_to(
     let desktop_path = dir.join("nectarlink.desktop");
     let content = build_desktop_file(exe, icon_path, custom_data_dir);
 
-    #[cfg(unix)]
-    {
-        use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .custom_flags(libc::O_NOFOLLOW)
-            .mode(0o644)
-            .open(&desktop_path)?;
-        file.write_all(content.as_bytes())?;
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::write(&desktop_path, content)?;
-    }
+    // Only when it changed: desktops scan their menus again at every write.
+    super::autostart::write_if_changed(&desktop_path, &content)?;
     Ok(desktop_path)
 }
 
@@ -157,10 +170,19 @@ pub fn write_desktop_file_to(
 pub fn unregister() {
     if let Some(dir) = applications_dir() {
         let _ = std::fs::remove_file(dir.join("nectarlink.desktop"));
+        // The phone apps added to the menu.
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("nectarlink-app-") && name.ends_with(".desktop") {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
     }
     if let Some(icon) = hicolor_icon_path() {
         let _ = std::fs::remove_file(icon);
     }
+    super::media_tray::remove_icons();
 }
 
 /// Build the command-line argument string for a jump-list task.
@@ -217,6 +239,18 @@ mod tests {
         assert!(text.contains("[Desktop Entry]"));
         // The same links as the packages' entry, which this one hides once written.
         let packaged = include_str!("../../../packaging/linux/nectarlink.desktop");
+        // Every key the packaged one has, with its value where it's no text or path.
+        let own: Vec<&str> = text.lines().take_while(|l| !l.starts_with("[Desktop Action")).collect();
+        for line in packaged.lines().skip(1).take_while(|l| !l.starts_with("[Desktop Action")) {
+            let Some((key, _)) = line.split_once('=') else { continue };
+            match key {
+                "Version" | "GenericName" | "Comment" | "Exec" | "Icon" => {
+                    assert!(own.iter().any(|l| l.starts_with(&format!("{key}="))), "{key} is missing");
+                }
+                _ => assert!(own.contains(&line), "{line} differs from the packaged entry"),
+            }
+        }
+        assert!(own.contains(&"TryExec=/usr/bin/nectarlink-desktop"));
         let mime = packaged.lines().find(|l| l.starts_with("MimeType=")).expect("packaged MimeType");
         assert!(mime.contains("x-scheme-handler/smsto;"));
         assert!(text.lines().any(|l| l == mime), "MimeType differs from the packaged entry's");

@@ -183,7 +183,10 @@ fn announce(update: &Update) {
 /// would cut off: mirroring, an app window, a transfer, a call, screen sharing
 /// or the webcam.
 pub(super) fn quiet() -> bool {
-    if crate::platform::input::is_user_active_within_ms(QUIET_FOR.as_millis() as u32) {
+    // Where the desktop can't say, a locked PC is one nobody uses.
+    let in_use = crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
+        .unwrap_or_else(|| !crate::platform::session_locked());
+    if in_use {
         return false;
     }
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {

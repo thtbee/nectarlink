@@ -248,15 +248,10 @@ fn tracks_held_mouse_buttons_and_resets_remainders_without_dropping_them() {
 }
 
 #[test]
-fn maps_normalized_coordinates_and_parses_idle_output() {
+fn maps_normalized_coordinates() {
     assert_eq!(normalized_to_pixels(0.0, 0.0, 1920, 1080), (0, 0));
     assert_eq!(normalized_to_pixels(1.0, 1.0, 1920, 1080), (1919, 1079));
     assert_eq!(normalized_to_pixels(0.5, 0.5, 1921, 1081), (960, 540));
-
-    assert_eq!(parse_idle_output_ms("8801\n", false), Some(8801));
-    assert_eq!(parse_idle_output_ms("(uint64 4250,)", false), Some(4250));
-    assert_eq!(parse_idle_output_ms("(uint32 19,)", true), Some(19_000));
-    assert_eq!(parse_idle_output_ms("12", true), Some(12_000));
 }
 
 #[test]

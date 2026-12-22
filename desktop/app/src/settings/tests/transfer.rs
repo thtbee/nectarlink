@@ -52,6 +52,7 @@ fn with_everything() -> Settings {
             trigger: "call_ringing".into(),
             action_kind: crate::automations::ACTION_RUN_COMMAND.into(),
             action_arg: "calc.exe".into(),
+            device: None,
         }],
         ..Settings::default()
     }

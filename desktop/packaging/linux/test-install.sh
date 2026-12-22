@@ -192,6 +192,38 @@ check home-folder docker.io/library/ubuntu:24.04 '
     test "$(cat /home/user/.config/sway/config)" = "font pango:monospace 8"
     ! test -e "$units/nectarlink-autostart.service"
     ! test -L "$units/graphical-session.target.wants/nectarlink-autostart.service"'
+# sudo is there, but this account may not use it (a work or university PC): the
+# home folder does, unless a copy for the whole computer is there already.
+# The container's shell expands these.
+# shellcheck disable=SC2016
+check sudo-refuses docker.io/library/ubuntu:24.04 '
+    useradd -m user
+    printf "#!/bin/sh\necho \"user is not in the sudoers file.\" >&2\nexit 1\n" > /usr/bin/sudo
+    chmod +x /usr/bin/sudo
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh" > /tmp/install.log 2>&1 \
+        || { cat /tmp/install.log; exit 1; }
+    cat /tmp/install.log
+    grep -F "goes into your home folder" /tmp/install.log
+    su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null
+    mkdir /opt/nectarlink
+    if su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --user" > /tmp/install.log 2>&1; then
+        cat /tmp/install.log
+        echo "installer put a second copy beside the one for the whole computer" >&2
+        exit 1
+    fi
+    grep -F "already installed for the whole computer" /tmp/install.log'
+# With sudo, root installs a copy of the download only it can change.
+# shellcheck disable=SC2016
+check with-sudo docker.io/library/ubuntu:24.04 '
+    apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo >/dev/null
+    useradd -m user
+    echo "user ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/user
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --no-extras"
+    nectarlink-desktop --version >/dev/null
+    ! test -e /var/cache/nectarlink-install
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh --uninstall"
+    hash -r
+    ! command -v nectarlink-desktop'
 check bad-version docker.io/library/ubuntu:24.04 '
     if sh /dist/install.sh --version ../../tmp/x > /tmp/install.log 2>&1; then
         cat /tmp/install.log
@@ -209,7 +241,7 @@ check bad-checksum docker.io/library/ubuntu:24.04 '
         exit 1
     fi
     cat /tmp/tampered.log
-    grep -F "match SHA256SUMS.txt; it may be damaged or tampered with." /tmp/tampered.log
+    grep -F "match SHA256SUMS.txt; it may be damaged." /tmp/tampered.log
     ! command -v nectarlink-desktop'
 # The container's shell expands these.
 # shellcheck disable=SC2016

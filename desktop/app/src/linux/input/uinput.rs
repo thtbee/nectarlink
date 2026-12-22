@@ -121,11 +121,31 @@ impl Drop for UinputDevice {
     }
 }
 
+/// How long the desktop has to notice a new device: what it does before that
+/// is lost.
+const SETTLE: std::time::Duration = std::time::Duration::from_millis(400);
+/// How long a device that couldn't be made isn't tried again.
+const RETRY: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The virtual keyboard and mouse, and when it was last made or tried.
+static UINPUT: Mutex<Option<(std::time::Instant, Option<UinputDevice>)>> = Mutex::new(None);
+
 pub(super) fn with_uinput<F: FnOnce(&UinputDevice) -> bool>(f: F) -> bool {
-    static UINPUT: OnceLock<Mutex<Option<UinputDevice>>> = OnceLock::new();
-    let mutex = UINPUT.get_or_init(|| Mutex::new(UinputDevice::open()));
-    let guard = mutex.lock().unwrap_or_else(|e| e.into_inner());
-    guard.as_ref().is_some_and(f)
+    let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_none_or(|(at, device)| device.is_none() && at.elapsed() >= RETRY) {
+        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+    }
+    let Some((made, Some(device))) = guard.as_ref() else { return false };
+    std::thread::sleep(SETTLE.saturating_sub(made.elapsed()));
+    f(device)
+}
+
+/// Makes the virtual keyboard and mouse ahead of the phone's first key.
+pub fn prepare() {
+    let mut guard = UINPUT.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        *guard = Some((std::time::Instant::now(), UinputDevice::open()));
+    }
 }
 
 /// A uinput pointer that goes straight to a point on the screen, for

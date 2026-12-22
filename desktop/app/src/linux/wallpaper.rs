@@ -6,9 +6,9 @@
 //! downsamples it to [`palette::MAX_SAMPLE_SIDE`], and extracts perceptual
 //! Material 3 tonal seeds and full artwork schemes.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
@@ -132,19 +132,68 @@ pub fn parse_gsettings_wallpaper_uri(raw: &str) -> Option<PathBuf> {
     if cleaned.is_empty() { None } else { Some(expand_tilde(cleaned)) }
 }
 
-/// Parses KDE Plasma's `plasma-org.kde.plasma.desktop-appletsrc` contents for `Image=` entries.
-pub fn parse_kde_wallpaper_config(content: &str) -> Option<PathBuf> {
-    let mut found: Option<PathBuf> = None;
-    for line in content.lines() {
-        let line = line.trim();
-        if let Some(rest) = line.strip_prefix("Image=")
-            && let Some(path) = parse_gsettings_wallpaper_uri(rest)
-            && path.extension().is_some()
-        {
-            found = Some(path);
+/// The wallpaper in Plasma's `plasma-org.kde.plasma.desktop-appletsrc`: a
+/// picture, or the folder of one of Plasma's own. The file also keeps screens,
+/// activities and slideshows that aren't in use any more, so the one that fits
+/// best counts: the kind of wallpaper in use, on the `activity` in use, on the
+/// first screen.
+pub fn parse_kde_wallpaper_config(content: &str, activity: Option<&str>) -> Option<PathBuf> {
+    // The group names of the line before, `[Containments][1][Wallpaper]...`.
+    let groups = |line: &str| -> Option<Vec<String>> {
+        let inner = line.strip_prefix('[')?.strip_suffix(']')?;
+        Some(inner.split("][").map(str::to_owned).collect())
+    };
+    // For each containment: its settings by name.
+    let mut screens: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut images: Vec<(String, String, PathBuf)> = Vec::new();
+    let mut group = Vec::new();
+    for line in content.lines().map(str::trim) {
+        if let Some(names) = groups(line) {
+            group = names;
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else { continue };
+        match group.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+            ["Containments", id] => {
+                screens.entry(id.to_owned()).or_default().insert(key.to_owned(), value.to_owned());
+            }
+            ["Containments", id, "Wallpaper", plugin, "General"] if key == "Image" => {
+                if let Some(path) = parse_gsettings_wallpaper_uri(value) {
+                    images.push((id.to_owned(), plugin.to_owned(), path));
+                }
+            }
+            _ => {}
         }
     }
-    found
+    let fits = |id: &str, plugin: &str| {
+        let is = |key: &str, wanted: &str| {
+            screens.get(id).and_then(|settings| settings.get(key)).is_some_and(|value| value == wanted)
+        };
+        (
+            is("wallpaperplugin", plugin),
+            activity.is_some_and(|now| is("activityId", now)),
+            is("lastScreen", "0"),
+        )
+    };
+    images.into_iter().max_by_key(|(id, plugin, _)| fits(id, plugin)).map(|(_, _, path)| path)
+}
+
+/// The activity in use, from Plasma's `kactivitymanagerdrc`.
+fn parse_kde_activity(content: &str) -> Option<&str> {
+    content.lines().find_map(|line| line.trim().strip_prefix("currentActivity=")).map(str::trim)
+}
+
+/// `path`, or for the folder of one of Plasma's wallpapers its largest picture.
+fn picture_at(path: PathBuf) -> Option<PathBuf> {
+    if path.is_file() {
+        return Some(path);
+    }
+    fs::read_dir(path.join("contents/images"))
+        .ok()?
+        .flatten()
+        .filter(|entry| entry.path().is_file())
+        .max_by_key(|entry| entry.metadata().map_or(0, |meta| meta.len()))
+        .map(|entry| entry.path())
 }
 
 /// Parses `~/.fehbg` shell script contents to extract the wallpaper file path.
@@ -223,82 +272,83 @@ pub fn parse_hyprpaper_wallpaper(content: &str) -> Option<PathBuf> {
     None
 }
 
+/// Where a wallpaper is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Gnome,
+    Cinnamon,
+    Mate,
+    Plasma,
+    Hyprpaper,
+    Nitrogen,
+    Feh,
+}
+
+/// The places to look on the desktop `XDG_CURRENT_DESKTOP` names, its own
+/// first. GNOME's settings and those made from them are often installed on
+/// other desktops too, with a wallpaper nobody sees there: they count only on
+/// their own, and where the desktop isn't known.
+fn places(current: &str) -> Vec<Place> {
+    use Place::*;
+    let current = current.to_ascii_lowercase();
+    let any = |names: &[&str]| current.split(':').any(|name| names.contains(&name));
+    let elsewhere = [Hyprpaper, Nitrogen, Feh];
+    let own: &[Place] = if any(&["kde"]) {
+        &[Plasma]
+    } else if any(&["x-cinnamon", "cinnamon"]) {
+        &[Cinnamon]
+    } else if any(&["mate"]) {
+        &[Mate]
+    } else if current.is_empty() || any(&["gnome", "gnome-classic", "unity", "budgie", "pantheon"]) {
+        &[Gnome, Cinnamon, Mate, Plasma]
+    } else {
+        &[]
+    };
+    own.iter().copied().chain(elsewhere).collect()
+}
+
+fn current_desktop_places() -> Vec<Place> {
+    places(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+}
+
+fn wallpaper_from(place: Place) -> Option<PathBuf> {
+    let setting = |schema: &str, keys: [&str; 2]| {
+        keys.into_iter()
+            .filter_map(|key| parse_gsettings_wallpaper_uri(&super::gsettings_get(schema, key)?))
+            .find(|path| path.is_file())
+    };
+    let uris = || {
+        if super::system_dark() {
+            ["picture-uri-dark", "picture-uri"]
+        } else {
+            ["picture-uri", "picture-uri-dark"]
+        }
+    };
+    let config = |name: &str| fs::read_to_string(dirs::config_dir()?.join(name)).ok();
+    match place {
+        Place::Gnome => setting("org.gnome.desktop.background", uris()),
+        Place::Cinnamon => setting("org.cinnamon.desktop.background", uris()),
+        Place::Mate => setting("org.mate.background", ["picture-filename", "picture-uri"]),
+        Place::Plasma => {
+            let activities = config("kactivitymanagerdrc").unwrap_or_default();
+            let settings = config("plasma-org.kde.plasma.desktop-appletsrc")?;
+            parse_kde_wallpaper_config(&settings, parse_kde_activity(&activities))
+        }
+        Place::Hyprpaper => parse_hyprpaper_wallpaper(&config("hypr/hyprpaper.conf")?),
+        Place::Nitrogen => parse_nitrogen_wallpaper(&config("nitrogen/bg-saved.cfg")?),
+        Place::Feh => parse_fehbg_wallpaper(&fs::read_to_string(dirs::home_dir()?.join(".fehbg")).ok()?),
+    }
+}
+
 fn current_wallpaper_path() -> Option<PathBuf> {
-    let dark = super::system_dark();
-    let uri_keys =
-        if dark { ["picture-uri-dark", "picture-uri"] } else { ["picture-uri", "picture-uri-dark"] };
-
-    for schema in ["org.gnome.desktop.background", "org.cinnamon.desktop.background"] {
-        for key in uri_keys {
-            if let Ok(output) = Command::new("gsettings").args(["get", schema, key]).output()
-                && output.status.success()
-                && let Some(candidate) =
-                    parse_gsettings_wallpaper_uri(&String::from_utf8_lossy(&output.stdout))
-                && candidate.is_file()
-            {
-                return Some(candidate);
-            }
-        }
-    }
-
-    for key in ["picture-filename", "picture-uri"] {
-        if let Ok(output) = Command::new("gsettings").args(["get", "org.mate.background", key]).output()
-            && output.status.success()
-            && let Some(candidate) = parse_gsettings_wallpaper_uri(&String::from_utf8_lossy(&output.stdout))
-            && candidate.is_file()
-        {
-            return Some(candidate);
-        }
-    }
-
-    if let Some(config) = dirs::config_dir() {
-        let kde_rc = config.join("plasma-org.kde.plasma.desktop-appletsrc");
-        if let Ok(content) = fs::read_to_string(kde_rc)
-            && let Some(candidate) = parse_kde_wallpaper_config(&content)
-            && candidate.is_file()
-        {
-            return Some(candidate);
-        }
-
-        let hypr_conf = config.join("hypr").join("hyprpaper.conf");
-        if let Ok(content) = fs::read_to_string(hypr_conf)
-            && let Some(candidate) = parse_hyprpaper_wallpaper(&content)
-            && candidate.is_file()
-        {
-            return Some(candidate);
-        }
-
-        let nitrogen_cfg = config.join("nitrogen").join("bg-saved.cfg");
-        if let Ok(content) = fs::read_to_string(nitrogen_cfg)
-            && let Some(candidate) = parse_nitrogen_wallpaper(&content)
-            && candidate.is_file()
-        {
-            return Some(candidate);
-        }
-    }
-
-    if let Some(home) = dirs::home_dir() {
-        let fehbg = home.join(".fehbg");
-        if let Ok(content) = fs::read_to_string(fehbg)
-            && let Some(candidate) = parse_fehbg_wallpaper(&content)
-            && candidate.is_file()
-        {
-            return Some(candidate);
-        }
-    }
-
-    None
+    current_desktop_places().into_iter().find_map(|place| picture_at(wallpaper_from(place)?))
 }
 
 fn gnome_solid_color() -> Option<Rgb> {
-    let output = Command::new("gsettings")
-        .args(["get", "org.gnome.desktop.background", "primary-color"])
-        .output()
-        .ok()?;
-    if !output.status.success() {
+    if !current_desktop_places().contains(&Place::Gnome) {
         return None;
     }
-    parse_hex_rgb(&String::from_utf8_lossy(&output.stdout))
+    parse_hex_rgb(&super::gsettings_get("org.gnome.desktop.background", "primary-color")?)
 }
 
 fn parse_hex_rgb(raw: &str) -> Option<Rgb> {
@@ -339,9 +389,70 @@ Image=file:///usr/share/wallpapers/Next/contents/images/5120x2880.png
 SlidePaths=/usr/share/wallpapers
 ";
         assert_eq!(
-            parse_kde_wallpaper_config(sample),
+            parse_kde_wallpaper_config(sample, None),
             Some(PathBuf::from("/usr/share/wallpapers/Next/contents/images/5120x2880.png"))
         );
+    }
+
+    #[test]
+    fn plasmas_wallpaper_is_the_one_in_use() {
+        let config = "\
+[Containments][1]
+activityId=now
+lastScreen=0
+wallpaperplugin=org.kde.image
+
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=/usr/share/wallpapers/Next/
+
+[Containments][1][Wallpaper][org.kde.slideshow][General]
+Image=/home/me/old-slide.jpg
+
+[Containments][8]
+activityId=before
+lastScreen=0
+wallpaperplugin=org.kde.image
+
+[Containments][8][Wallpaper][org.kde.image][General]
+Image=file:///home/me/before.png
+
+[Containments][9]
+activityId=now
+lastScreen=1
+wallpaperplugin=org.kde.image
+
+[Containments][9][Wallpaper][org.kde.image][General]
+Image=file:///home/me/second-screen.png
+";
+        let activity = parse_kde_activity("[activities]\nnow=Default\n\n[main]\ncurrentActivity=now\n");
+        assert_eq!(activity, Some("now"));
+        assert_eq!(
+            parse_kde_wallpaper_config(config, activity),
+            Some(PathBuf::from("/usr/share/wallpapers/Next/"))
+        );
+    }
+
+    #[test]
+    fn a_plasma_wallpapers_folder_gives_its_largest_picture() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(picture_at(dir.path().to_path_buf()), None);
+        let images = dir.path().join("contents/images");
+        fs::create_dir_all(&images).unwrap();
+        fs::write(images.join("1080x1920.png"), [0; 10]).unwrap();
+        fs::write(images.join("5120x2880.png"), [0; 100]).unwrap();
+        assert_eq!(picture_at(dir.path().to_path_buf()), Some(images.join("5120x2880.png")));
+        assert_eq!(picture_at(images.join("1080x1920.png")), Some(images.join("1080x1920.png")));
+    }
+
+    #[test]
+    fn a_desktops_own_wallpaper_comes_first() {
+        assert_eq!(places("KDE")[0], Place::Plasma);
+        assert!(!places("KDE").contains(&Place::Gnome));
+        assert_eq!(places("ubuntu:GNOME")[0], Place::Gnome);
+        assert_eq!(places("X-Cinnamon")[0], Place::Cinnamon);
+        assert_eq!(places("Hyprland"), [Place::Hyprpaper, Place::Nitrogen, Place::Feh]);
+        assert!(!places("XFCE").contains(&Place::Gnome));
+        assert_eq!(places("").len(), 7, "an unknown desktop: everywhere");
     }
 
     #[test]

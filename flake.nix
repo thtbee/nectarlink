@@ -62,9 +62,21 @@
             pkgs.kdePackages.layer-shell-qt
           ];
 
-          # Runtime helpers invoked via PATH (virtual mic, PC audio stream, BT HFP, Deck audio).
+          # Runtime helpers invoked via PATH: PulseAudio's tools (virtual mic, PC
+          # audio stream, BT HFP, Deck audio), GStreamer (sharing the screen on
+          # Wayland, and the webcam) with its plugins, and wl-clipboard.
           qtWrapperArgs = [
-            "--prefix" "PATH" ":" (pkgs.lib.makeBinPath [ pkgs.pulseaudio ])
+            "--prefix" "PATH" ":" (pkgs.lib.makeBinPath [
+              pkgs.pulseaudio
+              pkgs.gst_all_1.gstreamer
+              pkgs.wl-clipboard
+            ])
+            "--prefix" "GST_PLUGIN_SYSTEM_PATH_1_0" ":" (pkgs.lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" [
+              pkgs.gst_all_1.gstreamer
+              pkgs.gst_all_1.gst-plugins-base
+              pkgs.gst_all_1.gst-plugins-good
+              pkgs.pipewire
+            ])
           ];
 
           LRELEASE = "${qtEnv}/bin/lrelease";
@@ -159,6 +171,16 @@ EOF
           pkgs.qt6.qtshadertools
           pkgs.qt6.qttools
         ];
+        # For the linker and for dlopen() in the dev shell. Exported in its
+        # shellHook: an attribute there can't add to a variable that's set.
+        devLibraries = pkgs.lib.makeLibraryPath (with pkgs; [
+          qtEnv
+          libGL
+          vulkan-loader
+          libx11
+          libxkbcommon
+          ffmpeg_8
+        ]);
       in {
         packages.default = packageBuilder system;
         packages.nectarlink = packageBuilder system;
@@ -218,27 +240,13 @@ EOF
             ln -s "${qtEnv}/bin/qmake" "$QT_WRAP_DIR/qmake"
             export QMAKE="$QT_WRAP_DIR/qmake"
             export PATH="$QT_WRAP_DIR:$PATH"
+            export LD_LIBRARY_PATH="${devLibraries}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            export LIBRARY_PATH="${devLibraries}''${LIBRARY_PATH:+:$LIBRARY_PATH}"
           '';
 
           LRELEASE = "${qtEnv}/bin/lrelease";
           QT_PLUGIN_PATH = "${qtEnv}/lib/qt-6/plugins";
           QML2_IMPORT_PATH = "${qtEnv}/lib/qt-6/qml";
-          LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath (with pkgs; [
-            qtEnv
-            libGL
-            vulkan-loader
-            libx11
-            libxkbcommon
-            ffmpeg_8
-          ])}:$LD_LIBRARY_PATH";
-          LIBRARY_PATH = "${pkgs.lib.makeLibraryPath (with pkgs; [
-            qtEnv
-            libGL
-            vulkan-loader
-            libx11
-            libxkbcommon
-            ffmpeg_8
-          ])}:$LIBRARY_PATH";
         };
       })
     ) // {

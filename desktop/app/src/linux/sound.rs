@@ -2,10 +2,12 @@
 //! Find-My-PC audible alarm on Linux: loops the sound picked in Settings, or
 //! a synthesized two-tone 880 Hz / 1320 Hz RIFF/WAVE alarm, via `paplay`,
 //! `pw-play`, `aplay`, or `canberra-gtk-play` until stopped or 60 seconds
-//! elapse. A picked sound that won't play falls back to the alarm.
+//! elapse. A player that fails (no sound server for it, say) makes way for the
+//! next one, and a picked sound that no player can play for the alarm.
 
 #![allow(unsafe_code)]
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -72,43 +74,29 @@ pub fn generate_alarm_wav(duration_ms: u32, sample_rate: u32) -> Vec<u8> {
     out
 }
 
-fn spawn_alarm_player(wav_path: &Path) -> Option<Child> {
-    let path_str = wav_path.to_string_lossy();
-    Command::new("paplay")
-        .arg(path_str.as_ref())
+/// The programs that can play `sound`, in the order to try them. `alarm` is
+/// for the default alarm, which the desktop's own ring can stand in for.
+fn players(sound: &Path, alarm: bool) -> Vec<(&'static str, Vec<OsString>)> {
+    let file = sound.as_os_str().to_owned();
+    let mut ways = vec![("paplay", vec![file.clone()]), ("pw-play", vec![file.clone()])];
+    // aplay plays any file it can't read as raw samples, so a compressed
+    // sound would come out as noise.
+    if is_wav(sound) {
+        ways.push(("aplay", vec!["-q".into(), file]));
+    }
+    if alarm {
+        ways.push(("canberra-gtk-play", vec!["-i".into(), "phone-incoming-call".into()]));
+    }
+    ways
+}
+
+fn start_player((program, args): &(&'static str, Vec<OsString>)) -> Option<Child> {
+    Command::new(program)
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .or_else(|_| {
-            Command::new("pw-play")
-                .arg(path_str.as_ref())
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-        })
-        .or_else(|e| {
-            // aplay plays any file it can't read as raw samples, so a
-            // compressed sound would come out as noise.
-            if !is_wav(wav_path) {
-                return Err(e);
-            }
-            Command::new("aplay")
-                .args(["-q", path_str.as_ref()])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-        })
-        .or_else(|_| {
-            Command::new("canberra-gtk-play")
-                .args(["-i", "phone-incoming-call"])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-        })
         .ok()
 }
 
@@ -239,13 +227,16 @@ pub fn ring_for(duration: Duration) {
         }
 
         let started = Instant::now();
+        // The player in use: the first one that hasn't failed.
+        let mut way = 0;
         while RINGING.load(Ordering::SeqCst)
             && GENERATION.load(Ordering::SeqCst) == my_gen
             && started.elapsed() < duration
         {
             let sound = custom.clone().unwrap_or_else(|| wav_path.clone());
+            let ways = players(&sound, custom.is_none());
             let mut failed = false;
-            if let Some(child) = spawn_alarm_player(&sound) {
+            if let Some(child) = ways.get(way).and_then(start_player) {
                 if !store_child(&ACTIVE_CHILD, &GENERATION, &RINGING, my_gen, child) {
                     break;
                 }
@@ -266,12 +257,17 @@ pub fn ring_for(duration: Duration) {
             } else {
                 failed = true;
             }
-            if failed && custom.is_some() {
-                // The player couldn't read the picked sound: ring with the alarm.
-                tracing::warn!("the ring sound won't play; ringing with the default");
-                custom = None;
-                write_default_alarm(&wav_path);
-                continue;
+            if failed {
+                way += 1;
+                if way < ways.len() {
+                    continue;
+                }
+                way = 0;
+                if custom.take().is_some() {
+                    tracing::warn!("the ring sound won't play; ringing with the default");
+                    write_default_alarm(&wav_path);
+                    continue;
+                }
             }
 
             let step = Duration::from_millis(50);
@@ -324,6 +320,20 @@ mod tests {
             .map(|c| i16::from_le_bytes([c[0], c[1]]))
             .any(|s| s.unsigned_abs() > 10_000);
         assert!(non_zero, "synthesized alarm waveform should be audible");
+    }
+
+    #[test]
+    fn every_player_gets_its_turn_but_only_the_alarm_has_a_stand_in() {
+        let names = |sound: &str, alarm| -> Vec<&str> {
+            players(Path::new(sound), alarm).iter().map(|(program, _)| *program).collect()
+        };
+        assert_eq!(
+            names("/run/find-pc-alarm.wav", true),
+            ["paplay", "pw-play", "aplay", "canberra-gtk-play"]
+        );
+        assert_eq!(names("/home/me/bell.wav", false), ["paplay", "pw-play", "aplay"]);
+        assert_eq!(names("/home/me/bell.ogg", false), ["paplay", "pw-play"]);
+        assert_eq!(start_player(&("no-such-player", vec![])).map(|c| c.id()), None);
     }
 
     #[test]

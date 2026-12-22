@@ -116,15 +116,20 @@ pub(super) fn open_uinput() -> Option<c_int> {
     None
 }
 
+mod idle;
 mod keys;
 mod pointer;
 mod portal;
 mod uinput;
 
-use super::{dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses};
+use super::{
+    dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses, screen_portal,
+};
+pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
+pub use uinput::prepare;
 pub(crate) use uinput::*;
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
@@ -253,7 +258,11 @@ fn with_xtest<F: FnOnce(&X11TestApi, *mut c_void)>(f: F) -> bool {
         ) else {
             return false;
         };
+        super::survive_x11_loss(display.0);
         *guard = Some(display);
+    }
+    if super::x11_lost() {
+        return false;
     }
     if let Some(X11Display(dpy)) = *guard {
         f(api, dpy);
@@ -452,109 +461,6 @@ fn normalized_to_pixels(x: f32, y: f32, width: i32, height: i32) -> (i32, i32) {
     (px, py)
 }
 
-/// Parses idle milliseconds from `xprintidle` output (`"8801\n"`) or D-Bus
-/// `GetIdletime` / `GetSessionIdleTime` output (`"(uint64 8801,)"` or `"(uint32 8,)"`).
-pub(crate) fn parse_idle_output_ms(raw: &str, is_seconds: bool) -> Option<u64> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    if let Ok(val) = trimmed.parse::<u64>() {
-        return Some(if is_seconds { val.saturating_mul(1000) } else { val });
-    }
-    for token in trimmed.split(|c: char| !c.is_ascii_digit()) {
-        if !token.is_empty()
-            && token != "64"
-            && token != "32"
-            && let Ok(val) = token.parse::<u64>()
-        {
-            return Some(if is_seconds { val.saturating_mul(1000) } else { val });
-        }
-    }
-    None
-}
-
-fn query_idle_ms() -> Option<u64> {
-    if !has_display_env() {
-        return None;
-    }
-
-    // 1. On X11, prefer `xprintidle` first (always returns milliseconds). Under
-    // Wayland it would ask XWayland, which sees no input from native windows.
-    if has_x11_display()
-        && !has_wayland_display()
-        && let Ok(out) = Command::new("xprintidle").stdin(Stdio::null()).stderr(Stdio::null()).output()
-        && out.status.success()
-        && let Some(ms) = parse_idle_output_ms(&String::from_utf8_lossy(&out.stdout), false)
-    {
-        return Some(ms);
-    }
-
-    // 2. Query D-Bus idle monitors in-process via `zbus::blocking::Connection::session()`.
-    if let Some(ms) = super::non_tokio(|| {
-        let conn = zbus::blocking::Connection::session().ok()?;
-        // GNOME Mutter IdleMonitor returns u64 milliseconds.
-        if super::dbus_name_has_owner(&conn, "org.gnome.Mutter.IdleMonitor")
-            && let Ok(reply) = conn.call_method(
-                Some("org.gnome.Mutter.IdleMonitor"),
-                "/org/gnome/Mutter/IdleMonitor/Core",
-                Some("org.gnome.Mutter.IdleMonitor"),
-                "GetIdletime",
-                &(),
-            )
-        {
-            let body = reply.body();
-            if let Ok(ms) = body.deserialize::<u64>().or_else(|_| body.deserialize::<(u64,)>().map(|(v,)| v))
-            {
-                return Some(ms);
-            }
-        }
-
-        // Freedesktop ScreenSaver (`GetSessionIdleTime` returns u32).
-        if super::dbus_name_has_owner(&conn, "org.freedesktop.ScreenSaver") {
-            for path in ["/org/freedesktop/ScreenSaver", "/ScreenSaver"] {
-                if let Ok(reply) = conn.call_method(
-                    Some("org.freedesktop.ScreenSaver"),
-                    path,
-                    Some("org.freedesktop.ScreenSaver"),
-                    "GetSessionIdleTime",
-                    &(),
-                ) {
-                    let body = reply.body();
-                    if let Ok(val) =
-                        body.deserialize::<u32>().or_else(|_| body.deserialize::<(u32,)>().map(|(v,)| v))
-                    {
-                        return Some(u64::from(val));
-                    }
-                }
-            }
-        }
-        None
-    }) {
-        return Some(ms);
-    }
-
-    // 3. Fallback to `xprintidle` on Wayland with XWayland if D-Bus idle monitors were unavailable.
-    if !has_x11_display()
-        && let Ok(out) = Command::new("xprintidle").stdin(Stdio::null()).stderr(Stdio::null()).output()
-        && out.status.success()
-        && let Some(ms) = parse_idle_output_ms(&String::from_utf8_lossy(&out.stdout), false)
-    {
-        return Some(ms);
-    }
-
-    None
-}
-
-/// Returns `true` when the user has moved the mouse or pressed a key on this PC
-/// within the last `max_idle_ms` milliseconds.
-pub fn is_user_active_within_ms(max_idle_ms: u32) -> bool {
-    match query_idle_ms() {
-        Some(idle_ms) => idle_ms <= u64::from(max_idle_ms),
-        None => true,
-    }
-}
-
 /// Whether the app switcher is open (Alt held) from a three-finger swipe, and
 /// when the phone last moved it.
 static SWITCHER: Mutex<Option<std::time::Instant>> = Mutex::new(None);
@@ -572,8 +478,8 @@ const KEY_LEFT: u16 = 105;
 const KEY_RIGHT: u16 = 106;
 const KEY_LEFTMETA: u16 = 125;
 
-/// Presses and releases keys in order (`true` down), through uinput or the
-/// Remote Desktop portal.
+/// Presses and releases keys in order (`true` down), through uinput, the
+/// Remote Desktop portal or, on X11, XTest.
 fn keys(events: &[(u16, bool)]) -> bool {
     if with_uinput(|u| {
         let mut ok = true;
@@ -584,7 +490,18 @@ fn keys(events: &[(u16, bool)]) -> bool {
     }) {
         return true;
     }
-    with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down)))
+    if with_wayland_portal(|p| events.iter().all(|&(code, down)| p.keycode(i32::from(code), down))) {
+        return true;
+    }
+    let mut sent = false;
+    with_xtest(|api, dpy| {
+        sent = events.iter().all(|&(code, down)| {
+            // X's key codes are the kernel's plus 8.
+            // SAFETY: `dpy` is the open display `with_xtest` holds.
+            unsafe { (api.fake_key)(dpy, c_uint::from(code) + 8, c_int::from(down), 0) != 0 }
+        });
+    });
+    sent
 }
 
 /// `key` with `mods` held.
@@ -618,7 +535,10 @@ pub fn gesture(gesture: nectarlink_core::TouchGesture) {
         G::DesktopNext => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_RIGHT),
         G::DesktopPrevious => chord(&[KEY_LEFTCTRL, KEY_LEFTALT], KEY_LEFT),
         G::ZoomIn | G::ZoomOut => {
-            keys(&[(KEY_LEFTCTRL, true)]);
+            // Without Ctrl it would only scroll.
+            if !keys(&[(KEY_LEFTCTRL, true)]) {
+                return;
+            }
             scroll(0.0, if gesture == G::ZoomIn { -1.0 } else { 1.0 });
             keys(&[(KEY_LEFTCTRL, false)]);
         }

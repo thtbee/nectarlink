@@ -72,6 +72,14 @@ fn install_icons() -> Vec<(Glyph, Option<PathBuf>)> {
         .collect()
 }
 
+/// Takes the icons out of the icon theme again, when uninstalling.
+pub fn remove_icons() {
+    let Some(data) = dirs::data_dir().filter(|p| p.is_absolute()) else { return };
+    for glyph in [Glyph::Playing, Glyph::Paused, Glyph::Idle] {
+        let _ = std::fs::remove_file(icon_path(&data, glyph));
+    }
+}
+
 /// A click on the icon as the Qt side queues it. Qt has no middle
 /// double-click: the dispatcher takes two quick middle-clicks as one.
 fn parse_click(line: &str) -> Option<Click> {
@@ -396,9 +404,10 @@ impl MediaTray {
                 let mut clicks = Dispatcher::default();
                 while !stop.load(Ordering::Acquire) {
                     // Wake for a click waiting to see if a second one follows.
+                    // Anything else, stopping too, wakes it by itself.
                     let timeout = clicks
                         .wait(super::tray::double_click_time(), Instant::now())
-                        .map_or(200, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).clamp(1, 200));
+                        .map_or(60_000, |wait| u32::try_from(wait.as_millis()).unwrap_or(200).max(1));
                     let action = crate::bridge::native::ffi::linux_media_tray_wait_action(timeout);
                     if stop.load(Ordering::Acquire) {
                         break;
@@ -480,8 +489,9 @@ impl Drop for MediaTray {
             if let Some(thread) = icon_thread() {
                 let _ = thread.send(Message::Hide);
             }
-            // Also wakes the action thread, to join it sooner.
             crate::bridge::native::ffi::linux_media_tray_hide();
+            // Wakes the action thread, which then sees it's to stop.
+            crate::bridge::native::ffi::linux_media_tray_push_action("");
         }
         if let Some(handle) = self.thread.lock().unwrap_or_else(|e| e.into_inner()).take() {
             let _ = handle.join();

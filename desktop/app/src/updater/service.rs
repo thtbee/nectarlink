@@ -89,6 +89,11 @@ pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result
         cmd.arg("--minimized");
     }
     cmd.arg(UPDATED_ARG);
+    // The program itself, not the launcher that sets this; an AppImage sets its own.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_none() {
+        crate::platform::launch_env::for_own_program(&mut cmd);
+    }
     cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

@@ -9,12 +9,13 @@ fails if any of them is missing. Every module in the folder is checked, not
 only the ones the app reaches: a module that ships has to load.
 
   check-qml-modules.py --qml DIR --os windows|linux|macos [--plugins DIR]...
-                       [--app-qml DIR] [--require MODULE]...
+                       [--app-qml DIR] [--require MODULE]... [--linked MODULE]...
 
 --os: the modules that OS's package needs beyond the app's imports: those
 QtQuick.Dialogs' own dialog loads from QML compiled into Qt, in the Controls
 style it draws with there. --plugins: folders that hold QML plugins outside
-their modules (macOS's Contents/PlugIns/quick). --require: more modules.
+their modules (macOS's Contents/PlugIns/quick). --require: more modules. --linked: modules whose
+library the app links, which load without their plugin.
 """
 
 import argparse
@@ -95,7 +96,7 @@ def plugin_present(name, places):
     return any((place / f).is_file() for place in places for f in files)
 
 
-def check(qml_root, plugin_dirs, app_qml, required):
+def check(qml_root, plugin_dirs, app_qml, required, linked=()):
     problems = []
     wanted = {}  # module -> who needs it
     for module in required:
@@ -126,7 +127,7 @@ def check(qml_root, plugin_dirs, app_qml, required):
         if name and name != module:
             problems.append(f"{qmldir} says it's {name}, in {module}'s folder")
         for plugin in plugins:
-            if not plugin_present(plugin, [directory, *plugin_dirs]):
+            if module not in linked and not plugin_present(plugin, [directory, *plugin_dirs]):
                 problems.append(f"{module}'s plugin {plugin} isn't there")
         for path in module_qml_files(directory):
             needs |= qml_imports(path.read_text(encoding="utf-8", errors="replace"))
@@ -144,11 +145,12 @@ def main():
     parser.add_argument("--plugins", action="append", default=[], type=Path)
     parser.add_argument("--app-qml", type=Path, help="the app's QML sources")
     parser.add_argument("--require", action="append", default=[])
+    parser.add_argument("--linked", action="append", default=[])
     args = parser.parse_args()
     if not args.qml.is_dir():
         sys.exit(f"error: {args.qml} isn't a folder")
     required = REQUIRED[args.os] + args.require
-    problems, checked = check(args.qml, args.plugins, args.app_qml, required)
+    problems, checked = check(args.qml, args.plugins, args.app_qml, required, args.linked)
     if problems:
         print(f"error: the QML modules in {args.qml} are incomplete:", file=sys.stderr)
         for problem in problems:

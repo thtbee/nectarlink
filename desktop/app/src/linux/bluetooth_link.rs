@@ -107,6 +107,9 @@ fn accept_pending(
     }
 }
 
+/// How long BlueZ may take to reach a phone; it gives up by itself before that.
+const CONNECT_WITHIN: Duration = Duration::from_secs(40);
+
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
 
@@ -130,22 +133,27 @@ pub fn start(node: Node) {
     }
 }
 
+type Registered = Arc<Mutex<Option<String>>>;
+
 /// The profile BlueZ hands connected RFCOMM sockets to.
 struct Profile {
     node: Node,
-    /// The phone `ConnectProfile` was last called for, by its BlueZ path.
-    last: Arc<Mutex<Option<OwnedObjectPath>>>,
+    /// The BlueZ that has this profile, by its bus name; `None` once it let
+    /// go of it (it stops, or restarts).
+    registered: Registered,
     /// Whether the link it handed over was taken by the core.
     connected: Arc<AtomicBool>,
 }
 
 #[zbus::interface(name = "org.bluez.Profile1")]
 impl Profile {
-    fn release(&self) {}
+    fn release(&self) {
+        *self.registered.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
 
     fn new_connection(
         &self,
-        device: OwnedObjectPath,
+        _device: OwnedObjectPath,
         fd: zbus::zvariant::OwnedFd,
         _properties: HashMap<String, OwnedValue>,
     ) {
@@ -169,7 +177,6 @@ impl Profile {
         }
         let node = self.node.clone();
         let connected = self.connected.clone();
-        *self.last.lock().unwrap_or_else(|e| e.into_inner()) = Some(device);
         crate::core_host::spawn(async move {
             let _accept_cancel = accept_cancel;
             match node.connect_bluetooth(forward).await {
@@ -186,10 +193,12 @@ impl Profile {
 }
 
 fn run(node: Node) {
-    let last = Arc::new(Mutex::new(None));
+    let registered = Registered::default();
     let connected = Arc::new(AtomicBool::new(false));
-    let profile = Profile { node: node.clone(), last: last.clone(), connected: connected.clone() };
+    let profile =
+        Profile { node: node.clone(), registered: registered.clone(), connected: connected.clone() };
     let conn = match zbus::blocking::connection::Builder::system()
+        .map(|b| b.method_timeout(CONNECT_WITHIN))
         .and_then(|b| b.serve_at(PROFILE_PATH, profile))
         .and_then(|b| b.build())
     {
@@ -200,7 +209,6 @@ fn run(node: Node) {
             return;
         }
     };
-    let mut registered = false;
     // Which BlueZ device turned out to be which phone.
     let mut known: HashMap<DeviceId, OwnedObjectPath> = HashMap::new();
     let mut pacer = Pacer::default();
@@ -228,12 +236,9 @@ fn run(node: Node) {
         if !pacer.should_try(Instant::now(), status, poked) {
             continue;
         }
-        if !registered {
-            registered = register(&conn);
-            if !registered {
-                pacer.tried(Instant::now(), false);
-                continue;
-            }
+        if !ensure_registered(&conn, &registered) {
+            pacer.tried(Instant::now(), false);
+            continue;
         }
         let mut linked = false;
         for path in likeliest_first(&phones, &wanted, &known) {
@@ -257,7 +262,6 @@ fn run(node: Node) {
                 break;
             }
         }
-        *last.lock().unwrap_or_else(|e| e.into_inner()) = None;
         if let Some(wait) = pacer.tried(Instant::now(), linked) {
             tracing::info!(retry_in = wait.as_secs(), "no phone answered over Bluetooth");
         }
@@ -271,6 +275,18 @@ fn no_bus_loop() {
         pace::report(if on { LinkStatus::NoAdapter } else { LinkStatus::Off });
         pace::sleep(pace::RECHECK_EVERY);
     }
+}
+
+/// Registers the profile unless the BlueZ that runs now has it: one that was
+/// restarted, or crashed without a word, knows nothing of it.
+fn ensure_registered(conn: &zbus::blocking::Connection, registered: &Registered) -> bool {
+    let Some(bluez) = super::dbus_name_owner(conn, "org.bluez") else { return false };
+    if registered.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(bluez.as_str()) {
+        return true;
+    }
+    let done = register(conn);
+    *registered.lock().unwrap_or_else(|e| e.into_inner()) = done.then_some(bluez);
+    done
 }
 
 fn register(conn: &zbus::blocking::Connection) -> bool {
@@ -305,6 +321,10 @@ fn connect_profile(conn: &zbus::blocking::Connection, device: &OwnedObjectPath) 
 
 /// Paired phones BlueZ knows: `(object path, name)`.
 fn paired_phones(conn: &zbus::blocking::Connection) -> Vec<(OwnedObjectPath, String)> {
+    // A call would start BlueZ, which never comes up without an adapter.
+    if !super::dbus_name_has_owner(conn, "org.bluez") {
+        return Vec::new();
+    }
     let Ok(reply) = conn.call_method(
         Some("org.bluez"),
         "/",
@@ -393,6 +413,51 @@ mod tests {
                 ("Alias".to_owned(), value(alias.into())),
             ]),
         )])
+    }
+
+    /// Counts how often it was given a profile.
+    struct FakeBluez(Arc<std::sync::atomic::AtomicU32>);
+
+    #[zbus::interface(name = "org.bluez.ProfileManager1")]
+    impl FakeBluez {
+        fn register_profile(
+            &self,
+            _path: OwnedObjectPath,
+            _uuid: String,
+            _options: HashMap<String, OwnedValue>,
+        ) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn the_profile_is_registered_again_with_a_restarted_bluez() {
+        let Some(bus) = crate::platform::test_bus::TestBus::start() else { return };
+        let conn = bus.connect().build().unwrap();
+        let registered = Registered::default();
+        assert!(!ensure_registered(&conn, &registered), "no BlueZ");
+
+        let count = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let start = || {
+            let manager = FakeBluez(count.clone());
+            let bluez = bus.connect().name("org.bluez").unwrap();
+            bluez.serve_at("/org/bluez", manager).unwrap().build().unwrap()
+        };
+        let bluez = start();
+        assert!(ensure_registered(&conn, &registered));
+        assert!(ensure_registered(&conn, &registered));
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+
+        // It crashed: another one has the name now.
+        bluez.close().unwrap();
+        let _bluez = start();
+        assert!(ensure_registered(&conn, &registered));
+        assert_eq!(count.load(Ordering::SeqCst), 2);
+
+        // It said goodbye.
+        registered.lock().unwrap().take();
+        assert!(ensure_registered(&conn, &registered));
+        assert_eq!(count.load(Ordering::SeqCst), 3);
     }
 
     #[test]

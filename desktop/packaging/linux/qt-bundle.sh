@@ -28,7 +28,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 # Libraries, by name: each one's versioned files (libQt6Core.so.6, ...).
 QT_LIBS=(
     Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6OpenGL Qt6Svg
-    Qt6XcbQpa Qt6WaylandClient Qt6WlShellIntegration Qt6WaylandEglClientHwIntegration
+    Qt6XcbQpa Qt6WaylandClient Qt6WaylandEglClientHwIntegration
     Qt6Qml Qt6QmlMeta Qt6QmlModels Qt6QmlWorkerScript
     Qt6Quick Qt6QuickLayouts Qt6QuickShapes Qt6QuickEffects Qt6QuickTemplates2
     Qt6QuickControls2 Qt6QuickControls2Impl
@@ -39,11 +39,10 @@ QT_LIBS=(
     icui18n icuuc icudata
 )
 
-# Plugin folders, whole: X11 and Wayland with their integrations, every
-# display plugin (the embedded ones too, for a bare console), the desktop's
+# Plugin folders: X11 and Wayland with their integrations, the desktop's
 # theme and portal (file dialogs on Wayland and in Flatpak-style sandboxes),
 # the image formats photos and thumbnails load (JPEG, GIF), and SVG icons,
-# which the tray's are.
+# which the tray's are. Whole, but for QT_PLUGINS_LEFT_OUT.
 QT_PLUGIN_DIRS=(
     platforms
     platformthemes
@@ -53,6 +52,26 @@ QT_PLUGIN_DIRS=(
     xcbglintegrations
     imageformats
     iconengines
+)
+
+# What those folders have that a desktop never loads: displays without one
+# (a bare console, VNC, tests), Wayland shells other than xdg-shell, the
+# parts for a compositor written with Qt, and SVG as a picture format (the
+# tray's icons go through iconengines; the app shows only photo formats).
+QT_PLUGINS_LEFT_OUT=(
+    imageformats/libqsvg.so
+    platforms/libqeglfs.so
+    platforms/libqlinuxfb.so
+    platforms/libqminimal.so
+    platforms/libqminimalegl.so
+    platforms/libqoffscreen.so
+    platforms/libqvkkhrdisplay.so
+    platforms/libqvnc.so
+    wayland-shell-integration/libfullscreen-shell-v1.so
+    wayland-shell-integration/libivi-shell.so
+    wayland-shell-integration/libqt-shell.so
+    wayland-shell-integration/libwl-shell-plugin.so
+    'wayland-graphics-integration-client/*-server.so'
 )
 
 # Single plugins, which this Qt must have: typing through an input method.
@@ -90,6 +109,16 @@ QT_QML_MODULES=(
     QtQuick/Controls/Fusion
     QtQuick/Controls/Fusion/impl
     Qt/labs/folderlistmodel
+)
+
+# Modules whose types come with a library the app itself links (Qt6Quick, and
+# Qt6Qml and its parts with it), so the QML engine never opens their plugin.
+# Not Controls': only their plugin loads those, for QtQuick.Dialogs' dialog.
+QT_QML_LINKED=(
+    QtQml
+    QtQml/Models
+    QtQml/WorkerScript
+    QtQuick
 )
 
 # The ICU the notices' license text is for (LICENSES/ICU-73.txt).
@@ -139,9 +168,11 @@ for plug_dir in "${QT_PLUGIN_DIRS[@]}"; do
         cp -a "${qt_plugins}/${plug_dir}" "${PLUGIN_DEST}/"
     fi
 done
-# SVG as a picture format: the tray's SVG icons go through iconengines, and
-# the app shows only photo formats.
-rm -f "${PLUGIN_DEST}/imageformats/libqsvg.so"
+for plugin in "${QT_PLUGINS_LEFT_OUT[@]}"; do
+    # Unquoted: some are patterns.
+    # shellcheck disable=SC2086
+    rm -f "${PLUGIN_DEST}"/${plugin}
+done
 echo "Qt's input method plugins:" "${qt_plugins}"/platforminputcontexts/*
 for plugin in "${QT_PLUGIN_FILES[@]}"; do
     if [[ ! -f "${qt_plugins}/${plugin}" ]]; then
@@ -178,10 +209,18 @@ for module in "${QT_QML_MODULES[@]}"; do
     copy_qml_module "${module}"
 done
 find "${QML_DEST}" \( -name '*.qmltypes' -o -name '*.a' -o -name '*.o' \) -type f -delete
+linked=()
+for module in "${QT_QML_LINKED[@]}"; do
+    # Only a plugin its module says it can do without.
+    if grep -q '^optional plugin ' "${QML_DEST}/${module}/qmldir"; then
+        rm -f "${QML_DEST}/${module}"/lib*plugin.so
+        linked+=(--linked "${module//\//.}")
+    fi
+done
 # Dialogs' QML for the styles left out (+Material/...), chosen only with that style.
 for style in FluentWinUI3 Imagine Material Universal Windows iOS macOS; do
     find "${QML_DEST}" -type d -name "+${style}" -prune -exec rm -rf {} +
 done
 
 python3 "${REPO_ROOT}/scripts/check-qml-modules.py" --qml "${QML_DEST}" --os linux \
-    --app-qml "${REPO_ROOT}/desktop/app/qml"
+    --app-qml "${REPO_ROOT}/desktop/app/qml" ${linked[@]+"${linked[@]}"}

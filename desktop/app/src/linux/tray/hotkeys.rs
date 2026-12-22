@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::platform::wake::Waker;
 
 /// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
 /// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
@@ -92,6 +93,20 @@ pub fn update_hotkeys(photo_spec: &str, scan_spec: &str, palette_spec: &str, she
     );
     drop(specs);
     HOTKEY_GENERATION.fetch_add(1, Ordering::Release);
+    wake_listeners();
+}
+
+/// Wakes whichever thread listens for the hotkeys: they changed, or it should stop.
+pub(super) fn wake_listeners() {
+    super::portal_shortcuts::wake();
+    if let Some(waker) = x11_waker() {
+        waker.wake();
+    }
+}
+
+fn x11_waker() -> Option<&'static Waker> {
+    static WAKER: OnceLock<Option<Waker>> = OnceLock::new();
+    WAKER.get_or_init(|| Waker::new().ok()).as_ref()
 }
 
 pub(super) const X11_SHIFT_MASK: u32 = 1 << 0;
@@ -150,6 +165,7 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
     if !has_x11_display() {
         return;
     }
+    let Some(waker) = x11_waker() else { return };
     // SAFETY: Dynamically loads libX11.so.6 and resolves standard Xlib symbols.
     unsafe {
         let lib = libc::dlopen(c"libX11.so.6".as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL);
@@ -206,6 +222,7 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
             tracing::debug!("XOpenDisplay failed for global hotkeys");
             return;
         }
+        crate::platform::survive_x11_loss(dpy);
         let root = x_default_root_window(dpy);
         let fd = x_connection_number(dpy);
 
@@ -289,8 +306,10 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
                 }
             }
 
-            let mut pfd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
-            let _ = libc::poll(&mut pfd, 1, 150);
+            if !waker.wait(Some(fd), None) {
+                tracing::debug!("the X server went away; no global hotkeys");
+                return;
+            }
         }
 
         let _ = with_x11_error_guard(x_set_error_handler, x_sync, dpy, || {
@@ -371,7 +390,7 @@ pub(crate) fn hotkey_to_portal_trigger(spec: &str) -> Option<String> {
 }
 
 /// The hotkeys as [`update_hotkeys`] last set them.
-fn hotkey_specs() -> (String, String, String, String) {
+pub(super) fn hotkey_specs() -> (String, String, String, String) {
     HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
@@ -385,267 +404,13 @@ pub(super) fn portal_shortcut_ids(specs: &(String, String, String, String)) -> V
         .collect()
 }
 
-/// Whether the portal already holds every shortcut in `wanted`, from a
-/// `ListShortcuts` answer's IDs. Binding again would make KDE open its
-/// shortcut dialog at every start.
-pub(super) fn portal_has_shortcuts(listed: &[String], wanted: &[&str]) -> bool {
-    wanted.iter().all(|id| listed.iter().any(|l| l == id))
-}
-
-/// The IDs in a `ListShortcuts` answer's `shortcuts` (`a(sa{sv})`).
-pub(super) fn listed_shortcut_ids(value: &zbus::zvariant::Value<'_>) -> Vec<String> {
-    use zbus::zvariant::Value;
-    let Value::Array(list) = value else {
-        return Vec::new();
-    };
-    list.iter()
-        .filter_map(|item| match item {
-            Value::Value(inner) => match &**inner {
-                Value::Structure(entry) => entry.fields().first().cloned(),
-                _ => None,
-            }
-            .and_then(|id| if let Value::Str(id) = id { Some(id.to_string()) } else { None }),
-            Value::Structure(entry) => match entry.fields().first() {
-                Some(Value::Str(id)) => Some(id.to_string()),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect()
-}
-
-fn bind_portal_global_shortcuts(
-    conn: &zbus::blocking::Connection,
-    session_path: zbus::zvariant::ObjectPath<'_>,
-    bind_seq: &mut u64,
-    specs: &(String, String, String, String),
-) -> bool {
-    use zbus::zvariant::Value;
-
-    let (photo, scan, palette, shelf) = specs;
-    // The desktop lists these in its shortcut settings, in the app's language.
-    let specs = [
-        ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo.as_str()),
-        ("scan-document", crate::i18n::tr!("Shortcuts", "Scan document with phone"), scan.as_str()),
-        ("command-palette", crate::i18n::tr!("Shortcuts", "Open Command Palette"), palette.as_str()),
-        ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf.as_str()),
-    ];
-
-    let mut shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> = Vec::new();
-    let mut triggers: Vec<String> = Vec::new();
-    for (_, _, spec) in &specs {
-        triggers.push(hotkey_to_portal_trigger(spec).unwrap_or_default());
-    }
-    for ((id, desc, _), trigger) in specs.iter().zip(triggers.iter()) {
-        if trigger.is_empty() {
-            continue;
-        }
-        let mut meta: HashMap<&str, Value<'_>> = HashMap::new();
-        meta.insert("description", Value::from(desc.as_str()));
-        meta.insert("preferred_trigger", Value::from(trigger.as_str()));
-        shortcuts.push((*id, meta));
-    }
-    if shortcuts.is_empty() {
-        return true;
-    }
-
-    *bind_seq += 1;
-    let token = format!("nectarlink_gs_bind_{}", *bind_seq);
-    let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-    options.insert("handle_token", Value::from(token.as_str()));
-
-    conn.call_method(
-        Some("org.freedesktop.portal.Desktop"),
-        "/org/freedesktop/portal/desktop",
-        Some("org.freedesktop.portal.GlobalShortcuts"),
-        "BindShortcuts",
-        &(&session_path, shortcuts, "", options),
-    )
-    .is_ok()
-}
-
-fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) -> bool {
-    use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
-
-    let Ok(conn) = zbus::blocking::Connection::session() else {
-        return false;
-    };
-    if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
-        return false;
-    }
-    let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn) else {
-        return false;
-    };
-    let Ok(activated_rule) = zbus::MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .sender("org.freedesktop.portal.Desktop")
-        .and_then(|b| b.interface("org.freedesktop.portal.GlobalShortcuts"))
-        .and_then(|b| b.member("Activated"))
-        .and_then(|b| b.path("/org/freedesktop/portal/desktop"))
-        .map(|b| b.build())
-    else {
-        return false;
-    };
-    if dbus.add_match_rule(activated_rule).is_err() {
-        return false;
-    }
-    if let Ok(resp_rule) = zbus::MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .sender("org.freedesktop.portal.Desktop")
-        .and_then(|b| b.interface("org.freedesktop.portal.Request"))
-        .and_then(|b| b.member("Response"))
-        .map(|b| b.build())
-    {
-        let _ = dbus.add_match_rule(resp_rule);
-    }
-
-    let pid = std::process::id();
-    let req_token = format!("nectarlink_gs_req_{pid}");
-    let session_token = format!("nectarlink_gs_sess_{pid}");
-    let mut create_opts: HashMap<&str, Value<'_>> = HashMap::new();
-    create_opts.insert("handle_token", Value::from(req_token.as_str()));
-    create_opts.insert("session_handle_token", Value::from(session_token.as_str()));
-
-    let Ok(reply) = conn.call_method(
-        Some("org.freedesktop.portal.Desktop"),
-        "/org/freedesktop/portal/desktop",
-        Some("org.freedesktop.portal.GlobalShortcuts"),
-        "CreateSession",
-        &(create_opts,),
-    ) else {
-        return false;
-    };
-
-    let predicted_session_path =
-        conn.unique_name().map(|u| u.as_str().trim_start_matches(':').replace('.', "_")).and_then(|sender| {
-            ObjectPath::try_from(format!("/org/freedesktop/portal/desktop/session/{sender}/{session_token}"))
-                .ok()
-                .map(OwnedObjectPath::from)
-        });
-
-    let mut session_path: Option<OwnedObjectPath> = reply
-        .body()
-        .deserialize::<OwnedObjectPath>()
-        .ok()
-        .filter(|p| p.as_str().contains("/session/"))
-        .or(predicted_session_path);
-
-    let mut bind_seq: u64 = 0;
-    // The hotkeys the portal holds for this session; None until its list is in.
-    let mut applied: Option<(String, String, String, String)> = None;
-    let list_token = format!("nectarlink_gs_list_{pid}");
-    let mut listed = false;
-    // Asks what the portal already has (KDE keeps an app's shortcuts between
-    // runs); without an answer, binds as before.
-    let list = |conn: &zbus::blocking::Connection,
-                sp: &OwnedObjectPath,
-                bind_seq: &mut u64,
-                applied: &mut Option<(String, String, String, String)>| {
-        let mut opts: HashMap<&str, Value<'_>> = HashMap::new();
-        opts.insert("handle_token", Value::from(list_token.as_str()));
-        let asked = conn
-            .call_method(
-                Some("org.freedesktop.portal.Desktop"),
-                "/org/freedesktop/portal/desktop",
-                Some("org.freedesktop.portal.GlobalShortcuts"),
-                "ListShortcuts",
-                &(sp.as_ref(), opts),
-            )
-            .is_ok();
-        if !asked {
-            let specs = hotkey_specs();
-            let _ = bind_portal_global_shortcuts(conn, sp.as_ref(), bind_seq, &specs);
-            *applied = Some(specs);
-        }
-    };
-
-    if let Some(ref sp) = session_path {
-        list(&conn, sp, &mut bind_seq, &mut applied);
-        listed = true;
-    }
-
-    let mut portal = super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
-    for msg in zbus::blocking::MessageIterator::from(&conn) {
-        if stop.load(Ordering::Acquire) {
-            break;
-        }
-        let Ok(msg) = msg else {
-            break;
-        };
-        let hdr = msg.header();
-        let iface = hdr.interface().map(|i| i.as_str());
-        let member = hdr.member().map(|m| m.as_str());
-        let from_portal = matches!(
-            iface,
-            Some("org.freedesktop.portal.Request" | "org.freedesktop.portal.GlobalShortcuts")
-        ) && portal.sent(&conn, &msg);
-
-        if from_portal
-            && iface == Some("org.freedesktop.portal.Request")
-            && member == Some("Response")
-            && let Ok((code, results)) = msg.body().deserialize::<(u32, HashMap<String, OwnedValue>)>()
-        {
-            let is_list = hdr.path().is_some_and(|p| p.as_str().ends_with(&format!("/{list_token}")));
-            if is_list {
-                if applied.is_none()
-                    && let Some(ref sp) = session_path
-                {
-                    let ids = results.get("shortcuts").map(|v| listed_shortcut_ids(v)).unwrap_or_default();
-                    let specs = hotkey_specs();
-                    if code != 0 || !portal_has_shortcuts(&ids, &portal_shortcut_ids(&specs)) {
-                        let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq, &specs);
-                    }
-                    applied = Some(specs);
-                }
-            } else {
-                if code != 0 && session_path.is_none() {
-                    return false;
-                }
-                if session_path.is_none()
-                    && let Some(val) = results.get("session_handle")
-                {
-                    if let Ok(s) = <&str>::try_from(val)
-                        && let Ok(op) = ObjectPath::try_from(s)
-                    {
-                        session_path = Some(OwnedObjectPath::from(op));
-                    } else if let Ok(op) = <ObjectPath<'_>>::try_from(&**val) {
-                        session_path = Some(OwnedObjectPath::from(op));
-                    }
-                }
-            }
-        }
-
-        if !listed && let Some(ref sp) = session_path {
-            list(&conn, sp, &mut bind_seq, &mut applied);
-            listed = true;
-        }
-
-        // The user changed a hotkey: bind the new set (KDE then asks to confirm it).
-        if let (Some(have), Some(sp)) = (&applied, &session_path) {
-            let specs = hotkey_specs();
-            if *have != specs {
-                let _ = bind_portal_global_shortcuts(&conn, sp.as_ref(), &mut bind_seq, &specs);
-                applied = Some(specs);
-            }
-        }
-
-        if from_portal
-            && iface == Some("org.freedesktop.portal.GlobalShortcuts")
-            && member == Some("Activated")
-            && let Ok((_sess, shortcut_id, _ts, _opts)) =
-                msg.body().deserialize::<(OwnedObjectPath, String, u64, HashMap<String, OwnedValue>)>()
-            && let Some(ev) = parse_portal_shortcut_id(&shortcut_id)
-        {
-            record_foreground_window();
-            handler.emit(ev);
-        }
-    }
-    true
-}
-
 pub(super) fn spawn_wayland_global_shortcuts_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {
     let _ = std::thread::Builder::new().name("tray-wayland-shortcuts".into()).spawn(move || {
-        if !try_run_wayland_portal_shortcuts(&stop, &handler) && !stop.load(Ordering::Acquire) {
+        let emit = |event| {
+            record_foreground_window();
+            handler.emit(event);
+        };
+        if !super::portal_shortcuts::run(&stop, &emit) && !stop.load(Ordering::Acquire) {
             run_x11_hotkey_loop(&stop, &handler);
         }
     });

@@ -15,6 +15,8 @@ pub(crate) struct Options {
     pub(crate) send_to: Option<(String, Vec<PathBuf>)>,
     /// `--share <targets…>`: Windows Share sheet or CLI share invocation.
     pub(crate) share: Option<platform::share_target::SharedPayload>,
+    /// `share` is a link clicked in another app: ask which device gets it.
+    pub(crate) ask_share: bool,
     /// `--task <action>`: Windows taskbar Jump List task.
     pub(crate) task: Option<String>,
     /// Windows call picker invocation: --tel <uri>.
@@ -303,6 +305,11 @@ pub(crate) fn parse_options_from<I: IntoIterator<Item = std::ffi::OsString>>(ite
         // Desktop entry `Exec=nectarlink-desktop %U` passes URLs or dropped files
         // as positional arguments without `--share`.
         share_targets = paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        options.ask_share = share_targets.iter().any(|target| {
+            ["geo:", "nectarlink:"].iter().any(|scheme| {
+                target.get(..scheme.len()).is_some_and(|start| start.eq_ignore_ascii_case(scheme))
+            })
+        });
     }
     if matches!(options.task.as_deref(), Some("send-clipboard" | "find-phone" | "take-photo")) {
         options.minimized = true;

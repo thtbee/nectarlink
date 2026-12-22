@@ -120,8 +120,8 @@ mod tests {
         // Half a second with nothing sent, then sound again.
         rec.on_audio_at(started, 520_000, &packet).unwrap();
         assert_eq!(rec.audio_frames, 480 * 2 + 24_000 + 480);
-        assert_eq!(rec.audio_pcm.len() as u64, rec.audio_frames * 4);
-        assert!(rec.audio_pcm[480 * 2 * 4..(480 * 2 + 24_000) * 4].iter().all(|&b| b == 0));
+        assert_eq!(rec.recorded_sound().len() as u64, rec.audio_frames * 4);
+        assert!(rec.recorded_sound()[480 * 2 * 4..(480 * 2 + 24_000) * 4].iter().all(|&b| b == 0));
     }
 
     #[test]
@@ -130,7 +130,7 @@ mod tests {
         let mut rec = MirrorRecorder::new(dir.join("early.mp4"), 64, 64, 30, Some((48_000, 2)));
         rec.on_audio_at(Instant::now(), 0, &[1u8; 480 * 4]).unwrap();
         assert_eq!(rec.audio_frames, 0);
-        assert!(rec.audio_pcm.is_empty());
+        assert!(rec.recorded_sound().is_empty());
         assert_eq!(rec.audio_first_us, None);
     }
 
@@ -145,12 +145,12 @@ mod tests {
         let later = started + Duration::from_secs(2);
         rec.on_audio_at(later, 7_000_000, &packet).unwrap();
         assert_eq!(rec.audio_lead_frames, 96_000);
-        assert_eq!(rec.audio_pcm.len(), (96_000 + 480) * 4);
-        assert!(rec.audio_pcm[..96_000 * 4].iter().all(|&b| b == 0));
-        assert!(rec.audio_pcm[96_000 * 4..].iter().all(|&b| b == 1));
+        assert_eq!(rec.recorded_sound().len(), (96_000 + 480) * 4);
+        assert!(rec.recorded_sound()[..96_000 * 4].iter().all(|&b| b == 0));
+        assert!(rec.recorded_sound()[96_000 * 4..].iter().all(|&b| b == 1));
         // Later packets keep their place from there.
         rec.on_audio_at(later, 7_010_000, &packet).unwrap();
-        assert_eq!(rec.audio_pcm.len(), (96_000 + 960) * 4);
+        assert_eq!(rec.recorded_sound().len(), (96_000 + 960) * 4);
     }
 
     #[test]
@@ -166,7 +166,23 @@ mod tests {
         }
         // 1.1 s of room, plus the real packets.
         assert!(rec.audio_frames <= 52_800 + 480 * 3, "{}", rec.audio_frames);
-        assert_eq!(rec.audio_pcm.len() as u64, rec.audio_frames * 4);
+        assert_eq!(rec.recorded_sound().len() as u64, rec.audio_frames * 4);
+    }
+
+    #[test]
+    fn an_hour_of_frames_keeps_its_length() {
+        let hour = 60 * 60;
+        let frame = |us: u64| RecordedFrame { pts_100ns: us * 10, keyframe: false, size: 1 };
+        // 60 frames a second, as whole microseconds.
+        let frames: Vec<_> = (0..=60 * hour).map(|i| frame(i * 1_000_000 / 60)).collect();
+        let deltas = sample_deltas(&frames, 60);
+        assert_eq!(deltas.len(), frames.len());
+        let shown: u64 = deltas[..deltas.len() - 1].iter().map(|d| u64::from(*d)).sum();
+        assert!(shown.abs_diff(90_000 * hour) <= 1, "{shown}");
+
+        // Two at almost the same time: the tick the second needs comes off the next.
+        let burst = [frame(0), frame(1), frame(2), frame(100_000)];
+        assert_eq!(sample_deltas(&burst, 30), [1, 1, 8_998, 3_000]);
     }
 
     #[test]
@@ -286,7 +302,7 @@ mod tests {
             pcm_bytes.extend_from_slice(&s.to_le_bytes());
         }
 
-        let encoded = encode_pcm_to_aac(48_000, 2, &pcm_bytes)
+        let encoded = encode_pcm_to_aac(48_000, 2, &pcm_bytes[..])
             .expect("in-process libavcodec AAC encoder should encode PCM");
         assert_eq!(encoded.sample_rate, 48_000);
         assert_eq!(encoded.channels, 2);

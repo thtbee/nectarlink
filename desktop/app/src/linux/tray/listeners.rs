@@ -19,7 +19,7 @@ pub fn is_portal_appearance_setting(namespace: &str, key: &str) -> bool {
 
 pub(super) fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {
     let _ = std::thread::Builder::new().name("tray-login1-monitor".into()).spawn(move || {
-        let Ok(conn) = zbus::blocking::Connection::system() else { return };
+        let Ok(conn) = crate::platform::system_bus() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .sender("org.freedesktop.login1")
@@ -54,7 +54,7 @@ pub(super) fn spawn_login1_sleep_listener(stop: Arc<AtomicBool>, handler: Arc<Sh
 
 pub(super) fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {
     let _ = std::thread::Builder::new().name("tray-portal-monitor".into()).spawn(move || {
-        let Ok(conn) = zbus::blocking::Connection::session() else { return };
+        let Ok(conn) = crate::platform::session_bus() else { return };
         let Ok(rule) = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .sender("org.freedesktop.portal.Desktop")
@@ -82,6 +82,7 @@ pub(super) fn spawn_portal_appearance_listener(stop: Arc<AtomicBool>, handler: A
                     msg.body().deserialize::<(String, String, zbus::zvariant::OwnedValue)>()
                 && is_portal_appearance_setting(&namespace, &key)
             {
+                crate::platform::forget_gsettings();
                 handler.emit(TrayEvent::AppearanceChanged);
             }
         }

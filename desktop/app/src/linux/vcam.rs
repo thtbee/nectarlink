@@ -7,11 +7,14 @@
 use std::{
     fs::{self, OpenOptions},
     io::Write,
-    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
+    os::{
+        fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
+        unix::ffi::OsStrExt,
+    },
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        Arc, OnceLock,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -23,12 +26,87 @@ use nectarlink_vcam::{
     render_placeholder_bgrx, shm::LiveFrame,
 };
 
+use super::wake::Waker;
+use crate::i18n::tr;
+
 pub const FRIENDLY_NAME: &str = "NectarLink Webcam";
 pub const REGISTER_ARG: &str = "--register-vcam";
 pub const UNREGISTER_ARG: &str = "--unregister-vcam";
 
-const MODULES_LOAD_CONF: &str = "/etc/modules-load.d/nectarlink-vcam.conf";
-const MODPROBE_CONF: &str = "/etc/modprobe.d/nectarlink-vcam.conf";
+/// What both root scripts start with: `$1` is the camera's name, and
+/// `find_camera` prints its device, if there is one.
+macro_rules! camera_script {
+    ($body:literal) => {
+        concat!(
+            r#"label="$1"
+load_conf=/etc/modules-load.d/nectarlink-vcam.conf
+options_conf=/etc/modprobe.d/nectarlink-vcam.conf
+find_camera() {
+    for dir in /sys/class/video4linux/video*; do
+        if [ "$(cat "$dir/name" 2>/dev/null)" = "$label" ]; then
+            echo "/dev/${dir##*/}"
+            return 0
+        fi
+    done
+    return 1
+}
+"#,
+            $body
+        )
+    };
+}
+
+/// Adds the camera now and at every start. A module another app loaded stays
+/// as it is: the camera is added beside that app's, or waits for a restart.
+const SET_UP_SCRIPT: &str = camera_script!(
+    r#"put() {
+    rm -f -- "$1.new"
+    printf '%s\n' "$2" >"$1.new"
+    chmod 0644 "$1.new"
+    mv -f -- "$1.new" "$1"
+}
+mkdir -p /etc/modules-load.d /etc/modprobe.d
+put "$load_conf" v4l2loopback
+put "$options_conf" "options v4l2loopback exclusive_caps=1 card_label=\"$label\""
+if find_camera >/dev/null; then exit 0; fi
+if [ -d /sys/module/v4l2loopback ]; then
+    if command -v v4l2loopback-ctl >/dev/null 2>&1; then
+        v4l2loopback-ctl add -n "$label" -x 1 >/dev/null 2>&1 || true
+    fi
+else
+    modprobe v4l2loopback exclusive_caps=1 "card_label=$label" || exit 4
+fi
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    if find_camera >/dev/null; then exit 0; fi
+    sleep 0.2
+done
+exit 3
+"#
+);
+
+/// Takes the camera away again, and the module only when no other app's
+/// camera uses it.
+const REMOVE_SCRIPT: &str = camera_script!(
+    r#"rm -f -- "$load_conf" "$options_conf"
+device="$(find_camera)" || exit 0
+if command -v v4l2loopback-ctl >/dev/null 2>&1 && v4l2loopback-ctl delete "$device" >/dev/null 2>&1; then
+    exit 0
+fi
+for dir in /sys/devices/virtual/video4linux/video*; do
+    if [ -e "$dir" ] && [ "/dev/${dir##*/}" != "$device" ]; then exit 3; fi
+done
+modprobe -r v4l2loopback
+"#
+);
+
+/// The scripts' answer when only a restart finishes it: another app's camera
+/// keeps the module as it is.
+const NEEDS_RESTART: i32 = 3;
+/// The module couldn't be loaded.
+const NO_MODULE: i32 = 4;
+
+/// What the last set-up or removal left to say in Settings.
+static SETUP_STATUS: Mutex<Option<String>> = Mutex::new(None);
 
 const V4L2_BUF_TYPE_VIDEO_OUTPUT: u32 = 2;
 const V4L2_PIX_FMT_YUYV: u32 = 0x5659_5559; // 'Y' 'U' 'Y' 'V'
@@ -64,7 +142,8 @@ struct V4l2Format {
     _rest: [u8; 200 - std::mem::size_of::<V4l2PixFormat>()],
 }
 
-/// Locates a `v4l2loopback` `/dev/videoN` device node by inspecting `/sys/class/video4linux`.
+/// The loopback device to feed: ours, or one with the module's own default
+/// name. Never one another app named for itself (OBS), nor a real webcam.
 pub fn find_v4l2loopback_device() -> Option<PathBuf> {
     find_v4l2loopback_in_sysfs(Path::new("/sys"), Path::new("/dev"))
 }
@@ -100,14 +179,6 @@ pub fn find_v4l2loopback_in_sysfs(sysfs_root: &Path, dev_root: &Path) -> Option<
         }
     }
 
-    if sysfs_root.join("module/v4l2loopback").exists() {
-        for idx in 0..16 {
-            let dev = dev_root.join(format!("video{idx}"));
-            if dev.exists() {
-                return Some(dev);
-            }
-        }
-    }
     None
 }
 
@@ -163,79 +234,78 @@ pub fn dll_path() -> Option<PathBuf> {
     None
 }
 
-/// Returns `true` if `v4l2loopback` is currently loaded in the kernel or exposes a loopback node.
+/// Whether there is a camera for the worker to feed. The module alone doesn't
+/// count: another app may have loaded it for a camera of its own.
 pub fn is_registered() -> bool {
-    find_v4l2loopback_device().is_some() || PathBuf::from("/sys/module/v4l2loopback").exists()
+    find_v4l2loopback_device().is_some()
 }
 
-fn run_modprobe(args: &[&str]) -> Result<(), String> {
-    let bins = ["/sbin/modprobe", "/usr/sbin/modprobe", "modprobe"];
-    let mut last_err = String::from("modprobe not found");
-    for bin in bins {
-        match Command::new(bin)
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()
-        {
-            Ok(out) if out.status.success() => return Ok(()),
-            Ok(out) => {
-                let stderr = String::from_utf8_lossy(&out.stderr).trim().to_owned();
-                last_err =
-                    if stderr.is_empty() { format!("{bin} exited with {}", out.status) } else { stderr };
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(e) => last_err = e.to_string(),
-        }
-    }
-    Err(last_err)
-}
-
-fn write_config_nofollow(path: &Path, content: &[u8]) {
-    if let Some(parent) = path.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    if let Ok(mut f) = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o644)
-        .open(path)
-    {
-        let _ = f.write_all(content);
-    }
-}
-
-/// Loads `v4l2loopback` with `"NectarLink Webcam"` and writes persistent module config files.
+/// Sets the camera up, as root already (`--register-vcam`).
 pub fn register_hklm() -> Result<(), String> {
-    write_config_nofollow(Path::new(MODULES_LOAD_CONF), b"v4l2loopback\n");
-    write_config_nofollow(
-        Path::new(MODPROBE_CONF),
-        format!("options v4l2loopback exclusive_caps=1 card_label=\"{FRIENDLY_NAME}\"\n").as_bytes(),
-    );
-
-    run_modprobe(&["v4l2loopback", "exclusive_caps=1", &format!("card_label={FRIENDLY_NAME}")])
+    run_as_root(SET_UP_SCRIPT)
 }
 
-/// Removes persistent `v4l2loopback` config files and unloads the kernel module.
+/// Removes the camera, as root already (`--unregister-vcam`).
 pub fn unregister_hklm() -> Result<(), String> {
-    let _ = fs::remove_file(MODULES_LOAD_CONF);
-    let _ = fs::remove_file(MODPROBE_CONF);
-    run_modprobe(&["-r", "v4l2loopback"])
+    run_as_root(REMOVE_SCRIPT)
 }
 
-/// Launches `nectarlink-desktop <arg>` under `pkexec` and invokes `on_done` when it exits.
+fn run_as_root(script: &str) -> Result<(), String> {
+    if !super::elevated::is_elevated() {
+        return Err("this needs root".into());
+    }
+    match super::elevated::run_script(script, &[FRIENDLY_NAME]) {
+        Ok(0) => Ok(()),
+        Ok(code) => Err(format!("stopped with code {code}")),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Sets the camera up or removes it (`arg`) after asking for administrator
+/// rights, and calls `on_done` when that's over. Only the script runs as root,
+/// not this program: root can't read one inside an AppImage.
 pub fn run_elevated(arg: &'static str, on_done: impl FnOnce(bool) + Send + 'static) {
+    let set_up = arg == REGISTER_ARG;
     thread::spawn(move || {
-        let Ok(exe) = std::env::current_exe() else {
-            on_done(false);
-            return;
-        };
-        let ok = super::elevated::run_elevated(&exe, &[arg]).is_ok_and(|code| code == 0);
-        on_done(ok);
+        let script = if set_up { SET_UP_SCRIPT } else { REMOVE_SCRIPT };
+        let result = super::elevated::run_script(script, &[FRIENDLY_NAME]);
+        if !matches!(result, Ok(0)) {
+            tracing::warn!(?result, set_up, "virtual camera set-up or removal didn't finish");
+        }
+        *SETUP_STATUS.lock().unwrap_or_else(|e| e.into_inner()) = status_text(&result, set_up);
+        on_done(matches!(result, Ok(0)));
     });
+}
+
+/// What Settings says about a set-up (or removal) that ended with `result`;
+/// nothing when it worked or the user said no.
+fn status_text(result: &Result<i32, super::elevated::Error>, set_up: bool) -> Option<String> {
+    Some(match result {
+        Ok(0) | Err(super::elevated::Error::Declined) => return None,
+        Ok(NEEDS_RESTART) if set_up => {
+            tr!("Webcam", "Another app's virtual camera is running. Restart your PC to add NectarLink's.")
+        }
+        Ok(NEEDS_RESTART) => {
+            tr!(
+                "Webcam",
+                "Another app's virtual camera is running. NectarLink's goes when you restart your PC."
+            )
+        }
+        Ok(NO_MODULE) => {
+            tr!(
+                "Webcam",
+                "The v4l2loopback module didn't load. Install it with your package manager, then try again."
+            )
+        }
+        Err(_) => tr!("Webcam", "Couldn't get administrator rights for this."),
+        Ok(_) if set_up => tr!("Webcam", "The virtual camera couldn't be set up. Try again."),
+        Ok(_) => tr!("Webcam", "The virtual camera couldn't be removed. Try again."),
+    })
+}
+
+/// What's left to say about the last set-up or removal; empty for nothing.
+pub fn setup_status() -> String {
+    SETUP_STATUS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default()
 }
 
 /// Converts top-down BGRX (`width * height * 4`) to packed YUYV 4:2:2 (`even_width * height * 2`)
@@ -288,6 +358,7 @@ pub fn bgrx_to_yuyv(bgrx: &[u8], width: u32, height: u32, yuyv: &mut Vec<u8>) {
 /// Active Linux `v4l2loopback` feeder handle.
 pub struct VirtualCameraHandle {
     stop: Arc<AtomicBool>,
+    waker: Arc<Waker>,
     worker: Option<thread::JoinHandle<()>>,
 }
 
@@ -303,17 +374,20 @@ impl VirtualCameraHandle {
     pub fn start() -> Result<Self, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let stop_worker = stop.clone();
+        let waker = Arc::new(Waker::new().map_err(|e| format!("eventfd: {e}"))?);
+        let worker_waker = waker.clone();
         let worker = thread::Builder::new()
             .name("vcam-v4l2".into())
-            .spawn(move || v4l2_worker_loop(&stop_worker))
+            .spawn(move || v4l2_worker_loop(&stop_worker, &worker_waker))
             .map_err(|e| format!("spawn vcam-v4l2 thread: {e}"))?;
-        Ok(Self { stop, worker: Some(worker) })
+        Ok(Self { stop, waker, worker: Some(worker) })
     }
 }
 
 impl Drop for VirtualCameraHandle {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
+        self.waker.wake();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
@@ -561,12 +635,72 @@ impl Frames {
             idle: IdleFrame::default(),
         }
     }
+
+    /// Gives the memory back while nothing is drawn. The new buffers take none
+    /// until they're written to.
+    fn release(&mut self) {
+        if self.idle.yuyv.capacity() > 0 || self.yuyv.capacity() > 0 {
+            *self = Self {
+                size: self.size,
+                bgrx: vec![0; self.bgrx.len()],
+                yuyv: Vec::new(),
+                idle: IdleFrame::default(),
+            };
+        }
+    }
 }
 
-/// How often `/proc` is scanned for a reader while feeding the idle placeholder.
+/// How often `/proc` is scanned for a reader while there's reason to.
 const IDLE_CONSUMER_CHECK: Duration = Duration::from_millis(500);
-/// Poll interval while the virtual camera is idle and no application has it open.
-const IDLE_WAIT: Duration = Duration::from_millis(100);
+/// How long it's looked for after the device was opened or closed: the event
+/// comes a moment before the program's descriptor shows in `/proc`.
+const LOOK_FOR: Duration = Duration::from_secs(1);
+/// How long an idle camera sleeps when the kernel tells of apps opening it.
+const WATCHED_WAIT: Duration = Duration::from_secs(2);
+/// The same where it can't tell.
+const UNWATCHED_WAIT: Duration = Duration::from_millis(100);
+/// How often a camera that isn't there is looked for.
+const NO_DEVICE_WAIT: Duration = Duration::from_secs(2);
+/// The wait after a frame the device didn't take, doubling up to the longest.
+const WRITE_RETRY: Duration = Duration::from_millis(50);
+const WRITE_RETRY_MAX: Duration = Duration::from_secs(10);
+
+/// Tells when a program opens or closes the camera (inotify on its node), so
+/// nobody has to look through every process to find out.
+struct DeviceWatch(OwnedFd);
+
+impl DeviceWatch {
+    fn new(device: &Path) -> Option<Self> {
+        let path = std::ffi::CString::new(device.as_os_str().as_bytes()).ok()?;
+        // SAFETY: inotify_init1 returns a new descriptor, or -1.
+        let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+        if fd < 0 {
+            return None;
+        }
+        // SAFETY: `fd` is new and owned by nothing else.
+        let fd = unsafe { OwnedFd::from_raw_fd(fd) };
+        let events = libc::IN_OPEN | libc::IN_CLOSE_WRITE | libc::IN_CLOSE_NOWRITE;
+        // SAFETY: `fd` is an inotify descriptor and `path` a live C string.
+        let watched = unsafe { libc::inotify_add_watch(fd.as_raw_fd(), path.as_ptr(), events) };
+        (watched >= 0).then_some(Self(fd))
+    }
+
+    fn fd(&self) -> RawFd {
+        self.0.as_raw_fd()
+    }
+
+    /// Whether anything happened since the last call.
+    fn take_events(&self) -> bool {
+        let mut any = false;
+        let mut buffer = [0u8; 4096];
+        // SAFETY: reads into a live buffer of its stated length; the
+        // descriptor doesn't block.
+        while unsafe { libc::read(self.0.as_raw_fd(), buffer.as_mut_ptr().cast(), buffer.len()) } > 0 {
+            any = true;
+        }
+        any
+    }
+}
 
 /// Decides whether the v4l2 worker needs to write an idle placeholder frame.
 ///
@@ -577,40 +711,57 @@ struct IdleFeedGate {
     seeded: bool,
     consumer_open: bool,
     next_check: Option<Instant>,
+    /// Whether a [`DeviceWatch`] says when to look; without one it's looked
+    /// all the time.
+    watched: bool,
+    /// Until when to look, set by the last event.
+    look_until: Option<Instant>,
 }
 
 impl IdleFeedGate {
-    fn new() -> Self {
-        Self { seeded: false, consumer_open: false, next_check: None }
-    }
-
-    fn reset(&mut self) {
-        self.seeded = false;
-        self.consumer_open = false;
-        self.next_check = None;
+    fn new(watched: bool) -> Self {
+        Self { seeded: false, consumer_open: false, next_check: None, watched, look_until: None }
     }
 
     fn mark_live(&mut self) {
-        self.reset();
+        *self = Self::new(self.watched);
     }
 
     fn mark_idle_written(&mut self) {
         self.seeded = true;
     }
 
-    fn should_write(&mut self, now: Instant, in_use: impl FnOnce() -> Option<bool>) -> bool {
+    fn looking(&self, now: Instant) -> bool {
+        !self.watched || self.look_until.is_none_or(|until| now <= until)
+    }
+
+    /// `touched`: a program opened or closed the device since the last call.
+    fn should_write(&mut self, now: Instant, touched: bool, in_use: impl FnOnce() -> Option<bool>) -> bool {
         if !self.seeded {
             return true;
         }
-        if self.next_check.is_none_or(|at| now >= at) {
+        if touched || self.look_until.is_none() {
+            self.look_until = Some(now + LOOK_FOR);
+            self.next_check = None;
+        }
+        if self.looking(now) && self.next_check.is_none_or(|at| now >= at) {
             self.consumer_open = in_use() != Some(false);
             self.next_check = Some(now + IDLE_CONSUMER_CHECK);
         }
         self.consumer_open
     }
+
+    /// How long to sleep when nothing was to be written.
+    fn wait(&self, now: Instant) -> Duration {
+        match (self.watched, self.looking(now)) {
+            (false, _) => UNWATCHED_WAIT,
+            (true, true) => IDLE_CONSUMER_CHECK,
+            (true, false) => WATCHED_WAIT,
+        }
+    }
 }
 
-fn v4l2_worker_loop(stop: &AtomicBool) {
+fn v4l2_worker_loop(stop: &AtomicBool, waker: &Waker) {
     let mut mapping: Option<SharedFrameMapping> = None;
     let mut device: Option<(fs::File, PathBuf)> = None;
     let mut frames: Option<Frames> = None;
@@ -620,7 +771,9 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
     let mut waiting: Option<(u32, u32)> = None;
     let mut next_resize = Instant::now();
     let mut last_live_ts = None;
-    let mut idle_gate = IdleFeedGate::new();
+    let mut watch: Option<DeviceWatch> = None;
+    let mut idle_gate = IdleFeedGate::new(false);
+    let mut retry = WRITE_RETRY;
 
     while !stop.load(Ordering::Acquire) {
         if mapping.is_none() {
@@ -635,6 +788,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         if device.is_none()
             && let Some(dev_path) = find_v4l2loopback_device()
             && let Ok(file) = OpenOptions::new().read(true).write(true).open(&dev_path)
+            && super::pc_camera::is_loopback(&file)
         {
             let set = configure_v4l2_yuyv(file.as_raw_fd(), wanted.0, wanted.1);
             if request.settle(set, || camera_in_use(&dev_path), Instant::now()) {
@@ -646,7 +800,9 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
             }
             device = Some((file, dev_path));
             last_live_ts = None;
-            idle_gate.reset();
+            // After opening it, so our own open isn't an event.
+            watch = DeviceWatch::new(&dev_path);
+            idle_gate = IdleFeedGate::new(watch.is_some());
             next_resize = Instant::now() + RESIZE_RETRY;
         }
 
@@ -681,7 +837,7 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         let (Some(map), Some((dev, dev_path)), Some(frames)) =
             (mapping.as_ref(), device.as_mut(), frames.as_mut())
         else {
-            thread::sleep(Duration::from_millis(50));
+            waker.wait(None, Some(NO_DEVICE_WAIT));
             continue;
         };
 
@@ -697,8 +853,11 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
             }
             LiveFrame::Idle => {
                 last_live_ts = None;
-                if !idle_gate.should_write(Instant::now(), || camera_in_use(dev_path)) {
-                    thread::sleep(IDLE_WAIT);
+                let now = Instant::now();
+                let touched = watch.as_ref().is_some_and(DeviceWatch::take_events);
+                if !idle_gate.should_write(now, touched, || camera_in_use(dev_path)) {
+                    frames.release();
+                    waker.wait(watch.as_ref().map(DeviceWatch::fd), Some(idle_gate.wait(now)));
                     continue;
                 }
                 false
@@ -712,11 +871,18 @@ fn v4l2_worker_loop(stop: &AtomicBool) {
         } else {
             frames.idle.yuyv(map.try_load_phone_name().as_deref(), &mut frames.bgrx, frames.size)
         };
-        if dev.write_all(yuyv).is_err() {
+        if let Err(error) = dev.write_all(yuyv) {
+            // Another program may feed this device: don't fight it for the camera.
+            if retry == WRITE_RETRY {
+                tracing::debug!(%error, "virtual camera didn't take a frame");
+            }
             device = None;
-            idle_gate.reset();
-            thread::sleep(Duration::from_millis(50));
-        } else if !live {
+            waker.wait(None, Some(retry));
+            retry = (retry * 2).min(WRITE_RETRY_MAX);
+            continue;
+        }
+        retry = WRITE_RETRY;
+        if !live {
             idle_gate.mark_idle_written();
             thread::sleep(Duration::from_millis(33));
         }
@@ -987,45 +1153,114 @@ mod tests {
 
         let found = find_v4l2loopback_in_sysfs(&sysfs, &dev);
         assert_eq!(found, Some(dev.join("video1")));
+
+        // Another app's camera beside a real one, with the module loaded: neither is ours.
+        fs::write(v1.join("name"), "OBS Virtual Camera\n").unwrap();
+        fs::create_dir_all(sysfs.join("module/v4l2loopback")).unwrap();
+        assert_eq!(find_v4l2loopback_in_sysfs(&sysfs, &dev), None);
+        fs::write(v1.join("name"), "Dummy video device (0x0000)\n").unwrap();
+        assert_eq!(find_v4l2loopback_in_sysfs(&sysfs, &dev), Some(dev.join("video1")));
+    }
+
+    #[test]
+    fn settings_says_why_a_set_up_didnt_finish() {
+        use crate::platform::elevated::Error;
+        assert_eq!(status_text(&Ok(0), true), None);
+        assert_eq!(status_text(&Err(Error::Declined), true), None);
+        let texts: Vec<_> = [Ok(NEEDS_RESTART), Ok(NO_MODULE), Ok(1), Err(Error::Other("no".into()))]
+            .iter()
+            .map(|result| status_text(result, true).unwrap())
+            .collect();
+        for (i, text) in texts.iter().enumerate() {
+            assert!(!texts[..i].contains(text), "{text}");
+        }
+        assert_ne!(status_text(&Ok(NEEDS_RESTART), false), status_text(&Ok(NEEDS_RESTART), true));
+    }
+
+    #[test]
+    fn the_root_scripts_are_valid_shell() {
+        for script in [SET_UP_SCRIPT, REMOVE_SCRIPT] {
+            let status = Command::new("/bin/sh").args(["-n", "-c", script]).status().unwrap();
+            assert!(status.success(), "{script}");
+        }
+    }
+
+    #[test]
+    fn the_watch_tells_when_the_device_is_opened() {
+        let dir = tempfile::tempdir().unwrap();
+        let device = dir.path().join("video0");
+        fs::write(&device, b"").unwrap();
+        let watch = DeviceWatch::new(&device).unwrap();
+        assert!(!watch.take_events());
+        let waker = Waker::new().unwrap();
+        let opened = fs::File::open(&device).unwrap();
+        let started = Instant::now();
+        waker.wait(Some(watch.fd()), Some(Duration::from_secs(10)));
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(watch.take_events());
+        drop(opened);
+        assert!(watch.take_events());
+        assert!(!watch.take_events());
+    }
+
+    #[test]
+    fn a_watched_camera_is_only_looked_for_after_an_event() {
+        let mut gate = IdleFeedGate::new(true);
+        let t0 = Instant::now();
+        gate.mark_idle_written();
+        // Once after the first frame, for an app that had it open already.
+        assert!(!gate.should_write(t0, false, || Some(false)));
+        let quiet = t0 + LOOK_FOR + Duration::from_secs(60);
+        assert!(!gate.should_write(quiet, false, || panic!("nothing happened")));
+        assert_eq!(gate.wait(quiet), WATCHED_WAIT);
+
+        // Opened: not in /proc yet at the first look, there at the next.
+        assert!(!gate.should_write(quiet, true, || Some(false)));
+        assert_eq!(gate.wait(quiet), IDLE_CONSUMER_CHECK);
+        assert!(gate.should_write(quiet + IDLE_CONSUMER_CHECK, false, || Some(true)));
+        // Fed until it closes, without looking again.
+        let later = quiet + Duration::from_secs(60);
+        assert!(gate.should_write(later, false, || panic!("nothing happened")));
+        assert!(!gate.should_write(later, true, || Some(false)));
     }
 
     #[test]
     fn idle_feed_gate_seeds_once_then_waits_for_consumer() {
-        let mut gate = IdleFeedGate::new();
+        let mut gate = IdleFeedGate::new(false);
         let t0 = Instant::now();
 
         let mut probes = 0;
-        assert!(gate.should_write(t0, || {
+        assert!(gate.should_write(t0, false, || {
             probes += 1;
             Some(false)
         }));
         assert_eq!(probes, 0, "first idle frame seeds the loopback device without scanning /proc");
         gate.mark_idle_written();
 
-        assert!(!gate.should_write(t0, || {
+        assert!(!gate.should_write(t0, false, || {
             probes += 1;
             Some(false)
         }));
         assert_eq!(probes, 1);
 
-        assert!(!gate.should_write(t0 + Duration::from_millis(100), || {
+        assert!(!gate.should_write(t0 + Duration::from_millis(100), false, || {
             probes += 1;
             Some(true)
         }));
         assert_eq!(probes, 1, "consumer check is throttled until IDLE_CONSUMER_CHECK elapses");
 
-        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK, || {
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK, false, || {
             probes += 1;
             Some(true)
         }));
         assert_eq!(probes, 2);
 
         // When /proc cannot be read, keep feeding placeholder frames rather than stalling consumers.
-        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, || None));
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, false, || None));
 
         // Ending a live stream writes a fresh placeholder immediately.
         gate.mark_live();
-        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, || Some(false)));
+        assert!(gate.should_write(t0 + IDLE_CONSUMER_CHECK * 2, false, || Some(false)));
     }
 
     #[test]

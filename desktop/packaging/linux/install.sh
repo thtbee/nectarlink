@@ -16,6 +16,7 @@
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
 #   --no-extras        Install the app only
+#   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
 #   --help             Show this
@@ -111,6 +112,7 @@ Installs NectarLink on Linux, with everything it needs.
 Options:
   --uninstall        Remove NectarLink and the system settings this added
   --no-extras        Install the app only (no webcam, keyboard or firewall setup)
+  --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
   --help             Show this
@@ -120,12 +122,14 @@ EOF
 parse_args() {
     UNINSTALL=0
     EXTRAS=1
+    USER_ONLY=0
     WANT_VERSION=""
     PACKAGE=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --uninstall) UNINSTALL=1 ;;
             --no-extras) EXTRAS=0 ;;
+            --user) USER_ONLY=1 ;;
             --version|--package)
                 case "${2:-}" in
                     ""|-*) fail "$1 needs a value." ;;
@@ -153,6 +157,12 @@ parse_args() {
         ""|deb|rpm|tarball) ;;
         *) fail "--package takes deb, rpm or tarball." ;;
     esac
+    if [ "$USER_ONLY" -eq 1 ]; then
+        case "$PACKAGE" in
+            deb|rpm) fail "--user installs the tarball: a .$PACKAGE always goes to the whole computer." ;;
+        esac
+        [ "$(id -u)" -ne 0 ] || fail "--user installs for the user who runs it: run it without sudo."
+    fi
 }
 
 # Whether version $1 is at least $2 (dotted numbers).
@@ -229,11 +239,28 @@ check_system() {
     fi
     find_admin
     find_user
-    if [ "$HAVE_ADMIN" -eq 0 ]; then
-        if [ "$PACKAGE" != "tarball" ]; then
-            note "Neither sudo nor doas is here, so NectarLink goes into your home folder instead."
-            PACKAGE="tarball"
+    if [ "$USER_ONLY" -eq 1 ]; then
+        SUDO=""
+        HAVE_ADMIN=0
+    elif [ "$HAVE_ADMIN" -eq 1 ] && [ -n "$SUDO" ]; then
+        say "Some steps need administrator rights; $SUDO may ask for your password."
+        # Asked once, up front, rather than in the middle of a step. sudo
+        # reads the password from the terminal, not from the piped script.
+        if ! "$SUDO" true; then
+            note "$SUDO didn't give administrator rights."
+            SUDO=""
+            HAVE_ADMIN=0
         fi
+    fi
+    if [ "$HAVE_ADMIN" -eq 0 ]; then
+        # A second copy in the home folder would run beside that one, and only
+        # one of them would be updated.
+        if system_app_installed; then
+            fail "it's already installed for the whole computer, and changing that needs administrator rights." \
+                "Run this again with them, or remove that copy first."
+        fi
+        note "NectarLink goes into your home folder (~/.local/share/nectarlink-app), for you only."
+        PACKAGE="tarball"
         if [ "$EXTRAS" -eq 1 ]; then
             note "Without administrator rights, the webcam, keyboard and firewall setup is skipped."
             EXTRAS=0
@@ -244,12 +271,6 @@ check_system() {
         rpm) if has dnf; then say "Package: .rpm, installed with dnf"; else say "Package: .rpm, installed with zypper"; fi ;;
         tarball) say "Package: the portable tarball" ;;
     esac
-    if [ "$HAVE_ADMIN" -eq 1 ] && [ -n "$SUDO" ]; then
-        say "Some steps need administrator rights; $SUDO may ask for your password."
-        # Asked once, up front, rather than in the middle of a step. sudo
-        # reads the password from the terminal, not from the piped script.
-        "$SUDO" true || fail "administrator rights are needed to install NectarLink."
-    fi
 }
 
 # Fetches $1 to file $2.
@@ -306,7 +327,7 @@ download() {
     expected="$(awk -v f="$ASSET" '$2 == f || $2 == "*"f {print $1}' "$WORK/SHA256SUMS.txt" | head -n 1)"
     [ -n "$expected" ] || fail "$ASSET isn't listed in SHA256SUMS.txt, so it can't be checked."
     actual="$(sha256sum "$WORK/$ASSET" | cut -d' ' -f1)"
-    [ "$actual" = "$expected" ] || fail "the download doesn't match SHA256SUMS.txt; it may be damaged or tampered with." \
+    [ "$actual" = "$expected" ] || fail "the download doesn't match SHA256SUMS.txt; it may be damaged." \
         "Nothing was installed. Try again in a moment."
     good "Checksum matches SHA256SUMS.txt"
     # Readable by the package manager's own user (apt's _apt).
@@ -337,29 +358,57 @@ install_tarball_dependencies() {
     fi
 }
 
+# The checked file as the administrator installs it: a copy only root can
+# change, checked again there, as the app's own updater does.
+root_copy() {
+    ROOT_DIR=""
+    INSTALL_DIR="$WORK"
+    [ -n "$SUDO" ] || return 0
+    ROOT_DIR="/var/cache/nectarlink-install"
+    # The shell that runs as root expands these.
+    # shellcheck disable=SC2016
+    "$SUDO" sh -ec '
+        rm -rf -- "$3"
+        mkdir -p -- "${3%/*}"
+        mkdir -m 0755 -- "$3"
+        cp -- "$1" "$3/"
+        chmod 0644 "$3/${1##*/}"
+        printf "%s  %s\n" "$2" "$3/${1##*/}" | sha256sum -c --status -
+    ' sh "$WORK/$ASSET" "$expected" "$ROOT_DIR" </dev/null \
+        || fail "the download changed after it was checked." "Nothing was installed. Try again in a moment."
+    INSTALL_DIR="$ROOT_DIR"
+}
+
+remove_root_copy() {
+    [ -z "${ROOT_DIR:-}" ] || "$SUDO" rm -rf -- "$ROOT_DIR" </dev/null || true
+    ROOT_DIR=""
+}
+
 install_app() {
     step "Installing NectarLink"
+    root_copy
     case "$PACKAGE" in
         deb)
             admin env DEBIAN_FRONTEND=noninteractive apt-get update || note "Couldn't refresh the package lists; trying with what's there."
-            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y "$WORK/$ASSET" \
+            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y "$INSTALL_DIR/$ASSET" \
                 || fail "apt couldn't install the package." "The messages above say why."
             ;;
         rpm)
             if has dnf; then
-                admin dnf install -y --nogpgcheck "$WORK/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
+                admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
-                admin zypper --non-interactive install --allow-unsigned-rpm "$WORK/$ASSET" \
+                admin zypper --non-interactive install --allow-unsigned-rpm "$INSTALL_DIR/$ASSET" \
                     || fail "zypper couldn't install the package." "The messages above say why."
             fi
             ;;
         tarball)
-            run tar -xzf "$WORK/$ASSET" -C "$WORK" || fail "couldn't unpack $ASSET."
+            admin tar -xzf "$INSTALL_DIR/$ASSET" -C "$INSTALL_DIR" || fail "couldn't unpack $ASSET."
+            # Through bash, since /tmp may not allow running programs from it.
             if [ "$HAVE_ADMIN" -eq 1 ]; then
                 install_tarball_dependencies
-                admin "$WORK/Nectarlink-$VERSION-linux-$ARCH/install.sh" || fail "the tarball's installer failed." "The messages above say why."
+                admin bash "$INSTALL_DIR/Nectarlink-$VERSION-linux-$ARCH/install.sh" || fail "the tarball's installer failed." "The messages above say why."
             else
-                run "$WORK/Nectarlink-$VERSION-linux-$ARCH/install.sh" || fail "the tarball's installer failed." "The messages above say why."
+                run bash "$INSTALL_DIR/Nectarlink-$VERSION-linux-$ARCH/install.sh" || fail "the tarball's installer failed." "The messages above say why."
                 case ":$PATH:" in
                     *":$HOME/.local/bin:"*) ;;
                     *) note "Add ~/.local/bin to your PATH to start it with nectarlink-desktop from a terminal." ;;
@@ -367,6 +416,7 @@ install_app() {
             fi
             ;;
     esac
+    remove_root_copy
     good "NectarLink $VERSION is installed, with its entry in your app menu"
 }
 
@@ -486,10 +536,10 @@ remember_firewall() {
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
         # shellcheck disable=SC2016
-        NL_DIR="$dir" NL_PORT="$DATA_PORT" su -s /bin/sh "$TARGET_USER" \
-            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
+        NL_DIR="$dir" NL_PORT="$DATA_PORT" NL_LOCALSEND="$LOCALSEND_PORT" su -s /bin/sh "$TARGET_USER" \
+            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" "$NL_LOCALSEND" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
     elif [ "$(id -u)" -ne 0 ]; then
-        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" > "$dir/firewall_verified" || true; fi
+        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" "$LOCALSEND_PORT" > "$dir/firewall_verified" || true; fi
     fi
 }
 
@@ -509,8 +559,10 @@ setup_firewall() {
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
+            # For good, and in the running firewall: reloading it would drop what
+            # other programs (Docker, say) added since it started.
             firewalld_rules add > "$WORK/firewalld.sh"
-            echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+            firewalld_rules add | sed 's/ --permanent//' >> "$WORK/firewalld.sh"
             admin sh -e "$WORK/firewalld.sh" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
             remember_firewall
             good "Ready: phones on your network can reach this PC"
@@ -574,6 +626,22 @@ remove_login_block() {
     esac
 }
 
+# Has the app take out what it put in the home folder itself: the "Send to
+# phone" entries of the file managers, phone apps in the menu, its place in
+# their sidebars. A running copy quits. While its files are still there.
+remove_user_entries() {
+    has nectarlink-desktop || [ -x "$TARGET_HOME/.local/bin/nectarlink-desktop" ] || return 0
+    # The user's shell expands these.
+    # shellcheck disable=SC2016
+    entries='PATH="$PATH:$HOME/.local/bin"; exec timeout 30 nectarlink-desktop --uninstall'
+    say "Removing its entries from your menus and file manager"
+    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+        su -s /bin/sh "$TARGET_USER" -c "$entries" </dev/null >/dev/null 2>&1 || true
+    else
+        sh -c "$entries" </dev/null >/dev/null 2>&1 || true
+    fi
+}
+
 # The ways the app starts at login on window managers: a systemd user unit,
 # and a block in each compositor's config. The autostart entry goes with the
 # menu entry above.
@@ -622,6 +690,7 @@ uninstall() {
             HAVE_ADMIN=0
         fi
     fi
+    remove_user_entries
     removed=0
     if has dpkg && dpkg -s nectarlink >/dev/null 2>&1; then
         admin env DEBIAN_FRONTEND=noninteractive apt-get remove -y nectarlink && removed=1
@@ -643,11 +712,13 @@ uninstall() {
             "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
-    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/icons/hicolor/"*/apps/nectarlink.png \
+    run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/applications/"nectarlink-app-*.desktop \
+        "$user_share/icons/hicolor/"*/apps/nectarlink.png \
         "$user_share/icons/hicolor/scalable/apps/nectarlink.svg" \
         "$user_share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg" \
         "$user_share/icons/hicolor/scalable/apps/nectarlink-symbolic.svg" \
-        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop"
+        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/autostart/nectarlink.desktop" \
+        "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/nectarlink/starts-at-login"
     remove_login_ways
     if [ "$removed" -eq 1 ]; then good "The app is removed"; else say "The app wasn't installed by a package or the tarball."; fi
 
@@ -676,7 +747,7 @@ uninstall() {
                 ;;
             firewalld)
                 firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-                echo "firewall-cmd --reload" >> "$WORK/firewalld.sh"
+                firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/' >> "$WORK/firewalld.sh"
                 admin sh "$WORK/firewalld.sh" || true
                 good "NectarLink's ports are closed again"
                 ;;
@@ -695,7 +766,7 @@ main() {
     setup_output
     parse_args "$@"
     WORK="$(mktemp -d "${TMPDIR:-/tmp}/nectarlink-install.XXXXXX")" || fail "couldn't create a temporary folder."
-    trap 'rm -rf "$WORK"' EXIT
+    trap 'remove_root_copy; rm -rf "$WORK"' EXIT
     trap 'exit 130' INT TERM
 
     if [ "$UNINSTALL" -eq 1 ]; then

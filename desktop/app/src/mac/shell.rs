@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Opening links, maps, email, locking, and sleeping the Mac.
 
-use std::{path::Path, time::Duration};
+use std::path::Path;
 
 /// Opens a link in the default browser using macOS `open`.
 pub fn open_url(url: &str) -> Result<(), String> {
@@ -57,58 +57,30 @@ pub fn run(program: &Path, arguments: &str) -> Result<(), String> {
     super::spawn_and_reap(cmd).map_err(|e| e.to_string())
 }
 
-/// How long to watch for the lock after asking for it, and how often.
-const LOCK_CHECK_FOR: Duration = Duration::from_secs(2);
-const LOCK_CHECK_EVERY: Duration = Duration::from_millis(100);
-
-/// Locks the Mac's screen, and says so only once it's locked.
+/// Locks the Mac screen with its own shortcut, Control-Command-Q, and checks
+/// that it did. The key is asked for by its letter: by position it's another
+/// letter on a French or Dvorak keyboard.
 pub fn lock() -> Result<(), String> {
-    lock_and_check(press_lock_shortcut, super::session_lock_state, std::thread::sleep)
-}
-
-/// Presses Control-Command-Q, the shortcut that locks a Mac. By letter:
-/// AppleScript finds the key on the current keyboard layout.
-fn press_lock_shortcut() -> Result<(), String> {
-    let output = std::process::Command::new("osascript")
-        .args([
-            "-e",
-            r#"tell application "System Events" to keystroke "q" using {control down, command down}"#,
-        ])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
-    }
-}
-
-/// Runs `start`, then watches `locked` until the Mac is locked. An error when
-/// it's still unlocked after [`LOCK_CHECK_FOR`]; a Mac that never says either
-/// way counts as locked.
-fn lock_and_check(
-    start: impl FnOnce() -> Result<(), String>,
-    mut locked: impl FnMut() -> Option<bool>,
-    mut pause: impl FnMut(Duration),
-) -> Result<(), String> {
-    if locked() == Some(true) {
-        return Ok(());
-    }
-    start()?;
-    let mut unlocked = false;
-    for _ in 0..LOCK_CHECK_FOR.as_millis() / LOCK_CHECK_EVERY.as_millis() {
-        pause(LOCK_CHECK_EVERY);
-        match locked() {
-            Some(true) => return Ok(()),
-            Some(false) => unlocked = true,
-            None => {}
+    let mut shortcut = || {
+        let script =
+            r#"tell application "System Events" to keystroke "q" using {control down, command down}"#;
+        let output = std::process::Command::new("osascript")
+            .args(["-e", script])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if output.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
         }
-    }
-    if unlocked {
-        tracing::warn!("asked macOS to lock, but the Mac stayed unlocked");
-        return Err("the Mac didn't lock".into());
-    }
-    Ok(())
+    };
+    let mut ways: [crate::lock_check::LockWay; 1] = [("shortcut", &mut shortcut)];
+    crate::lock_check::lock_and_check(
+        &mut ways,
+        "This Mac didn't lock",
+        super::session_lock_state,
+        std::thread::sleep,
+    )
 }
 
 /// Puts the Mac to sleep.
@@ -223,27 +195,6 @@ pub fn recycle_file(path: &Path) -> Result<(), crate::folder_sync::NotRecycled> 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn lock_answers_only_once_the_mac_is_locked() {
-        let run = |start: Result<(), String>, states: &[Option<bool>]| {
-            let mut states = states.iter().copied();
-            let mut last = None;
-            lock_and_check(
-                || start,
-                || {
-                    last = states.next().unwrap_or(last);
-                    last
-                },
-                |_| {},
-            )
-        };
-        assert!(run(Ok(()), &[Some(false), Some(false), Some(true)]).is_ok());
-        assert!(run(Ok(()), &[Some(false)]).is_err(), "stayed unlocked");
-        assert!(run(Err("not allowed".into()), &[Some(false)]).is_err());
-        assert!(run(Err("not needed".into()), &[Some(true)]).is_ok(), "already locked");
-        assert!(run(Ok(()), &[None]).is_ok(), "macOS doesn't say");
-    }
 
     #[test]
     fn mailto_uri_validates_address() {

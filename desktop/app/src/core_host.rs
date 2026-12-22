@@ -336,6 +336,10 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
             }
         }
     }
+    #[cfg(target_os = "linux")]
+    if remote_input_enabled {
+        crate::platform::input::prepare();
+    }
     #[cfg(target_os = "macos")]
     append_macos_input_capabilities(&mut caps, remote_input_enabled);
     #[cfg(any(windows, target_os = "linux"))]
@@ -682,8 +686,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
 
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
-            let active =
-                crate::platform::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
+            // Nor where the desktop can't say: the phone rings as it's set to.
+            let active = crate::platform::input::user_active_within_ms(30_000) == Some(true)
+                && !crate::notifications::paused();
             let now = std::time::Instant::now();
             for (peer, opt_in, want) in peer_modes {
                 let Some(next) =
@@ -870,8 +875,8 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::report_requests::on_event(event);
     crate::automations::on_event(event);
     if let Some(change) = change {
-        crate::automations::on_link_change(change);
         if let nectarlink_core::NodeEvent::LinkChanged { device, .. } = event {
+            crate::automations::on_link_change(device, change);
             crate::disconnect_alerts::on_link_change(*device, change);
         }
     }

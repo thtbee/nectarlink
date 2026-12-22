@@ -6,6 +6,7 @@ import app.nectarlink
 SettingsSection {
     id: shortcuts
     required property Item page
+    required property SettingsLogic settingsLogic
 
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
@@ -42,10 +43,15 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Global shortcuts are unavailable on macOS.")
                 }
 
+                DesktopShortcutRows {
+                    id: desktopShortcuts
+                    width: parent.width
+                }
+
                 // Row 1: Command palette | File shelf
                 Item {
                     id: shortcutsPairRow1
-                    readonly property bool platformExcluded: page.onMac
+                    readonly property bool platformExcluded: page.onMac || desktopShortcuts.shown
                     visible: !platformExcluded
                     width: parent.width
                     readonly property bool splitCols: width >= 540
@@ -113,12 +119,12 @@ SettingsSection {
                     }
                 }
 
-                Divider { width: parent.width; visible: !page.onMac }
+                Divider { width: parent.width; visible: !shortcutsPairRow1.platformExcluded }
 
                 // Row 2: Take photo | Scan document
                 Item {
                     id: shortcutsPairRow2
-                    readonly property bool platformExcluded: page.onMac
+                    readonly property bool platformExcluded: page.onMac || desktopShortcuts.shown
                     visible: !platformExcluded
                     width: parent.width
                     readonly property bool splitCols: width >= 540
@@ -281,6 +287,10 @@ SettingsSection {
                             description: autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
+                            reason: page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
+                                && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
+                                && !Preferences.canTellIfUsed()
+                                ? qsTranslate("SettingsPage", "This desktop doesn't say whether someone is using the PC, so this rule won't lock it. Lock PC on disconnect does.") : ""
                             Row {
                                 spacing: 8
                                 Button {
@@ -299,6 +309,11 @@ SettingsSection {
                                     onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                 }
                             }
+                        }
+                        AutomationRulePhone {
+                            width: parent.width
+                            rule: autoRuleDelegate.rule
+                            devices: settingsLogic.devices
                         }
                     }
                 }

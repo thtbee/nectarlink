@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// The kernel keeps only so many events for a desktop that's busy and drops
+/// the rest: long text goes a few keys at a time.
+const KEYS_AT_ONCE: usize = 16;
+const BETWEEN_KEYS: std::time::Duration = std::time::Duration::from_millis(8);
+
 /// Types arbitrary Unicode text (filtering carriage returns `\r`) without
 /// exposing the text on any subprocess command line (`ps` / `/proc/<pid>/cmdline`).
 pub fn type_text(text: &str) {
@@ -16,7 +21,14 @@ pub fn type_text(text: &str) {
     let presses: Option<Vec<super::keymap::KeyPress>> =
         super::keymap::current().and_then(|km| cleaned.chars().map(|ch| km.press_for(ch)).collect());
     if let Some(ref presses) = presses
-        && with_uinput(|u| presses.iter().all(|p| u.key_combo(p.code, &press_mods(p))))
+        && with_uinput(|u| {
+            presses.chunks(KEYS_AT_ONCE).enumerate().all(|(i, some)| {
+                if i > 0 {
+                    std::thread::sleep(BETWEEN_KEYS);
+                }
+                some.iter().all(|p| u.key_combo(p.code, &press_mods(p)))
+            })
+        })
     {
         return;
     }

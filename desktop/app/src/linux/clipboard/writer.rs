@@ -151,7 +151,9 @@ pub(super) fn write_image_with_options(mime: &str, bytes: &[u8], smaller_png: bo
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Fingerprint::Image(fingerprint_hash));
     *LAST_WRITTEN_RICH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *LAST_PRIVATE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) = Clip::Image(Image::Png(png.clone()));
+    // With a display the clipboard itself has the picture: no second copy here.
+    *LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()) =
+        if cfg!(test) || !has_display_server() { Clip::Image(Image::Png(png.clone())) } else { Clip::Empty };
 
     if !cfg!(test) && super::data_control::active() && super::data_control::write(image_offers(&png, jpeg)) {
         return Ok(());

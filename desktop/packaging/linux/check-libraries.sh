@@ -20,9 +20,8 @@ missing=""
 while IFS= read -r -d '' file; do
     case "${file}" in
         # Optional, loaded only when what they need is there: the FFmpeg
-        # video adapters (one per libavcodec version), Qt's GTK theme and its
-        # embedded (eglfs) display plugin.
-        */libnectarlink-video-ffmpeg*.so | */platformthemes/libqgtk3.so | */platforms/libqeglfs.so) continue ;;
+        # video adapters (one per libavcodec version) and Qt's GTK theme.
+        */libnectarlink-video-ffmpeg*.so | */platformthemes/libqgtk3.so) continue ;;
     esac
     head -c 4 "${file}" | grep -q 'ELF' || continue
     checked=$((checked + 1))

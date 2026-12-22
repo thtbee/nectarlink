@@ -4,8 +4,7 @@
 #![allow(unsafe_code)]
 
 use std::{
-    fs,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::Mutex,
     time::Duration,
@@ -14,7 +13,7 @@ use std::{
 /// Why starting or running the elevated process failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
-    /// The user dismissed or declined the Polkit prompt (`pkexec` exit status 126 or 127).
+    /// The user dismissed or declined the Polkit prompt (`pkexec` exit status 126).
     Declined,
     Other(String),
 }
@@ -51,33 +50,48 @@ pub fn is_elevated() -> bool {
     unsafe { geteuid() == 0 }
 }
 
-fn has_pkexec() -> bool {
-    #[cfg(unix)]
-    use std::os::unix::fs::MetadataExt;
+/// Where `pkexec` is: most distributions, then NixOS.
+const PKEXEC: [&str; 3] = ["/usr/bin/pkexec", "/run/wrappers/bin/pkexec", "/bin/pkexec"];
+/// The system's own program folders.
+const SYSTEM_FOLDERS: [&str; 5] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/run/current-system/sw/bin"];
 
-    let path_var = std::env::var_os("PATH").unwrap_or_default();
-    let extra = [Path::new("/usr/bin"), Path::new("/bin")];
-    std::env::split_paths(&path_var).chain(extra.into_iter().map(Path::to_path_buf)).any(|dir| {
-        let candidate = dir.join("pkexec");
-        fs::metadata(&candidate).is_ok_and(|m| {
-            if !m.is_file() {
-                return false;
-            }
-            #[cfg(unix)]
-            {
-                m.mode() & 0o111 != 0
-            }
-            #[cfg(not(unix))]
-            {
-                true
-            }
-        })
-    })
+fn pkexec() -> Result<&'static Path, Error> {
+    PKEXEC
+        .into_iter()
+        .map(Path::new)
+        .find(|path| path.is_file())
+        .ok_or_else(|| Error::Failed("pkexec not found".into()))
+}
+
+/// The system's program called `program` (a full path stays as it is). What
+/// runs as root is always the system's, whatever the user's `PATH` puts first.
+fn system_program(program: &Path) -> Result<PathBuf, Error> {
+    if program.is_absolute() {
+        return Ok(program.to_path_buf());
+    }
+    SYSTEM_FOLDERS
+        .into_iter()
+        .map(|dir| Path::new(dir).join(program))
+        .find(|path| path.is_file())
+        .ok_or_else(|| Error::Failed(format!("{} not found", program.display())))
+}
+
+/// The command that runs `program` as root.
+fn as_root(program: &Path, elevated: bool) -> Result<Command, Error> {
+    let program = system_program(program)?;
+    if elevated {
+        return Ok(Command::new(program));
+    }
+    let mut command = Command::new(pkexec()?);
+    command.arg(program);
+    Ok(command)
 }
 
 pub fn classify_exit_code(code: Option<i32>, ran_via_pkexec: bool) -> Result<i32, Error> {
     match code {
-        Some(126 | 127) if ran_via_pkexec => Err(Error::Declined),
+        Some(126) if ran_via_pkexec => Err(Error::Declined),
+        // Not allowed to, no program to ask with, or the program didn't start.
+        Some(127) if ran_via_pkexec => Err(Error::Failed("pkexec couldn't run it as root".into())),
         Some(c) => Ok(c),
         None => Ok(1),
     }
@@ -108,21 +122,8 @@ fn split_params(params: &str) -> Vec<String> {
 /// without waiting for it to finish.
 pub fn start(program: &Path, params: &str) -> Result<Process, Error> {
     let elevated = is_elevated();
-    if !elevated && !has_pkexec() {
-        return Err(Error::Failed("pkexec not found".into()));
-    }
-
-    let parsed = split_params(params);
-    let mut cmd = if elevated {
-        let mut c = Command::new(program);
-        c.args(&parsed);
-        c
-    } else {
-        let mut c = Command::new("pkexec");
-        c.arg(program).args(&parsed);
-        c
-    };
-    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut cmd = as_root(program, elevated)?;
+    cmd.args(split_params(params)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     let mut child = cmd.spawn().map_err(|e| Error::Failed(e.to_string()))?;
 
     if !elevated {
@@ -142,25 +143,20 @@ pub fn start(program: &Path, params: &str) -> Result<Process, Error> {
 }
 
 /// Runs `program` with `args` under `pkexec` (or directly when already `root`)
-/// and waits for its exit code, returning `Err(Error::Declined)` when `pkexec`
-/// exits with `126` or `127`.
+/// and waits for its exit code, returning `Err(Error::Declined)` when the
+/// prompt was dismissed.
 pub fn run(program: &Path, args: &[&str]) -> Result<i32, Error> {
     let elevated = is_elevated();
-    if !elevated && !has_pkexec() {
-        return Err(Error::Failed("pkexec not found".into()));
-    }
-
-    let mut cmd = if elevated {
-        let mut c = Command::new(program);
-        c.args(args);
-        c
-    } else {
-        let mut c = Command::new("pkexec");
-        c.arg(program).args(args);
-        c
-    };
-    let status = cmd.status().map_err(|e| Error::Failed(e.to_string()))?;
+    let status = as_root(program, elevated)?.args(args).status().map_err(|e| Error::Failed(e.to_string()))?;
     classify_exit_code(status.code(), !elevated)
+}
+
+/// Runs `script` as root in the system's shell, stopping at the first command
+/// that fails; `args` are its `$1`, `$2`...
+pub fn run_script(script: &str, args: &[&str]) -> Result<i32, Error> {
+    let mut all = vec!["-e", "-c", script, "sh"];
+    all.extend(args);
+    run(Path::new("/bin/sh"), &all)
 }
 
 /// Runs `program` with `args` under `pkexec` and waits for its exit code.
@@ -191,9 +187,20 @@ mod tests {
     }
 
     #[test]
-    fn classifies_pkexec_dismissal_and_denial_codes_as_declined() {
+    fn programs_run_as_root_are_the_systems_own() {
+        let sh = system_program(Path::new("sh")).unwrap();
+        assert!(SYSTEM_FOLDERS.iter().any(|dir| sh.parent() == Some(Path::new(dir))), "{}", sh.display());
+        assert!(system_program(Path::new("nl-no-such-program")).is_err());
+        let full = Path::new("/opt/app/program");
+        assert_eq!(system_program(full).unwrap(), full);
+        // As root already: the program itself, no prompt.
+        assert_eq!(as_root(Path::new("sh"), true).unwrap().get_program(), sh.as_os_str());
+    }
+
+    #[test]
+    fn tells_a_dismissed_prompt_from_one_that_couldnt_run() {
         assert_eq!(classify_exit_code(Some(126), true), Err(Error::Declined));
-        assert_eq!(classify_exit_code(Some(127), true), Err(Error::Declined));
+        assert!(matches!(classify_exit_code(Some(127), true), Err(Error::Other(_))));
         assert_eq!(classify_exit_code(Some(0), true), Ok(0));
         assert_eq!(classify_exit_code(Some(1), true), Ok(1));
         assert_eq!(classify_exit_code(Some(127), false), Ok(127));

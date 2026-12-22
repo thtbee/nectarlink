@@ -144,7 +144,7 @@ pub(crate) fn probe_if_unknown(data_dir: PathBuf, changed: fn()) {
 /// Runs `nectarlink-desktop --probe-video-hardware` and reads its line.
 fn probe_in_child() -> Option<Answer> {
     let exe = std::env::current_exe().ok()?;
-    let mut child = match Command::new(exe)
+    let mut child = match super::launch_env::for_own_program(&mut Command::new(exe))
         .arg(ARG)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

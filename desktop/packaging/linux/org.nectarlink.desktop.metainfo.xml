@@ -27,6 +27,20 @@
     </p>
   </description>
   <launchable type="desktop-id">nectarlink.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Home, with the phone's notifications and music</caption>
+      <image>https://raw.githubusercontent.com/thtbee/nectarlink/main/docs/screenshots/desktop-bloom-home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A conversation from the phone, answered on the PC</caption>
+      <image>https://raw.githubusercontent.com/thtbee/nectarlink/main/docs/screenshots/desktop-messages.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The phone's screen in a window next to Home</caption>
+      <image>https://raw.githubusercontent.com/thtbee/nectarlink/main/docs/screenshots/desktop-mirroring.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/thtbee/nectarlink</url>
   <url type="bugtracker">https://github.com/thtbee/nectarlink/issues</url>
   <provides>

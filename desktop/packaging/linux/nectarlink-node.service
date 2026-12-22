@@ -6,8 +6,6 @@
 [Unit]
 Description=NectarLink headless node
 Documentation=https://github.com/thtbee/nectarlink/blob/main/docs/guide/headless.md
-Wants=network-online.target
-After=network-online.target
 
 [Service]
 ExecStart=/usr/bin/nectarlink daemon

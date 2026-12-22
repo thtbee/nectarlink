@@ -9,14 +9,14 @@ pub(super) struct RecordedFrame {
     pub(super) size: u32,
 }
 
-fn temp_payload_path_for(mp4_path: &Path) -> PathBuf {
+fn temp_path_for(mp4_path: &Path, kind: &str) -> PathBuf {
     use std::sync::atomic::{AtomicU64, Ordering};
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
     let parent = mp4_path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
     let pid = std::process::id();
-    parent.join(format!(".{stem}.{pid}.{seq}.mdat.tmp"))
+    parent.join(format!(".{stem}.{pid}.{seq}.{kind}.tmp"))
 }
 
 fn open_private_temp_file(path: &Path) -> std::io::Result<File> {
@@ -61,8 +61,10 @@ pub struct MirrorRecorder {
     first_pts_us: Option<u64>,
     last_pts_us: u64,
     pub(super) frames: Vec<RecordedFrame>,
-    pub(super) audio_pcm: Vec<u8>,
-    /// The first audio packet's time, and how many frames are in `audio_pcm`
+    /// The sound as it came, on disk until the end: an hour is 700 MB.
+    audio_tmp_path: PathBuf,
+    audio_file: Option<std::io::BufWriter<File>>,
+    /// The first audio packet's time, and how many frames were written
     /// since: a later packet that comes after a gap (the phone stops sending
     /// while it's silent) gets the gap filled with silence first.
     pub(super) audio_first_us: Option<u64>,
@@ -80,7 +82,8 @@ impl MirrorRecorder {
         fps: u32,
         audio_cfg: Option<(u32, u8)>,
     ) -> MirrorRecorder {
-        let payload_tmp_path = temp_payload_path_for(&path);
+        let payload_tmp_path = temp_path_for(&path, "mdat");
+        let audio_tmp_path = temp_path_for(&path, "pcm");
         MirrorRecorder {
             path,
             payload_tmp_path,
@@ -96,7 +99,8 @@ impl MirrorRecorder {
             first_pts_us: None,
             last_pts_us: 0,
             frames: Vec::new(),
-            audio_pcm: Vec::new(),
+            audio_tmp_path,
+            audio_file: None,
             audio_first_us: None,
             audio_frames: 0,
             audio_lead_frames: 0,
@@ -194,24 +198,50 @@ impl MirrorRecorder {
             // The phone sends nothing while it's silent: start the sound as far
             // into the picture as it came.
             self.audio_lead_frames = elapsed_us.saturating_mul(u64::from(rate)) / 1_000_000;
-            self.push_silence(self.audio_lead_frames, frame_bytes);
+            self.push_silence(self.audio_lead_frames, frame_bytes)?;
         }
         let first = *self.audio_first_us.get_or_insert(time_us);
         let room = silence_room_frames(elapsed_us, rate)
             .saturating_sub(self.audio_lead_frames.saturating_add(self.audio_frames));
         let gap = silence_gap_frames(first, self.audio_frames, time_us, rate).min(room);
         if gap > 0 {
-            self.push_silence(gap, frame_bytes);
+            self.push_silence(gap, frame_bytes)?;
             self.audio_frames += gap;
         }
-        self.audio_pcm.extend_from_slice(pcm);
+        self.push_sound(pcm)?;
         self.audio_frames += (pcm.len() / frame_bytes) as u64;
         Ok(())
     }
 
-    fn push_silence(&mut self, frames: u64, frame_bytes: usize) {
-        let bytes = usize::try_from(frames).unwrap_or(usize::MAX).saturating_mul(frame_bytes);
-        self.audio_pcm.resize(self.audio_pcm.len().saturating_add(bytes), 0);
+    fn push_sound(&mut self, pcm: &[u8]) -> Result<(), String> {
+        let path = &self.audio_tmp_path;
+        let failed = |e: std::io::Error| format!("write the recording's sound {}: {e}", path.display());
+        let file = match &mut self.audio_file {
+            Some(file) => file,
+            none => none.insert(std::io::BufWriter::new(open_private_temp_file(path).map_err(failed)?)),
+        };
+        file.write_all(pcm).map_err(failed)
+    }
+
+    fn push_silence(&mut self, frames: u64, frame_bytes: usize) -> Result<(), String> {
+        const AT_ONCE: u64 = 4096;
+        let silence = vec![0u8; AT_ONCE as usize * frame_bytes];
+        let mut left = frames;
+        while left > 0 {
+            let now = left.min(AT_ONCE);
+            self.push_sound(&silence[..now as usize * frame_bytes])?;
+            left -= now;
+        }
+        Ok(())
+    }
+
+    /// What was written of the sound so far.
+    #[cfg(test)]
+    pub(super) fn recorded_sound(&mut self) -> Vec<u8> {
+        if let Some(file) = &mut self.audio_file {
+            file.flush().unwrap();
+        }
+        fs::read(&self.audio_tmp_path).unwrap_or_default()
     }
 
     /// Finalizes the MP4 container and flushes it to disk.
@@ -229,10 +259,12 @@ impl MirrorRecorder {
             let _ = fs::create_dir_all(parent);
         }
 
-        let audio_cfg =
-            self.audio_cfg.filter(|&(rate, channels)| !self.audio_pcm.is_empty() && rate > 0 && channels > 0);
-        let encoded_audio =
-            audio_cfg.and_then(|(rate, channels)| encode_pcm_to_aac(rate, channels, &self.audio_pcm));
+        // The picture is kept even when the sound can't be.
+        let has_sound = self.audio_file.take().is_some_and(|mut file| file.flush().is_ok());
+        let audio_cfg = self.audio_cfg.filter(|&(rate, channels)| has_sound && rate > 0 && channels > 0);
+        let encoded_audio = audio_cfg.and_then(|(rate, channels)| {
+            encode_pcm_to_aac(rate, channels, File::open(&self.audio_tmp_path).ok()?)
+        });
 
         let write_res = write_mp4_container(
             &self.path,
@@ -251,7 +283,7 @@ impl MirrorRecorder {
         if encoded_audio.is_none()
             && let Some((rate, channels)) = audio_cfg
         {
-            mux_audio_with_ffmpeg(&self.path, rate, channels, &self.audio_pcm);
+            mux_audio_with_ffmpeg(&self.path, rate, channels, &self.audio_tmp_path);
         }
 
         Ok(self.path.clone())
@@ -262,17 +294,18 @@ impl Drop for MirrorRecorder {
     fn drop(&mut self) {
         self.payload_file = None;
         let _ = fs::remove_file(&self.payload_tmp_path);
+        self.audio_file = None;
+        let _ = fs::remove_file(&self.audio_tmp_path);
     }
 }
 
-fn mux_audio_with_ffmpeg(mp4_path: &Path, rate: u32, channels: u8, pcm: &[u8]) {
+fn mux_audio_with_ffmpeg(mp4_path: &Path, rate: u32, channels: u8, pcm: &Path) {
     use std::os::unix::fs::OpenOptionsExt;
 
     let parent = mp4_path.parent().unwrap_or_else(|| Path::new("."));
     let stem = mp4_path.file_stem().and_then(|s| s.to_str()).unwrap_or("rec");
     let pid = std::process::id();
     let video_tmp = parent.join(format!(".{stem}.{pid}.video.mp4"));
-    let audio_tmp = parent.join(format!(".{stem}.{pid}.audio.pcm"));
 
     let Ok(mut src_file) = fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(mp4_path)
     else {
@@ -295,30 +328,11 @@ fn mux_audio_with_ffmpeg(mp4_path: &Path, rate: u32, channels: u8, pcm: &[u8]) {
     drop(v_out);
     drop(src_file);
 
-    let Ok(mut a_out) = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o600)
-        .open(&audio_tmp)
-    else {
-        let _ = fs::remove_file(&video_tmp);
-        return;
-    };
-    if a_out.write_all(pcm).is_err() {
-        drop(a_out);
-        let _ = fs::remove_file(&video_tmp);
-        let _ = fs::remove_file(&audio_tmp);
-        return;
-    }
-    drop(a_out);
-
     let status = Command::new("ffmpeg")
         .args(["-y", "-loglevel", "error", "-i"])
         .arg(&video_tmp)
         .args(["-f", "s16le", "-ar", &rate.to_string(), "-ac", &channels.to_string(), "-i"])
-        .arg(&audio_tmp)
+        .arg(pcm)
         .args(["-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart"])
         .arg(mp4_path)
         .stdin(Stdio::null())
@@ -331,5 +345,4 @@ fn mux_audio_with_ffmpeg(mp4_path: &Path, rate: u32, channels: u8, pcm: &[u8]) {
         let _ = fs::copy(&video_tmp, mp4_path);
     }
     let _ = fs::remove_file(&video_tmp);
-    let _ = fs::remove_file(&audio_tmp);
 }

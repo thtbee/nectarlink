@@ -14,8 +14,11 @@
 //! Other desktops don't offer it.
 
 use std::{
-    process::Command,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
 };
 
 use nectarlink_core::{MAGNIFIER_UNAVAILABLE, MagnifyAction};
@@ -50,12 +53,17 @@ pub fn is_available() -> bool {
     desktop().is_some()
 }
 
-/// Whether a step from here left the screen zoomed, to put back on quitting.
+/// Whether a step from here left Plasma's screen zoomed, to put back on quitting.
 static ZOOMED: AtomicBool = AtomicBool::new(false);
+
+/// GNOME's magnifier as the user had it, from the first step until it's back so.
+static BEFORE: Mutex<Option<Before>> = Mutex::new(None);
 
 pub fn apply(action: MagnifyAction) -> Result<(), String> {
     let done = match desktop() {
-        Some(Desktop::Gnome) => gnome(action),
+        Some(Desktop::Gnome) => {
+            gnome(action, &mut BEFORE.lock().unwrap_or_else(|e| e.into_inner()), &Gsettings)
+        }
         Some(Desktop::Kde) => kde(action),
         None => false,
     };
@@ -63,16 +71,21 @@ pub fn apply(action: MagnifyAction) -> Result<(), String> {
         return Err(MAGNIFIER_UNAVAILABLE.into());
     }
     // KWin's zoom out can stop short of normal size: only Off is sure to be.
-    match action {
-        MagnifyAction::In => ZOOMED.store(true, Ordering::Relaxed),
-        MagnifyAction::Off => ZOOMED.store(false, Ordering::Relaxed),
-        MagnifyAction::Out => {}
+    if desktop() == Some(Desktop::Kde) {
+        match action {
+            MagnifyAction::In => ZOOMED.store(true, Ordering::Relaxed),
+            MagnifyAction::Off => ZOOMED.store(false, Ordering::Relaxed),
+            MagnifyAction::Out => {}
+        }
     }
     Ok(())
 }
 
-/// Turns the magnifier off as NectarLink quits, if a phone zoomed in from here.
+/// Puts the magnifier back as NectarLink quits, if a phone zoomed from here.
 pub fn reset() {
+    if let Some(before) = BEFORE.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        before.put_back(&Gsettings);
+    }
     if ZOOMED.swap(false, Ordering::Relaxed) {
         let _ = apply(MagnifyAction::Off);
     }
@@ -81,9 +94,50 @@ pub fn reset() {
 const MAGNIFIER: &str = "org.gnome.desktop.a11y.magnifier";
 const APPLICATIONS: &str = "org.gnome.desktop.a11y.applications";
 
-fn gsettings(args: &[&str]) -> Option<String> {
-    let out = Command::new("gsettings").args(args).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+/// The desktop's settings: a schema's key, as text.
+trait Settings {
+    fn get(&self, schema: &str, key: &str) -> Option<String>;
+    /// True if it's set now.
+    fn set(&self, schema: &str, key: &str, value: &str) -> bool;
+}
+
+struct Gsettings;
+
+impl Gsettings {
+    fn run(args: &[&str]) -> Option<String> {
+        let out = super::run_cmd_timeout("gsettings", args, Duration::from_secs(2))?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+    }
+}
+
+impl Settings for Gsettings {
+    fn get(&self, schema: &str, key: &str) -> Option<String> {
+        Self::run(&["get", schema, key])
+    }
+
+    fn set(&self, schema: &str, key: &str, value: &str) -> bool {
+        Self::run(&["set", schema, key, value]).is_some()
+    }
+}
+
+/// GNOME's magnifier before the first step from a phone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Before {
+    enabled: bool,
+    factor: Option<String>,
+}
+
+impl Before {
+    fn put_back(&self, settings: &impl Settings) {
+        self.put_factor_back(settings);
+        settings.set(APPLICATIONS, "screen-magnifier-enabled", if self.enabled { "true" } else { "false" });
+    }
+
+    fn put_factor_back(&self, settings: &impl Settings) {
+        if let Some(factor) = &self.factor {
+            settings.set(MAGNIFIER, "mag-factor", factor);
+        }
+    }
 }
 
 /// The GNOME settings for one step from `factor` (`None` when unreadable)
@@ -93,26 +147,36 @@ fn gnome_step(enabled: bool, factor: Option<f32>, action: MagnifyAction) -> (Opt
     let current = if enabled { factor.unwrap_or(1.0) } else { 1.0 };
     let next = next_level(current, action);
     if next <= 1.0 {
-        // Off: the factor is left for the next time it's turned on by hand.
+        // Off: the user's own factor comes back for the next time they turn it on.
         (None, false)
     } else {
         (Some(next), true)
     }
 }
 
-fn gnome(action: MagnifyAction) -> bool {
-    let enabled = gsettings(&["get", APPLICATIONS, "screen-magnifier-enabled"]).map(|v| v == "true");
+fn gnome(action: MagnifyAction, before: &mut Option<Before>, settings: &impl Settings) -> bool {
+    let enabled = settings.get(APPLICATIONS, "screen-magnifier-enabled").map(|v| v == "true");
     let Some(enabled) = enabled else { return false };
-    let factor = gsettings(&["get", MAGNIFIER, "mag-factor"]).and_then(|v| v.parse::<f32>().ok());
-    let (factor, on) = gnome_step(enabled, factor, action);
-    if let Some(factor) = factor
-        && gsettings(&["set", MAGNIFIER, "mag-factor", &format!("{factor:.2}")]).is_none()
+    let factor = settings.get(MAGNIFIER, "mag-factor");
+    let (next, on) = gnome_step(enabled, factor.as_deref().and_then(|v| v.parse().ok()), action);
+    if next.is_some() || on != enabled {
+        before.get_or_insert_with(|| Before { enabled, factor });
+    }
+    if let Some(next) = next
+        && !settings.set(MAGNIFIER, "mag-factor", &format!("{next:.2}"))
     {
         return false;
     }
-    on == enabled
-        || gsettings(&["set", APPLICATIONS, "screen-magnifier-enabled", if on { "true" } else { "false" }])
-            .is_some()
+    if on != enabled
+        && !settings.set(APPLICATIONS, "screen-magnifier-enabled", if on { "true" } else { "false" })
+    {
+        return false;
+    }
+    // Turned off from the phone: it stays off, and there's nothing left to undo.
+    if !on && let Some(before) = before.take() {
+        before.put_factor_back(settings);
+    }
+    true
 }
 
 /// KWin's shortcut for a step.
@@ -126,7 +190,7 @@ fn kde_shortcut(action: MagnifyAction) -> &'static str {
 
 fn kde(action: MagnifyAction) -> bool {
     kde_call(|| {
-        let conn = zbus::blocking::Connection::session()?;
+        let conn = super::session_bus()?;
         let loaded: bool = conn
             .call_method(
                 Some("org.kde.KWin"),
@@ -196,6 +260,49 @@ mod tests {
         assert_eq!(gnome_step(true, Some(6.0), MagnifyAction::Off), (None, false));
         assert_eq!(gnome_step(false, None, MagnifyAction::Out), (None, false));
         assert_eq!(gnome_step(true, None, MagnifyAction::In), (Some(1.5), true));
+    }
+
+    /// Whether the magnifier is on, and its factor.
+    struct Fake(std::cell::RefCell<(String, String)>);
+
+    impl Settings for Fake {
+        fn get(&self, schema: &str, _key: &str) -> Option<String> {
+            let both = self.0.borrow();
+            Some(if schema == MAGNIFIER { both.1.clone() } else { both.0.clone() })
+        }
+
+        fn set(&self, schema: &str, _key: &str, value: &str) -> bool {
+            let mut both = self.0.borrow_mut();
+            *(if schema == MAGNIFIER { &mut both.1 } else { &mut both.0 }) = value.to_owned();
+            true
+        }
+    }
+
+    #[test]
+    fn the_magnifier_goes_back_to_what_the_user_had() {
+        let desktop = |on: &str, factor: &str| Fake(std::cell::RefCell::new((on.into(), factor.into())));
+        let now = |fake: &Fake| fake.0.borrow().clone();
+
+        // On all day at 2x: two steps from the phone, then quitting.
+        let (fake, mut before) = (desktop("true", "2.0"), None);
+        assert!(gnome(MagnifyAction::In, &mut before, &fake));
+        assert!(gnome(MagnifyAction::In, &mut before, &fake));
+        assert_ne!(now(&fake).1, "2.0");
+        before.take().unwrap().put_back(&fake);
+        assert_eq!(now(&fake), ("true".into(), "2.0".into()));
+
+        // Off, zoomed from the phone, then quitting: off, with the factor the user picked.
+        let (fake, mut before) = (desktop("false", "3.0"), None);
+        assert!(gnome(MagnifyAction::In, &mut before, &fake));
+        assert_eq!(now(&fake), ("true".into(), "1.50".into()));
+        before.take().unwrap().put_back(&fake);
+        assert_eq!(now(&fake), ("false".into(), "3.0".into()));
+
+        // Turned off from the phone: nothing left to undo.
+        let (fake, mut before) = (desktop("true", "2.0"), None);
+        assert!(gnome(MagnifyAction::In, &mut before, &fake));
+        assert!(gnome(MagnifyAction::Off, &mut before, &fake));
+        assert_eq!((now(&fake), before), (("false".into(), "2.0".into()), None));
     }
 
     #[test]
