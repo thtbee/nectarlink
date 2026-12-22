@@ -14,13 +14,22 @@ import java.net.Socket
 import kotlin.concurrent.thread
 
 /**
+ * Compiles NectarLink ahead of time from its startup profile, as Android does
+ * on its own only during idle maintenance. Asked once per version by
+ * [Elevated]; allowed by name in the helper.
+ */
+internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile ${app.nectarlink.android.BuildConfig.APPLICATION_ID}"
+
+/**
  * Elevated input: runs as the shell user (started through the phone's own
  * wireless debugging with `app_process`, like scrcpy's server) and injects
  * real touch, scroll and key events for the app. It listens on loopback
- * (apps may not connect to the shell's Unix sockets) and serves only a
- * client that first sends the random token it was started with, which only
- * the app knows. It ends when the shell that started it goes (the app went
- * away).
+ * (apps may not connect to the shell's Unix sockets) and serves only the app:
+ * each connection starts with both sides showing they know the random token
+ * the helper was started with ([HelperProof], [HelperDoor]). One started over
+ * USB ends when the app's connection does; one started with [STAY] waits for
+ * the app to come back, and ends when it's told to ([QUIT]) or once
+ * NectarLink's APK is gone.
  *
  * Lines from the app, positions in pixels:
  *   D x y / M x y / U x y   finger down, moved, up
@@ -31,7 +40,7 @@ import kotlin.concurrent.thread
  *   P 0 / P 1               physical screen power off (0) or normal (1)
  * Any of these after `@display ` goes to that display (an app window's).
  *
- * A connection whose first line (after the token) is
+ * A connection whose first line is
  *   V width height dpi bitrate fps package [codec [userId]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
@@ -46,13 +55,6 @@ import kotlin.concurrent.thread
  * [manageAnswer], #762), and `ALLAPPS` lists every app of the main user (see
  * [allAppLine]).
  */
-/**
- * Compiles NectarLink ahead of time from its startup profile, as Android does
- * on its own only during idle maintenance. Asked once per version by
- * [Elevated]; allowed by name in the helper.
- */
-internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile ${app.nectarlink.android.BuildConfig.APPLICATION_ID}"
-
 object InputServer {
     private const val POWER_MODE_OFF = 0
     private const val POWER_MODE_NORMAL = 2
@@ -60,7 +62,6 @@ object InputServer {
     private const val VOLUME_POLL_MS = 30L
     private const val VOLUME_SETTLE_MS = 600L
     private const val MAX_VOLUME_PRESSES = 200
-    internal const val MAX_TOKEN_CHARS = 128
     internal const val MAX_LINE_CHARS = 256 * 1024
     internal const val MAX_APP_USER = 100_000
     /** The helper's second argument when it outlives the app's connection ([staysForApp]). */

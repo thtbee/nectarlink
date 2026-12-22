@@ -107,7 +107,7 @@ class ShizukuShellRulesTest {
 
         val oversized = java.io.StringReader("a".repeat(200))
         val threw = runCatching {
-            with(InputServer) { oversized.nextLine(InputServer.MAX_TOKEN_CHARS) }
+            with(InputServer) { oversized.nextLine(128) }
         }.isFailure
         assertTrue("expected IOException on line exceeding maxChars", threw)
 
