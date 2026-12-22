@@ -69,7 +69,9 @@ void main() {
     // A pulse of light travelling outward every few seconds.
     float t = fract(time / pulsePeriod);
     float ringRadius = t * far * pulseReach;
-    float ring = exp(-pow((d - ringRadius) / 70.0, 2.0)) * (1.0 - t) * pulse;
+    // Squared by hand: pow of a negative number is undefined in GLSL.
+    float fromRing = (d - ringRadius) / 70.0;
+    float ring = exp(-fromRing * fromRing) * (1.0 - t) * pulse;
 
     // A little variation from cell to cell, like light on real comb.
     float shade = 0.75 + 0.5 * hash(h.zw);
