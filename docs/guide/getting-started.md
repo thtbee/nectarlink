@@ -107,7 +107,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
 </p>
 
 1. **Welcome**: Introduces the companion app.
-2. **Permissions**: One at a time, each with what it's for. Once you allow one, the next comes by itself; **Next** passes one over. Allow only what you use, and change any of them later in Settings:
+2. **Permissions**: One at a time, each with what it's for. Once you allow one, the next comes by itself; **Next** passes one over (the Google Play build has **Accept** and **Not now** where a permission shares something with your PCs). Allow only what you use, and change any of them later in Settings:
    - **Notifications**: See, dismiss and reply to phone notifications on your PC, and control media.
    - **Unrestricted battery**: Keeps your phone reachable when the screen is off.
    - **Calls**: See incoming calls on your PC, answer or decline them, and dial.
@@ -117,7 +117,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
    - **Assist**: Control the mirrored screen with your PC's mouse and keyboard.
 3. **Pair**: Scans the QR code shown on your PC or connects using a 6-digit nearby code.
 4. **Choose a Power Level**: Explains `Standard`, `Assist`, and `Elevated` so you can pick the level of integration you prefer.
-5. **Done**: Takes you to the Home screen and links to the in-app **Features Guide**.
+5. **Done**: Takes you to the Home screen and links to the in-app **Features Guide**. The Google Play build also has the switch for the daily count here, off to start with.
 
 > **Note on Android 13 and newer ("Restricted settings")**: When you install an APK outside an app store on Android 13 or newer, Android initially grays out the **Notification access** and **Accessibility** switches as a security precaution. If a switch is grayed out, tap **App info** inside NectarLink's prompt (or open Android's **Settings › Apps › NectarLink**), tap the three-dot menu in the top-right corner, tap **Allow restricted settings**, verify with your screen lock, and return to NectarLink.
 

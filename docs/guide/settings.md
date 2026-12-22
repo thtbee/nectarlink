@@ -495,7 +495,7 @@ On a tablet or an unfolded foldable in landscape, the list stays on the left and
 
 Where something else sends you to a setting, Settings lands on that row: a guide's **Show me**, a PC's **Ask on phone** (its away limits open on that PC's page), and a PC's request to allow something (the permission's own row). Every setting keeps its value from before; nothing to set again.
 
-A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**, which opens the power level) and can't be turned on until then. One you turned on before stays on and can still be turned off. The whole row is the switch, for touch and for TalkBack. The Google Play build has no All files access, starting the camera and microphone without a tap, managing apps from a PC, **Keep Assist in Android's Accessibility list**, **Display over other apps**, GitHub, **Support NectarLink**, **Back up texts and calls on this PC** or the update settings, asks once whether to send the daily count, and adds **Your apps on your PC** and the privacy policy. The F-Droid build has no update settings or **Back up texts and calls on this PC**, and its daily count starts off.
+A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**, which opens the power level) and can't be turned on until then. One you turned on before stays on and can still be turned off. The whole row is the switch, for touch and for TalkBack. The Google Play build has no All files access, starting the camera and microphone without a tap, managing apps from a PC, **Keep Assist in Android's Accessibility list**, **Display over other apps**, GitHub, **Support NectarLink**, **Back up texts and calls on this PC** or the update settings, has the daily count off until you switch it on, and adds **Your apps on your PC** and the privacy policy. The F-Droid build has no update settings or **Back up texts and calls on this PC**, and its daily count starts off.
 
 ### Your devices
 
@@ -650,7 +650,7 @@ Each paired device keeps its own Home layout. Live banners and incoming requests
 
 **Waiting to send** and **Transfers** are cards too, there only while something waits or moves. Move them and change their size like the other cards: at **S**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more; **M** shows all of them. They can't be hidden. In **Edit Home** each one shows faded with what it's for, so you can place it.
 
-- **Permissions & setup:** It asks for what NectarLink needs to work, and for texts, calls, contacts or photos once a PC asked for them. The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything.
+- **Permissions & setup:** It asks for what NectarLink needs to work, and for texts, calls, contacts or photos once a PC asked for them. The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything. In the Google Play build, a card for something that goes to your PCs says what's sent and has **Accept** and **Not now**, which closes the list.
 - **Transfers:** Each shows how much is done and about how long it still takes. **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
 - **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order. Two with the same name also say what tells them apart.
 - **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows**, **Hide from Home** (with **Undo**), or open **Edit Home**. In **Choose what it shows**, something the PC can't do is greyed out with the reason (**Not on this PC**, **Needs setup on the PC** or **Turned off for this PC**). The device's own card has these in its **⋮**.
@@ -669,7 +669,7 @@ Each paired device keeps its own Home layout. Live banners and incoming requests
 | **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
 | **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, transfer records and caches on this phone. Your paired devices and settings stay. |
-| **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; the Google Play build asks once when it first opens) | As on the PC. |
+| **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; in the Google Play build too until you switch it on, here or on setup's last page) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
 
 ### Help and about

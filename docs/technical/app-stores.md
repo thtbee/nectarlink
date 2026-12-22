@@ -23,8 +23,8 @@ their store allows and in who updates them.
 | Elevated sharing the screen without Android's prompt on Android 13 and older | Yes | Only when Elevated started with root: otherwise Android asks each time | Yes |
 | The phone's wallpaper on the PC's Home on Android 13 and later (#1120) | Yes, with All files access | No | Yes, with All files access |
 | Donation and GitHub links | Yes | No (a privacy page link instead) | Yes |
-| Disclosures before Android's permission prompts | No | Yes | No |
-| Daily count | On by default | Off until the user says yes when the app first asks, first sent a day after that | Off by default |
+| Disclosures before Android's permission prompts | No | Yes, on setup's and Home's cards, else in a dialog | No |
+| Daily count | On by default | Off until the user switches it on, on setup's last page or in Settings, first sent a day after that | Off by default |
 
 Everything else is the same: live texts and calls, notifications, photos, files,
 clipboard, screen sharing, control from the PC, webcam, microphone, Deck, chat,
@@ -93,15 +93,25 @@ with it); the bundle does, for Play.
 Play's policies, and the review of this build (2026-11-24 and 2026-12-04),
 shape these:
 
-- **Disclosures.** Before Android's own prompt or settings page, a screen says
-  what NectarLink reads and where it goes, with Continue and Not now
-  (`ui/Disclosures.kt`): texts, calls, contacts, photos, notifications, the
-  installed apps list, control from the PC (named as the Accessibility service,
-  on its own), Elevated (on its own), and usage access for Pause for banking
-  apps (on its own). It shows again until the permission is granted. The
-  installed apps list has no Android permission behind it, so it doesn't go to
-  PCs until the user allows it (a Home card and a row under Settings › Power and
-  permissions).
+- **Disclosures** (`ui/Disclosures.kt`). Before Android's own prompt or settings
+  page, the app says what it reads and where it goes. Each shows again until
+  the permission is granted.
+  - Setup's cards (notifications, calls, texts, photos) and Home's (those,
+    contacts and the installed apps list) say it themselves, with **Accept** and
+    **Not now**. Android's prompt follows Accept directly, so there are as many
+    steps as in the GitHub build.
+  - From Settings and the features guide, whose rows are too short for it, a
+    dialog says it, with **Continue** and **Not now**.
+  - Control from the PC (named as the Accessibility service) and Elevated each
+    have a dialog with nothing else in it, wherever they're turned on.
+  - Usage access is explained on the Pause for banking apps page itself.
+  - The installed apps list has no Android permission behind it, so it doesn't
+    go to PCs until the user accepts it (a Home card and a row under Settings ›
+    Power and permissions).
+- **No other questions of its own.** Android's notification and local network
+  prompts come without a dialog before them, in every build. Sending the last
+  copy when NectarLink starts is off until it's switched on in Settings ›
+  Clipboard.
 - **Elevated** stays, as something the user turns on after its disclosure, and:
   - doesn't give itself Android 15's sensitive-notification access (one-time
     codes in texts still reach the PC through Messages), puts it back to
@@ -153,9 +163,9 @@ shape these:
 - **The daily follow-up** (the daily count, reports waiting to go, replies to
   them) runs every six hours in the background from the updater's stand-in,
   since there's no update check to run it with (`FollowUpSchedule`). The daily
-  count is off until the user says yes when the app first asks
-  (`Reports.askDailyCount`), and the first count goes a day after that, so the
-  user can still turn it off first.
+  count is off until the user switches it on, on setup's last page or in
+  Settings (`Reports.dailyCountOn`), and the first count goes a day after that,
+  so the user can still turn it off first.
 - **No GitHub paths:** no Releases link in What's new, no "Open on GitHub" in
   reports, no repository or donation rows, and the Discord invite doesn't
   promise early builds. Settings › Storage and privacy links the privacy page
