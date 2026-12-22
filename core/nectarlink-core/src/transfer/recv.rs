@@ -587,7 +587,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
                 let in_use = |peer: &str, id: &str| {
                     peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
                 };
-                make_room(root, in_use, &has_room);
+                make_room(root, in_use, has_room);
             }
             has_room()
         })
