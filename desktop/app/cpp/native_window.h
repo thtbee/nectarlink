@@ -27,6 +27,9 @@ class NativeWindow : public QQuickWindow
     Q_PROPERTY(bool micaAlt READ micaAlt WRITE setMicaAlt NOTIFY micaAltChanged)
     // Dark backdrop tint and window border.
     Q_PROPERTY(bool darkFrame READ darkFrame WRITE setDarkFrame NOTIFY darkFrameChanged)
+    // The theme's surface, which the window shows on Linux and the Mac until
+    // its first frame. Without one, Bloom's.
+    Q_PROPERTY(QColor surfaceColor READ surfaceColor WRITE setSurfaceColor NOTIFY surfaceColorChanged)
     // Height of the draggable title strip, in logical pixels.
     Q_PROPERTY(qreal captionHeight READ captionHeight WRITE setCaptionHeight NOTIFY captionHeightChanged)
     // The app's maximize button. Windows treats it as the system maximize
@@ -63,6 +66,8 @@ public:
     void setMicaAlt(bool on);
     bool darkFrame() const { return m_darkFrame; }
     void setDarkFrame(bool dark);
+    QColor surfaceColor() const { return m_surfaceColor; }
+    void setSurfaceColor(const QColor &color);
     qreal captionHeight() const { return m_captionHeight; }
     void setCaptionHeight(qreal height);
     QQuickItem *maximizeButton() const { return m_maximizeButton; }
@@ -97,6 +102,7 @@ signals:
     void acrylicChanged();
     void micaAltChanged();
     void darkFrameChanged();
+    void surfaceColorChanged();
     void captionHeightChanged();
     void maximizeButtonChanged();
     void maximizeStateChanged();
@@ -116,6 +122,9 @@ private:
     bool m_closeGuard = false;
     bool m_adapterChecked = false;
     void applyFrame();
+#ifndef _WIN32
+    QColor frameColor() const;
+#endif
     long hitTest(int screenX, int screenY) const;
     bool itemContains(const QQuickItem *item, const QPointF &scenePoint) const;
     void setMaximizeState(bool hovered, bool pressed);
@@ -124,6 +133,9 @@ private:
     bool m_acrylic = false;
     bool m_micaAlt = false;
     bool m_darkFrame = false;
+    QColor m_surfaceColor;
+    // This window's QML engine is known (see event()).
+    bool m_engineRegistered = false;
     qreal m_captionHeight = 48;
     QPointer<QQuickItem> m_maximizeButton;
     bool m_maximizeHovered = false;
