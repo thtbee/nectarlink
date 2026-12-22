@@ -92,21 +92,6 @@ Item {
         return unixSecs > 0 ? new Date(unixSecs * 1000).toDateString() : ""
     }
 
-    // "Today", "Yesterday", or the date, for separators.
-    function dayLabel(unixSecs) {
-        const date = new Date(unixSecs * 1000)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
     function startEditing(noteId, text) {
         editingId = noteId
         input.text = text
@@ -264,7 +249,7 @@ Item {
                 required property string media
                 required property string mediaUrl
                 readonly property string dayLabel: index === 0 || page.dayKey(timestamp) !== page.dayKey(prevTimestamp)
-                    ? page.dayLabel(timestamp) : ""
+                    ? Format.day(timestamp * 1000) : ""
                 width: noteList.width
                 height: shown.item ? shown.item.height : 0
 
@@ -429,18 +414,10 @@ Item {
                 contentHeight: input.contentHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                TextEdit {
+                FieldArea {
                     id: input
                     width: inputScroll.width
-                    wrapMode: TextEdit.Wrap
                     readOnly: !page.canWrite
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
                     Accessible.name: page.editingId.length > 0 ? qsTr("Editing note") : qsTr("Note to %1").arg(page.name)
                     Accessible.description: page.reason
                     // Enter sends; Shift+Enter starts a new line; Esc stops changing a note.
@@ -459,14 +436,7 @@ Item {
                         else if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height)
                             inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
                     }
-                    Txt {
-                        visible: Theme.hintShown(input)
-                        role: "body"
-                        muted: true
-                        elide: Text.ElideRight
-                        width: input.width
-                        text: page.reason.length > 0 ? page.reason : qsTr("Note to %1").arg(page.name)
-                    }
+                    hint: page.reason.length > 0 ? page.reason : qsTr("Note to %1").arg(page.name)
                 }
             }
             IconButton {

@@ -63,35 +63,6 @@ Item {
         return h / 360
     }
 
-    // "Today", "Yesterday", or the date, for call log separators.
-    function dayLabel(ms) {
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
-    // "14:05", "Yesterday", "Tue", or a date.
-    function shortTime(ms) {
-        const date = new Date(ms)
-        const now = new Date()
-        if (date.toDateString() === now.toDateString())
-            return date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
-        if (date.toDateString() === yesterday.toDateString())
-            return qsTr("Yesterday")
-        if (now - date < 6 * 24 * 3600 * 1000)
-            return date.toLocaleDateString(Qt.locale(), "ddd")
-        return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
-    }
-
     // "1:05" or "42s" for a completed call's duration.
     function formatDuration(seconds) {
         if (!seconds || seconds <= 0) return ""
@@ -239,33 +210,18 @@ Item {
                 name: Icons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: search
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Accessible.name: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
                 Keys.onEscapePressed: (event) => {
                     event.accepted = text.length > 0
                     text = ""
                 }
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(search)
-                    role: "body"
-                    muted: true
-                    text: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
-                }
+                hint: page.tab === "recent" ? qsTr("Search calls") : qsTr("Search contacts")
             }
             IconButton {
                 id: clearSearch
@@ -587,31 +543,18 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
 
-                            TextInput {
+                            Field {
                                 id: dialInput
                                 width: parent.width
                                 horizontalAlignment: TextInput.AlignHCenter
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.textPx(20)
-                                renderType: Theme.textRenderType
                                 font.weight: 600
-                                color: Theme.surfaceContent
-                                selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.primaryContainerContent
                                 inputMethodHints: Qt.ImhDialableCharactersOnly
-                                clip: true
                                 Accessible.name: qsTr("Phone number to call")
                                 Keys.onReturnPressed: page.placeCall(dialInput.text)
                                 Keys.onEnterPressed: page.placeCall(dialInput.text)
-                                Txt {
-                                    anchors.centerIn: parent
-                                    width: parent.width
-                                    horizontalAlignment: Text.AlignHCenter
-                                    visible: Theme.hintShown(dialInput)
-                                    role: "body"
-                                    muted: true
-                                    text: qsTr("Enter a number")
-                                }
+                                hint: qsTr("Enter a number")
                             }
                             Txt {
                                 id: dialMatch
@@ -892,7 +835,7 @@ Item {
         height: dayHeader.height + 68
         activeFocusOnTab: true
         Accessible.role: Accessible.ListItem
-        Accessible.name: displayName + ", " + dirLabel + ", " + page.shortTime(entry.date)
+        Accessible.name: displayName + ", " + dirLabel + ", " + Format.shortTime(entry.date)
         Accessible.onPressAction: selectCall()
 
         function selectCall() {
@@ -916,7 +859,7 @@ Item {
             leftPadding: 20
             role: "label"
             muted: true
-            text: row.newDay ? page.dayLabel(row.entry.date) : ""
+            text: row.newDay ? Format.day(row.entry.date) : ""
         }
 
         Item {
@@ -998,7 +941,7 @@ Item {
                             const parts = [row.dirLabel]
                             if (row.durText.length > 0)
                                 parts.push(row.durText)
-                            parts.push(page.shortTime(row.entry.date))
+                            parts.push(Format.shortTime(row.entry.date))
                             return parts.join(" · ")
                         }
                     }

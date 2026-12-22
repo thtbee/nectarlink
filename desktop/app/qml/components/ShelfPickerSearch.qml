@@ -46,7 +46,7 @@ Row {
             color: Theme.surfaceContentVariant
         }
 
-        TextInput {
+        Field {
             id: search
             objectName: "shelfSearch"
             readonly property string query: text.trim().toLocaleLowerCase()
@@ -56,16 +56,7 @@ Row {
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            activeFocusOnTab: true
-            clip: true
-            font.family: Theme.fontUi
-            font.variableAxes: Theme.fieldAxes
             font.pixelSize: Theme.textPx(13)
-            renderType: Theme.textRenderType
-            color: Theme.surfaceContent
-            selectionColor: Theme.primaryContainer
-            selectedTextColor: Theme.primaryContainerContent
-            selectByMouse: true
             Accessible.name: qsTranslate("ShelfWindow", "Search Shelf")
 
             Txt {

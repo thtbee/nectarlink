@@ -301,37 +301,6 @@ Item {
             && da.getFullYear() === db.getFullYear()
     }
 
-    function dayLabel(ms) {
-        if (!ms || ms <= 0) return ""
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
-    function shortDayLabel(ms) {
-        if (!ms || ms <= 0) return ""
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        let pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/dddd[,\s]*|[,\s]*dddd/g, "")
-            .replace(/MMMM/g, "MMM")
-        if (date.getFullYear() === today.getFullYear())
-            pattern = pattern.replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
     function formatVideoDuration(ms) {
         if (!ms || ms <= 0) return "0:00"
         const totalSec = Math.max(1, Math.round(ms / 1000))
@@ -341,16 +310,6 @@ Item {
         if (h > 0)
             return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0")
         return m + ":" + String(s).padStart(2, "0")
-    }
-
-    function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) return ""
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        const units = [qsTr("%1 KB"), qsTr("%1 MB"), qsTr("%1 GB"), qsTr("%1 TB")]
-        let value = bytes / 1024
-        let unit = 0
-        while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
-        return units[unit].arg(unit === 0 ? Math.round(value) : (value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value)))
     }
 
     function isSelected(id) {
@@ -1119,7 +1078,7 @@ Item {
                 readonly property string stickyDay: {
                     if (Photos.revision < 0 || stickyRow < 0) return ""
                     const ms = Photos.dateAt(stickyRow)
-                    return ms > 0 ? page.dayLabel(ms) : ""
+                    return ms > 0 ? Format.day(ms) : ""
                 }
 
                 delegate: PhotoTile {
@@ -1313,12 +1272,12 @@ Item {
                         parts.push(Photos.ordinal(page.viewerIndex) + " / " + Photos.photoCount)
                         if (page.viewedItem.date > 0) {
                             const d = new Date(page.viewedItem.date)
-                            parts.push(page.dayLabel(page.viewedItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
+                            parts.push(Format.day(page.viewedItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
                         }
                         if (page.viewedItem.width > 0 && page.viewedItem.height > 0)
                             parts.push(page.viewedItem.width + " × " + page.viewedItem.height)
                         if (page.viewedItem.size > 0)
-                            parts.push(page.formatBytes(page.viewedItem.size))
+                            parts.push(Format.bytes(page.viewedItem.size))
                         return parts.join(" · ")
                     }
                 }

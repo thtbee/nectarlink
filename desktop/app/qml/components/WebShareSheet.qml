@@ -57,12 +57,6 @@ Sheet {
         }
     }
 
-    function bytesText(bytes) {
-        if (bytes < 1024) return qsTr("%1 B").arg(Math.round(bytes))
-        if (bytes < 1024 * 1024) return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        if (bytes < 1024 * 1024 * 1024) return qsTr("%1 MB").arg((bytes / (1024 * 1024)).toFixed(1))
-        return qsTr("%1 GB").arg((bytes / (1024 * 1024 * 1024)).toFixed(1))
-    }
     function timeLeftText() {
         const left = (share.expiresAt || 0) - now
         if (left < 60000)
@@ -71,7 +65,7 @@ Sheet {
     }
     function activityText(item) {
         if (item.state === "running")
-            return qsTr("%1 of %2").arg(bytesText(item.done)).arg(bytesText(item.total))
+            return qsTr("%1 of %2").arg(Format.bytes(item.done)).arg(Format.bytes(item.total))
         if (item.state === "failed")
             return qsTr("Didn't finish")
         return item.way === "in" ? qsTr("Received") : qsTr("Downloaded")
@@ -84,8 +78,8 @@ Sheet {
         if (item.kind === "text")
             return qsTr("Text")
         if (item.kind === "folder")
-            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(bytesText(item.size))
-        return bytesText(item.size)
+            return qsTr("%1 · %2").arg(qsTr("%n files", "", item.count || 0)).arg(Format.bytes(item.size))
+        return Format.bytes(item.size)
     }
     function rejectedText(item) {
         return item.why === "tooMany"
@@ -302,7 +296,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         visible: Theme.hintShown(textBox)
                     }
-                    TextEdit {
+                    FieldArea {
                         id: textBox
                         objectName: "webShareTextBox"
                         width: textScroll.width

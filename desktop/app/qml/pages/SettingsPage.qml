@@ -1107,7 +1107,7 @@ Item {
                         path: StrokeIcons.search
                         color: Theme.surfaceContentVariant
                     }
-                    TextInput {
+                    Field {
                         id: searchInput
                         objectName: "settingsSearchInput"
                         anchors.left: searchIconSettings.right
@@ -1115,14 +1115,6 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        font.family: Theme.fontUi
-                        font.variableAxes: Theme.fieldAxes
-                        font.pixelSize: Theme.textPx(14)
-                        renderType: Theme.textRenderType
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.primaryContainerContent
-                        clip: true
                         Accessible.name: qsTr("Search settings")
                         Timer {
                             id: searchDelay
@@ -1146,14 +1138,7 @@ Item {
                         Keys.onReturnPressed: openFirst()
                         Keys.onEnterPressed: openFirst()
                         Keys.onEscapePressed: text = ""
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            visible: Theme.hintShown(searchInput)
-                            role: "body"
-                            muted: true
-                            text: qsTr("Search settings")
-                        }
+                        hint: qsTr("Search settings")
                     }
                 }
 
@@ -1946,7 +1931,7 @@ Item {
                 color: Theme.surfaceContainerHighest
                 border.width: phoneFolderInput.activeFocus ? 2 : 1
                 border.color: phoneFolderInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                TextInput {
+                Field {
                     id: phoneFolderInput
                     anchors.fill: parent
                     anchors.margins: 10
@@ -2121,7 +2106,7 @@ Item {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollRail { flick: ignoreFlick; parent: ignoreFlick }
-                    TextEdit {
+                    FieldArea {
                         id: ignorePatternsInput
                         objectName: "folderSyncIgnoreInput"
                         width: ignoreFlick.width
@@ -2421,21 +2406,13 @@ Item {
                     path: StrokeIcons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: fontSearch
                     anchors.left: fontSearchIcon.right
                     anchors.leftMargin: 10
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     Accessible.name: qsTr("Search fonts")
                     onTextChanged: {
                             sheet.query = text
@@ -2446,14 +2423,7 @@ Item {
                     Keys.onUpPressed: fontList.decrementCurrentIndex()
                         Keys.onReturnPressed: sheet.pick(sheet.shown[Math.max(0, fontList.currentIndex)])
                         Keys.onEnterPressed: sheet.pick(sheet.shown[Math.max(0, fontList.currentIndex)])
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        visible: Theme.hintShown(fontSearch)
-                        role: "body"
-                        muted: true
-                        text: qsTr("Search fonts")
-                    }
+                    hint: qsTr("Search fonts")
                 }
             }
 
@@ -2580,30 +2550,15 @@ Item {
                     color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
                     border.width: logFilter.activeFocus ? 2 : (Theme.graphite ? 1 : 0)
                     border.color: logFilter.activeFocus ? Theme.primary : Theme.outlineVariant
-                    TextInput {
+                    Field {
                         id: logFilter
                         anchors.fill: parent
                         anchors.leftMargin: 14
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
-                        font.family: Theme.fontUi
-                        font.variableAxes: Theme.fieldAxes
-                        font.pixelSize: Theme.textPx(14)
-                        renderType: Theme.textRenderType
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.primaryContainerContent
-                        clip: true
                         Accessible.name: qsTr("Show only lines with")
                             onTextChanged: sheet.refresh()
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            visible: Theme.hintShown(logFilter)
-                            role: "body"
-                            muted: true
-                            text: qsTr("Only lines with…")
-                        }
+                        hint: qsTr("Only lines with…")
                     }
                 }
                 Txt {

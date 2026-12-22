@@ -112,19 +112,11 @@ Rectangle {
         contentHeight: input.contentHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        TextEdit {
+        FieldArea {
             id: input
             objectName: "composeBodyInput"
             width: inputScroll.width
-            wrapMode: TextEdit.Wrap
             readOnly: composer.inputDisabled
-            font.family: Theme.fontUi
-            font.variableAxes: Theme.fieldAxes
-            font.pixelSize: Theme.textPx(14)
-            renderType: Theme.textRenderType
-            color: Theme.surfaceContent
-            selectionColor: Theme.primaryContainer
-            selectedTextColor: Theme.primaryContainerContent
             Accessible.name: composer.isChat
                 ? qsTranslate("MessagesPage", "Reply in %1").arg(Messages.currentAppName)
                 : qsTranslate("MessagesPage", "Text message")
@@ -195,6 +187,6 @@ Rectangle {
         visible: !composer.isChat && input.text.length > 120
         role: "bodySmall"
         muted: true
-        text: qsTranslate("MessagesPage", "%1 characters · %n text(s)", "", page.smsCount(input.text)).arg(input.text.length)
+        text: qsTranslate("MessagesPage", "%1 characters · %n text(s)", "", Format.smsCount(input.text)).arg(input.text.length)
     }
 }

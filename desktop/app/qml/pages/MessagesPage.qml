@@ -463,42 +463,10 @@ Item {
         return h / 360
     }
 
-    // "Today", "Yesterday", or the date, for separators.
-    function dayLabel(ms) {
-        const date = new Date(ms)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString()) return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString()) return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
-    // Text as HTML with its web links clickable. Quotes are escaped and end a
-    // link, so a text can't add attributes to the link it makes.
-    function linkified(text) {
-        const escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>")
-        return escaped.replace(/\b(https?:\/\/(?:(?!&quot;|&#39;)[^\s<])+?)(?=[.,;:!?)\]]*(?:\s|<|&quot;|&#39;|$))/g, '<a href="$1">$1</a>')
-    }
-
     // Only web links open: a text is from anyone.
     function openWebLink(link) {
         if (/^https?:\/\//i.test(link))
             Qt.openUrlExternally(link)
-    }
-
-    // How many texts a message takes (GSM letters: 160 in one, 153 each
-    // when split; anything else: 70 and 67).
-    function smsCount(text) {
-        const gsm = /^[\x0A\x0D\x20-\x7E£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉÄÖÑÜ§¿äöñüà€]*$/.test(text)
-        const one = gsm ? 160 : 70
-        const each = gsm ? 153 : 67
-        return text.length <= one ? 1 : Math.ceil(text.length / each)
     }
 
     visible: active
@@ -692,20 +660,6 @@ Item {
         composer.input.text = Messages.draft(key)
     }
 
-    // "14:05", "Yesterday", "Tue", or a date.
-    function shortTime(ms) {
-        const date = new Date(ms)
-        const now = new Date()
-        if (date.toDateString() === now.toDateString())
-            return date.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
-        if (date.toDateString() === yesterday.toDateString())
-            return qsTr("Yesterday")
-        if (now - date < 6 * 24 * 3600 * 1000)
-            return date.toLocaleDateString(Qt.locale(), "ddd")
-        return date.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
-    }
-
     // ---- No phone, or messages not available ----
     EmptyState {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
@@ -882,34 +836,19 @@ Item {
                 name: Icons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: search
                 objectName: "threadSearch"
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Accessible.name: qsTr("Search conversations")
                 Keys.onEscapePressed: (event) => {
                     event.accepted = text.length > 0
                     text = ""
                 }
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(search)
-                    role: "body"
-                    muted: true
-                    text: qsTr("Search")
-                }
+                hint: qsTr("Search")
             }
             IconButton {
                 id: clearSearch

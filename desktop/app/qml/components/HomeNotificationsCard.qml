@@ -33,7 +33,7 @@ HomeCardFrame {
             visible: NotificationList.historyEnabled && NotificationHistory.count > 0
             iconPath: Icons.history
             text: qsTranslate("HomePage", "History")
-            label: qsTranslate("HomePage", "Notification history (last 24 hours)")
+            label: qsTranslate("HomePage", "Notification history (last %n days)", "", Preferences.notificationHistoryDays)
             onClicked: {
                 historySheet.historySearch.text = ""
                 historySheet.open()

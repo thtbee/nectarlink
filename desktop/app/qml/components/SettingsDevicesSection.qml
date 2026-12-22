@@ -234,20 +234,13 @@ SettingsSection {
                             : Theme.surfaceContainerHighest
                         border.width: ownNameInput.activeFocus ? 2 : 1
                         border.color: ownNameInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
-                        TextInput {
+                        Field {
                             id: ownNameInput
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
-                            font.family: Theme.fontUi
-                            font.variableAxes: Theme.fieldAxes
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
-                            clip: true
                             maximumLength: 64
                             text: Preferences.ownName
                             Accessible.name: qsTranslate("SettingsPage", "This PC's name")

@@ -45,7 +45,7 @@ Sheet {
             border.width: nicknameInput.activeFocus ? 2 : 1
             border.color: nicknameInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-            TextInput {
+            Field {
                 id: nicknameInput
                 objectName: "nicknameInput"
                 anchors.fill: parent

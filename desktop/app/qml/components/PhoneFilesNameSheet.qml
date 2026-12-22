@@ -49,7 +49,7 @@ Sheet {
             color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
             border.width: nameField.activeFocus ? 2 : 1
             border.color: nameField.activeFocus ? Theme.primary : Theme.outlineVariant
-            TextInput {
+            Field {
                 id: nameField
                 objectName: "filesNameField"
                 anchors.fill: parent

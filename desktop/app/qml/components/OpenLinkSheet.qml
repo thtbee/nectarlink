@@ -62,21 +62,12 @@ Sheet {
                 muted: true
                 visible: Theme.hintShown(address)
             }
-            TextInput {
+            Field {
                 id: address
                 objectName: "openLinkAddress"
                 anchors.fill: parent
                 anchors.margins: 10
-                color: Theme.surfaceContent
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
                 maximumLength: 4096
-                selectByMouse: true
-                clip: true
                 Accessible.name: qsTr("Link or address")
                 onAccepted: sheet.send()
             }

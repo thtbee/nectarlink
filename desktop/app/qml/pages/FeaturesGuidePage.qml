@@ -749,27 +749,14 @@ Item {
                         color: Theme.surfaceContentVariant
                     }
 
-                    TextInput {
+                    Field {
                         id: searchInput
                         Layout.fillWidth: true
-                        color: Theme.surfaceContent
-                        font.family: Theme.fontUi
-                        font.variableAxes: Theme.fieldAxes
                         font.pixelSize: Theme.textPx(13)
-                        renderType: Theme.textRenderType
-                        selectByMouse: true
-                        clip: true
                         Accessible.name: qsTr("Search features guide")
                         onTextChanged: guide.searchQuery = text
 
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            text: qsTr("Search features by name, location, or permission...")
-                            role: "body"
-                            muted: true
-                            visible: Theme.hintShown(searchInput)
-                        }
+                        hint: qsTr("Search features by name, location, or permission...")
                     }
 
                     IconButton {

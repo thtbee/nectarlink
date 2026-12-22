@@ -242,7 +242,7 @@ Item {
                 }
             }
 
-            TextInput {
+            Field {
                 id: toField
                 objectName: "toField"
                 width: page.composeRecipients.length === 0
@@ -250,14 +250,7 @@ Item {
                     : Math.min(composeHeaderFlow.width, 220)
                 height: Math.max(28, implicitHeight + 6)
                 verticalAlignment: TextInput.AlignVCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
                 font.pixelSize: Theme.textPx(15)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 readOnly: !page.canAddRecipient && text.length === 0
                 Accessible.name: toHint.text
                 onTextChanged: {

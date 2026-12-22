@@ -375,20 +375,15 @@ Sheet {
                                 border.width: paramInput.activeFocus ? 2 : 1
                                 border.color: paramInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-                                TextInput {
+                                Field {
                                     id: paramInput
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
                                     anchors.rightMargin: 12
                                     verticalAlignment: TextInput.AlignVCenter
-                                    clip: true
-                                    color: Theme.surfaceContent
-                                    selectionColor: Theme.primaryContainer
-                                    selectedTextColor: Theme.primaryContainerContent
                                     font.family: editorSheet.actionKind === "run_command"
                                         ? Theme.fontMono : Theme.fontUi
                                     font.pixelSize: Theme.textPx(13)
-                                    renderType: Theme.textRenderType
                                     text: editorSheet.paramValue
                                     onTextEdited: editorSheet.paramValue = text
                                     Accessible.name: qsTranslate("DeckPage", "Action parameter")
@@ -538,20 +533,15 @@ Sheet {
                                             color: Theme.surfaceContainer
                                             border.width: stepParam.activeFocus ? 2 : 1
                                             border.color: stepParam.activeFocus ? Theme.primary : Theme.outlineVariant
-                                            TextInput {
+                                            Field {
                                                 id: stepParam
                                                 anchors.fill: parent
                                                 anchors.leftMargin: 10
                                                 anchors.rightMargin: 10
                                                 verticalAlignment: TextInput.AlignVCenter
-                                                clip: true
-                                                color: Theme.surfaceContent
-                                                selectionColor: Theme.primaryContainer
-                                                selectedTextColor: Theme.primaryContainerContent
                                                 font.family: stepRow.kind === "run_command" || stepRow.kind === "shortcut"
                                                     ? Theme.fontMono : Theme.fontUi
                                                 font.pixelSize: Theme.textPx(13)
-                                                renderType: Theme.textRenderType
                                                 text: stepRow.modelData.param || ""
                                                 onEditingFinished: {
                                                     if (text !== (stepRow.modelData.param || ""))
@@ -577,18 +567,14 @@ Sheet {
                                                 color: Theme.surfaceContainer
                                                 border.width: waitInput.activeFocus ? 2 : 1
                                                 border.color: waitInput.activeFocus ? Theme.primary : Theme.outlineVariant
-                                                TextInput {
+                                                Field {
                                                     id: waitInput
                                                     anchors.fill: parent
                                                     anchors.leftMargin: 8
                                                     anchors.rightMargin: 8
                                                     verticalAlignment: TextInput.AlignVCenter
                                                     horizontalAlignment: TextInput.AlignRight
-                                                    color: Theme.surfaceContent
-                                                    font.family: Theme.fontUi
-                                                    font.variableAxes: Theme.fieldAxes
                                                     font.pixelSize: Theme.textPx(13)
-                                                    renderType: Theme.textRenderType
                                                     text: ((stepRow.modelData.delay || 0) / 1000).toString()
                                                     onEditingFinished: {
                                                         const seconds = Number(text.replace(",", "."))
@@ -667,20 +653,12 @@ Sheet {
                             border.width: labelInput.activeFocus ? 2 : 1
                             border.color: labelInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
-                            TextInput {
+                            Field {
                                 id: labelInput
                                 anchors.fill: parent
                                 anchors.leftMargin: 12
                                 anchors.rightMargin: 12
                                 verticalAlignment: TextInput.AlignVCenter
-                                clip: true
-                                color: Theme.surfaceContent
-                                selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.primaryContainerContent
-                                font.family: Theme.fontUi
-                                font.variableAxes: Theme.fieldAxes
-                                font.pixelSize: Theme.textPx(14)
-                                renderType: Theme.textRenderType
                                 text: editorSheet.tileLabel
                                 onTextEdited: {
                                     editorSheet.tileLabel = text

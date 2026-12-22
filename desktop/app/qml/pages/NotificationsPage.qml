@@ -230,7 +230,7 @@ Item {
                     name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: searchInput
                     objectName: "searchInput"
                     anchors.left: searchIcon.right
@@ -238,14 +238,6 @@ Item {
                     anchors.right: clearSearchBtn.visible ? clearSearchBtn.left : parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Search notifications")
                     Keys.onEscapePressed: (event) => {

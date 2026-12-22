@@ -22,21 +22,6 @@ ModalLayer {
     property bool hasFailedOrExpired: false
     signal syncRequested
 
-    function formatSize(bytes) {
-        if (!bytes || bytes <= 0)
-            return ""
-        if (bytes < 1024)
-            return qsTr("%1 B").arg(Math.round(bytes))
-        const units = [qsTr("%1 KB"), qsTr("%1 MB"), qsTr("%1 GB"), qsTr("%1 TB")]
-        let value = bytes / 1024
-        let unit = 0
-        while (value >= 1024 && unit < units.length - 1) {
-            value /= 1024
-            unit++
-        }
-        return units[unit].arg(value < 10 ? Qt.locale().toString(value, "f", 1) : Math.round(value))
-    }
-
     function formatQueuedAt(ms) {
         const ts = Number(ms || 0)
         if (ts <= 0)
@@ -46,7 +31,7 @@ ModalLayer {
 
     function itemSubtitle(item) {
         const status = item.status || "waiting"
-        const sz = formatSize(Number(item.totalBytes || 0))
+        const sz = item.totalBytes > 0 ? Format.bytes(item.totalBytes) : ""
         if (status === "sending") {
             if (Number(item.totalBytes || 0) > 0) {
                 const pct = Math.round(Math.max(0, Math.min(1, Number(item.progress || 0))) * 100)

@@ -127,18 +127,14 @@ Column {
                     color: Theme.surfaceContainerHighest
                     border.width: addressEdit.activeFocus ? 2 : 1
                     border.color: addressEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                    TextInput {
+                    Field {
                         id: addressEdit
                         anchors.fill: parent
                         anchors.leftMargin: 8
                         anchors.rightMargin: 8
                         verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.surfaceContent
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.primaryContainerContent
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.textPx(12)
-                        renderType: Theme.textRenderType
                         maximumLength: 64
                         Accessible.name: qsTr("Phone's wireless debugging address")
                         onAccepted: connectButton.clicked()

@@ -84,32 +84,17 @@ Sheet {
                 name: Icons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: search
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 10
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Accessible.name: qsTr("Search apps")
                 Keys.onReturnPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
                 Keys.onEnterPressed: if (sheet.shown.length > 0) sheet.launch(sheet.shown[0])
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(search)
-                    role: "body"
-                    muted: true
-                    text: qsTr("Search apps")
-                }
+                hint: qsTr("Search apps")
             }
         }
 

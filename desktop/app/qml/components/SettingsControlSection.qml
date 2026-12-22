@@ -119,19 +119,15 @@ SettingsSection {
                         color: Theme.surfaceContainerHighest
                         border.width: obsPortEdit.activeFocus ? 2 : 1
                         border.color: obsPortEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
+                        Field {
                             id: obsPortEdit
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
                             horizontalAlignment: TextInput.AlignHCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
                             text: String(Preferences.obsPort())
                             validator: IntValidator { bottom: 1024; top: 65535 }
                             Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket port")
@@ -151,19 +147,13 @@ SettingsSection {
                         color: Theme.surfaceContainerHighest
                         border.width: obsPasswordEdit.activeFocus ? 2 : 1
                         border.color: obsPasswordEdit.activeFocus ? Theme.primary : Theme.outlineVariant
-                        TextInput {
+                        Field {
                             id: obsPasswordEdit
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             verticalAlignment: TextInput.AlignVCenter
-                            color: Theme.surfaceContent
-                            selectionColor: Theme.primaryContainer
-                            selectedTextColor: Theme.primaryContainerContent
-                            font.family: Theme.fontUi
-                            font.variableAxes: Theme.fieldAxes
                             font.pixelSize: Theme.textPx(12)
-                            renderType: Theme.textRenderType
                             echoMode: TextInput.Password
                             passwordCharacter: "\u2022"
                             Accessible.name: qsTranslate("SettingsPage", "OBS WebSocket password")

@@ -161,18 +161,11 @@ Sheet {
                     muted: true
                     visible: Theme.hintShown(address)
                 }
-                TextInput {
+                Field {
                     id: address
                     anchors.fill: parent
                     anchors.margins: 10
-                    color: Theme.surfaceContent
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
                     maximumLength: 1024
-                    selectByMouse: true
-                    clip: true
                     Accessible.name: qsTr("Custom relay address")
                     onAccepted: sheet.addRelay()
                 }

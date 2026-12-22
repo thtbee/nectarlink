@@ -174,20 +174,14 @@ Column {
                 color: Theme.surfaceContainerHighest
                 border.width: unlockPassword.activeFocus ? 2 : 1
                 border.color: unlockPassword.activeFocus ? Theme.primary : Theme.outlineVariant
-                TextInput {
+                Field {
                     id: unlockPassword
                     objectName: "unlockPassword"
                     anchors.fill: parent
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
                     font.pixelSize: Theme.textPx(12)
-                    renderType: Theme.textRenderType
                     echoMode: TextInput.Password
                     passwordCharacter: "•"
                     enabled: !unlockSetup.busy

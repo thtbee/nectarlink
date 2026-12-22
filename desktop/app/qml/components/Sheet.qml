@@ -92,6 +92,21 @@ ModalLayer {
                               : (index + (forward ? 1 : -1) + stops.length) % stops.length
         const target = stops[next] || sheet
         target.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+        reveal(target)
+    }
+
+    // Scrolls `item` into view, in the sheet and in any list of its own it's in.
+    function reveal(item) {
+        for (let p = item.parent; p && p !== sheet; p = p.parent) {
+            if (p.contentY === undefined || p.contentItem === undefined || p.contentHeight <= p.height)
+                continue
+            const top = item.mapToItem(p.contentItem, 0, 0).y - 12
+            const bottom = top + item.height + 24
+            if (top < p.contentY || item.height + 24 > p.height)
+                p.contentY = Math.max(p.originY, Math.min(top, p.originY + p.contentHeight - p.height))
+            else if (bottom > p.contentY + p.height)
+                p.contentY = Math.min(p.originY + p.contentHeight, bottom) - p.height
+        }
     }
 
     anchors.fill: parent

@@ -623,7 +623,7 @@ Item {
             border.width: input.activeFocus ? 2 : 1
             border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
 
-            TextInput {
+            Field {
                 id: input
                 objectName: "replyInput"
                 anchors.left: parent.left
@@ -631,27 +631,12 @@ Item {
                 anchors.right: sendButton.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Keys.onReturnPressed: item.send()
                 Keys.onEnterPressed: item.send()
                 Keys.onEscapePressed: { text = ""; item.replying = false }
                 Accessible.name: qsTr("Reply to %1").arg(item.title)
 
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(input)
-                    role: "body"
-                    muted: true
-                    text: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
-                }
+                hint: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
             }
             IconButton {
                 id: sendButton

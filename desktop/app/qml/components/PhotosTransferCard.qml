@@ -239,8 +239,8 @@ Rectangle {
                             text: transfer.status === "paused" ? qsTranslate("PhotosPage", "Paused")
                                 : transfer.status === "waiting" ? qsTranslate("PhotosPage", "Waiting for %1").arg(page.deviceName)
                                 : qsTranslate("PhotosPage", "%1% · %2 / %3").arg(Math.round(transfer.progress * 100))
-                                    .arg(page.formatBytes(transfer.done) || qsTranslate("PhotosPage", "0 B")).arg(page.formatBytes(transfer.total) || qsTranslate("PhotosPage", "0 B"))
-                                    + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(page.formatBytes(transfer.rate)) : "")
+                                    .arg(Format.bytes(transfer.done)).arg(Format.bytes(transfer.total))
+                                    + (transfer.rate > 0 ? " · " + qsTranslate("PhotosPage", "%1/s").arg(Format.bytes(transfer.rate)) : "")
                         }
                         Row {
                             spacing: 4

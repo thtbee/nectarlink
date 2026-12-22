@@ -162,7 +162,7 @@ Item {
                 id: when
                 anchors.right: parent.right
                 anchors.baseline: name.baseline
-                text: page.shortTime(row.thread.date)
+                text: Format.shortTime(row.thread.date)
                 role: "bodySmall"
                 color: row.unread > 0 ? Theme.primary : Theme.surfaceContentVariant
             }

@@ -2,7 +2,7 @@
 import QtQuick
 import app.nectarlink
 
-// Notifications from the last day that are gone from the phone, with search.
+// Notifications of the last days that are gone from the phone, with search.
 Sheet {
     id: historySheet
     required property Item page
@@ -33,7 +33,7 @@ Sheet {
             role: "bodySmall"
             muted: true
             text: NotificationHistory.count > 0
-                  ? qsTranslate("HomePage", "Dismissed notifications from the last 24 hours.")
+                  ? qsTranslate("HomePage", "Dismissed notifications from the last %n days.", "", Preferences.notificationHistoryDays)
                   : qsTranslate("HomePage", "No recent notifications.")
         }
         // Search: by app, title or text, ignoring case.
@@ -54,12 +54,10 @@ Sheet {
                 name: Icons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: historySearch
-                readonly property string query: text.trim().toLocaleLowerCase()
-                function matches(fields) {
-                    return query.length === 0 || fields.join(" ").toLocaleLowerCase().indexOf(query) >= 0
-                }
+                readonly property string query: text.trim()
+                onQueryChanged: NotificationHistory.search = query
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 10
                 anchors.right: parent.right
@@ -89,36 +87,32 @@ Sheet {
                 }
             }
         }
-        Flickable {
+        // A month of history is thousands of rows: only those in view are made.
+        ListView {
+            id: historyList
+            objectName: "historyList"
             width: parent.width
-            height: Math.min(historyColumn.height, page.height - 260)
-            contentHeight: historyColumn.height
+            height: Math.min(contentHeight, page.height - 260)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            Column {
-                id: historyColumn
-                width: parent.width
-                Repeater {
-                    model: historySheet.opened ? NotificationHistory : null
-                    delegate: HistoryItem {
-                        required property string deviceId
-                        required property string app
-                        width: historyColumn.width
-                        visible: historySearch.matches([appName, title, text, sub])
-                        canOpenApp: (AppController.capsRevision >= 0
-                            && AppController.featureState(deviceId, "mirroring.app_windows").state === "available")
-                            && app.length > 0
-                        onOpenAppRequested: {
-                            historySheet.close()
-                            Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
-                        }
-                    }
+            reuseItems: true
+            model: historySheet.opened ? NotificationHistory : null
+            delegate: HistoryItem {
+                required property string deviceId
+                required property string app
+                width: historyList.width
+                canOpenApp: (AppController.capsRevision >= 0
+                    && AppController.featureState(deviceId, "mirroring.app_windows").state === "available")
+                    && app.length > 0
+                onOpenAppRequested: {
+                    historySheet.close()
+                    Mirror.startApp(deviceId, app, appName.length > 0 ? appName : app)
                 }
             }
         }
         Txt {
             width: parent.width
-            visible: historySearch.query.length > 0 && historyColumn.height === 0
+            visible: historySearch.query.length > 0 && historyList.count === 0
             horizontalAlignment: Text.AlignHCenter
             role: "body"
             muted: true

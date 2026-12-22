@@ -85,22 +85,6 @@ Item {
         return new Date(unixSecs * 1000).toDateString()
     }
 
-    function dayLabel(unixSecs) {
-        const date = new Date(unixSecs * 1000)
-        const today = new Date()
-        const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
-        if (date.toDateString() === today.toDateString())
-            return qsTr("Today")
-        if (date.toDateString() === yesterday.toDateString())
-            return qsTr("Yesterday")
-        const locale = Qt.locale()
-        if (date.getFullYear() !== today.getFullYear())
-            return date.toLocaleDateString(locale, Locale.LongFormat)
-        const pattern = locale.dateFormat(Locale.LongFormat)
-            .replace(/\s*yyyy\s*(?:'年'|年)\s*|[,\s]+yyyy\b|\byyyy[,\s]+/g, "")
-        return date.toLocaleDateString(locale, pattern)
-    }
-
     function timeOfDay(unixSecs) {
         return new Date(unixSecs * 1000).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
     }
@@ -158,21 +142,13 @@ Item {
                     name: Icons.search
                     color: Theme.surfaceContentVariant
                 }
-                TextInput {
+                Field {
                     id: searchInput
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 10
                     anchors.right: clearSearchBtn.visible ? clearSearchBtn.left : parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    font.family: Theme.fontUi
-                    font.variableAxes: Theme.fieldAxes
-                    font.pixelSize: Theme.textPx(14)
-                    renderType: Theme.textRenderType
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
-                    clip: true
                     text: TimelineModel.searchQuery
                     onTextEdited: TimelineModel.searchQuery = text
                     Accessible.name: qsTr("Search timeline")
@@ -453,7 +429,7 @@ Item {
                 bottomPadding: 2
                 role: "label"
                 muted: true
-                text: rowRoot.showDay ? page.dayLabel(rowRoot.timestamp) : ""
+                text: rowRoot.showDay ? Format.day(rowRoot.timestamp * 1000) : ""
             }
 
             Rectangle {

@@ -134,7 +134,7 @@ Item {
                 size: 11
                 color: "#ffffff"
                 text: (tile.firstOfDay && tile.index > 0 && tile.date > 0)
-                    ? page.shortDayLabel(tile.date) : ""
+                    ? Format.shortDay(tile.date) : ""
             }
         }
 

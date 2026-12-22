@@ -567,7 +567,7 @@ FocusScope {
                     color: Qt.rgba(1, 1, 1, 0.1)
                     border.width: nameInput.activeFocus ? 2 : 0
                     border.color: Theme.primary
-                    TextInput {
+                    Field {
                         id: nameInput
                         anchors.fill: parent
                         anchors.leftMargin: 10
@@ -575,7 +575,6 @@ FocusScope {
                         verticalAlignment: TextInput.AlignVCenter
                         color: "white"
                         selectionColor: Theme.primary
-                        clip: true
                         maximumLength: 64
                         text: editor.name
                         onTextEdited: editor.name = text

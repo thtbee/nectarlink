@@ -54,7 +54,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         role: "label"
         muted: true
-        text: bubble.newDay ? page.dayLabel(bubble.message.date) : ""
+        text: bubble.newDay ? Format.day(bubble.message.date) : ""
     }
     // Who wrote it, in a group.
     Txt {
@@ -203,7 +203,7 @@ Item {
             width: Math.min(implicitWidth, bubble.maxWidth - 28)
             visible: bubble.message.body.length > 0 || bubble.message.attachments > 0
             text: bubble.message.body.length > 0
-                ? (bubble.hasUrl ? page.linkified(bubble.message.body) : bubble.message.body)
+                ? (bubble.hasUrl ? Format.linkified(bubble.message.body) : bubble.message.body)
                 : qsTranslate("MessagesPage", "Attachment (open it on the phone)")
             readOnly: true
             selectByMouse: !msgSel.active

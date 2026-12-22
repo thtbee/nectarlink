@@ -160,6 +160,8 @@ const QML: &[&str] = &[
     "qml/components/FeatureDeviceCards.qml",
     "qml/components/EmptyState.qml",
     "qml/components/FirstPhoneSharing.qml",
+    "qml/components/Field.qml",
+    "qml/components/FieldArea.qml",
     "qml/components/FoldHeader.qml",
     "qml/components/PermissionsSection.qml",
     "qml/components/RelatedLink.qml",
@@ -303,6 +305,7 @@ const QML: &[&str] = &[
 const QML_SINGLETONS: &[&str] = &[
     "qml/Tokens.qml",
     "qml/Theme.qml",
+    "qml/Format.qml",
     "qml/Icons.qml",
     "qml/StrokeIcons.qml",
     "qml/Links.qml",

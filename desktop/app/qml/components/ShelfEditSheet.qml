@@ -28,19 +28,10 @@ Sheet {
                 contentHeight: editText.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                TextEdit {
+                FieldArea {
                     id: editText
                     width: parent.width
                     focus: true
-                    activeFocusOnTab: true
-                    textFormat: TextEdit.PlainText
-                    wrapMode: TextEdit.Wrap
-                    selectByMouse: true
-                    font.family: Theme.fontUi
-                    font.pixelSize: Theme.textPx(14)
-                    color: Theme.surfaceContent
-                    selectionColor: Theme.primaryContainer
-                    selectedTextColor: Theme.primaryContainerContent
                     Accessible.name: qsTranslate("ShelfWindow", "Clip text")
                     onCursorRectangleChanged: {
                         const cursorBottom = cursorRectangle.y + cursorRectangle.height
