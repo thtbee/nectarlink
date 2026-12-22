@@ -98,6 +98,12 @@ class SendActivity : ComponentActivity() {
             return
         }
         val payload = parseSharePayload(intent)
+        if (payload == null && isEmptySendToPc(intent)) {
+            // A PC tapped in the app icon's menu: nothing to share yet, so pick files for it.
+            (application as NectarlinkApplication).core.start()
+            if (savedInstanceState == null) pickFilesLauncher.launch(arrayOf("*/*"))
+            return
+        }
         if (payload == null) {
             val msg = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
                 getString(R.string.transfer_nothing)
@@ -110,6 +116,10 @@ class SendActivity : ComponentActivity() {
 
         runWhenCoreReady { dispatchImmediate(payload) }
     }
+
+    private fun isEmptySendToPc(intent: Intent): Boolean =
+        intent.action == Intent.ACTION_SEND && !intent.getStringExtra(EXTRA_PC_ID).isNullOrBlank() &&
+            !intent.hasExtra(Intent.EXTRA_STREAM) && !intent.hasExtra(Intent.EXTRA_TEXT)
 
     private fun isTrustedInternalCall(intent: Intent): Boolean {
         if (!isValidInternalToken(internalToken(this), intent.getStringExtra(EXTRA_INTERNAL_TOKEN))) {

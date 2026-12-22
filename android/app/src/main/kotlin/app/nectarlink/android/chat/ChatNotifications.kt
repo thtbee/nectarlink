@@ -5,6 +5,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -79,6 +80,7 @@ object ChatNotifications {
             .setStyle(style)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(openChat(context, deviceId))
+            .setDeleteIntent(cleared(context, deviceId))
             .setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, deviceId.hashCode(), notification) }
@@ -88,6 +90,21 @@ object ChatNotifications {
     fun cancel(context: Context, deviceId: String) {
         synchronized(pending) { pending.remove(deviceId) }
         runCatching { NotificationManagerCompat.from(context).cancel(TAG, deviceId.hashCode()) }
+    }
+
+    private fun cleared(context: Context, deviceId: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        deviceId.hashCode(),
+        Intent(context, ClearedReceiver::class.java).putExtra(EXTRA_OPEN_CHAT, deviceId),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** The notification was swiped away: the next one doesn't show those notes again. */
+    class ClearedReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val deviceId = intent.getStringExtra(EXTRA_OPEN_CHAT) ?: return
+            synchronized(pending) { pending.remove(deviceId) }
+        }
     }
 
     private fun createChannel(context: Context) {

@@ -272,6 +272,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".chat.ChatNotifications$ClearedReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notifications.PcNotificationPoster$DismissReceiver"
             android:exported="false" />
 
