@@ -455,16 +455,12 @@ class AppDisplay(
     }
 
     /**
-     * The window manager's own density for [display] ([dpi] null: none).
-     * Resizing a display to the size it has with another density reached
-     * the app only seconds later, or with the next touch; this is applied
-     * at once (the app draws anew within half a second). Taken off when the
-     * window closes: it's remembered by the display's name, which another
-     * window may get.
-     */
-    /**
      * Forces (or with `null` resets) the density of an app window's own
-     * display. Never the phone's screen: a forced density on it would stay
+     * display, through the window manager: resizing a display to the size it
+     * has with another density reached the app only seconds later, or with the
+     * next touch; this is applied at once. Taken off when the window closes,
+     * as it's remembered by the display's name, which another window may get.
+     * Never the phone's screen: a forced density on it would stay
      * after the window, and after a restart. [WindowDensity] watches the
      * phone's screen while it does this, and stops for good if it changes
      * (#1421). Whether it was applied.
@@ -899,7 +895,6 @@ internal object UserActivity {
         }
     }
 
-    /** A call answering whether the phone is interactive (null: it can't say), or null if there is none. */
     /**
      * Whether [display] (its power group) is interactive, for Android 14+'s
      * per-display interactivity; null where there's no such call.
@@ -912,6 +907,7 @@ internal object UserActivity {
         return { runCatching { method.invoke(manager, display) as? Boolean }.getOrNull() }
     }
 
+    /** A call answering whether the phone is interactive (null: it can't say), or null if there is none. */
     fun interactive(): (() -> Boolean?)? {
         val manager = power ?: return null
         val method = runCatching { manager.javaClass.getMethod("isInteractive") }

@@ -83,12 +83,6 @@ internal class InputDiag(private val repeatFailureMs: Long = REPEAT_FAILURE_MS) 
         }
     }
 
-    /** Drops tracking for a closed display so a future reuse starts fresh. */
-    @Synchronized
-    fun forget(display: Int) {
-        byDisplay.remove(display)
-    }
-
     private fun trimIfFull(keeping: Int) {
         if (byDisplay.size >= MAX_DISPLAYS && keeping !in byDisplay) {
             val oldest = byDisplay.entries.minByOrNull { it.value.atMs }?.key

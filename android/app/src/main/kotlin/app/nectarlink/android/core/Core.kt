@@ -10,17 +10,13 @@ import android.util.Log
 import android.net.Uri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.audio.PcSpeakerPlayer
-import app.nectarlink.android.clipboard.AutoClipboardImage
-import app.nectarlink.android.clipboard.ClipboardNotifications
 import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
-import app.nectarlink.android.clipboard.StartupClipboardSync
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.media.PhoneMedia
 import app.nectarlink.android.files.OutgoingFiles
 import app.nectarlink.android.files.ReceivedFiles
-import app.nectarlink.android.files.TransferNotifications
 import app.nectarlink.android.files.TransferPower
 import app.nectarlink.android.R
 import app.nectarlink.android.notifications.NotificationListener
@@ -36,7 +32,6 @@ import app.nectarlink.android.mirror.AppWindows
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.mirror.MirrorRequests
 import app.nectarlink.android.photos.RecentPhotos
-import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecordingsStore
 import app.nectarlink.android.recorder.SavedRecording
 import app.nectarlink.android.service.ConnectionService
@@ -50,7 +45,6 @@ import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.services.client.NectarlinkServiceContract
-import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.Event
 import app.nectarlink.core.EventListener
@@ -74,10 +68,7 @@ import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
 import app.nectarlink.core.TimelinePage
 import app.nectarlink.core.Transfer
-import app.nectarlink.core.TransferDirection
-import app.nectarlink.core.TransferStatus
 import app.nectarlink.core.initLogging
-import app.nectarlink.android.files.transferTitle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +77,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.sync.Mutex
@@ -323,13 +313,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private val opsLock = Any()
     @Volatile private var isRunning = false
 
-    private fun enqueueNotificationOp(op: suspend (NectarlinkNode) -> Unit) {
+    /** Queues [op] for the node's run; false when no run is up to take it. */
+    private fun enqueueNotificationOp(op: suspend (NectarlinkNode) -> Unit): Boolean =
         synchronized(opsLock) {
-            if (isRunning && node != null) {
-                notificationOps.trySend(op)
-            }
+            isRunning && node != null && notificationOps.trySend(op).isSuccess
         }
-    }
 
     /** Queues [op] for the node's run; false when no run is up to take it. */
     private fun enqueueRemoteOp(op: suspend (NectarlinkNode) -> Unit): Boolean =
@@ -379,7 +367,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         )
         if (merged != lastReportedBattery) {
             lastReportedBattery = merged
-            node?.let { scope.launch { it.updateBattery(merged) } }
+            node?.let { scope.launch { whileOpen { it.updateBattery(merged) } } }
         }
     }
 
@@ -894,6 +882,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     // What waited for them goes too, or nothing after it is ever sent (#1631).
                     pendingMove.take()?.let { InputDrops.note(it.pcId, InputDrops.CONTROL, "dropped_at_stop") }
                     pendingPad.set(null)
+                    waitingPosts.settle()
+                    waitingScrolls.settle()
+                    waitingLaser.settle()
                 }
                 startJob = null
                 runJob = null
@@ -960,21 +951,29 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         _state.update { it.copy(notificationAccess = granted) }
         if (granted && _state.value.devices.isNotEmpty()) ConnectionService.start(context)
         runScope?.launch(Dispatchers.Main) { if (granted) phoneMedia.start() else phoneMedia.stop() }
+        waitingPosts.settle()
         enqueueNotificationOp { node ->
             node.updatePower(powerLevel(), capabilities(granted))
             node.notificationsReset(showing)
         }
     }
 
+    /** Posted notifications that wait: a progress bar's next step replaces the one not sent yet. */
+    private val waitingPosts = WaitingUpdates<Notification>()
+
     fun notificationPosted(notification: Notification) {
-        enqueueNotificationOp { it.notificationPosted(notification) }
+        val place = waitingPosts.add(notification.key, notification) ?: return
+        if (!enqueueNotificationOp { it.notificationPosted(place.take()) }) waitingPosts.settle(notification.key)
     }
 
     fun notificationRemoved(key: String) {
+        // Posted again later, it goes after this.
+        waitingPosts.settle(key)
         enqueueNotificationOp { it.notificationRemoved(key) }
     }
 
     fun notificationsRefreshed(showing: List<Notification>) {
+        waitingPosts.settle()
         enqueueNotificationOp { it.notificationsReset(showing) }
     }
 
@@ -3036,11 +3035,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Scrolls on a PC (`dy` > 0 scrolls down, `dx` > 0 scrolls right, in wheel notches). */
     fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean = true) {
+        val key = "$id $fast"
+        val place = waitingScrolls.add(key, dx to dy) ?: return
         val queued = enqueueRemoteOp {
-            runCatching { it.remoteScroll(id, dx, dy, fast) }.onFailure { e -> InputDrops.failed(id, InputDrops.CONTROL, e) }
+            val (x, y) = place.take()
+            runCatching { it.remoteScroll(id, x, y, fast) }.onFailure { e -> InputDrops.failed(id, InputDrops.CONTROL, e) }
         }
-        if (!queued) InputDrops.note(id, InputDrops.CONTROL, "not_running")
+        if (!queued) {
+            waitingScrolls.settle(key)
+            InputDrops.note(id, InputDrops.CONTROL, "not_running")
+        }
     }
+
+    /** Scroll steps that wait add up. */
+    private val waitingScrolls = WaitingUpdates<Pair<Float, Float>> { a, b -> a.first + b.first to a.second + b.second }
+
+    /** Of the laser's positions that wait, only the last is sent. */
+    private val waitingLaser = WaitingUpdates<Pair<Float, Float>>()
 
     /** Presses, releases or clicks a mouse button (`"left"`, `"right"` or `"middle"`). */
     fun remoteButton(id: String, button: String, action: String, onStatus: ((RemoteAccess) -> Unit)? = null) =
@@ -3075,7 +3086,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Moves or hides the laser pointer on a PC (`x`, `y` in `0..1`). */
     fun remoteLaser(id: String, on: Boolean, x: Float = 0.5f, y: Float = 0.5f) {
-        enqueueRemoteOp { runCatching { it.remoteLaser(id, on, x, y) } }
+        if (!on) {
+            waitingLaser.settle(id)
+            enqueueRemoteOp { runCatching { it.remoteLaser(id, false, x, y) } }
+            return
+        }
+        val place = waitingLaser.add(id, x to y) ?: return
+        val queued = enqueueRemoteOp {
+            val (atX, atY) = place.take()
+            runCatching { it.remoteLaser(id, true, atX, atY) }
+        }
+        if (!queued) waitingLaser.settle(id)
     }
 
     /** What the PC said when the Gamepad plugged its controller in. */
@@ -3203,6 +3224,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onStatus: ((RemoteAccess) -> Unit)?,
         block: suspend (NectarlinkNode) -> Unit,
     ) {
+        // A click or a key goes between the scrolls before and after it.
+        waitingScrolls.settle()
         val queued = enqueueRemoteOp { node ->
             try {
                 block(node)
@@ -3370,7 +3393,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     // ---- Phone storage (File Explorer on PC) ----
 
-    /** Turns phone storage access in File Explorer on or off for `pcId` (off by default). */
     /**
      * Gives this phone a name of its own on the PCs it's paired with, or ""
      * to go by Android's (#648). Connected PCs get it at once.
@@ -3477,7 +3499,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 withContext(Dispatchers.Main) { onSaved(null) }
                 return@launch
             }
-            val cacheDir = java.io.File(context.cacheDir, "pc_downloads").apply { mkdirs() }
+            val cacheDir = java.io.File(context.cacheDir, CoreTimeline.PC_DOWNLOADS).apply { mkdirs() }
             val safeName = fileName.replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "file" }
             val tempFile = java.io.File(cacheDir, "${System.currentTimeMillis()}_$safeName")
             val ok = runCatching {
@@ -3553,7 +3575,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             startJob?.join()
             val node = node ?: return@launch
             try {
-                block(node)
+                whileOpen { block(node) }
             } catch (e: NectarlinkException.QueueFull) {
                 transfers.reportQueueFull(e)
             } catch (e: NectarlinkException) {
@@ -3600,7 +3622,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val NOTIFICATION_CAPABILITIES = listOf(CapabilityIds.NOTIFY_MIRROR, CapabilityIds.NOTIFY_REPLY, CapabilityIds.NOTIFY_LIVE)
         /** Sharing this phone's players, which also needs notification access. */
         val MEDIA_CAPABILITIES = listOf(CapabilityIds.MEDIA_CONTROL)
-        /** Accepting the PC's clipboard, and sending this one when asked. */
         /** The per-PC toggle for unlocking it with this phone (ADR 0009). */
         const val UNLOCK_TOGGLE = "unlock"
         /** The core's per-device remote input switch (`remote_input`). */
@@ -3610,6 +3631,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         /** Offered so a PC can back up texts and calls once it's allowed (docs/protocol/backup.md). */
         const val BACKUP_CAPABILITY = CapabilityIds.BACKUP_READ
 
+        /** Accepting the PC's clipboard, and sending this one when asked. */
         val CLIPBOARD_CAPABILITIES = listOf(CapabilityIds.CLIP_WRITE, CapabilityIds.CLIP_SHARE, CapabilityIds.MIRROR_CAPTURE, CapabilityIds.MIRROR_VIEW)
         /** With access to the phone's photos. */
         val PHOTO_CAPABILITIES = listOf(CapabilityIds.PHOTOS_READ, CapabilityIds.PHOTOS_TRASH_CHECK)

@@ -2435,11 +2435,6 @@ object Elevated {
         return send(writer, "C $command")
     }
 
-    /**
-     * Puts a PC's text on the clipboard through the helper, so the phone
-     * doesn't pop up "copied" for a copy made on the PC. False when the
-     * helper isn't running (the app writes it then).
-     */
     /** Has the helper empty the clipboard if `text` is still on it; false if it isn't running. */
     fun clearClipboard(text: String): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC)
@@ -2472,8 +2467,9 @@ object Elevated {
     }
 
     /**
-     * Puts text on the phone's clipboard, or with [display] (an app window's),
-     * on the clipboard that display's apps paste from.
+     * Puts a PC's text on the clipboard through the helper, so the phone doesn't
+     * pop up "copied" for a copy made on the PC: the phone's own clipboard, or with
+     * [display] (an app window's) the one that display's apps paste from.
      *
      * For the phone's own clipboard, true only once the helper says the clip is on it: false
      * when it isn't running, says it didn't take, doesn't answer within [CLIPBOARD_WRITE_MS],

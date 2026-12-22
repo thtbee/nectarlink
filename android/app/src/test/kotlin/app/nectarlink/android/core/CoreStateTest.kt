@@ -28,6 +28,22 @@ class CoreStateTest {
         reconnect = true,
     )
 
+    /** Pairing again without unpairing: the core keeps the PC's switches, and so does what the phone shows. */
+    @Test
+    fun aPcPairedAgainKeepsItsSwitches() {
+        val before = CoreState().withDevices(
+            listOf(pc("a", "PC", 1)),
+            storageAllowed = setOf("a"),
+            micOff = setOf("a"),
+            unlockAllowed = setOf("a"),
+            backupAllowed = setOf("a"),
+        )
+        val again = before.reduce(Event.DeviceAdded(pc("a", "PC, renamed", 2))).device("a")!!
+        assertEquals("PC, renamed", again.name)
+        assertTrue(again.storageEnabled && again.unlockEnabled && again.backupAllowed && again.linksAllowed)
+        assertFalse(again.micEnabled || again.controlAllowed)
+    }
+
     @Test
     fun phoneAsSpeakerCountsWhileAConnectedPcHasItOn() {
         val speaker = app.nectarlink.core.AudioOutputDevice(PHONE_SPEAKER_OUTPUT, "Phone speaker (NectarLink)", false)

@@ -425,7 +425,18 @@ data class CoreState(
 
     private fun reduceEvent(event: Event): CoreState = when (event) {
         is Event.DeviceAdded -> {
-            val device = event.device.toDevice()
+            // Paired again, it keeps its switches: the core kept them too.
+            val before = device(event.device.id)
+            val device = event.device.toDevice().let { added ->
+                if (before == null) added else added.copy(
+                    storageEnabled = before.storageEnabled,
+                    micEnabled = before.micEnabled,
+                    linksAllowed = before.linksAllowed,
+                    unlockEnabled = before.unlockEnabled,
+                    controlAllowed = before.controlAllowed,
+                    backupAllowed = before.backupAllowed,
+                )
+            }
             copy(devices = (devices.filterNot { it.id == device.id } + device).sortedWith(deviceOrder))
         }
         is Event.DeviceRemoved -> copy(

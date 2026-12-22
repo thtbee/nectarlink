@@ -48,8 +48,16 @@ internal interface CoreHost {
     fun command(block: suspend (NectarlinkNode) -> Unit)
 }
 
-/** Waits for a start in progress, then the node of the current run, or null while none runs. */
-internal suspend fun CoreHost.awaitNode(): NectarlinkNode? {
-    awaitStart()
-    return node
+/**
+ * [block] on a node that may be closed at any moment, as the core stops on
+ * another thread: null then, as when none runs. A closed node throws
+ * [IllegalStateException], not a [NectarlinkException].
+ */
+internal inline fun <T> whileOpen(block: () -> T): T? = try {
+    block()
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: IllegalStateException) {
+    android.util.Log.i("Nectarlink", "the core stopped meanwhile: ${e.message}")
+    null
 }
