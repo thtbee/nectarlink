@@ -124,8 +124,9 @@ folder with what's in it, so the requester lists the folder first.
 
 ### 3.5 `storage.changed`
 
-Sent (debounced) by the phone to connected PCs that have listed `path` when
-files or subfolders inside `path` change on the phone. Not answered.
+Sent by the phone to connected PCs that have listed `path` when files or
+subfolders inside `path` change on the phone: at once, and when more changes
+follow within 250 ms, once more at the end of that time. Not answered.
 
 ### 3.6 `storage.thumb`
 

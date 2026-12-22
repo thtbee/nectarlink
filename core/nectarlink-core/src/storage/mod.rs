@@ -7,7 +7,7 @@
 //! stream, and create folders, rename and delete entries.
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{HashMap, HashSet, VecDeque, hash_map::Entry},
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::Arc,
@@ -124,7 +124,7 @@ pub struct StorageSaveStarted {
 pub(crate) struct StorageState {
     prompted: HashSet<DeviceId>,
     open_folders: HashMap<DeviceId, HashSet<String>>,
-    last_changed: HashMap<(DeviceId, String), Instant>,
+    last_changed: HashMap<(DeviceId, String), Told>,
     /// Read/write streams running now, so taking access away stops them too.
     active: HashMap<DeviceId, HashMap<u64, ActiveStream>>,
     next_active: u64,
@@ -132,6 +132,13 @@ pub(crate) struct StorageState {
     saves: HashMap<String, Transfer>,
     save_order: VecDeque<String>,
     finished_saves: VecDeque<String>,
+}
+
+/// When a PC was last told that a folder changed, and whether it did again since.
+#[derive(Debug, Clone, Copy)]
+struct Told {
+    at: Instant,
+    again: bool,
 }
 
 #[derive(Debug)]
@@ -173,19 +180,42 @@ impl StorageState {
         v
     }
 
-    pub fn peers_watching(&mut self, path: &str, now: Instant) -> Vec<DeviceId> {
+    /// The PCs to tell now that `path` changed: at most once every [`CHANGED_DEBOUNCE`]
+    /// each. A change inside that window isn't dropped (it's often the one that wrote the
+    /// file): then also how long until [`Self::changed_meanwhile`] has to be asked.
+    fn peers_watching(&mut self, path: &str, now: Instant) -> (Vec<DeviceId>, Option<Duration>) {
+        self.last_changed
+            .retain(|_, told| told.again || now.saturating_duration_since(told.at) < CHANGED_DEBOUNCE);
         let mut peers = Vec::new();
+        let mut later = None;
         for (peer, folders) in &self.open_folders {
-            if folders.contains(path) {
-                let key = (*peer, path.to_owned());
-                let should_send = self
-                    .last_changed
-                    .get(&key)
-                    .is_none_or(|prev| now.saturating_duration_since(*prev) >= CHANGED_DEBOUNCE);
-                if should_send {
-                    self.last_changed.insert(key, now);
+            if !folders.contains(path) {
+                continue;
+            }
+            match self.last_changed.entry((*peer, path.to_owned())) {
+                Entry::Vacant(entry) => {
+                    entry.insert(Told { at: now, again: false });
                     peers.push(*peer);
                 }
+                Entry::Occupied(mut entry) => {
+                    let told = entry.get_mut();
+                    if !told.again {
+                        told.again = true;
+                        later = Some(CHANGED_DEBOUNCE.saturating_sub(now.saturating_duration_since(told.at)));
+                    }
+                }
+            }
+        }
+        (peers, later)
+    }
+
+    /// The PCs that `path` changed for again within the window, now that it's over.
+    fn changed_meanwhile(&mut self, path: &str, now: Instant) -> Vec<DeviceId> {
+        let mut peers = Vec::new();
+        for ((peer, of), told) in &mut self.last_changed {
+            if of == path && told.again {
+                *told = Told { at: now, again: false };
+                peers.push(*peer);
             }
         }
         peers
@@ -395,10 +425,24 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
     if !is_valid_storage_dir_path(&path) {
         return;
     }
-    let peers = {
-        let mut st = shared.storage.lock().unwrap_or_else(|e| e.into_inner());
-        st.peers_watching(&path, Instant::now())
-    };
+    let (peers, later) = state(shared).peers_watching(&path, Instant::now());
+    if let Some(wait) = later {
+        let (weak, path) = (Arc::downgrade(shared), path.clone());
+        tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            let Some(shared) = weak.upgrade() else { return };
+            let peers = state(&shared).changed_meanwhile(&path, Instant::now());
+            tell_changed(&shared, peers, path).await;
+        });
+    }
+    tell_changed(shared, peers, path).await;
+}
+
+fn state(shared: &Shared) -> std::sync::MutexGuard<'_, StorageState> {
+    shared.storage.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+async fn tell_changed(shared: &Arc<Shared>, peers: Vec<DeviceId>, path: String) {
     if peers.is_empty() {
         return;
     }

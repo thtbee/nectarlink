@@ -473,3 +473,26 @@ fn a_late_unpaired_update_drops_only_its_own_save() {
     assert!(state.save("save-new").is_some());
     assert!(update_save_if_paired(&mut state, make("save-new", TransferState::Running), true));
 }
+
+/// A new file raises two changes a few milliseconds apart, and only after the second is
+/// there anything in it.
+#[test]
+fn a_change_right_after_another_is_told_at_the_end_of_the_window() {
+    let (pc, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let mut st = StorageState::default();
+    st.record_open_folder(pc, "DCIM");
+    st.record_open_folder(other, "Music");
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    assert_eq!(st.peers_watching("DCIM", at(0)), (vec![pc], None));
+    assert_eq!(st.peers_watching("DCIM", at(50)), (vec![], Some(Duration::from_millis(200))));
+    assert_eq!(st.peers_watching("DCIM", at(60)), (vec![], None), "one more message covers both");
+    assert_eq!(st.changed_meanwhile("DCIM", at(250)), vec![pc]);
+    assert!(st.changed_meanwhile("DCIM", at(251)).is_empty());
+    // That one starts a window of its own.
+    assert_eq!(st.peers_watching("DCIM", at(300)), (vec![], Some(Duration::from_millis(200))));
+    assert_eq!(st.changed_meanwhile("DCIM", at(500)), vec![pc]);
+    // Quiet folders are forgotten.
+    assert_eq!(st.peers_watching("Music", at(5_000)), (vec![other], None));
+    assert_eq!(st.last_changed.len(), 1);
+}
