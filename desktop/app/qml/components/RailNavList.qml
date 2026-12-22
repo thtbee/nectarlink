@@ -415,6 +415,7 @@ Item {
             iconPath: list.iconFor(modelData)
             text: list.labelFor(modelData)
             badge: list.badgeFor(modelData)
+            badgeUrgent: modelData === "calls"
             selected: list.isSelected(modelData)
             movable: list.isMovable(modelData)
             contextMenuEnabled: true

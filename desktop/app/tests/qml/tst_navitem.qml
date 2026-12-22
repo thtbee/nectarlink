@@ -161,6 +161,19 @@ Item {
             }
         }
 
+        function test_only_missed_calls_are_red() {
+            const badge = root.find(nav, "navBadge")
+            nav.badge = 2
+            for (const look of ["bloom", "hive"]) {
+                Preferences.theme = look
+                nav.badgeUrgent = false
+                compare(badge.color, Theme.primary, look)
+                nav.badgeUrgent = true
+                compare(badge.color, Theme.error, look)
+            }
+            nav.badgeUrgent = false
+        }
+
         function test_top_bar_gives_logo_breathing_room() {
             const logoTop = (Theme.topBarHeight - 38) / 2
             verify(logoTop >= 14, "logo tile keeps real top padding: " + logoTop)

@@ -12,6 +12,8 @@ FocusScope {
     property bool selected: false
     // Something new here (a count): shown as a badge on the icon, 0 for none.
     property int badge: 0
+    // Missed calls: the one badge in red.
+    property bool badgeUrgent: false
     // Tighter height for short windows so the rail stays clear of the pair button.
     property bool compact: false
     // Shorter still: the icon alone, its name in a tip.
@@ -193,6 +195,7 @@ FocusScope {
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
         y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
+        urgent: item.badgeUrgent
     }
     Txt {
         objectName: "navLabel"
