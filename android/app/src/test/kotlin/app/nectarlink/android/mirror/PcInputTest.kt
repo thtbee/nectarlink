@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package app.nectarlink.android.mirror
+
+import app.nectarlink.android.mirror.PcInput.Verdict
+import app.nectarlink.core.MirrorInputEvent
+import app.nectarlink.core.TouchPhase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** When a PC's taps and keys reach this phone's own screen. */
+class PcInputTest {
+    private val tap = MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u.toUByte())
+    private val lift = MirrorInputEvent.Touch(TouchPhase.UP, 0.5f, 0.5f, 0u.toUByte())
+    private val scroll = MirrorInputEvent.Scroll(0.5f, 0.5f, 0f, 1f)
+    private val text = MirrorInputEvent.Text("hello")
+    private fun key(name: String) = MirrorInputEvent.Key(name)
+
+    private fun verdict(
+        input: MirrorInputEvent,
+        shared: Boolean = false,
+        pointer: Boolean = false,
+        typing: Boolean = false,
+        ownScreen: Boolean = false,
+        fingerDown: Boolean = false,
+    ) = PcInput.verdict(input, shared, pointer, typing, ownScreen, fingerDown)
+
+    @Test
+    fun nothingIsTakenWhileNothingIsShared() {
+        for (input in listOf(tap, scroll, text, key("enter"), key("notifications"), key("home"))) {
+            assertEquals("$input", Verdict.NOT_SHARED, verdict(input))
+        }
+        // How a PC says it starts typing: "Typing from" shows with it.
+        assertEquals(Verdict.TAKE, verdict(key("keyboard_on")))
+    }
+
+    @Test
+    fun aSharedScreenAndTheMouseOverHereTakeEverything() {
+        for (input in listOf(tap, scroll, text, key("enter"), key("notifications"))) {
+            assertEquals("$input", Verdict.TAKE, verdict(input, shared = true))
+            assertEquals("$input", Verdict.TAKE, verdict(input, pointer = true))
+        }
+    }
+
+    @Test
+    fun typingTakesTextAndItsKeysOnly() {
+        for (input in listOf(text, key("enter"), key("backspace"), key("back"), key("home"))) {
+            assertEquals("$input", Verdict.TAKE, verdict(input, typing = true))
+        }
+        for (input in listOf(tap, scroll, key("notifications"), key("recents"))) {
+            assertEquals("$input", Verdict.NOT_SHARED, verdict(input, typing = true))
+        }
+    }
+
+    @Test
+    fun nectarlinksOwnScreensCanOnlyBeLeft() {
+        for (input in listOf(tap, scroll, text, key("enter"), key("tab"))) {
+            assertEquals("$input", Verdict.OWN_SCREEN, verdict(input, shared = true, ownScreen = true))
+        }
+        for (name in listOf("back", "home", "recents", "lock")) {
+            assertEquals(name, Verdict.TAKE, verdict(key(name), shared = true, ownScreen = true))
+        }
+    }
+
+    @Test
+    fun aFingerThatWentDownComesUpAgain() {
+        assertEquals(Verdict.TAKE, verdict(lift, shared = true, ownScreen = true, fingerDown = true))
+        assertEquals(Verdict.TAKE, verdict(lift, fingerDown = true))
+        assertEquals(Verdict.NOT_SHARED, verdict(lift))
+    }
+
+    @Test
+    fun anAnswerRightAfterAPcsTapIsThatTap() {
+        assertFalse("no PC tapped yet", PcInput.isPcTap(0L, 500L))
+        assertTrue(PcInput.isPcTap(10_000L, 10_300L))
+        assertFalse(PcInput.isPcTap(10_000L, 10_000L + PcInput.PC_TAP_MS))
+        assertTrue(PcInput.presses(tap) && PcInput.presses(key("enter")) && !PcInput.presses(key("home")))
+    }
+}

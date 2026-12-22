@@ -41,6 +41,19 @@ pub(crate) async fn input(
         InputArg::Key { key } => vec![MirrorInput::Key { key: key.clone() }],
         InputArg::Type { text } => vec![MirrorInput::Text { text: text.clone() }],
     };
+    // Nothing shows the phone's screen here, so keys and text go as typing on it,
+    // which the phone says it takes. Taps need a mirroring of that screen.
+    let key = |name: &str| MirrorInput::Key { key: name.into() };
+    let typing = session == nectarlink_core::MIRROR_SCREEN
+        && matches!(action, InputArg::Key { .. } | InputArg::Type { .. });
+    let inputs = if typing {
+        std::iter::once(key(nectarlink_core::mirror_keys::KEYBOARD_ON))
+            .chain(inputs)
+            .chain([key(nectarlink_core::mirror_keys::KEYBOARD_OFF)])
+            .collect()
+    } else {
+        inputs
+    };
     for input in inputs {
         node.mirror_input(id, session, input).await.context("not sent")?;
         tokio::time::sleep(Duration::from_millis(30)).await;

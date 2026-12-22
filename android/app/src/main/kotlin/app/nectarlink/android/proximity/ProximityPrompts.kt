@@ -133,7 +133,9 @@ class ProximityAnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(EXTRA_ID, -1)
         if (id < 0) return
-        ProximityPrompts.answer(id, intent.getBooleanExtra(EXTRA_ALLOW, false))
+        val allow = intent.getBooleanExtra(EXTRA_ALLOW, false)
+        if (allow && app.nectarlink.android.mirror.PcInput.answeredByPc(context)) return
+        ProximityPrompts.answer(id, allow)
     }
 
     companion object {

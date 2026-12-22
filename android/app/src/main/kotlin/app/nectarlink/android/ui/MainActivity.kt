@@ -408,6 +408,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
         val pc = intent?.getStringExtra("webcam_pc") ?: return
         // Auto-start only for our own request notification (see WebcamRequests).
         requestedWebcamAutoStart = intent.getBooleanExtra("webcam_auto_start", false) &&
+            !app.nectarlink.android.mirror.PcInput.answeredByPc(this) &&
             app.nectarlink.android.webcam.WebcamRequests.consumeAutoStartToken(intent.getStringExtra("webcam_token"))
         requestedWebcamHeight = intent.getIntExtra("webcam_height", 0).takeIf { it > 0 }
         requestedWebcamCamera = intent.getStringExtra("webcam_camera")

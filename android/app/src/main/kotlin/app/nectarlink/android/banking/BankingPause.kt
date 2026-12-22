@@ -565,7 +565,7 @@ object BankingPause {
     /** The notification's Turn back on. */
     class ResumeReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == ACTION_RESUME) resume(context.applicationContext)
+            if (intent.action == ACTION_RESUME && !app.nectarlink.android.mirror.PcInput.answeredByPc(context)) resume(context.applicationContext)
         }
     }
 }

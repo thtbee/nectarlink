@@ -466,6 +466,12 @@
         <receiver
             android:name=".mirror.AppWindows$CloseReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".mirror.AppWindowRequests$OpenReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".mirror.TypingNotice$StopReceiver"
+            android:exported="false" />
 
         <service
             android:name=".recorder.RecorderService"

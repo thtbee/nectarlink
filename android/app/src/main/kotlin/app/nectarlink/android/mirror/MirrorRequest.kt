@@ -287,6 +287,8 @@ class MirrorConsentActivity : ComponentActivity() {
         if (prompting) return
         val byHelper = intent.getBooleanExtra(MirrorRequests.OPENED_BY_HELPER, false)
         val openedUnasked = intent.getBooleanExtra(MirrorRequests.OPENED_UNASKED, false)
+        // Opened by a tap: it has to be this phone's owner's.
+        if (!byHelper && !openedUnasked && PcInput.answeredByPc(this)) return finishOverlay()
         val promptWaived = MirrorRequests.promptWaived(this)
         val step = MirrorRequests.firstStep(
             audio = asked.audio,

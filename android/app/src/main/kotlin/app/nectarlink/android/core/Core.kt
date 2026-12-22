@@ -212,6 +212,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         ),
         nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
+        typingFrom = { pc -> pc in _state.value.keyboardFromPc },
+        onAppWindowRefused = { pc, session ->
+            scope.launch(Dispatchers.IO) { runCatching { node?.mirrorStop(pc, session) } }
+        },
         onClipboardSynced = { clipboard.onClipboardSynced() },
         isLocalHistoryCopy = { clipboard.isLocalHistoryCopy() },
         onClipboardTextReceived = { clipboard.onClipboardTextReceived() },
@@ -476,6 +480,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         scope.launch(Dispatchers.Default) {
             _state.map { it.pcSpeakerRelayOn }.distinctUntilChanged().drop(1).collect { on ->
                 if (!on) app.nectarlink.android.audio.PcSoundMute.unmute(this@Core.context)
+            }
+        }
+        // A PC typing here shows wherever the phone is, until it stops or leaves.
+        scope.launch(Dispatchers.Default) {
+            var shown = emptySet<String>()
+            _state.map { it.keyboardFromPc }.distinctUntilChanged().collect { typing ->
+                app.nectarlink.android.mirror.TypingNotice.update(this@Core.context, shown, typing) { _state.value.nameOf(it) }
+                shown = typing
             }
         }
     }

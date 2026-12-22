@@ -17,6 +17,8 @@ import app.nectarlink.android.camera.ContinuityCameraRequests
 import app.nectarlink.android.clipboard.ClipboardSaver
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.contacts.PhoneContacts
+import app.nectarlink.android.mirror.AppWindowRequests
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.android.notifications.NotificationActions
 import app.nectarlink.android.notifications.NotificationListener
 import app.nectarlink.android.media.PhoneMedia
@@ -109,6 +111,10 @@ internal class PhonePlatform(
     private val nameOf: (String) -> String = { "" },
     /** Notifies when a PC starts or stops typing on this phone without mirroring. */
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
+    /** Whether "Typing from" a PC shows now. */
+    private val typingFrom: (String) -> Boolean = { false },
+    /** Tells a PC that the app window it waits for won't open. */
+    private val onAppWindowRefused: (String, UInt) -> Unit = { _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
     /** True while [Core.copyClipboardHistory] is re-copying an existing local history clip (#1361). */
@@ -277,7 +283,7 @@ internal class PhonePlatform(
 
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
         if (options.app != null) {
-            appWindows.open(pcId, options)
+            openAppWindow(pcId, options)
         } else {
             // Kept within what the encoder can take: a zero or huge value from
             // the PC would only make this mirroring fail to start.
@@ -313,6 +319,23 @@ internal class PhonePlatform(
             }
         }
 
+    /** An app in a window on [pcId]: at once, or after a tap when this PC has to ask for the screen. */
+    private fun openAppWindow(pcId: String, options: MirrorOptions): Boolean {
+        val ask = app.nectarlink.android.mirror.MirrorAsk.isOn(context, pcId) &&
+            !MirrorService.sharesScreenWith(pcId) && !appWindows.hasOpen(pcId)
+        if (!ask) return appWindows.open(pcId, options)
+        val pkg = options.app
+        if (pkg == null || !appWindows.mayOpen(options)) return false
+        val label = runCatching {
+            val manager = context.packageManager
+            manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+        return AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label) {
+            // The PC waits for a picture: it's told when there won't be one.
+            if (!appWindows.open(pcId, options)) onAppWindowRefused(pcId, options.session)
+        }
+    }
+
     /**
      * The phone's screen was lit on the phone (#1424): the mirror and app
      * windows of [only] (every PC when null) stop turning it off, for the rest
@@ -338,6 +361,7 @@ internal class PhonePlatform(
         // Nor fingers it held down for a game (#739), should the link have dropped mid-press.
         if (session != SCREEN) {
             Elevated.forgetBlockedWindow(pcId, session)
+            AppWindowRequests.forget(context, pcId, session)
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session)
         }
@@ -363,6 +387,7 @@ internal class PhonePlatform(
     override fun pointerEnter(pcId: String, edge: String, y: Float): PointerScreen? {
         if (edge != "left" && edge != "right") return null
         val info = Elevated.pointerStart(edge, y) ?: return null
+        PcInput.pointerEntered(pcId)
         // Its keys type on the phone now: with Assist on demand, Assist comes
         // on for them, to hide the phone's keyboard as they type (#892, #921).
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, true)
@@ -370,13 +395,14 @@ internal class PhonePlatform(
     }
 
     override fun pointerMove(pcId: String, dx: Int, dy: Int, buttons: UByte, wheel: Byte) {
-        Elevated.pointerMove(dx, dy, buttons.toInt(), wheel.toInt())
+        Elevated.pointerMove(dx, dy, PcInput.buttons(context, buttons.toInt()), wheel.toInt())
     }
 
     override fun pointerWhere(pcId: String): PointerPosition? =
         Elevated.pointerWhere()?.let { (x, y) -> PointerPosition(x, y) }
 
     override fun pointerLeave(pcId: String) {
+        PcInput.pointerLeft(pcId)
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
         Elevated.pointerStop()
@@ -389,6 +415,7 @@ internal class PhonePlatform(
 
     // Real events when Elevated runs; gestures through the accessibility service otherwise.
     override fun mirrorInput(pcId: String, session: UInt, requested: MirrorInputEvent) {
+        if (session == SCREEN && !PcInput.takes(context, pcId, requested, typing = typingFrom(pcId))) return
         lastMirrorInput = pcId to session
         // Hide the phone's on-screen keyboard while a PC types on its screen (#921).
         if (session == SCREEN) {

@@ -90,7 +90,9 @@ class MicStartActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pc = intent.getStringExtra(EXTRA_PC)
-        if (pc == null) {
+        // The rotation of a permission prompt already open isn't a new answer.
+        val byPc = savedInstanceState == null && app.nectarlink.android.mirror.PcInput.answeredByPc(this)
+        if (pc == null || byPc) {
             finishOverlay()
             return
         }

@@ -104,10 +104,19 @@ class AppWindows(
         instance = this
     }
 
+    /** Whether [pc] has an app window open. */
+    fun hasOpen(pc: String): Boolean = windows.keys.any { it.first == pc }
+
+    /** Whether [options]' app may open in a window at all, before anyone is asked. */
+    fun mayOpen(options: MirrorOptions): Boolean {
+        val pkg = options.app ?: return false
+        return pkg != context.packageName && !BankingPause.isPaused(context) && pkg !in BankingPause.apps(context)
+    }
+
     /** Runs the PC's app on a display of its own and streams it; false if it can't. */
     fun open(pc: String, options: MirrorOptions): Boolean {
         val pkg = options.app ?: return false
-        if (pkg == context.packageName || BankingPause.isPaused(context) || pkg in BankingPause.apps(context)) return false
+        if (!mayOpen(options)) return false
         val userId = options.appUser?.toInt() ?: 0
         if (userId !in 0..MAX_APP_USER) return false
         if (userId > 0) {
@@ -522,6 +531,10 @@ class AppWindows(
 
         @Volatile private var instance: AppWindows? = null
         @Volatile private var lastListedSecondary: Pair<Long, Set<Pair<String, Int>>>? = null
+
+        /** Whether [display] is one an app runs on for a PC. */
+        fun isWindowDisplay(display: Int): Boolean =
+            display > 0 && instance?.windows?.values?.any { it.display == display } == true
 
         fun closeAllCurrent() {
             instance?.closeAll()
