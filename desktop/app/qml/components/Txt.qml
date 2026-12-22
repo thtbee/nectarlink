@@ -18,8 +18,11 @@ Text {
     // Graphite's annotations are mono, uppercase and tracked (docs/design/README.md).
     // Short labels only, and never a name someone chose (`verbatim`).
     property bool verbatim: false
+    // How many words still count as short. A card's title may have one more, so that
+    // cards beside each other look alike.
+    property int capitalsUpTo: 2
     readonly property bool overline: Theme.monoLabels && role === "label" && !verbatim
-        && text.length > 0 && text.trim().split(/\s+/).length <= 2
+        && text.length > 0 && text.trim().split(/\s+/).length <= capitalsUpTo
 
     // Design size in pixels; set this (not font.pixelSize) to resize, so the
     // role's tracking and line height scale with it, and Text size with them.

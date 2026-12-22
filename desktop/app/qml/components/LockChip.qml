@@ -172,6 +172,8 @@ Rectangle {
             role: "caption"
             muted: true
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 10
         }
     }
 

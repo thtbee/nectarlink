@@ -178,6 +178,10 @@ TestCase {
             compare(label.font.family, Theme.fontUi, words)
             compare(label.font.pixelSize, 12, words)
         }
+        label.capitalsUpTo = 3
+        label.text = "Type on phone"
+        verify(label.overline, "a card's title may have three")
+        label.capitalsUpTo = 2
         label.text = "Sam Rivera"
         label.verbatim = true
         compare(label.font.capitalization, Font.MixedCase, "a name keeps its case")
