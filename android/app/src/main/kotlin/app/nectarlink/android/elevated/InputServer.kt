@@ -28,8 +28,8 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * each connection starts with both sides showing they know the random token
  * the helper was started with ([HelperProof], [HelperDoor]). One started over
  * USB ends when the app's connection does; one started with [STAY] waits for
- * the app to come back, and ends when it's told to ([QUIT]) or once
- * NectarLink's APK is gone.
+ * the app to come back, and ends when it's told to ([QUIT]), after an hour
+ * without the app ([AppAbsence]) or once NectarLink's APK is gone.
  *
  * Lines from the app, positions in pixels:
  *   D x y / M x y / U x y   finger down, moved, up
@@ -99,8 +99,8 @@ object InputServer {
     /** Starts an info diagnostic line from the helper to the app's log (#1509). */
     internal const val DIAG = "IL\t"
     private const val MAX_DIAG_CHARS = 400
-    /** How often a helper that [STAY]s checks its APK is still installed. */
-    private const val APK_CHECK_MS = 30_000L
+    /** How often the helper checks whether it should still be there ([endWhenNotNeeded]). */
+    private const val NEEDED_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
     private const val MANAGE_TIMEOUT_MS = 15_000L
     /** How long one grant may take as the helper starts, and all of them together. */
@@ -123,7 +123,8 @@ object InputServer {
     /**
      * Started with [STAY] (through Shizuku, #1246): the helper keeps running
      * when the app's connection ends, so an app Android ended and started again
-     * finds it where it was. It ends on [QUIT], or when Shizuku ends its service.
+     * finds it where it was. It ends on [QUIT], when Shizuku ends its service, or
+     * after an hour without the app ([AppAbsence]).
      */
     @Volatile private var staysForApp = false
     @Volatile private var controlOut: java.io.Writer? = null
@@ -749,7 +750,7 @@ object InputServer {
         val token = args.getOrNull(0)?.takeIf { it.length in 32..64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
             ?: return fail("usage: InputServer <token> [$STAY]")
         staysForApp = args.getOrNull(1) == STAY
-        if (staysForApp) stopWithOwnApk()
+        endWhenNotNeeded()
         grantAppOps()
         // A helper killed with the backlight off (#1314) left the screen black.
         if (backlightWritable && runCatching { backlight.restoreLeftover() }.getOrDefault(false)) {
@@ -1369,19 +1370,27 @@ object InputServer {
         System.getenv("CLASSPATH")?.takeIf { it.isNotEmpty() }?.let(::File)
 
     /**
-     * A helper that [STAY]s ends once the APK it runs from is gone: NectarLink
-     * was uninstalled or updated, and nothing will connect to it again.
+     * Ends the helper once nothing needs it any more: after an hour without the
+     * app ([AppAbsence]), and one that [STAY]s as soon as the APK it runs from
+     * is gone (NectarLink was uninstalled or updated, and nothing will connect
+     * to it again).
      */
-    private fun stopWithOwnApk() {
-        val apk = ownApkFile() ?: return
-        thread(isDaemon = true, name = "own-apk") {
+    private fun endWhenNotNeeded() {
+        val apk = ownApkFile()?.takeIf { staysForApp }
+        val absence = AppAbsence(SystemClock.elapsedRealtime())
+        thread(isDaemon = true, name = "still-needed") {
             while (true) {
-                Thread.sleep(APK_CHECK_MS)
-                if (!apk.exists()) {
-                    System.err.println("NectarLink's APK is gone: stopping")
-                    if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
-                    shutdown()
+                Thread.sleep(NEEDED_CHECK_MS)
+                val awaited = synchronized(watchdogLock) { watchdogThread?.isAlive == true }
+                val why = when {
+                    apk != null && !apk.exists() -> "NectarLink's APK is gone"
+                    absence.over(SystemClock.elapsedRealtime(), connected = controlOut != null, awaited = awaited) ->
+                        "NectarLink hasn't been back for an hour"
+                    else -> continue
                 }
+                System.err.println("$why: stopping")
+                if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
+                shutdown()
             }
         }
     }
