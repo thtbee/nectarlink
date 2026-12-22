@@ -52,6 +52,45 @@ fn x11_window_title(x11: &X11Lib, dpy: *mut libc::c_void, win: libc::c_ulong) ->
     }
 }
 
+/// The process a window says it's from (`_NET_WM_PID`).
+///
+/// # Safety
+/// `dpy` is an open display of `x11`.
+unsafe fn x11_window_pid(x11: &X11Lib, dpy: *mut libc::c_void, win: libc::c_ulong) -> Option<u32> {
+    unsafe {
+        let net_wm_pid = (x11.x_intern_atom)(dpy, c"_NET_WM_PID".as_ptr(), 0);
+        if net_wm_pid == 0 {
+            return None;
+        }
+        let mut actual_type: libc::c_ulong = 0;
+        let mut actual_format: libc::c_int = 0;
+        let mut nitems: libc::c_ulong = 0;
+        let mut bytes_after: libc::c_ulong = 0;
+        let mut prop: *mut libc::c_uchar = std::ptr::null_mut();
+        let status = (x11.x_get_window_property)(
+            dpy,
+            win,
+            net_wm_pid,
+            0,
+            1,
+            0,
+            0, // AnyPropertyType
+            &mut actual_type,
+            &mut actual_format,
+            &mut nitems,
+            &mut bytes_after,
+            &mut prop,
+        );
+        if status != 0 || prop.is_null() {
+            return None;
+        }
+        // Xlib hands out 32-bit values as longs.
+        let pid = (actual_format == 32 && nitems >= 1).then(|| *(prop as *const libc::c_ulong) as u32);
+        let _ = (x11.x_free)(prop.cast());
+        pid
+    }
+}
+
 fn x11_query_active_window() -> Option<(isize, String)> {
     let x11 = x11_lib()?;
     unsafe {
@@ -93,24 +132,15 @@ fn x11_query_active_window() -> Option<(isize, String)> {
                 return None;
             }
             let title = x11_window_title(x11, dpy, win)?;
-            Some((win, title))
+            Some((win, title, x11_window_pid(x11, dpy, win)))
         });
         let _ = (x11.x_close_display)(dpy);
         if had_err {
             return None;
         }
-        let (win, title) = res?;
-        if is_nectarlink_title(&title) {
-            return None;
-        }
+        let (win, title, pid) = res?;
         let hwnd = win as isize;
-        if hwnd == 0 {
-            return None;
-        }
-        if let Ok(mut map) = window_id_map().lock() {
-            map.insert(hwnd, format!("0x{win:x}"));
-        }
-        Some((hwnd, title))
+        (hwnd != 0 && !is_own_window(&title, pid)).then_some((hwnd, title))
     }
 }
 
@@ -192,6 +222,10 @@ fn x11_focus_window(hwnd: isize) -> bool {
     }
 }
 
+fn window_pid(tool: &str, raw_id: &str) -> Option<u32> {
+    run_command_stdout(tool, &["getwindowpid", raw_id])?.parse().ok()
+}
+
 /// Queries the currently active external window via X11 `_NET_ACTIVE_WINDOW`
 /// (in-process), `kdotool` (KDE Wayland), or `xdotool`, ignoring NectarLink's own windows.
 pub fn query_active_window() -> Option<(isize, String)> {
@@ -204,7 +238,7 @@ pub fn query_active_window() -> Option<(isize, String)> {
         && let Some(raw_id) = run_command_stdout("kdotool", &["getactivewindow"])
         && let Some(hwnd) = parse_window_handle(&raw_id)
         && let Some(title) = run_command_stdout("kdotool", &["getwindowname", &raw_id])
-        && !is_nectarlink_title(&title)
+        && !is_own_window(&title, window_pid("kdotool", &raw_id))
     {
         return Some((hwnd, title));
     }
@@ -212,7 +246,7 @@ pub fn query_active_window() -> Option<(isize, String)> {
         && let Some(raw_id) = run_command_stdout("xdotool", &["getactivewindow"])
         && let Some(hwnd) = parse_window_handle(&raw_id)
         && let Some(title) = run_command_stdout("xdotool", &["getwindowname", &raw_id])
-        && !is_nectarlink_title(&title)
+        && !is_own_window(&title, window_pid("xdotool", &raw_id))
     {
         return Some((hwnd, title));
     }
@@ -353,14 +387,23 @@ pub fn send_paste_fallback_if_not_foreground(hwnd: isize) {
 }
 
 /// Applies `_NET_WM_STATE_ABOVE` and `_NET_WM_STATE_SKIP_TASKBAR` to a
-/// top-level window matching `title` on X11 so the Shelf stays above normal
-/// windows and off the taskbar without blocking or panicking.
+/// window of ours matching `title` on X11, so the island and the edge stay
+/// above normal windows and off the taskbar. In the background: this runs a
+/// few programs.
 pub fn apply_no_activate_style_by_title(title: &str) {
     let trimmed = title.trim();
     if trimmed.is_empty() || trimmed.starts_with('-') || !has_x11_display() {
         return;
     }
-    let Some(ids) = run_command_stdout("xdotool", &["search", "--name", trimmed]) else {
+    let title = trimmed.to_owned();
+    let _ = std::thread::Builder::new().name("window-style".into()).spawn(move || style_own_windows(&title));
+}
+
+fn style_own_windows(title: &str) {
+    // Both have to fit: another program's window can have the title too.
+    let pid = std::process::id().to_string();
+    let Some(ids) = run_command_stdout("xdotool", &["search", "--all", "--pid", &pid, "--name", title])
+    else {
         return;
     };
     for id in ids.lines().map(str::trim).filter(|s| !s.is_empty()) {

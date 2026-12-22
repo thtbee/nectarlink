@@ -89,7 +89,9 @@ pub const MOD_WIN: u32 = 0x0008;
 pub const MOD_NOREPEAT: u32 = 0x4000;
 
 static LAST_EXTERNAL_WINDOW: Mutex<Option<(isize, String)>> = Mutex::new(None);
+/// The IDs of windows that aren't numbers (KWin's), by their handle.
 static WINDOW_ID_MAP: OnceLock<Mutex<HashMap<isize, String>>> = OnceLock::new();
+const MAX_WINDOW_IDS: usize = 256;
 static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
 static HOTKEY_GENERATION: AtomicU64 = AtomicU64::new(1);
@@ -112,9 +114,16 @@ fn has_desktop_session() -> bool {
         || has_wayland_display()
 }
 
-fn is_nectarlink_title(title: &str) -> bool {
-    let trimmed = title.trim();
-    trimmed.is_empty() || trimmed.get(..10).is_some_and(|prefix| prefix.eq_ignore_ascii_case("nectarlink"))
+/// Whether a window is NectarLink's own, by its process: a browser tab can be
+/// called "NectarLink" too. By its title only where the desktop doesn't tell
+/// the process. A window without a title counts as ours: it's nobody's target.
+fn is_own_window(title: &str, pid: Option<u32>) -> bool {
+    let title = title.trim();
+    title.is_empty()
+        || match pid {
+            Some(pid) => pid == std::process::id(),
+            None => title.get(..10).is_some_and(|prefix| prefix.eq_ignore_ascii_case("nectarlink")),
+        }
 }
 
 fn parse_window_handle(raw: &str) -> Option<isize> {
@@ -127,6 +136,7 @@ fn parse_window_handle(raw: &str) -> Option<isize> {
     } else if let Ok(num) = trimmed.parse::<isize>() {
         num
     } else {
+        // Only these need the text kept: a number is written out again.
         // Deterministic non-zero hash for non-numeric window identifiers (e.g. KWin UUIDs).
         let mut hash: usize = 0xcbf2_9ce4_8422_2325;
         for b in trimmed.as_bytes() {
@@ -134,15 +144,17 @@ fn parse_window_handle(raw: &str) -> Option<isize> {
             hash = hash.wrapping_mul(0x0100_0000_01b3);
         }
         let h = (hash as isize).wrapping_abs();
-        if h == 0 { 1 } else { h }
+        let h = if h == 0 { 1 } else { h };
+        if let Ok(mut map) = window_id_map().lock() {
+            // The one in use is always among the newest; the rest are long closed.
+            if map.len() >= MAX_WINDOW_IDS {
+                map.clear();
+            }
+            map.insert(h, trimmed.to_owned());
+        }
+        h
     };
-    if handle == 0 {
-        return None;
-    }
-    if let Ok(mut map) = window_id_map().lock() {
-        map.insert(handle, trimmed.to_owned());
-    }
-    Some(handle)
+    (handle != 0).then_some(handle)
 }
 
 fn raw_window_id(hwnd: isize) -> String {
@@ -193,15 +205,7 @@ fn is_numeric_window_id(hwnd: isize) -> bool {
     if hwnd <= 0 {
         return false;
     }
-    if let Ok(map) = window_id_map().lock()
-        && let Some(raw) = map.get(&hwnd)
-    {
-        let trimmed = raw.trim();
-        return trimmed.starts_with("0x")
-            || trimmed.starts_with("0X")
-            || trimmed.bytes().all(|b| b.is_ascii_digit());
-    }
-    true
+    window_id_map().lock().is_ok_and(|map| !map.contains_key(&hwnd))
 }
 
 type XErrorHandler = Option<unsafe extern "C" fn(*mut libc::c_void, *mut libc::c_void) -> libc::c_int>;

@@ -102,6 +102,31 @@ fn punctuation_keys_become_x11_keysyms_and_portal_triggers() {
 }
 
 #[test]
+fn own_windows_are_told_by_their_process() {
+    let (us, other) = (std::process::id(), std::process::id() + 1);
+    assert!(is_own_window("NectarLink", Some(us)));
+    assert!(is_own_window("Pixel 9", Some(us)), "a mirrored phone's window");
+    assert!(!is_own_window("NectarLink releases - Browser", Some(other)));
+    assert!(is_own_window("NectarLink", None), "a desktop that doesn't tell");
+    assert!(!is_own_window("Editor", None));
+    assert!(is_own_window(" ", Some(other)), "no title, no target");
+}
+
+#[test]
+fn only_window_ids_that_arent_numbers_are_kept() {
+    assert_eq!(parse_window_handle("0x3a00007"), Some(0x3a0_0007));
+    assert_eq!(raw_window_id(0x3a0_0007), 0x3a0_0007.to_string());
+    let uuid = "{0f7a1a3e-7a52-4a7c-9d0c-aa3b2f0f3b11}";
+    let handle = parse_window_handle(uuid).unwrap();
+    assert_eq!(raw_window_id(handle), uuid);
+    assert!(!is_numeric_window_id(handle));
+    for n in 0..2 * MAX_WINDOW_IDS {
+        parse_window_handle(&format!("{{window-{n}}}"));
+    }
+    assert!(window_id_map().lock().unwrap().len() <= MAX_WINDOW_IDS);
+}
+
+#[test]
 fn tray_lifecycle_and_window_tracking_work() {
     assert!(!is_window_alive_and_visible(0));
     assert!(!focus_window(0));
