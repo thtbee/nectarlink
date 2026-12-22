@@ -1190,6 +1190,11 @@ async fn webcam_round_trip(hevc: bool) {
     };
     with_timeout("webcam_start", pc.node.webcam_start(phone_id, options.clone())).await.unwrap();
     assert_eq!(*phone.platform.webcam_asks.lock().unwrap(), ["start back 1920x1080 @ 30"]);
+    // Its user says no: the PC stops waiting. Asked again, it starts.
+    phone.node.webcam_stop(pc_id).await;
+    wait_for(&mut pc, "the phone's no", |e| matches!(e, NodeEvent::Webcam { on: false, .. }).then_some(()))
+        .await;
+    with_timeout("webcam_start", pc.node.webcam_start(phone_id, options.clone())).await.unwrap();
 
     let stream = Arc::new(with_timeout("webcam_open", phone.node.webcam_open(pc_id)).await.unwrap());
     let config = nectarlink_core::WebcamConfig {
