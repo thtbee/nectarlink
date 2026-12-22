@@ -723,6 +723,7 @@ fn main() -> ExitCode {
     std::thread::spawn(move || platform::jumplist::register(jump_list_data_dir.as_deref()));
     bridge::native::ffi::keep_running_without_windows();
     bridge::native::ffi::watch_app_quit();
+    bridge::native::ffi::guard_closing_clicks();
     // In the app's language: Quit in the macOS app menu asks like every Quit.
     bridge::native::ffi::mac_install_app_menu(&i18n::tr!("App", "Quit NectarLink"));
     #[cfg(target_os = "macos")]
