@@ -699,3 +699,40 @@ fn install_recheck_takes_newer_build_and_falls_back_on_error() {
     assert_eq!(kept_none, old);
     assert!(!refreshed);
 }
+
+#[test]
+fn update_asks_for_an_administrator_after_the_task_failed() {
+    assert!(hand_to_task(false, || true));
+    assert!(!hand_to_task(false, || false));
+    assert!(!hand_to_task(true, || panic!("the task isn't asked about again")));
+}
+
+#[test]
+fn a_used_installer_is_cleared_and_other_files_stay() {
+    let dir = tempfile::tempdir().unwrap();
+    let ours = dir.path().join("Nectarlink-0.1.6-x64-setup.exe");
+    let kept = dir.path().join("Nectarlink-0.1.7-x64-setup.exe");
+    let theirs = dir.path().join("notes.txt");
+    for path in [&ours, &kept, &theirs] {
+        std::fs::write(path, "x").unwrap();
+    }
+    clear_installers(dir.path(), &[&kept]);
+    assert!(!ours.exists() && kept.exists() && theirs.exists());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_relauncher_waits_for_the_old_copy_to_end() {
+    let mut old = std::process::Command::new("sleep").arg("2").spawn().unwrap();
+    let started = Instant::now();
+    let relauncher = std::process::Command::new("sh")
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "echo", "opened"])
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Reaped, or it would still count as running.
+    old.wait().unwrap();
+    let output = relauncher.wait_with_output().unwrap();
+    assert_eq!(output.stdout, b"opened\n");
+    assert!(started.elapsed() >= Duration::from_secs(2));
+}

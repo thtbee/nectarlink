@@ -6,7 +6,7 @@
 //! quits at once, otherwise one sheet lists what would stop. This gathers that
 //! list; `QuitFlow.qml` words it and decides.
 
-use nectarlink_core::{DeviceId, Direction, Transfer, TransferState};
+use nectarlink_core::{DeviceId, Direction, LinkState, Transfer, TransferState};
 use serde::Serialize;
 
 use crate::core_host;
@@ -39,6 +39,18 @@ pub enum Live {
     },
     /// A phone's camera in use as this PC's webcam.
     Webcam {
+        device: String,
+    },
+    /// A phone's microphone in use as this PC's.
+    PhoneMic {
+        device: String,
+    },
+    /// A phone's sound playing here.
+    PhoneSound {
+        device: String,
+    },
+    /// This PC's sound playing on a phone.
+    PcSound {
         device: String,
     },
     /// An update downloading or installing.
@@ -112,6 +124,36 @@ pub fn has_tray() -> bool {
     }
 }
 
+/// The phone that plays this PC's sound: the one that asked for it while it's
+/// here, else the first online one, as the stream picks it.
+pub fn pc_sound_phone(
+    streaming: bool,
+    target: Option<DeviceId>,
+    devices: impl IntoIterator<Item = (DeviceId, bool)>,
+) -> Option<DeviceId> {
+    if !streaming {
+        return None;
+    }
+    let online: Vec<DeviceId> =
+        devices.into_iter().filter(|(_, online)| *online).map(|(device, _)| device).collect();
+    target.filter(|phone| online.contains(phone)).or_else(|| online.first().copied())
+}
+
+/// Sound going between this PC and a phone: its microphone used here, its
+/// sound played here, and this PC's sound played there.
+pub fn live_sound(
+    mic: Option<DeviceId>,
+    phone_sound: Option<DeviceId>,
+    pc_sound: Option<DeviceId>,
+    name_of: impl Fn(&DeviceId) -> String,
+) -> Vec<Live> {
+    let mut out = Vec::new();
+    out.extend(mic.map(|id| Live::PhoneMic { device: name_of(&id) }));
+    out.extend(phone_sound.map(|id| Live::PhoneSound { device: name_of(&id) }));
+    out.extend(pc_sound.map(|id| Live::PcSound { device: name_of(&id) }));
+    out
+}
+
 /// Everything live right now. `update_busy` comes from the controller, which
 /// tracks the update's download and install.
 pub fn gather(update_busy: bool) -> Vec<Live> {
@@ -137,6 +179,19 @@ pub fn gather(update_busy: bool) -> Vec<Live> {
         let label = device.map(|d| name_of(&d)).unwrap_or_else(|| source.quit_label());
         live.push(Live::Webcam { device: label });
     }
+    let mic = match crate::phone_mic::phase() {
+        crate::phone_mic::Phase::Live(phone) => Some(phone),
+        _ => None,
+    };
+    let phone_sound = crate::phone_sound::target().filter(crate::phone_sound::playing);
+    let pc_sound = hub.read(|s| {
+        pc_sound_phone(
+            crate::pc_audio_stream::is_enabled(),
+            crate::pc_audio_stream::target(),
+            s.devices.iter().map(|d| (d.id, matches!(d.link, LinkState::Online { .. }))),
+        )
+    });
+    live.extend(live_sound(mic, phone_sound, pc_sound, name_of));
     if update_busy {
         live.push(Live::Update);
     }
@@ -228,6 +283,25 @@ mod tests {
             live_mirrors(windows, name),
             vec![Live::Recording { device: "Pixel 9".into() }, Live::Mirroring { device: "Galaxy".into() }]
         );
+    }
+
+    #[test]
+    fn sound_each_way_is_live_on_its_own() {
+        let phone = Some(device(1));
+        assert!(live_sound(None, None, None, name).is_empty());
+        assert_eq!(live_sound(phone, None, None, name), [Live::PhoneMic { device: "Pixel 9".into() }]);
+        assert_eq!(live_sound(None, phone, None, name), [Live::PhoneSound { device: "Pixel 9".into() }]);
+        assert_eq!(live_sound(None, None, phone, name), [Live::PcSound { device: "Pixel 9".into() }]);
+    }
+
+    #[test]
+    fn this_pcs_sound_counts_only_while_a_phone_is_there_to_play_it() {
+        let devices = |first, second| [(device(1), first), (device(2), second)];
+        assert_eq!(pc_sound_phone(false, Some(device(1)), devices(true, true)), None);
+        assert_eq!(pc_sound_phone(true, Some(device(2)), devices(true, true)), Some(device(2)));
+        assert_eq!(pc_sound_phone(true, Some(device(2)), devices(true, false)), Some(device(1)));
+        assert_eq!(pc_sound_phone(true, None, devices(false, true)), Some(device(2)));
+        assert_eq!(pc_sound_phone(true, Some(device(1)), devices(false, false)), None);
     }
 
     #[test]

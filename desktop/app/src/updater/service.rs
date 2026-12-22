@@ -10,6 +10,13 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
     let update = available().ok_or("no update")?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // Without a note of it, a task that can't install would be asked again
+    // after every restart: only a click goes on then.
+    if let Err(e) = attempt::note_asked(&core_host::host().data_dir, &update.version)
+        && !shown
+    {
+        return Err(format!("couldn't note the attempt: {e}"));
+    }
     spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown)?;
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -75,6 +82,16 @@ pub(super) fn hidden_powershell(script: &str) -> std::process::Command {
     cmd
 }
 
+/// Waits for the process `$1` to end, 15 seconds at most (quitting takes up to
+/// 10), then runs the rest: started any sooner, the new version would find the
+/// old one still there and leave it to that.
+#[cfg(not(windows))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(super) const UNIX_RELAUNCHER: &str = "\
+old=$1; shift; waited=0
+while [ \"$waited\" -lt 15 ] && kill -0 \"$old\" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+exec \"$@\"";
+
 #[cfg(not(windows))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result<(), String> {
@@ -84,7 +101,7 @@ pub(super) fn spawn_relauncher(exe: &Path, version: &str, shown: bool) -> Result
         return Err("unusual version".into());
     }
     let mut cmd = std::process::Command::new("sh");
-    cmd.arg("-c").arg("sleep 2 && exec \"$@\"").arg("sh").arg(exe);
+    cmd.arg("-c").arg(UNIX_RELAUNCHER).arg("sh").arg(std::process::id().to_string()).arg(exe);
     if !shown {
         cmd.arg("--minimized");
     }

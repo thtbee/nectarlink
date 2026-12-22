@@ -794,6 +794,8 @@ fn install_now(serial: &str) -> Result<String, Problem> {
         return Err(problem_for(&reason));
     }
     tracing::info!(version, "installed the phone app over USB");
+    // A phone has it now, and the next one gets the newest again.
+    let _ = std::fs::remove_file(&apk);
     open_on_phone(serial);
     Ok(version)
 }
