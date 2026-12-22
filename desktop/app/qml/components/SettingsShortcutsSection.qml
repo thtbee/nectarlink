@@ -282,6 +282,10 @@ SettingsSection {
                             description: autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
+                            reason: page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
+                                && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
+                                && !Preferences.canTellIfUsed()
+                                ? qsTranslate("SettingsPage", "This desktop doesn't say whether someone is using the PC, so this rule won't lock it. Lock PC on disconnect does.") : ""
                             Row {
                                 spacing: 8
                                 Button {

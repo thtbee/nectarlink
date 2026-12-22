@@ -972,6 +972,21 @@ Item {
             Preferences.automationRulesJson = "[]"
         }
 
+        function test_a_lock_rule_that_cant_run_here_says_so() {
+            Preferences.canTell = false
+            Preferences.automationRulesJson = JSON.stringify([
+                { id: "auto-1", trigger: "phone_moved_away", actionKind: "lock_pc", actionArg: "", enabled: true },
+                { id: "auto-2", trigger: "phone_disconnected", actionKind: "lock_pc", actionArg: "", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const rowOf = (id) => findChild(page, "automationRuleToggle:" + id).parent.parent.parent
+            verify(rowOf("auto-1").reason.length > 0)
+            compare(rowOf("auto-2").reason, "")
+            Preferences.canTell = true
+            Preferences.automationRulesJson = "[]"
+        }
+
         function test_an_automation_rule_can_be_for_one_phone() {
             addPhone()
             addPhone({ deviceId: "pc", name: "Office PC", kind: "desktop", os: "windows" })

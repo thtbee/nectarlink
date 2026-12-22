@@ -812,16 +812,16 @@ unsafe extern "system" {
     fn GetTickCount() -> u32;
 }
 
-/// Returns `true` when the user has moved the mouse or pressed a key on this PC
-/// within the last `max_idle_ms` milliseconds.
-pub fn is_user_active_within_ms(max_idle_ms: u32) -> bool {
+/// Whether the user has moved the mouse or pressed a key on this PC within the
+/// last `max_idle_ms` milliseconds; `None` when Windows doesn't say.
+pub fn user_active_within_ms(max_idle_ms: u32) -> Option<bool> {
     let mut info = LastInputInfo { cb_size: std::mem::size_of::<LastInputInfo>() as u32, dw_time: 0 };
     let ok = unsafe { GetLastInputInfo(&mut info) };
     if ok == 0 {
-        return false;
+        return None;
     }
     let now = unsafe { GetTickCount() };
-    now.wrapping_sub(info.dw_time) <= max_idle_ms
+    Some(now.wrapping_sub(info.dw_time) <= max_idle_ms)
 }
 
 /// Whether the app switcher is open (Alt held) from a three-finger swipe, and

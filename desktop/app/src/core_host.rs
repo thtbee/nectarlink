@@ -682,8 +682,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
 
             // Active quiets the phone's own notification sounds, since this PC
             // shows them: not while its pop-ups are paused (#384).
-            let active =
-                crate::platform::input::is_user_active_within_ms(30_000) && !crate::notifications::paused();
+            // Nor where the desktop can't say: the phone rings as it's set to.
+            let active = crate::platform::input::user_active_within_ms(30_000) == Some(true)
+                && !crate::notifications::paused();
             let now = std::time::Instant::now();
             for (peer, opt_in, want) in peer_modes {
                 let Some(next) =

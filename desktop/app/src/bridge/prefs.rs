@@ -606,6 +606,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setClipboardExcludedAppMode"]
         fn set_clipboard_excluded_app_mode(self: Pin<&mut Preferences>, exe: &QString, mode: &QString);
+        /// Whether this PC can tell if someone is using it, which "Lock PC when
+        /// phone moves away" needs.
+        #[qinvokable]
+        fn can_tell_if_used(self: &Preferences) -> bool;
         /// Makes an automation rule run for one phone (its device ID), or for any with "".
         #[qinvokable]
         fn set_automation_rule_device(self: Pin<&mut Preferences>, rule_id: &QString, device: &QString);
@@ -1957,6 +1961,10 @@ impl qobject::Preferences {
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));
         self.save();
+    }
+
+    pub fn can_tell_if_used(&self) -> bool {
+        crate::automations::can_tell_if_used()
     }
 
     pub fn set_automation_rule_device(mut self: Pin<&mut Self>, rule_id: &QString, device: &QString) {

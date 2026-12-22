@@ -116,12 +116,14 @@ pub(super) fn open_uinput() -> Option<c_int> {
     None
 }
 
+mod idle;
 mod keys;
 mod pointer;
 mod portal;
 mod uinput;
 
 use super::{dbus_name_has_owner, gamescope, keymap, non_tokio, portal_response, portal_responses};
+pub use idle::*;
 pub use keys::*;
 pub use pointer::*;
 pub(crate) use portal::*;
@@ -450,109 +452,6 @@ fn normalized_to_pixels(x: f32, y: f32, width: i32, height: i32) -> (i32, i32) {
     let px = (x.clamp(0.0, 1.0) * max_x).round() as i32;
     let py = (y.clamp(0.0, 1.0) * max_y).round() as i32;
     (px, py)
-}
-
-/// Parses idle milliseconds from `xprintidle` output (`"8801\n"`) or D-Bus
-/// `GetIdletime` / `GetSessionIdleTime` output (`"(uint64 8801,)"` or `"(uint32 8,)"`).
-pub(crate) fn parse_idle_output_ms(raw: &str, is_seconds: bool) -> Option<u64> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    if let Ok(val) = trimmed.parse::<u64>() {
-        return Some(if is_seconds { val.saturating_mul(1000) } else { val });
-    }
-    for token in trimmed.split(|c: char| !c.is_ascii_digit()) {
-        if !token.is_empty()
-            && token != "64"
-            && token != "32"
-            && let Ok(val) = token.parse::<u64>()
-        {
-            return Some(if is_seconds { val.saturating_mul(1000) } else { val });
-        }
-    }
-    None
-}
-
-fn query_idle_ms() -> Option<u64> {
-    if !has_display_env() {
-        return None;
-    }
-
-    // 1. On X11, prefer `xprintidle` first (always returns milliseconds). Under
-    // Wayland it would ask XWayland, which sees no input from native windows.
-    if has_x11_display()
-        && !has_wayland_display()
-        && let Ok(out) = Command::new("xprintidle").stdin(Stdio::null()).stderr(Stdio::null()).output()
-        && out.status.success()
-        && let Some(ms) = parse_idle_output_ms(&String::from_utf8_lossy(&out.stdout), false)
-    {
-        return Some(ms);
-    }
-
-    // 2. Query D-Bus idle monitors in-process via `crate::platform::session_bus()`.
-    if let Some(ms) = super::non_tokio(|| {
-        let conn = crate::platform::session_bus().ok()?;
-        // GNOME Mutter IdleMonitor returns u64 milliseconds.
-        if super::dbus_name_has_owner(&conn, "org.gnome.Mutter.IdleMonitor")
-            && let Ok(reply) = conn.call_method(
-                Some("org.gnome.Mutter.IdleMonitor"),
-                "/org/gnome/Mutter/IdleMonitor/Core",
-                Some("org.gnome.Mutter.IdleMonitor"),
-                "GetIdletime",
-                &(),
-            )
-        {
-            let body = reply.body();
-            if let Ok(ms) = body.deserialize::<u64>().or_else(|_| body.deserialize::<(u64,)>().map(|(v,)| v))
-            {
-                return Some(ms);
-            }
-        }
-
-        // Freedesktop ScreenSaver (`GetSessionIdleTime` returns u32).
-        if super::dbus_name_has_owner(&conn, "org.freedesktop.ScreenSaver") {
-            for path in ["/org/freedesktop/ScreenSaver", "/ScreenSaver"] {
-                if let Ok(reply) = conn.call_method(
-                    Some("org.freedesktop.ScreenSaver"),
-                    path,
-                    Some("org.freedesktop.ScreenSaver"),
-                    "GetSessionIdleTime",
-                    &(),
-                ) {
-                    let body = reply.body();
-                    if let Ok(val) =
-                        body.deserialize::<u32>().or_else(|_| body.deserialize::<(u32,)>().map(|(v,)| v))
-                    {
-                        return Some(u64::from(val));
-                    }
-                }
-            }
-        }
-        None
-    }) {
-        return Some(ms);
-    }
-
-    // 3. Fallback to `xprintidle` on Wayland with XWayland if D-Bus idle monitors were unavailable.
-    if !has_x11_display()
-        && let Ok(out) = Command::new("xprintidle").stdin(Stdio::null()).stderr(Stdio::null()).output()
-        && out.status.success()
-        && let Some(ms) = parse_idle_output_ms(&String::from_utf8_lossy(&out.stdout), false)
-    {
-        return Some(ms);
-    }
-
-    None
-}
-
-/// Returns `true` when the user has moved the mouse or pressed a key on this PC
-/// within the last `max_idle_ms` milliseconds.
-pub fn is_user_active_within_ms(max_idle_ms: u32) -> bool {
-    match query_idle_ms() {
-        Some(idle_ms) => idle_ms <= u64::from(max_idle_ms),
-        None => true,
-    }
 }
 
 /// Whether the app switcher is open (Alt held) from a three-finger swipe, and

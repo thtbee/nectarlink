@@ -106,9 +106,11 @@ pub fn wants_walk_away(rules: &[AutomationRule]) -> bool {
 
 /// Whether `rule` may run for a phone's move: "Lock this PC" never runs
 /// while someone used the keyboard or mouse in the last 10 seconds, whatever
-/// the phone says (`user_active`).
-fn may_run_on_move(rule: &AutomationRule, user_active: bool) -> bool {
-    !(rule.action_kind == ACTION_LOCK_PC && user_active)
+/// the phone says (`user_active`), nor where this PC can't tell (`None`):
+/// locking someone out in the middle of a sentence is worse than not locking,
+/// and Settings says that it doesn't.
+fn may_run_on_move(rule: &AutomationRule, user_active: Option<bool>) -> bool {
+    rule.action_kind != ACTION_LOCK_PC || user_active == Some(false)
 }
 
 /// The phone whose signal Settings shows ("At the desk"), while it does.
@@ -123,6 +125,9 @@ pub fn set_calibrating(phone: Option<DeviceId>) {
 /// Tells the core what this PC wants phones to judge: on start, and when the
 /// rules or the Settings readout change.
 pub fn sync_watch() {
+    // Settings shows whether the desktop can tell; asked here, off the UI thread.
+    #[cfg(target_os = "linux")]
+    std::thread::spawn(someone_active);
     let Some(node) = crate::core_host::node() else { return };
     let walk_away = wants_walk_away(&settings::automation_rules());
     let calibrating = *CALIBRATING.lock().unwrap_or_else(|e| e.into_inner());
@@ -143,18 +148,27 @@ fn on_phone_walked(phone: &DeviceId, away: bool) {
     let rules = settings::automation_rules();
     let mut user_active = None;
     for rule in matching_rules(&rules, trigger, phone) {
-        let active = rule.action_kind == ACTION_LOCK_PC
-            && *user_active.get_or_insert_with(|| {
-                platform::input::is_user_active_within_ms(
-                    nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS,
-                )
-            });
+        let active = *user_active.get_or_insert_with(someone_active);
         if may_run_on_move(rule, active) {
             execute_rule(rule);
         } else {
-            tracing::info!(rule = %rule.name, "not locking: someone is using this PC");
+            tracing::info!(rule = %rule.name, known = active.is_some(), "not locking: someone may be using this PC");
         }
     }
+}
+
+/// Whether someone used this PC within the lock rules' guard.
+fn someone_active() -> Option<bool> {
+    platform::input::user_active_within_ms(nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS)
+}
+
+/// Whether this PC can tell if someone is using it: without that, "When phone
+/// moves away: Lock this PC" doesn't lock, and Settings says so.
+pub fn can_tell_if_used() -> bool {
+    #[cfg(target_os = "linux")]
+    return platform::input::can_tell_if_used();
+    #[cfg(not(target_os = "linux"))]
+    true
 }
 
 fn execute_rule(rule: &AutomationRule) {
@@ -373,10 +387,11 @@ mod tests {
     #[test]
     fn lock_pc_never_runs_right_after_someone_used_the_pc() {
         let lock = rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_LOCK_PC);
-        assert!(!may_run_on_move(&lock, true));
-        assert!(may_run_on_move(&lock, false));
+        assert!(!may_run_on_move(&lock, Some(true)));
+        assert!(may_run_on_move(&lock, Some(false)));
+        assert!(!may_run_on_move(&lock, None), "can't tell: don't lock someone out");
         // Anything else runs either way.
-        assert!(may_run_on_move(&rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_PAUSE_PC_MEDIA), true));
+        assert!(may_run_on_move(&rule(TRIGGER_PHONE_MOVED_AWAY, ACTION_PAUSE_PC_MEDIA), Some(true)));
         assert_eq!(nectarlink_core::proximity::tuning::LOCK_INPUT_GUARD_MS, 10_000);
     }
 

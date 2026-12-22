@@ -557,8 +557,8 @@ pub fn send_cmd_v() -> bool {
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.
-pub fn is_user_active_within_ms(max_idle_ms: u32) -> bool {
+pub fn user_active_within_ms(max_idle_ms: u32) -> Option<bool> {
     // kCGEventSourceStateCombinedSessionState and kCGAnyInputEventType.
     let idle_secs = CGEventSourceSecondsSinceLastEventType(EVENT_SOURCE_COMBINED_SESSION, u32::MAX);
-    active_within_ms(idle_secs, max_idle_ms)
+    Some(active_within_ms(idle_secs, max_idle_ms))
 }
