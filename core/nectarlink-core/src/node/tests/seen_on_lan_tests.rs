@@ -30,12 +30,68 @@ async fn a_device_found_while_dialing_counts_as_seen_on_this_network() {
         seen: Arc::new(move |info: &EndpointInfo| {
             lock(&recorded).push((info.endpoint_id, info.ip_addrs().copied().collect::<Vec<_>>()));
         }),
+        relays: Arc::new(|| false),
     };
 
     let found: Vec<_> = lookup.resolve(id).expect("a stream").collect().await;
 
     assert_eq!(found.len(), 1, "the dial still gets the address");
     assert_eq!(*lock(&seen), vec![(id, vec![addr])]);
+}
+
+/// How often a node with Connect over mobile data on or off (`away`) reaches
+/// the relay that an announcement of the device it dials names.
+async fn connections_to_an_announced_relay(away: bool) -> usize {
+    let relay = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url: iroh::RelayUrl = format!("http://{}", relay.local_addr().unwrap()).parse().unwrap();
+    let dir = tempfile::TempDir::new().unwrap();
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+    config.lan_discovery = false;
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    // The switch alone: the project's own relays and lookups stay out of the test.
+    node.shared.away_mode.store(away, std::sync::atomic::Ordering::Relaxed);
+
+    let id = iroh::SecretKey::from_bytes(&[9; 32]).public();
+    // Nothing answers at the address.
+    let nobody = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let data = EndpointData::from_iter([
+        iroh::TransportAddr::Ip(nobody.local_addr().unwrap()),
+        iroh::TransportAddr::Relay(url),
+    ]);
+    let item = Item::new(EndpointInfo::from_parts(id, data), "mdns", None);
+    node.shared.endpoint.address_lookup().unwrap().add(SeenOnLan::new(&node.shared, Fixed(item)));
+
+    let endpoint = node.shared.endpoint.clone();
+    let dial = tokio::spawn(async move { endpoint.connect(id, ALPN_SESSION).await.map(drop) });
+    let mut reached = 0;
+    while let Ok(Ok(_)) = tokio::time::timeout(Duration::from_secs(3), relay.accept()).await {
+        reached += 1;
+        if away {
+            break;
+        }
+    }
+    dial.abort();
+    let seen = lock(&node.shared.lan_seen).contains_key(&crate::device_id(&id));
+    assert!(seen, "the device was still found on this network");
+    node.shutdown().await;
+    reached
+}
+
+#[tokio::test]
+async fn a_relay_named_on_the_lan_is_reached_only_with_connect_over_mobile_data_on() {
+    assert_eq!(connections_to_an_announced_relay(false).await, 0, "off: no relay is contacted");
+    assert!(connections_to_an_announced_relay(true).await > 0, "on: it can be used");
 }
 
 #[test]
