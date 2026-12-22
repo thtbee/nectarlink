@@ -57,7 +57,7 @@ fun DeskScreen(
     slideKeyTick: Int,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenGamepad: () -> Unit,
-    onActiveRemotePageChanged: (Boolean) -> Unit,
+    onVolumeKeysChange: (turnSlides: Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,7 +104,7 @@ fun DeskScreen(
                 slideKeyTick = slideKeyTick,
                 onOpenRemote = onOpenRemote,
                 onOpenGamepad = onOpenGamepad,
-                onActiveRemotePageChanged = onActiveRemotePageChanged,
+                onVolumeKeysChange = onVolumeKeysChange,
                 onBack = onBack,
                 modifier = modifier,
             )

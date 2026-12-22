@@ -41,7 +41,7 @@ internal class AppNav(
     remoteInitialGamepad: MutableState<Boolean>,
     deckPcId: MutableState<String?>,
     deskPcId: MutableState<String?>,
-    deskRemotePagePcId: MutableState<String?>,
+    slideKeysPcId: MutableState<String?>,
     recordPcId: MutableState<String?>,
     webcamPcId: MutableState<String?>,
     chatDeviceId: MutableState<String?>,
@@ -69,7 +69,9 @@ internal class AppNav(
     var remoteInitialGamepad by remoteInitialGamepad
     var deckPcId by deckPcId
     var deskPcId by deskPcId
-    var deskRemotePagePcId by deskRemotePagePcId
+
+    /** The PC whose slides the volume buttons turn: its Presentation page is showing. */
+    var slideKeysPcId by slideKeysPcId
     var recordPcId by recordPcId
     var webcamPcId by webcamPcId
     var chatDeviceId by chatDeviceId
@@ -141,7 +143,7 @@ internal fun rememberAppNav(): AppNav {
     val remoteInitialGamepad = rememberSaveable { mutableStateOf(false) }
     val deckPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val deskPcId = rememberSaveable { mutableStateOf<String?>(null) }
-    val deskRemotePagePcId = remember { mutableStateOf<String?>(null) }
+    val slideKeysPcId = remember { mutableStateOf<String?>(null) }
     val recordPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val webcamPcId = rememberSaveable { mutableStateOf<String?>(null) }
     val chatDeviceId = rememberSaveable { mutableStateOf<String?>(null) }
@@ -166,7 +168,7 @@ internal fun rememberAppNav(): AppNav {
             remoteInitialGamepad = remoteInitialGamepad,
             deckPcId = deckPcId,
             deskPcId = deskPcId,
-            deskRemotePagePcId = deskRemotePagePcId,
+            slideKeysPcId = slideKeysPcId,
             recordPcId = recordPcId,
             webcamPcId = webcamPcId,
             chatDeviceId = chatDeviceId,

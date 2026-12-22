@@ -293,9 +293,7 @@ internal fun DeskRoute(
             nav.remoteInitialMode = RemoteMode.Touchpad
             nav.remotePcId = device.id
         },
-        onActiveRemotePageChanged = { active ->
-            nav.deskRemotePagePcId = if (active) device.id else null
-        },
+        onVolumeKeysChange = { turnSlides -> nav.slideKeysPcId = device.id.takeIf { turnSlides } },
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -330,6 +328,7 @@ internal fun RemoteRoute(
             defaultResolution = screenResolution,
             defaultFrameRate = screenFrameRate,
             onBack = closeRemote,
+            onVolumeKeysChange = { turnSlides -> nav.slideKeysPcId = device.id.takeIf { turnSlides } },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
     }

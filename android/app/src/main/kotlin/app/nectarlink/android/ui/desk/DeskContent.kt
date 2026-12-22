@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -114,7 +113,7 @@ internal fun DeskContent(
     slideKeyTick: Int,
     onOpenRemote: (RemoteMode) -> Unit,
     onOpenGamepad: () -> Unit,
-    onActiveRemotePageChanged: (Boolean) -> Unit,
+    onVolumeKeysChange: (turnSlides: Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
@@ -240,12 +239,6 @@ internal fun DeskContent(
     }
     LaunchedEffect(settled) {
         if (settled) lastPageTouch = SystemClock.uptimeMillis()
-    }
-    LaunchedEffect(currentPage, device.online) {
-        onActiveRemotePageChanged(device.online && currentPage == DeskPage.Remote)
-    }
-    DisposableEffect(Unit) {
-        onDispose { onActiveRemotePageChanged(false) }
     }
     LaunchedEffect(slideKeyTick) {
         if (slideKeyTick > 0) lastPageTouch = SystemClock.uptimeMillis()
@@ -689,6 +682,7 @@ internal fun DeskContent(
                         onOpenGamepadOverlay = onOpenGamepad,
                         onBusyChange = { remoteBusy = it },
                         onSwipeLockChange = { remoteSwipeLock = it },
+                        onVolumeKeysChange = onVolumeKeysChange,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
