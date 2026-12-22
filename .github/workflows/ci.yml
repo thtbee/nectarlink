@@ -147,6 +147,26 @@ jobs:
         if: needs.changes.outputs.core == 'true'
         shell: bash
         run: cargo test --locked $CORE_CRATES
+      # Test builds stay on 127.0.0.1; these need mDNS or a default route.
+      - name: Tests on the real network
+        if: needs.changes.outputs.core == 'true'
+        shell: bash
+        env:
+          NECTARLINK_LOOPBACK_ONLY: "0"
+        run: |
+          set -euo pipefail
+          cargo test --locked $CORE_CRATES --lib -- --ignored --exact \
+            node::away_tests::the_home_relay_publisher_outlives_mdns_pace_changes \
+            node::away_tests::usb_only_stops_mdns_that_is_already_running_and_turning_it_off_starts_it_again \
+            node::away_tests::an_offline_peer_backs_off_to_the_max_with_one_mdns_restart \
+            node::away_tests::a_phone_with_its_screen_off_does_not_restart_mdns_for_an_offline_peer \
+            node::away_tests::screen_off_slows_mdns_without_stopping_discovery_and_screen_on_restores_it \
+            node::away_tests::the_name_is_on_the_lan_only_while_pairing_is_possible \
+            node::tests::seen_on_lan_tests::closed_mdns_resolver_does_not_swallow_passive_discovery \
+            pairing::tests::the_default_route_address_is_a_real_one 2>&1 | tee "$RUNNER_TEMP/network.log"
+          # A renamed test would match nothing and pass quietly.
+          grep -q "test result: ok. 8 passed" "$RUNNER_TEMP/network.log" ||
+            { echo "::error::expected all 8 network tests to run"; exit 1; }
       # The Android app's Kotlin bindings change only when the ffi surface
       # does, on purpose (core/nectarlink-ffi/kotlin-bindings.sha256).
       - name: The ffi's Kotlin bindings are the recorded ones

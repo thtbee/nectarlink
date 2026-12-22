@@ -90,6 +90,8 @@ fn command(dir: &Path, args: &[&str]) -> Command {
     for key in CLEARED_ENV {
         cmd.env_remove(key);
     }
+    // Nothing listens on the network, so Windows Firewall has nothing to ask about.
+    cmd.env("NECTARLINK_LOOPBACK_ONLY", "1");
     cmd
 }
 
@@ -206,7 +208,7 @@ fn run(dir: &Path, args: &[&str]) -> Ran {
 /// A UDP port nothing uses right now, for a node that has to be found again
 /// at the same address after it restarts.
 fn free_port() -> u16 {
-    UdpSocket::bind(("0.0.0.0", 0)).expect("bind a UDP port").local_addr().expect("local addr").port()
+    UdpSocket::bind(("127.0.0.1", 0)).expect("bind a UDP port").local_addr().expect("local addr").port()
 }
 
 // ---- Transcripts ----
@@ -454,7 +456,7 @@ struct Pair {
     tmp: tempfile::TempDir,
     phone: PathBuf,
     pc: PathBuf,
-    /// The phone's address on this machine's network, at `port`.
+    /// The phone's address on this machine, at `port`.
     phone_addr: SocketAddr,
     /// The port the phone keeps across restarts.
     port: u16,

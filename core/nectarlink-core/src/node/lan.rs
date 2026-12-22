@@ -122,6 +122,9 @@ pub(super) fn retry_lan_discovery(shared: &Arc<Shared>) {
 }
 
 pub(super) fn start_lan_discovery(shared: &Arc<Shared>) -> Result<()> {
+    if crate::loopback::only() {
+        return Ok(()); // mDNS listens on the network.
+    }
     {
         let _switch = lock(&shared.mdns_switch);
         let (_, cadence) = shared.desired_mdns_cadence();

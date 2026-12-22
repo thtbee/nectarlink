@@ -546,7 +546,7 @@ impl LocalSendState {
         let configured_port = self.configured_port;
 
         // Bind TCP listener synchronously via std::net::TcpListener or inside tokio task.
-        let std_listener = match std::net::TcpListener::bind((Ipv4Addr::UNSPECIFIED, configured_port)) {
+        let std_listener = match std::net::TcpListener::bind((crate::loopback::any_v4(), configured_port)) {
             Ok(l) => {
                 let _ = l.set_nonblocking(true);
                 Some(l)
@@ -614,7 +614,7 @@ impl LocalSendState {
         }
 
         // Spawn UDP multicast discovery + periodic announcer.
-        if !self.multicast {
+        if !self.multicast || crate::loopback::only() {
             return;
         }
         let weak = Arc::downgrade(shared);

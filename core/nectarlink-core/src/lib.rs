@@ -34,6 +34,7 @@ pub mod input_drops;
 mod link_test;
 pub mod linux_unlock;
 pub mod localsend;
+mod loopback;
 mod media;
 pub mod mic;
 mod mirror;
@@ -119,6 +120,7 @@ pub use localsend::{
     LOCALSEND_DEFAULT_PORT, LOCALSEND_MULTICAST_ADDR, LOCALSEND_PROTOCOL_VERSION, LocalSendPeer,
     peer_device_id as localsend_peer_device_id,
 };
+pub use loopback::stay_on_loopback;
 pub use media::{MediaAction, MediaError};
 pub use mic::{MicSink, TOGGLE as MIC_TOGGLE};
 pub use mirror::{

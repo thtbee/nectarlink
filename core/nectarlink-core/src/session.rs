@@ -523,7 +523,9 @@ impl Session {
             .paths()
             .iter()
             .filter_map(|p| match p.remote_addr() {
-                iroh::TransportAddr::Ip(addr) if !self.is_usb_addr(addr) && !addr.ip().is_loopback() => {
+                iroh::TransportAddr::Ip(addr)
+                    if !self.is_tunnel_addr(addr) && !crate::loopback::is_this_computer(addr.ip()) =>
+                {
                     Some(*addr)
                 }
                 _ => None,

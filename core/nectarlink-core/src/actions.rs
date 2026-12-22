@@ -277,7 +277,7 @@ pub(crate) async fn wake(
 
     let targets =
         wake_targets(&info, &record.last_addrs, extra_targets, |ip| shared.is_lan_peer_ip(peer, ip));
-    let sock = tokio::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
+    let sock = tokio::net::UdpSocket::bind((crate::loopback::any_v4(), 0))
         .await
         .map_err(|e| Error::Network(format!("can't bind Wake-on-LAN UDP socket: {e}")))?;
     if let Err(e) = sock.set_broadcast(true) {

@@ -13,7 +13,7 @@ impl Shared {
             .filter(|a| {
                 if self.is_usb_addr_for(peer, a) {
                     true
-                } else if usb_only || a.ip().is_loopback() {
+                } else if usb_only || crate::loopback::is_this_computer(a.ip()) {
                     false
                 } else {
                     allow_wan || self.is_lan_peer_ip(peer, a.ip())
@@ -41,7 +41,7 @@ impl Shared {
                 .last_addrs
                 .iter()
                 .copied()
-                .filter(|a| !a.ip().to_canonical().is_loopback() && self.is_lan_peer_ip(peer, a.ip()))
+                .filter(|a| !crate::loopback::is_this_computer(a.ip()) && self.is_lan_peer_ip(peer, a.ip()))
                 .collect();
             if lan_only.len() != record.last_addrs.len()
                 && let Some(seen) = record.last_seen

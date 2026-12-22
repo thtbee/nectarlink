@@ -176,6 +176,7 @@ impl ActionHost for Host {
 }
 
 fn config(dir: &TempDir, name: &str, kind: DeviceKind) -> NodeConfig {
+    nectarlink_core::stay_on_loopback();
     let mut cfg = NodeConfig::new(
         dir.path().to_path_buf(),
         DeviceInfo {

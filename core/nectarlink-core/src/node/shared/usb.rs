@@ -8,7 +8,7 @@ impl Shared {
         self.endpoint
             .bound_sockets()
             .into_iter()
-            .find(|addr| addr.is_ipv4() && addr.ip().is_unspecified() && addr.port() != 0)
+            .find(|addr| addr.is_ipv4() && crate::loopback::is_open_to_others(addr.ip()) && addr.port() != 0)
             .map(|addr| addr.port())
     }
 

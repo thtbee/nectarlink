@@ -26,7 +26,7 @@ impl Ports {
     }
 
     pub(super) fn of(bound: &[SocketAddr]) -> Option<Ports> {
-        let v4 = bound.iter().find(|a| a.is_ipv4() && a.ip().is_unspecified())?.port();
+        let v4 = bound.iter().find(|a| a.is_ipv4() && crate::loopback::is_open_to_others(a.ip()))?.port();
         let v6 = bound.iter().find(|a| a.is_ipv6() && a.ip().is_unspecified()).map(SocketAddr::port);
         Some(Ports { v4, v6 })
     }
@@ -92,14 +92,21 @@ pub(super) async fn bind_endpoint(
     if let Some(pinned) = pin_first_path {
         builder = builder.path_selector(std::sync::Arc::new(crate::test_support::PinFirstPath::new(pinned)));
     }
-    if !config.away_mode || ports.is_some() {
+    let loopback_only = crate::loopback::only();
+    if !config.away_mode || ports.is_some() || loopback_only {
         builder = builder.clear_ip_transports();
     }
     #[cfg(target_os = "linux")]
-    if let Some(name) = config.network_interface.as_deref().filter(|name| !name.is_empty()) {
+    if let Some(name) = config.network_interface.as_deref().filter(|name| !name.is_empty() && !loopback_only)
+    {
         builder = crate::direct_network::bind_lan_interface(builder, name, config.away_mode)?;
     }
-    if !config.away_mode {
+    if loopback_only {
+        builder = builder
+            .portmapper_config(PortmapperConfig::Disabled)
+            .bind_addr(SocketAddr::from(([127, 0, 0, 1], ports.map_or(0, |p| p.v4))))
+            .map_err(crate::error::net)?;
+    } else if !config.away_mode {
         let v4_port = ports.map_or(0, |p| p.v4);
         builder = builder
             .portmapper_config(PortmapperConfig::Disabled)
