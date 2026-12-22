@@ -556,12 +556,15 @@ Item {
             applyComposeTarget()
         }
     }
-    // Leaving the page closes the open conversation.
+    // Leaving the page closes the open conversation, but not an unsent new one.
     onActiveChanged: {
         if (active) {
             load()
         } else {
-            closeChat()
+            // A new message with something in it stays open: looking up a
+            // number in Calls and coming back mustn't lose who it's to.
+            if (!composing || (composeRecipients.length === 0 && composer.input.text.trim().length === 0))
+                closeChat()
             threadSel.clear()
         }
     }

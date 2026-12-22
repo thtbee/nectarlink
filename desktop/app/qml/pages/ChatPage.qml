@@ -23,6 +23,23 @@ Item {
         : ""
     // The note of this PC's being changed in the box ("" for none).
     property string editingId: ""
+    // The new note that was in the box when the change began: back after it.
+    property string keptNote: ""
+    // The device the box's text is for. What's typed to one stays when you
+    // look at another, or at another page (the app keeps it, as Messages' does).
+    property string draftDevice: ""
+    function draftKey(device) { return "chat|" + device }
+    function saveDraft() {
+        stopEditing()
+        if (draftDevice.length > 0)
+            Messages.saveDraft(draftKey(draftDevice), input.text)
+    }
+    function showDraft() {
+        draftDevice = deviceId
+        input.text = deviceId.length > 0 ? Messages.draft(draftKey(deviceId)) : ""
+    }
+    // A note that didn't go out, before whatever was typed since.
+    function putBack(note, typed) { return typed.trim().length > 0 ? note + "\n" + typed : note }
     // A note's text is at most this long.
     readonly property int maxChars: 8192
     readonly property int typedChars: Array.from(input.text).length
@@ -43,27 +60,33 @@ Item {
         itemMenu.close()
         itemMenu.target = null
         pictureViewer.close()
-        stopEditing()
-        input.text = ""
+        saveDraft()
+        showDraft()
         ChatModel.device = deviceId
         noteList.followLatest = true
     }
     Component.onCompleted: {
+        showDraft()
         ChatModel.device = deviceId
         ChatModel.setInFront(inFront)
         input.forceActiveFocus()
     }
     Component.onDestruction: {
+        saveDraft()
         ChatModel.setInFront(false)
         ChatModel.device = ""
     }
 
     Connections {
         target: ChatModel
-        // Not sent: back in the box, unless something else was typed since.
-        function onSendFailed(text) {
-            if (input.text.length === 0 && page.editingId.length === 0)
-                input.text = text
+        // Not sent: back in the box of the device it was for.
+        function onSendFailed(device, text) {
+            if (device !== page.deviceId)
+                Messages.saveDraft(page.draftKey(device), page.putBack(text, Messages.draft(page.draftKey(device))))
+            else if (page.editingId.length > 0)
+                page.keptNote = page.putBack(text, page.keptNote)
+            else
+                input.text = page.putBack(text, input.text)
         }
     }
 
@@ -93,6 +116,8 @@ Item {
     }
 
     function startEditing(noteId, text) {
+        if (editingId.length === 0)
+            keptNote = input.text
         editingId = noteId
         input.text = text
         input.cursorPosition = input.length
@@ -102,7 +127,8 @@ Item {
         if (editingId.length === 0)
             return
         editingId = ""
-        input.text = ""
+        input.text = keptNote
+        keptNote = ""
     }
 
     // Context menu for a note or attachment (#1302).
@@ -158,8 +184,7 @@ Item {
             return
         if (editingId.length > 0) {
             ChatModel.edit(editingId, text)
-            editingId = ""
-            input.text = ""
+            stopEditing()
             return
         }
         if (ChatModel.sending)
@@ -416,6 +441,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 FieldArea {
                     id: input
+                    objectName: "chatInput"
                     width: inputScroll.width
                     readOnly: !page.canWrite
                     Accessible.name: page.editingId.length > 0 ? qsTr("Editing note") : qsTr("Note to %1").arg(page.name)

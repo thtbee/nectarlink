@@ -164,7 +164,7 @@ pub mod qobject {
 
         /// A note couldn't be sent: its text, to put back in the box.
         #[qsignal]
-        fn send_failed(self: Pin<&mut ChatModel>, text: QString);
+        fn send_failed(self: Pin<&mut ChatModel>, device: QString, text: QString);
     }
 
     impl cxx_qt::Threading for ChatModel {}
@@ -411,11 +411,13 @@ impl qobject::ChatModel {
         }
         self.as_mut().set_sending(true);
         let qt = self.qt_thread();
+        // The device it was for: another may be shown by the time it fails.
+        let device = peer.to_string();
         chat::send(peer, text, move |failed| {
             let _ = qt.queue(move |mut object| {
                 object.as_mut().set_sending(false);
                 if let Some(text) = failed {
-                    object.send_failed(QString::from(&text));
+                    object.send_failed(QString::from(&device), QString::from(&text));
                 }
             });
         });

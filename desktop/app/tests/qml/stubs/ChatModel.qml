@@ -38,7 +38,7 @@ ListModel {
         asked = []
     }
 
-    signal sendFailed(string text)
+    signal sendFailed(string device, string text)
 
     function send(text) { ask("send", text) }
     function edit(noteId, text) { ask("edit", noteId, text) }
