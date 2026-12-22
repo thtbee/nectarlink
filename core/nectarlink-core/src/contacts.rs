@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
-    messages::{Contact, ContactsChanged, ContactsList, ContactsListGet, contacts, types},
+    messages::{
+        Contact, ContactsChanged, ContactsList, ContactsListGet, contacts, is_oversized_picture, types,
+    },
 };
 
 use crate::{Error, Result, events::NodeEvent, node::Shared, session::Session};
@@ -60,7 +62,7 @@ pub(crate) async fn list(
     contacts.truncate(limit as usize);
     for c in &mut contacts {
         c.numbers.truncate(contacts::MAX_NUMBERS);
-        if c.photo.as_ref().is_some_and(|p| p.len() > contacts::MAX_PHOTO_BYTES) {
+        if c.photo.as_ref().is_some_and(|p| p.len() > contacts::MAX_PHOTO_BYTES || is_oversized_picture(p)) {
             c.photo = None;
         }
     }
@@ -108,7 +110,10 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         let mut items = platform.contacts(query.as_deref(), offset, limit)?;
         for c in &mut items {
             c.numbers.truncate(contacts::MAX_NUMBERS);
-            if c.photo.as_ref().is_some_and(|p| p.len() > contacts::MAX_PHOTO_BYTES) {
+            if c.photo
+                .as_ref()
+                .is_some_and(|p| p.len() > contacts::MAX_PHOTO_BYTES || is_oversized_picture(p))
+            {
                 c.photo = None;
             }
         }

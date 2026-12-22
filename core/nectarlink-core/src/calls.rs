@@ -13,7 +13,7 @@ use nectarlink_protocol::{
     Envelope, ErrorCode, ProtocolError,
     messages::{
         CallAction, CallDial, CallLog, CallLogChanged, CallLogEntry, CallLogGet, CallSims, CallState, calls,
-        is_dtmf_digit, types,
+        is_dtmf_digit, is_oversized_picture, types,
     },
 };
 
@@ -366,7 +366,7 @@ pub(crate) async fn log(
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::CALL_LOG)?;
     entries.truncate(limit as usize);
     for e in &mut entries {
-        if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES) {
+        if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES || is_oversized_picture(p)) {
             e.photo = None;
         }
     }
@@ -426,7 +426,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
     let peer = session.peer;
     match env.t.as_str() {
         types::CALL_STATE => {
-            let call: CallState = env.body()?;
+            let mut call: CallState = env.body()?;
+            call.photo = call.photo.filter(|p| !is_oversized_picture(p));
             if call.says_no_call() {
                 shared.end_shown_call(peer, None);
                 return Ok(true);
@@ -538,7 +539,10 @@ async fn answer_log_or_dial(shared: &Arc<Shared>, session: &Session, env: &Envel
             tokio::task::spawn_blocking(move || {
                 let mut entries = platform.call_log(before, limit)?;
                 for e in &mut entries {
-                    if e.photo.as_ref().is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES) {
+                    if e.photo
+                        .as_ref()
+                        .is_some_and(|p| p.len() > calls::MAX_LOG_PHOTO_BYTES || is_oversized_picture(p))
+                    {
                         e.photo = None;
                     }
                 }

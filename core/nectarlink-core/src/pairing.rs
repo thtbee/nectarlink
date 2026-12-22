@@ -482,6 +482,9 @@ pub(crate) async fn start_nearby(shared: &Arc<Shared>, peer: DeviceId) -> Result
         let commit = PairCommit { device: local_device(shared), c: proto::commitment(&n_a).to_vec() };
         send_env(&mut send, Envelope::new(types::PAIR_COMMIT, &commit)?).await?;
         let nonce: PairNonce = recv_env(&mut recv, STEP_TIMEOUT).await?.expect_body(types::PAIR_NONCE)?;
+        if nonce.n_b.len() != NONCE_LEN {
+            return Err(Error::Protocol("a pairing nonce of the wrong length".into()));
+        }
         send_env(&mut send, Envelope::new(types::PAIR_REVEAL, &PairReveal { n_a: n_a.to_vec() })?).await?;
 
         // We are A (initiator), the host is B.
@@ -756,7 +759,7 @@ async fn accept_nearby(
         .map_err(|e| (e, Stage::NonceSent))?
         .expect_body(types::PAIR_REVEAL)
         .map_err(|e| (Error::from(e), Stage::NonceSent))?;
-    if !proto::verify_commitment(&commit.c, &reveal.n_a) {
+    if reveal.n_a.len() != NONCE_LEN || !proto::verify_commitment(&commit.c, &reveal.n_a) {
         send_env(send, Envelope::error(ErrorCode::Denied, "commitment mismatch"))
             .await
             .map_err(|e| (e, Stage::NonceSent))?;

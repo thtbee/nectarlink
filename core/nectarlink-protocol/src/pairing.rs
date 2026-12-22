@@ -22,12 +22,23 @@ const PROOF_LABEL: &[u8] = b"nectarlink-pair-v0";
 const SAS_LABEL: &[u8] = b"nectarlink-sas-v0";
 
 /// Contents of the pairing QR code shown by the PC.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PairingUri {
     pub id: DeviceId,
     pub secret: [u8; SECRET_LEN],
     pub name: String,
     pub addrs: Vec<SocketAddr>,
+}
+
+/// Never prints the secret, which pairs whoever has it.
+impl std::fmt::Debug for PairingUri {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PairingUri")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("addrs", &self.addrs)
+            .finish()
+    }
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

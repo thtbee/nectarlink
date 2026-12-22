@@ -34,18 +34,18 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
         };
         session.traffic.received(&env.t, received_len);
-        let env = if env.re.is_some() {
+        if env.re.is_some() {
             #[cfg(feature = "test-support")]
             if let Some(shared) = shared.upgrade() {
                 shared.holds.pass(&format!("reply:{}", env.t)).await;
             }
-            match session.complete(env) {
-                Ok(()) => continue,
-                Err(env) => env,
+            // An answer nobody waits for any more isn't a request, though many have the
+            // same type as one.
+            if let Err(late) = session.complete(env) {
+                tracing::debug!(peer = %session.peer.short(), t = %late.t, "an answer came too late");
             }
-        } else {
-            env
-        };
+            continue;
+        }
         let Some(shared) = shared.upgrade() else { return };
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not over Bluetooth");

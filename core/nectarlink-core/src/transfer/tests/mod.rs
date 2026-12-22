@@ -12,6 +12,11 @@ fn names_are_made_safe() {
     assert_eq!(safe_file_name(r"C:\Users\x\report.pdf"), "report.pdf");
     assert_eq!(safe_file_name("../../etc/passwd"), "passwd");
     assert_eq!(safe_file_name("a\nb"), "a_b");
+    // Marks that reverse text would hide the ending; joiners are part of some scripts.
+    assert_eq!(safe_file_name("photo\u{202E}gnp.exe"), "photo_gnp.exe");
+    assert_eq!(storable_name("a\u{200F}b\u{2067}.txt"), "a_b_.txt");
+    assert_eq!(safe_file_name("می\u{200C}خواهم.pdf"), "می\u{200C}خواهم.pdf");
+    assert_eq!(shown_name("invoice\u{202E}fdp.exe"), "invoice_fdp.exe");
     assert_eq!(safe_file_name(".."), "file");
     assert_eq!(safe_file_name(""), "file");
     assert!(safe_file_name(&"é".repeat(300)).len() <= files::MAX_NAME_BYTES);

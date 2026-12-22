@@ -261,7 +261,11 @@ impl NotificationConversation {
             self.id = None;
         }
         self.unnamed &= self.group;
-        if self.avatar.as_ref().is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES) {
+        if self
+            .avatar
+            .as_ref()
+            .is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES || super::is_oversized_picture(a))
+        {
             self.avatar = None;
         }
         let mut cleaned = Vec::with_capacity(self.messages.len().min(CONVERSATION_MESSAGES));
@@ -272,7 +276,10 @@ impl NotificationConversation {
             };
             m.text = text;
             m.sender = if m.self_sent { None } else { clean_text(m.sender, SENDER_CHARS) };
-            if m.avatar.as_ref().is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES) {
+            if m.avatar
+                .as_ref()
+                .is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES || super::is_oversized_picture(a))
+            {
                 m.avatar = None;
             }
             cleaned.push(m);
@@ -403,7 +410,11 @@ impl Notification {
             !a.id.is_empty() && a.id.len() <= ACTION_ID_BYTES && !a.title.trim().is_empty()
         });
         self.actions.truncate(ACTIONS);
-        if self.icon.as_ref().is_some_and(|i| i.is_empty() || i.len() > ICON_BYTES) {
+        if self
+            .icon
+            .as_ref()
+            .is_some_and(|i| i.is_empty() || i.len() > ICON_BYTES || super::is_oversized_picture(i))
+        {
             self.icon = None;
         }
         if self.image.as_ref().is_some_and(|i| !valid_jpeg_within(i, IMAGE_BYTES, IMAGE_SIDE)) {

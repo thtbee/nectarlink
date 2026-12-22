@@ -93,7 +93,12 @@ impl MediaPlayer {
         if self.art_key.as_ref().is_some_and(|k| k.is_empty() || k.len() > ART_KEY_BYTES) {
             self.art_key = None;
         }
-        if self.art_key.is_none() || self.art.as_ref().is_some_and(|a| a.is_empty() || a.len() > ART_BYTES) {
+        if self.art_key.is_none()
+            || self
+                .art
+                .as_ref()
+                .is_some_and(|a| a.is_empty() || a.len() > ART_BYTES || super::is_oversized_picture(a))
+        {
             self.art = None;
         }
         Some(self)
@@ -132,7 +137,7 @@ pub mod media_watch {
 
 /// A video file a PC player plays, offered with `media.watch` for the phone
 /// to play itself (`docs/protocol/media.md` §4).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WatchFile {
     /// Its file name, for the phone's player to tell the format by.
     pub name: String,
@@ -141,6 +146,13 @@ pub struct WatchFile {
     /// Where the PC had got to, milliseconds.
     #[serde(default)]
     pub position: u64,
+}
+
+/// Never prints the file's name.
+impl std::fmt::Debug for WatchFile {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WatchFile").field("size", &self.size).field("position", &self.position).finish()
+    }
 }
 
 impl WatchFile {
@@ -168,7 +180,7 @@ pub struct MediaFileMeta {
 
 /// Body of `media.watch`: a PC offers to stream what a player of its own
 /// plays to the phone.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MediaWatch {
     /// The PC's ID for the player, as in `media.state`.
     pub player: String,
@@ -179,6 +191,17 @@ pub struct MediaWatch {
     /// watching the PC's stream.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<WatchFile>,
+}
+
+/// Never prints what is played.
+impl std::fmt::Debug for MediaWatch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MediaWatch")
+            .field("player", &self.player)
+            .field("title", &self.title.is_some())
+            .field("file", &self.file)
+            .finish()
+    }
 }
 
 impl MediaWatch {

@@ -9,8 +9,8 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN,
     messages::{
         CallSims, SmsAttachment, SmsChanged, SmsDelete, SmsMarkRead, SmsMarkUnread, SmsMessage, SmsMessages,
-        SmsMessagesGet, SmsPartData, SmsPartGet, SmsSend, SmsThread, SmsThreads, SmsThreadsGet, calls, sms,
-        types,
+        SmsMessagesGet, SmsPartData, SmsPartGet, SmsSend, SmsThread, SmsThreads, SmsThreadsGet, calls,
+        is_oversized_picture, sms, types,
     },
 };
 
@@ -73,7 +73,7 @@ pub(crate) async fn threads(shared: &Shared, session: &Session, limit: u32) -> R
         session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect_body(types::SMS_THREADS)?;
     threads.truncate(limit as usize);
     for t in &mut threads {
-        if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES) {
+        if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p)) {
             t.photo = None;
         }
     }
@@ -302,7 +302,10 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                     })?;
                 }
                 for t in &mut threads {
-                    if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES) {
+                    if t.photo
+                        .as_ref()
+                        .is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p))
+                    {
                         t.photo = None;
                     }
                 }

@@ -638,7 +638,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         id: offer.id.clone(),
         device: peer,
         direction: Direction::Incoming,
-        names: items(&offer.files),
+        names: items(&offer.files).iter().map(|name| shown_name(name)).collect(),
         files: offer.files.len(),
         total: offer.total_size(),
         done: have.iter().sum(),

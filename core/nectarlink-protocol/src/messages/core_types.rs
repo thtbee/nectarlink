@@ -414,7 +414,7 @@ impl ScreenShape {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct DeviceInfo {
     pub name: String,
     pub kind: DeviceKind,
@@ -439,16 +439,38 @@ pub struct DeviceInfo {
     pub install_id: Option<String>,
 }
 
+/// Never prints the install ID: it tells the device apart for good.
+impl std::fmt::Debug for DeviceInfo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeviceInfo")
+            .field("name", &self.name)
+            .field("kind", &self.kind)
+            .field("os", &self.os)
+            .field("os_ver", &self.os_ver)
+            .field("model", &self.model)
+            .field("accent", &self.accent)
+            .field("screen", &self.screen)
+            .field("install_id", &self.install_id.is_some())
+            .finish()
+    }
+}
+
 /// A device's name or model, at most, in characters.
 pub const MAX_DEVICE_NAME_CHARS: usize = 64;
 /// A device's OS name or version, at most, in characters.
 pub const MAX_DEVICE_OS_CHARS: usize = 32;
 
+/// Whether `c` is one of the invisible marks that reorder text: with one in it, a name can
+/// show reversed (`invoice` + U+202E + `fdp.exe` reads as `invoiceexe.pdf`). Joiners aren't
+/// among them; some scripts need those.
+pub fn is_direction_mark(c: char) -> bool {
+    matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
 /// `text` without control characters or the invisible marks that reorder
 /// text (a name could otherwise show reversed or disguised), cut to
 /// `max_chars` and trimmed.
 fn clean_device_text(text: &str, max_chars: usize) -> String {
-    let is_direction_mark = |c: char| matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
     let clean: String =
         text.chars().filter(|c| !c.is_control() && !is_direction_mark(*c)).take(max_chars).collect();
     clean.trim().to_owned()
@@ -644,11 +666,18 @@ pub struct Empty {}
 
 // ---- Pairing (protocol §9) ----
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct PairRequest {
     pub device: DeviceInfo,
     #[serde(with = "serde_bytes")]
     pub proof: Vec<u8>,
+}
+
+/// Never prints the proof.
+impl std::fmt::Debug for PairRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PairRequest").field("device", &self.device).field("proof", &self.proof.len()).finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

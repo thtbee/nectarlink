@@ -17,7 +17,7 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
         ErrorBody, FileEntry, FilesAccept, FilesControl, FilesOffer, StreamHeader, clip, files,
-        is_valid_file_name, is_valid_folder, mirror, types,
+        is_direction_mark, is_valid_file_name, is_valid_folder, mirror, types,
     },
     read_frame, write_frame,
 };
@@ -238,13 +238,23 @@ fn items(entries: &[FileEntry]) -> Vec<String> {
     items
 }
 
+/// A name from another device as it's shown: like [`safe_file_name`], it can't hide its
+/// ending. The offer itself is taken as it is, so older senders' names still work.
+fn shown_name(name: &str) -> String {
+    name.chars().map(|c| if is_direction_mark(c) { '_' } else { c }).collect()
+}
+
 /// A name Windows can store: no reserved device names (`CON`, `COM1`…),
 /// characters it rejects (including `:`, which would make the name a drive
-/// prefix or an alternate data stream), or trailing dots and spaces.
+/// prefix or an alternate data stream), marks that reorder text (they'd hide the real
+/// ending), or trailing dots and spaces.
 pub fn storable_name(name: &str) -> String {
     let mut clean: String = name
         .chars()
-        .map(|c| if matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') { '_' } else { c })
+        .map(|c| {
+            let odd = matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || is_direction_mark(c);
+            if odd { '_' } else { c }
+        })
         .collect();
     while clean.ends_with(['.', ' ']) {
         clean.pop();
@@ -275,8 +285,12 @@ pub enum FileSource {
 /// A file name the spec allows, from whatever the sender has.
 pub fn safe_file_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    let mut clean: String =
-        base.chars().map(|c| if c.is_control() { '_' } else { c }).collect::<String>().trim().to_owned();
+    let mut clean: String = base
+        .chars()
+        .map(|c| if c.is_control() || is_direction_mark(c) { '_' } else { c })
+        .collect::<String>()
+        .trim()
+        .to_owned();
     while clean.len() > files::MAX_NAME_BYTES {
         clean.pop();
     }

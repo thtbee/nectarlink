@@ -204,7 +204,7 @@ impl DiagPart {
 
 /// Body of `diag.log`: the answer to a `diag.ask` that asked for the log,
 /// once this device's user has answered. `ask` is that request's `nonce`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiagLog {
     pub ask: u64,
     /// The user said no (or didn't answer in time).
@@ -212,6 +212,17 @@ pub struct DiagLog {
     pub declined: bool,
     #[serde(default)]
     pub lines: Vec<String>,
+}
+
+/// Never prints the lines.
+impl std::fmt::Debug for DiagLog {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DiagLog")
+            .field("ask", &self.ask)
+            .field("declined", &self.declined)
+            .field("lines", &self.lines.len())
+            .finish()
+    }
 }
 
 impl DiagLog {

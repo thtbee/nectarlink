@@ -122,11 +122,16 @@ fn unix_now() -> u64 {
 /// it served again later; one without that, or written long ago, isn't
 /// signed.
 fn check_stamp(stamp: Stamp, now: u64) -> Result<(), String> {
-    let (Some(_), Some(signed_at)) = (stamp.seq, stamp.signed_at) else {
+    let (Some(seq), Some(signed_at)) = (stamp.seq, stamp.signed_at) else {
         return Err("the feed has no \"seq\" and \"signed_at\"; write it with write-feed.py".into());
     };
     if signed_at.abs_diff(now) > STAMP_SLACK {
         return Err(format!("the feed says it's signed at {signed_at}, but it's {now} now"));
+    }
+    // It's the time too. Every install refuses a feed with a lower one than it has taken,
+    // so a slip here would stop updates on the channel for good.
+    if seq.abs_diff(now) > STAMP_SLACK {
+        return Err(format!("the feed's \"seq\" is {seq}, but it's {now} now"));
     }
     Ok(())
 }
@@ -153,5 +158,7 @@ mod tests {
         assert!(check_stamp(stamp(None, None), now).is_err());
         assert!(check_stamp(stamp(Some(now), Some(now - 2 * STAMP_SLACK)), now).is_err());
         assert!(check_stamp(stamp(Some(now), Some(now + 2 * STAMP_SLACK)), now).is_err());
+        assert!(check_stamp(stamp(Some(now * 1000), Some(now)), now).is_err(), "milliseconds");
+        assert!(check_stamp(stamp(Some(now - 2 * STAMP_SLACK), Some(now)), now).is_err());
     }
 }
