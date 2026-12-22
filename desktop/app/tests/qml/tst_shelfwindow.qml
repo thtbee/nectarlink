@@ -242,6 +242,8 @@ Item {
             tryVerify(() => flick.contentHeight > 59 * 60)
             tryVerify(() => builtRows().indexOf("c15") >= 0, 5000, "a screen ahead")
             compare(flick.contentY, 0)
+            // Its rows are all at the top until the next frame lays them out.
+            verify(waitForPolish(shelf, 1000))
             root.named(shelf, "shelfClipSend_c15").forceActiveFocus(Qt.TabFocusReason)
             verify(flick.contentY > 0)
             tryVerify(() => builtRows().indexOf("c20") >= 0, 5000, "more to Tab to")
