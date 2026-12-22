@@ -145,10 +145,16 @@ impl NectarlinkNode {
         Ok(self.node.delete_timeline_entry(id)?)
     }
 
-    /// Clears all timeline entries.
+    /// Clears the timeline. The chats' notes stay ([`Self::clear_chat_notes`] clears those).
     pub fn clear_timeline(&self) -> Result<()> {
         let _ = self.node.clear_timeline()?;
         Ok(())
+    }
+
+    /// Deletes every note of the chat with this device here. Its files stay on the
+    /// timeline, and the other device keeps its copy.
+    pub fn clear_chat_notes(&self, device_id: String) -> Result<()> {
+        Ok(self.node.clear_chat_notes(parse_id(&device_id)?)?)
     }
 
     /// Updates a timeline entry matching `ref_id` (e.g. after publishing an

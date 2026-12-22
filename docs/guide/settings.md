@@ -422,13 +422,13 @@ History, caches and what leaves this PC.
 | **Clipboard history** | **On** (default) / up to 50 clips, kept 7 days (both set in Clipboard) / 128 MB of images | Toggles the encrypted local clipboard history (Windows DPAPI or the macOS Keychain; on Linux only file permissions protect it) (`clipboard_history.enc` and `clipboard_images/<id>.enc`) and provides a **Clear** button. |
 | **Notification history** | **On** (default) / up to 300 alerts a day, at most 3,000 | Keeps dismissed phone notifications (`notification-history.json`) and cached notification images on this PC, with a **Clear** button. |
 | **Keep notification history for** | **1 day** (default), 3 days, 1 week or 30 days | How long notification history is kept before it's removed. Cached images stay a day longer. |
-| **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. |
-| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s own limit still applies, and your other devices keep their copies. |
+| **Cross-device timeline** | `30d`, `90d` (default), `1y`, `All` (max 5,000 items) | Sets how long `Timeline` activity entries are kept before auto-purging, with **Open** and **Clear** buttons. Messages in your chats stay: they have their own setting. |
+| **Delete chat notes after** | **Off** (default), 1 day, 1 week or 30 days | Deletes chat notes on this PC once they're older than this. A shorter period asks first and says how many notes go. Files stay, the `Timeline`'s limit and **Clear** don't touch chat notes, and your other devices keep their copies. |
 | **Cached messages** | Kept 90 days | Shows the count and disk size of cached SMS and Unified Conversation threads and MMS attachments, with a **Clear** button. |
 | **Photo thumbnails** | Kept 30 days | Shows the count and disk size of cached gallery thumbnails in `%LOCALAPPDATA%\Nectarlink\cache\photos-thumbs\`, with a **Clear** button. |
 | **Transfer history** | Kept with `Timeline` | Shows the number of logged file transfer records and lets you **Clear** the log (never deletes saved files in `Downloads`). |
 | **Clear photo thumbnails when disconnected** | **Off** | Removes cached photo thumbnails as soon as a phone disconnects. |
-| **Clear all local history and caches** | **Clear everything...** button | Wipes clipboard history, `Timeline`, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
+| **Clear all local history and caches** | **Clear everything...** button | Wipes clipboard history, `Timeline`, chat notes, notification history, cached messages, photo thumbnails, and transfer history on this PC in one step while keeping your paired devices, settings, and downloaded files intact. |
 
 <p align="center">
   <img src="images/settings-storage.png" alt="Storage and privacy settings on Windows" width="760">
@@ -648,11 +648,11 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 | :--- | :--- | :--- |
 | **History › Notification history** | | Notifications go to your PCs live and aren't kept a second time on the phone. |
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
-| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). |
+| **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). **Clear** asks first. Messages in your chats stay: **Clear chat** in a chat's **⋮** deletes that chat's. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
-| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, transfer records and caches on this phone. Your paired devices and settings stay. |
+| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, transfer records and caches on this phone. Your paired devices and settings stay. |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; the Google Play build asks once when it first opens) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
 

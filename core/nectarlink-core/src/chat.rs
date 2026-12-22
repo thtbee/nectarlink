@@ -2,8 +2,9 @@
 //! The chat between two paired devices (#698, docs/protocol/chat.md): notes
 //! typed on one show on the other, beside the files, links and clips they
 //! already share. Each note is a timeline entry of kind `message`, its text
-//! in `detail` and `chat:<id>` in `ref_id`, so history, search and the
-//! timeline's retention apply to it as to everything else shared.
+//! in `detail` and `chat:<id>` in `ref_id`, so history and search
+//! apply to it as to everything else shared. Clearing the timeline and its
+//! limits leave notes: they have their own.
 //!
 //! A note is changed only by the device that wrote it, and deleted by
 //! either; both act only on notes of the chat with the device that asks.

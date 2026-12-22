@@ -62,7 +62,7 @@ The chat between two devices shows the files, photos and recordings they sent ea
 
 Hover a note on the PC (or right-click it, or press and hold on a touch screen) to copy its text, edit a note this PC sent, or delete that single note after confirming. A long press on the phone, or right-clicking or hovering a file on the PC, still offers Open, Show in folder or Share, and Remove from chat.
 
-**Clear chat** in the PC's title bar deletes all of the chat's notes on this PC. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in **Settings › Storage and privacy**.
+**Clear chat**, in the PC's title bar or a chat's **⋮** on the phone, deletes all of the chat's notes on that device. Files stay, and the other device keeps its copy. To let old notes go on their own, pick a period under **Delete chat notes after** in the PC's **Settings › Storage and privacy**. Clearing the Timeline leaves chats alone.
 
 ### Browsing the Phone's Files in NectarLink
 
