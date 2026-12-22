@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! HTTPS GET and download using system curl on macOS.
 
-use std::path::Path;
+use std::{
+    io::{Read as _, Write as _},
+    path::Path,
+    process::{Command, ExitStatus, Stdio},
+    time::Duration,
+};
 
 fn validate_https(url: &str) -> Result<(), String> {
     if !url.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("https://")) {
@@ -10,9 +15,12 @@ fn validate_https(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn curl_get_args(url: &str) -> [&str; 13] {
+/// Every call starts with `-q`: the user's own `~/.curlrc` could change what
+/// curl prints.
+fn curl_get_args(url: &str) -> [&str; 14] {
     [
-        "-s",
+        "-q",
+        "-sS",
         "-L",
         "-f",
         "--proto",
@@ -28,8 +36,9 @@ fn curl_get_args(url: &str) -> [&str; 13] {
     ]
 }
 
-fn curl_download_args(limit_str: &str) -> [&str; 17] {
+fn curl_download_args(limit_str: &str) -> [&str; 18] {
     [
+        "-q",
         "-s",
         "-L",
         "-f",
@@ -50,17 +59,51 @@ fn curl_download_args(limit_str: &str) -> [&str; 17] {
     ]
 }
 
-pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
-    validate_https(url)?;
-    let output =
-        std::process::Command::new("curl").args(curl_get_args(url)).output().map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        return Err(format!("curl error: {}", String::from_utf8_lossy(&output.stderr)));
+/// Runs `cmd` with `stdin` as its input and returns how it ended, what it
+/// printed and its errors. Stops it once it has printed more than `limit`
+/// bytes, and never leaves it running.
+fn run_limited(
+    cmd: &mut Command,
+    stdin: &[u8],
+    limit: usize,
+) -> Result<(ExitStatus, Vec<u8>, String), String> {
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("curl isn't available: {e}"))?;
+    let sent = child.stdin.take().map_or(Ok(()), |mut input| input.write_all(stdin));
+    let mut out = Vec::new();
+    let read =
+        child.stdout.take().map_or(Ok(0), |stdout| stdout.take(limit as u64 + 1).read_to_end(&mut out));
+    let too_large = out.len() > limit;
+    if too_large || read.is_err() {
+        let _ = child.kill();
     }
-    if output.stdout.len() > limit {
+    let mut errors = String::new();
+    if let Some(stderr) = child.stderr.take() {
+        let _ = stderr.take(4096).read_to_string(&mut errors);
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if too_large {
         return Err("too large".into());
     }
-    Ok(output.stdout)
+    read.map_err(|e| e.to_string())?;
+    // curl that ended early says why itself.
+    if status.success() {
+        sent.map_err(|e| e.to_string())?;
+    }
+    Ok((status, out, errors))
+}
+
+pub fn get(url: &str, limit: usize) -> Result<Vec<u8>, String> {
+    validate_https(url)?;
+    let (status, body, errors) = run_limited(Command::new("curl").args(curl_get_args(url)), &[], limit)?;
+    if !status.success() {
+        return Err(format!("curl error: {}", errors.trim()));
+    }
+    Ok(body)
 }
 
 /// Sends `body` as JSON to an `https://` URL with `headers` (name, value)
@@ -90,39 +133,28 @@ pub fn get_status(url: &str, limit: usize) -> Result<(u16, Vec<u8>), String> {
 /// Runs curl for `url` with `extra` arguments, `stdin` as its input, and
 /// returns the final status and the answer.
 fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Result<(u16, Vec<u8>), String> {
-    use std::{
-        io::Write as _,
-        process::{Command, Stdio},
-    };
     validate_https(url)?;
-    let mut child = Command::new("curl")
-        .args([
-            "-sS",
-            "--proto",
-            "=https",
-            "--proto-redir",
-            "=https",
-            "--connect-timeout",
-            "8",
-            "--max-time",
-            "20",
-        ])
-        .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
-        .args(extra)
-        .args(["--", url])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("curl isn't available: {e}"))?;
-    if let Some(mut input) = child.stdin.take() {
-        input.write_all(stdin).map_err(|e| e.to_string())?;
+    let mut curl = Command::new("curl");
+    curl.args([
+        "-q",
+        "-sS",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--connect-timeout",
+        "8",
+        "--max-time",
+        "20",
+    ])
+    .args(["-H", "Accept: application/json", "-w", "\n%{http_code}"])
+    .args(extra)
+    .args(["--", url]);
+    // Room for the status line `-w` adds.
+    let (status, out, _) = run_limited(&mut curl, stdin, limit.saturating_add(16))?;
+    if !status.success() {
+        return Err(format!("curl failed with status {status}"));
     }
-    let output = child.wait_with_output().map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        return Err(format!("curl failed with status {}", output.status));
-    }
-    let out = output.stdout;
     let split = out.iter().rposition(|&b| b == b'\n').ok_or("no status")?;
     let status = std::str::from_utf8(&out[split + 1..])
         .ok()
@@ -134,6 +166,9 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
     }
     Ok((status, body))
 }
+
+/// How often a download looks at how far it is.
+const PROGRESS_EVERY: Duration = Duration::from_millis(200);
 
 /// What a conditional GET found.
 #[derive(Debug, PartialEq, Eq)]
@@ -162,6 +197,9 @@ pub fn get_retrying(url: &str, limit: usize) -> Result<Vec<u8>, String> {
     get(url, limit)
 }
 
+/// Downloads `url` into `file`, going on where a download that stopped left
+/// off. `progress(done, 0)` reports as it goes: curl doesn't say how much is
+/// coming.
 pub fn download(
     url: &str,
     file: &Path,
@@ -174,13 +212,20 @@ pub fn download(
         return Err("too large".into());
     }
     let limit_str = limit.to_string();
-    let status = std::process::Command::new("curl")
+    let mut child = Command::new("curl")
         .args(curl_download_args(&limit_str))
         .arg("-o")
         .arg(file)
         .args(["--", url])
-        .status()
+        .spawn()
         .map_err(|e| e.to_string())?;
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            break status;
+        }
+        std::thread::sleep(PROGRESS_EVERY);
+        progress(file.metadata().map_or(have, |m| m.len()), 0);
+    };
     let len = file.metadata().map(|m| m.len()).unwrap_or(0);
     if len > limit {
         let _ = std::fs::remove_file(file);
@@ -202,12 +247,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_answer_stops_at_its_limit() {
+        let sh = |script: &str, stdin: &[u8], limit: usize| {
+            run_limited(Command::new("/bin/sh").args(["-c", script]), stdin, limit)
+        };
+        let (status, out, _) = sh("cat", b"hello", 5).unwrap();
+        assert!(status.success());
+        assert_eq!(out, b"hello");
+        // Prints without end: only the limit stops it.
+        assert_eq!(sh("yes", &[], 1000).unwrap_err(), "too large");
+        // Ends without reading its input.
+        let (status, _, errors) = sh("echo no >&2; exit 7", &"x".repeat(1 << 20).into_bytes(), 10).unwrap();
+        assert_eq!(status.code(), Some(7));
+        assert_eq!(errors.trim(), "no");
+    }
+
+    #[test]
     fn curl_args_enforce_https_and_timeouts() {
         assert!(validate_https("https://example.com/file").is_ok());
         assert!(validate_https("http://example.com/file").is_err());
         assert!(validate_https("file:///etc/passwd").is_err());
 
         let get_args = curl_get_args("https://example.com/a");
+        assert_eq!(get_args[0], "-q", "only the first argument keeps ~/.curlrc out");
+        assert_eq!(curl_download_args("1024")[0], "-q");
         assert!(get_args.windows(2).any(|w| w == ["--proto", "=https"]));
         assert!(get_args.windows(2).any(|w| w == ["--proto-redir", "=https"]));
         assert!(get_args.windows(2).any(|w| w == ["--connect-timeout", "15"]));
