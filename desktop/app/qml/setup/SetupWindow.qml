@@ -23,7 +23,7 @@ NativeWindow {
 
     readonly property color bg: dark ? "#121214" : "#FFF8F3"
     readonly property color ink: dark ? "#EDE6DD" : "#1F1B16"
-    readonly property color muted: dark ? "#A39A90" : "#6B5E52"
+    readonly property color muted: dark ? "#ABA195" : "#6B5E52"
     readonly property color honey: dark ? "#FFB95F" : "#8A5100"
     readonly property color onHoney: dark ? "#2C1600" : "#FFFFFF"
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0.12, 0.10, 0.08, 0.08)
@@ -51,8 +51,20 @@ NativeWindow {
     height: 480
     minimumWidth: width
     maximumWidth: width
-    minimumHeight: height
-    maximumHeight: height
+    minimumHeight: 480
+    maximumHeight: 480
+    // Taller when a language needs more lines, so the last link is never cut
+    // off; it doesn't shrink again from one moment to the next.
+    readonly property int needed: Math.ceil(24 + Math.max(main.visible ? main.y + main.implicitHeight : 0,
+                                                          done.visible ? done.y + done.implicitHeight : 0,
+                                                          disclosure.open ? notes.implicitHeight + 88 : 0))
+    onNeededChanged: {
+        if (needed <= maximumHeight)
+            return
+        maximumHeight = needed
+        minimumHeight = needed
+        height = needed
+    }
     visible: true
     title: removing ? qsTr("Uninstall NectarLink") : qsTr("NectarLink Setup")
     color: bg
@@ -74,6 +86,40 @@ NativeWindow {
         onAccepted: Setup.chooseDir(selectedFolder.toString())
     }
 
+    // Words that open something, by mouse or keyboard.
+    component TextLink: Text {
+        id: link
+        signal opened()
+        font.family: "Figtree"
+        font.pixelSize: 13
+        font.underline: linkArea.containsMouse || activeFocus
+        color: window.honey
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.Link
+        Accessible.name: text
+        Accessible.onPressAction: opened()
+        Keys.onSpacePressed: opened()
+        Keys.onReturnPressed: opened()
+        Keys.onEnterPressed: opened()
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -4
+            radius: 6
+            color: "transparent"
+            border.width: 2
+            border.color: window.honey
+            visible: link.activeFocus
+        }
+        MouseArea {
+            id: linkArea
+            anchors.fill: parent
+            anchors.margins: -6
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: link.opened()
+        }
+    }
+
     function primary() {
         if (window.phase === "welcome" || window.phase === "failed")
             Setup.start()
@@ -93,8 +139,12 @@ NativeWindow {
             else if (window.phase !== "working")
                 window.close()
         }
-        Keys.onReturnPressed: if (!disclosure.open && window.phase !== "working") window.primary()
-        Keys.onEnterPressed: if (!disclosure.open && window.phase !== "working") window.primary()
+        // Enter goes on, except to uninstall: that takes the button itself.
+        readonly property bool enterGoesOn: !disclosure.open && window.phase !== "working"
+            && (!window.removing || window.phase === "done")
+        Component.onCompleted: if (window.removing) keepButton.forceActiveFocus()
+        Keys.onReturnPressed: if (enterGoesOn) window.primary()
+        Keys.onEnterPressed: if (enterGoesOn) window.primary()
 
         HiveBackdrop {
             anchors.fill: parent
@@ -122,12 +172,26 @@ NativeWindow {
             height: 34
             visible: window.phase !== "working"
             Component.onCompleted: window.addCaptionHole(closeButton)
+            activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Close")
+            Accessible.onPressAction: window.close()
+            Keys.onSpacePressed: window.close()
+            Keys.onReturnPressed: window.close()
+            Keys.onEnterPressed: window.close()
             Rectangle {
                 anchors.fill: parent
                 color: "#C42B1C"
                 opacity: closeArea.containsMouse ? 1 : 0
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 3
+                color: "transparent"
+                radius: 6
+                border.width: 2
+                border.color: window.honey
+                visible: closeButton.activeFocus
             }
             Text {
                 anchors.centerIn: parent
@@ -260,11 +324,12 @@ NativeWindow {
                 radius: 3
                 color: window.track
                 Rectangle {
+                    anchors.left: parent.left
                     width: parent.width * Setup.progress
                     height: parent.height
                     radius: parent.radius
                     color: window.removing ? window.muted : window.honey
-                    Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                    Behavior on width { enabled: window.animate; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
                 }
                 Accessible.role: Accessible.ProgressBar
                 Accessible.name: Setup.step
@@ -294,15 +359,18 @@ NativeWindow {
                         : window.action === "update" ? qsTr("Update")
                         : window.action === "reinstall" ? qsTr("Reinstall")
                         : qsTr("Install")
-                    fill: window.removing ? window.ink : window.honey
+                    // It deletes this PC's settings and pairings for good.
+                    fill: window.removing ? window.danger : window.honey
                     ink: window.removing ? window.bg : window.onHoney
                     focusColor: window.honey
                     onClicked: window.primary()
                 }
                 SetupButton {
+                    id: keepButton
                     visible: window.removing || window.phase === "failed"
                     filled: false
                     text: window.removing && window.phase !== "failed" ? qsTr("Keep NectarLink") : qsTr("Close")
+
                     ink: window.ink
                     focusColor: window.honey
                     onClicked: window.close()
@@ -395,28 +463,12 @@ NativeWindow {
                     color: window.muted
                     text: qsTr("Installs in %1").arg(Setup.installDir)
                 }
-                Text {
+                TextLink {
                     id: changeDir
                     visible: Setup.canChooseDir
-                    font.family: "Figtree"
-                    font.pixelSize: 13
-                    font.underline: changeArea.containsMouse || activeFocus
-                    color: window.honey
                     text: qsTr("Change")
-                    activeFocusOnTab: visible
-                    Accessible.role: Accessible.Link
                     Accessible.name: qsTr("Change the install folder")
-                    Accessible.onPressAction: dirPicker.open()
-                    Keys.onSpacePressed: dirPicker.open()
-                    Keys.onReturnPressed: dirPicker.open()
-                    MouseArea {
-                        id: changeArea
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: dirPicker.open()
-                    }
+                    onOpened: dirPicker.open()
                 }
             }
             Text {
@@ -432,25 +484,14 @@ NativeWindow {
             }
 
             Item { width: 1; height: shortcutChoice.visible ? 14 : 18 }
-            Text {
-                id: details
+            TextLink {
                 visible: window.phase === "welcome" && !window.removing
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.family: "Figtree"
-                font.pixelSize: 13
-                font.underline: detailsArea.containsMouse
                 color: window.muted
                 text: qsTr("What this installs")
-                Accessible.role: Accessible.Link
-                Accessible.name: text
-                Accessible.onPressAction: disclosure.open = true
-                MouseArea {
-                    id: detailsArea
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: disclosure.open = true
+                onOpened: {
+                    disclosure.open = true
+                    privacyLink.forceActiveFocus()
                 }
             }
         }
@@ -511,23 +552,13 @@ NativeWindow {
                 }
             }
             Item { width: 1; height: window.removing ? 0 : 12 }
-            Text {
+            TextLink {
                 visible: !window.removing
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.family: "Figtree"
-                font.pixelSize: 13
                 font.underline: true
-                color: window.honey
                 text: "github.com/thtbee/nectarlink/releases/latest"
-                Accessible.role: Accessible.Link
                 Accessible.name: qsTr("Open the Android app download page")
-                Accessible.onPressAction: Setup.openAndroidPage()
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Setup.openAndroidPage()
-                }
+                onOpened: Setup.openAndroidPage()
             }
 
             Item { width: 1; height: 26 }
@@ -600,22 +631,14 @@ NativeWindow {
                             + "<br>&#8226; " + qsTr("adds a task that installs updates without an administrator prompt, where only administrators can change the folder")
                             + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
                             + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
-                            + "<br><br>" + qsTr("It checks GitHub for updates once a day, which you can turn off in Settings. Otherwise your phone and PC only talk to each other.")
+                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else goes only between your devices.")
                     }
-                    Text {
-                        font.family: "Figtree"
+                    TextLink {
+                        id: privacyLink
                         font.pixelSize: 14
                         font.underline: true
-                        color: window.honey
                         text: qsTr("Privacy details")
-                        Accessible.role: Accessible.Link
-                        Accessible.name: text
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Links.open("privacy")
-                        }
+                        onOpened: Links.open("privacy")
                     }
                 }
             }

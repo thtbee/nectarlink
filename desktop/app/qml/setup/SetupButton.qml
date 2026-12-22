@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
+import app.nectarlink
 
 // A button in the setup window: filled (the main action) or quiet.
 Item {
@@ -30,8 +31,8 @@ Item {
         color: button.filled ? button.fill : "transparent"
         border.width: button.filled ? 0 : 1
         border.color: Qt.rgba(button.ink.r, button.ink.g, button.ink.b, 0.22)
-        scale: area.pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        scale: area.pressed && !Setup.reduceMotion ? 0.97 : 1
+        Behavior on scale { enabled: !Setup.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         Rectangle {
             anchors.fill: parent
