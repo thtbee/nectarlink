@@ -66,7 +66,8 @@ Item {
     function detail() {
         switch (status) {
         case "requested":
-            return qsTr("%1 wants to send this · %2")
+            // Only LocalSend devices ask: the name is what the sender calls itself.
+            return qsTr("Someone nearby called %1 wants to send this · %2. Not a paired device.")
                 .arg(item.deviceName.length > 0 ? item.deviceName : qsTr("Nearby device"))
                 .arg(Format.bytes(total))
         case "waiting":

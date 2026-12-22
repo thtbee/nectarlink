@@ -461,7 +461,7 @@ async fn refuse(stream: &mut TcpStream, code: u16, reason: &str) -> std::io::Res
 
 /// Ends the sending side, then reads what the other side still sends, for up to a second
 /// or [`DROPPED_BYTES`].
-pub(crate) async fn drop_unread(stream: &mut TcpStream) {
+pub(crate) async fn drop_unread<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S) {
     let _ = stream.shutdown().await;
     let _ = tokio::time::timeout(Duration::from_secs(1), async {
         let mut buf = vec![0u8; 64 * 1024];

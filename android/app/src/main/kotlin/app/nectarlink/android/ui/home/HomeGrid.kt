@@ -74,6 +74,7 @@ internal fun LazyListScope.homeCardsList(
     onToggleMic: (Boolean) -> Unit,
     onSetPcRadio: (String, Boolean?, Boolean?) -> Unit,
     onRefreshLocalSend: () -> Unit,
+    onAllowUnencryptedLocalSend: (String) -> Unit,
     onOpenClipboardHistory: () -> Unit,
     onOpenTimeline: () -> Unit,
     onPcMediaCommand: (pc: String, player: String, action: MediaAction, position: ULong?) -> Unit,
@@ -267,6 +268,7 @@ internal fun LazyListScope.homeCardsList(
                     peers = ui.localSend.peers,
                     pairedHidden = ui.localSend.pairedHidden,
                     onSendFiles = pcActions.onSendFiles,
+                    onAllowUnencrypted = onAllowUnencryptedLocalSend,
                 )
                 HomeCardIds.CLIPBOARD -> ClipboardCardBody(
                     size = entry.size,

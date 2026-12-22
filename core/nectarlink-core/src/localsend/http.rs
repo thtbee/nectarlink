@@ -10,6 +10,9 @@ pub(super) struct HttpHead {
     pub(super) content_length: Option<u64>,
     pub(super) chunked: bool,
     pub(super) prefetched_body: Vec<u8>,
+    /// Whether a web page made the request, or one for a name that isn't this device's
+    /// address: no LocalSend app does either.
+    pub(super) from_browser: bool,
 }
 
 pub(super) struct HttpResponse {
@@ -46,6 +49,7 @@ pub(super) async fn read_http_head<S: AsyncRead + Unpin>(stream: &mut S) -> std:
 
     let mut content_length = None;
     let mut chunked = false;
+    let mut from_browser = false;
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
             let k_lower = k.trim().to_ascii_lowercase();
@@ -54,11 +58,23 @@ pub(super) async fn read_http_head<S: AsyncRead + Unpin>(stream: &mut S) -> std:
                 content_length = v_trim.parse::<u64>().ok();
             } else if k_lower == "transfer-encoding" && v_trim.to_ascii_lowercase().contains("chunked") {
                 chunked = true;
+            } else if k_lower == "origin" || (k_lower == "host" && !is_address(v_trim)) {
+                from_browser = true;
             }
         }
     }
 
-    Ok(HttpHead { method, target, content_length, chunked, prefetched_body })
+    Ok(HttpHead { method, target, content_length, chunked, prefetched_body, from_browser })
+}
+
+/// Whether a `Host` is an IP address or `localhost`, with or without a port.
+pub(super) fn is_address(host: &str) -> bool {
+    let name = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or_default(),
+        None if host.parse::<std::net::Ipv6Addr>().is_ok() => host,
+        None => host.split(':').next().unwrap_or_default(),
+    };
+    name.eq_ignore_ascii_case("localhost") || name.parse::<IpAddr>().is_ok()
 }
 
 pub(super) async fn read_http_body<S: AsyncRead + Unpin>(

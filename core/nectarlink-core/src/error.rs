@@ -85,6 +85,10 @@ pub enum Error {
     Unsupported,
     #[error("it no longer exists")]
     NotFound,
+    /// A LocalSend device that takes files over plain HTTP: the user has to agree first
+    /// ([`Node::localsend_allow_unencrypted`](crate::Node::localsend_allow_unencrypted)).
+    #[error("it doesn't encrypt what you send; confirm it in the app, under LocalSend on Home")]
+    Unencrypted,
     #[error("too large to send")]
     TooLarge,
     #[error("{0}")]

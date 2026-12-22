@@ -13,6 +13,10 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(q) => describe_queue_full(q),
+        Error::Unencrypted => tr!(
+            "Errors",
+            "That device doesn't encrypt what you send. To send to it anyway, use the LocalSend card on Home."
+        ),
         other => tr!("Errors", "Something went wrong: %1", other),
     }
 }

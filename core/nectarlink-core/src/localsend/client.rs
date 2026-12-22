@@ -26,6 +26,9 @@ pub(crate) async fn send_files(
     let Some(peer) = shared.localsend.peer(&peer_id) else {
         return Err(Error::NotPaired);
     };
+    if !shared.localsend.may_send_to(&peer) {
+        return Err(Error::Unencrypted);
+    }
     let mut opened = Vec::with_capacity(files.len());
     let mut source_targets: Vec<String> = Vec::new();
     let mut names: Vec<String> = Vec::new();
@@ -126,10 +129,14 @@ pub(crate) async fn send_files(
         let outcome = run_outgoing_transfer(&shared_clone, &peer, opened, &transfer, &cancel).await;
         let mut final_transfer = transfer;
         match outcome {
-            Ok(()) => {
-                final_transfer.done = final_transfer.total;
+            Ok(sent) => {
+                // The receiver may take only some of the files.
+                final_transfer.total = sent.bytes;
+                final_transfer.done = sent.bytes;
                 final_transfer.state = TransferState::Done { saved: Vec::new() };
-                let detail = if has_folder {
+                let detail = if sent.files < file_count {
+                    format!("Partly sent · {} of {file_count} files (LocalSend)", sent.files)
+                } else if has_folder {
                     match file_count {
                         1 => "Folder · 1 file (LocalSend)".into(),
                         n => format!("Folder · {n} files (LocalSend)"),
@@ -173,10 +180,10 @@ pub(crate) async fn send_files(
 async fn run_outgoing_transfer(
     shared: &Arc<Shared>,
     peer: &LocalSendPeer,
-    mut files: Vec<OutgoingLocalSendFile>,
+    files: Vec<OutgoingLocalSendFile>,
     initial_transfer: &Transfer,
     cancel: &CancellationToken,
-) -> std::result::Result<(), TransferState> {
+) -> std::result::Result<Sent, TransferState> {
     let use_tls = !peer.protocol.eq_ignore_ascii_case("http");
     let mut files_map = HashMap::with_capacity(files.len());
     for f in &files {
@@ -230,7 +237,8 @@ async fn run_outgoing_transfer(
     drop(prep_stream);
 
     if prep_resp.status == 204 {
-        return Ok(());
+        // It has all of it already.
+        return Ok(Sent { files: files.len(), bytes: initial_transfer.total });
     }
     if prep_resp.status == 403 || prep_resp.status == 401 {
         return Err(TransferState::Failed(TransferFailure::Denied));
@@ -246,6 +254,39 @@ async fn run_outgoing_transfer(
         TransferState::Failed(TransferFailure::Other("invalid prepare-upload response".into()))
     })?;
 
+    if prep.files.is_empty() {
+        return Err(TransferState::Failed(TransferFailure::Denied));
+    }
+    let result = tokio::select! {
+        _ = cancel.cancelled() => Err(TransferState::Cancelled),
+        res = upload_files(shared, peer, use_tls, files, &prep, initial_transfer) => res,
+    };
+    if result.is_err() {
+        // Its LocalSend would go on "receiving", and refuse everyone else until then.
+        let told = send_cancel_request(shared, peer, use_tls, &prep.session_id);
+        let _ = tokio::time::timeout(CONNECT_TIMEOUT, told).await;
+    }
+    result
+}
+
+/// What went out in a transfer that ended well.
+struct Sent {
+    files: usize,
+    bytes: u64,
+}
+
+/// Uploads each of `files` the receiver took (`prep`), one after another.
+async fn upload_files(
+    shared: &Arc<Shared>,
+    peer: &LocalSendPeer,
+    use_tls: bool,
+    mut files: Vec<OutgoingLocalSendFile>,
+    prep: &PrepareUploadResponseDto,
+    initial_transfer: &Transfer,
+) -> std::result::Result<Sent, TransferState> {
+    let host_header = format!("{}:{}", peer.ip, peer.port);
+    let stalled = |what: &str| TransferState::Failed(TransferFailure::Other(what.to_owned()));
+    let mut sent = Sent { files: 0, bytes: 0 };
     let mut progress_transfer = initial_transfer.clone();
     progress_transfer.state = TransferState::Running;
     shared.emit(NodeEvent::Transfer(progress_transfer.clone()));
@@ -255,15 +296,10 @@ async fn run_outgoing_transfer(
         let Some(token) = prep.files.get(&f.file_id) else {
             continue;
         };
-        let mut up_stream = tokio::select! {
-            _ = cancel.cancelled() => {
-                let _ = send_cancel_request(shared, peer, use_tls, &prep.session_id).await;
-                return Err(TransferState::Cancelled);
-            }
-            res = connect_peer_stream(shared, &peer.ip, peer.port, use_tls, Some(&peer.fingerprint)) => {
-                res.map_err(|_| TransferState::Failed(TransferFailure::Unreachable))?
-            }
-        };
+        let mut up_stream =
+            connect_peer_stream(shared, &peer.ip, peer.port, use_tls, Some(&peer.fingerprint))
+                .await
+                .map_err(|_| TransferState::Failed(TransferFailure::Unreachable))?;
 
         let path = format!(
             "/api/localsend/v2/upload?sessionId={}&fileId={}&token={}",
@@ -275,9 +311,12 @@ async fn run_outgoing_transfer(
             "POST {path} HTTP/1.1\r\nHost: {host_header}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             f.size
         );
-        if up_stream.write_all(head.as_bytes()).await.is_err() {
-            return Err(TransferState::Failed(TransferFailure::Other("upload header write failed".into())));
-        }
+        // Each write has a limit too: a receiver that left the network takes nothing more,
+        // and TCP gives up on it only after many minutes.
+        tokio::time::timeout(IO_TIMEOUT, up_stream.write_all(head.as_bytes()))
+            .await
+            .map_err(|_| stalled("upload stalled"))?
+            .map_err(|_| stalled("upload header write failed"))?;
 
         let mut opened_path_file;
         let reader: &mut tokio::fs::File = match &mut f.source {
@@ -303,28 +342,14 @@ async fn run_outgoing_transfer(
         let mut buf = vec![0u8; UPLOAD_CHUNK];
         while remaining > 0 {
             let to_read = UPLOAD_CHUNK.min(remaining as usize);
-            let n = tokio::select! {
-                _ = cancel.cancelled() => {
-                    let _ = send_cancel_request(shared, peer, use_tls, &prep.session_id).await;
-                    return Err(TransferState::Cancelled);
-                }
-                r = reader.read(&mut buf[..to_read]) => {
-                    r.map_err(|e| TransferState::Failed(TransferFailure::Other(e.to_string())))?
-                }
-            };
+            let n = reader.read(&mut buf[..to_read]).await.map_err(|e| stalled(&e.to_string()))?;
             if n == 0 {
                 return Err(TransferState::Failed(TransferFailure::Other("file ended early".into())));
             }
-            let write_res = tokio::select! {
-                _ = cancel.cancelled() => {
-                    let _ = send_cancel_request(shared, peer, use_tls, &prep.session_id).await;
-                    return Err(TransferState::Cancelled);
-                }
-                w = up_stream.write_all(&buf[..n]) => w,
-            };
-            if write_res.is_err() {
-                return Err(TransferState::Failed(TransferFailure::Other("upload write failed".into())));
-            }
+            tokio::time::timeout(IO_TIMEOUT, up_stream.write_all(&buf[..n]))
+                .await
+                .map_err(|_| stalled("upload stalled"))?
+                .map_err(|_| stalled("upload write failed"))?;
             remaining -= n as u64;
             progress_transfer.done = progress_transfer.done.saturating_add(n as u64);
             if last_emit.elapsed() >= PROGRESS_EVERY {
@@ -332,18 +357,10 @@ async fn run_outgoing_transfer(
                 shared.emit(NodeEvent::Transfer(progress_transfer.clone()));
             }
         }
-        let _ = up_stream.flush().await;
-        let up_resp = tokio::select! {
-            _ = cancel.cancelled() => {
-                let _ = send_cancel_request(shared, peer, use_tls, &prep.session_id).await;
-                return Err(TransferState::Cancelled);
-            }
-            r = tokio::time::timeout(IO_TIMEOUT, read_http_response(&mut up_stream)) => {
-                match r {
-                    Ok(Ok(resp)) => resp,
-                    _ => return Err(TransferState::Failed(TransferFailure::Other("upload response timed out".into()))),
-                }
-            }
+        let _ = tokio::time::timeout(IO_TIMEOUT, up_stream.flush()).await;
+        let up_resp = match tokio::time::timeout(IO_TIMEOUT, read_http_response(&mut up_stream)).await {
+            Ok(Ok(resp)) => resp,
+            _ => return Err(stalled("upload response timed out")),
         };
         if !(200..300).contains(&up_resp.status) {
             return Err(TransferState::Failed(TransferFailure::Other(format!(
@@ -351,9 +368,11 @@ async fn run_outgoing_transfer(
                 up_resp.status
             ))));
         }
+        sent.files += 1;
+        sent.bytes = sent.bytes.saturating_add(f.size);
     }
 
-    Ok(())
+    Ok(sent)
 }
 
 async fn send_cancel_request(shared: &Arc<Shared>, peer: &LocalSendPeer, use_tls: bool, session_id: &str) {

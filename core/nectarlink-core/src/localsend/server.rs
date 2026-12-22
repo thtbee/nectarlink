@@ -78,6 +78,10 @@ pub(super) async fn handle_incoming_connection(
     let Ok(Ok(head)) = tokio::time::timeout(REQUEST_DEADLINE, read_http_head(&mut stream)).await else {
         return;
     };
+    if head.from_browser {
+        let _ = write_http_response(&mut stream, 403, "Forbidden", None, &[]).await;
+        return;
+    }
     let (path, query) = match head.target.split_once('?') {
         Some((p, q)) => (p, q),
         None => (head.target.as_str(), ""),
@@ -231,6 +235,7 @@ async fn handle_prepare_upload(
             part_path: placeholder_staging_dir.join(format!("{idx}.part")),
             uploaded: false,
             uploading: false,
+            failed: false,
         });
     }
 
@@ -276,6 +281,9 @@ async fn handle_prepare_upload(
         _ = cancel.cancelled() => false,
         _ = tokio::time::sleep(APPROVAL_TIMEOUT) => false,
         res = approval_rx => res.unwrap_or(false),
+        // The sender gave up: LocalSend closes the connection, as there's no session to
+        // cancel yet. It sends nothing more before the answer either.
+        _ = async { let _ = stream.read(&mut [0u8; 1]).await; } => false,
     };
 
     shared.localsend.pending_approvals.lock().unwrap_or_else(|e| e.into_inner()).remove(&transfer_id);
@@ -344,6 +352,7 @@ async fn handle_prepare_upload(
         cancel: cancel.clone(),
         last_progress: Instant::now() - PROGRESS_EVERY,
         last_activity: Instant::now(),
+        failure: None,
         peer_ip: remote_addr.ip().to_canonical(),
     }));
     shared
@@ -354,9 +363,19 @@ async fn handle_prepare_upload(
         .insert(session_id.clone(), session.clone());
     watch_session(shared, session_id.clone(), session);
 
-    let resp = PrepareUploadResponseDto { session_id, files: tokens };
+    let resp = PrepareUploadResponseDto { session_id: session_id.clone(), files: tokens };
     let resp_body = serde_json::to_vec(&resp).unwrap_or_default();
-    let _ = write_http_response(stream, 200, "OK", Some("application/json"), &resp_body).await;
+    if write_http_response(stream, 200, "OK", Some("application/json"), &resp_body).await.is_err() {
+        // It never heard of the session, so nothing will come.
+        take_and_end_session(shared, &session_id, TransferState::Cancelled).await;
+    }
+}
+
+/// Turns an upload away, reading what is still being sent for a moment: closed with
+/// unread bytes, the connection is reset and the sender may never see the answer.
+async fn refuse_upload(stream: &mut ServerStream, status: u16, reason: &str) {
+    let _ = write_http_response(stream, status, reason, None, &[]).await;
+    crate::web_share::drop_unread(stream).await;
 }
 
 async fn handle_upload(
@@ -370,7 +389,7 @@ async fn handle_upload(
     let (Some(session_id), Some(file_id), Some(token)) =
         (params.get("sessionId").cloned(), params.get("fileId").cloned(), params.get("token").cloned())
     else {
-        let _ = write_http_response(stream, 400, "Bad Request", None, &[]).await;
+        refuse_upload(stream, 400, "Bad Request").await;
         return;
     };
 
@@ -378,7 +397,7 @@ async fn handle_upload(
     let Some(session_arc) =
         shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).get(&session_id).cloned()
     else {
-        let _ = write_http_response(stream, 404, "Not Found", None, &[]).await;
+        refuse_upload(stream, 404, "Not Found").await;
         return;
     };
 
@@ -390,11 +409,11 @@ async fn handle_upload(
 
     let (spec_idx, part_path, expected_size, expected_sha256, cancel, transfer_id) = match lookup {
         UploadLookup::NotFound => {
-            let _ = write_http_response(stream, 404, "Not Found", None, &[]).await;
+            refuse_upload(stream, 404, "Not Found").await;
             return;
         }
         UploadLookup::Forbidden => {
-            let _ = write_http_response(stream, 403, "Forbidden", None, &[]).await;
+            refuse_upload(stream, 403, "Forbidden").await;
             return;
         }
         UploadLookup::Found(idx, p, sz, sha, c, tid) => (idx, p, sz, sha, c, tid),
@@ -405,12 +424,14 @@ async fn handle_upload(
         tokio::task::spawn_blocking(move || crate::transfer::open_safe_part_file(&part_for_open, true)).await
     else {
         session_arc.lock().unwrap_or_else(|e| e.into_inner()).files[spec_idx].uploading = false;
-        let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
+        refuse_upload(stream, 500, "Internal Server Error").await;
         return;
     };
     let mut out = tokio::fs::File::from_std(std_out);
 
+    let mut received = 0u64;
     let stream_res = stream_body_to_file(stream, head, &mut out, expected_size, &cancel, |delta| {
+        received += delta;
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
         guard.last_activity = Instant::now();
         guard.transfer.done = guard.transfer.done.saturating_add(delta);
@@ -444,20 +465,20 @@ async fn handle_upload(
         (res, _) => res,
     };
 
-    if let Err(err_state) = stream_res {
-        // Cancelled or ended meanwhile: whoever took it out of the map ends it.
-        let removed = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
-        if let Some(session) = removed {
-            let shared_ref = shared.clone();
-            let _ = tokio::task::spawn_blocking(move || end_session(&shared_ref, &session, err_state)).await;
-        }
+    if let Err(TransferState::Cancelled) = stream_res {
+        take_and_end_session(shared, &session_id, TransferState::Cancelled).await;
         let _ = write_http_response(stream, 500, "Upload Interrupted", None, &[]).await;
         return;
     }
 
     // Move completed part file into downloads_dir.
-    let finalize_res = finalize_uploaded_file(&session_arc, spec_idx).await;
-    if finalize_res.is_err() {
+    let saved = match stream_res {
+        Ok(()) => finalize_uploaded_file(&session_arc, spec_idx)
+            .await
+            .map_err(|e| upload_failed(&format!("can't save: {}", e.kind()))),
+        Err(state) => Err(state),
+    };
+    if let Err(state) = saved {
         // Remove the failed regular part file so a retry can create a fresh one safely.
         let part_to_remove = part_path.clone();
         let _ = tokio::task::spawn_blocking(move || {
@@ -469,10 +490,14 @@ async fn handle_upload(
             }
         })
         .await;
-        {
-            let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
-            guard.files[spec_idx].uploading = false;
-            guard.transfer.done = guard.transfer.done.saturating_sub(expected_size);
+        // Only this file: the others go on, and it may come again until they're done.
+        let over = session_arc.lock().unwrap_or_else(|e| e.into_inner()).file_failed(
+            spec_idx,
+            received,
+            state.clone(),
+        );
+        if over {
+            take_and_end_session(shared, &session_id, state).await;
         }
         let _ = write_http_response(stream, 500, "Internal Server Error", None, &[]).await;
         return;
@@ -480,29 +505,35 @@ async fn handle_upload(
 
     // Check if all files in this session are complete. Taking it out of the
     // session map claims its end: a cancel that got there first stays a cancel.
-    let finished = {
+    let (finished, failed) = {
         let mut sessions = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let all_uploaded =
             session_arc.lock().unwrap_or_else(|e| e.into_inner()).files.iter().all(|f| f.uploaded);
         let claimed = all_uploaded && sessions.remove(&session_id).is_some();
         drop(sessions);
         let mut guard = session_arc.lock().unwrap_or_else(|e| e.into_inner());
+        // The last one that was still to come, with others that failed before it.
+        let failed = guard.settled_failure();
         if claimed {
             let saved = guard.saved_items.clone();
             guard.transfer.done = guard.transfer.total;
             guard.transfer.state = TransferState::Done { saved: saved.clone() };
-            Some((
+            let done = Some((
                 guard.transfer.clone(),
                 guard.peer_name.clone(),
                 guard.staging_dir.clone(),
                 saved,
                 guard.files.len(),
                 guard.files.iter().any(|f| f.folder.is_some()),
-            ))
+            ));
+            (done, None)
         } else {
-            None
+            (None, failed)
         }
     };
+    if let Some(state) = failed {
+        take_and_end_session(shared, &session_id, state).await;
+    }
 
     if let Some((done_transfer, peer_name, staging_dir, saved, file_count, has_folder)) = finished {
         shared.unregister_transfer(&transfer_id);
@@ -539,6 +570,16 @@ async fn handle_upload(
     }
 
     let _ = write_http_response(stream, 200, "OK", None, &[]).await;
+}
+
+/// Ends the session `session_id` as `state`, unless something else ended it already:
+/// whoever takes it out of the map does.
+async fn take_and_end_session(shared: &Arc<Shared>, session_id: &str, state: TransferState) {
+    let taken = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(session_id);
+    if let Some(session) = taken {
+        let shared = shared.clone();
+        let _ = tokio::task::spawn_blocking(move || end_session(&shared, &session, state)).await;
+    }
 }
 
 async fn finalize_uploaded_file(

@@ -281,6 +281,14 @@ impl Node {
         peers
     }
 
+    /// The user agreed to send to a nearby LocalSend device that doesn't encrypt
+    /// ([`LocalSendPeer::protocol`](crate::LocalSendPeer::protocol) is `http`). It holds
+    /// for the next send to it at the address it has now, for a few minutes; without it a
+    /// send fails with [`Error::Unencrypted`].
+    pub fn localsend_allow_unencrypted(&self, id: DeviceId) {
+        self.shared.localsend.allow_unencrypted(&id);
+    }
+
     /// How many paired devices answer LocalSend nearby and are left out of
     /// [`Node::localsend_peers`], so the apps can say why they aren't listed.
     pub fn localsend_paired_hidden(&self) -> usize {

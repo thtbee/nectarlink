@@ -838,6 +838,10 @@
     <string name="localsend_card_empty">No LocalSend devices found on this Wi-Fi network yet.</string>
     <string name="localsend_card_paired_note">Your paired devices send through NectarLink and aren\'t listed here.</string>
     <string name="localsend_nearby_device">Nearby device</string>
+    <string name="localsend_unencrypted_title">Send without encryption?</string>
+    <string name="localsend_unencrypted_text">%1$s doesn\'t encrypt what you send. Anyone on this network could read the files. In LocalSend on that device, turn on Encryption to avoid this.</string>
+    <string name="localsend_unencrypted_send">Send anyway</string>
+    <string name="error_unencrypted">That device doesn\'t encrypt what you send. To send to it anyway, use the LocalSend card on Home.</string>
     <string name="action_accept">Accept</string>
     <string name="action_decline">Decline</string>
     <string name="action_dismiss">Dismiss</string>
@@ -948,7 +952,7 @@
     <string name="webcam_zoom_preset">%1$d×</string>
 
     <!-- Formatted status & metadata phrases -->
-    <string name="transfer_requested_from_size">%1$s wants to send files · %2$s</string>
+    <string name="transfer_requested_nearby_size">Someone nearby called %1$s wants to send files · %2$s. Not a paired device.</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->

@@ -922,6 +922,11 @@ Item {
         id: nicknameSheet
     }
 
+    readonly property HomeUnencryptedSheet unencryptedAsk: unencryptedSheet
+    HomeUnencryptedSheet {
+        id: unencryptedSheet
+    }
+
     // Notifications from the last day that are gone from the phone.
     AppsSheet {
         id: appsSheet

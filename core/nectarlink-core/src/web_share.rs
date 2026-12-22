@@ -972,6 +972,7 @@ async fn expire_when_due(inner: Arc<Inner>) {
 
 mod serve;
 
+pub(crate) use serve::drop_unread;
 use serve::*;
 
 #[cfg(test)]

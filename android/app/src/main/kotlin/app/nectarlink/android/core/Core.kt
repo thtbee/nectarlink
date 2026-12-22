@@ -2324,6 +2324,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
+    /** The user agreed to send to the LocalSend device [id] although it doesn't encrypt: for the next send. */
+    fun allowUnencryptedLocalSend(id: String) {
+        runCatching { node?.localsendAllowUnencrypted(id) }
+    }
+
     fun refreshLocalSend() {
         scope.launch(Dispatchers.IO) {
             startJob?.join()
@@ -3687,6 +3692,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         is NectarlinkException.Timeout -> context.getString(R.string.error_timed_out)
         is NectarlinkException.Unsupported -> context.getString(R.string.error_unsupported)
         is NectarlinkException.QueueFull -> app.nectarlink.android.files.QueueFullMessages.format(context, e)
+        is NectarlinkException.Unencrypted -> context.getString(R.string.error_unencrypted)
         else -> context.getString(R.string.error_generic)
     }
 

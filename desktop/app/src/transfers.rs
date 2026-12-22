@@ -510,6 +510,24 @@ mod select_tests {
     }
 }
 
+/// Under a LocalSend device's request: that it isn't paired, and if its name is one of the
+/// paired devices', that it isn't that one. Anyone nearby can pick any name.
+fn request_note(device: &str, folder: &str) -> String {
+    let same_name = core_host::host()
+        .hub
+        .read(|s| s.devices.iter().any(|d| d.info.name.trim().eq_ignore_ascii_case(device.trim())));
+    if same_name {
+        tr!(
+            "Transfers",
+            "Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.",
+            device,
+            folder
+        )
+    } else {
+        tr!("Transfers", "Not a paired device. Accept to save to %1.", folder)
+    }
+}
+
 /// A Windows notification when files from a phone or LocalSend peer are requested or saved.
 pub fn on_event(event: &NodeEvent) {
     let NodeEvent::Transfer(t) = event else { return };
@@ -530,11 +548,7 @@ pub fn on_event(event: &NodeEvent) {
             device: TOAST_GROUP.into(),
             key: format!("req:{}", t.id),
             title: tr!("Transfers", "%1 wants to send %2", device, title(t)),
-            body: tr!(
-                "Transfers",
-                "Accept in NectarLink to save to %1",
-                core_host::folder_label(&core_host::downloads_dir())
-            ),
+            body: request_note(&device, &core_host::folder_label(&core_host::downloads_dir())),
             attribution: "LocalSend".into(),
             icon: None,
             image: None,
@@ -555,7 +569,8 @@ pub fn on_event(event: &NodeEvent) {
         return crate::recordings::on_done(t.clone());
     }
     let Some(first) = saved.first() else { return };
-    if saved.len() <= 10 && !nectarlink_core::is_from_app(&t.id) {
+    // Not a stranger's: the next paste would be a file someone nearby chose.
+    if saved.len() <= 10 && !nectarlink_core::is_from_app(&t.id) && !t.id.starts_with("ls_") {
         let _ = crate::clipboard::copy_received_files_to_clipboard(saved);
     }
     let auto_open = t.open_on_arrival

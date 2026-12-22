@@ -15,9 +15,18 @@ Item {
     Item {
         id: page
         property var localsendPeers: []
-        property var pickers: null
+        property var pickers: QtObject {
+            property int opened: 0
+            function open(dialog, key, drawnByQt) { opened++ }
+        }
+        property alias unencryptedAsk: askSheet
+        HomeUnencryptedSheet { id: askSheet }
     }
-    FileDialog { id: picker }
+    FileDialog {
+        id: picker
+        property string targetDeviceId: ""
+        property var drawnByQt: null
+    }
 
     HomeLocalSendCard {
         id: card
@@ -74,6 +83,25 @@ Item {
             page.localsendPeers = [{ id: "a", alias: "Laptop", deviceType: "desktop", ip: "192.168.1.5" }]
             verify(card.available)
             verify(!findNamed(peers, "localsendPairedNote").visible)
+        }
+
+        function test_a_device_that_does_not_encrypt_is_asked_about_first() {
+            const peer = { id: "b", alias: "Old tablet", deviceType: "tablet", ip: "192.168.1.6" }
+            const opened = page.pickers.opened
+            page.localsendPeers = [Object.assign({ protocol: "https" }, peer)]
+            findNamed(peers, "localsendSendButton").clicked()
+            compare(page.pickers.opened, opened + 1, "an encrypted send goes straight to picking files")
+            verify(!askSheet.opened)
+
+            page.localsendPeers = [Object.assign({ protocol: "http" }, peer)]
+            findNamed(peers, "localsendSendButton").clicked()
+            verify(askSheet.opened)
+            compare(page.pickers.opened, opened + 1, "nothing is picked before the answer")
+            HomeDiscovery.calls = []
+            askSheet.accepted()
+            compare(HomeDiscovery.calls, ["allowUnencryptedLocalsend|b"])
+            compare(page.pickers.opened, opened + 2)
+            askSheet.close()
         }
 
         function test_localsend_off_hides_the_card_even_with_a_paired_device_near() {

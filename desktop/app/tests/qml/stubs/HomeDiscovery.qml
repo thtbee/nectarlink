@@ -38,4 +38,5 @@ QtObject {
     }
     function toggleLocalsend(enabled) { localsendEnabled = enabled }
     function refreshLocalsend() {}
+    function allowUnencryptedLocalsend(id) { record("allowUnencryptedLocalsend|" + id) }
 }

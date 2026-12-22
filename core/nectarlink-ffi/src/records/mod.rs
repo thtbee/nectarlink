@@ -354,6 +354,10 @@ pub enum NectarlinkError {
     Unsupported,
     #[error("it no longer exists")]
     NotFound,
+    /// A LocalSend device that doesn't encrypt: the user has to agree first
+    /// (`localsend_allow_unencrypted`).
+    #[error("the device doesn't encrypt what you send")]
+    Unencrypted,
     #[error("too large to send")]
     TooLarge,
     #[error("send queue is full ({kind:?}: requested={requested}, used={used}, limit={limit})")]
@@ -449,6 +453,7 @@ impl From<core::Error> for NectarlinkError {
             }
             core::Error::Unsupported => NectarlinkError::Unsupported,
             core::Error::NotFound => NectarlinkError::NotFound,
+            core::Error::Unencrypted => NectarlinkError::Unencrypted,
             core::Error::TooLarge => NectarlinkError::TooLarge,
             core::Error::QueueFull(err) => NectarlinkError::QueueFull {
                 kind: err.kind.into(),

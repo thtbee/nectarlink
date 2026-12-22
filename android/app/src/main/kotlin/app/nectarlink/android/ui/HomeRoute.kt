@@ -259,6 +259,7 @@ private fun rememberHomeActions(
                 onListPcFiles = core::listPcFiles,
                 onDownloadPcFile = core::downloadPcFile,
                 onRefreshLocalSend = core::refreshLocalSend,
+                onAllowUnencryptedLocalSend = core::allowUnencryptedLocalSend,
             ),
             transfers = HomeTransferActions(
                 onCancelTransfer = core::cancelTransfer,

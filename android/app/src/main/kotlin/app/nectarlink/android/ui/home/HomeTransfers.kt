@@ -164,7 +164,7 @@ private fun TransferRow(
     val known = transfer.total > 0uL
     val eta = rememberTimeLeft(transfer)
     val detail = when (status) {
-        is TransferStatus.Requested -> stringResource(R.string.transfer_requested_from_size, peerName, total)
+        is TransferStatus.Requested -> stringResource(R.string.transfer_requested_nearby_size, peerName, total)
         is TransferStatus.Waiting -> stringResource(R.string.transfer_waiting, peerName)
         is TransferStatus.Running -> listOfNotNull(
             if (known) stringResource(R.string.transfer_done_of, done, total) else done,

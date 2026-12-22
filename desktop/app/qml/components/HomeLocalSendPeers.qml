@@ -85,9 +85,21 @@ Column {
                     size: "sm"
                     iconPath: Icons.send
                     text: qsTranslate("HomePage", "Send files")
-                    onClicked: {
-                        localsendFilePicker.targetDeviceId = peerRow.modelData.id
+                    objectName: "localsendSendButton"
+                    function pick(id) {
+                        localsendFilePicker.targetDeviceId = id
                         page.pickers.open(localsendFilePicker, "localsend", localsendFilePicker.drawnByQt)
+                    }
+                    onClicked: {
+                        const id = peerRow.modelData.id
+                        if (peerRow.modelData.protocol !== "http") {
+                            pick(id)
+                            return
+                        }
+                        page.unencryptedAsk.ask(peerRow.modelData.alias || qsTranslate("HomePage", "Nearby device"), () => {
+                            HomeDiscovery.allowUnencryptedLocalsend(id)
+                            pick(id)
+                        })
                     }
                 }
             }

@@ -187,6 +187,7 @@ fn upload_head(content_length: Option<u64>, chunked: bool) -> HttpHead {
         content_length,
         chunked,
         prefetched_body: Vec::new(),
+        from_browser: false,
     }
 }
 
@@ -310,7 +311,7 @@ fn listed_peer(n: u8, ip: &str, seen: Instant) -> (DeviceId, KnownPeer) {
         port: 53317,
         protocol: "https".into(),
     };
-    (id, KnownPeer { peer, seen })
+    (id, KnownPeer { peer, seen, proven: false })
 }
 
 #[test]
@@ -465,12 +466,14 @@ fn upload_must_come_from_the_session_sender() {
             part_path: PathBuf::from("staging/0.part"),
             uploaded: false,
             uploading: false,
+            failed: false,
         }],
         folder_roots: HashMap::new(),
         saved_items: Vec::new(),
         cancel: CancellationToken::new(),
         last_progress: initial_activity,
         last_activity: initial_activity,
+        failure: None,
         peer_ip: sender_ip,
     };
 
@@ -617,6 +620,7 @@ async fn read_http_body_rejects_oversized_content_length() {
             content_length: Some(oversized),
             chunked: false,
             prefetched_body: b"{}".to_vec(),
+            from_browser: false,
         };
         let mut stream = tokio::io::empty();
         let err = read_http_body(&mut stream, &head).await.unwrap_err();
@@ -629,7 +633,44 @@ async fn read_http_body_rejects_oversized_content_length() {
         content_length: Some(2),
         chunked: false,
         prefetched_body: b"{}".to_vec(),
+        from_browser: false,
     };
     let mut stream = tokio::io::empty();
     assert_eq!(read_http_body(&mut stream, &head).await.unwrap(), b"{}");
+}
+
+#[test]
+fn a_peer_that_proved_itself_outlasts_ones_that_only_claim() {
+    let start = Instant::now();
+    let mut map = HashMap::new();
+    let (id, mut known) = listed_peer(200, "192.168.1.9", start);
+    known.proven = true;
+    map.insert(id, known);
+    for n in 0..MAX_PEERS + 20 {
+        let ip = format!("10.1.{}.{}", n / 250, n % 250);
+        make_room_for_peer(&mut map, &ip);
+        let mut id = [7; 32];
+        id[..8].copy_from_slice(&(n as u64).to_le_bytes());
+        let (_, known) = listed_peer(1, &ip, start + Duration::from_millis(n as u64 + 1));
+        map.insert(DeviceId(id), known);
+    }
+    assert!(map.contains_key(&DeviceId([200; 32])), "the one heard from longest ago, but proven");
+}
+
+#[tokio::test]
+async fn only_requests_to_an_address_count() {
+    for (headers, from_browser) in [
+        ("Host: 192.168.1.4:53317", false),
+        ("Host: 192.168.1.4", false),
+        ("Host: localhost:53317", false),
+        ("Host: [fe80::1]:53317", false),
+        ("Content-Type: application/json", false),
+        ("Host: rebound.example:53317", true),
+        ("Host: 127.0.0.1:53317\r\nOrigin: https://site.example", true),
+        ("Host: 127.0.0.1:53317\r\nOrigin: null", true),
+    ] {
+        let request = format!("GET /api/localsend/v2/info HTTP/1.1\r\n{headers}\r\n\r\n");
+        let head = read_http_head(&mut request.as_bytes()).await.unwrap();
+        assert_eq!(head.from_browser, from_browser, "{headers}");
+    }
 }

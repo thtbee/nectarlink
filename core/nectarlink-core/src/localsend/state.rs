@@ -15,6 +15,8 @@ pub(super) struct IncomingFileSpec {
     pub(super) uploaded: bool,
     /// An upload of this file is under way (a second one is refused).
     pub(super) uploading: bool,
+    /// Its last upload broke off, or didn't check out.
+    pub(super) failed: bool,
 }
 
 pub(super) struct UploadSession {
@@ -30,6 +32,8 @@ pub(super) struct UploadSession {
     pub(super) last_progress: Instant,
     /// The last upload request or progress, for expiring idle sessions.
     pub(super) last_activity: Instant,
+    /// How the first file that failed did: what the session ends as.
+    pub(super) failure: Option<TransferState>,
     /// The sender's address; only it may upload to or cancel the session.
     pub(super) peer_ip: std::net::IpAddr,
 }
@@ -55,6 +59,23 @@ impl UploadSession {
         self.peer_ip == ip.to_canonical()
     }
 
+    /// Marks a file whose upload failed after `received` bytes. Whether that was the last
+    /// one the session waited for.
+    pub(super) fn file_failed(&mut self, index: usize, received: u64, state: TransferState) -> bool {
+        self.files[index].uploading = false;
+        self.files[index].failed = true;
+        self.transfer.done = self.transfer.done.saturating_sub(received);
+        self.last_activity = Instant::now();
+        self.failure.get_or_insert(state);
+        self.settled_failure().is_some()
+    }
+
+    /// What the session ends as once every file arrived or failed, if any failed.
+    pub(super) fn settled_failure(&self) -> Option<TransferState> {
+        let settled = self.files.iter().all(|f| f.uploaded || f.failed);
+        self.failure.clone().filter(|_| settled && self.files.iter().any(|f| f.failed))
+    }
+
     pub(super) fn claim_upload(&mut self, sender_ip: IpAddr, file_id: &str, token: &str) -> UploadLookup {
         if !self.is_from_sender(sender_ip) {
             return UploadLookup::Forbidden;
@@ -70,6 +91,7 @@ impl UploadSession {
             Some((idx, spec)) => {
                 self.last_activity = Instant::now();
                 spec.uploading = true;
+                spec.failed = false;
                 UploadLookup::Found(
                     idx,
                     spec.part_path.clone(),
@@ -88,6 +110,8 @@ impl UploadSession {
 pub(super) struct KnownPeer {
     pub(super) peer: LocalSendPeer,
     pub(super) seen: Instant,
+    /// It showed the certificate its fingerprint names; any other one is only claimed.
+    pub(super) proven: bool,
 }
 
 /// How many of something each address has open at once (connections, prompts).
@@ -160,6 +184,8 @@ pub(crate) struct LocalSendState {
     peers: Mutex<HashMap<DeviceId, KnownPeer>>,
     /// Peers being asked whether they still answer, so one isn't asked twice at once.
     checking: Mutex<HashSet<DeviceId>>,
+    /// The unencrypted peer the user just agreed to send to, as it was then, and when.
+    unencrypted_ok: Mutex<Option<(LocalSendPeer, Instant)>>,
     running: Mutex<Option<RunningState>>,
     pub(super) pending_approvals: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     /// Who has transfers waiting for the user's answer.
@@ -318,6 +344,7 @@ impl LocalSendState {
             client_tls,
             peers: Mutex::new(HashMap::new()),
             checking: Mutex::new(HashSet::new()),
+            unencrypted_ok: Mutex::new(None),
             running: Mutex::new(None),
             pending_approvals: Mutex::new(HashMap::new()),
             approval_sources: Arc::default(),
@@ -397,6 +424,24 @@ impl LocalSendState {
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).get(id).map(|k| k.peer.clone())
     }
 
+    /// The user agreed to send to `id` although it doesn't encrypt: for the next send,
+    /// and only to the address it has now.
+    pub fn allow_unencrypted(&self, id: &DeviceId) {
+        *self.unencrypted_ok.lock().unwrap_or_else(|e| e.into_inner()) =
+            self.peer(id).map(|peer| (peer, Instant::now()));
+    }
+
+    /// Whether a send to `peer` may go: over HTTPS, or agreed to just now.
+    pub(super) fn may_send_to(&self, peer: &LocalSendPeer) -> bool {
+        if !peer.protocol.eq_ignore_ascii_case("http") {
+            return true;
+        }
+        let agreed = self.unencrypted_ok.lock().unwrap_or_else(|e| e.into_inner()).take();
+        agreed.is_some_and(|(to, at)| {
+            at.elapsed() < UNENCRYPTED_OK_FOR && (&to.id, &to.ip, to.port) == (&peer.id, &peer.ip, peer.port)
+        })
+    }
+
     pub fn has_peer(&self, id: &DeviceId) -> bool {
         self.peers.lock().unwrap_or_else(|e| e.into_inner()).contains_key(id)
     }
@@ -410,6 +455,11 @@ impl LocalSendState {
     /// (or stopped for USB only) must not bring a peer back to the list
     /// [`stop`](Self::stop) cleared.
     pub fn upsert_peer(&self, shared: &Shared, peer: LocalSendPeer) -> bool {
+        self.list_peer(shared, peer, false)
+    }
+
+    /// [`Self::upsert_peer`]; `proven`, it just showed the certificate its fingerprint names.
+    fn list_peer(&self, shared: &Shared, peer: LocalSendPeer, proven: bool) -> bool {
         if peer.fingerprint == self.identity.fingerprint || peer.fingerprint.chars().count() > MAX_PEER_TEXT {
             return false;
         }
@@ -428,13 +478,14 @@ impl LocalSendState {
             match map.get_mut(&peer.id) {
                 Some(known) => {
                     known.seen = now;
+                    known.proven |= proven;
                     let changed = known.peer != peer;
                     known.peer = peer;
                     changed
                 }
                 None => {
                     make_room_for_peer(&mut map, &peer.ip);
-                    map.insert(peer.id, KnownPeer { peer, seen: now });
+                    map.insert(peer.id, KnownPeer { peer, seen: now, proven });
                     true
                 }
             }
@@ -485,7 +536,9 @@ impl LocalSendState {
             return false;
         }
         // An answer marks it heard from; no answer in time leaves it as it was.
-        let _ = tokio::time::timeout(PEER_CHECK_TIMEOUT, probe_peer(shared, &peer.ip, peer.port)).await;
+        if peer.port >= MIN_CALLBACK_PORT {
+            let _ = tokio::time::timeout(PEER_CHECK_TIMEOUT, probe_peer(shared, &peer.ip, peer.port)).await;
+        }
         self.checking.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
         let dropped = drop_if_unheard(&mut self.peers.lock().unwrap_or_else(|e| e.into_inner()), &id, seen);
         if dropped {
@@ -628,22 +681,26 @@ impl LocalSendState {
         let weak = Arc::downgrade(shared);
         let udp_cancel = cancel.child_token();
         tokio::spawn(async move {
-            let udp =
-                match bind_multicast_socket(LOCALSEND_DEFAULT_PORT).or_else(|_| bind_multicast_socket(0)) {
-                    Ok(sock) => Arc::new(sock),
-                    Err(e) => {
-                        tracing::warn!(error = %e, "can't bind LocalSend UDP discovery socket");
-                        return;
-                    }
-                };
+            let udp = match bind_udp_socket(LOCALSEND_DEFAULT_PORT).or_else(|_| bind_udp_socket(0)) {
+                Ok(sock) => Arc::new(sock),
+                Err(e) => {
+                    tracing::warn!(error = %e, "can't bind LocalSend UDP discovery socket");
+                    return;
+                }
+            };
 
             let custom_udp = if bound_port != LOCALSEND_DEFAULT_PORT && bound_port != 0 {
-                bind_multicast_socket(bound_port).ok().map(Arc::new)
+                bind_udp_socket(bound_port).ok().map(Arc::new)
             } else {
                 None
             };
 
+            let mut joined = Vec::new();
             if let Some(s) = weak.upgrade() {
+                follow_networks(&udp, &mut joined, &local_ipv4_addrs(&s));
+                if let Some(custom) = &custom_udp {
+                    follow_networks(custom, &mut Vec::new(), &local_ipv4_addrs(&s));
+                }
                 send_multicast_announcement(&s, &udp, bound_port, receiving).await;
                 // Probed beside the reads below, not before them: a port that
                 // takes seconds to refuse (Windows retries a refused connect for
@@ -694,6 +751,7 @@ impl LocalSendState {
                     _ = udp_cancel.cancelled() => return,
                     _ = &mut next_announce => {
                         let Some(shared) = weak.upgrade() else { return };
+                        follow_networks(&udp, &mut joined, &local_ipv4_addrs(&shared));
                         send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
                         shared.localsend.check_stale_peers(&shared);
                         let cadence = announce_interval(shared.screen_interactive());
@@ -702,6 +760,7 @@ impl LocalSendState {
                     Some(wake) = announce_rx.recv() => {
                         let Some(shared) = weak.upgrade() else { return };
                         if matches!(wake, AnnounceWake::Now) {
+                            follow_networks(&udp, &mut joined, &local_ipv4_addrs(&shared));
                             send_multicast_announcement(&shared, &udp, bound_port, receiving).await;
                         }
                         let cadence = announce_interval(shared.screen_interactive());
@@ -715,6 +774,13 @@ impl LocalSendState {
                 }
             }
         });
+    }
+
+    /// This device's networks changed: joins the new ones and announces itself there now.
+    pub fn network_changed(&self) {
+        if let Some(running) = self.running.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let _ = running.announce_tx.send(AnnounceWake::Now);
+        }
     }
 
     /// Updates the periodic multicast announcement cadence when the screen turns on or off.
@@ -762,9 +828,13 @@ impl LocalSendState {
 }
 
 /// Drops the peers seen least recently while `ip` has its most, or the list is full.
+/// Ones that only claim who they are go first: anyone can announce any number of them.
 pub(super) fn make_room_for_peer(map: &mut HashMap<DeviceId, KnownPeer>, ip: &str) {
     let oldest = |map: &HashMap<DeviceId, KnownPeer>, same_ip: bool| {
-        map.iter().filter(|(_, k)| !same_ip || k.peer.ip == ip).min_by_key(|(_, k)| k.seen).map(|(id, _)| *id)
+        map.iter()
+            .filter(|(_, k)| !same_ip || k.peer.ip == ip)
+            .min_by_key(|(_, k)| (k.proven, k.seen))
+            .map(|(id, _)| *id)
     };
     // This computer itself may run any number of LocalSend apps and profiles.
     let loopback = ip.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
@@ -856,7 +926,9 @@ pub(super) fn watch_session(shared: &Arc<Shared>, session_id: String, session: A
                 _ = cancel.cancelled() => break,
                 _ = tokio::time::sleep(SESSION_IDLE_CHECK) => {
                     let guard = session.lock().unwrap_or_else(|e| e.into_inner());
-                    if guard.last_activity.elapsed() >= SESSION_IDLE && !guard.files.iter().any(|f| f.uploading) {
+                    // With a file that failed, the sender has most likely gone.
+                    let idle = if guard.failure.is_some() { FAILED_SESSION_IDLE } else { SESSION_IDLE };
+                    if guard.last_activity.elapsed() >= idle && !guard.files.iter().any(|f| f.uploading) {
                         break;
                     }
                 }
@@ -865,9 +937,14 @@ pub(super) fn watch_session(shared: &Arc<Shared>, session_id: String, session: A
         let Some(shared) = weak.upgrade() else { return };
         let removed = shared.localsend.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&session_id);
         if let Some(session) = removed {
-            let _ =
-                tokio::task::spawn_blocking(move || end_session(&shared, &session, TransferState::Cancelled))
-                    .await;
+            let _ = tokio::task::spawn_blocking(move || {
+                let failure = {
+                    let guard = session.lock().unwrap_or_else(|e| e.into_inner());
+                    guard.failure.clone().filter(|_| !guard.cancel.is_cancelled())
+                };
+                end_session(&shared, &session, failure.unwrap_or(TransferState::Cancelled));
+            })
+            .await;
         }
     });
 }
@@ -930,10 +1007,19 @@ async fn send_multicast_announcement(shared: &Shared, udp: &UdpSocket, bound_por
     let dto = build_our_multicast_dto(shared, bound_port, receiving);
     let Ok(bytes) = serde_json::to_vec(&dto) else { return };
     let target = SocketAddr::V4(SocketAddrV4::new(LOCALSEND_MULTICAST_ADDR, LOCALSEND_DEFAULT_PORT));
-    let _ = udp.send_to(&bytes, target).await;
-    if bound_port != LOCALSEND_DEFAULT_PORT && bound_port != 0 {
-        let custom_target = SocketAddr::V4(SocketAddrV4::new(LOCALSEND_MULTICAST_ADDR, bound_port));
-        let _ = udp.send_to(&bytes, custom_target).await;
+    let custom = bound_port != LOCALSEND_DEFAULT_PORT && bound_port != 0;
+    let custom_target = SocketAddr::V4(SocketAddrV4::new(LOCALSEND_MULTICAST_ADDR, bound_port));
+    // Out on each network, not only the one the OS would pick.
+    for ip in local_ipv4_addrs(shared) {
+        if socket2::SockRef::from(udp).set_multicast_if_v4(&ip).is_err() {
+            continue;
+        }
+        let _ = udp.send_to(&bytes, target).await;
+        if custom {
+            let _ = udp.send_to(&bytes, custom_target).await;
+        }
+    }
+    if custom {
         let loopback_target = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, bound_port));
         let _ = udp.send_to(&bytes, loopback_target).await;
     }
@@ -950,6 +1036,12 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
         IpAddr::V6(v6) => v6.to_string(),
     };
     let port = if dto.port == 0 { LOCALSEND_DEFAULT_PORT } else { dto.port };
+    // A datagram's source address is only claimed, and a listed peer gets connections later
+    // (whether it's still there): the same places as a callback, and this computer itself.
+    let near = is_allowed_callback_target(src_ip, port, &shared.own_networks());
+    if !near && !(src_ip.is_loopback() && port >= MIN_CALLBACK_PORT) {
+        return;
+    }
     let protocol =
         if dto.protocol.eq_ignore_ascii_case("http") { "http".to_owned() } else { "https".to_owned() };
     let peer = LocalSendPeer {
@@ -977,7 +1069,7 @@ async fn handle_udp_packet(shared: &Arc<Shared>, data: &[u8], src: SocketAddr) {
     // open excessive outbound connections.
     if is_announce
         && shared.localsend.receiving()
-        && is_allowed_callback_target(src_ip, port, &shared.own_networks())
+        && near
         && let Ok(slot) = shared.localsend.register_callbacks.clone().try_acquire_owned()
         && shared.localsend.callback_limiter.lock().unwrap_or_else(|e| e.into_inner()).try_allow(
             src_ip,
@@ -1037,7 +1129,7 @@ async fn send_register_callback(
             port: peer_port,
             protocol: peer_proto,
         };
-        shared.localsend.upsert_peer(shared, peer);
+        shared.localsend.list_peer(shared, peer, protocol == "https");
     }
     Ok(())
 }
@@ -1112,7 +1204,7 @@ pub(crate) async fn probe_peer(shared: &Arc<Shared>, host: &str, port: u16) -> R
             port: peer_port,
             protocol: peer_proto,
         };
-        shared.localsend.upsert_peer(shared, peer.clone());
+        shared.localsend.list_peer(shared, peer.clone(), use_tls);
         return Ok(peer);
     }
     Err(Error::Offline)
@@ -1120,7 +1212,7 @@ pub(crate) async fn probe_peer(shared: &Arc<Shared>, host: &str, port: u16) -> R
 
 // ---- Multicast UDP socket setup ----
 
-fn bind_multicast_socket(port: u16) -> std::io::Result<UdpSocket> {
+fn bind_udp_socket(port: u16) -> std::io::Result<UdpSocket> {
     let sock = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
     let _ = sock.set_reuse_address(true);
     let _ = sock.set_broadcast(true);
@@ -1130,21 +1222,41 @@ fn bind_multicast_socket(port: u16) -> std::io::Result<UdpSocket> {
     let bind_addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
     sock.bind(&bind_addr.into())?;
     let _ = sock.join_multicast_v4(&LOCALSEND_MULTICAST_ADDR, &Ipv4Addr::UNSPECIFIED);
-    for ip in local_ipv4_addrs() {
-        let _ = sock.join_multicast_v4(&LOCALSEND_MULTICAST_ADDR, &ip);
-    }
     let std_udp: std::net::UdpSocket = sock.into();
     UdpSocket::from_std(std_udp)
 }
 
-fn local_ipv4_addrs() -> Vec<Ipv4Addr> {
+/// Joins LocalSend's group on `now`, the addresses this device has, for those not in
+/// `joined`, and lets the ones it doesn't have any more go: Wi-Fi may come up, or change,
+/// long after LocalSend started.
+fn follow_networks(udp: &UdpSocket, joined: &mut Vec<Ipv4Addr>, now: &[Ipv4Addr]) {
+    let sock = socket2::SockRef::from(udp);
+    joined.retain(|ip| {
+        let stays = now.contains(ip);
+        if !stays {
+            let _ = sock.leave_multicast_v4(&LOCALSEND_MULTICAST_ADDR, ip);
+        }
+        stays
+    });
+    for ip in now {
+        // One that can't be joined yet is tried again with the next announce.
+        if !joined.contains(ip) && sock.join_multicast_v4(&LOCALSEND_MULTICAST_ADDR, ip).is_ok() {
+            joined.push(*ip);
+        }
+    }
+}
+
+/// This computer itself, and its address on each of its networks. Not a VPN's or mobile
+/// data's, where no LocalSend device is.
+fn local_ipv4_addrs(shared: &Shared) -> Vec<Ipv4Addr> {
     let mut out = vec![Ipv4Addr::LOCALHOST];
-    if let Ok(sock) = std::net::UdpSocket::bind((crate::loopback::any_v4(), 0))
-        && sock.connect((Ipv4Addr::new(8, 8, 8, 8), 80)).is_ok()
-        && let Ok(SocketAddr::V4(local)) = sock.local_addr()
-        && !out.contains(local.ip())
-    {
-        out.push(*local.ip());
+    for net in shared.local_nets.recent().nets.iter().filter(|n| !n.tunnel) {
+        if let IpAddr::V4(ip) = net.net.addr()
+            && !crate::session::is_tailnet_ip(IpAddr::V4(ip))
+            && !out.contains(&ip)
+        {
+            out.push(ip);
+        }
     }
     out
 }

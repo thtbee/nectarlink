@@ -166,6 +166,7 @@ impl Node {
                 Err(e) => tracing::debug!(error = %e, "LAN discovery still isn't available"),
             }
         }
+        self.shared.localsend.network_changed();
         for session in self.shared.live_sessions() {
             let shared = self.shared.clone();
             tokio::spawn(async move {
