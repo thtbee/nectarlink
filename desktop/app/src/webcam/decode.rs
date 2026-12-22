@@ -4,13 +4,38 @@ use super::*;
 
 pub(super) enum Item {
     Config(WebcamConfig),
-    Packet { keyframe: bool, time_us: u64, data: Vec<u8> },
+    /// `sequence` counts every packet of the stream, also those dropped on the way here.
+    Packet {
+        keyframe: bool,
+        time_us: u64,
+        data: Vec<u8>,
+        sequence: usize,
+    },
     Ended,
 }
 
 pub(super) struct Video {
     queue: SyncSender<Item>,
     pub(super) waiting: Arc<AtomicUsize>,
+    sequence: AtomicUsize,
+    asks: Arc<KeyframeAsks>,
+}
+
+/// Asks the phone for a keyframe at most every 500 ms: a PC that's behind would
+/// otherwise ask with every packet it drops, and fall further behind.
+#[derive(Default)]
+pub(super) struct KeyframeAsks(Mutex<Option<Instant>>);
+
+impl KeyframeAsks {
+    /// Whether to ask at `now`; counts it if so.
+    pub(super) fn take(&self, now: Instant) -> bool {
+        let mut asked = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if asked.is_some_and(|at| now.saturating_duration_since(at) < Duration::from_millis(500)) {
+            return false;
+        }
+        *asked = Some(now);
+        true
+    }
 }
 
 pub(super) struct Sink {
@@ -54,13 +79,30 @@ impl Video {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
+        let asks = Arc::new(KeyframeAsks::default());
+        let decoder_asks = asks.clone();
         let started = std::thread::Builder::new()
             .name("webcam-decoder".into())
-            .spawn(move || decode(device, source, &items, &counter));
+            .spawn(move || decode(device, source, &items, &counter, &decoder_asks));
         if let Err(e) = started {
             tracing::error!(error = %e, "can't start the webcam decoder");
         }
-        Self { queue, waiting }
+        Self { queue, waiting, sequence: AtomicUsize::new(0), asks }
+    }
+
+    /// Queues a packet for the decoder. False when it had no room for it and the phone
+    /// is due to be asked for a keyframe.
+    fn push(&self, keyframe: bool, time_us: u64, data: Vec<u8>) -> bool {
+        let sequence = self.sequence.fetch_add(1, Ordering::Relaxed);
+        // Count before publishing: the receiver may consume immediately.
+        self.waiting.fetch_add(1, Ordering::AcqRel);
+        match self.queue.try_send(Item::Packet { keyframe, time_us, data, sequence }) {
+            Ok(()) => true,
+            Err(e) => {
+                self.waiting.fetch_sub(1, Ordering::AcqRel);
+                matches!(e, TrySendError::Disconnected(_)) || !self.asks.take(Instant::now())
+            }
+        }
     }
 }
 
@@ -101,17 +143,8 @@ impl WebcamSink for Sink {
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
         let Some(video) = self.video.get() else { return };
-        // Count before publishing: the receiver may consume immediately.
-        video.waiting.fetch_add(1, Ordering::AcqRel);
-        match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
-            Ok(()) => {}
-            Err(TrySendError::Disconnected(_)) => {
-                video.waiting.fetch_sub(1, Ordering::AcqRel);
-            }
-            Err(TrySendError::Full(_)) => {
-                video.waiting.fetch_sub(1, Ordering::AcqRel);
-                self.keyframe_please();
-            }
+        if !video.push(keyframe, time_us, data) {
+            self.keyframe_please();
         }
     }
 
@@ -165,16 +198,8 @@ impl MirrorSink for PhoneScreenSink {
 
     fn packet(&self, keyframe: bool, time_us: u64, data: Vec<u8>) {
         let Some(video) = self.video.get() else { return };
-        video.waiting.fetch_add(1, Ordering::AcqRel);
-        match video.queue.try_send(Item::Packet { keyframe, time_us, data }) {
-            Ok(()) => {}
-            Err(TrySendError::Disconnected(_)) => {
-                video.waiting.fetch_sub(1, Ordering::AcqRel);
-            }
-            Err(TrySendError::Full(_)) => {
-                video.waiting.fetch_sub(1, Ordering::AcqRel);
-                self.keyframe_please();
-            }
+        if !video.push(keyframe, time_us, data) {
+            self.keyframe_please();
         }
     }
 
@@ -216,7 +241,13 @@ pub fn probe_hevc() -> bool {
     })
 }
 
-pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, waiting: &AtomicUsize) {
+pub(super) fn decode(
+    device: DeviceId,
+    source: Source,
+    items: &Receiver<Item>,
+    waiting: &AtomicUsize,
+    asks: &KeyframeAsks,
+) {
     let mut decoder = match Decoder::new_gpu("h264") {
         Ok(decoder) => decoder,
         Err(e) => {
@@ -235,6 +266,9 @@ pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, w
     };
     tracing::info!(gpu = decoder.gpu_known(), source = source.as_str(), "webcam decoder ready");
     let keyframe_please = || {
+        if !asks.take(Instant::now()) {
+            return;
+        }
         if let Some(node) = core_host::node() {
             core_host::spawn(async move {
                 match source {
@@ -249,7 +283,9 @@ pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, w
     // Where the phone put the picture inside its frame, when it fits it between bars.
     #[cfg(target_os = "macos")]
     let mut picture_box: Option<WebcamPicture> = None;
-    let mut need_keyframe = true;
+    // After a gap, pictures are garbage until the next keyframe.
+    let mut gate = crate::mirror::DecodeGate::new();
+    let mut last_shown = Instant::now();
     let mut local_mapping = mapping();
     let mut last_mapping_check = Instant::now();
     let mut scaled_buf = Vec::new();
@@ -285,14 +321,18 @@ pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, w
                 {
                     picture_box = config.picture;
                 }
-                need_keyframe = true;
+                gate.reset();
             }
-            Item::Packet { keyframe, time_us, data } => {
-                let behind = waiting.fetch_sub(1, Ordering::AcqRel) > 1;
-                if need_keyframe && !keyframe {
+            Item::Packet { keyframe, time_us, data, sequence } => {
+                waiting.fetch_sub(1, Ordering::AcqRel);
+                let (accept, reset) = gate.packet(sequence, keyframe);
+                if reset {
+                    decoder.flush();
+                }
+                if !accept {
+                    keyframe_please();
                     continue;
                 }
-                need_keyframe = false;
                 #[cfg(windows)]
                 let decoded = decoder.decode_frames(&data, time_us);
                 #[cfg(not(windows))]
@@ -302,12 +342,17 @@ pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, w
                     Err(e) => {
                         tracing::debug!(error = %e, "webcam packet didn't decode");
                         decoder.flush();
-                        need_keyframe = true;
+                        gate.reset();
                         keyframe_please();
                         continue;
                     }
                 };
-                if let (Some(picture), false) = (pictures.last(), behind) {
+                // With more waiting, a newer picture replaces this one soon; a PC that's
+                // always a little behind still shows one now and then.
+                let show =
+                    crate::mirror::should_show_frame(waiting.load(Ordering::Acquire), last_shown.elapsed());
+                if let (Some(picture), true) = (pictures.last(), show) {
+                    last_shown = Instant::now();
                     let (w, h) = if size.0 > 0 { size } else { (picture.width, picture.height) };
                     let (src_w, src_h) = (w.min(picture.width), h.min(picture.height));
                     if src_w == 0 || src_h == 0 {
@@ -360,7 +405,7 @@ pub(super) fn decode(device: DeviceId, source: Source, items: &Receiver<Item>, w
                         Ok(picture) => picture,
                         Err(error) => {
                             tracing::warn!(%error,"webcam frame readback failed");
-                            need_keyframe = true;
+                            gate.reset();
                             keyframe_please();
                             continue;
                         }

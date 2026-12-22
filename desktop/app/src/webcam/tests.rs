@@ -251,3 +251,12 @@ fn the_mirror_tap_runs_only_while_the_webcam_takes_a_windows_pictures() {
     s.phase = Phase::Idle;
     assert!(!taps_mirror(&s));
 }
+
+#[test]
+fn a_pc_that_falls_behind_asks_for_a_keyframe_twice_a_second_at_most() {
+    let asks = super::decode::KeyframeAsks::default();
+    let start = std::time::Instant::now();
+    let asked = (0..60u64).filter(|n| asks.take(start + std::time::Duration::from_millis(n * 33))).count();
+    // Two seconds at 30 packets a second.
+    assert_eq!(asked, 4);
+}
