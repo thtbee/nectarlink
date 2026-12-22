@@ -47,7 +47,9 @@ abstract class BloomWidget : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        val state = (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value
+        // As in onUpdate: without the devices, what's drawn stays.
+        val state = (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value ?: return
+        if (state.status == CoreStatus.Starting && state.devices.isEmpty()) return
         runCatching { manager.updateAppWidget(id, render(context, id, options, state)) }
             .onFailure { Log.w(TAG, "couldn't draw widget $id", it) }
     }
@@ -179,6 +181,9 @@ object Widgets {
         }
         return DateUtils.formatDateTime(context, ms, flags)
     }
+
+    /** The widget's width in dp upright, from its options; 0 where the launcher doesn't say. */
+    fun widthDp(options: Bundle): Int = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
 
     /** The widget's height in dp as the launcher lays it out, from its options. */
     fun heightDp(options: Bundle): Int =

@@ -4,6 +4,8 @@ package app.nectarlink.android.widget
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,7 +128,7 @@ class WidgetMenuActivity : ComponentActivity() {
         var confirmOff by rememberSaveable { mutableStateOf(false) }
         val pc = pcs.firstOrNull { it.id == pcId } ?: pcs.firstOrNull()
         if (pc == null) {
-            finishOverlay()
+            LaunchedEffect(Unit) { finishOverlay() }
             return
         }
         val linux = pc.os == "linux"
@@ -181,24 +184,24 @@ class WidgetMenuActivity : ComponentActivity() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { confirmOff = false }) { Text(stringResource(R.string.action_cancel)) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = { core.pcShutdown(pc.id); done(R.string.pc_shutting_down, name) }) {
+                    Button(onClick = { core.pcShutdown(pc.id) { say(it) }; finishOverlay() }) {
                         Text(stringResource(if (linux) R.string.widget_power_off else R.string.action_shutdown_pc))
                     }
                 }
             }
             else -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PowerRow(stringResource(R.string.widget_power_lock)) {
-                    core.pcPower(pc.id, sleep = false)
-                    done(R.string.pc_locked, name)
+                    core.pcPower(pc.id, sleep = false) { say(it) }
+                    finishOverlay()
                 }
                 PowerRow(stringResource(if (linux) R.string.widget_power_suspend else R.string.action_sleep_pc)) {
-                    core.pcPower(pc.id, sleep = true)
-                    done(R.string.pc_sleeping, name)
+                    core.pcPower(pc.id, sleep = true) { say(it) }
+                    finishOverlay()
                 }
                 if (pc.has("device.pc_hibernate")) {
                     PowerRow(stringResource(R.string.action_hibernate_pc)) {
-                        core.pcHibernate(pc.id)
-                        done(R.string.pc_hibernating, name)
+                        core.pcHibernate(pc.id) { say(it) }
+                        finishOverlay()
                     }
                 }
                 if (pc.has("device.pc_shutdown")) {
@@ -213,6 +216,12 @@ class WidgetMenuActivity : ComponentActivity() {
     /** Unlocks [pcId] as the Unlock PC widget does, saying how it went once this closes. */
     private fun unlock(pcId: String) {
         runCatching { Widgets.action(this, PcWidgetProvider.ACTION_UNLOCK_PC, pcId).send() }
+    }
+
+    /** What came of it, once the PC answered: this screen is gone by then. */
+    private fun say(message: String) {
+        val app = applicationContext
+        Handler(Looper.getMainLooper()).post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
 
     private fun done(message: Int, name: String) {
