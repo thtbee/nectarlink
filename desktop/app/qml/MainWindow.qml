@@ -1130,6 +1130,7 @@ NativeWindow {
 
     // An AI agent asks the user to approve something (crate::agents).
     AgentConfirmSheet {}
+    ShareToSheet {}
 
     // Accessible reorder dialog opened from the sidebar's context menu (#1062).
     OnDemand {

@@ -242,95 +242,205 @@ fn open_text_link(to: Vec<String>, body: Option<String>) {
             request_activation();
             return;
         };
-        let ready = || core_host::host().hub.read(|s| matches!(s.status, Some(CoreStatus::Ready { .. })));
-        let mut waited = Duration::ZERO;
-        while !ready() && waited < READY_WAIT {
-            tokio::time::sleep(READY_POLL).await;
-            waited += READY_POLL;
-        }
+        devices_listed().await;
         crate::bridge::app::open_text_link(to, body);
     });
 }
 
+/// Waits, at launch, until the paired devices are listed: a moment after the
+/// core starts.
+async fn devices_listed() {
+    let ready = || core_host::host().hub.read(|s| matches!(s.status, Some(CoreStatus::Ready { .. })));
+    let mut waited = Duration::ZERO;
+    while !ready() && waited < READY_WAIT {
+        tokio::time::sleep(READY_POLL).await;
+        waited += READY_POLL;
+    }
+}
+
+/// What another app shared with NectarLink.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Shared {
+    files: Vec<PathBuf>,
+    url: Option<String>,
+    text: Option<String>,
+}
+
+/// Shared with more than one device it could go to: it waits for the user to
+/// pick one. A newer one takes its place.
+static WAITING: Mutex<Option<Shared>> = Mutex::new(None);
+
+/// Where something shared goes.
+#[derive(Debug, Clone, PartialEq)]
+enum Target {
+    /// The only device it can be for: the one connected, or the one paired.
+    One(DeviceId),
+    /// The user picks.
+    Ask,
+    Nobody,
+}
+
+/// `devices`: each paired device, and whether it's connected.
+fn target_of(devices: &[(DeviceId, bool)]) -> Target {
+    let mut online = devices.iter().filter(|(_, online)| *online);
+    match (devices, online.next(), online.next()) {
+        ([], ..) => Target::Nobody,
+        (_, Some((id, _)), None) => Target::One(*id),
+        ([(id, _)], ..) => Target::One(*id),
+        _ => Target::Ask,
+    }
+}
+
 fn share(files: Vec<PathBuf>, url: Option<String>, text: Option<String>) {
     core_host::spawn(async move {
-        let Ok(Some(node)) = tokio::time::timeout(START_TIMEOUT, core_host::wait_for_node()).await else {
+        if !matches!(tokio::time::timeout(START_TIMEOUT, core_host::wait_for_node()).await, Ok(Some(_))) {
             tracing::warn!("share target wasn't handled: the core didn't start");
             return;
-        };
-        let (target, show_window) = core_host::host().hub.read(|s| {
-            let online: Vec<(DeviceId, String)> = s
-                .devices
+        }
+        devices_listed().await;
+        let devices: Vec<(DeviceId, bool)> = core_host::host().hub.read(|s| {
+            s.devices
                 .iter()
-                .filter(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. }))
-                .map(|d| (d.id, d.info.name.clone()))
-                .collect();
-            let all: Vec<(DeviceId, String)> =
-                s.devices.iter().map(|d| (d.id, d.info.name.clone())).collect();
-            if online.len() == 1 {
-                (online.into_iter().next(), false)
-            } else if online.is_empty() && all.len() == 1 {
-                (all.into_iter().next(), false)
-            } else if !online.is_empty() {
-                (online.into_iter().next(), true)
-            } else {
-                (all.into_iter().next(), true)
-            }
+                .map(|d| (d.id, matches!(d.link, nectarlink_core::LinkState::Online { .. })))
+                .collect()
         });
-        if show_window {
-            request_activation();
-        }
-        let Some((device_id, device_name)) = target else {
-            failed(
-                &tr!("SendTo", "No phone paired"),
-                &tr!("SendTo", "Pair your phone in NectarLink to share with it."),
-            );
-            return;
-        };
-        if !files.is_empty() {
-            send(device_id.to_string(), files);
-        }
-        if let Some(url) = url.filter(|u| !u.trim().is_empty()) {
-            crate::links::send_to(device_id, url);
-        }
-        if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
-            let (is_online, to_pc) = core_host::host().hub.read(|s| {
-                let device = s.device(&device_id);
-                (
-                    device.is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. })),
-                    device.is_some_and(|d| d.is_pc()),
-                )
-            });
-            match node.send_clipboard(device_id, text).await {
-                Ok(()) => {
-                    if is_online {
-                        toast::show(Toast {
-                            device: TOAST_GROUP.into(),
-                            key: "share-text".into(),
-                            title: tr!("SendTo", "Sent to %1", device_name),
-                            body: if to_pc {
-                                tr!("SendTo", "Copied to the clipboard there.")
-                            } else {
-                                tr!("SendTo", "Copied to your phone's clipboard.")
-                            },
-                            attribution: "NectarLink".into(),
-                            icon: None,
-                            image: None,
-                            actions: Vec::new(),
-                            reply: None,
-                            silent: true,
-                            progress: None,
-                            call: false,
-                            persistent: false,
-                        });
-                    } else {
-                        let _ = crate::bridge::app::show_offline_queued_toast(device_id, None);
-                    }
-                }
-                Err(e) => failed(&tr!("SendTo", "Couldn't share with %1", device_name), &describe(&e)),
+        let shared = Shared { files, url, text };
+        match target_of(&devices) {
+            Target::One(device) => share_with(device, shared).await,
+            Target::Ask => {
+                *lock(&WAITING) = Some(shared);
+                core_host::host().hub.changed(Changes::SHARE_TO);
+                request_activation();
+            }
+            Target::Nobody => {
+                request_activation();
+                failed(
+                    &tr!("SendTo", "No phone paired"),
+                    &tr!("SendTo", "Pair your phone in NectarLink to share with it."),
+                );
             }
         }
     });
+}
+
+/// What waits for a device and the devices to choose from, those connected
+/// first, as JSON ("" when nothing waits).
+pub fn waiting_json() -> String {
+    let Some(shared) = lock(&WAITING).clone() else { return String::new() };
+    let mut devices: Vec<(bool, serde_json::Value)> = core_host::host().hub.read(|s| {
+        s.devices
+            .iter()
+            .map(|d| {
+                let online = matches!(d.link, nectarlink_core::LinkState::Online { .. });
+                let kind = if d.is_pc() {
+                    "pc"
+                } else if d.info.kind == nectarlink_core::DeviceKind::Tablet {
+                    "tablet"
+                } else {
+                    "phone"
+                };
+                (
+                    online,
+                    serde_json::json!({
+                        "id": d.id.to_string(),
+                        "name": d.info.name,
+                        "kind": kind,
+                        "online": online,
+                    }),
+                )
+            })
+            .collect()
+    });
+    devices.sort_by_key(|(online, _)| !online);
+    let devices: Vec<_> = devices.into_iter().map(|(_, device)| device).collect();
+    serde_json::json!({ "what": what(&shared), "devices": devices }).to_string()
+}
+
+/// What was shared, in a line.
+fn what(shared: &Shared) -> String {
+    const MOST: usize = 120;
+    match shared.files.as_slice() {
+        [] => {}
+        [one] => {
+            return one
+                .file_name()
+                .map_or_else(|| one.to_string_lossy(), |n| n.to_string_lossy())
+                .into_owned();
+        }
+        many => return tr!("SendTo", "%1 files", many.len()),
+    }
+    let text = shared.url.as_deref().or(shared.text.as_deref()).unwrap_or_default();
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() > MOST { line.chars().take(MOST).chain(['…']).collect() } else { line }
+}
+
+/// The user picked `device` for what waits.
+pub fn send_waiting(device: DeviceId) {
+    let Some(shared) = lock(&WAITING).take() else { return };
+    core_host::host().hub.changed(Changes::SHARE_TO);
+    core_host::spawn(share_with(device, shared));
+}
+
+/// The user closed the question: it goes nowhere.
+pub fn drop_waiting() {
+    if lock(&WAITING).take().is_some() {
+        core_host::host().hub.changed(Changes::SHARE_TO);
+    }
+}
+
+async fn share_with(device_id: DeviceId, shared: Shared) {
+    let Shared { files, url, text } = shared;
+    let (Some(node), Some(device_name)) =
+        (core_host::node(), core_host::host().hub.read(|s| s.name_of(&device_id)))
+    else {
+        return failed(
+            &tr!("SendTo", "Couldn't send"),
+            &tr!("SendTo", "That device isn't paired with this PC anymore."),
+        );
+    };
+    if !files.is_empty() {
+        send(device_id.to_string(), files);
+    }
+    if let Some(url) = url.filter(|u| !u.trim().is_empty()) {
+        crate::links::send_to(device_id, url);
+    }
+    if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
+        let (is_online, to_pc) = core_host::host().hub.read(|s| {
+            let device = s.device(&device_id);
+            (
+                device.is_some_and(|d| matches!(d.link, nectarlink_core::LinkState::Online { .. })),
+                device.is_some_and(|d| d.is_pc()),
+            )
+        });
+        match node.send_clipboard(device_id, text).await {
+            Ok(()) => {
+                if is_online {
+                    toast::show(Toast {
+                        device: TOAST_GROUP.into(),
+                        key: "share-text".into(),
+                        title: tr!("SendTo", "Sent to %1", device_name),
+                        body: if to_pc {
+                            tr!("SendTo", "Copied to the clipboard there.")
+                        } else {
+                            tr!("SendTo", "Copied to your phone's clipboard.")
+                        },
+                        attribution: "NectarLink".into(),
+                        icon: None,
+                        image: None,
+                        actions: Vec::new(),
+                        reply: None,
+                        silent: true,
+                        progress: None,
+                        call: false,
+                        persistent: false,
+                    });
+                } else {
+                    let _ = crate::bridge::app::show_offline_queued_toast(device_id, None);
+                }
+            }
+            Err(e) => failed(&tr!("SendTo", "Couldn't share with %1", device_name), &describe(&e)),
+        }
+    }
 }
 
 fn task_notify(device: Option<String>, task: nectarlink_core::TaskNotify) {
@@ -620,6 +730,31 @@ mod tests {
         assert_eq!(size(1_500), "1.5 KB");
         assert_eq!(size(12_600_000), "13 MB");
         assert_eq!(size(3_200_000_000), "3.2 GB");
+    }
+
+    #[test]
+    fn something_shared_never_picks_a_device_by_itself() {
+        let (a, b, c) = (DeviceId([1; 32]), DeviceId([2; 32]), DeviceId([3; 32]));
+        assert_eq!(target_of(&[]), Target::Nobody);
+        assert_eq!(target_of(&[(a, true)]), Target::One(a));
+        assert_eq!(target_of(&[(a, false)]), Target::One(a), "the only one there is");
+        assert_eq!(target_of(&[(a, false), (b, true), (c, false)]), Target::One(b), "the only one connected");
+        assert_eq!(target_of(&[(a, true), (b, true)]), Target::Ask);
+        assert_eq!(target_of(&[(a, false), (b, false)]), Target::Ask);
+        assert_eq!(target_of(&[(a, true), (b, true), (c, false)]), Target::Ask);
+    }
+
+    #[test]
+    fn what_was_shared_reads_in_a_line() {
+        let shared = |files: &[&str], url: Option<&str>, text: Option<&str>| Shared {
+            files: files.iter().map(PathBuf::from).collect(),
+            url: url.map(str::to_owned),
+            text: text.map(str::to_owned),
+        };
+        assert_eq!(what(&shared(&["docs/Trip.pdf"], None, None)), "Trip.pdf");
+        assert_eq!(what(&shared(&[], Some("https://example.com/a"), None)), "https://example.com/a");
+        assert_eq!(what(&shared(&[], None, Some("two\nlines "))), "two lines");
+        assert_eq!(what(&shared(&[], None, Some(&"é".repeat(500)))).chars().count(), 121);
     }
 
     fn names(dir: &Path) -> Vec<String> {

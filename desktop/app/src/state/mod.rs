@@ -88,6 +88,8 @@ impl Changes {
     pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
     /// Laser pointer overlay position or visibility.
     pub const LASER: Changes = Changes(1 << 36);
+    /// Something shared from another app waits for its device (kept by crate::send_to).
+    pub const SHARE_TO: Changes = Changes(1 << 37);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
