@@ -32,7 +32,7 @@ The **Files** choice at the top of the left column shows the phone's folders ins
 2. NectarLink streams the original, uncompressed image file from your phone on demand. A photo in a format the PC can't show, such as HEIC on Windows and Linux, comes as a JPEG the phone makes for the viewer (Android 9 and newer); Copy, Save, Share, Open in Photos and dragging out still use the original.
 3. Use the **Left** and **Right** arrow keys on your keyboard to step through your gallery, or press **Escape** to return to the grid.
 4. From the viewer toolbar, you can:
-   - Open **More** and pick **Rotate left** (`Ctrl+L` or `[`) or **Rotate right** (`Ctrl+R` or `]`) to turn a photo in 90° steps. Rotation is view-only and resets when you move to another photo; files on your phone are never modified. When you **Save** or **Copy** a rotated JPEG to your PC, NectarLink applies the rotation losslessly via its EXIF orientation tag (and rotates the pasted clipboard image); other formats are saved untouched.
+   - Open **More** and pick **Rotate left** (`Ctrl+L` or `[`) or **Rotate right** (`Ctrl+R` or `]`) to turn a photo in 90° steps. Rotation is view-only and resets when you move to another photo; files on your phone are never modified. When you **Save**, **Move** or **Copy** a rotated JPEG to your PC, NectarLink applies the rotation losslessly via its EXIF orientation tag (and rotates the pasted clipboard image); other formats are saved untouched.
    - Click **Copy** (`Ctrl+C`) to copy the full-resolution image onto your Windows clipboard so you can paste it into any document, chat app, or image editor.
    - Click **Save** (`Ctrl+S`) to save the original file to the folder chosen in **Settings › Files › Save received files in** (`Downloads\Nectarlink` by default), or pick another folder.
    - Open **More** for **Open in Photos** (the downloaded original in the default Windows photo viewer), **Save to folder…** and **Move** (saves it to this PC, then moves the original to the phone's trash).
@@ -57,7 +57,7 @@ You do not need to click Save before using a photo in another Windows program:
 ### Deleting Photos from Your PC
 
 1. Select one or more photos or videos as above.
-2. Click **Delete**, then click **Move to the phone's trash?** to confirm.
+2. Click **Delete** (or press `Delete`), then click **Move to the phone's trash?** (or press `Delete` again) to confirm. `Ctrl+A` selects everything loaded.
 
 Or delete the one open in the viewer with its **Delete** button or the `Delete` key, which asks the same way. If you don't confirm within 5 seconds, or press `Escape`, the button resets.
 
