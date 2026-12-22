@@ -54,12 +54,10 @@ Item {
                     color: Theme.surfaceContentVariant
                     visible: coverImg.status !== Image.Ready
                 }
-                Image {
+                RoundedImage {
                     id: coverImg
-                    autoTransform: true
                     anchors.fill: parent
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectCrop
+                    radius: Theme.radiusSm
                     sourceSize: Qt.size(72, 72)
                     source: albumRow.thumbUrl
                     visible: status === Image.Ready

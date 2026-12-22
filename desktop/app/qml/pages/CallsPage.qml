@@ -404,17 +404,9 @@ Item {
                             anchors.left: parent.left
                             width: 40; height: 40
                             anchors.verticalCenter: parent.verticalCenter
-                            RoundedImage {
-                                anchors.fill: parent
-                                radius: width / 2
-                                visible: (page.selectedContact ? page.selectedContact.photo : "").length > 0 && status === Image.Ready
-                                source: page.selectedContact ? page.selectedContact.photo : ""
-                                sourceSize: Qt.size(80, 80)
-                                fillMode: Image.PreserveAspectCrop
-                            }
                             Avatar {
                                 anchors.fill: parent
-                                visible: !page.selectedContact || page.selectedContact.photo.length === 0
+                                photo: page.selectedContact ? page.selectedContact.photo || "" : ""
                                 name: page.selectedContact ? page.selectedContact.name : ""
                                 hue: page.selectedContact ? page.hueOf(page.selectedContact.name) : -1
                             }
@@ -427,8 +419,12 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
                             Row {
+                                id: detailName
+                                width: parent.width
                                 spacing: 6
                                 Txt {
+                                    width: Math.min(implicitWidth, detailName.width
+                                        - (page.selectedContact && page.selectedContact.starred ? 22 : 0))
                                     text: page.selectedContact ? page.selectedContact.name : ""
                                     role: "title"
                                     elide: Text.ElideRight
@@ -888,17 +884,9 @@ Item {
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40; height: 40
-                RoundedImage {
-                    anchors.fill: parent
-                    radius: width / 2
-                    visible: (row.entry.photo || "").length > 0 && status === Image.Ready
-                    source: row.entry.photo || ""
-                    sourceSize: Qt.size(80, 80)
-                    fillMode: Image.PreserveAspectCrop
-                }
                 Avatar {
                     anchors.fill: parent
-                    visible: (row.entry.photo || "").length === 0
+                    photo: row.entry.photo || ""
                     name: row.named ? row.displayName : ""
                     iconPath: row.named ? "" : Icons.person
                     hue: row.named ? page.hueOf(row.displayName) : -1
@@ -1059,17 +1047,9 @@ Item {
                 anchors.leftMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40; height: 40
-                RoundedImage {
-                    anchors.fill: parent
-                    radius: width / 2
-                    visible: (crow.contact.photo || "").length > 0 && status === Image.Ready
-                    source: crow.contact.photo || ""
-                    sourceSize: Qt.size(80, 80)
-                    fillMode: Image.PreserveAspectCrop
-                }
                 Avatar {
                     anchors.fill: parent
-                    visible: (crow.contact.photo || "").length === 0
+                    photo: crow.contact.photo || ""
                     name: crow.contact.name
                     hue: page.hueOf(crow.contact.name)
                     emphasized: !!crow.contact.starred

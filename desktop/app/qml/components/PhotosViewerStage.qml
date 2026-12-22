@@ -60,7 +60,7 @@ Item {
             role: "bodySmall"
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("PhotosPage", "This photo's format can't be shown here at full size. Open in Photos shows it.")
+            text: qsTranslate("PhotosPage", "This photo can't be shown here at full size. Another app may open it.")
         }
     }
 

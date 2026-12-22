@@ -256,6 +256,7 @@ Sheet {
 
                     delegate: Item {
                         id: tile
+                        required property int index
                         required property string id
                         required property string name
                         required property real date
@@ -271,11 +272,28 @@ Sheet {
                         Accessible.name: qsTr("%1, %2").arg(name).arg(new Date(date).toLocaleDateString(Qt.locale(), Locale.ShortFormat))
                         Accessible.onPressAction: tile.pick()
                         function pick() { if (!sheet.busy) PhonePicker.pickPhoto(id) }
+                        // The arrow keys go from photo to photo.
+                        function step(by) {
+                            const to = index + by
+                            if (to < 0 || to >= grid.count)
+                                return
+                            grid.positionViewAtIndex(to, GridView.Contain)
+                            const next = grid.itemAtIndex(to)
+                            if (next)
+                                next.forceActiveFocus(Qt.TabFocusReason)
+                        }
                         Keys.onPressed: (event) => {
-                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                tile.pick()
-                                event.accepted = true
+                            const across = Math.max(1, Math.floor(grid.width / grid.cellWidth))
+                            const onward = LayoutMirroring.enabled ? -1 : 1
+                            switch (event.key) {
+                            case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: tile.pick(); break
+                            case Qt.Key_Left: tile.step(-onward); break
+                            case Qt.Key_Right: tile.step(onward); break
+                            case Qt.Key_Up: tile.step(-across); break
+                            case Qt.Key_Down: tile.step(across); break
+                            default: return
                             }
+                            event.accepted = true
                         }
 
                         Rectangle {
@@ -284,8 +302,6 @@ Sheet {
                             radius: Theme.radiusSm
                             color: Theme.surfaceContainerHigh
                             clip: true
-                            border.width: Theme.focusVisible(tile) ? 2 : 0
-                            border.color: Theme.primary
                             Icon {
                                 anchors.centerIn: parent
                                 size: 24
@@ -312,6 +328,15 @@ Sheet {
                                 visible: tile.picking
                                 color: Theme.scrim
                                 Spinner { anchors.centerIn: parent; color: "white" }
+                            }
+                            // Over the picture, which would cover the card's own border.
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: Theme.focusVisible(tile)
+                                radius: parent.radius
+                                color: "transparent"
+                                border.width: 3
+                                border.color: Theme.primary
                             }
                         }
                         MouseArea {

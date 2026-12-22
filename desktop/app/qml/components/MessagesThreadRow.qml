@@ -62,17 +62,9 @@ Item {
         anchors.leftMargin: 20
         anchors.verticalCenter: parent.verticalCenter
         width: 40; height: 40
-        RoundedImage {
-            anchors.fill: parent
-            radius: width / 2
-            visible: row.thread.photo.length > 0 && status === Image.Ready
-            source: row.thread.photo
-            sourceSize: Qt.size(80, 80)
-            fillMode: Image.PreserveAspectCrop
-        }
         Avatar {
             anchors.fill: parent
-            visible: row.thread.photo.length === 0
+            photo: row.thread.photo
             // A contact's initial; a number (no letter to show) or a group gets an icon.
             readonly property bool named: !/^[\d+(#*]/.test(row.thread.title)
             name: row.thread.group || !named ? "" : row.thread.title
