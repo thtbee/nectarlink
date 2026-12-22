@@ -198,8 +198,14 @@ pub fn set_output(id: String) {
     }
     save(|s| s.phone_mic_output = Some(id));
     // Already playing: move there now rather than on the next start.
+    // Closing one output and opening another takes a moment: off the window's thread.
     if let Some(sink) = ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).upgrade() {
-        sink.restart();
+        nectarlink_core::threads::spawn("phone-mic-output", move || {
+            // One at a time, each with the output chosen by then.
+            static MOVING: Mutex<()> = Mutex::new(());
+            let _moving = MOVING.lock().unwrap_or_else(|e| e.into_inner());
+            sink.restart();
+        });
     }
     core_host::host().hub.changed(Changes::MIC);
 }
