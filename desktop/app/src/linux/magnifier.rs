@@ -126,7 +126,7 @@ fn kde_shortcut(action: MagnifyAction) -> &'static str {
 
 fn kde(action: MagnifyAction) -> bool {
     kde_call(|| {
-        let conn = zbus::blocking::Connection::session()?;
+        let conn = super::session_bus()?;
         let loaded: bool = conn
             .call_method(
                 Some("org.kde.KWin"),

@@ -31,22 +31,10 @@ static SYSTEM_BUS: Mutex<Option<zbus::blocking::Connection>> = Mutex::new(None);
 /// connection to the bus broke.
 type Look<T> = Result<Option<T>, zbus::Error>;
 
-/// Whether `e` means the connection to the bus broke, rather than a service
-/// answering with an error or not being there.
-fn bus_broke(e: &zbus::Error) -> bool {
-    matches!(
-        e,
-        zbus::Error::InputOutput(_)
-            | zbus::Error::Connection(..)
-            | zbus::Error::Handshake(_)
-            | zbus::Error::Address(_)
-    )
-}
-
 fn answer<T>(result: zbus::Result<T>) -> Look<T> {
     match result {
         Ok(value) => Ok(Some(value)),
-        Err(e) if bus_broke(&e) => Err(e),
+        Err(e) if super::dbus_connection_broke(&e) => Err(e),
         Err(_) => Ok(None),
     }
 }
@@ -88,8 +76,13 @@ fn set_bool(
         .map_err(|e| e.to_string())
 }
 
-/// BlueZ's first adapter, by path.
+/// BlueZ's first adapter, by path. Asks only a BlueZ that runs: a call would
+/// start it, and on a PC without Bluetooth it never comes up, so the bus holds
+/// the call for 25 seconds.
 fn adapter(conn: &zbus::blocking::Connection) -> Look<OwnedObjectPath> {
+    if !super::dbus_name_has_owner(conn, BLUEZ) {
+        return Ok(None);
+    }
     let Some(reply) = answer(conn.call_method(
         Some(BLUEZ),
         "/",
@@ -113,7 +106,7 @@ pub fn read() -> (Option<bool>, Option<bool>) {
     super::non_tokio(|| {
         let mut bus = SYSTEM_BUS.lock().unwrap_or_else(|e| e.into_inner());
         if bus.is_none() {
-            *bus = zbus::blocking::Connection::system().ok();
+            *bus = super::system_bus().ok();
         }
         let Some(conn) = bus.as_ref() else { return (None, None) };
         match read_on(conn) {
@@ -141,6 +134,8 @@ const RFKILL_DEVICE: &str = "/dev/rfkill";
 /// `RFKILL_TYPE_BLUETOOTH` and `RFKILL_OP_CHANGE_ALL` (linux/rfkill.h).
 const RFKILL_TYPE_BLUETOOTH: u8 = 2;
 const RFKILL_OP_CHANGE_ALL: u8 = 3;
+/// How long a radio has to turn on or off.
+const SWITCH_WITHIN: std::time::Duration = std::time::Duration::from_secs(15);
 /// How long an unblocked adapter has to show up in BlueZ.
 const ADAPTER_BACK_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
 
@@ -231,7 +226,7 @@ pub fn available() -> bool {
 /// whether this user may (polkit and BlueZ's D-Bus policy).
 pub fn set(wifi: Option<bool>, bluetooth: Option<bool>) -> Result<(), String> {
     super::non_tokio(|| {
-        let conn = zbus::blocking::Connection::system().map_err(|e| e.to_string())?;
+        let conn = super::system_bus_within(SWITCH_WITHIN).map_err(|e| e.to_string())?;
         if let Some(on) = wifi {
             set_bool(&conn, NM, NM_PATH, NM, "WirelessEnabled", on)?;
         }
@@ -261,10 +256,22 @@ mod tests {
         let broken = zbus::Error::InputOutput(std::sync::Arc::new(std::io::Error::other("closed")));
         assert!(answer::<()>(Err(broken)).is_err());
         assert!(answer::<()>(Err(zbus::Error::Handshake("refused".into()))).is_err());
+        // A service that takes too long: the connection itself is fine.
+        let slow = std::io::Error::new(std::io::ErrorKind::TimedOut, "timed out");
+        assert!(matches!(answer::<()>(Err(slow.into())), Ok(None)));
         // A PC without the service, adapter or property: an answer, the connection stays.
         assert!(matches!(answer::<()>(Err(zbus::Error::InterfaceNotFound)), Ok(None)));
         assert!(matches!(answer::<()>(Err(zbus::Error::Failure("no such property".into()))), Ok(None)));
         assert!(matches!(answer(Ok(true)), Ok(Some(true))));
+    }
+
+    #[test]
+    fn a_pc_without_bluetooth_isnt_held_up_by_starting_bluez() {
+        let Some(bus) = crate::platform::test_bus::TestBus::with_dead_service(BLUEZ) else { return };
+        let conn = bus.connect().build().unwrap();
+        let started = std::time::Instant::now();
+        assert!(adapter(&conn).unwrap().is_none());
+        assert!(started.elapsed() < std::time::Duration::from_secs(2), "{:?}", started.elapsed());
     }
 
     const WIFI: Switch = Switch { bluetooth: false, soft: true, hard: false };

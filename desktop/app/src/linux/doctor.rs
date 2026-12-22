@@ -477,7 +477,7 @@ pub fn missing_tools() -> Vec<&'static str> {
 
 fn session_dbus_has_owner(bus_name: &str) -> bool {
     super::non_tokio(|| {
-        let Ok(conn) = zbus::blocking::Connection::session() else {
+        let Ok(conn) = super::session_bus() else {
             return false;
         };
         super::dbus_name_has_owner(&conn, bus_name)

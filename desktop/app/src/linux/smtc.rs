@@ -305,7 +305,7 @@ impl MprisPlayer {
 }
 
 fn init_mpris_dbus_service() -> Option<zbus::blocking::Connection> {
-    let builder = zbus::blocking::connection::Builder::session().ok()?;
+    let builder = zbus::blocking::connection::Builder::session().ok()?.method_timeout(super::BUS_ANSWER);
     let builder = builder.name("org.mpris.MediaPlayer2.nectarlink").ok()?;
     let builder = builder.serve_at("/org/mpris/MediaPlayer2", MprisRoot).ok()?;
     let builder = builder.serve_at("/org/mpris/MediaPlayer2", MprisPlayer).ok()?;

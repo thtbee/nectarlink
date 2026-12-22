@@ -160,7 +160,7 @@ fn mpris_xesam_url_for(player: &str, title: &str) -> Option<PathBuf> {
     use std::collections::HashMap;
     use zbus::zvariant::OwnedValue;
 
-    let conn = zbus::blocking::Connection::session().ok()?;
+    let conn = crate::platform::session_bus().ok()?;
     let reply = conn
         .call_method(
             Some("org.freedesktop.DBus"),

@@ -107,6 +107,9 @@ fn accept_pending(
     }
 }
 
+/// How long BlueZ may take to reach a phone; it gives up by itself before that.
+const CONNECT_WITHIN: Duration = Duration::from_secs(40);
+
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STARTED: AtomicBool = AtomicBool::new(false);
 
@@ -190,6 +193,7 @@ fn run(node: Node) {
     let connected = Arc::new(AtomicBool::new(false));
     let profile = Profile { node: node.clone(), last: last.clone(), connected: connected.clone() };
     let conn = match zbus::blocking::connection::Builder::system()
+        .map(|b| b.method_timeout(CONNECT_WITHIN))
         .and_then(|b| b.serve_at(PROFILE_PATH, profile))
         .and_then(|b| b.build())
     {
@@ -305,6 +309,10 @@ fn connect_profile(conn: &zbus::blocking::Connection, device: &OwnedObjectPath) 
 
 /// Paired phones BlueZ knows: `(object path, name)`.
 fn paired_phones(conn: &zbus::blocking::Connection) -> Vec<(OwnedObjectPath, String)> {
+    // A call would start BlueZ, which never comes up without an adapter.
+    if !super::dbus_name_has_owner(conn, "org.bluez") {
+        return Vec::new();
+    }
     let Ok(reply) = conn.call_method(
         Some("org.bluez"),
         "/",

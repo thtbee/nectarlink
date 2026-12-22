@@ -467,7 +467,7 @@ fn bind_portal_global_shortcuts(
 fn try_run_wayland_portal_shortcuts(stop: &AtomicBool, handler: &SharedHandler) -> bool {
     use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
-    let Ok(conn) = zbus::blocking::Connection::session() else {
+    let Ok(conn) = crate::platform::session_bus() else {
         return false;
     };
     if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {

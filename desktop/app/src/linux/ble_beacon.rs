@@ -250,12 +250,14 @@ fn managed_objects(conn: &zbus::blocking::Connection) -> Option<ManagedObjects> 
 }
 
 fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBeacon)) {
-    let served = zbus::blocking::connection::Builder::system().and_then(Beacon::serve);
+    let served = zbus::blocking::connection::Builder::system()
+        .map(|b| b.method_timeout(super::BUS_ANSWER))
+        .and_then(Beacon::serve);
     let (conn, mut beacon) = match served {
         Ok((conn, beacon)) => (conn, Some(beacon)),
         Err(e) => {
             tracing::debug!(error = %e, "BLE beacon: can't serve it on the system D-Bus");
-            match zbus::blocking::Connection::system() {
+            match super::system_bus() {
                 Ok(conn) => (conn, None),
                 Err(_) => {
                     tracing::debug!("BLE beacon: system D-Bus unavailable; exiting worker");
@@ -307,6 +309,7 @@ fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBea
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::test_bus::TestBus;
 
     fn extract_string(val: &OwnedValue) -> Option<String> {
         <&str>::try_from(val).ok().map(str::to_owned)
@@ -386,37 +389,6 @@ mod tests {
         assert_eq!(health(Some(&adapter("/org/bluez/hci0", false, true)), Some(&beacon)), PcBeacon::BtOff);
     }
 
-    /// A private bus from `dbus-daemon`, stopped when dropped.
-    struct TestBus {
-        daemon: std::process::Child,
-        address: String,
-    }
-
-    impl TestBus {
-        fn start() -> Option<Self> {
-            use std::io::BufRead;
-            let mut daemon = std::process::Command::new("dbus-daemon")
-                .args(["--session", "--nofork", "--print-address"])
-                .stdout(std::process::Stdio::piped())
-                .spawn()
-                .ok()?;
-            let mut address = String::new();
-            std::io::BufReader::new(daemon.stdout.take()?).read_line(&mut address).ok()?;
-            Some(Self { daemon, address: address.trim().to_owned() })
-        }
-
-        fn connect(&self) -> zbus::blocking::connection::Builder<'static> {
-            zbus::blocking::connection::Builder::address(self.address.as_str()).unwrap()
-        }
-    }
-
-    impl Drop for TestBus {
-        fn drop(&mut self) {
-            let _ = self.daemon.kill();
-            let _ = self.daemon.wait();
-        }
-    }
-
     /// Stands in for BlueZ's advertising manager: reads each beacon back the
     /// way BlueZ does and records what it was asked.
     #[derive(Clone, Default)]
@@ -462,10 +434,7 @@ mod tests {
 
     #[test]
     fn beacon_registers_with_bluez_and_follows_its_adapter() {
-        let Some(bus) = TestBus::start() else {
-            eprintln!("skipped: dbus-daemon isn't installed");
-            return;
-        };
+        let Some(bus) = TestBus::start() else { return };
         let manager = FakeManager::default();
         let bluez = bus
             .connect()

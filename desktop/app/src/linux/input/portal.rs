@@ -316,7 +316,7 @@ fn standalone_portal() -> Option<&'static RemoteDesktopPortal> {
 
 pub(super) fn has_remote_desktop_portal() -> bool {
     super::non_tokio(|| {
-        let Ok(conn) = zbus::blocking::Connection::session() else {
+        let Ok(conn) = crate::platform::session_bus() else {
             return false;
         };
         if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {

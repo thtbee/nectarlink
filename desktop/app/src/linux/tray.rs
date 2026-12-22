@@ -175,7 +175,7 @@ pub fn is_tray_available() -> bool {
     if !cfg!(test) && crate::bridge::native::ffi::linux_tray_is_available() {
         return true;
     }
-    if let Ok(conn) = zbus::blocking::Connection::session()
+    if let Ok(conn) = super::session_bus()
         && let Ok(dbus) = zbus::blocking::fdo::DBusProxy::new(&conn)
     {
         for name in ["org.kde.StatusNotifierWatcher", "org.freedesktop.StatusNotifierWatcher"] {

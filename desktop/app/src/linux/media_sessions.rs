@@ -245,7 +245,7 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
     let tx_props = wake_tx.clone();
     let _ = std::thread::Builder::new().name("mpris-props-watch".into()).spawn(move || {
         loop {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus() else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };
@@ -274,7 +274,7 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
 
     let _ = std::thread::Builder::new().name("mpris-owner-watch".into()).spawn(move || {
         loop {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus() else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };
@@ -553,7 +553,7 @@ fn list_zbus_mpris_buses(conn: &zbus::blocking::Connection) -> Option<Vec<String
 }
 
 fn query_via_zbus() -> Option<Vec<RawMprisPlayer>> {
-    let conn = zbus::blocking::Connection::session().ok()?;
+    let conn = super::session_bus().ok()?;
     let buses = list_zbus_mpris_buses(&conn)?;
     let mut players = Vec::new();
     for bus in buses {
@@ -1039,7 +1039,7 @@ pub fn command(player: &str, action: MediaAction, position: Option<u64>) -> Resu
     }
 
     if super::non_tokio(|| {
-        let Ok(conn) = zbus::blocking::Connection::session() else {
+        let Ok(conn) = super::session_bus() else {
             return false;
         };
         let Some(target_bus) = resolve_zbus_target_bus(&conn, trimmed) else {
@@ -1120,7 +1120,7 @@ fn pause_playing(remember: bool, discard_previous: bool) {
     }
     let mut paused = Vec::new();
 
-    if let Ok(conn) = zbus::blocking::Connection::session()
+    if let Ok(conn) = super::session_bus()
         && let Some(buses) = list_zbus_mpris_buses(&conn)
     {
         for bus in buses {
@@ -1213,7 +1213,7 @@ pub fn resume_after_call_now() {
     if players.is_empty() {
         return;
     }
-    let conn = zbus::blocking::Connection::session().ok();
+    let conn = super::session_bus().ok();
     for player in players {
         let bus = mpris_bus_name(&player);
         let resumed_via_zbus = conn.as_ref().is_some_and(|c| {

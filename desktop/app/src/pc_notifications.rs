@@ -191,7 +191,7 @@ fn dbus_monitor_loop() {
             std::thread::park();
         }
 
-        let Ok(conn) = zbus::blocking::Connection::session() else {
+        let Ok(conn) = crate::platform::session_bus() else {
             std::thread::sleep(Duration::from_secs(5));
             continue;
         };

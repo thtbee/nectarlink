@@ -46,6 +46,8 @@ pub mod single_instance;
 pub mod smtc;
 pub mod sound;
 pub mod storage;
+#[cfg(test)]
+pub(crate) mod test_bus;
 pub mod toast;
 pub mod tray;
 pub mod vcam;
@@ -280,20 +282,45 @@ pub(crate) fn parse_system_dark_sources(
     true
 }
 
+/// How long a D-Bus service has to answer. zbus itself waits for ever, so a
+/// program that is on the bus but hangs would hold up whoever asks it.
+pub(crate) const BUS_ANSWER: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The session bus, with [`BUS_ANSWER`] for each call.
+pub(crate) fn session_bus() -> zbus::Result<zbus::blocking::Connection> {
+    session_bus_within(BUS_ANSWER)
+}
+
+/// The session bus, for calls that may take `limit`.
+pub(crate) fn session_bus_within(limit: std::time::Duration) -> zbus::Result<zbus::blocking::Connection> {
+    zbus::blocking::connection::Builder::session()?.method_timeout(limit).build()
+}
+
+/// The system bus, with [`BUS_ANSWER`] for each call.
+pub(crate) fn system_bus() -> zbus::Result<zbus::blocking::Connection> {
+    system_bus_within(BUS_ANSWER)
+}
+
+/// The system bus, for calls that may take `limit`.
+pub(crate) fn system_bus_within(limit: std::time::Duration) -> zbus::Result<zbus::blocking::Connection> {
+    zbus::blocking::connection::Builder::system()?.method_timeout(limit).build()
+}
+
 /// The system bus kept between `session_lock_state()` reads, so the 5 s lock
 /// poller and `sample_live_state()` reuse one connection instead of opening a
 /// new D-Bus connection each time. Dropped and recreated only when the bus
 /// connection itself fails.
 static LOCK_BUS: std::sync::Mutex<Option<zbus::blocking::Connection>> = std::sync::Mutex::new(None);
 
-fn dbus_connection_broke(e: &zbus::Error) -> bool {
-    matches!(
-        e,
-        zbus::Error::InputOutput(_)
-            | zbus::Error::Connection(..)
-            | zbus::Error::Handshake(_)
-            | zbus::Error::Address(_)
-    )
+/// Whether `e` means the connection to the bus broke, rather than a service
+/// answering with an error, not being there, or taking too long (which zbus
+/// also reports as an I/O error).
+pub(crate) fn dbus_connection_broke(e: &zbus::Error) -> bool {
+    match e {
+        zbus::Error::InputOutput(e) => e.kind() != std::io::ErrorKind::TimedOut,
+        zbus::Error::Connection(..) | zbus::Error::Handshake(_) | zbus::Error::Address(_) => true,
+        _ => false,
+    }
 }
 
 /// Runs `read` on a lazily created cached connection, dropping and recreating
@@ -341,10 +368,7 @@ fn read_lock_hint(conn: &zbus::blocking::Connection) -> zbus::Result<Option<bool
 
 /// Whether logind says this session is locked, or `None` when logind can't say.
 pub fn session_lock_state() -> Option<bool> {
-    non_tokio(|| {
-        with_cached(&LOCK_BUS, zbus::blocking::Connection::system, read_lock_hint, dbus_connection_broke)
-            .flatten()
-    })
+    non_tokio(|| with_cached(&LOCK_BUS, system_bus, read_lock_hint, dbus_connection_broke).flatten())
 }
 
 /// Whether logind says this session is locked. False where it can't say.
@@ -554,7 +578,7 @@ pub(crate) fn run_cmd_timeout(
 /// `org.freedesktop.appearance` `u32` setting (`color-scheme` or `reduced-motion`).
 fn read_portal_appearance_u32(key: &str) -> Option<u32> {
     non_tokio(|| {
-        let conn = zbus::blocking::Connection::session().ok()?;
+        let conn = session_bus().ok()?;
         if !dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
             return None;
         }

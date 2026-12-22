@@ -15,6 +15,10 @@ use std::{
 
 const ALLOWED_URL_SCHEMES: &[&str] = &["http", "https", "mailto", "tel", "sms", "mms", "geo", "nectarlink"];
 
+/// How long the portal or the file manager has to take something to open: long
+/// enough for a file manager that starts cold, or it would open twice.
+const OPEN_WITHIN: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// Spawns `cmd` with null stdio and reaps the child in a background thread so
 /// terminated subprocesses never remain as `<defunct>` zombies.
 fn spawn_and_reap(mut cmd: Command) -> std::io::Result<()> {
@@ -71,7 +75,7 @@ pub fn open_url(url: &str) -> Result<(), String> {
 
     if !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
@@ -180,7 +184,7 @@ pub fn open_file(path: &Path) -> Result<(), String> {
     if !cfg!(test)
         && let Ok(file) = fs::File::open(path)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
@@ -216,7 +220,7 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
 
     if !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             if super::dbus_name_has_owner(&conn, "org.freedesktop.FileManager1")
@@ -280,7 +284,7 @@ pub fn select_in_folder(folder: &Path, files: &[&Path]) -> Result<(), String> {
     if !uris.is_empty()
         && !cfg!(test)
         && super::non_tokio(|| {
-            let Ok(conn) = zbus::blocking::Connection::session() else {
+            let Ok(conn) = super::session_bus_within(OPEN_WITHIN) else {
                 return false;
             };
             let items: Vec<&str> = uris.iter().map(String::as_str).collect();
@@ -447,7 +451,7 @@ fn screen_off_way() -> Option<ScreenOff> {
         };
         let mutter = || {
             super::non_tokio(|| {
-                zbus::blocking::Connection::session()
+                super::session_bus()
                     .is_ok_and(|conn| super::dbus_name_has_owner(&conn, MUTTER_DISPLAY_CONFIG))
             })
         };
@@ -483,7 +487,7 @@ pub fn screen_off() -> Result<(), String> {
         Some(ScreenOff::Xset) => run("xset", &["dpms", "force", "off"]),
         Some(ScreenOff::KscreenDoctor) => run("kscreen-doctor", &["--dpms", "off"]),
         Some(ScreenOff::Mutter) => super::non_tokio(|| {
-            let conn = zbus::blocking::Connection::session().map_err(|e| e.to_string())?;
+            let conn = super::session_bus().map_err(|e| e.to_string())?;
             // 3 is "off" (0 on, 1 standby, 2 suspend).
             conn.call_method(
                 Some(MUTTER_DISPLAY_CONFIG),
@@ -503,7 +507,7 @@ pub fn screen_off() -> Result<(), String> {
 pub fn can_hibernate() -> bool {
     super::non_tokio(|| {
         let ask = || -> zbus::Result<String> {
-            let conn = zbus::blocking::Connection::system()?;
+            let conn = super::system_bus()?;
             let manager = zbus::blocking::Proxy::new(
                 &conn,
                 "org.freedesktop.login1",

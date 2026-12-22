@@ -15,6 +15,9 @@ const UUID_HFP_AG: &str = "0000111f-0000-1000-8000-00805f9b34fb";
 const UUID_HFP_HF: &str = "0000111e-0000-1000-8000-00805f9b34fb";
 const UUID_A2DP_SOURCE: &str = "0000110a-0000-1000-8000-00805f9b34fb";
 
+/// How long BlueZ may take to reach a phone; it gives up by itself before that.
+const CONNECT_WITHIN: std::time::Duration = std::time::Duration::from_secs(40);
+
 type ManagedObjectsMap = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,7 +166,7 @@ pub(crate) fn parse_bluez_managed_objects(objects: &ManagedObjectsMap) -> Vec<Bl
 
 fn enumerate_bluez_dbus_devices() -> Option<Vec<BluezEndpoint>> {
     super::non_tokio(|| {
-        let conn = zbus::blocking::Connection::system().ok()?;
+        let conn = super::system_bus().ok()?;
         if !super::dbus_name_has_owner(&conn, "org.bluez") {
             return None;
         }
@@ -268,7 +271,7 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
         .find(|e| e.mac.eq_ignore_ascii_case(mac))
         .and_then(|e| {
             super::non_tokio(|| {
-                let conn = zbus::blocking::Connection::system().ok()?;
+                let conn = super::system_bus_within(CONNECT_WITHIN).ok()?;
                 if !super::dbus_name_has_owner(&conn, "org.bluez") {
                     return None;
                 }

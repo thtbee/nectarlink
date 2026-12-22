@@ -490,9 +490,9 @@ fn query_idle_ms() -> Option<u64> {
         return Some(ms);
     }
 
-    // 2. Query D-Bus idle monitors in-process via `zbus::blocking::Connection::session()`.
+    // 2. Query D-Bus idle monitors in-process via `crate::platform::session_bus()`.
     if let Some(ms) = super::non_tokio(|| {
-        let conn = zbus::blocking::Connection::session().ok()?;
+        let conn = crate::platform::session_bus().ok()?;
         // GNOME Mutter IdleMonitor returns u64 milliseconds.
         if super::dbus_name_has_owner(&conn, "org.gnome.Mutter.IdleMonitor")
             && let Ok(reply) = conn.call_method(

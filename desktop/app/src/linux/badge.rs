@@ -50,7 +50,7 @@ fn announce() {
     }
     let mut bus = BUS.lock().unwrap_or_else(|e| e.into_inner());
     if bus.is_none() {
-        match zbus::blocking::Connection::session() {
+        match super::session_bus() {
             Ok(conn) => *bus = Some(conn),
             Err(e) => {
                 // No session bus: no dock to tell either.
