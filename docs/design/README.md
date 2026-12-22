@@ -43,8 +43,9 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
 - Bloom's light surfaces step page, card, tile (desktop `Theme.qml`): the page takes the deeper
   tone (`tonedSurface`), a card `surface`, a tile or tonal button on it `secondaryContainer`.
   Home on the PC is the exception: toned cards (`homeCardColor`) on the light page, with deeper
-  tiles (`homeTileColor`), and the phone's card in its peach. A box straight on the page goes through
-  `Theme.pageFill()`. Never a third filled box inside a tile.
+  tiles (`homeTileColor`), and the phone's card in its peach. So is Home on the phone, which also
+  keeps Material's text sizes and its own corners (`HomeLook.kt`). A box straight on the page goes
+  through `Theme.pageFill()`. Never a third filled box inside a tile.
 - Graphite's mono capitals are for labels of up to three words: a section's name, a button, a
   chip. Sentences and captions are Figtree 12 in sentence case, and a name someone chose never
   changes case (`verbatim` on `Txt` and `Chip`).

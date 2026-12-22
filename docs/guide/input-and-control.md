@@ -205,7 +205,7 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 ### 5. Desk Mode (`Desk clock`) on Android
 
-Put your phone on a stand or charger and tap **Desk clock** under **Use this phone as** on Home. It opens with the PC asleep or off too, as a bedside clock.
+Put your phone on a stand or charger and tap **Desk clock** under **Control** on Home. It opens with the PC asleep or off too, as a bedside clock.
 
 - **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press, unless you keep a [to-do list](#to-do-list) there. The time follows your phone's 12 or 24 hour setting.
 - **Swipe between pages** when your PC is connected: the clock is the first page, followed by **Deck** and **Remote** (Touchpad, Air mouse, and Presentation), with small page dots along the top edge and day or night brightness carried across them. **Back** from any page returns to the clock. Full-screen flows that lock orientation or own the display (**Screen** mirror and **Gamepad**) still open over the clock and return to it on Back.

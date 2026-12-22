@@ -46,7 +46,7 @@ The phone's notification for them has **Show in folder**, and tapping it after a
    ![NectarLink in the share sheet's full list of apps](images/android-share-more.png)
 
    ![NectarLink in the share sheet's short row after the first share](images/android-share-row.png)
-2. **From the NectarLink app**: Open NectarLink on your phone and on Home tap **Send files** on your PC's card, or **Send a folder** under **Files and chat**.
+2. **From the NectarLink app**: Open NectarLink on your phone and on Home tap **Send files** or **Send a folder** under **Send**.
 3. **By dragging, in split screen or a floating window**: Drag text, a link, a picture or files from another app onto NectarLink's Home or a device's chat. A highlight shows where they'll go, and once you let go they're sent the way a share is: files start right away (you pick the PC when more than one is connected), and text or a link asks first. Dropped on a chat, they go to that device.
 4. **Out of a mirror window**: Click **Drag files to your PC** in a mirroring or app window's toolbar and drag a file from the phone's latest photos, its `Download` folder, or what it just shared, straight onto your desktop, a folder or an app. A file that isn't on the PC yet comes over first, with its progress on the tile. See [Dragging Files from the Mirror onto Your PC](mirroring.md#dragging-files-from-the-mirror-onto-your-pc).
 
@@ -147,7 +147,7 @@ A folder you eject in Finder comes back the next time the phone connects, or at 
 
 1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, then turn on **See this PC's folders** (`pc_folders`) on your phone's card there. Each device has its own switch.
 2. If you want to browse PC files while away from home over mobile data (**Connect over mobile data**), also turn on **Remote PC file access** (`remote_files`) on that phone's card in **Settings › Files**.
-3. On your phone, tap **PC files** under **Files and chat** on Home to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop` and `Pictures`) and download files to your phone. The folders are read only: to put a file on the PC, send it.
+3. On your phone, tap **Browse PC files** under **Send** on Home to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop` and `Pictures`) and download files to your phone. The folders are read only: to put a file on the PC, send it.
 
 ### Automatic Folder Sync
 

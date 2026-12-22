@@ -39,8 +39,6 @@ change things that need a step from you, and its notes say so.
 - **Choose what to share while you set up,** before you pair your phone.
 - **Smaller phone updates.** Each release now also has an APK for just your phone's processor, about
   half the size. NectarLink picks the right one when it updates.
-- **A new Home on the phone.** Your PC comes first with **Control PC**, **Send files** and
-  **Send clipboard**; everything else is on cards you can arrange. A Home you arranged stays as it was.
 - **The Timeline and Clipboard history have pages of their own on the phone,** and copied text that
   looks like a password stays hidden until you tap it.
 - **Swipe back on the phone to see where you're going,** on every screen.
