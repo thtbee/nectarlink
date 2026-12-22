@@ -11,9 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
@@ -65,5 +69,17 @@ class HomeCardFrameTest {
         card(editing = false, onBody = { tapped++ })
         compose.onNodeWithTag("body", useUnmergedTree = true).assertIsDisplayed().performClick()
         assertEquals(1, tapped)
+    }
+
+    @Test
+    fun thePressHighlightHasRoomAroundATitleThatStaysInLine() {
+        card(editing = false)
+        val body = compose.onNodeWithTag("body", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Sound", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // The clickable row, with the title merged into it.
+        val row = compose.onNode(hasText("Sound") and hasClickAction()).getUnclippedBoundsInRoot()
+        assertEquals(body.left.value, title.left.value, 0.5f)
+        assertEquals(8f, (title.left - row.left).value, 0.5f)
+        assertEquals(8f, (row.right - body.right).value, 0.5f)
     }
 }

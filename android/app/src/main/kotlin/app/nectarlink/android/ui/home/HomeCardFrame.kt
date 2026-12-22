@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -70,9 +71,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -267,6 +270,16 @@ private fun CardView(
     }
 }
 
+/** How far the title row's press highlight reaches past the title, each side. */
+private val HEADER_OUTSET = 8.dp
+
+/** Makes what follows [by] wider on each side than the place it takes. */
+private fun Modifier.outset(by: Dp): Modifier = layout { measurable, constraints ->
+    val room = by.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = room * 2))
+    layout((placeable.width - room * 2).coerceAtLeast(0), placeable.height) { placeable.place(-room, 0) }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CardHeader(
@@ -298,6 +311,8 @@ private fun CardHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // The press highlight has room around the title, which stays in line with the card.
+                .outset(HEADER_OUTSET)
                 .clip(MaterialTheme.shapes.small)
                 .combinedClickable(
                     role = Role.Button,
@@ -328,7 +343,8 @@ private fun CardHeader(
                         add(CustomAccessibilityAction(editLabel) { onEnterEdit(); true })
                     }
                 }
-                .heightIn(min = 48.dp),
+                .heightIn(min = 48.dp)
+                .padding(horizontal = HEADER_OUTSET),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
