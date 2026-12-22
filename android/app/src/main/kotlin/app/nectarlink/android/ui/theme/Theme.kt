@@ -5,6 +5,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -571,9 +575,22 @@ fun NectarlinkTheme(
             // The content stays in one place for every theme: calling it from
             // separate branches would rebuild the whole app on a switch to or
             // from Hive, losing state such as the selected tab.
+            val touchedAt = remember { mutableLongStateOf(0L) }
             androidx.compose.foundation.layout.Box(
                 androidx.compose.ui.Modifier.fillMaxSize().then(
-                    if (combBehind) androidx.compose.ui.Modifier.background(baseScheme.surface) else androidx.compose.ui.Modifier,
+                    if (combBehind) {
+                        androidx.compose.ui.Modifier.background(baseScheme.surface).pointerInput(Unit) {
+                            // Only notes that there was a touch: whoever it's for still gets it.
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent(PointerEventPass.Initial)
+                                    touchedAt.longValue = SystemClock.uptimeMillis()
+                                }
+                            }
+                        }
+                    } else {
+                        androidx.compose.ui.Modifier
+                    },
                 ),
             ) {
                 if (combBehind) {
@@ -581,6 +598,7 @@ fun NectarlinkTheme(
                         dark = dark,
                         amoled = hiveAmoled,
                         animate = appearance.combMotion && !reducedMotion && !powerSaver,
+                        wokenAt = { touchedAt.longValue },
                     )
                 }
                 content()

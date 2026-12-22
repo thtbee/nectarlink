@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.theme
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,5 +62,14 @@ class HiveAmoledThemeTest {
         assertEquals(0.45f, Tokens.COMB_GLOW_ALPHA_AMOLED, 0.0001f)
         assertFalse(Tokens.COMB_LINE_ALPHA_AMOLED >= Tokens.COMB_LINE_ALPHA_DARK)
         assertFalse(Tokens.COMB_GLOW_ALPHA_AMOLED >= Tokens.COMB_GLOW_ALPHA_DARK)
+    }
+
+    @Test
+    fun theCombRestsOnlyWhereAPulseEnded() {
+        assertNull(combRest(1f, 1.03f))
+        val rest = combRest(4.48f, 4.51f)!!
+        assertEquals(4.49f, rest, 0.001f)
+        // It goes on from there, without stopping at the same pulse again.
+        assertNull(combRest(rest, rest + 0.005f))
     }
 }
