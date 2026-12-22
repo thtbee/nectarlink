@@ -219,9 +219,9 @@ internal fun ReminderPill(
         .then(if (look.graphite) Modifier.border(1.dp, ink, shape) else Modifier)
         .padding(4.dp)
     if (ringing || LocalDensity.current.fontScale > LARGE_TEXT) {
-        Column(horizontalAlignment = Alignment.End, modifier = pill) {
+        Column(modifier = pill) {
             words(Modifier)
-            answers()
+            Box(Modifier.align(Alignment.End)) { answers() }
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = pill) {

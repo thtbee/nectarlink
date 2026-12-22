@@ -574,7 +574,9 @@ internal fun DeskContent(
                                     stacked = stacked,
                                     night = night,
                                 )
-                                if (style.date) DeskDate(minute, night, Modifier.padding(top = 6.dp))
+                                // Sideways with large text there's no height for the date and a reminder's buttons.
+                                val roomForDate = reminder == null || !landscape || density.fontScale <= LARGE_TEXT
+                                if (style.date && roomForDate) DeskDate(minute, night, Modifier.padding(top = 6.dp))
                                 DeskStatus(
                                     device = device,
                                     battery = battery?.takeIf { style.battery },
