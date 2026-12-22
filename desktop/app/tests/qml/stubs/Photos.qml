@@ -101,7 +101,11 @@ ListModel {
     function copyRotated(id, quarterTurns) {
         copiedRotatedCalls = copiedRotatedCalls.concat([{ id: id, quarterTurns: quarterTurns }])
     }
-    function moveItems(ids, phone) { return true }
+    property var movedCalls: []
+    function moveItems(ids, phone, quarterTurns) {
+        movedCalls = movedCalls.concat([{ ids: ids, turns: quarterTurns }])
+        return true
+    }
     function selectionLimit() { return 500 }
     function openItem(id) {}
     function chooseSaveFolder(folder) {}

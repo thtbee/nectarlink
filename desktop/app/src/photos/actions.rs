@@ -63,7 +63,10 @@ pub fn save_rotated(id: String, folder: Option<PathBuf>, quarter_turns: i32) {
     download_items(vec![id], folder, None, crate::photo_exif::normalize_quarter_turns(quarter_turns));
 }
 
-pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
+/// Saves to the save folder, then moves the originals to the phone's trash.
+/// One photo turned in the viewer keeps its `quarter_turns` in the copy, as
+/// [`save_rotated`] does.
+pub fn move_items(ids: Vec<String>, phone: DeviceId, quarter_turns: i32) -> bool {
     let Some(node) = core_host::node() else { return false };
     // A phone from Google Play asks before it moves them to the trash (photos.delete.ask):
     // the copies are saved first, then the phone asks.
@@ -83,7 +86,8 @@ pub fn move_items(ids: Vec<String>, phone: DeviceId) -> bool {
         ));
         return false;
     }
-    download_items(ids, None, Some(phone), 0)
+    let turns = if ids.len() == 1 { crate::photo_exif::normalize_quarter_turns(quarter_turns) } else { 0 };
+    download_items(ids, None, Some(phone), turns)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

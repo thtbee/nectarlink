@@ -471,6 +471,21 @@ Item {
         }
     }
 
+    // The grid's shortcuts: not with the viewer, a menu or a sheet over it.
+    readonly property bool gridKeys: photosActive && viewerIndex < 0 && !actionDialogOpen
+        && !ModalStack.top(page.Window.window)
+
+    // The grid's Delete: the first press asks, the next moves them to the
+    // phone's trash.
+    function deleteSelected() {
+        if (!confirmDelete) {
+            confirmDelete = true
+            return
+        }
+        Photos.deleteItems(selectedIds)
+        clearSelection()
+    }
+
     // The viewer's Delete: the first press asks, the next moves the photo to
     // the phone's trash, as the grid's does. The viewer goes on to the next
     // photo (the one before at the end), or closes on the last one.
@@ -587,6 +602,18 @@ Item {
         onActivated: page.deleteViewed()
     }
     Shortcut {
+        sequences: [StandardKey.Delete]
+        autoRepeat: false
+        enabled: page.gridKeys && page.selectedCount > 0 && !Photos.saving
+        onActivated: page.deleteSelected()
+    }
+    Shortcut {
+        sequences: [StandardKey.SelectAll]
+        autoRepeat: false
+        enabled: page.gridKeys && Photos.photoCount > 0
+        onActivated: page.selectAllLoaded()
+    }
+    Shortcut {
         id: copyShortcut
         sequences: [StandardKey.Copy]
         enabled: page.photosActive && !page.actionDialogOpen && page.canCopy(page.actionIds)
@@ -689,6 +716,8 @@ Item {
     // ---- Left pane: Albums list ----
     Item {
         id: albumPane
+        // Tab stays in the viewer while it covers this.
+        enabled: !viewer.covers
         anchors.left: parent.left
         visible: !page.phoneOffline && !page.showingFiles
         width: page.width < 760 ? 200 : 248
@@ -783,6 +812,7 @@ Item {
     // ---- Right pane: Toolbar + Virtualized GridView ----
     Item {
         id: gridPane
+        enabled: !viewer.covers
         visible: !page.phoneOffline && !page.showingFiles
         anchors.left: albumPane.right
         anchors.right: parent.right
@@ -955,14 +985,7 @@ Item {
                     text: page.confirmDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
                     Accessible.description: page.confirmDelete ? page.gridDeletePrompt : ""
                     enabled: !Photos.saving
-                    onClicked: {
-                        if (!page.confirmDelete) {
-                            page.confirmDelete = true
-                            return
-                        }
-                        Photos.deleteItems(page.selectedIds)
-                        page.clearSelection()
-                    }
+                    onClicked: page.deleteSelected()
                 }
 
                 // Rotate, move, save to a folder, open in the PC's photos app.
@@ -1221,6 +1244,24 @@ Item {
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         color: Theme.surface
         z: 10
+
+        // What had the keyboard before it opened gets it back.
+        property Item returnFocusTo: null
+        // Set by hand: the panes behind go off only once that's known.
+        property bool covers: false
+        onOpenedChanged: {
+            if (opened) {
+                const window = page.Window.window
+                returnFocusTo = window ? window.activeFocusItem : null
+                covers = true
+                closeViewerBtn.forceActiveFocus()
+            } else {
+                covers = false
+                if (returnFocusTo && returnFocusTo.visible)
+                    returnFocusTo.forceActiveFocus()
+                returnFocusTo = null
+            }
+        }
 
         // Absorb background clicks, hover, and wheel events so they do not
         // pass through to the album sidebar or photo grid underneath.

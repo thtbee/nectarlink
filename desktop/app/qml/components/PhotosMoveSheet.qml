@@ -10,10 +10,13 @@ Sheet {
     property var ids: []
     property string phone: ""
     property string folder: ""
+    // Quarter turns the viewer shows it with: the copy keeps them, as Save's does.
+    property int turns: 0
 
     function ask(items) {
         ids = items.slice()
         phone = page.deviceId
+        turns = page.viewerRotationTurns(ids)
         folder = Photos.saveFolder
         open()
     }
@@ -42,7 +45,7 @@ Sheet {
                 enabled: page.canTransfer
                     && page.deviceId === moveSheet.phone && Photos.saveFolder === moveSheet.folder
                 onClicked: {
-                    if (Photos.moveItems(moveSheet.ids, moveSheet.phone) && page.viewerIndex < 0)
+                    if (Photos.moveItems(moveSheet.ids, moveSheet.phone, moveSheet.turns) && page.viewerIndex < 0)
                         page.clearSelection()
                     moveSheet.close()
                 }
