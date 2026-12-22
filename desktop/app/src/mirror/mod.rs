@@ -919,6 +919,7 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::DeviceRemoved(id) => {
             crate::hdc::forget(*id);
+            crate::device_gone::forget(*id);
             let cleared_kb = state(|s| {
                 s.apps.remove(id);
                 s.all_apps.remove(id);

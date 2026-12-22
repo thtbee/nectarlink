@@ -80,6 +80,13 @@ pub(super) fn is_own_id(id: &str) -> bool {
         || id.get(..AUMID.len() + 1).is_some_and(|p| p.eq_ignore_ascii_case(&format!("{AUMID}_")))
 }
 
+/// How far a player that says it plays at `rate` got in `ms`.
+pub(super) fn played_since(ms: i64, rate: f64) -> u64 {
+    // Some leave it at 0 while they play; none plays backwards.
+    let rate = if rate.is_finite() && rate > 0.0 { rate.min(16.0) } else { 1.0 };
+    (ms.max(0) as f64 * rate) as u64
+}
+
 pub(super) fn player(
     session: &GlobalSystemMediaTransportControlsSession,
     id: String,
@@ -94,7 +101,7 @@ pub(super) fn player(
     if status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Closed {
         return Ok(None);
     }
-    let properties = session.TryGetMediaPropertiesAsync()?.join()?;
+    let properties = answer(|done| session.TryGetMediaPropertiesAsync()?.when(done))?;
     // A phone's media this PC shows in the flyout, under whatever ID Windows
     // gives it: sending it on would play a phone's music back to it (#653).
     let raw = |s: windows::core::Result<HSTRING>| s.map(|s| s.to_string_lossy()).unwrap_or_default();
@@ -146,7 +153,8 @@ pub(super) fn player(
             let updated = timeline.LastUpdatedTime()?.universal_time;
             let updated_ms = updated / 10_000 - WINDOWS_TO_UNIX_SECS * 1000;
             let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-            position = position.saturating_add(u64::try_from(now_ms - updated_ms).unwrap_or(0));
+            let rate = info.PlaybackRate().and_then(|rate| rate.Value()).unwrap_or(1.0);
+            position = position.saturating_add(played_since(now_ms - updated_ms, rate));
         }
         (Some(duration), Some(position.min(duration)))
     } else {
@@ -170,8 +178,9 @@ pub(super) fn player(
         }
     }
     let has_smtc_thumb = properties.Thumbnail().is_ok();
-    let (art_key, art_bytes) =
-        art.get(raw_aumid, &title, &artist, &album, has_smtc_thumb, || thumbnail(&properties)).unzip();
+    let (art_key, art_bytes) = art
+        .get(raw_aumid, &title, &artist, &album, has_smtc_thumb, Instant::now(), || thumbnail(&properties))
+        .unzip();
     Ok(Some(MediaPlayer {
         app: resolved_app,
         id,

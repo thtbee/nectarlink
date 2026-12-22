@@ -170,22 +170,46 @@ fn app_ids_read_as_names() {
 }
 
 #[test]
-fn artwork_is_read_once_per_track() {
+fn artwork_is_read_until_it_settles_and_then_not_again() {
     let mut cache = ArtCache::default();
-    let mut reads = 0;
     let title = Some("Song".to_owned());
     let album = Some("Album".to_owned());
-    for _ in 0..3 {
-        let art = cache.get("app", &title, &None, &album, true, || {
+    let start = Instant::now();
+    let at = |ms: u64| start + Duration::from_millis(ms);
+    let mut reads = 0;
+    // The browser still shows the last track's cover under the new title.
+    for (ms, player_has, expected) in [(0, 9, 9), (400, 1, 1), (3000, 1, 1), (7000, 7, 1), (9000, 7, 1)] {
+        let art = cache.get("app", &title, &None, &album, true, at(ms), || {
             reads += 1;
-            Some(vec![1, 2, 3])
+            Some(vec![player_has])
         });
-        assert_eq!(art.map(|(_, b)| b), Some(vec![1, 2, 3]));
+        assert_eq!(art.map(|(_, b)| b), Some(vec![expected]), "at {ms} ms");
     }
-    assert_eq!(reads, 1);
-    assert!(cache.get("app", &Some("Other".into()), &None, &None, false, || None).is_none());
-    let album_fallback = cache.get("app", &Some("Track 2".into()), &None, &album, false, || None);
-    assert_eq!(album_fallback.map(|(_, b)| b), Some(vec![1, 2, 3]));
+    assert_eq!(reads, 3, "final once it settled");
+    assert!(cache.get("app", &Some("Other".into()), &None, &None, false, at(0), || None).is_none());
+    // Another track of the album without a cover gets the settled one.
+    let fallback = cache.get("app", &Some("Track 2".into()), &None, &album, false, at(9000), || None);
+    assert_eq!(fallback.map(|(_, b)| b), Some(vec![1]));
+}
+
+#[test]
+fn a_cover_that_cant_be_read_for_a_moment_stays() {
+    let mut cache = ArtCache::default();
+    let title = Some("Song".to_owned());
+    let start = Instant::now();
+    assert!(cache.get("app", &title, &None, &None, true, start, || Some(vec![1])).is_some());
+    let later = start + Duration::from_secs(1);
+    let art = cache.get("app", &title, &None, &None, true, later, || None);
+    assert_eq!(art.map(|(_, b)| b), Some(vec![1]));
+}
+
+#[test]
+fn the_position_moves_at_the_players_speed() {
+    assert_eq!(played_since(4_000, 1.0), 4_000);
+    assert_eq!(played_since(4_000, 1.5), 6_000);
+    assert_eq!(played_since(4_000, 0.0), 4_000, "a player that never says");
+    assert_eq!(played_since(4_000, f64::NAN), 4_000);
+    assert_eq!(played_since(-50, 2.0), 0, "a clock that's a moment behind");
 }
 
 #[test]

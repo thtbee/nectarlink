@@ -3,8 +3,20 @@
 use super::*;
 
 const MAX_ART_ATTEMPTS: u8 = 8;
+/// How long after a track is first seen its cover may still be the last
+/// track's: players that change the title first, browsers above all, take a
+/// moment. Until then it's read again at each look, and not kept on disk.
+const COVER_SETTLES: Duration = Duration::from_secs(3);
 
-type CachedArtEntry = (u8, Option<(String, Vec<u8>)>);
+/// A cover's key and bytes.
+type Cover = (String, Vec<u8>);
+
+struct TrackArt {
+    attempts: u8,
+    cover: Option<Cover>,
+    /// When the track was first seen; `None` once its cover is final.
+    since: Option<Instant>,
+}
 
 /// Artwork per track, read once: reading it takes a moment.
 /// If a player updates its title before its thumbnail stream is ready, we retry
@@ -12,8 +24,8 @@ type CachedArtEntry = (u8, Option<(String, Vec<u8>)>);
 /// persist resolved covers on disk by track hash and album hash.
 #[derive(Default)]
 pub(super) struct ArtCache {
-    by_track: HashMap<String, CachedArtEntry>,
-    by_album: HashMap<String, (String, Vec<u8>)>,
+    by_track: HashMap<String, TrackArt>,
+    by_album: HashMap<String, Cover>,
 }
 
 impl ArtCache {
@@ -57,12 +69,18 @@ impl ArtCache {
         artist: &Option<String>,
         album: &Option<String>,
         has_smtc_thumb: bool,
+        now: Instant,
         read: impl FnOnce() -> Option<Vec<u8>>,
-    ) -> Option<(String, Vec<u8>)> {
+    ) -> Option<Cover> {
         let track = Self::track_key(id, title, artist, album);
-        if let Some((_, Some(cached))) = self.by_track.get(&track) {
-            return Some(cached.clone());
+        let known = self.by_track.get(&track);
+        if let Some(TrackArt { cover: Some(cover), since, .. }) = known
+            && (since.is_none() || !has_smtc_thumb)
+        {
+            return Some(cover.clone());
         }
+        let since = known.map_or(Some(now), |k| k.since);
+        let settled = since.is_none_or(|at| now.saturating_duration_since(at) >= COVER_SETTLES);
         let alb_key = Self::album_key(id, artist, album);
         let disk_path = Self::track_disk_path(&track);
         // Bounded on every path in: covers read back from disk used to skip this.
@@ -81,32 +99,42 @@ impl ArtCache {
             if let Some(ak) = alb_key.as_ref() {
                 self.by_album.insert(ak.clone(), entry.clone());
             }
-            self.by_track.insert(track, (1, Some(entry.clone())));
+            self.by_track.insert(track, TrackArt { attempts: 1, cover: Some(entry.clone()), since: None });
             return Some(entry);
         }
 
-        let prev_attempts = self.by_track.get(&track).map_or(0, |(a, _)| *a);
+        let (prev_attempts, last_cover) =
+            self.by_track.get(&track).map_or((0, None), |k| (k.attempts, k.cover.clone()));
         if prev_attempts >= MAX_ART_ATTEMPTS && !has_smtc_thumb {
             return None;
         }
         let attempts = prev_attempts.saturating_add(1);
         let resolved = if has_smtc_thumb { read() } else { None };
+        // Not readable just now: the last one stays until it is.
+        if resolved.is_none() && last_cover.is_some() {
+            return last_cover;
+        }
         if let Some(bytes) = resolved {
+            let entry = (format!("{:016x}", fnv(&bytes)), bytes);
+            let art = TrackArt { attempts, cover: Some(entry.clone()), since: since.filter(|_| !settled) };
+            self.by_track.insert(track, art);
+            if !settled {
+                return Some(entry);
+            }
+            let bytes = &entry.1;
             if let Some(path) = disk_path.as_ref() {
                 let _ = std::fs::create_dir_all(path.parent().unwrap_or(std::path::Path::new(".")))
-                    .and_then(|()| std::fs::write(path, &bytes));
+                    .and_then(|()| std::fs::write(path, bytes));
             }
             if let Some(ak) = alb_key.as_ref()
                 && let Some(album_path) = Self::album_disk_path(ak)
             {
                 let _ = std::fs::create_dir_all(album_path.parent().unwrap_or(std::path::Path::new(".")))
-                    .and_then(|()| std::fs::write(album_path, &bytes));
+                    .and_then(|()| std::fs::write(album_path, bytes));
             }
-            let entry = (format!("{:016x}", fnv(&bytes)), bytes);
             if let Some(ak) = alb_key {
                 self.by_album.insert(ak, entry.clone());
             }
-            self.by_track.insert(track, (attempts, Some(entry.clone())));
             return Some(entry);
         }
 
@@ -115,7 +143,7 @@ impl ArtCache {
             && let Some(ak) = alb_key.as_ref()
         {
             if let Some(cached_album) = self.by_album.get(ak).cloned() {
-                self.by_track.insert(track, (attempts, Some(cached_album.clone())));
+                self.by_track.insert(track, TrackArt { attempts, cover: Some(cached_album.clone()), since });
                 return Some(cached_album);
             }
             if let Some(album_path) = Self::album_disk_path(ak)
@@ -124,12 +152,12 @@ impl ArtCache {
             {
                 let entry = (format!("{:016x}", fnv(&bytes)), bytes);
                 self.by_album.insert(ak.clone(), entry.clone());
-                self.by_track.insert(track, (attempts, Some(entry.clone())));
+                self.by_track.insert(track, TrackArt { attempts, cover: Some(entry.clone()), since });
                 return Some(entry);
             }
         }
 
-        self.by_track.insert(track, (attempts, None));
+        self.by_track.insert(track, TrackArt { attempts, cover: None, since });
         None
     }
 
@@ -139,7 +167,7 @@ impl ArtCache {
                 && self
                     .by_track
                     .get(&Self::track_key(strip_instance_suffix(&p.id), &p.title, &p.artist, &p.album))
-                    .is_some_and(|(attempts, cached)| cached.is_none() && *attempts < MAX_ART_ATTEMPTS)
+                    .is_some_and(|k| k.cover.is_none() && k.attempts < MAX_ART_ATTEMPTS)
         })
     }
 }
@@ -148,15 +176,21 @@ pub(super) fn fnv(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
+/// The most of a player's artwork that's read: no cover needs more.
+const MAX_THUMBNAIL_BYTES: u64 = 16 * 1024 * 1024;
+
 pub(super) fn thumbnail(
     properties: &windows::Media::Control::GlobalSystemMediaTransportControlsSessionMediaProperties,
 ) -> Option<Vec<u8>> {
     let read = || -> windows::core::Result<Vec<u8>> {
-        let stream = properties.Thumbnail()?.OpenReadAsync()?.join()?;
-        let size = stream.Size()?;
-        let to_load = u32::try_from(size).ok().filter(|&n| n > 0).unwrap_or(512 * 1024);
+        let stream = answer(|done| properties.Thumbnail()?.OpenReadAsync()?.when(done))?;
+        // The size is the player's word.
+        let to_load = match stream.Size()? {
+            0 => 512 * 1024,
+            size => u32::try_from(size.min(MAX_THUMBNAIL_BYTES)).unwrap_or(u32::MAX),
+        };
         let reader = DataReader::CreateDataReader(&stream)?;
-        let loaded = reader.LoadAsync(to_load)?.join()?;
+        let loaded = answer(|done| reader.LoadAsync(to_load)?.when(done))?;
         let mut bytes = vec![0u8; loaded as usize];
         reader.ReadBytes(&mut bytes)?;
         Ok(bytes)

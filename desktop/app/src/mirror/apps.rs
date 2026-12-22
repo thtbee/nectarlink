@@ -86,21 +86,23 @@ pub fn recent_app_entries(device: &DeviceId, recent_pkgs: &[String]) -> Vec<App>
 /// while the phone sends a fresh one: only the first load ever waits.
 pub fn load_apps(device: DeviceId) {
     let data_dir = core_host::host().data_dir.clone();
-    let shown = state(|s| match s.apps.get(&device) {
-        Some(Apps::Ready(_)) => true,
-        _ => match saved_apps(&data_dir, &device) {
-            Some(mut saved) => {
-                // Saved by a version that kept the phone's order.
-                sort_apps(&mut saved);
-                s.apps.insert(device, Apps::Ready(saved));
-                true
+    let ready = |s: &State| matches!(s.apps.get(&device), Some(Apps::Ready(_)));
+    let shown = state(|s| ready(s)) || {
+        // Read without the lock, which every picture and key press needs.
+        let saved = saved_apps(&data_dir, &device).map(|mut saved| {
+            // Saved by a version that kept the phone's order.
+            sort_apps(&mut saved);
+            saved
+        });
+        state(|s| {
+            if ready(s) {
+                return true;
             }
-            None => {
-                s.apps.insert(device, Apps::Loading);
-                false
-            }
-        },
-    });
+            let found = saved.is_some();
+            s.apps.insert(device, saved.map_or(Apps::Loading, Apps::Ready));
+            found
+        })
+    };
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     // Turned-off apps too where the PC may turn them on again (#762).
@@ -266,6 +268,17 @@ pub(super) fn sort_apps(apps: &mut [App]) {
 
 pub(super) fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
     data_dir.join("cache").join("apps").join(format!("{device}.json"))
+}
+
+/// Deletes the app list of a phone that isn't paired any more, and what its
+/// app windows were like.
+pub fn forget_apps(device: DeviceId) {
+    let _ = std::fs::remove_file(saved_apps_path(&core_host::host().data_dir, &device));
+    state(|s| {
+        if s.saved.forget(&device) {
+            s.saved.save();
+        }
+    });
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

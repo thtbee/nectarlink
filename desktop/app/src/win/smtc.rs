@@ -189,7 +189,7 @@ fn run(updates: mpsc::Receiver<Option<Shown>>) -> windows::core::Result<()> {
     let mut msg = MSG::default();
     // SAFETY: a plain message loop for this thread's window.
     unsafe {
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
             DispatchMessageW(&msg);
         }
     }
@@ -255,7 +255,7 @@ fn apply(controls: &mut Controls, shown: Option<Shown>) -> windows::core::Result
     let title = player.title.clone().unwrap_or_else(|| player.app.clone());
     music.SetTitle(&HSTRING::from(&title))?;
     // The flyout shows two lines; the second says where it plays.
-    let source = format!("{} on {}", player.app, shown.device_name);
+    let source = crate::i18n::tr!("Media", "%1 on %2", player.app, shown.device_name);
     let artist = match &player.artist {
         Some(artist) => format!("{artist} · {source}"),
         None => source,
@@ -287,6 +287,9 @@ fn apply(controls: &mut Controls, shown: Option<Shown>) -> windows::core::Result
         timeline.SetMaxSeekTime(span(if can("seek") { duration } else { 0 }))?;
         timeline.SetPosition(span(position))?;
         smtc.UpdateTimelineProperties(&timeline)?;
+    } else {
+        // A live stream after a song: not the song's length under its title.
+        smtc.UpdateTimelineProperties(&SystemMediaTransportControlsTimelineProperties::new()?)?;
     }
     Ok(())
 }

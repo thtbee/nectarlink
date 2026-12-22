@@ -36,6 +36,7 @@ mod deck;
 mod deck_images;
 #[cfg(debug_assertions)]
 mod dev_qml;
+mod device_gone;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;

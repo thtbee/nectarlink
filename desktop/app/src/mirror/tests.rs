@@ -532,6 +532,28 @@ fn only_the_last_queued_picture_waits_for_the_window() {
 }
 
 #[test]
+fn an_unpaired_phones_windows_are_forgotten() {
+    use super::state::SavedWindows;
+    let [gone, kept] = [1, 2].map(|n| nectarlink_core::DeviceId([n; 32]));
+    let geometry = super::WindowGeometry { x: 0, y: 0, width: 400, height: 800 };
+    let mut saved = SavedWindows::default();
+    for device in [gone, kept] {
+        let app = format!("{device}/com.example.bank");
+        saved.recent.insert(device.to_string(), vec!["com.example.bank".into()]);
+        saved.geometry.insert(app.clone(), geometry);
+        saved.zoom.insert(app.clone(), 120);
+        saved.fixed.insert(app.clone());
+        saved.dark.insert(app);
+    }
+    assert!(saved.forget(&gone));
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(!json.contains(&gone.to_string()), "{json}");
+    assert!(json.contains(&kept.to_string()));
+    assert_eq!((saved.recent.len(), saved.geometry.len(), saved.zoom.len()), (1, 1, 1));
+    assert!(!saved.forget(&gone), "nothing left of it");
+}
+
+#[test]
 fn a_controller_lets_go_in_the_window_it_leaves() {
     use super::{GamepadState, PadLine, Window};
     let device = nectarlink_core::DeviceId([9; 32]);

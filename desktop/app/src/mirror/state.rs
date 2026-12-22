@@ -150,6 +150,22 @@ impl SavedWindows {
             .unwrap_or_default()
     }
 
+    /// Drops everything of `device`; whether there was anything.
+    pub(super) fn forget(&mut self, device: &DeviceId) -> bool {
+        let before = self.len();
+        let (id, theirs) = (device.to_string(), format!("{device}/"));
+        self.recent.remove(&id);
+        self.geometry.retain(|key, _| !key.starts_with(&theirs));
+        self.zoom.retain(|key, _| !key.starts_with(&theirs));
+        self.fixed.retain(|key| !key.starts_with(&theirs));
+        self.dark.retain(|key| !key.starts_with(&theirs));
+        self.len() != before
+    }
+
+    fn len(&self) -> usize {
+        self.recent.len() + self.geometry.len() + self.zoom.len() + self.fixed.len() + self.dark.len()
+    }
+
     pub(super) fn save(&self) {
         let path = Self::path();
         if let Ok(json) = serde_json::to_string_pretty(self) {

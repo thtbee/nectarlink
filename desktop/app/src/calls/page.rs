@@ -211,6 +211,17 @@ pub fn move_chosen_sim(old: DeviceId, new: DeviceId) -> bool {
     true
 }
 
+/// Drops the SIM picked for a phone that isn't paired any more.
+pub fn forget_sim(device: DeviceId) {
+    let mut guard = CHOSEN_SIMS.lock().unwrap_or_else(|e| e.into_inner());
+    let chosen = guard.get_or_insert_with(|| load_chosen(&sims_file()));
+    if chosen.remove(&device).is_some()
+        && let Err(e) = save_chosen(&sims_file(), chosen)
+    {
+        tracing::warn!(error = %e, "can't save the SIM choice");
+    }
+}
+
 fn load_sims() {
     let Some((device, generation)) = page_state(|s| s.device.map(|d| (d, s.generation))) else { return };
     let Some(node) = core_host::node() else { return };
