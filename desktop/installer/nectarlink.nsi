@@ -111,6 +111,7 @@ Var Renew
 !macroend
 
 !define INSTALL_FOLDER_ERROR "Setup couldn't make that folder safe for NectarLink. Choose another folder."
+!define FILES_ERROR "Some of NectarLink's files are in use. Restart your PC and try again."
 !define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
 
 ; Makes $INSTDIR the full path Windows itself opens (GetFullPathNameW), so
@@ -694,9 +695,45 @@ Section "Install"
     StrCpy $AppDir "$INSTDIR"
   ${EndIf}
 
-  ; One copy of the files, for either use.
-  SetOutPath "$AppDir"
-  File /r "${STAGE}\*.*"
+  ; One copy of the files, for either use. A silent install skips a file it
+  ; can't write and only sets the error flag, so it tries again in a moment.
+  StrCpy $R5 0
+  ${Do}
+    ClearErrors
+    SetOutPath "$AppDir"
+    File /r "${STAGE}\*.*"
+    ${If} ${Errors}
+      StrCpy $R6 1
+      IntOp $R5 $R5 + 1
+      ${If} $R5 >= 3
+        ${Break}
+      ${EndIf}
+      Sleep 2000
+    ${Else}
+      StrCpy $R6 0
+      ${Break}
+    ${EndIf}
+  ${Loop}
+
+  ${If} $R6 == 1
+  ${AndIf} $Interactive != 1
+    ; Part of the old version is still there: not installed, so the version
+    ; isn't recorded and the app offers the update again.
+    !insertmacro Progress "error ${FILES_ERROR}"
+    ; What waits to open the app again after an update reads this.
+    FileOpen $9 "$INSTDIR\update.log" a
+    FileSeek $9 0 END
+    FileWrite $9 "setup stopped: some files were in use$\r$\n"
+    FileClose $9
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/RUN" $R1
+    ${IfNot} ${Errors}
+      Call OpenApp
+    ${EndIf}
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
 
   ${If} $Interactive == 1
     Rename "$AppDir\${EXE}" "$AppDir\${SETUP_EXE}"
