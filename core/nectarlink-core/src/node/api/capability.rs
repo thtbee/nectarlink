@@ -169,20 +169,14 @@ impl Node {
                 drop(linux_cleanup);
             });
         }
-        if toggle == crate::storage::TOGGLE {
-            if crate::storage::serves_phone_storage(&self.shared) {
-                let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
-                if enabled {
-                    st.clear_prompted(&peer);
-                } else {
-                    st.remove_peer(&peer);
-                }
-            } else if !enabled {
-                for ctrl in lock(&self.shared.transfers).values() {
-                    if ctrl.local_only && ctrl.peer == peer {
-                        ctrl.cancel.cancel();
-                    }
-                }
+        // On a PC it's only about showing the phone in File Explorer: files
+        // being saved from the app carry on.
+        if toggle == crate::storage::TOGGLE && crate::storage::serves_phone_storage(&self.shared) {
+            let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
+            if enabled {
+                st.clear_prompted(&peer);
+            } else {
+                st.remove_peer(&peer);
             }
         }
         if toggle == crate::storage::PC_FOLDERS_TOGGLE && !crate::storage::serves_phone_storage(&self.shared)

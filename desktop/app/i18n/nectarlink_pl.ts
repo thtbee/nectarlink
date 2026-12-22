@@ -6263,6 +6263,7 @@
         <translation>Przez sieć USB</translation>
     </message>
     <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
         <location filename="rust_strings.h" line="489"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>W sieciach publicznych Windows uniemożliwia innym urządzeniom wykrycie tego komputera. Jeśli to sieć domowa lub firmowa, ustaw jej profil na Prywatna.</translation>
@@ -6558,6 +6559,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
         <source>Open settings</source>
         <translation>Otwórz ustawienia</translation>
     </message>
@@ -15256,6 +15258,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
         <source>Allow it on your phone</source>
         <translation>Zezwól na telefonie</translation>
     </message>
@@ -16252,7 +16255,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
         <source>Scan with your phone</source>
         <translation>Zeskanuj telefonem</translation>
     </message>
@@ -16282,28 +16285,28 @@ Wymagania
         <translation>Zapora tego komputera może uniemożliwiać połączenie z telefonem. Zezwól na NectarLink, a potem zeskanuj kod.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>Ten komputer nie jest połączony z siecią. Połącz go z tą samą siecią Wi-Fi lub tym samym routerem co telefon.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>Telefon nie może się połączyć? VPN jest włączony (%1). Wyłącz go na czas parowania.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
         <source>Allow</source>
         <translation>Zezwól</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
         <source>Pairing QR code</source>
         <translation>Kod QR do parowania</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
         <translation>Zainstaluj NectarLink</translation>
     </message>
@@ -16312,40 +16315,40 @@ Wymagania
         <translation type="vanished">Dotknij „Sparuj z komputerem”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
         <translation>Zeskanuj ten kod</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
         <translation>Dotknij „Sparuj komputer”</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Odświeżenie kodu za %1:%2 · Działa w tej sieci</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
         <translation>Zamiast tego sparuj w pobliżu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>Nie masz jeszcze aplikacji na telefonie? Zainstaluj ją przez USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
         <translation>Otwórz NectarLink na telefonie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
         <translation>Zeskanuj ten kod QR</translation>
     </message>
@@ -16358,27 +16361,27 @@ Wymagania
         <translation type="vanished">Na telefonie otwórz NectarLink i wybierz „Sparuj w pobliżu”. Pojawi się tutaj. Aby sparować inny komputer, otwórz to również na tamtym komputerze.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
         <source>Pair</source>
         <translation>Sparuj</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
         <source>Looking for devices…</source>
         <translation>Wyszukiwanie urządzeń…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
         <source>Show the QR code</source>
         <translation>Pokaż kod QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Connecting to %1…</source>
         <translation>Łączenie z %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Waiting for %1…</source>
         <translation>Oczekiwanie na %1…</translation>
     </message>
@@ -16387,92 +16390,92 @@ Wymagania
         <translation type="vanished">Upewnij się, że urządzenie %1 wyświetla ten sam kod. Zapobiega to przechwyceniu parowania przez kogoś innego.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Na telefonie otwórz NectarLink, dotknij „Sparuj komputer”, a potem „Zamiast tego sparuj urządzenie w pobliżu”. Pojawi się tutaj. Aby sparować inny komputer, otwórz to również na tamtym komputerze.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Upewnij się, że urządzenie %1 wyświetla ten sam kod na własnym ekranie. Zapobiega to przechwyceniu parowania przez kogoś innego.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>your phone</source>
         <translation>twój telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>To urządzenie podaje się za komputer. Po sparowaniu może wysyłać tu pliki i linki oraz współdzielić schowek.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>To urządzenie podaje się za telefon lub tablet. Po sparowaniu może wysyłać tu pliki i linki, współdzielić schowek oraz sterować multimediami, głośnością i zasilaniem tego komputera.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
         <source>They don&apos;t match</source>
         <translation>Kody się różnią</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
         <source>Codes match</source>
         <translation>Kody są zgodne</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>Urządzenie %1 jest sparowane z tym komputerem jako komputer.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>Urządzenie %1 jest sparowane z tym komputerem jako telefon lub tablet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
         <source>%1 is paired with this PC.</source>
         <translation>Urządzenie %1 jest sparowane z tym komputerem.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Parowanie anulowano lub kody się różniły, więc żadne urządzenie nie zostało sparowane. Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Parowanie odrzucono na jednym z urządzeń.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Nie udało się połączyć z telefonem. Upewnij się, że oba urządzenia są w tej samej sieci.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
         <source>The code expired.</source>
         <translation>Kod wygasł.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>Something went wrong. Try again.</source>
         <translation>Coś poszło nie tak. Spróbuj ponownie.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="535"/>
         <source>Try again</source>
         <translation>Spróbuj ponownie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="545"/>
         <source>Cancel</source>
         <translation>Anuluj</translation>
     </message>
@@ -16986,47 +16989,47 @@ Wymagania
 <context>
     <name>PhoneFilesPane</name>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="178"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="208"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="179"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="209"/>
         <source>Picture</source>
         <translation>Obraz</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="180"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
         <source>Video</source>
         <translation>Film</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="181"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
         <source>Audio</source>
         <translation>Dźwięk</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="182"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
         <source>Document</source>
         <translation>Dokument</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="183"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
         <source>Archive</source>
         <translation>Archiwum</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="184"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
         <source>App package</source>
         <translation>Pakiet aplikacji</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="185"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
         <source>File</source>
         <translation>Plik</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="731"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
             <numerusform>Przenoszenie %n elementu. Otwórz folder docelowy, a potem wybierz Przenieś tutaj.</numerusform>
@@ -17035,7 +17038,7 @@ Wymagania
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="776"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="806"/>
         <source>The phone has no trash for %n files. Delete them for good?</source>
         <translation>
             <numerusform>Telefon nie ma kosza dla %n pliku. Usunąć go bezpowrotnie?</numerusform>
@@ -17060,38 +17063,38 @@ Wymagania
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="353"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="383"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Naciśnij ponownie, aby przenieść je do kosza na telefonie</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="354"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="384"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Naciśnij ponownie, aby przenieść do kosza na telefonie</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="355"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
         <source>Press again to delete them for good. Photos, videos and music go to the phone&apos;s trash.</source>
         <translation>Naciśnij ponownie, aby trwale je usunąć. Zdjęcia, filmy i muzyka trafią do kosza na telefonie.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="356"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
         <source>Press again to delete it for good</source>
         <translation>Naciśnij ponownie, aby trwale usunąć</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="474"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="504"/>
         <source>Save to folder</source>
         <translation>Zapisz w folderze</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="479"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="509"/>
         <source>Send files to the phone</source>
         <translation>Wyślij pliki na telefon</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="494"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="534"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="524"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="564"/>
         <source>Phone storage</source>
         <translation>Pamięć telefonu</translation>
     </message>
@@ -17106,12 +17109,12 @@ Wymagania
         <translation>%1, sortowanie rosnąco</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="567"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="597"/>
         <source>Refresh</source>
         <translation>Odśwież</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="582"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="612"/>
         <source>Places</source>
         <translation>Miejsca</translation>
     </message>
@@ -17172,13 +17175,13 @@ Wymagania
         <translation type="vanished">Zaznaczono: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="844"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="874"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Select all</source>
         <translation>Zaznacz wszystko</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="434"/>
         <source>Open</source>
         <translation>Otwórz</translation>
@@ -17186,7 +17189,7 @@ Wymagania
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="868"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="444"/>
         <source>Rename</source>
         <translation>Zmień nazwę</translation>
@@ -17208,33 +17211,33 @@ Wymagania
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="891"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="502"/>
         <source>Save to PC</source>
         <translation>Zapisz na komputerze</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="328"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
         <translation>Na telefonie zezwól na „Dostęp do wszystkich plików” (lub wybierz foldery) w Ustawienia › Pliki i zdjęcia, a potem włącz „Przeglądaj pamięć tego telefonu” dla tego komputera w Ustawienia › Twoje urządzenia.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="330"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
         <translation>Na telefonie otwórz Ustawienia › Twoje urządzenia i włącz „Przeglądaj pamięć tego telefonu” dla tego komputera. Telefon może poprosić o zgodę.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="335"/>
         <source>On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.</source>
         <translation>Na telefonie otwórz Ustawienia › Pliki i zdjęcia i zezwól na „Dostęp do wszystkich plików” albo dodaj foldery w „Tylko wybrane foldery”.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <source>Save to folder…</source>
         <translation>Zapisz w folderze…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="650"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="680"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>Brak połączenia z %1. Tak ten folder wyglądał ostatnio.</translation>
     </message>
@@ -17254,14 +17257,14 @@ Wymagania
         <translation>Ścieżka na telefonie, np. /DCIM/Camera</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="841"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="239"/>
         <source>Copy path</source>
         <translation>Kopiuj ścieżkę</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="866"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="456"/>
         <source>Move to…</source>
         <translation>Przenieś do…</translation>
@@ -17272,7 +17275,7 @@ Wymagania
         <translation>Przenieś do innego folderu na telefonie</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="729"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="759"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>Przenoszenie %1. Otwórz folder docelowy, a potem wybierz Przenieś tutaj.</translation>
     </message>
@@ -17281,12 +17284,12 @@ Wymagania
         <translation type="vanished">Przenoszenie elementów (%1). Otwórz folder docelowy, a potem wybierz Przenieś tutaj.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="751"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
         <source>Move here</source>
         <translation>Przenieś tutaj</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="775"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="805"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>Dla 1 pliku na telefonie nie ma kosza. Usunąć go trwale?</translation>
     </message>
@@ -17295,19 +17298,19 @@ Wymagania
         <translation type="vanished">Dla tych plików (%1) na telefonie nie ma kosza. Usunąć je trwale?</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="788"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="818"/>
         <source>Keep</source>
         <translation>Zachowaj</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="795"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Delete for good</source>
         <translation>Usuń trwale</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="830"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
@@ -17318,7 +17321,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="832"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Size</source>
         <translation>Rozmiar</translation>
     </message>
@@ -17338,32 +17341,32 @@ Wymagania
         <translation>%1, %2, %3, zmodyfikowano %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="321"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
         <source>Pair your phone to browse its files</source>
         <translation>Sparuj telefon, aby przeglądać jego pliki</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
         <source>%1 doesn&apos;t share its files with this PC yet</source>
         <translation>%1 nie udostępnia jeszcze swoich plików temu komputerowi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
         <source>%1 isn&apos;t connected</source>
         <translation>Brak połączenia z %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
         <source>%1 doesn&apos;t share its files with this PC</source>
         <translation>%1 nie udostępnia swoich plików temu komputerowi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
         <source>Allow file access on %1</source>
         <translation>Zezwól na dostęp do plików na %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>Nie udało się otworzyć tego folderu</translation>
     </message>
@@ -17372,7 +17375,7 @@ Wymagania
         <translation type="vanished">Na telefonie zezwól na „Dostęp do wszystkich plików” (lub wybierz foldery) w Ustawienia › Uprawnienia, a potem włącz „Przeglądaj pamięć tego telefonu w Eksploratorze plików” dla tego komputera w Ustawienia › Urządzenia.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
         <source>Connect %1 to browse its files.</source>
         <translation>Połącz %1, aby przeglądać jego pliki.</translation>
     </message>
@@ -17385,43 +17388,43 @@ Wymagania
         <translation type="vanished">Na telefonie otwórz Ustawienia › Uprawnienia › Zdjęcia i filmy i zezwól na „Dostęp do wszystkich plików” albo dodaj foldery w „Tylko wybrane foldery”.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="336"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>Mógł zostać przeniesiony lub usunięty na telefonie.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="338"/>
         <source>Try again</source>
         <translation>Spróbuj ponownie</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="347"/>
         <source>No names here have “%1” in them</source>
         <translation>Żadna nazwa tutaj nie zawiera „%1”</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="342"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="348"/>
         <source>Only hidden files here</source>
         <translation>Tylko ukryte pliki</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="343"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="349"/>
         <source>This folder is empty</source>
         <translation>Ten folder jest pusty</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="345"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="351"/>
         <source>Drop files here to send them to the phone.</source>
         <translation>Upuść tu pliki, aby wysłać je na telefon.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="346"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="843"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
         <source>Show hidden files</source>
         <translation>Pokaż ukryte pliki</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="403"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="409"/>
         <source>Drop to send to %1</source>
         <translation>Upuść, aby wysłać do %1</translation>
     </message>
@@ -17529,33 +17532,33 @@ Wymagania
         <translation>Zatrzymaj</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="831"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
         <source>Date modified</source>
         <translation>Data modyfikacji</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="833"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
         <source>Kind</source>
         <translation>Typ</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="839"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
         <source>New folder</source>
         <translation>Nowy folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="840"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="870"/>
         <source>Go to path</source>
         <translation>Przejdź do ścieżki</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <source>Open folder</source>
         <translation>Otwórz folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>Przenieś do kosza na telefonie</translation>
     </message>
@@ -17571,7 +17574,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="743"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="773"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="467"/>
         <source>Cancel</source>
         <translation>Anuluj</translation>
@@ -17582,17 +17585,17 @@ Wymagania
         <translation>Utwórz folder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="695"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="725"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>Gotowe. Przeciągnij na pulpit lub do folderu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="696"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="726"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>Gotowe. Przeciągnij je na pulpit lub do folderu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="706"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
@@ -25780,6 +25783,7 @@ Wymagania
         <translation>Nightly</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
         <location filename="../qml/components/UnlockExtra.qml" line="69"/>
         <source>Sent. Finish on %1.</source>
         <translation>Wysłano. Dokończ na %1.</translation>
@@ -26460,6 +26464,7 @@ Wymagania
         <translation>Ustawione w %1. Dublowanie ekranu, okna aplikacji, sterowanie z tego komputera i przeglądanie plików wymagają go w pobliżu.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="339"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="168"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>

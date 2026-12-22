@@ -6149,6 +6149,7 @@
         <translation>USB 네트워크 연결</translation>
     </message>
     <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
         <location filename="rust_strings.h" line="489"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>공용 네트워크에서는 Windows가 다른 기기에서 이 PC를 찾지 못하게 합니다. 집이나 회사 네트워크라면 개인 네트워크로 설정하세요.</translation>
@@ -6443,6 +6444,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
         <source>Open settings</source>
         <translation>설정 열기</translation>
     </message>
@@ -14891,6 +14893,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
         <source>Allow it on your phone</source>
         <translation>휴대폰에서 허용하세요</translation>
     </message>
@@ -15841,7 +15844,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
         <source>Scan with your phone</source>
         <translation>휴대폰으로 스캔</translation>
     </message>
@@ -15871,28 +15874,28 @@ What it needs
         <translation>이 PC의 방화벽 때문에 휴대폰이 연결되지 않을 수 있습니다. NectarLink를 허용한 다음 코드를 스캔하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>이 PC가 네트워크에 연결되어 있지 않습니다. 휴대폰과 같은 Wi-Fi 또는 라우터에 연결하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>휴대폰이 연결되지 않나요? VPN이 켜져 있습니다(%1). 페어링하는 동안 꺼 두세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
         <source>Allow</source>
         <translation>허용</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
         <source>Pairing QR code</source>
         <translation>페어링 QR 코드</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
         <translation>NectarLink 설치</translation>
     </message>
@@ -15901,40 +15904,40 @@ What it needs
         <translation type="vanished">“PC와 페어링”을 탭하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
         <translation>이 코드를 스캔하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
         <translation>“PC 페어링”을 탭하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>%1:%2 후 코드 갱신 · 이 네트워크에서 사용 가능</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
         <translation>대신 근처 기기와 페어링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>휴대폰에 아직 앱이 없나요? USB로 설치하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
         <translation>휴대폰에서 NectarLink를 여세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
         <translation>이 QR 코드를 스캔하세요</translation>
     </message>
@@ -15943,27 +15946,27 @@ What it needs
         <translation type="vanished">휴대폰에서 NectarLink를 열고 “근처 기기와 페어링”을 선택하면 여기에 표시됩니다. 다른 PC와 페어링하려면 그 PC에서도 이 화면을 여세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
         <source>Pair</source>
         <translation>페어링</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
         <source>Looking for devices…</source>
         <translation>기기 찾는 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
         <source>Show the QR code</source>
         <translation>QR 코드 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Connecting to %1…</source>
         <translation>%1에 연결 중…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Waiting for %1…</source>
         <translation>%1 기다리는 중…</translation>
     </message>
@@ -15972,92 +15975,92 @@ What it needs
         <translation type="vanished">%1에 같은 코드가 표시되는지 확인하세요. 이렇게 하면 다른 사람이 중간에 끼어들어 페어링하는 것을 막을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>휴대폰에서 NectarLink를 열고 “PC 페어링”을 탭한 다음 “대신 근처에서 페어링”을 탭하면 여기에 표시됩니다. 다른 PC와 페어링하려면 그 PC에서도 이 화면을 여세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>%1의 자체 화면에 같은 코드가 표시되는지 확인하세요. 이렇게 하면 다른 사람이 중간에 끼어들어 페어링하는 것을 막을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>your phone</source>
         <translation>내 휴대폰</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>상대 기기가 PC라고 합니다. 페어링하면 여기로 파일과 링크를 보내고 클립보드를 공유할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>상대 기기가 휴대폰 또는 태블릿이라고 합니다. 페어링하면 여기로 파일과 링크를 보내고, 클립보드를 공유하고, 이 PC의 미디어, 볼륨, 전원을 제어할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
         <source>They don&apos;t match</source>
         <translation>일치하지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
         <source>Codes match</source>
         <translation>코드 일치</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1이(가) PC로 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1이(가) 휴대폰 또는 태블릿으로 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1이(가) 이 PC와 페어링되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>페어링이 취소되었거나 코드가 일치하지 않아 페어링되지 않았습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>기기 중 하나에서 페어링을 거부했습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>휴대폰에 연결할 수 없습니다. 두 기기가 같은 네트워크에 연결되어 있는지 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>상대 기기가 페어링할 준비가 되지 않았습니다. 해당 기기의 페어링 화면을 연 다음 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
         <source>The code expired.</source>
         <translation>코드가 만료되었습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>Something went wrong. Try again.</source>
         <translation>문제가 발생했습니다. 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="535"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="545"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
@@ -16569,54 +16572,54 @@ What it needs
 <context>
     <name>PhoneFilesPane</name>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="178"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="208"/>
         <source>Folder</source>
         <translation>폴더</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="179"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="209"/>
         <source>Picture</source>
         <translation>사진</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="180"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
         <source>Video</source>
         <translation>동영상</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="181"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
         <source>Audio</source>
         <translation>오디오</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="182"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
         <source>Document</source>
         <translation>문서</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="183"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
         <source>Archive</source>
         <translation>압축 파일</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="184"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
         <source>App package</source>
         <translation>앱 패키지</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="185"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
         <source>File</source>
         <translation>파일</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="731"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
             <numerusform>항목 %n개를 이동합니다. 이동할 폴더를 연 다음 여기로 이동을 선택하세요.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="776"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="806"/>
         <source>The phone has no trash for %n files. Delete them for good?</source>
         <translation>
             <numerusform>휴대폰에 파일 %n개를 넣을 휴지통이 없습니다. 영구 삭제할까요?</numerusform>
@@ -16639,38 +16642,38 @@ What it needs
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="353"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="383"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>한 번 더 누르면 선택한 항목을 휴대폰 휴지통으로 이동합니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="354"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="384"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>한 번 더 누르면 휴대폰 휴지통으로 이동합니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="355"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
         <source>Press again to delete them for good. Photos, videos and music go to the phone&apos;s trash.</source>
         <translation>한 번 더 누르면 선택한 항목을 영구 삭제합니다. 사진, 동영상, 음악은 휴대폰 휴지통으로 이동합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="356"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
         <source>Press again to delete it for good</source>
         <translation>한 번 더 누르면 영구 삭제합니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="474"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="504"/>
         <source>Save to folder</source>
         <translation>폴더에 저장</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="479"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="509"/>
         <source>Send files to the phone</source>
         <translation>휴대폰으로 파일 보내기</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="494"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="534"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="524"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="564"/>
         <source>Phone storage</source>
         <translation>휴대폰 저장공간</translation>
     </message>
@@ -16685,12 +16688,12 @@ What it needs
         <translation>%1, 오름차순</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="567"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="597"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="582"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="612"/>
         <source>Places</source>
         <translation>위치</translation>
     </message>
@@ -16749,13 +16752,13 @@ What it needs
         <translation type="vanished">%1개 선택됨</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="844"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="874"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Select all</source>
         <translation>모두 선택</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="434"/>
         <source>Open</source>
         <translation>열기</translation>
@@ -16763,7 +16766,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="868"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="444"/>
         <source>Rename</source>
         <translation>이름 바꾸기</translation>
@@ -16785,33 +16788,33 @@ What it needs
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="891"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="502"/>
         <source>Save to PC</source>
         <translation>PC에 저장</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="328"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
         <translation>휴대폰의 설정 › 파일 및 사진에서 모든 파일 접근 권한을 허용(또는 폴더 선택)하세요. 그런 다음 설정 › 내 기기에서 이 PC의 “이 휴대폰 저장공간 보기” 옵션을 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="330"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
         <translation>휴대폰에서 설정 › 내 기기를 열고 이 PC의 “이 휴대폰 저장공간 보기” 옵션을 켜세요. 휴대폰에서 허용을 요청할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="335"/>
         <source>On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.</source>
         <translation>휴대폰에서 설정 › 파일 및 사진을 열고 모든 파일 접근 권한을 허용하거나, 선택한 폴더만 항목에서 폴더를 추가하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <source>Save to folder…</source>
         <translation>폴더에 저장…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="650"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="680"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>%1이(가) 연결되어 있지 않습니다. 마지막으로 확인한 폴더 내용입니다.</translation>
     </message>
@@ -16831,14 +16834,14 @@ What it needs
         <translation>휴대폰의 경로(예: /DCIM/Camera)</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="841"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="239"/>
         <source>Copy path</source>
         <translation>경로 복사</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="866"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="456"/>
         <source>Move to…</source>
         <translation>이동…</translation>
@@ -16849,7 +16852,7 @@ What it needs
         <translation>휴대폰의 다른 폴더로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="729"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="759"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>%1을(를) 이동하는 중입니다. 이동할 폴더를 연 다음 여기로 이동을 누르세요.</translation>
     </message>
@@ -16858,12 +16861,12 @@ What it needs
         <translation type="vanished">항목 %1개를 이동하는 중입니다. 이동할 폴더를 연 다음 여기로 이동을 누르세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="751"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
         <source>Move here</source>
         <translation>여기로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="775"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="805"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>파일 1개는 휴대폰 휴지통으로 이동할 수 없습니다. 영구 삭제할까요?</translation>
     </message>
@@ -16872,19 +16875,19 @@ What it needs
         <translation type="vanished">파일 %1개는 휴대폰 휴지통으로 이동할 수 없습니다. 영구 삭제할까요?</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="788"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="818"/>
         <source>Keep</source>
         <translation>유지</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="795"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Delete for good</source>
         <translation>영구 삭제</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="830"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
         <source>Name</source>
         <translation>이름</translation>
     </message>
@@ -16895,7 +16898,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="832"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Size</source>
         <translation>크기</translation>
     </message>
@@ -16915,32 +16918,32 @@ What it needs
         <translation>%1, %2, %3, 수정일 %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="321"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
         <source>Pair your phone to browse its files</source>
         <translation>파일을 보려면 휴대폰을 페어링하세요</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
         <source>%1 doesn&apos;t share its files with this PC yet</source>
         <translation>%1이(가) 아직 이 PC와 파일을 공유하지 않습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1이(가) 연결되어 있지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
         <source>%1 doesn&apos;t share its files with this PC</source>
         <translation>%1이(가) 이 PC와 파일을 공유하지 않습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
         <source>Allow file access on %1</source>
         <translation>%1에서 파일 접근 허용</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>이 폴더를 열 수 없습니다</translation>
     </message>
@@ -16949,7 +16952,7 @@ What it needs
         <translation type="vanished">휴대폰의 설정 › 권한에서 모든 파일 접근 권한을 허용(또는 폴더 선택)하세요. 그런 다음 설정 › 기기에서 이 PC의 파일 탐색기에서 이 휴대폰 저장공간 보기 옵션을 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
         <source>Connect %1 to browse its files.</source>
         <translation>파일을 보려면 %1을(를) 연결하세요.</translation>
     </message>
@@ -16962,43 +16965,43 @@ What it needs
         <translation type="vanished">휴대폰에서 설정 › 권한 › 사진 및 동영상을 열고 모든 파일 접근 권한을 허용하거나, 선택한 폴더만 항목에서 폴더를 추가하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="336"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>휴대폰에서 이동되었거나 삭제되었을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="338"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="347"/>
         <source>No names here have “%1” in them</source>
         <translation>이름에 “%1”이(가) 포함된 항목이 없습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="342"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="348"/>
         <source>Only hidden files here</source>
         <translation>숨김 파일만 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="343"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="349"/>
         <source>This folder is empty</source>
         <translation>이 폴더는 비어 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="345"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="351"/>
         <source>Drop files here to send them to the phone.</source>
         <translation>휴대폰으로 보낼 파일을 여기에 놓으세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="346"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="843"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
         <source>Show hidden files</source>
         <translation>숨김 파일 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="403"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="409"/>
         <source>Drop to send to %1</source>
         <translation>놓아서 %1에 보내기</translation>
     </message>
@@ -17098,33 +17101,33 @@ What it needs
         <translation>중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="831"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
         <source>Date modified</source>
         <translation>수정한 날짜</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="833"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
         <source>Kind</source>
         <translation>종류</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="839"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
         <source>New folder</source>
         <translation>새 폴더</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="840"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="870"/>
         <source>Go to path</source>
         <translation>경로로 이동</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <source>Open folder</source>
         <translation>폴더 열기</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>휴대폰 휴지통으로 이동</translation>
     </message>
@@ -17140,7 +17143,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="743"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="773"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="467"/>
         <source>Cancel</source>
         <translation>취소</translation>
@@ -17151,17 +17154,17 @@ What it needs
         <translation>폴더 만들기</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="695"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="725"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>준비되었습니다. 바탕 화면이나 폴더로 끌어다 놓으세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="696"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="726"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>준비되었습니다. 바탕 화면이나 폴더로 끌어다 놓으세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="706"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
@@ -24704,6 +24707,7 @@ What it needs
         <translation>API를 사용하는 도구가 휴대폰의 알림, 대화, 통화 기록, 사진도 읽을 수 있습니다. 숨긴 앱은 계속 숨겨집니다.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
         <location filename="../qml/components/UnlockExtra.qml" line="69"/>
         <source>Sent. Finish on %1.</source>
         <translation>보냈습니다. %1에서 마무리하세요.</translation>
@@ -25714,6 +25718,7 @@ What it needs
         <translation>%1에서 설정됨. 미러링, 앱 창, 이 PC에서 제어, 파일 탐색은 휴대폰이 근처에 있어야 합니다.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="339"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="168"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>

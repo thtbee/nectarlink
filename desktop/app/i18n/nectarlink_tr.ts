@@ -6249,6 +6249,7 @@
         <translation>USB ağı üzerinden</translation>
     </message>
     <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
         <location filename="rust_strings.h" line="489"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>Windows, genel ağlarda diğer cihazların bu bilgisayarı bulmasını engeller. Bu ağ ev veya iş ağınızsa Özel olarak ayarlayın.</translation>
@@ -6544,6 +6545,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
         <source>Open settings</source>
         <translation>Ayarları aç</translation>
     </message>
@@ -15162,6 +15164,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
         <source>Allow it on your phone</source>
         <translation>Telefonunuzda izin verin</translation>
     </message>
@@ -16150,7 +16153,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
         <source>Scan with your phone</source>
         <translation>Telefonunuzla tarayın</translation>
     </message>
@@ -16180,28 +16183,28 @@ Neler gerekir
         <translation>Bu bilgisayarın güvenlik duvarı telefonunuzun bağlanmasını engelliyor olabilir. NectarLink&apos;e izin verin, ardından kodu tarayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>Bu bilgisayar bir ağa bağlı değil. Telefonunuzla aynı Wi-Fi ağına veya yönlendiriciye bağlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>Telefon bağlanamıyor mu? VPN açık (%1). Eşleştirme sırasında kapatın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
         <source>Allow</source>
         <translation>İzin ver</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
         <source>Pairing QR code</source>
         <translation>Eşleştirme QR kodu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
         <translation>NectarLink&apos;i kurun</translation>
     </message>
@@ -16210,40 +16213,40 @@ Neler gerekir
         <translation type="vanished">“Bilgisayarla eşleştir”e dokunun</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
         <translation>Bu kodu tarayın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
         <translation>“Bilgisayar eşleştir” seçeneğine dokunun</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Kod %1:%2 içinde yenilenir · Bu ağda çalışır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
         <translation>Bunun yerine yakındakiyle eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>Telefonda henüz uygulama yok mu? USB ile yükleyin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
         <translation>Telefonunuzda NectarLink&apos;i açın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
         <translation>Bu QR kodunu tarayın</translation>
     </message>
@@ -16256,27 +16259,27 @@ Neler gerekir
         <translation type="vanished">Telefonunda NectarLink&apos;i aç ve “Yakındakiyle eşleştir”i seç. Burada görünür. Başka bir bilgisayarı eşleştirmek için bunu o bilgisayarda da aç.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
         <source>Pair</source>
         <translation>Eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
         <source>Looking for devices…</source>
         <translation>Cihazlar aranıyor…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
         <source>Show the QR code</source>
         <translation>QR kodunu göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Connecting to %1…</source>
         <translation>Bağlanılıyor: %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Waiting for %1…</source>
         <translation>%1 bekleniyor…</translation>
     </message>
@@ -16285,92 +16288,92 @@ Neler gerekir
         <translation type="vanished">%1 cihazında da aynı kodun göründüğünden emin olun. Bu, araya başka birinin girip eşleşmesini önler.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>Telefonda NectarLink&apos;i açın, “Bilgisayar eşleştir” ve ardından “Bunun yerine yakındakiyle eşleştir” seçeneğine dokunun. Burada görünür. Başka bir bilgisayar eşleştirmek için bunu o bilgisayarda da açın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>%1 cihazının kendi ekranında da aynı kodun göründüğünden emin olun. Bu, araya başka birinin girip eşleşmesini önler.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>your phone</source>
         <translation>telefonunuz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Bilgisayar olduğunu söylüyor. Eşleştirildikten sonra buraya dosya ve bağlantı gönderebilir, panoyu paylaşabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Telefon veya tablet olduğunu söylüyor. Eşleştirildikten sonra buraya dosya ve bağlantı gönderebilir, panoyu paylaşabilir ve bu bilgisayarın medyasını, sesini ve gücünü kontrol edebilir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
         <source>They don&apos;t match</source>
         <translation>Eşleşmiyor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
         <source>Codes match</source>
         <translation>Kodlar eşleşiyor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 bu bilgisayarla bilgisayar olarak eşleştirildi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 bu bilgisayarla telefon veya tablet olarak eşleştirildi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 bu bilgisayarla eşleştirildi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Eşleştirme iptal edildi veya kodlar eşleşmedi, bu yüzden hiçbir şey eşleştirilmedi. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Eşleştirme cihazlardan birinde reddedildi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Telefona ulaşılamadı. İki cihazın da aynı ağda olduğundan emin olun.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Diğer cihaz eşleşmeye hazır değil. Onun eşleştirme ekranını açın ve yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
         <source>The code expired.</source>
         <translation>Kodun süresi doldu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>Something went wrong. Try again.</source>
         <translation>Bir sorun oluştu. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="535"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="545"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
@@ -16882,54 +16885,54 @@ Neler gerekir
 <context>
     <name>PhoneFilesPane</name>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="178"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="208"/>
         <source>Folder</source>
         <translation>Klasör</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="179"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="209"/>
         <source>Picture</source>
         <translation>Resim</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="180"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
         <source>Video</source>
         <translation>Video</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="181"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
         <source>Audio</source>
         <translation>Ses</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="182"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
         <source>Document</source>
         <translation>Belge</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="183"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
         <source>Archive</source>
         <translation>Arşiv</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="184"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
         <source>App package</source>
         <translation>Uygulama paketi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="185"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
         <source>File</source>
         <translation>Dosya</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="731"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
             <numerusform>%n öğe taşınıyor. Taşınacağı klasörü açın, ardından Buraya taşı&apos;yı seçin.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="776"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="806"/>
         <source>The phone has no trash for %n files. Delete them for good?</source>
         <translation>
             <numerusform>Telefonda %n dosya için çöp kutusu yok. Kalıcı olarak silinsin mi?</numerusform>
@@ -16952,38 +16955,38 @@ Neler gerekir
         <translation type="vanished">%1 GB</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="353"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="383"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Hepsini telefonun çöp kutusuna taşımak için tekrar basın</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="354"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="384"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Telefonun çöp kutusuna taşımak için tekrar basın</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="355"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
         <source>Press again to delete them for good. Photos, videos and music go to the phone&apos;s trash.</source>
         <translation>Hepsini kalıcı olarak silmek için tekrar basın. Fotoğraflar, videolar ve müzikler telefonun çöp kutusuna gider.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="356"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
         <source>Press again to delete it for good</source>
         <translation>Kalıcı olarak silmek için tekrar basın</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="474"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="504"/>
         <source>Save to folder</source>
         <translation>Klasöre kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="479"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="509"/>
         <source>Send files to the phone</source>
         <translation>Telefona dosya gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="494"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="534"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="524"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="564"/>
         <source>Phone storage</source>
         <translation>Telefon depolama alanı</translation>
     </message>
@@ -16998,12 +17001,12 @@ Neler gerekir
         <translation>%1, artan sırada</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="567"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="597"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="582"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="612"/>
         <source>Places</source>
         <translation>Konumlar</translation>
     </message>
@@ -17062,13 +17065,13 @@ Neler gerekir
         <translation type="vanished">%1 seçildi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="844"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="874"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Select all</source>
         <translation>Tümünü seç</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="434"/>
         <source>Open</source>
         <translation>Aç</translation>
@@ -17076,7 +17079,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="868"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="444"/>
         <source>Rename</source>
         <translation>Yeniden adlandır</translation>
@@ -17098,33 +17101,33 @@ Neler gerekir
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="891"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="502"/>
         <source>Save to PC</source>
         <translation>Bilgisayara kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="328"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
         <translation>Telefonda Ayarlar › Dosyalar ve fotoğraflar bölümünde Tüm dosyalara erişim&apos;e izin verin (veya klasör seçin), ardından Ayarlar › Cihazlarınız bölümünde bu bilgisayar için Bu telefonun depolama alanına göz at seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="330"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
         <translation>Telefonda Ayarlar › Cihazlarınız bölümünü açın ve bu bilgisayar için Bu telefonun depolama alanına göz at seçeneğini açın. Telefon izin vermenizi isteyebilir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="335"/>
         <source>On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.</source>
         <translation>Telefonda Ayarlar › Dosyalar ve fotoğraflar bölümünü açın ve Tüm dosyalara erişim&apos;e izin verin ya da Yalnızca seçili klasörler altında klasör ekleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <source>Save to folder…</source>
         <translation>Klasöre kaydet…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="650"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="680"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>%1 bağlı değil. Bu, klasörün son görülen hâli.</translation>
     </message>
@@ -17144,14 +17147,14 @@ Neler gerekir
         <translation>Telefonda bir yol, örneğin /DCIM/Camera</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="841"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="239"/>
         <source>Copy path</source>
         <translation>Yolu kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="866"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="456"/>
         <source>Move to…</source>
         <translation>Taşı…</translation>
@@ -17162,7 +17165,7 @@ Neler gerekir
         <translation>Telefonda başka bir klasöre taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="729"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="759"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>%1 taşınıyor. Gideceği klasörü açın, ardından Buraya taşı&apos;ya basın.</translation>
     </message>
@@ -17171,12 +17174,12 @@ Neler gerekir
         <translation type="vanished">%1 öğe taşınıyor. Gidecekleri klasörü açın, ardından Buraya taşı&apos;ya basın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="751"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
         <source>Move here</source>
         <translation>Buraya taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="775"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="805"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>Telefonda 1 dosya için çöp kutusu yok. Kalıcı olarak silinsin mi?</translation>
     </message>
@@ -17185,19 +17188,19 @@ Neler gerekir
         <translation type="vanished">Telefonda %1 dosya için çöp kutusu yok. Hepsi kalıcı olarak silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="788"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="818"/>
         <source>Keep</source>
         <translation>Sakla</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="795"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Delete for good</source>
         <translation>Kalıcı olarak sil</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="830"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
         <source>Name</source>
         <translation>Ad</translation>
     </message>
@@ -17208,7 +17211,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="832"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Size</source>
         <translation>Boyut</translation>
     </message>
@@ -17228,32 +17231,32 @@ Neler gerekir
         <translation>%1, %2, %3, değiştirilme %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="321"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
         <source>Pair your phone to browse its files</source>
         <translation>Dosyalarına göz atmak için telefonunuzu eşleştirin</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
         <source>%1 doesn&apos;t share its files with this PC yet</source>
         <translation>%1 henüz dosyalarını bu bilgisayarla paylaşmıyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 bağlı değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
         <source>%1 doesn&apos;t share its files with this PC</source>
         <translation>%1 dosyalarını bu bilgisayarla paylaşmıyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
         <source>Allow file access on %1</source>
         <translation>%1 üzerinde dosya erişimine izin verin</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>Bu klasör açılamadı</translation>
     </message>
@@ -17262,7 +17265,7 @@ Neler gerekir
         <translation type="vanished">Telefonda Ayarlar › İzinler bölümünde Tüm dosyalara erişim&apos;e izin verin (veya klasör seçin), ardından Ayarlar › Cihazlar bölümünde bu bilgisayar için Bu telefonun depolama alanına Dosya Gezgini&apos;nden göz at seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
         <source>Connect %1 to browse its files.</source>
         <translation>Dosyalarına göz atmak için %1 cihazını bağlayın.</translation>
     </message>
@@ -17275,43 +17278,43 @@ Neler gerekir
         <translation type="vanished">Telefonda Ayarlar › İzinler › Fotoğraflar ve videolar&apos;ı açın ve Tüm dosyalara erişim&apos;e izin verin ya da Yalnızca seçili klasörler altında klasör ekleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="336"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>Telefonda taşınmış veya silinmiş olabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="338"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="347"/>
         <source>No names here have “%1” in them</source>
         <translation>Burada adında “%1” geçen bir öğe yok</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="342"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="348"/>
         <source>Only hidden files here</source>
         <translation>Burada yalnızca gizli dosyalar var</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="343"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="349"/>
         <source>This folder is empty</source>
         <translation>Bu klasör boş</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="345"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="351"/>
         <source>Drop files here to send them to the phone.</source>
         <translation>Telefona göndermek için dosyaları buraya bırakın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="346"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="843"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
         <source>Show hidden files</source>
         <translation>Gizli dosyaları göster</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="403"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="409"/>
         <source>Drop to send to %1</source>
         <translation>%1 cihazına göndermek için bırakın</translation>
     </message>
@@ -17411,33 +17414,33 @@ Neler gerekir
         <translation>Durdur</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="831"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
         <source>Date modified</source>
         <translation>Değiştirilme tarihi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="833"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
         <source>Kind</source>
         <translation>Tür</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="839"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
         <source>New folder</source>
         <translation>Yeni klasör</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="840"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="870"/>
         <source>Go to path</source>
         <translation>Yola git</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <source>Open folder</source>
         <translation>Klasörü aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>Telefonun çöp kutusuna taşı</translation>
     </message>
@@ -17453,7 +17456,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="743"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="773"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="467"/>
         <source>Cancel</source>
         <translation>İptal</translation>
@@ -17464,17 +17467,17 @@ Neler gerekir
         <translation>Klasör oluştur</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="695"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="725"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>Hazır. Masaüstüne veya bir klasöre sürükleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="696"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="726"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>Hazır. Masaüstüne veya bir klasöre sürükleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="706"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
@@ -25600,6 +25603,7 @@ Neler gerekir
         <translation>Nightly</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
         <location filename="../qml/components/UnlockExtra.qml" line="69"/>
         <source>Sent. Finish on %1.</source>
         <translation>Gönderildi. %1 üzerinde tamamlayın.</translation>
@@ -26280,6 +26284,7 @@ Neler gerekir
         <translation>%1 üzerinde ayarlandı. Yansıtma, uygulama pencereleri, bu bilgisayardan kontrol ve dosyalara göz atma için yakında olması gerekir.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="339"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="168"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>

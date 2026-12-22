@@ -116,7 +116,8 @@ pub enum UnsupportedReason {
   the phone never sent `allows` (an app before 0.1.7); otherwise
   `AllowOnPhone(t)`. Features list it before the matching `DeviceToggle`,
   so while the phone hasn't allowed it the PC's switch shows as waiting on
-  the phone, whether it's on or off. Used by `files.storage`,
+  the phone, whether it's on or off. `files.browse_phone` has no `DeviceToggle`:
+  the PC's `storage` switch is about the mount. Used by `files.storage`,
   `files.browse_phone` (`storage`), `media.phone_mic` (`mic`),
   `device.unlock` and `device.unlock_from_phone` (`unlock`), the clipboard
   features (`clipboard`, and `clipboard_receive` for `clipboard.pc_to_phone`)

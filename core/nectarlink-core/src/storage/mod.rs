@@ -342,21 +342,14 @@ fn peer_offers(shared: &Shared, peer: &DeviceId, cap: &str) -> Result<bool> {
     shared.store.peer_has_cap(peer, cap)
 }
 
-/// Checks if the client user explicitly turned `storage` (a PC browsing a
-/// phone) or `remote_files` (over Relay) off for `peer`.
+/// Checks if the client user explicitly turned `remote_files` (over Relay)
+/// off for `peer`. A PC's `storage` toggle isn't asked: it's "show that phone
+/// in File Explorer", which the mount goes by, and the app's own Files view
+/// works without it.
 fn pc_allows(shared: &Shared, peer: &DeviceId) -> Result<bool> {
     let toggles = shared.store.toggles(peer)?;
-    // A PC's `storage` toggle is "browse that phone here"; a phone's is "let
-    // that PC browse me", which says nothing about browsing the PC.
-    if !serves_phone_storage(shared) && toggles.get(TOGGLE).copied() == Some(false) {
-        return Ok(false);
-    }
-    if shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay)
-        && toggles.get(REMOTE_FILES_TOGGLE).copied() == Some(false)
-    {
-        return Ok(false);
-    }
-    Ok(true)
+    let relay = shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay);
+    Ok(!relay || toggles.get(REMOTE_FILES_TOGGLE).copied() != Some(false))
 }
 
 fn check_phone_allowed(

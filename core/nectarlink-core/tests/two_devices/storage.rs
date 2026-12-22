@@ -289,6 +289,9 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
 
     // Enable `storage` on the phone for this PC.
     phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    // The PC's own is about showing the phone in File Explorer: the app does all of
+    // the below with it off.
+    pc.node.set_device_toggle(phone_id, "storage", false).unwrap();
 
     // Root listing returns DCIM and Documents (sorted), and omits `escape_link` pointing outside root.
     let root_entries = with_timeout("list root", pc.node.storage_list(phone_id, "")).await.unwrap();
@@ -565,9 +568,10 @@ async fn storage_thumb_round_trips_and_gates_by_capability_and_toggle() {
     assert!(matches!(pc.node.storage_thumb(phone_id, "../escape.jpg").await, Err(Error::Protocol(_))));
     assert!(matches!(pc.node.storage_thumb(phone_id, "").await, Err(Error::Protocol(_))));
 
-    // Turning the PC's own `storage` toggle off denies locally without sending.
+    // The PC's own `storage` toggle is about showing the phone in File Explorer:
+    // the app browses with it off too.
     pc.node.set_device_toggle(phone_id, "storage", false).unwrap();
-    assert!(matches!(pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await, Err(Error::Denied)));
+    pc.node.storage_thumb(phone_id, "DCIM/IMG_1.jpg").await.expect("still browsed in the app");
 }
 
 #[tokio::test(flavor = "multi_thread")]

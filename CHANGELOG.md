@@ -28,6 +28,8 @@ change things that need a step from you, and its notes say so.
   the phone. Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
   ([#1411](https://github.com/thtbee/nectarlink/issues/1411),
   [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
+- **Ask the phone to share its files, from the PC.** When it doesn't yet, the **Files** view has **Ask on phone**,
+  and a notification on the phone opens the right switch.
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
@@ -321,6 +323,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **The PC's Files view works without showing the phone in File Explorer.** It needed that switch on too, and
+  said the phone doesn't share its files when it was off.
 - **With Connect over mobile data off, NectarLink contacts no relay server at all.** A device on the same
   network could name one when it announced itself, and NectarLink connected to it, which showed that
   server the PC's or phone's internet address and device ID. Nothing you share was sent. Thanks to

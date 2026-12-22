@@ -6180,6 +6180,7 @@
         <translation>Через USB-мережу</translation>
     </message>
     <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
         <location filename="rust_strings.h" line="489"/>
         <source>On public networks Windows keeps other devices from finding this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>У загальнодоступних мережах Windows не дає іншим пристроям знайти цей ПК. Якщо це ваша домашня чи робоча мережа, зробіть її приватною.</translation>
@@ -6474,6 +6475,7 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="26"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="223"/>
         <source>Open settings</source>
         <translation>Відкрити налаштування</translation>
     </message>
@@ -15186,6 +15188,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="43"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
         <source>Allow it on your phone</source>
         <translation>Дозвольте це на телефоні</translation>
     </message>
@@ -16144,7 +16147,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="136"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="332"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="342"/>
         <source>Scan with your phone</source>
         <translation>Відскануйте телефоном</translation>
     </message>
@@ -16174,28 +16177,28 @@ What it needs
         <translation>Брандмауер цього ПК може заважати телефону під&apos;єднатися. Дозвольте NectarLink, а потім відскануйте код.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="200"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>Цей ПК не під&apos;єднано до мережі. Під&apos;єднайте його до того самого Wi-Fi або роутера, що й телефон.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="201"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>Телефон не може під&apos;єднатися? Увімкнено VPN (%1). Вимкніть його на час спарювання.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="213"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="214"/>
         <source>Allow</source>
         <translation>Дозволити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="234"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="315"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="244"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="325"/>
         <source>Pairing QR code</source>
         <translation>QR-код спарювання</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Install NectarLink</source>
         <translation>Встановіть NectarLink</translation>
     </message>
@@ -16204,40 +16207,40 @@ What it needs
         <translation type="vanished">Натисніть «Спарити з ПК»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
         <source>Scan this code</source>
         <translation>Відскануйте цей код</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="248"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="258"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Tap “Pair a PC”</source>
         <translation>Натисніть «Спарити ПК»</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="276"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="286"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="372"/>
         <source>Code refreshes in %1:%2 · Works on this network</source>
         <translation>Код оновиться через %1:%2 · Працює в цій мережі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="284"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="369"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="294"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="380"/>
         <source>Pair nearby instead</source>
         <translation>Спарити поблизу замість цього</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="295"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="305"/>
         <source>No app on the phone yet? Install it over USB</source>
         <translation>На телефоні ще немає застосунку? Встановіть його через USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Open NectarLink on your phone</source>
         <translation>Відкрийте NectarLink на телефоні</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="339"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Scan this QR code</source>
         <translation>Відскануйте цей QR-код</translation>
     </message>
@@ -16246,27 +16249,27 @@ What it needs
         <translation type="vanished">На телефоні відкрийте NectarLink і виберіть «Спарити поблизу». Він з&apos;явиться тут. Щоб спарити інший ПК, відкрийте це й на тому ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="417"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="428"/>
         <source>Pair</source>
         <translation>Спарити</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="427"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
         <source>Looking for devices…</source>
         <translation>Шукаємо пристрої…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="433"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="444"/>
         <source>Show the QR code</source>
         <translation>Показати QR-код</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="448"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="459"/>
         <source>Connecting to %1…</source>
         <translation>Підключення до %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="449"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="460"/>
         <source>Waiting for %1…</source>
         <translation>Чекаємо на %1…</translation>
     </message>
@@ -16275,92 +16278,92 @@ What it needs
         <translation type="vanished">Переконайтеся, що %1 показує той самий код. Так ніхто інший не зможе вклинитися в спарювання.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="387"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="398"/>
         <source>On your phone, open NectarLink, tap “Pair a PC”, then “Pair nearby instead”. It shows up here. To pair another PC, open this on that PC too.</source>
         <translation>На телефоні відкрийте NectarLink, натисніть «Спарити ПК», а потім «Натомість спарити поблизу». Він з&apos;явиться тут. Щоб спарити інший ПК, відкрийте це і на ньому.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="475"/>
         <source>Make sure %1 shows the same code on its own screen. This keeps anyone else from pairing in between.</source>
         <translation>Переконайтеся, що %1 показує той самий код на власному екрані. Так ніхто інший не зможе вклинитися в спарювання.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>your phone</source>
         <translation>ваш телефон</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="487"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>Пристрій повідомляє, що це ПК. Після спарювання він зможе надсилати сюди файли й посилання та ділитися буфером обміну.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="488"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>Пристрій повідомляє, що це телефон або планшет. Після спарювання він зможе надсилати сюди файли й посилання, ділитися буфером обміну та керувати медіа, гучністю й живленням цього ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="483"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
         <source>They don&apos;t match</source>
         <translation>Не збігаються</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="484"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
         <source>Codes match</source>
         <translation>Коди збігаються</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="507"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="518"/>
         <source>%1 is paired with this PC, as a PC.</source>
         <translation>%1 спарено з цим ПК як ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="508"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="519"/>
         <source>%1 is paired with this PC, as a phone or tablet.</source>
         <translation>%1 спарено з цим ПК як телефон або планшет.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="509"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="520"/>
         <source>%1 is paired with this PC.</source>
         <translation>%1 спарено з цим ПК.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="512"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="523"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>Спарювання скасовано або коди не збіглися, тому нічого не спарено. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="513"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>Спарювання відхилено на одному з пристроїв.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="514"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>Не вдалося зв&apos;язатися з телефоном. Переконайтеся, що обидва пристрої в одній мережі.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="515"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="526"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="516"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="527"/>
         <source>The code expired.</source>
         <translation>Термін дії коду минув.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="517"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>Something went wrong. Try again.</source>
         <translation>Щось пішло не так. Спробуйте ще раз.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="524"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="535"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="545"/>
         <source>Cancel</source>
         <translation>Скасувати</translation>
     </message>
@@ -16874,47 +16877,47 @@ What it needs
 <context>
     <name>PhoneFilesPane</name>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="178"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="208"/>
         <source>Folder</source>
         <translation>Папка</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="179"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="209"/>
         <source>Picture</source>
         <translation>Зображення</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="180"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="210"/>
         <source>Video</source>
         <translation>Відео</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="181"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="211"/>
         <source>Audio</source>
         <translation>Звук</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="182"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="212"/>
         <source>Document</source>
         <translation>Документ</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="183"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="213"/>
         <source>Archive</source>
         <translation>Архів</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="184"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="214"/>
         <source>App package</source>
         <translation>Пакет застосунку</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="185"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="215"/>
         <source>File</source>
         <translation>Файл</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="731"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="761"/>
         <source>Moving %n items. Open the folder they go to, then Move here.</source>
         <translation>
             <numerusform>Переміщення: %n елемент. Відкрийте потрібну папку й виберіть «Перемістити сюди».</numerusform>
@@ -16923,7 +16926,7 @@ What it needs
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/PhoneFilesPane.qml" line="776"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="806"/>
         <source>The phone has no trash for %n files. Delete them for good?</source>
         <translation>
             <numerusform>На телефоні немає кошика для %n файлу. Видалити його назавжди?</numerusform>
@@ -16948,38 +16951,38 @@ What it needs
         <translation type="vanished">%1 ГБ</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="353"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="383"/>
         <source>Press again to move them to the phone&apos;s trash</source>
         <translation>Натисніть ще раз, щоб перемістити їх у кошик телефона</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="354"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="384"/>
         <source>Press again to move it to the phone&apos;s trash</source>
         <translation>Натисніть ще раз, щоб перемістити в кошик телефона</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="355"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="385"/>
         <source>Press again to delete them for good. Photos, videos and music go to the phone&apos;s trash.</source>
         <translation>Натисніть ще раз, щоб видалити їх назавжди. Фото, відео й музика потраплять у кошик телефона.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="356"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="386"/>
         <source>Press again to delete it for good</source>
         <translation>Натисніть ще раз, щоб видалити назавжди</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="474"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="504"/>
         <source>Save to folder</source>
         <translation>Зберегти в папку</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="479"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="509"/>
         <source>Send files to the phone</source>
         <translation>Надіслати файли на телефон</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="494"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="534"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="524"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="564"/>
         <source>Phone storage</source>
         <translation>Сховище телефона</translation>
     </message>
@@ -16994,12 +16997,12 @@ What it needs
         <translation>%1, за зростанням</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="567"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="597"/>
         <source>Refresh</source>
         <translation>Оновити</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="582"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="612"/>
         <source>Places</source>
         <translation>Розташування</translation>
     </message>
@@ -17060,13 +17063,13 @@ What it needs
         <translation type="vanished">Вибрано: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="844"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="874"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="411"/>
         <source>Select all</source>
         <translation>Вибрати все</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="434"/>
         <source>Open</source>
         <translation>Відкрити</translation>
@@ -17074,7 +17077,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="93"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="868"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="898"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="444"/>
         <source>Rename</source>
         <translation>Перейменувати</translation>
@@ -17096,33 +17099,33 @@ What it needs
         <translation>Видалити</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="891"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="502"/>
         <source>Save to PC</source>
         <translation>Зберегти на ПК</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="328"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
         <source>On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone&apos;s storage in File Explorer for this PC in Settings › Your devices.</source>
         <translation>На телефоні дозвольте «Доступ до всіх файлів» (або виберіть папки) у Налаштування › Файли й фото, а потім увімкніть «Переглядати пам&apos;ять цього телефона» для цього ПК у Налаштування › Ваші пристрої.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="330"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="334"/>
         <source>On the phone, open Settings › Your devices and turn on Browse this phone&apos;s storage in File Explorer for this PC. The phone may ask you to allow it.</source>
         <translation>На телефоні відкрийте Налаштування › Ваші пристрої й увімкніть «Переглядати пам&apos;ять цього телефона» для цього ПК. Телефон може попросити дозволу.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="335"/>
         <source>On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.</source>
         <translation>На телефоні відкрийте Налаштування › Файли й фото й дозвольте «Доступ до всіх файлів» або додайте папки в розділі «Лише вибрані папки».</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="892"/>
         <source>Save to folder…</source>
         <translation>Зберегти в папку…</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="650"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="680"/>
         <source>%1 isn&apos;t connected. This is the folder as it was.</source>
         <translation>%1 не підключено. Папка показана такою, якою була.</translation>
     </message>
@@ -17142,14 +17145,14 @@ What it needs
         <translation>Шлях на телефоні, наприклад /DCIM/Camera</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="841"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="864"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="871"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="894"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="239"/>
         <source>Copy path</source>
         <translation>Копіювати шлях</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="866"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="896"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="456"/>
         <source>Move to…</source>
         <translation>Перемістити в…</translation>
@@ -17160,7 +17163,7 @@ What it needs
         <translation>Перемістити в іншу папку на телефоні</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="729"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="759"/>
         <source>Moving %1. Open the folder it goes to, then Move here.</source>
         <translation>Переміщення %1. Відкрийте папку призначення й натисніть «Перемістити сюди».</translation>
     </message>
@@ -17169,12 +17172,12 @@ What it needs
         <translation type="vanished">Переміщення елементів (%1). Відкрийте папку призначення й натисніть «Перемістити сюди».</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="751"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="781"/>
         <source>Move here</source>
         <translation>Перемістити сюди</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="775"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="805"/>
         <source>The phone has no trash for 1 file. Delete it for good?</source>
         <translation>На телефоні немає кошика для 1 файлу. Видалити його назавжди?</translation>
     </message>
@@ -17183,19 +17186,19 @@ What it needs
         <translation type="vanished">На телефоні немає кошика для %1 файлів. Видалити їх назавжди?</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="788"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="818"/>
         <source>Keep</source>
         <translation>Залишити</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="795"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="825"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Delete for good</source>
         <translation>Видалити назавжди</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="20"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="830"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
         <source>Name</source>
         <translation>Назва</translation>
     </message>
@@ -17206,7 +17209,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesHeads.qml" line="34"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="832"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="862"/>
         <source>Size</source>
         <translation>Розмір</translation>
     </message>
@@ -17226,32 +17229,32 @@ What it needs
         <translation>%1, %2, %3, змінено %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="321"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
         <source>Pair your phone to browse its files</source>
         <translation>Спарте телефон, щоб переглядати його файли</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="322"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
         <source>%1 doesn&apos;t share its files with this PC yet</source>
         <translation>%1 ще не надає цьому ПК доступу до своїх файлів</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="323"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 не підключено</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="324"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
         <source>%1 doesn&apos;t share its files with this PC</source>
         <translation>%1 не надає цьому ПК доступу до своїх файлів</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="325"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
         <source>Allow file access on %1</source>
         <translation>Дозвольте доступ до файлів на %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="326"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="327"/>
         <source>Couldn&apos;t open this folder</source>
         <translation>Не вдалося відкрити цю папку</translation>
     </message>
@@ -17260,7 +17263,7 @@ What it needs
         <translation type="vanished">На телефоні дозвольте «Доступ до всіх файлів» (або виберіть папки) у Налаштування › Дозволи, а потім увімкніть «Переглядати сховище цього телефона у Провіднику» для цього ПК у Налаштування › Пристрої.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="329"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
         <source>Connect %1 to browse its files.</source>
         <translation>Підключіть %1, щоб переглядати його файли.</translation>
     </message>
@@ -17273,43 +17276,43 @@ What it needs
         <translation type="vanished">На телефоні відкрийте Налаштування › Дозволи › Фото й відео й дозвольте «Доступ до всіх файлів» або додайте папки в розділі «Лише вибрані папки».</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="332"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="336"/>
         <source>It may have been moved or deleted on the phone.</source>
         <translation>Можливо, її перемістили чи видалили на телефоні.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="333"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="338"/>
         <source>Try again</source>
         <translation>Спробувати ще раз</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="341"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="347"/>
         <source>No names here have “%1” in them</source>
         <translation>Немає назв, що містять «%1»</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="342"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="348"/>
         <source>Only hidden files here</source>
         <translation>Тут лише приховані файли</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="343"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="349"/>
         <source>This folder is empty</source>
         <translation>Ця папка порожня</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="345"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="351"/>
         <source>Drop files here to send them to the phone.</source>
         <translation>Перетягніть сюди файли, щоб надіслати їх на телефон.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="346"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="843"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="352"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="873"/>
         <source>Show hidden files</source>
         <translation>Показувати приховані файли</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesListArea.qml" line="403"/>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="409"/>
         <source>Drop to send to %1</source>
         <translation>Відпустіть, щоб надіслати на %1</translation>
     </message>
@@ -17417,33 +17420,33 @@ What it needs
         <translation>Зупинити</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="831"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="861"/>
         <source>Date modified</source>
         <translation>Дата зміни</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="833"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="863"/>
         <source>Kind</source>
         <translation>Тип</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="42"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="839"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
         <source>New folder</source>
         <translation>Нова папка</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="840"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="870"/>
         <source>Go to path</source>
         <translation>Перейти за шляхом</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="860"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="890"/>
         <source>Open folder</source>
         <translation>Відкрити папку</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="869"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="899"/>
         <source>Move to the phone&apos;s trash</source>
         <translation>Перемістити в кошик телефона</translation>
     </message>
@@ -17459,7 +17462,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneFilesNameSheet.qml" line="89"/>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="743"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="773"/>
         <location filename="../qml/components/PhoneFilesToolbar.qml" line="467"/>
         <source>Cancel</source>
         <translation>Скасувати</translation>
@@ -17470,17 +17473,17 @@ What it needs
         <translation>Створити папку</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="695"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="725"/>
         <source>Ready. Drag it to the desktop or a folder.</source>
         <translation>Готово. Перетягніть на робочий стіл або в папку.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="696"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="726"/>
         <source>Ready. Drag them to the desktop or a folder.</source>
         <translation>Готово. Перетягніть їх на робочий стіл або в папку.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneFilesPane.qml" line="706"/>
+        <location filename="../qml/components/PhoneFilesPane.qml" line="736"/>
         <source>Close</source>
         <translation>Закрити</translation>
     </message>
@@ -25263,6 +25266,7 @@ What it needs
         <translation>Утиліти, що користуються API, також можуть читати сповіщення, розмови, історію дзвінків і фото ваших телефонів. Приховані вами застосунки лишаються прихованими.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="331"/>
         <location filename="../qml/components/UnlockExtra.qml" line="69"/>
         <source>Sent. Finish on %1.</source>
         <translation>Надіслано. Завершіть на %1.</translation>
@@ -26292,6 +26296,7 @@ What it needs
         <translation>Задано на %1. Показ екрана, вікна застосунків, керування з цього ПК і перегляд файлів працюють, лише коли він поруч.</translation>
     </message>
     <message>
+        <location filename="../qml/components/PhoneFilesListArea.qml" line="339"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="168"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="148"/>
         <source>Ask on phone</source>

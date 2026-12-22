@@ -12,7 +12,8 @@ import app.nectarlink
 // folder shown in view, folds the rest into "…", and turns into a field to
 // type or paste a path (a click on its empty part, or Ctrl+L) (#1104).
 // PhoneFiles (Rust) lists and does the work over the phone's storage
-// service, behind the same switches as File Explorer.
+// service, when the phone allows it. Showing the phone in File Explorer is a
+// switch of its own.
 // Icons come from Icons.* through kindIcon() and placeIcon() only, so another
 // icon set means changing those two.
 Item {
@@ -27,6 +28,35 @@ Item {
     readonly property var filesFeature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "files.browse_phone") : ({})
     readonly property bool available: filesFeature.state === "available"
+    // What the phone can be asked to allow (`perm.ask`) so its files show,
+    // or "" when there's nothing to ask.
+    readonly property string wayIn: {
+        if (available || filesFeature.state !== "locked" || !phoneTakesAsks)
+            return ""
+        return filesFeature.action === "allowOnPhone" ? "allow:" + filesFeature.target
+            : filesFeature.action === "grantPermission" ? "permission:" + filesFeature.target : ""
+    }
+    readonly property bool phoneTakesAsks: {
+        if (AppController.capsRevision < 0 || deviceId.length === 0)
+            return false
+        try { return Boolean(JSON.parse(AppController.peerPermissions(deviceId) || "{}").canAsk) } catch (e) { return false }
+    }
+    // The phone was asked for this just now: say so instead of asking again.
+    property string asked: ""
+    readonly property bool wasAsked: asked.length > 0 && asked === deviceId + "|" + wayIn
+    property int askAgainMs: 60000
+    Timer {
+        id: askAgain
+        interval: pane.askAgainMs
+        onTriggered: pane.asked = ""
+    }
+    function askPhone() {
+        if (wayIn.length === 0)
+            return
+        AppController.askPeer(deviceId, wayIn)
+        asked = deviceId + "|" + wayIn
+        askAgain.restart()
+    }
     readonly property bool ready: available && PhoneFiles.status === "ready"
     readonly property bool busy: PhoneFiles.job.length > 0
     // Whether the phone takes a change now.

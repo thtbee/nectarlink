@@ -24,8 +24,9 @@ was asked to delete for good.
 | `storage.thumb` | phone | Returns small JPEG thumbnails (at most 256 px and 32 KiB) for photos and videos in shared storage or picked SAF folders |
 | `storage.mount` | PC | Mounts the phone's shared storage in File Explorer |
 
-Access is guarded by the `storage` per-device toggle (**off by default** on the
-phone, and configurable per device on both sides). While `storage` is off on
+Access is guarded by the phone's `storage` per-device toggle (**off by
+default**). A PC's toggle of that name only says whether it mounts the phone's
+storage; its Files view works without it. While `storage` is off on
 the phone for a PC, the phone rejects every `storage.*` request with `DENIED`
 and prompts the user once so they can allow that PC.
 

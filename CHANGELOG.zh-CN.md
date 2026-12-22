@@ -27,6 +27,8 @@ missing.
   可将手机联系人备份到电脑
 - Shortcuts for the phone beside your PC
   新增快捷键，用于操控电脑旁的手机
+- Ask the phone to share its files, from the PC
+  可在电脑上请求手机共享文件
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself
@@ -187,6 +189,12 @@ missing.
 
 ### Fixed
 
+- The PC's Files view works without showing the phone in File Explorer
+  电脑的文件视图无需在文件资源管理器中显示手机也能使用
+- With Connect over mobile data off, NectarLink contacts no relay server at all
+  关闭通过移动数据连接后，不再联系任何中继服务器
+- Allowing NectarLink through Windows Firewall no longer opens it on public networks
+  在 Windows 防火墙中允许 NectarLink 时，不再对公用网络开放
 - The phone app says when your phone keeps closing it in the background
   手机经常在后台关闭 NectarLink 时，手机应用会提示
 - Pairing gets through more often, and says what's wrong when it can't
@@ -197,6 +205,10 @@ missing.
   取消配对后，不再提示无法连接到另一台设备
 - NectarLink on Windows no longer closes by itself while something plays on the PC
   修复电脑播放媒体时 Windows 版 NectarLink 自行关闭的问题
+- Mirroring, sound and touches stay smooth while a file is being sent
+  传输文件时，投屏、声音和触控保持流畅
+- Sending the phone's clipboard no longer closes the app
+  修复发送手机剪贴板时应用关闭的问题
 - An app window goes back to full screen when a phone mod shrinks it
   应用窗口被手机改机模块缩小时，会自动恢复全屏
 - Closing a mirror window on Windows no longer clicks what's under it

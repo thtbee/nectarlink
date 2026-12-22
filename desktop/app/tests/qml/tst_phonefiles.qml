@@ -204,6 +204,42 @@ Item {
             verify(!find(pane, "filesList").visible)
         }
 
+        function lock(feature) {
+            PhoneFiles.reset()
+            pane.asked = ""
+            AppController.asks = []
+            AppController.featureStates = { "files.browse_phone": Object.assign({ state: "locked" }, feature) }
+            AppController.capsRevision++
+        }
+
+        function test_a_phone_that_doesnt_share_is_asked_once_data() {
+            return [
+                { tag: "its switch for this PC", feature: { action: "allowOnPhone", target: "storage" }, ask: "phone|allow:storage" },
+                { tag: "Android's permission", feature: { action: "grantPermission", target: "storage" }, ask: "phone|permission:storage" }
+            ]
+        }
+        function test_a_phone_that_doesnt_share_is_asked_once(data) {
+            AppController.peerPermissionsFor = { phone: { canAsk: true } }
+            lock(data.feature)
+            const button = find(pane, "filesNoticeAction")
+            verify(button.visible)
+            compare(button.text, "Ask on phone")
+            button.clicked()
+            compare(AppController.asks, [data.ask])
+            verify(!button.visible, "sent: not again right away")
+            pane.askAgainMs = 50
+            pane.asked = ""
+            button.clicked()
+            tryVerify(() => button.visible, 2000, "it can be asked again later")
+            pane.askAgainMs = 60000
+        }
+
+        function test_an_older_phone_isnt_asked() {
+            AppController.peerPermissionsFor = { phone: { canAsk: false } }
+            lock({ action: "grantPermission", target: "storage" })
+            verify(!find(pane, "filesNoticeAction").visible, "it says where to go on the phone instead")
+        }
+
         function test_clicks_pick_one_ctrl_adds_shift_runs() {
             pane.selectOnly(1)
             compare(pane.selectedPaths, ["Download/IMG_1.jpg"])

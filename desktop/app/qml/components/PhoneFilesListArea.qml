@@ -317,7 +317,8 @@ Item {
         visible: pane.deviceId.length === 0 || !pane.available
             || (PhoneFiles.status !== "ready" && PhoneFiles.status !== "loading" && PhoneFiles.status !== "idle")
         icon: Icons.folder
-        feature: pane.available ? ({}) : pane.filesFeature
+        // The button says it already.
+        feature: pane.available || pane.wayIn.length > 0 ? ({}) : pane.filesFeature
         title: pane.deviceId.length === 0 ? qsTranslate("PhoneFilesPane", "Pair your phone to browse its files")
             : !pane.available ? qsTranslate("PhoneFilesPane", "%1 doesn't share its files with this PC yet").arg(pane.deviceName)
             : PhoneFiles.status === "offline" ? qsTranslate("PhoneFilesPane", "%1 isn't connected").arg(pane.deviceName)
@@ -325,13 +326,18 @@ Item {
             : PhoneFiles.status === "unsupported" ? qsTranslate("PhoneFilesPane", "Allow file access on %1").arg(pane.deviceName)
             : qsTranslate("PhoneFilesPane", "Couldn't open this folder")
         hint: pane.deviceId.length === 0 ? ""
-            : !pane.available ? qsTranslate("PhoneFilesPane", "On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage in File Explorer for this PC in Settings › Your devices.")
+            : pane.wayIn.length > 0 && !pane.wasAsked ? qsTranslate("MirrorWindow", "Allow it on your phone")
+            // Asked: the way there too, for a phone that shows no notifications.
+            : !pane.available ? (pane.wasAsked ? qsTranslate("SettingsPage", "Sent. Finish on %1.").arg(pane.deviceName) + "\n\n" : "")
+                + qsTranslate("PhoneFilesPane", "On the phone, allow All files access (or pick folders) in Settings › Files and photos, then turn on Browse this phone's storage in File Explorer for this PC in Settings › Your devices.")
             : PhoneFiles.status === "offline" ? qsTranslate("PhoneFilesPane", "Connect %1 to browse its files.").arg(pane.deviceName)
             : PhoneFiles.status === "off" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Your devices and turn on Browse this phone's storage in File Explorer for this PC. The phone may ask you to allow it.")
             : PhoneFiles.status === "unsupported" ? qsTranslate("PhoneFilesPane", "On the phone, open Settings › Files and photos and allow All files access, or add folders under Selected folders only.")
             : qsTranslate("PhoneFilesPane", "It may have been moved or deleted on the phone.")
-        action: pane.available && pane.deviceId.length > 0 ? qsTranslate("PhoneFilesPane", "Try again") : ""
-        onActed: PhoneFiles.refresh()
+        action: pane.deviceId.length === 0 ? ""
+            : pane.available ? qsTranslate("PhoneFilesPane", "Try again")
+            : pane.wayIn.length > 0 && !pane.wasAsked ? qsTranslate("SettingsPage", "Ask on phone") : ""
+        onActed: pane.available ? PhoneFiles.refresh() : pane.askPhone()
     }
     Notice {
         anchors.centerIn: parent
@@ -444,6 +450,7 @@ Item {
             feature: notice.feature
         }
         Button {
+            objectName: "filesNoticeAction"
             anchors.horizontalCenter: parent.horizontalCenter
             visible: notice.action.length > 0
             variant: "tonal"

@@ -563,15 +563,15 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
-    // Choosing a file from the phone's folders in a PC app (the Messages
-    // attach picker), without mounting its storage.
+    // The phone's folders in the PC app (the Files view, the Messages attach
+    // picker), without mounting its storage: the PC's `storage` switch is
+    // about the mount only.
     FeatureDef {
         id: "files.browse_phone",
         group: FeatureGroup::Files,
         requires: &[
             phone(cap::STORAGE_READ, Unlock::Permission(Permission::Storage)),
             Requirement::PhoneAllows("storage"),
-            DeviceToggle("storage"),
         ],
         partial: None,
     },
