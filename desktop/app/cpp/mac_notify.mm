@@ -131,7 +131,7 @@ UNNotificationCategory *makeCategory(NSString *identifier, NSDictionary *json)
     if (reply) {
         [actions addObject:[UNTextInputNotificationAction actionWithIdentifier:string(reply, @"id")
                                                                          title:string(reply, @"title")
-                                                                       options:UNNotificationActionOptionNone
+                                                                       options:UNNotificationActionOptionAuthenticationRequired
                                                           textInputButtonTitle:string(reply, @"button")
                                                           textInputPlaceholder:string(reply, @"placeholder")]];
     }
@@ -143,8 +143,12 @@ UNNotificationCategory *makeCategory(NSString *identifier, NSDictionary *json)
         if (actionId.length == 0)
             continue;
         // Never brings NectarLink to the front: Answer and the rest act from the banner.
-        const UNNotificationActionOptions options
-            = flag(button, @"destructive") ? UNNotificationActionOptionDestructive : UNNotificationActionOptionNone;
+        UNNotificationActionOptions options = UNNotificationActionOptionNone;
+        if (flag(button, @"destructive"))
+            options |= UNNotificationActionOptionDestructive;
+        // On a locked Mac, macOS asks for the password first.
+        if (flag(button, @"unlock"))
+            options |= UNNotificationActionOptionAuthenticationRequired;
         [actions addObject:[UNNotificationAction actionWithIdentifier:actionId
                                                                 title:string(button, @"title")
                                                               options:options]];

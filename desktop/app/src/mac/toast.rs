@@ -195,6 +195,13 @@ fn event_from(kind: i32, device: String, key: String, action: String, text: Stri
     }
 }
 
+/// A notification the user cleared stays away: its progress no longer updates it.
+fn forget_cleared(state: &mut State, event: &ToastEvent) {
+    if let ToastEvent::Dismissed { device, key } = event {
+        state.shown.remove(&identifier(device, key));
+    }
+}
+
 #[allow(unsafe_code)]
 extern "C" fn on_native_event(
     kind: i32,
@@ -214,6 +221,7 @@ extern "C" fn on_native_event(
     let Some(event) = event_from(kind, owned(device), owned(key), owned(action), owned(text)) else { return };
     // Never unwinds into Objective-C.
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        state(|s| forget_cleared(s, &event));
         if let Some(handler) = ON_EVENT.get() {
             handler(event);
         }
@@ -331,7 +339,10 @@ fn request_json(toast: &Toast, update: bool, reply_title: &str, send: &str) -> V
         .take(MAX_ACTIONS)
         .map(|(id, title)| {
             let destructive = id == CALL_DECLINE || id == CALL_END;
-            json!({ "id": id, "title": title, "destructive": destructive })
+            // A call can be answered on a locked Mac, as on a locked phone.
+            // Anything else, and every reply, asks for the password first.
+            let unlock = !destructive && id != CALL_ANSWER;
+            json!({ "id": id, "title": title, "destructive": destructive, "unlock": unlock })
         })
         .collect();
     let reply = toast.reply.as_ref().map(|(id, placeholder)| {
@@ -458,11 +469,19 @@ fn show_with_applescript(toast: &Toast) {
 }
 
 fn applescript(title: &str, body: &str, subtitle: &str) -> String {
+    let (title, body) = (applescript_string(title), applescript_string(body));
     if subtitle.is_empty() {
-        format!("display notification {body:?} with title {title:?}")
+        format!("display notification {body} with title {title}")
     } else {
-        format!("display notification {body:?} with title {title:?} subtitle {subtitle:?}")
+        let subtitle = applescript_string(subtitle);
+        format!("display notification {body} with title {title} subtitle {subtitle}")
     }
+}
+
+/// `text` as an AppleScript string: only `\` and `"` need escaping, and any
+/// other character, a line break too, goes in as it is.
+fn applescript_string(text: &str) -> String {
+    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 #[cfg(test)]
@@ -512,7 +531,7 @@ mod tests {
         assert_eq!(request["passive"], false);
         assert_eq!(
             request["actions"],
-            json!([{ "id": "mark_read", "title": "Mark as read", "destructive": false }])
+            json!([{ "id": "mark_read", "title": "Mark as read", "destructive": false, "unlock": true }])
         );
         assert_eq!(
             request["reply"],
@@ -538,8 +557,8 @@ mod tests {
         assert_eq!(
             request["actions"],
             json!([
-                { "id": "answer", "title": "Answer", "destructive": false },
-                { "id": "decline", "title": "Decline", "destructive": true }
+                { "id": "answer", "title": "Answer", "destructive": false, "unlock": false },
+                { "id": "decline", "title": "Decline", "destructive": true, "unlock": false }
             ])
         );
         assert_eq!(request["reply"], Value::Null);
@@ -661,6 +680,20 @@ mod tests {
     }
 
     #[test]
+    fn a_cleared_notification_stops_following_its_progress() {
+        let progress = Progress { status: "Sending…".into(), value: Some(0.4), label: String::new() };
+        let sending = Toast { progress: Some(progress), ..toast() };
+        let mut state = State::default();
+        let id = identifier(&sending.device, &sending.key);
+        state.shown.insert(id.clone(), sending.clone());
+        let (device, key) = (sending.device, sending.key);
+        forget_cleared(&mut state, &ToastEvent::Opened { device: device.clone(), key: key.clone() });
+        assert!(state.shown.contains_key(&id));
+        forget_cleared(&mut state, &ToastEvent::Dismissed { device, key });
+        assert!(state.shown.is_empty());
+    }
+
+    #[test]
     fn notifications_from_different_devices_never_share_an_identifier() {
         assert_ne!(identifier("ab", "c"), identifier("a", "bc"));
     }
@@ -669,8 +702,10 @@ mod tests {
     fn applescript_quotes_what_it_shows() {
         assert_eq!(
             applescript("Ana \"A\"", "Hi\nthere", ""),
-            r#"display notification "Hi\nthere" with title "Ana \"A\"""#
+            "display notification \"Hi\nthere\" with title \"Ana \\\"A\\\"\""
         );
+        // A joined emoji, and a backslash.
+        assert_eq!(applescript_string("👩\u{200d}💻 C:\\a"), "\"👩\u{200d}💻 C:\\\\a\"");
         assert_eq!(
             applescript("Ana", "Hi", "WhatsApp"),
             r#"display notification "Hi" with title "Ana" subtitle "WhatsApp""#
