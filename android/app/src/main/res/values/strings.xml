@@ -748,6 +748,8 @@
     <string name="webcam_switch_to_back">Switch to back camera</string>
     <string name="webcam_turn_torch_on">Turn torch on</string>
     <string name="webcam_turn_torch_off">Turn torch off</string>
+    <string name="webcam_front_camera">Front camera</string>
+    <string name="webcam_torch">Torch</string>
     <string name="webcam_switch_camera">Flip camera</string>
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
