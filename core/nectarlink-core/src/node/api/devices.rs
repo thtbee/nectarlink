@@ -46,6 +46,15 @@ impl Node {
         self.shared.pairing.answer(peer, code, codes_match)
     }
 
+    /// Tests only (`test-support`): sends `peer` a request as it is, without
+    /// what this node checks before it asks, and gives its refusal.
+    #[cfg(feature = "test-support")]
+    pub async fn request_for_test(&self, peer: DeviceId, env: Envelope) -> Result<()> {
+        let session = self.shared.session(&peer).ok_or(Error::Offline)?;
+        session.request(env, REQUEST_TIMEOUT).await?.expect(types::OK)?;
+        Ok(())
+    }
+
     /// Tests only (`test-support`): answers whichever comparison is open.
     #[cfg(feature = "test-support")]
     pub fn pairing_confirm(&self, codes_match: bool) -> Result<()> {

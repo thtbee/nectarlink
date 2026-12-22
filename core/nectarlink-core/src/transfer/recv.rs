@@ -18,6 +18,11 @@ pub(crate) async fn accept_stream(
         _ => None,
     };
     match header {
+        Some(h) if !shared.takes_stream(&session.peer, &h.svc) => {
+            let reply = Envelope::error(ErrorCode::Denied, "not for this kind of device");
+            let _ = write_frame(&mut send, &reply.to_cbor()).await;
+            let _ = send.finish();
+        }
         Some(h) if h.svc == files::SERVICE && h.op == files::OP_SEND && h.v == files::VERSION => {
             receive(shared, session.peer, send, recv).await;
         }

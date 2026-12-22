@@ -188,7 +188,9 @@ impl Players {
 
 impl Shared {
     fn shows_media(&self, peer: &DeviceId) -> bool {
-        self.store.get_peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(REMOTE))
+        // One PC doesn't control another's players, so it isn't told of them.
+        self.takes_message(peer, types::MEDIA_COMMAND)
+            && self.store.get_peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(REMOTE))
     }
 
     /// Sends this device's players to one device: all of them when the

@@ -19,7 +19,19 @@ impl Shared {
         if let Some(entry) = self.proximity.lock().pcs.get(pc) {
             return entry.settings;
         }
-        self.store.proximity_settings(pc).unwrap_or_default()
+        self.stored_limits(pc).0
+    }
+
+    /// This phone's settings for `pc` as stored, and whether they could be
+    /// read. When they can't, every limit is on: the user may have set them.
+    fn stored_limits(&self, pc: &DeviceId) -> (Settings, bool) {
+        match self.store.proximity_settings(pc) {
+            Ok(settings) => (settings, true),
+            Err(e) => {
+                tracing::warn!(pc = %pc.short(), error = %e, "can't read the away limits; taking them as on");
+                (Settings { notify: true, control: true, clipboard: true, ..Default::default() }, false)
+            }
+        }
     }
 
     pub(super) fn proximity_entry<'a>(
@@ -28,9 +40,18 @@ impl Shared {
         pc: DeviceId,
         now: u64,
     ) -> &'a mut PcEntry {
-        st.pcs
-            .entry(pc)
-            .or_insert_with(|| PcEntry::new(self.store.proximity_settings(&pc).unwrap_or_default(), now))
+        let entry = st.pcs.entry(pc).or_insert_with(|| {
+            let (settings, read) = self.stored_limits(&pc);
+            let mut entry = PcEntry::new(settings, now);
+            entry.settings_unread = !read;
+            entry
+        });
+        if entry.settings_unread {
+            let (settings, read) = self.stored_limits(&pc);
+            entry.settings = settings;
+            entry.settings_unread = !read;
+        }
+        entry
     }
 
     /// The path `session` takes, as far as nearness goes.
@@ -103,6 +124,7 @@ impl Shared {
                 entry.verdict = None;
             }
             entry.settings = settings;
+            entry.settings_unread = false;
         }
         self.proximity.poke(pc);
         Ok(())
@@ -217,7 +239,7 @@ impl Shared {
     pub(crate) fn proximity_allows_now(&self, pc: &DeviceId) -> bool {
         let st = self.proximity.lock();
         let Some(entry) = st.pcs.get(pc) else {
-            return !self.store.proximity_settings(pc).unwrap_or_default().control;
+            return !self.stored_limits(pc).0.control;
         };
         if !entry.settings.control {
             return true;

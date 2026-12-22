@@ -35,6 +35,8 @@ pub(super) struct HubState {
 /// Phone side: one PC.
 pub(super) struct PcEntry {
     pub(super) settings: Settings,
+    /// They couldn't be read, so `settings` has every limit on until they can.
+    pub(super) settings_unread: bool,
     pub(super) judge: Judge,
     pub(super) pc_beacon: Option<PcBeacon>,
     pub(super) watch: ProximityWatch,
@@ -68,6 +70,7 @@ impl PcEntry {
     pub(super) fn new(settings: Settings, now: u64) -> Self {
         Self {
             settings,
+            settings_unread: false,
             judge: Judge::new(now),
             pc_beacon: None,
             watch: ProximityWatch::default(),

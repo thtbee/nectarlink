@@ -14,7 +14,7 @@ For the full audit record and vulnerability remediation history, see [`docs/SECU
 | Unprivileged Local App on Android | Can attempt to connect to local ports or read app storage | Elevated helper (`InputServer`) binds loopback only (`::1`, else `127.0.0.1`, on an ephemeral port). App and helper share a 192-bit `SecureRandom` token made at each start, which never crosses the connection: each side answers the other's nonce with an HMAC-SHA256 over both nonces, both addresses and ports of that connection, its role and (for the app) the first line, compared in constant time (`HelperProof`). Signing in is limited to 3 seconds and has its own few places (`HelperDoor`) |
 | Another App Reaching NectarLink's Shizuku Service (Elevated through Shizuku, `elevated/ShizukuShell.kt`) | Gets hold of the Binder of the process Shizuku runs for NectarLink, as the shell user, and asks it to run commands | Shizuku hands that Binder only to NectarLink, and `ShizukuShell` answers only NectarLink's own UID and Shizuku's. It runs nothing it's given as a command line: only the grants Elevated needs for NectarLink's own package (`pm grant`, `appops set … allow`, `cmd notification allow_listener|allow_dnd`, checked word by word) as argument lists, and `InputServer` from NectarLink's own APK with a 48-hex token. It isn't used when Shizuku runs as root. It and the helper outlive NectarLink's own process, so Elevated comes back when Android restarts the app in the background (#1246); the app reconnects to the helper only after `HelperProof`, with a token saved in its private storage (never backed up), and turning Elevated off, the connection service off, or a new install ends both. The helper also stops itself once NectarLink's APK is gone, and after an hour without the app, however it was started |
 | Offline Disk Inspection | Read access to the data folder (`%LOCALAPPDATA%\Nectarlink`, `~/Library/Application Support/Nectarlink`, `~/.local/share/Nectarlink` or Android's app data directory) | Private identity key (`identity.key`) and clipboard vault (`clipboard_history.enc`, `clipboard_images/*.enc`) are sealed using Windows DPAPI (`CryptProtectData`, tied to the Windows user logon credential), the macOS login Keychain (AES-256-GCM under a Keychain-held key) or Android Keystore AES-256-GCM (hardware-backed when supported by the device). **On Linux they aren't sealed:** they rely on `0600` permissions, so use full-disk encryption if this matters to you |
-| Paired Device Exceeding Intended Access | Attempts to invoke disabled capabilities, traverse outside shared paths, or start silent screen/input capture | Inbound dispatch enforces `CapabilityMatrix::is_allowed` per peer, canonicalizes file paths, and gates sensitive sessions (`pc_mirror`, `remote_input`, first-time `storage`, `webcam`) behind explicit user confirmation |
+| Paired Device Exceeding Intended Access | Attempts to invoke disabled capabilities, traverse outside shared paths, or start silent screen/input capture | Inbound dispatch takes a request only from the kind of device it is for (`features::takes_message`, by what the peer was when it was paired), each handler then checks its per-device switch (`Shared::toggle_on`), canonicalizes file paths, and gates sensitive sessions (`pc_mirror`, `remote_input`, first-time `storage`, `webcam`) behind explicit user confirmation |
 
 ## Cryptographic Device Identity
 
@@ -83,18 +83,28 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 ## Authorization and the `CapabilityMatrix`
 
+<<<<<<< HEAD
 Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 26 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+=======
+Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 25 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
+>>>>>>> f4c2b274a (feat(core): take each request only from the kind of device it's for)
 
 ### Default-On vs Opt-In Toggles
 
 | Category | Toggle Keys | Default State |
 |---|---|---|
 | Standard Continuity (17) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic` | Enabled (`true`) upon pairing |
+<<<<<<< HEAD
 | High-Sensitivity / Opt-In (9) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
+=======
+| High-Sensitivity / Opt-In (8) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
+>>>>>>> f4c2b274a (feat(core): take each request only from the kind of device it's for)
 
 ### Inbound Enforcement
 
-Each service's handler checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
+Before a message or stream reaches a handler, `features::takes_message` and `takes_stream` (`features/roles.rs`) check what kind of device sent it. A phone answers requests for texts, calls, contacts, photos, its screen, camera, microphone, quick settings, media and unlock only from a PC; another phone or tablet shares notifications, clipboard, files, links and, with their switches on, control and storage. A PC takes `pc.power`, `pc.audio.set`, `pc.radio.set`, `media.command` and the Deck from a phone only. Whether a peer is a phone or a PC is fixed when it's paired (`Store::update_info`); it's what the peer said then, so both pairing screens show it.
+
+Each service's handler then checks the peer's persisted toggle (`Shared::toggle_on`) before doing anything, and denies the request when it's off or can't be read. `CapabilityMatrix` in `features/mod.rs` works out what each device can offer, for the UI and for what's advertised.
 
 ### Relay Restrictions (**Connect over mobile data** / `away_mode`)
 

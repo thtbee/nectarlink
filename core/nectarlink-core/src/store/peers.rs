@@ -138,12 +138,26 @@ impl Store {
     ///
     /// Never its install ID: that is recorded only when the user pairs the
     /// device, so a paired device can't later claim to be another one and
-    /// take over its pairing and history.
+    /// take over its pairing and history. Nor whether it's a phone or a PC,
+    /// which decides what it may ask for: it stays what it was when the user
+    /// paired it. A phone may still turn out a tablet, or a PC a server.
     pub fn update_info(&self, id: &DeviceId, info: &DeviceInfo) -> Result<()> {
         let screen = encode_screen(info.screen.as_ref());
         // The device and its timeline name change together.
         self.with(|c| {
             let tx = c.unchecked_transaction()?;
+            let paired_as = tx
+                .prepare_cached(&format!("{SELECT} WHERE id = ?1"))?
+                .query_row([id.as_bytes().as_slice()], row_to_peer)
+                .optional()?;
+            let mut info = info.clone();
+            if let Some(was) = paired_as.map(|p| p.info)
+                && let Some(role) = crate::features::role_of(&was)
+                && crate::features::role_of(&info) != Some(role)
+            {
+                tracing::warn!(peer = %id.short(), "a paired device says it's another kind of device now; ignored");
+                (info.kind, info.os, info.os_ver) = (was.kind, was.os, was.os_ver);
+            }
             tx.execute(
                 "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
                     accent = COALESCE(?7, accent),
@@ -221,6 +235,12 @@ impl Store {
     /// callers apply the defaults.
     pub fn toggles(&self, id: &DeviceId) -> Result<HashMap<String, bool>> {
         Ok((*self.cached_toggles(id)?).clone())
+    }
+
+    /// Tests: makes every later read of `table` fail.
+    #[cfg(test)]
+    pub fn break_table(&self, table: &str) {
+        self.with(|c| c.execute_batch(&format!("DROP TABLE {table}"))).unwrap();
     }
 
     /// One toggle as the user set it, or `None` if they never did.

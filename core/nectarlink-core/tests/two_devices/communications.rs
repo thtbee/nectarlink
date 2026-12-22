@@ -2,6 +2,24 @@
 
 use super::*;
 
+/// A phone's texts, contacts and call log are for a PC: a paired tablet gets
+/// none, although no switch is off, and the phone isn't even asked for them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_paired_tablet_gets_no_texts_calls_or_contacts() {
+    use nectarlink_protocol::{Envelope, messages::types};
+    let mut tablet = device("Tab", DeviceKind::Tablet).await;
+    let caps = [nectarlink_core::SMS_READ, nectarlink_core::CONTACTS_READ, nectarlink_core::CALLS_LOG];
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &caps).await;
+    pair_qr(&mut tablet, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    // As an app that doesn't check what it's talking to would ask.
+    for t in [types::SMS_THREADS, types::CONTACTS_LIST, types::CALL_LOG, types::PHOTOS_LIST] {
+        let asked = tablet.node.request_for_test(phone_id, Envelope::empty(t));
+        let answer = with_timeout("answer", asked).await;
+        assert!(matches!(answer, Err(Error::Denied)), "{t}: {answer:?}");
+    }
+}
+
 fn chat_notes(dev: &TestDevice, peer: nectarlink_core::DeviceId) -> Vec<(bool, String)> {
     let page = dev
         .node
