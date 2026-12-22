@@ -87,9 +87,9 @@ class RecordingsStore internal constructor(
 
     fun directory(): File = dir
 
-    /** Waits for what's queued for the disk. */
+    /** Waits for what's queued for the disk, and for the save that may queue in turn. */
     internal fun settleForTest() {
-        ioExecutor.submit {}.get()
+        repeat(2) { ioExecutor.submit {}.get() }
     }
 
     /** Picks a unique `Recording YYYY-MM-DD HH.mm.m4a` (or `(2)`, etc.) in `filesDir/recordings`. */
