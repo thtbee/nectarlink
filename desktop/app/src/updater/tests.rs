@@ -522,6 +522,25 @@ fn download_folders_someone_else_made_are_left_alone() {
 }
 
 #[test]
+fn a_download_needs_a_place_this_account_can_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, part) = (dir.path().join("setup.exe"), dir.path().join("setup.exe.part"));
+    can_write(&path, &part).unwrap();
+    assert!(!part.exists(), "nothing left behind by looking");
+    // A download cut short earlier is carried on.
+    std::fs::write(&part, "half").unwrap();
+    can_write(&path, &part).unwrap();
+    assert_eq!(std::fs::read(&part).unwrap(), b"half");
+    // Something in the way that can't be written to or replaced.
+    std::fs::remove_file(&part).unwrap();
+    std::fs::create_dir(&part).unwrap();
+    assert!(matches!(can_write(&path, &part), Err(StageError::Folder(_))));
+    std::fs::remove_dir(&part).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert!(matches!(can_write(&path, &part), Err(StageError::Folder(_))));
+}
+
+#[test]
 fn download_folder_names_are_new_each_time() {
     let a = new_service_dir_name().unwrap();
     let b = new_service_dir_name().unwrap();

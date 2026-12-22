@@ -29,14 +29,14 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     #[cfg(windows)]
     let dir = {
         let dir = staging_dir();
-        std::fs::create_dir_all(&dir).map_err(|e| StageError::Disk(e.to_string()))?;
+        std::fs::create_dir_all(&dir).map_err(|e| StageError::Folder(e.to_string()))?;
         dir
     };
     // On Windows the folder is shared by every user of the PC, who may each
     // change it: one replaced by a link to another user's folder isn't used,
     // and only our own installers are ever cleared from it.
     if is_link(&dir) || dir.parent().is_some_and(is_link) {
-        return Err(StageError::Disk("unusable staging directory".into()));
+        return Err(StageError::Folder("unusable staging directory".into()));
     }
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
@@ -53,6 +53,7 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
         return Ok(path);
     }
     let _ = std::fs::remove_file(&path);
+    can_write(&path, &part)?;
     http::download(&update.installer_url, &part, MAX_INSTALLER, progress).map_err(StageError::Network)?;
     match sha256_file(&part) {
         Ok(actual) if actual == expected => {}
@@ -64,6 +65,24 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     }
     std::fs::rename(&part, &path).map_err(|e| StageError::Disk(e.to_string()))?;
     Ok(path)
+}
+
+/// Whether the download can go to `part` and then be renamed to `path`: another
+/// account may have left something in the shared folder that this one can't change.
+pub(super) fn can_write(path: &Path, part: &Path) -> Result<(), StageError> {
+    if path.symlink_metadata().is_ok() {
+        return Err(StageError::Folder(format!("{} can't be replaced", path.display())));
+    }
+    let new = part.symlink_metadata().is_err();
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(part)
+        .map_err(|e| StageError::Folder(format!("{}: {e}", part.display())))?;
+    if new {
+        let _ = std::fs::remove_file(part);
+    }
+    Ok(())
 }
 
 /// A checked installer in the service's folder, held open from the check

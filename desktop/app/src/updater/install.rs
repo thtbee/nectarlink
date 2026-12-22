@@ -46,10 +46,21 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let no_update = || tr!("Updater", "There's no update to install.");
     let (started, update) = prepare_install().ok_or_else(no_update)?;
-    let staged = stage(&update, progress).map_err(|e| {
-        tracing::warn!(error = %e, "update download failed");
-        e.for_user()
-    })?;
+    let staged = match stage(&update, progress) {
+        Ok(staged) => staged,
+        // The task and the elevated update download it for themselves then.
+        Err(StageError::Folder(e)) if cfg!(windows) => {
+            tracing::warn!(
+                error = e,
+                "can't use the shared downloads folder; the update downloads by itself"
+            );
+            PathBuf::new()
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "update download failed");
+            return Err(e.for_user());
+        }
+    };
     if !eligible(started, *revision(), channel(), &update) {
         return Err(no_update());
     }
@@ -75,6 +86,8 @@ pub enum StageError {
     Network(String),
     Damaged,
     Disk(String),
+    /// The folder downloads go in can't be used (on Windows, all accounts share it).
+    Folder(String),
 }
 
 impl StageError {
@@ -89,7 +102,7 @@ impl StageError {
             StageError::Damaged => {
                 tr!("Updater", "The download was damaged, so it wasn't installed. Try again.")
             }
-            StageError::Disk(_) => {
+            StageError::Disk(_) | StageError::Folder(_) => {
                 tr!("Updater", "The update couldn't be saved. Check that there's free space and try again.")
             }
         }
@@ -102,6 +115,7 @@ impl std::fmt::Display for StageError {
             StageError::Network(e) => write!(f, "network: {e}"),
             StageError::Damaged => f.write_str("checksum mismatch"),
             StageError::Disk(e) => write!(f, "disk: {e}"),
+            StageError::Folder(e) => write!(f, "folder: {e}"),
         }
     }
 }

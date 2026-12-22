@@ -324,6 +324,17 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Leaves folder PATH itself (not what's in it, and never through a link) to
+; SYSTEM and administrators.
+!macro OnlyAdministrators PATH
+  nsExec::Exec '"$SYSDIR\icacls.exe" "${PATH}" /L /setowner *S-1-5-32-544'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\icacls.exe" "${PATH}" /L /reset'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\icacls.exe" "${PATH}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F'
+  Pop $0
+!macroend
+
 !macro MoveAsideCameraFiles
   ; Moved aside earlier and no longer loaded.
   Delete "$INSTDIR\*.dll.*.old"
@@ -457,6 +468,36 @@ Function RenewInstallDir
   ${If} ${Errors}
     StrCpy $R6 2
   ${EndIf}
+FunctionEnd
+
+; Keeps a file in the shared downloads folder that only administrators can
+; change or delete. Windows turns only an empty folder into a junction, and
+; users may add files to this one. A new one each time, under a new name,
+; before the last one goes: a file already there may be someone else's.
+!define KEPT_FILE "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;BU)"
+Function KeepUpdatesFolder
+  StrCpy $3 -1
+  System::Call 'ole32::CoCreateGuid(g .r4)'
+  System::Call 'advapi32::ConvertStringSecurityDescriptorToSecurityDescriptorW(w "${KEPT_FILE}", i 1, *p .r0, p 0) i .r1'
+  ${If} $1 != 0
+    System::Call '*(i 12, p r0, i 0) p .r2'
+    ; CREATE_NEW: never a file that's already there.
+    System::Call 'kernel32::CreateFileW(w "$APPDATA\${APP}\updates\keep.$4", i 0, i 7, p r2, i 1, i 0, p 0) p .r3'
+    System::Free $2
+    System::Call 'kernel32::LocalFree(p r0)'
+  ${EndIf}
+  ${If} $3 != -1
+    System::Call 'kernel32::CloseHandle(p r3)'
+    FindFirst $5 $6 "$APPDATA\${APP}\updates\keep.*"
+    ${DoWhile} $6 != ""
+      ${If} $6 != "keep.$4"
+        Delete "$APPDATA\${APP}\updates\$6"
+      ${EndIf}
+      FindNext $5 $6
+    ${Loop}
+    FindClose $5
+  ${EndIf}
+  ClearErrors
 FunctionEnd
 
 Function OpenApp
@@ -698,8 +739,8 @@ Section "Install"
   ; Owned by administrators, and set on the folder alone: never /T, which
   ; would follow a junction a user put inside to wherever it points. Users
   ; may add files and folders and change what's in it, but not delete or
-  ; replace the folder itself, so it can't become a junction to somewhere
-  ; else later. A link already there is removed first, and /L never follows
+  ; replace the folder itself, nor empty it (KeepUpdatesFolder), so it can't
+  ; become a junction to somewhere else later. A link already there is removed first, and /L never follows
   ; one, so these grants can't land on another folder.
   !insertmacro RemoveIfLink "$APPDATA\${APP}"
   !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
@@ -708,9 +749,12 @@ Section "Install"
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /reset'
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   ; The downloads folder in it the same way: users change what's in it, but
-  ; can't delete it and put a junction in its place.
+  ; can't delete it and put a junction in its place. Reset first, so no
+  ; permission given on it before setup stays.
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /setowner *S-1-5-32-544'
+  nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /reset'
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
+  Call KeepUpdatesFolder
   ${If} $AdminOnly != 1
     ; Updates ask for permission in this folder (see the top of this file).
     nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Update" /F'
@@ -896,11 +940,20 @@ Section "Uninstall"
   ; A link in place of either folder is removed rather than followed.
   !insertmacro RemoveIfLink "$APPDATA\${APP}"
   !insertmacro RemoveIfLink "$APPDATA\${APP}\updates"
+  ; Nobody else adds anything from here on. The file setup keeps in the
+  ; downloads folder goes last: until then it can't become a link.
+  ${If} ${FileExists} "$APPDATA\${APP}\*.*"
+    !insertmacro OnlyAdministrators "$APPDATA\${APP}"
+  ${EndIf}
+  ${If} ${FileExists} "$APPDATA\${APP}\updates\*.*"
+    !insertmacro OnlyAdministrators "$APPDATA\${APP}\updates"
+  ${EndIf}
   Delete "$APPDATA\${APP}\updates\*.exe"
   Delete "$APPDATA\${APP}\updates\*.part"
   Delete "$APPDATA\${APP}\update-channel"
   Delete "$APPDATA\${APP}\update-auto"
   Delete "$APPDATA\${APP}\update-feed.json"
+  Delete "$APPDATA\${APP}\updates\keep.*"
   RMDir "$APPDATA\${APP}\updates"
   RMDir "$APPDATA\${APP}"
   Delete "$SMPROGRAMS\${DISPLAY}.lnk"
