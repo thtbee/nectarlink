@@ -67,10 +67,29 @@ FocusScope {
     }
 
     visible: shown
-    // In your hand it follows the pointer; otherwise the grid places it.
-    x: lifted ? homeGrid.heldPos.x : (slot ? slot.x : 0)
-    y: lifted ? homeGrid.heldPos.y
-        : (parent && parent.tops && parent.tops[cardId] !== undefined ? parent.tops[cardId] : 0)
+    // In your hand it follows the pointer; otherwise the grid places it, and
+    // it glides there on the standard spring.
+    MotionSpring {
+        id: glideX
+        target: frame.lifted ? frame.homeGrid.heldPos.x : (frame.slot ? frame.slot.x : 0)
+        stiffness: Theme.springStandard.stiffness
+        damping: Theme.springStandard.damping
+        restDistance: 0.25
+        restSpeed: 5
+        enabled: frame.glides
+    }
+    MotionSpring {
+        id: glideY
+        target: frame.lifted ? frame.homeGrid.heldPos.y
+            : (frame.parent && frame.parent.tops && frame.parent.tops[frame.cardId] !== undefined ? frame.parent.tops[frame.cardId] : 0)
+        stiffness: Theme.springStandard.stiffness
+        damping: Theme.springStandard.damping
+        restDistance: 0.25
+        restSpeed: 5
+        enabled: frame.glides
+    }
+    x: glideX.value
+    y: glideY.value
     width: slot ? slot.w : (parent ? parent.width : 0)
     implicitHeight: surface.implicitHeight
     height: implicitHeight
@@ -83,14 +102,6 @@ FocusScope {
     // a resized card's side stays under it.
     readonly property bool glides: parent !== null && parent.animating === true
                                    && !(held && homeGrid.pointerHeld)
-    Behavior on x {
-        enabled: frame.glides
-        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-    }
-    Behavior on y {
-        enabled: frame.glides
-        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-    }
 
     // A press on the card in Customize: past 6 px it's a drag.
     function pointerPressed(area, mouse) {

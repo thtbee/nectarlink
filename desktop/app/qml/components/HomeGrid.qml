@@ -520,8 +520,30 @@ Item {
         readonly property var where: grid.heldKind === "move" ? grid.slots[grid.heldId] : undefined
         readonly property var frame: grid.heldKind === "move" ? grid.frameOf(grid.heldId) : null
         visible: where !== undefined && frame !== null
-        x: where !== undefined ? where.x : 0
-        y: where !== undefined && grid.tops[grid.heldId] !== undefined ? grid.tops[grid.heldId] : 0
+        // It starts where the card is, then glides from place to place.
+        property bool placed: false
+        function settle() { placed = visible }
+        onVisibleChanged: Qt.callLater(slotMark.settle)
+        MotionSpring {
+            id: markX
+            target: slotMark.where !== undefined ? slotMark.where.x : 0
+            stiffness: Theme.springStandard.stiffness
+            damping: Theme.springStandard.damping
+            restDistance: 0.25
+            restSpeed: 5
+            enabled: grid.animating && slotMark.placed
+        }
+        MotionSpring {
+            id: markY
+            target: slotMark.where !== undefined && grid.tops[grid.heldId] !== undefined ? grid.tops[grid.heldId] : 0
+            stiffness: Theme.springStandard.stiffness
+            damping: Theme.springStandard.damping
+            restDistance: 0.25
+            restSpeed: 5
+            enabled: grid.animating && slotMark.placed
+        }
+        x: markX.value
+        y: markY.value
         width: where !== undefined ? where.w : 0
         height: frame ? frame.height : 0
         z: 0
@@ -529,14 +551,6 @@ Item {
         color: Theme.graphite ? "transparent" : Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08)
         border.width: 1.5
         border.color: Theme.primary
-        Behavior on x {
-            enabled: grid.animating
-            SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-        }
-        Behavior on y {
-            enabled: grid.animating
-            SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-        }
     }
 
     // What a resize makes, at the card's bottom corner.

@@ -71,9 +71,42 @@ Rectangle {
         id: slideIndicator
         objectName: "segmentedHighlight"
         visible: segmented.selectedItem !== null
-        x: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
-        y: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
-        width: segmented.selectedItem ? segmented.selectedItem.width : 0
+        // It slides on the snappy spring; at once the first time, when it
+        // wasn't anywhere yet.
+        property bool placed: false
+        readonly property bool slides: placed && !Theme.reduceMotion
+        function settle() { placed = width > 0 }
+        onWidthChanged: if (placed !== (width > 0)) Qt.callLater(slideIndicator.settle)
+        MotionSpring {
+            id: sideX
+            target: segmented.selectedItem ? row.x + segmented.selectedItem.x : row.x
+            stiffness: Theme.springSnappy.stiffness
+            damping: Theme.springSnappy.damping
+            restDistance: 0.1
+            restSpeed: 5
+            enabled: slideIndicator.slides
+        }
+        MotionSpring {
+            id: sideY
+            target: segmented.selectedItem ? row.y + segmented.selectedItem.y : row.y
+            stiffness: Theme.springSnappy.stiffness
+            damping: Theme.springSnappy.damping
+            restDistance: 0.1
+            restSpeed: 5
+            enabled: slideIndicator.slides
+        }
+        MotionSpring {
+            id: sideWidth
+            target: segmented.selectedItem ? segmented.selectedItem.width : 0
+            stiffness: Theme.springSnappy.stiffness
+            damping: Theme.springSnappy.damping
+            restDistance: 0.1
+            restSpeed: 5
+            enabled: slideIndicator.slides
+        }
+        x: sideX.value
+        y: sideY.value
+        width: sideWidth.value
         height: segmented.selectedItem ? segmented.selectedItem.height : segmented.itemHeight
         radius: Theme.graphite ? Math.max(2, Theme.radiusSm - 2) : Theme.pill(height)
         color: Theme.graphite
@@ -99,18 +132,6 @@ Rectangle {
             height: 3
             radius: 1.5
             color: Theme.primary
-        }
-        Behavior on x {
-            enabled: !Theme.reduceMotion && slideIndicator.width > 0
-            SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
-        }
-        Behavior on y {
-            enabled: !Theme.reduceMotion && slideIndicator.width > 0
-            SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
-        }
-        Behavior on width {
-            enabled: !Theme.reduceMotion && slideIndicator.width > 0
-            SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy }
         }
     }
 

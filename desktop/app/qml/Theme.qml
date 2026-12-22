@@ -503,14 +503,17 @@ QtObject {
     }
 
     // ---- Motion ----
-    // QML springs take a strength and a damping ratio; these are tuned to
-    // match the token springs (standard / snappy).
-    readonly property real springStandard: 3.6
-    readonly property real dampingStandard: 0.32
-    readonly property real springSnappy: 5.6
-    readonly property real dampingSnappy: 0.34
+    // The token springs ({ stiffness, damping }), for MotionSpring: it moves on
+    // every frame along the exact curve, where Qt's SpringAnimation steps in
+    // whole 16 ms ticks.
+    readonly property var springGentle: Tokens.data.motion.spring.gentle
+    readonly property var springStandard: Tokens.data.motion.spring.standard
+    readonly property var springSnappy: Tokens.data.motion.spring.snappy
+    // Three lengths are enough: small (a press, a fade out), medium (a sheet
+    // in, a pop) and large (something crossing the window).
     readonly property int fadeFast: Tokens.data.motion.fade.fast
     readonly property int fadeNormal: Tokens.data.motion.fade.normal
+    readonly property int moveLarge: 240
     // Fluent controls don't move or shrink: they change fill.
     readonly property real hoverLift: reduceMotion || fluent ? 0 : Tokens.data.motion.hoverLift
     readonly property real pressScale: reduceMotion || fluent ? 1 : Tokens.data.motion.pressScale

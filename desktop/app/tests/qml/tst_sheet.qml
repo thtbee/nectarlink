@@ -28,6 +28,24 @@ Item {
         Sheet { id: backgroundSheet; Button { id: backgroundButton; text: "Next" } }
         Sheet { id: prompt; Button { id: confirmPrompt; text: "Confirm" } }
     }
+    // As the main window is: a page's sheets open over all of it.
+    Window {
+        id: hostWindow
+        readonly property Item sheetHost: contentItem
+        width: 500
+        height: 300
+        Item {
+            id: hostedPage
+            x: 100
+            width: 400
+            height: 300
+            Sheet {
+                id: hosted
+                Txt { role: "headline"; text: "Rename the page" }
+                footer: Button { id: footerButton; text: "Save"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter }
+            }
+        }
+    }
     Sheet {
         id: nested
         Button { id: nestedButton; text: "Back" }
@@ -108,6 +126,26 @@ Item {
             verify(prompt.inside(other.activeFocusItem))
             prompt.close()
             tryCompare(backgroundButton, "activeFocus", true)
+        }
+
+        // The rail and the title bar dim too, and every sheet is in the middle.
+        function test_a_pages_sheet_covers_the_window_and_hides_with_its_page() {
+            hostWindow.show()
+            hosted.open()
+            compare(hosted.parent, hostWindow.contentItem)
+            compare(hosted.width, 500)
+            compare(hosted.Accessible.name, "Rename the page")
+            verify(hosted.visible)
+            hostedPage.visible = false
+            verify(!hosted.visible, "another page shows: its sheet goes with it")
+            hostedPage.visible = true
+            verify(hosted.visible, "and is back with the page")
+            const card = findChild(hosted, "sheetCard")
+            const at = footerButton.mapToItem(card, 0, footerButton.height)
+            verify(at.y <= card.height && at.y > card.height - 72, "its footer stays in the card")
+            hosted.close()
+            tryVerify(() => !hosted.visible, 2000)
+            hostWindow.hide()
         }
 
         function test_palette_over_sheet() {

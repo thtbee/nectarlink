@@ -45,7 +45,7 @@ Rectangle {
             : (Theme.ambientBlurActive ? Theme.cardBorder : Theme.outlineVariant))
     scale: tap.pressed && available ? Theme.pressScale : 1
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-    Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 170; easing.type: Easing.OutBack } }
+    Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     GlassRim { radius: tile.radius; visible: Theme.glass && !tile.active && !Theme.focusVisible(tile) }
 
     Accessible.role: Accessible.Button
