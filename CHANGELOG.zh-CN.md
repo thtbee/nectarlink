@@ -16,6 +16,7 @@ missing.
 ### New
 
 - A to-do list on the Desk clock
+  桌面时钟新增待办清单，可按时提醒
 - Ring, notification and alarm volume and automatic brightness from the PC
   可在电脑上调节手机的铃声、通知和闹钟音量，并切换自动亮度
 - Put pinned apps in your own order

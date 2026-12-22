@@ -796,11 +796,15 @@
     <string name="data_photos_subtitle">Ảnh được đọc khi PC yêu cầu. Ảnh bạn chụp cho PC được giữ ở đây tối đa 24 giờ.</string>
 <string name="data_received_files_title">Lịch sử tệp đã nhận</string>
     <string name="data_received_files_subtitle">Danh sách các lần chuyển tệp, được giữ lâu bằng Timeline. Các tệp trong mục Tải xuống không bao giờ bị xóa.</string>
-    <string name="data_clear_everything_hint">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện, bản ghi chuyển và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
+    <string name="data_desk_tasks_title">Việc cần làm trên đồng hồ để bàn</string>
+    <string name="data_desk_tasks_subtitle">Danh sách việc cần làm chỉ được giữ trên điện thoại này, không bao giờ gửi đến PC hay sao lưu.</string>
+    <string name="data_desk_tasks_clear_title">Xóa các việc cần làm của bạn?</string>
+    <string name="data_desk_tasks_clear_text">Toàn bộ danh sách việc cần làm trên đồng hồ để bàn sẽ bị xóa, dù đã xong hay chưa.</string>
+    <string name="data_clear_everything_hint">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện, việc cần làm trên đồng hồ để bàn, bản ghi chuyển và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_button">Xóa mọi thứ…</string>
 <string name="data_clear_everything_dialog_title">Xóa toàn bộ dữ liệu cục bộ?</string>
 
-    <string name="data_clear_everything_dialog_body">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện của bạn, bản ghi tệp đã nhận và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
+    <string name="data_clear_everything_dialog_body">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện của bạn, việc cần làm trên đồng hồ để bàn, bản ghi tệp đã nhận và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_confirm">Xóa mọi thứ</string>
 <string name="data_cleared_everything_toast">Đã xóa toàn bộ dữ liệu cục bộ trên điện thoại này.</string>
 <!-- LocalSend -->
@@ -1672,6 +1676,49 @@
     <string name="desk_auto_return_3m">3 phút</string>
     <string name="desk_auto_return_note">Tự trượt về từ Deck hoặc Điều khiển khi không chạm, giữ nguyên chế độ ngày hay đêm.</string>
     <string name="desk_unlocking">Đang mở khóa…</string>
+    <string name="desk_tasks">Việc</string>
+    <string name="desk_tasks_section">Danh sách việc cần làm</string>
+    <string name="desk_tasks_add_first_hint">Danh sách ngắn các việc cần làm bên cạnh giờ</string>
+    <string name="desk_tasks_all_done">Đã xong hết</string>
+    <plurals name="desk_tasks_open">
+        <item quantity="other">Còn %1$d việc</item>
+    </plurals>
+    <plurals name="desk_tasks_more">
+        <item quantity="other">+%1$d việc nữa</item>
+    </plurals>
+    <string name="desk_tasks_show">Hiện trên đồng hồ</string>
+    <string name="desk_tasks_night">Vào ban đêm, danh sách</string>
+    <string name="desk_tasks_night_dim">Mờ đi</string>
+    <string name="desk_tasks_night_hide">Ẩn đi</string>
+    <string name="desk_tasks_clear_daily">Xóa việc đã xong mỗi ngày</string>
+    <string name="desk_tasks_clear_daily_hint">Vào sáng sớm</string>
+    <string name="desk_tasks_open_list">Hiện tất cả các việc</string>
+    <string name="desk_tasks_close">Đóng danh sách việc</string>
+    <string name="desk_tasks_clear_done">Xóa việc đã xong</string>
+    <string name="desk_tasks_cleared">Đã xóa các việc đã xong</string>
+    <string name="desk_tasks_empty">Chưa có gì trong danh sách của bạn</string>
+    <string name="desk_tasks_private">Các việc của bạn chỉ ở trên điện thoại này. Chúng không bao giờ được gửi đến PC hay sao lưu.</string>
+    <string name="desk_task_hint">Thêm việc</string>
+    <string name="desk_task_deleted">Đã xóa việc</string>
+    <string name="desk_task_mark_done">Đánh dấu đã xong</string>
+    <string name="desk_task_mark_open">Đánh dấu chưa xong</string>
+    <string name="desk_task_due">Đến hạn: %1$s</string>
+    <string name="desk_task_was_due">Đã đến hạn: %1$s</string>
+    <string name="desk_task_overdue">Quá hạn, %1$s</string>
+    <string name="desk_task_reminder">Nhắc việc</string>
+    <string name="desk_task_snooze">Báo lại sau 10 phút</string>
+    <string name="desk_task_snooze_short">10 phút</string>
+    <string name="desk_task_no_time">Không đặt giờ</string>
+    <string name="desk_task_in_30">Sau 30 phút</string>
+    <string name="desk_task_today">Hôm nay…</string>
+    <string name="desk_task_tomorrow">Ngày mai…</string>
+    <string name="desk_task_change_time">Đổi giờ</string>
+    <string name="desk_task_ring">Đổ chuông đến khi dừng</string>
+    <string name="desk_task_pick_time">Nhắc tôi lúc</string>
+    <string name="desk_task_exact_title">Nhắc bạn đúng từng phút?</string>
+    <string name="desk_task_exact_text">Hãy cho phép Chuông báo và lời nhắc ở trang tiếp theo. Nếu không, lời nhắc có thể đến muộn tới một giờ khi điện thoại ở chế độ ngủ.</string>
+    <string name="desk_task_late_note">Lời nhắc có thể đến muộn tới một giờ khi điện thoại ở chế độ ngủ.</string>
+    <string name="desk_task_silent_note">Thông báo của NectarLink đang tắt, nên lời nhắc chỉ hiện trên đồng hồ này và không có âm thanh.</string>
 <string name="queue_kind_clipboard">Bảng nhớ tạm</string>
 <string name="queue_kind_clipboard_image">Ảnh bảng nhớ tạm</string>
 <string name="queue_kind_files">Tệp</string>
@@ -1819,6 +1866,8 @@
     <string name="battery_limits_pc_hint">PC của bạn cũng cảnh báo ở các mức này thay cho mức riêng.</string>
     <string name="battery_limits_notifications_off">Thông báo của NectarLink đang tắt nên các cảnh báo này không thể hiện.</string>
     <string name="channel_battery_limits">Giới hạn pin</string>
+    <string name="channel_desk_tasks">Lời nhắc việc</string>
+    <string name="channel_desk_tasks_ringing">Lời nhắc việc có đổ chuông</string>
     <string name="battery_limit_unplug_title">Rút sạc điện thoại</string>
     <string name="battery_limit_unplug_text">Đã đạt %1$d%%.</string>
     <string name="battery_limit_plug_in_title">Cắm sạc điện thoại</string>
