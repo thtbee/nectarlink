@@ -468,7 +468,8 @@ private fun SpecialKeysBar(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Modifier keys row: 4 equal columns that fit at every font scale without overflowing
+        // Modifier keys row: 4 equal columns that fit at every font scale without overflowing,
+        // in the keyboard's own order in every language
         val mods = listOf(
             "ctrl" to stringResource(R.string.remote_key_ctrl),
             "alt" to stringResource(R.string.remote_key_alt),
@@ -477,7 +478,7 @@ private fun SpecialKeysBar(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.Absolute.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for ((id, label) in mods) {

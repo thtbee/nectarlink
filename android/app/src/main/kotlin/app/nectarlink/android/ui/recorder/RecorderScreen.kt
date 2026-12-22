@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -79,8 +78,8 @@ import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.SavedRecording
 import app.nectarlink.android.ui.rememberPermissionRequest
-import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import kotlin.math.sin
@@ -217,12 +216,12 @@ fun RecorderScreen(
                     )
                 }
                 Spacer(Modifier.width(4.dp))
-                Text(
-                    device.name,
-                    style = MaterialTheme.typography.titleLarge,
+                ToolTitle(
+                    tool = stringResource(R.string.recorder_screen_title),
+                    deviceName = device.name,
+                    online = device.online,
                     modifier = Modifier.weight(1f),
                 )
-                OnlineDot(device.online)
             }
         }
 

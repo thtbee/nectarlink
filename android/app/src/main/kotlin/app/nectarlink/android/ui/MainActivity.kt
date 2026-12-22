@@ -38,6 +38,8 @@ import app.nectarlink.android.ui.remote.LocalPhysicalGamepadHost
 import app.nectarlink.android.ui.remote.PhysicalGamepadEventHandler
 import app.nectarlink.android.ui.remote.PhysicalGamepadInputHost
 import app.nectarlink.android.ui.remote.RemoteMode
+import app.nectarlink.android.ui.remote.slideForKey
+import app.nectarlink.android.ui.theme.LocalBackdropCovers
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,13 +120,13 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
             LaunchedEffect(state.ringingPeer) {
                 if (state.ringingPeer != null) startActivity(RingActivity.intent(this@MainActivity))
             }
-            var deskCoversBackdrop by remember { mutableStateOf(false) }
+            val backdropCovers = remember { mutableIntStateOf(0) }
             NectarlinkTheme(
-                appearance = if (deskCoversBackdrop) appearance.copy(combMotion = false) else appearance,
+                appearance = if (backdropCovers.intValue > 0) appearance.copy(combMotion = false) else appearance,
                 mediaSeedColor = state.activeMediaColor,
                 backdrop = true,
             ) {
-                CompositionLocalProvider(LocalPhysicalGamepadHost provides this@MainActivity) {
+                CompositionLocalProvider(LocalPhysicalGamepadHost provides this@MainActivity, LocalBackdropCovers provides backdropCovers) {
                 // Every screen sits on the theme's background, not the
                 // window's (which can't follow the app's own light/dark choice).
                 Surface(color = MaterialTheme.colorScheme.background) {
@@ -171,7 +173,6 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                             requestedWebcamCamera = null
                         },
                         onPresentingChanged = { presentingPcId = it },
-                        onDeskCoversBackdrop = { deskCoversBackdrop = it },
                         slideKeyTick = slideKeyTick,
                         requestedOpenUpdate = requestedOpenUpdate,
                         onOpenUpdateConsumed = { requestedOpenUpdate = false },
@@ -342,33 +343,19 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val pcId = presentingPcId
-        if (pcId != null) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    if (event?.repeatCount == 0) {
-                        (application as NectarlinkApplication).core.remoteSlide(pcId, "next")
-                        slideKeyTick++
-                    }
-                    return true
-                }
-                KeyEvent.KEYCODE_VOLUME_UP -> {
-                    if (event?.repeatCount == 0) {
-                        (application as NectarlinkApplication).core.remoteSlide(pcId, "previous")
-                        slideKeyTick++
-                    }
-                    return true
-                }
+        val slide = slideForKey(keyCode, presenting = pcId != null)
+        if (pcId != null && slide != null) {
+            if (event?.repeatCount == 0) {
+                (application as NectarlinkApplication).core.remoteSlide(pcId, slide)
+                slideKeyTick++
             }
+            return true
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (presentingPcId != null &&
-            (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)
-        ) {
-            return true
-        }
+        if (slideForKey(keyCode, presenting = presentingPcId != null) != null) return true
         return super.onKeyUp(keyCode, event)
     }
 

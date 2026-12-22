@@ -88,10 +88,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.home.PcAudioOutputsDialog
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.ToolTitle
 import app.nectarlink.android.ui.remote.ControlBlocked
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.DeckLayout
@@ -259,16 +259,7 @@ fun DeckScreen(
             }
             Spacer(Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        device.name,
-                        style = if (isLandscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    OnlineDot(device.online)
-                }
+                ToolTitle(tool = stringResource(R.string.action_deck_pc), deviceName = device.name, online = device.online)
                 if (!isFullScreen && !isLandscape) {
                     Text(
                         stringResource(R.string.deck_hint, device.name),
