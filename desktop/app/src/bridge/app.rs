@@ -771,6 +771,7 @@ impl qobject::AppController {
                 ("ready", String::new())
             }
             CoreStatus::Failed(message) => ("failed", message.clone()),
+            CoreStatus::KeyLocked(message) => ("keyLocked", message.clone()),
         };
         self.as_mut().set_status(QString::from(status_text));
         self.as_mut().set_error(QString::from(&error));

@@ -164,7 +164,16 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 - By design, a PC cannot turn on your phone's camera silently. Look at your phone and tap the **`<PC>` wants to use your camera** notification (or open NectarLink on your phone and tap **Webcam › Start webcam**).
 
-## 8. Reporting a Problem
+## 8. NectarLink on the PC Says It Can't Open Its Key
+
+Each device has a key of its own, and Windows and macOS keep it locked to your account. When someone else resets your Windows password (with a rescue tool, or from another administrator account), or NectarLink's data folder comes from another computer, the system can't open that key any more, and NectarLink says so instead of starting.
+
+- **Try again** helps if the system was only busy, or if you've just allowed NectarLink to use your Mac's Keychain.
+- **Start with a new key** starts over. Your settings, folders and history stay. Your phones see a new PC, so pair each of them again, and set up unlocking with your phone again if you use it. Copied text and links that were waiting to be sent are dropped.
+
+The old key isn't deleted: it stays in NectarLink's data folder as `identity-<number>.old`.
+
+## 9. Reporting a Problem
 
 On your PC, open **Settings › Help and about** and click **Report a problem** (also at the bottom of the `Connection Doctor`). Pick what it's about, say what happened, and NectarLink adds what helps us find the cause: app and system versions, what the Doctor checked, how features have been doing, recent crashes and the recent activity log. You see the whole report before anything leaves your PC, and you can leave any part out. **Send** files it as an issue for you and tells you its number, with no GitHub account needed; if the PC is offline, it goes out by itself later. **Open on GitHub** opens a new issue with the short parts filled in and copies the report to paste into it. Reports are public on GitHub.
 

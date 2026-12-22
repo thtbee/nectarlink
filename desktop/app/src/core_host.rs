@@ -40,6 +40,8 @@ pub struct CoreHost {
 }
 
 static HOST: OnceLock<CoreHost> = OnceLock::new();
+/// Wakes [`run`] while it waits with a device key it can't open.
+static KEY_WAKE: Notify = Notify::const_new();
 /// Wakes background tasks that sleep while no paired device is online.
 static ONLINE_WAKE: Notify = Notify::const_new();
 /// Wakes [`watch_received_folder`] when the chosen received folder changes.
@@ -491,6 +493,60 @@ pub fn refresh_capabilities() {
 const START_RETRIES: [Duration; 3] =
     [Duration::from_secs(3), Duration::from_secs(10), Duration::from_secs(30)];
 
+/// Tries to open this PC's key again, after [`CoreStatus::KeyLocked`].
+pub fn try_key_again() {
+    KEY_WAKE.notify_one();
+}
+
+/// Keeps the key that can't be opened under another name and starts with a new
+/// one: every phone has to pair again. Only while the core waits for it.
+pub fn make_new_key() {
+    let host = host();
+    let mut waiting = false;
+    host.hub.update(|s| {
+        waiting = matches!(s.status, Some(CoreStatus::KeyLocked(_)));
+        if !waiting {
+            return Changes::NONE;
+        }
+        s.status = Some(CoreStatus::Starting);
+        Changes::STATUS
+    });
+    if !waiting {
+        return;
+    }
+    host.runtime.spawn_blocking(|| {
+        match nectarlink_core::set_device_key_aside(&self::host().data_dir) {
+            Ok(()) => crate::bridge::app::show_message(tr!(
+                "CoreHost",
+                "This PC has a new key. Pair your phones again."
+            )),
+            // The start that follows says it's still locked.
+            Err(e) => tracing::error!(error = %e, "can't set the device key aside"),
+        }
+        KEY_WAKE.notify_one();
+    });
+}
+
+/// Starts the node, trying again while the network comes up.
+async fn start_node(
+    first: NodeConfig,
+    config: &impl Fn() -> NodeConfig,
+    platform: &Arc<dyn Platform>,
+) -> nectarlink_core::Result<Node> {
+    let mut started = Node::start(first, platform.clone()).await;
+    for wait in START_RETRIES {
+        match &started {
+            Err(e @ nectarlink_core::Error::Network(_)) => {
+                tracing::warn!(error = %e, retry_in_s = wait.as_secs(), "core couldn't start; trying again");
+                tokio::time::sleep(wait).await;
+                started = Node::start(config(), platform.clone()).await;
+            }
+            _ => break,
+        }
+    }
+    started
+}
+
 async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let host = host();
     // What the video hardware can do, from disk, before the first capability
@@ -520,16 +576,22 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     let initial_caps = first.capabilities.clone();
     #[cfg(windows)]
     let hevc_probe = tokio::task::spawn_blocking(crate::webcam::probe_hevc);
-    let mut started = Node::start(first, platform.clone()).await;
-    for wait in START_RETRIES {
-        match &started {
-            Err(e @ nectarlink_core::Error::Network(_)) => {
-                tracing::warn!(error = %e, retry_in_s = wait.as_secs(), "core couldn't start; trying again");
-                tokio::time::sleep(wait).await;
-                started = Node::start(config(), platform.clone()).await;
-            }
-            _ => break,
-        }
+    let mut started = start_node(first, &config, &platform).await;
+    // Not given up on: what waits for the node goes on waiting, and works once
+    // the user has made a new key.
+    while let Err(nectarlink_core::Error::DeviceKey(why)) = &started {
+        tracing::error!(error = why, "this PC's key can't be opened; asking what to do");
+        let why = why.clone();
+        host.hub.update(|s| {
+            s.status = Some(CoreStatus::KeyLocked(why));
+            Changes::STATUS
+        });
+        KEY_WAKE.notified().await;
+        host.hub.update(|s| {
+            s.status = Some(CoreStatus::Starting);
+            Changes::STATUS
+        });
+        started = start_node(config(), &config, &platform).await;
     }
     let node = match started {
         Ok(node) => node,

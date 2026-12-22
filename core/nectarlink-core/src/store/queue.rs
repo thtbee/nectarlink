@@ -57,6 +57,20 @@ impl Store {
         })
     }
 
+    /// This device gets a new key: what the old one sealed in the queue can't be
+    /// read any more, and a phone's part of unlocking was made for the old one.
+    pub fn forget_device_key(&self) -> Result<()> {
+        self.with(|c| {
+            c.execute_batch(
+                "BEGIN;
+                 DELETE FROM send_queue WHERE payload_json LIKE 'sealed1:%';
+                 DELETE FROM unlock_vault;
+                 DELETE FROM unlock_forget_pending;
+                 COMMIT;",
+            )
+        })
+    }
+
     /// Removes queued items of `kinds` whatever their state, for clearing
     /// what the user asked to forget. Returns how many went.
     pub fn remove_queue_items_of_kinds(&self, kinds: &[QueueKind]) -> Result<usize> {
