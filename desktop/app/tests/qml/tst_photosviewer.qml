@@ -395,9 +395,7 @@ Item {
 
         function test_moving_a_turned_photo_keeps_the_turn() {
             page.openViewer(0)
-            const stage = find(page, "viewerRotateRight")
-            tryVerify(() => stage.visible)
-            stage.clicked()
+            find(page, "stageImage").rotateRight()
             const turns = page.viewerRotationTurns([page.viewedItem.id])
             verify(turns !== 0)
             const sheet = moveSheetOf(page)

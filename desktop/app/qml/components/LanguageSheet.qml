@@ -54,7 +54,7 @@ Sheet {
                 path: StrokeIcons.search
                 color: Theme.surfaceContentVariant
             }
-            TextInput {
+            Field {
                 id: search
                 objectName: "languageSearch"
                 anchors.left: searchIcon.right
@@ -62,14 +62,6 @@ Sheet {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                font.family: Theme.fontUi
-                font.variableAxes: Theme.fieldAxes
-                font.pixelSize: Theme.textPx(14)
-                renderType: Theme.textRenderType
-                color: Theme.surfaceContent
-                selectionColor: Theme.primaryContainer
-                selectedTextColor: Theme.primaryContainerContent
-                clip: true
                 Accessible.name: qsTranslate("SettingsPage", "Search languages")
                 onTextChanged: {
                     sheet.query = text
@@ -80,14 +72,7 @@ Sheet {
                 Keys.onUpPressed: list.decrementCurrentIndex()
                 Keys.onReturnPressed: sheet.pick(sheet.shown[Math.max(0, list.currentIndex)])
                 Keys.onEnterPressed: sheet.pick(sheet.shown[Math.max(0, list.currentIndex)])
-                Txt {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    visible: Theme.hintShown(search)
-                    role: "body"
-                    muted: true
-                    text: qsTranslate("SettingsPage", "Search languages")
-                }
+                hint: qsTranslate("SettingsPage", "Search languages")
             }
         }
 

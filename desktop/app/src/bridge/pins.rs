@@ -356,6 +356,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "remotePromptDeviceName: QString",
     "pcMirrorPromptDeviceId: QString",
     "pcMirrorPromptDeviceName: QString",
+    "askId: i32",
     "pcMirrorPromptCamera: bool",
     "pcAudioPromptDeviceId: QString",
     "pcAudioPromptDeviceName: QString",
@@ -617,8 +618,9 @@ fn the_split_keeps_every_member_qml_uses() {
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland,
-        // startIncognito (#1611), contrastColors, tintTitleBars, wifiNetworksFound and logFound.
-        (94, 143, 23)
+        // startIncognito (#1611), contrastColors, askId, tintTitleBars, clipboardBlocked,
+        // openClipboardSettings, wifiNetworksFound and logFound.
+        (95, 145, 23)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");

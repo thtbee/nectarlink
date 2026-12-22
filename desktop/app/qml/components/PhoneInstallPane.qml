@@ -782,7 +782,6 @@ Column {
                     Button {
                         variant: "danger"
                         size: "sm"
-                        variant: "danger"
                         text: qsTr("Remove and install")
                         onClicked: {
                             row.confirmReplace = false
