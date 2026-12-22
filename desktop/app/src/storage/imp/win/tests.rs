@@ -20,13 +20,101 @@ fn clearing_a_phone_folder_keeps_files_that_never_reached_the_phone() {
     let root = dir.path().join("Pixel");
     std::fs::create_dir_all(root.join("DCIM").join("empty")).unwrap();
     std::fs::write(root.join("DCIM").join("mine.txt"), b"not on the phone").unwrap();
-    cleanup_sync_root_dir(&root);
+    assert_eq!(cleanup_sync_root_dir(&root), 1);
     assert_eq!(std::fs::read(root.join("DCIM").join("mine.txt")).unwrap(), b"not on the phone");
     assert!(!root.join("DCIM").join("empty").exists(), "empty folders go");
 
     std::fs::remove_file(root.join("DCIM").join("mine.txt")).unwrap();
     cleanup_sync_root_dir(&root);
     assert!(!root.exists(), "nothing kept: the folder goes");
+}
+
+/// A path past 259 characters, where a plain Windows call finds nothing.
+#[cfg(windows)]
+#[test]
+fn a_file_under_a_long_path_is_kept_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Pixel");
+    let folder =
+        (0..6).fold(root.clone(), |path, _| path.join("a folder with quite a long name in it 1234567890"));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("mine.txt");
+    assert!(file.as_os_str().len() > 300);
+    std::fs::write(&file, b"not on the phone").unwrap();
+    assert_eq!(local_state(&file), LocalState::NeedsUpload);
+    assert!(!removable(&file));
+    cleanup_sync_root_dir(&root);
+    assert_eq!(std::fs::read(&file).unwrap(), b"not on the phone");
+    // What Windows says nothing about is never taken for the phone's.
+    assert_eq!(local_state(&folder.join("missing.txt")), LocalState::Unknown);
+    assert!(!removable(&folder.join("missing.txt")));
+}
+
+#[cfg(windows)]
+#[test]
+fn long_paths_get_the_form_windows_needs() {
+    let text = |path: &str| String::from_utf16(&wide_path(Path::new(path))).unwrap();
+    assert_eq!(text(r"C:\Users\a.txt"), "C:\\Users\\a.txt\0");
+    let long = "x".repeat(260);
+    assert_eq!(text(&format!(r"C:\Users/{long}")), format!("\\\\?\\C:\\Users\\{long}\0"));
+    assert_eq!(text(&format!(r"\\pc\share\{long}")), format!("\\\\?\\UNC\\pc\\share\\{long}\0"));
+    assert_eq!(text(&format!(r"\\?\C:\{long}")), format!("\\\\?\\C:\\{long}\0"), "already in it");
+}
+
+#[cfg(windows)]
+#[test]
+fn what_still_has_to_be_sent_is_found_again() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("Trip").join("Day 1")).unwrap();
+    std::fs::write(dir.path().join("Trip").join("Day 1").join("a.jpg"), b"jpg").unwrap();
+    std::fs::write(dir.path().join("notes.txt"), b"mine").unwrap();
+    std::fs::write(dir.path().join("~$notes.docx"), b"lock").unwrap();
+    std::fs::write(dir.path().join(".hidden"), b"hidden").unwrap();
+    let mut found = unsent_items(dir.path());
+    found.sort();
+    // A new folder brings what's in it along.
+    assert_eq!(found, ["Trip", "notes.txt"]);
+}
+
+/// A save during the upload: the file isn't taken for what was sent.
+#[cfg(windows)]
+#[test]
+fn a_file_saved_while_it_was_sent_isnt_marked_as_the_phones() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"first").unwrap();
+    let before = file_stamp(&path).unwrap();
+    assert_eq!(file_stamp(&path), Some(before), "reading it changes nothing");
+    std::fs::write(&path, b"second, longer").unwrap();
+    assert_eq!(mark_sent(&path, "notes.txt", before, None), Marked::ChangedSince);
+    assert_eq!(local_state(&path), LocalState::NeedsUpload);
+    assert_eq!(std::fs::read(&path).unwrap(), b"second, longer");
+    assert_eq!(file_stamp(&dir.path().join("missing")), None);
+}
+
+/// Files that aren't the phone's copies are never replaced by its version,
+/// and neither is one another program has open.
+#[cfg(windows)]
+#[test]
+fn only_a_copy_of_the_phones_file_is_replaced_by_its_new_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"mine").unwrap();
+    let version = PhoneVersion { size: 9, modified: 1_700_000_000_000 };
+    assert_eq!(placeholder_version(&path), None);
+    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::Kept));
+    let open = std::fs::File::open(&path).unwrap();
+    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::InUse));
+    drop(open);
+    assert_eq!(std::fs::read(&path).unwrap(), b"mine");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_taken_name_gets_a_number_before_its_extension() {
+    assert_eq!(numbered("Docs/a (conflict).txt", 2), "Docs/a (conflict) 2.txt");
+    assert_eq!(numbered("Docs.old/README", 3), "Docs.old/README 3");
+    assert_eq!(numbered(".profile", 2), ".profile 2");
 }
 
 #[cfg(windows)]

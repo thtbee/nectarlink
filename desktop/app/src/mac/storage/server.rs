@@ -64,7 +64,10 @@ pub(super) fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice
             return;
         }
         match netfs_mount_webdav(port, &mount_path, &user, &pass) {
+            // Quit or turned off while macOS was still at it: nobody else unmounts it.
+            Ok(()) if m_stop.load(Ordering::Acquire) => unmount_path(&mount_path),
             Ok(()) => {
+                *lock(&m_died.mounted_at) = Some(Instant::now());
                 tracing::info!(device = %m_device.short(), port = m_died.port, "mounted phone storage in Finder via WebDAV");
             }
             Err(code) => {
@@ -75,6 +78,7 @@ pub(super) fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice
     });
 
     let active_conns = Arc::new(AtomicUsize::new(0));
+    let new_conns = Arc::new(AtomicUsize::new(0));
     for incoming in listener.incoming() {
         if mounted.stop.load(Ordering::Acquire) {
             break;
@@ -83,16 +87,20 @@ pub(super) fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice
         if mounted.stop.load(Ordering::Acquire) {
             break;
         }
-        let Some(conn_slot) = ConnSlot::try_take(&active_conns, MAX_CONNECTIONS) else {
+        let Some(new_slot) = ConnSlot::try_take(&new_conns, MAX_NEW_CONNECTIONS) else {
             continue;
         };
+        let active = Arc::clone(&active_conns);
         let dev = mounted.device;
         let cache = Arc::clone(&mounted.dir_cache);
         let stop = Arc::clone(&mounted.stop);
         let auth = Arc::clone(&expected_auth);
         let _ = std::thread::Builder::new().name(format!("webdav-conn-{}", dev.short())).spawn(move || {
-            let _slot = conn_slot;
-            handle_connection(stream, dev, &cache, &stop, port, &auth);
+            handle_connection(stream, dev, &cache, &stop, port, &auth, move || {
+                let slot = ConnSlot::try_take(&active, MAX_CONNECTIONS);
+                drop(new_slot);
+                slot
+            });
         });
     }
 }
@@ -127,12 +135,16 @@ pub(super) fn handle_connection(
     stop: &AtomicBool,
     port: u16,
     expected_auth: &str,
+    log_in: impl FnOnce() -> Option<ConnSlot>,
 ) {
-    let _ = stream.set_read_timeout(Some(CONN_IO_TIMEOUT));
     let _ = stream.set_write_timeout(Some(CONN_IO_TIMEOUT));
 
     let Ok(read_stream) = stream.try_clone() else { return };
-    let mut reader = BufReader::new(read_stream);
+    let mut reader =
+        BufReader::new(Incoming { stream: read_stream, login_by: Some(Instant::now() + LOGIN_TIMEOUT) });
+    let mut log_in = Some(log_in);
+    // The place among the connections that logged in, kept to the end.
+    let mut _slot = None;
 
     while !stop.load(Ordering::Acquire) {
         let Some(head) = read_request_head(&mut reader) else {
@@ -155,6 +167,14 @@ pub(super) fn handle_connection(
             }
             AuthHostCheck::Ok => {}
         }
+        if let Some(log_in) = log_in.take() {
+            let Some(slot) = log_in() else {
+                let _ = send_close_status(&mut stream, "503 Service Unavailable");
+                break;
+            };
+            _slot = Some(slot);
+            reader.get_mut().login_by = None;
+        }
         if exceeds_body_limit(&head) {
             let _ = send_close_status(&mut stream, "413 Payload Too Large");
             break;
@@ -163,6 +183,15 @@ pub(super) fn handle_connection(
             && (stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").is_err() || stream.flush().is_err())
         {
             break;
+        }
+        if streams_to_phone(&head) {
+            let (keep_alive, rel) = (head.keep_alive, head.rel_path);
+            if !handle_put_stream(&mut reader, &mut stream, device, cache, &rel, head.content_length)
+                || !keep_alive
+            {
+                break;
+            }
+            continue;
         }
         let body = match read_request_body(&mut reader, &head) {
             Ok(body) => body,
@@ -178,6 +207,37 @@ pub(super) fn handle_connection(
             break;
         }
     }
+}
+
+/// What comes in on a connection. Until it has logged in, all of it together
+/// has to come by `login_by`; after that each read has [`CONN_IO_TIMEOUT`].
+pub(super) struct Incoming {
+    pub(super) stream: TcpStream,
+    pub(super) login_by: Option<Instant>,
+}
+
+impl Read for Incoming {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let limit = match self.login_by {
+            Some(by) => by.saturating_duration_since(Instant::now()),
+            None => CONN_IO_TIMEOUT,
+        };
+        if limit.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_read_timeout(Some(limit))?;
+        self.stream.read(buf)
+    }
+}
+
+/// Whether a request's file goes to the phone as it comes in. One of unknown
+/// length has to be here first, and Finder's own files go nowhere.
+fn streams_to_phone(head: &RequestHead) -> bool {
+    head.method == "PUT"
+        && !head.is_chunked
+        && head.content_length > 0
+        && !head.rel_path.is_empty()
+        && !is_finder_metadata(&head.rel_path)
 }
 
 pub(super) struct RequestHead {
@@ -248,7 +308,7 @@ impl Drop for StageFile {
 /// Reads one line of at most `max_bytes` bytes (including its line ending),
 /// returning `Ok(None)` if the line exceeds `max_bytes` or `Ok(Some(0))` on EOF.
 fn read_bounded_line(
-    reader: &mut BufReader<TcpStream>,
+    reader: &mut BufReader<impl Read>,
     buf: &mut String,
     max_bytes: usize,
 ) -> std::io::Result<Option<usize>> {
@@ -261,7 +321,7 @@ fn read_bounded_line(
     Ok(Some(n))
 }
 
-pub(super) fn read_request_head(reader: &mut BufReader<TcpStream>) -> Option<RequestHead> {
+pub(super) fn read_request_head(reader: &mut BufReader<impl Read>) -> Option<RequestHead> {
     let mut request_line = String::new();
     let n = read_bounded_line(reader, &mut request_line, MAX_HEADER_BYTES).ok()??;
     if n == 0 {
@@ -312,7 +372,7 @@ pub(super) fn read_request_head(reader: &mut BufReader<TcpStream>) -> Option<Req
 }
 
 fn read_request_body(
-    reader: &mut BufReader<TcpStream>,
+    reader: &mut BufReader<impl Read>,
     head: &RequestHead,
 ) -> Result<RequestBody, BodyReadError> {
     if head.method == "PUT" {
@@ -340,7 +400,7 @@ fn read_request_body(
 }
 
 fn read_exact_to_tempfile(
-    reader: &mut BufReader<TcpStream>,
+    reader: &mut BufReader<impl Read>,
     len: u64,
     max_len: u64,
 ) -> Result<RequestBody, BodyReadError> {
@@ -364,7 +424,7 @@ fn read_exact_to_tempfile(
 }
 
 pub(super) fn read_chunked_bytes(
-    reader: &mut BufReader<TcpStream>,
+    reader: &mut BufReader<impl Read>,
     max_len: usize,
 ) -> Result<Vec<u8>, BodyReadError> {
     let mut out = Vec::new();
@@ -408,7 +468,7 @@ pub(super) fn read_chunked_bytes(
 }
 
 pub(super) fn read_chunked_to_tempfile(
-    reader: &mut BufReader<TcpStream>,
+    reader: &mut BufReader<impl Read>,
     max_len: u64,
 ) -> Result<RequestBody, BodyReadError> {
     let mut tmp: Option<StageFile> = None;

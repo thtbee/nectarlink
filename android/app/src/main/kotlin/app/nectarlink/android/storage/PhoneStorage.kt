@@ -141,6 +141,21 @@ class PhoneStorage(
         return openReadSaf(folders, path)
     }
 
+    /**
+     * A hidden folder on the storage `path` is on, where an upload to it waits until
+     * it's whole: putting it in its place is then a rename, not a second copy of a
+     * file that may be gigabytes. Null when this app can't write there itself (a
+     * folder picked in Android's file picker); the app's own folder does then.
+     */
+    fun stagingDir(path: String): String? {
+        if (!isValidPath(path) || !hasAllFilesAccess(context)) return null
+        val root = locate(removableVolumes(), path).first
+        if (!root.canWrite()) return null
+        val dir = File(root, STAGING_DIR)
+        removeOldStaged(dir, System.currentTimeMillis())
+        return dir.absolutePath
+    }
+
     /** Commits a staged upload at `stagedPath` into `path` (`storage.write`). */
     fun write(path: String, stagedPath: String, modified: Long?): StorageWriteDone {
         if (!isValidPath(path)) {
@@ -293,6 +308,40 @@ class PhoneStorage(
         val folders = safFolders(context)
         if (folders.isEmpty()) throw StorageFailure.Unsupported()
         if (!confirmed) throw StorageFailure.Denied()
+        deleteSaf(folders, path)
+    }
+
+    /**
+     * Deletes the folder at `path` only if nothing at all is in it, also nothing
+     * [list] leaves out (`storage.delete` with `only_empty`).
+     */
+    fun removeEmptyFolder(path: String) {
+        if (!isValidPath(path)) {
+            throw StorageFailure.Invalid("invalid delete path")
+        }
+        if (hasAllFilesAccess(context)) {
+            val (root, rel) = locate(removableVolumes(), path)
+            val blocked = blockedDirs(context, root)
+            val target = resolveEntryInRoot(root, blocked, rel)
+            val targetCanon = runCatching { target.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+            if (containsBlockedDir(targetCanon, blocked)) {
+                throw StorageFailure.Denied()
+            }
+            if (isSymlink(target) || !target.isDirectory) throw StorageFailure.NotFound()
+            // The system deletes no folder with something in it.
+            if (!target.delete()) throw StorageFailure.Failed("the folder isn't empty")
+            return
+        }
+        val folders = safFolders(context)
+        if (folders.isEmpty()) throw StorageFailure.Unsupported()
+        val (folder, sub) = splitSafPath(folders, path)
+        if (sub.isEmpty()) throw StorageFailure.Denied()
+        val docId = resolveSafDocId(folder.uri, sub)
+        if (!querySafDocMeta(folder.uri, docId).isDir) throw StorageFailure.NotFound()
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder.uri, docId)
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+        val count = context.contentResolver.query(children, columns, null, null, null)?.use { it.count }
+        if (count != 0) throw StorageFailure.Failed("the folder isn't empty")
         deleteSaf(folders, path)
     }
 
@@ -529,6 +578,15 @@ class PhoneStorage(
             throw StorageFailure.Invalid("destination is a directory")
         }
         if (staged.renameTo(dest)) return
+        // Beside it already, on a phone that won't rename onto a file that's there.
+        if (staged.parentFile?.parentFile?.name == STAGING_DIR) {
+            try {
+                swapIn(staged, dest)
+            } catch (e: java.io.IOException) {
+                throw StorageFailure.Failed(e.message ?: "write failed")
+            }
+            return
+        }
         // Another volume (an SD card): copy beside the file first, then swap it
         // in, so a copy that fails partway leaves the file that was there as it was.
         val temp = File(dest.parentFile, ".nectarlink-part-${java.util.UUID.randomUUID()}-${dest.name}")
@@ -804,6 +862,17 @@ class PhoneStorage(
         private const val PREFS_NAME = "nectarlink_storage_saf"
         private const val KEY_TREES = "trees"
         private const val MAX_WATCHED_DIRS = 16
+        private const val STAGING_DIR = ".nectarlink-staging"
+        private const val STAGED_KEPT_MS = 24L * 60 * 60 * 1000
+
+        /** Removes uploads in [dir] that broke off and that nothing went on with for a day. */
+        internal fun removeOldStaged(dir: File, now: Long) {
+            for (peer in dir.listFiles().orEmpty()) {
+                for (part in peer.listFiles().orEmpty()) {
+                    if (part.isFile && now - part.lastModified() > STAGED_KEPT_MS) part.delete()
+                }
+            }
+        }
 
         /**
          * Whether a folder watcher's event is a change to report. Android also delivers

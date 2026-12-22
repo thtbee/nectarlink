@@ -467,6 +467,9 @@ pub trait Platform: Send + Sync {
     fn storage_list(&self, path: String) -> Result<Vec<StorageEntry>, StorageFailure>;
     /// A PC asked to open a file in this phone's storage for ranged reading.
     fn storage_open_read(&self, path: String) -> Result<StorageReadFile, StorageFailure>;
+    /// A folder on the same storage as `path` to keep an upload in until it's
+    /// whole, or none to use the app's own folder (it's copied over then).
+    fn storage_staging_dir(&self, path: String) -> Option<String>;
     /// A PC finished uploading a file to `staged_path`: move/copy it into
     /// `path` in this phone's storage.
     fn storage_write(
@@ -484,6 +487,8 @@ pub trait Platform: Send + Sync {
     /// A PC asked to delete `path` in this phone's storage (`confirmed`: the
     /// PC user confirmed permanent deletion if trash isn't available).
     fn storage_delete(&self, path: String, confirmed: bool) -> Result<(), StorageFailure>;
+    /// A PC asked to delete the folder at `path` only if nothing at all is in it.
+    fn storage_remove_empty_folder(&self, path: String) -> Result<(), StorageFailure>;
     /// A PC asked for a small JPEG thumbnail (<= 32 KiB, ~256 px) of a photo or
     /// video at `path` in this phone's storage (`storage.thumb`).
     fn storage_thumb(&self, path: String) -> Result<Vec<u8>, StorageFailure>;

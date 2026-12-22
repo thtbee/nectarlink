@@ -334,7 +334,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.folder
                     title: qsTranslate("SettingsPage", "Your PC in your pocket")
-                    description: qsTranslate("SettingsPage", "Share Downloads, Documents, Desktop & Pictures.")
+                    description: qsTranslate("SettingsPage", "Let your devices look at and download from Downloads, Documents, Desktop and Pictures. Turn on “See this PC's folders” for each one.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Your PC in your pocket")
                         checked: Preferences.sharePcStorage

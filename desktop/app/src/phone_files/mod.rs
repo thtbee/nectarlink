@@ -77,8 +77,9 @@ const THUMB_EXTENSIONS: [&str; 19] = [
     "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "bmp", "avif", "dng", "mp4", "mov", "mkv", "webm",
     "avi", "3gp", "m4v", "wmv", "ts",
 ];
-/// Files that run code when opened: Open won't start them from the phone.
-const RUNS_CODE: [&str; 40] = [
+/// Files that run code when opened, or put something in place that does.
+const RUNS_CODE: &[&str] = &[
+    // Windows
     "exe",
     "msi",
     "msp",
@@ -87,6 +88,7 @@ const RUNS_CODE: [&str; 40] = [
     "appx",
     "appxbundle",
     "appinstaller",
+    "application",
     "bat",
     "cmd",
     "com",
@@ -94,31 +96,73 @@ const RUNS_CODE: [&str; 40] = [
     "pif",
     "cpl",
     "ps1",
+    "ps1xml",
     "psm1",
+    "psd1",
     "vbs",
     "vbe",
     "js",
     "jse",
+    "ws",
+    "wsc",
     "wsf",
     "wsh",
+    "sct",
     "hta",
+    "chm",
     "lnk",
     "url",
+    "scf",
     "reg",
     "jar",
+    "jnlp",
     "msc",
     "inf",
+    "settingcontent-ms",
+    "library-ms",
+    "search-ms",
+    "diagcab",
+    "rdp",
+    "iso",
+    "img",
+    "vhd",
+    "vhdx",
+    // Office files with macros
+    "docm",
+    "dotm",
+    "xlsm",
+    "xltm",
+    "xlam",
+    "xll",
+    "pptm",
+    "potm",
+    "ppsm",
+    "ppam",
+    // Linux and macOS
     "sh",
     "bash",
     "run",
     "appimage",
     "desktop",
+    "deb",
+    "rpm",
+    "flatpakref",
     "command",
     "app",
     "pkg",
     "dmg",
+    "terminal",
+    "workflow",
+    "scpt",
+    "mobileconfig",
     "py",
     "pyw",
+];
+/// Pictures, sound, video and text that open from the phone, besides what
+/// opens on arrival (`nectarlink_core::is_safe_handoff_document`).
+const OPENS_TOO: &[&str] = &[
+    "heic", "heif", "avif", "tif", "tiff", "dng", "avi", "3gp", "m4v", "wmv", "ts", "aac", "opus", "amr",
+    "wma", "mid", "midi", "log", "srt", "vtt",
 ];
 
 mod browse;

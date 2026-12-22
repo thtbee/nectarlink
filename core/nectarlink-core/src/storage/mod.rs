@@ -45,6 +45,9 @@ pub const TOGGLE: &str = "storage";
 pub const MAX_LISTED: usize = 100_000;
 /// Per-device toggle name for away-mode / relay file access (off by default).
 pub const REMOTE_FILES_TOGGLE: &str = "remote_files";
+/// Per-device toggle name for looking at a PC's own shared folders (off by
+/// default). A PC's folders are read only, whatever this says.
+pub const PC_FOLDERS_TOGGLE: &str = "pc_folders";
 
 const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
 /// How long a write the phone answers BUSY (still finishing the same file) is
@@ -52,6 +55,12 @@ const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
 const BUSY_RETRY_FOR: Duration = Duration::from_secs(5);
 const BUSY_RETRY_EVERY: Duration = Duration::from_millis(200);
 const CHUNK_SIZE: usize = 64 * 1024;
+/// The code a `storage/read` stream is reset with when it ends before the
+/// length its meta promised.
+const READ_BROKE_OFF: u32 = 1;
+/// How much of a file is gathered before it's written: the network brings a
+/// packet at a time, and each write is a trip to a blocking thread.
+const WRITE_PIECE: usize = 1024 * 1024;
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
@@ -90,7 +99,8 @@ pub struct StorageReadFile {
     pub modified: i64,
 }
 
-/// A background copy of a phone shared-storage file started by [`crate::Node::storage_save`].
+/// A background copy of a file from or to a phone's shared storage, started by
+/// [`crate::Node::storage_save`] or [`crate::Node::storage_upload`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StorageSaveStarted {
     pub transfer_id: String,
@@ -315,14 +325,18 @@ fn check_phone_allowed(
     peer: &DeviceId,
     cap: &str,
 ) -> std::result::Result<(), (ErrorCode, String)> {
+    let phone = serves_phone_storage(shared);
+    if !phone && cap == STORAGE_WRITE {
+        return Err((ErrorCode::Denied, "a PC's folders are read only".into()));
+    }
     if !shared.we_offer(cap) {
         return Err((ErrorCode::Unsupported, format!("{cap} is not offered by this device")));
     }
     // The `storage` toggle is a phone's "let this PC browse my storage". On a
     // PC the same toggle means the opposite way (browse that phone here), so
-    // it doesn't gate the PC's own folders: the app's "share this PC's
-    // folders" setting does (`Platform::storage_list` and friends refuse).
-    if serves_phone_storage(shared) && !shared.toggle_on(peer, TOGGLE) {
+    // the PC's own folders have a toggle of their own, on top of the app's
+    // "share this PC's folders" setting (`Platform::storage_list` refuses).
+    if !shared.toggle_on(peer, own_storage_toggle(shared)) {
         let first_time = shared.storage.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(*peer);
         if first_time {
             shared.emit(NodeEvent::StorageRequested { device: *peer });
@@ -330,7 +344,7 @@ fn check_phone_allowed(
         return Err((ErrorCode::Denied, "storage access is turned off for this device".into()));
     }
     // "Mirroring and control only while I'm near" covers browsing (#862).
-    if serves_phone_storage(shared) && !shared.proximity_allows_now(peer) {
+    if phone && !shared.proximity_allows_now(peer) {
         return Err((
             ErrorCode::Other(crate::proximity::PHONE_AWAY.into()),
             "this phone is away from the PC".into(),
@@ -353,6 +367,11 @@ pub(crate) fn serves_phone_storage(shared: &Shared) -> bool {
         shared.local.read().unwrap_or_else(|e| e.into_inner()).device.kind,
         nectarlink_protocol::messages::DeviceKind::Phone | nectarlink_protocol::messages::DeviceKind::Tablet
     )
+}
+
+/// The toggle that lets a device look at this device's own files.
+fn own_storage_toggle(shared: &Shared) -> &'static str {
+    if serves_phone_storage(shared) { TOGGLE } else { PC_FOLDERS_TOGGLE }
 }
 
 fn parent_dir_of(path: &str) -> &str {
@@ -378,10 +397,7 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
         return;
     };
     for peer in peers {
-        // A phone's `storage` toggle gates access to the phone. On a PC the
-        // same toggle means browsing that phone here, so it must not silence
-        // changes in the PC folders the phone is allowed to browse.
-        if (!serves_phone_storage(shared) || shared.toggle_on(&peer, TOGGLE))
+        if shared.toggle_on(&peer, own_storage_toggle(shared))
             && let Some(session) = shared.session(&peer)
         {
             if session.path() == crate::ConnectionPath::Relay && !shared.toggle_on(&peer, REMOTE_FILES_TOGGLE)
@@ -576,8 +592,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             let platform = shared.platform.clone();
             let path = req.path.clone();
-            let confirmed = req.confirmed;
-            let res = tokio::task::spawn_blocking(move || platform.storage_delete(&path, confirmed))
+            let (confirmed, only_empty) = (req.confirmed, req.only_empty);
+            let remove = move || {
+                if only_empty {
+                    platform.storage_remove_empty_folder(&path)
+                } else {
+                    platform.storage_delete(&path, confirmed)
+                }
+            };
+            let res = tokio::task::spawn_blocking(remove)
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
@@ -776,17 +799,21 @@ pub(crate) async fn serve_read(
         }
     });
 
-    while let Some(chunk) = tokio::select! {
-        () = active.cancel.cancelled() => return,
-        chunk = rx.recv() => chunk,
-    } {
-        match chunk {
-            Ok(bytes) => {
-                if send.write_chunk(bytes).await.is_err() {
-                    return;
-                }
-            }
-            Err(_) => return,
+    let mut sent = 0u64;
+    while sent < to_send {
+        let chunk = tokio::select! {
+            () = active.cancel.cancelled() => None,
+            chunk = rx.recv() => chunk,
+        };
+        // Stopped, unreadable, or shorter than it was: dropping the stream
+        // would end it like a whole file, so it's reset for the reader to see.
+        let Some(Ok(bytes)) = chunk else {
+            let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
+            return;
+        };
+        sent += bytes.len() as u64;
+        if send.write_chunk(bytes).await.is_err() {
+            return;
         }
     }
     let _ = send.finish();
@@ -813,7 +840,15 @@ impl Writing {
 
 impl Drop for Writing {
     fn drop(&mut self) {
-        WRITING.lock().unwrap_or_else(|e| e.into_inner()).retain(|p| *p != self.0);
+        let mut writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+        writing.retain(|p| *p != self.0);
+        // The staging folders go with the last file in them. Taking a file
+        // comes before making its folder, so none in use is removed.
+        for dir in self.0.ancestors().skip(1).take(2) {
+            if writing.iter().any(|p| p.starts_with(dir)) || std::fs::remove_dir(dir).is_err() {
+                break;
+            }
+        }
     }
 }
 
@@ -829,7 +864,7 @@ fn staging_id(id: &str) -> String {
     out
 }
 
-fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
+fn staging_file_path(staging: &Path, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     offer.path.hash(&mut hasher);
@@ -837,11 +872,13 @@ fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer
     offer.modified.hash(&mut hasher);
     offer.blake3.as_deref().unwrap_or("").hash(&mut hasher);
     let path_hash = hasher.finish();
-    shared
-        .incoming_dir()
-        .join("storage")
-        .join(peer.to_string())
-        .join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
+    staging.join(peer.to_string()).join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
+}
+
+/// Writes what arrived but wasn't written yet, so a retry goes on after it.
+async fn keep_piece(file: &mut tokio::fs::File, piece: &[u8]) {
+    let _ = file.write_all(piece).await;
+    let _ = file.flush().await;
 }
 
 /// Serves an incoming `storage/write` stream on the phone (`docs/protocol/storage.md` §4.2).
@@ -887,7 +924,16 @@ pub(crate) async fn serve_write(
         return;
     }
 
-    let part_path = staging_file_path(&shared, &peer, &offer);
+    // Beside where it goes when the platform knows a place there: putting the
+    // file in its place is a rename then, and needs no room for a second copy.
+    let platform = shared.platform.clone();
+    let path = offer.path.clone();
+    let staging = tokio::task::spawn_blocking(move || platform.storage_staging_dir(&path))
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| shared.incoming_dir().join("storage"));
+    let part_path = staging_file_path(&staging, &peer, &offer);
     // Held to the end: resuming, writing, checking and saving are one.
     let Some(_writing) = Writing::take(&part_path) else {
         let reply = Envelope::error(ErrorCode::Busy, "this file is already being written").reply_to(env.id);
@@ -946,11 +992,15 @@ pub(crate) async fn serve_write(
         return;
     }
 
+    // The digest is worked out as the file arrives. One that goes on from an
+    // earlier try is read whole at the end instead.
+    let mut hasher = (have == 0 && offer.blake3.is_some()).then(blake3::Hasher::new);
+    let mut piece: Vec<u8> = Vec::new();
     let mut received = have;
     while received < offer.size {
         let read = tokio::select! {
             () = active.cancel.cancelled() => {
-                let _ = file.flush().await;
+                keep_piece(&mut file, &piece).await;
                 return;
             }
             read = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)) => read,
@@ -970,18 +1020,29 @@ pub(crate) async fn serve_write(
                     let _ = send.finish();
                     return;
                 }
-                if file.write_all(&chunk).await.is_err() {
+                piece.extend_from_slice(&chunk);
+                received = next;
+                if piece.len() < WRITE_PIECE && received < offer.size {
+                    continue;
+                }
+                if let Some(hasher) = hasher.as_mut() {
+                    hasher.update(&piece);
+                }
+                if file.write_all(&piece).await.is_err() {
                     let _ = file.flush().await;
                     let reply = Envelope::error(ErrorCode::Busy, "write failed");
                     let _ = write_frame(&mut send, &reply.to_cbor()).await;
                     let _ = send.finish();
                     return;
                 }
-                received = next;
+                piece.clear();
             }
-            Ok(Ok(None)) => break,
+            Ok(Ok(None)) => {
+                keep_piece(&mut file, &piece).await;
+                break;
+            }
             _ => {
-                let _ = file.flush().await;
+                keep_piece(&mut file, &piece).await;
                 return;
             }
         }
@@ -998,16 +1059,20 @@ pub(crate) async fn serve_write(
     }
 
     if let Some(expected) = offer.blake3.clone() {
-        let check_path = part_path.clone();
-        let ok = tokio::task::spawn_blocking(move || {
-            std::fs::File::open(&check_path)
-                .and_then(crate::transfer::hash_whole_file)
-                .map(|(_, _, actual)| actual.eq_ignore_ascii_case(&expected))
-        })
-        .await
-        .ok()
-        .and_then(std::result::Result::ok)
-        .unwrap_or(false);
+        let ok = if let Some(hasher) = hasher {
+            hasher.finalize().to_hex().eq_ignore_ascii_case(&expected)
+        } else {
+            let check_path = part_path.clone();
+            tokio::task::spawn_blocking(move || {
+                std::fs::File::open(&check_path)
+                    .and_then(crate::transfer::hash_whole_file)
+                    .map(|(_, _, actual)| actual.eq_ignore_ascii_case(&expected))
+            })
+            .await
+            .ok()
+            .and_then(std::result::Result::ok)
+            .unwrap_or(false)
+        };
         if !ok {
             let _ = tokio::fs::remove_file(&part_path).await;
             let reply = Envelope::error(ErrorCode::BadMessage, "blake3 integrity check failed");

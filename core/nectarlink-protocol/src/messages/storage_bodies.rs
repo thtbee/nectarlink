@@ -275,6 +275,10 @@ pub struct StorageDelete {
     pub path: String,
     #[serde(default)]
     pub confirmed: bool,
+    /// Only a folder with nothing in it, not even something the phone doesn't
+    /// list. Phones before 0.1.8 don't know this and delete the folder whole.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_empty: bool,
 }
 
 impl std::fmt::Debug for StorageDelete {

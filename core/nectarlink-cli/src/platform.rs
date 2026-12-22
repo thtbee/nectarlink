@@ -714,6 +714,15 @@ impl Platform for TerminalPlatform {
         println!("Renamed {from} -> {to} in phone storage.");
         Ok(())
     }
+    fn storage_remove_empty_folder(
+        &self,
+        path: &str,
+    ) -> std::result::Result<(), nectarlink_core::StorageError> {
+        let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
+        s.remove_empty_folder(path)?;
+        println!("Deleted the empty folder {path} from phone storage.");
+        Ok(())
+    }
     fn storage_delete(
         &self,
         path: &str,

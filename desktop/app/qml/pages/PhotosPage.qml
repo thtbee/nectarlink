@@ -575,6 +575,8 @@ Item {
     }
     Shortcut {
         sequences: [StandardKey.Delete]
+        // Held down, it asks and doesn't answer itself.
+        autoRepeat: false
         enabled: page.photosActive && viewer.opened && !Photos.saving
         onActivated: page.deleteViewed()
     }

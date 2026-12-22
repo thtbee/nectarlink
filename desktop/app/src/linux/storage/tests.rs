@@ -15,6 +15,14 @@ fn phone_failures_map_to_distinct_errnos() {
 }
 
 #[test]
+fn a_read_that_broke_off_is_an_error() {
+    assert_eq!(all_arrived(40, 100), Err(-libc::EIO));
+    assert_eq!(all_arrived(0, 1), Err(-libc::EIO));
+    assert_eq!(all_arrived(100, 100), Ok(()));
+    assert_eq!(all_arrived(0, 0), Ok(()));
+}
+
+#[test]
 fn gtk_bookmark_formatting_upsert_and_removal_preserve_unrelated_entries() {
     let mount = Path::new("/home/alice/Nectarlink/Pixel 9 Pro");
     let line = format_gtk_bookmark_line(mount, "Pixel 9 Pro");
@@ -169,6 +177,57 @@ fn renaming_over_a_file_forgets_the_old_file() {
 
     assert_eq!(state.path_to_ino["note.txt"], moved);
     assert!(!state.ino_to_path.contains_key(&replaced));
+}
+
+#[test]
+fn an_inode_goes_once_the_kernel_has_forgotten_it() {
+    let mut state = test_state();
+    let ino = state.intern_path("DCIM/a.jpg", file_meta());
+    state.looked_up(ino);
+    state.looked_up(ino);
+    state.forget(ino, 1);
+    assert_eq!(state.ino_to_path[&ino], "DCIM/a.jpg", "still known once");
+    state.forget(ino, 1);
+    assert!(!state.ino_to_path.contains_key(&ino));
+    assert!(!state.path_to_ino.contains_key("DCIM/a.jpg"));
+    assert_eq!((state.ino_to_path.len(), state.path_to_ino.len()), (1, 1), "back to the root");
+    state.forget(FUSE_ROOT_ID, 5);
+    assert_eq!(state.ino_to_path[&FUSE_ROOT_ID], "", "the root stays");
+    // Replaced by a rename: forgetting the old one leaves the new one be.
+    let moved = state.intern_path("new.tmp", file_meta());
+    let replaced = state.intern_path("note.txt", file_meta());
+    state.looked_up(moved);
+    state.looked_up(replaced);
+    state.rename_path("new.tmp", "note.txt");
+    state.forget(replaced, 1);
+    assert_eq!(state.path_to_ino["note.txt"], moved);
+}
+
+#[test]
+fn an_unreadable_bookmarks_file_is_left_as_it_is() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("bookmarks");
+    let mount = Path::new("/home/alice/Nectarlink/Pixel");
+    let add = |existing: &str| upsert_gtk_bookmarks_content(existing, mount, "Pixel");
+    let bad = b"file:///home/alice/Caf\xe9 Caf\xe9\n";
+    fs::write(&file, bad).unwrap();
+    assert!(change_bookmarks(&file, true, add).is_err());
+    assert_eq!(fs::read(&file).unwrap(), bad);
+
+    fs::write(&file, "file:///home/alice/Music Music\n").unwrap();
+    change_bookmarks(&file, true, add).unwrap();
+    let written = fs::read_to_string(&file).unwrap();
+    assert!(written.contains("Music") && written.contains("Pixel (NectarLink)"));
+    let before = fs::metadata(&file).unwrap().ino();
+    change_bookmarks(&file, true, add).unwrap();
+    assert_eq!(fs::metadata(&file).unwrap().ino(), before, "nothing changed, nothing written");
+
+    let missing = dir.path().join("none").join("bookmarks");
+    change_bookmarks(&missing, false, add).unwrap();
+    assert!(!missing.exists());
+    change_bookmarks(&missing, true, add).unwrap();
+    assert!(missing.exists());
 }
 
 #[test]
@@ -649,5 +708,114 @@ mod fuse_requests {
             Reply::err(libc::ENOTCONN)
         );
         assert_eq!(lock(&k.state).ino_to_path.get(&3).map(String::as_str), Some("DCIM/a.jpg"));
+    }
+
+    #[test]
+    fn listed_names_get_inodes_only_when_looked_up() {
+        let mut k = Kernel::new("listing");
+        let entry =
+            |name: &str, size| StorageEntry { name: name.into(), size, modified: 1500, is_dir: false };
+        lock(&k.state).cache_dir("DCIM", Arc::new(vec![entry("a.jpg", 5), entry("readme.txt", 7)]));
+        let listed = k.call(FUSE_READDIR, 2, as_bytes(&read_in(1, 0, 4096)));
+        assert_eq!(listed.error, 0);
+        assert!(!lock(&k.state).path_to_ino.contains_key("DCIM/readme.txt"));
+
+        // The phone takes README.txt for readme.txt.
+        let found: FuseEntryOut = k.call(FUSE_LOOKUP, 2, b"README.txt\0").read();
+        assert_eq!(found.attr.size, 7);
+        assert_eq!(lock(&k.state).ino_to_path[&found.nodeid], "DCIM/README.txt");
+        assert_eq!(k.send(FUSE_FORGET, found.nodeid, &1u64.to_ne_bytes()), (true, None));
+        assert!(!lock(&k.state).ino_to_path.contains_key(&found.nodeid));
+
+        let again: FuseEntryOut = k.call(FUSE_LOOKUP, 2, b"readme.txt\0").read();
+        let one = FuseForgetOne { nodeid: again.nodeid, nlookup: 1 };
+        let batch = [as_bytes(&FuseBatchForgetIn { count: 1, dummy: 0 }), as_bytes(&one)].concat();
+        assert_eq!(k.send(FUSE_BATCH_FORGET, 0, &batch), (true, None));
+        assert!(!lock(&k.state).ino_to_path.contains_key(&again.nodeid));
+
+        // Taken under another case, unless it's the file itself changing case.
+        let rename2 = FuseRename2In { newdir: 2, flags: RENAME_NOREPLACE, padding: 0 };
+        let changed = |names: &[u8]| {
+            let hdr = FuseInHeader {
+                len: 0,
+                opcode: FUSE_RENAME2,
+                unique: 1,
+                nodeid: 2,
+                uid: 0,
+                gid: 0,
+                pid: 0,
+                padding: 0,
+            };
+            (hdr, with_name(&rename2, names))
+        };
+        let (hdr, body) = changed(b"a.jpg\0b.jpg\0");
+        assert_eq!(paths_changed(&lock(&k.state), &hdr, &body), ["DCIM/a.jpg", "DCIM/b.jpg"]);
+    }
+
+    #[test]
+    fn only_what_copies_a_whole_file_leaves_the_loop() {
+        let mut k = Kernel::new("copies");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        k.open_with_spool(6, 3, "DCIM/a.jpg", b"hello", false);
+        lock(&k.state).handles.insert(7, handle(3, "DCIM/a.jpg"));
+        let header = |opcode, nodeid| FuseInHeader {
+            len: 0,
+            opcode,
+            unique: 1,
+            nodeid,
+            uid: 0,
+            gid: 0,
+            pid: 0,
+            padding: 0,
+        };
+        let copies = |opcode, body: &[u8]| copies_a_file(&lock(&k.state), &header(opcode, 3), body);
+        let flush = |fh| FuseFlushIn { fh, unused: 0, padding: 0, lock_owner: 0 };
+        assert!(copies(FUSE_FLUSH, as_bytes(&flush(5))), "unsaved writes go to the phone");
+        assert!(!copies(FUSE_FLUSH, as_bytes(&flush(6))));
+        let write =
+            |fh| FuseWriteIn { fh, offset: 0, size: 1, write_flags: 0, lock_owner: 0, flags: 0, padding: 0 };
+        assert!(!copies(FUSE_WRITE, as_bytes(&write(5))));
+        assert!(copies(FUSE_WRITE, as_bytes(&write(7))), "the first write brings the file over");
+        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(0, 0))));
+        assert!(copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 3))));
+        assert!(!copies(FUSE_SETATTR, as_bytes(&setattr_in(FATTR_SIZE, 0))));
+        assert!(!copies(FUSE_READ, as_bytes(&read_in(7, 0, 10))));
+    }
+
+    /// Everything about one file is answered in order, on whichever thread.
+    #[test]
+    fn a_files_requests_keep_their_order() {
+        let mut k = Kernel::new("order");
+        k.open_with_spool(5, 3, "DCIM/a.jpg", b"hello", true);
+        let ours = OwnedFd::from(k.ours.try_clone().unwrap());
+        let mount = FuseMount::new(ours, k.state.clone());
+        k.theirs.set_nonblocking(false).unwrap();
+        k.theirs.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let header = |opcode, unique| FuseInHeader {
+            len: 0,
+            opcode,
+            unique,
+            nodeid: 3,
+            uid: 0,
+            gid: 0,
+            pid: 0,
+            padding: 0,
+        };
+        let flush = FuseFlushIn { fh: 5, unused: 0, padding: 0, lock_owner: 0 };
+        let release = FuseReleaseIn { fh: 5, flags: 0, release_flags: 0, lock_owner: 0 };
+        assert!(mount.dispatch(header(FUSE_FLUSH, 1), as_bytes(&flush)));
+        assert!(mount.dispatch(header(FUSE_FSYNC, 2), as_bytes(&flush)));
+        assert!(mount.dispatch(header(FUSE_RELEASE, 3), as_bytes(&release)));
+        let mut answered = Vec::new();
+        let mut buf = vec![0; 1024];
+        for _ in 0..3 {
+            let n = k.theirs.recv(&mut buf).unwrap();
+            let out: FuseOutHeader = read_struct(&buf[..n]).unwrap();
+            answered.push((out.unique, out.error));
+        }
+        // No phone: the saves fail, and closing is answered all the same.
+        assert_eq!(answered, [(1, -libc::ENOTCONN), (2, -libc::ENOTCONN), (3, 0)]);
+        mount.finish();
+        assert!(lock(&k.state).handles.is_empty());
     }
 }

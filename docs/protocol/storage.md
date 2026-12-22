@@ -29,6 +29,13 @@ phone, and configurable per device on both sides). While `storage` is off on
 the phone for a PC, the phone rejects every `storage.*` request with `DENIED`
 and prompts the user once so they can allow that PC.
 
+A PC can offer `storage.read` for folders of its own (Downloads, Documents,
+Desktop and Pictures), so a phone can browse them and download from them. That
+is guarded by the PC's setting for it and by the `pc_folders` per-device toggle
+(**off by default**), not by `storage`. A PC's folders are read only: it doesn't
+offer `storage.write` and answers `storage.write`, `storage.mkdir`,
+`storage.rename` and `storage.delete` with `DENIED`.
+
 ## 2. Relative paths
 
 All paths in `storage.*` messages are UTF-8, `/`-separated, and relative to the
@@ -57,7 +64,7 @@ t = "storage.list"      id = n   b = { path: text, offset?: uint }
 t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool }
 t = "storage.mkdir"     id = n   b = { path: text }
 t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
-t = "storage.delete"    id = n   b = { path: text, confirmed?: bool }
+t = "storage.delete"    id = n   b = { path: text, confirmed?: bool, only_empty?: bool }
 t = "storage.thumb"     id = n   b = { path: text }
 t = "storage.thumb.data" re = n  b = { data: bytes }
 t = "storage.changed"            b = { path: text }
@@ -110,6 +117,11 @@ to the system trash when possible; otherwise, deletion requires `confirmed =
 true` (indicating the user confirmed deletion on the PC, e.g. in File Explorer
 or the CLI).
 
+With `only_empty = true`, `path` is deleted only when it's a folder with nothing
+in it, not even an entry `storage.list` leaves out; anything else is refused. A
+device from before `only_empty` (0.1.7 and earlier) ignores it and deletes the
+folder with what's in it, so the requester lists the folder first.
+
 ### 3.5 `storage.changed`
 
 Sent (debounced) by the phone to connected PCs that have listed `path` when
@@ -150,6 +162,10 @@ Reads `length` bytes (or until EOF when `length` is omitted) starting at byte
 `size`, `modified` time (Unix ms), and the exact `length` of raw bytes that
 follow on the stream, or an `error` frame (`NOT_FOUND`, `DENIED`, `INVALID`)
 before any raw bytes.
+
+A read that can't go on to its end (the file got shorter, or access was taken
+away) resets the stream. Peers before 0.1.8 end it with FIN instead, so a
+reader always compares what arrived with `length`.
 
 ### 4.2 `storage.write` (`op = "write"`)
 

@@ -479,8 +479,12 @@ handler!(storage_upload, StorageUploadArgs, |ctx, a| {
         return Err(ActionError::invalid("The source must be a file."));
     }
     let path = phone_path(&a.path, false)?;
-    let done = ctx.node()?.storage_write(ctx.device()?, path.clone(), &source).await?;
-    Ok(json!({ "path": path, "size": done.size }))
+    let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
+    Ok(json!({
+        "transfer_id": started.transfer_id,
+        "path": path,
+        "size": started.size,
+    }))
 });
 
 handler!(storage_mkdir, StoragePathArgs, |ctx, a| {

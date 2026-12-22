@@ -81,8 +81,9 @@ pub(crate) async fn delete(
     session: &Arc<Session>,
     path: String,
     confirmed: bool,
+    only_empty: bool,
 ) -> Result<()> {
-    let body = StorageDelete { path, confirmed };
+    let body = StorageDelete { path, confirmed, only_empty };
     if !body.is_valid() {
         return Err(Error::Protocol("invalid storage delete path".into()));
     }
@@ -190,25 +191,44 @@ impl Drop for PartFile {
 /// handle is always closed before [`std::fs::remove_file`] runs on drop
 /// (required on Windows).
 pub(super) struct PartWriter {
-    pub(super) file: Option<tokio::fs::File>,
+    file: Option<tokio::fs::File>,
+    /// What arrived and isn't written yet, up to [`WRITE_PIECE`].
+    piece: Vec<u8>,
     pub(super) part: PartFile,
 }
 
 impl PartWriter {
+    pub(super) fn new(file: tokio::fs::File, part: PartFile) -> Self {
+        Self { file: Some(file), piece: Vec::new(), part }
+    }
+
     pub(super) async fn write_all(&mut self, buf: &[u8]) -> std::io::Result<()> {
-        if let Some(file) = self.file.as_mut() {
-            file.write_all(buf).await
-        } else {
-            Err(std::io::Error::other("part file already closed"))
+        let Some(file) = self.file.as_mut() else {
+            return Err(std::io::Error::other("part file already closed"));
+        };
+        self.piece.extend_from_slice(buf);
+        if self.piece.len() >= WRITE_PIECE {
+            file.write_all(&self.piece).await?;
+            self.piece.clear();
         }
+        Ok(())
     }
 
     pub(super) async fn flush_and_close(&mut self) -> std::io::Result<()> {
         if let Some(mut file) = self.file.take() {
+            file.write_all(&self.piece).await?;
             file.flush().await?;
         }
         Ok(())
     }
+}
+
+/// How long after its last byte a phone may take to answer an upload. It
+/// syncs the file, checks it, and may have to copy it to an SD card, so a big
+/// one takes minutes. A lost connection ends the wait at once.
+pub(super) fn answer_wait(size: u64) -> Duration {
+    const SLOWEST_COPY: u64 = 4 * 1024 * 1024;
+    Duration::from_secs(60 + size / SLOWEST_COPY)
 }
 
 struct SaveTransferGuard {
@@ -305,7 +325,7 @@ pub(crate) async fn start_save(
             let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
         },
     )?;
-    let writer = PartWriter { file: Some(file), part: PartFile::new(partial.clone()) };
+    let writer = PartWriter::new(file, PartFile::new(partial.clone()));
 
     let transfer_id = crate::transfer::new_id();
     let cancel = CancellationToken::new();
@@ -588,9 +608,178 @@ async fn run_save(
     }
 }
 
+/// Copies `path` from a connected device into the local file `dest`, in one
+/// stream. `dest` is there only once the whole file is; a file that changed on
+/// the other device meanwhile fails rather than being a bit of both versions.
+pub(crate) async fn download(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    path: String,
+    dest: PathBuf,
+) -> Result<StorageReadMeta> {
+    let (meta, mut recv) = open_read_stream(shared, session, path.clone(), 0, None).await?;
+    if let Some(parent) = dest.parent().filter(|p| !p.as_os_str().is_empty()) {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let mut writer = PartWriter::new(tokio::fs::File::create(&dest).await?, PartFile::new(dest));
+    let mut got = 0u64;
+    while let Some(chunk) = recv.read_chunk(CHUNK_SIZE).await.map_err(|_| Error::Offline)? {
+        got += chunk.len() as u64;
+        if got > meta.length {
+            return Err(Error::Protocol("phone sent more bytes than length".into()));
+        }
+        writer.write_all(&chunk).await?;
+    }
+    if got != meta.length || meta.length != meta.size {
+        return Err(Error::Offline);
+    }
+    writer.flush_and_close().await?;
+    // Reading nothing of it tells its size and date now.
+    if let Ok((now, _)) = open_read_stream(shared, session, path, 0, Some(0)).await
+        && (now.size, now.modified) != (meta.size, meta.modified)
+    {
+        return Err(Error::Protocol("the file changed while it was copied".into()));
+    }
+    writer.part.disarm();
+    Ok(meta)
+}
+
+/// Starts copying the file `source` to `path` on a connected phone on a
+/// node-owned background task, as an outgoing [`NodeEvent::Transfer`] that can
+/// be paused, resumed and cancelled like any other.
+pub(crate) async fn start_upload(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    path: String,
+    source: PathBuf,
+) -> Result<StorageSaveStarted> {
+    if !is_valid_storage_path(&path) {
+        return Err(Error::Protocol("invalid storage write path".into()));
+    }
+    let peer = session.peer;
+    if !peer_offers(shared, &peer, STORAGE_WRITE)? {
+        return Err(Error::Unsupported);
+    }
+    if !pc_allows(shared, &peer)? {
+        return Err(Error::Denied);
+    }
+    let meta = tokio::fs::metadata(&source).await?;
+    if !meta.is_file() {
+        return Err(Error::Protocol("storage write source must be a regular file".into()));
+    }
+    let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+    let total = meta.len();
+    let id = crate::transfer::new_id();
+    let cancel = CancellationToken::new();
+    let pause_rx = shared.register_local_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
+    let guard = SaveTransferGuard { shared: shared.clone(), id: id.clone() };
+    let mut transfer = Transfer {
+        id: id.clone(),
+        device: peer,
+        direction: Direction::Outgoing,
+        names: vec![name.clone()],
+        files: 1,
+        total,
+        done: 0,
+        state: TransferState::Running,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
+    };
+    shared.storage.lock().unwrap_or_else(|e| e.into_inner()).begin_save(transfer.clone());
+    emit_save(shared, &transfer);
+
+    let shared = shared.clone();
+    let runtime = shared.runtime.clone();
+    runtime.spawn(async move {
+        let _guard = guard;
+        let state = run_upload(&shared, peer, path, source, &mut transfer, cancel, pause_rx).await;
+        if matches!(state, TransferState::Done { .. }) {
+            transfer.done = total;
+        }
+        transfer.state = state;
+        emit_save(&shared, &transfer);
+    });
+    Ok(StorageSaveStarted { transfer_id: id, name, size: total })
+}
+
+/// Sends one upload to its end, through pauses; returns how it ended.
+async fn run_upload(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    path: String,
+    source: PathBuf,
+    transfer: &mut Transfer,
+    cancel: CancellationToken,
+    mut pause_rx: tokio::sync::watch::Receiver<bool>,
+) -> TransferState {
+    // One ID for every try, so the phone goes on from what it has.
+    let upload = new_upload_id();
+    let (progress, mut progressed) = tokio::sync::watch::channel(0u64);
+    let mut last_progress = Instant::now();
+    loop {
+        if *pause_rx.borrow_and_update() {
+            transfer.state = TransferState::Paused;
+            emit_save(shared, transfer);
+            while *pause_rx.borrow_and_update() {
+                tokio::select! {
+                    biased;
+                    () = cancel.cancelled() => return TransferState::Cancelled,
+                    () = shared.cancel.cancelled() => return TransferState::Cancelled,
+                    changed = pause_rx.changed() => if changed.is_err() {
+                        return TransferState::Cancelled;
+                    },
+                }
+            }
+            transfer.state = TransferState::Running;
+            emit_save(shared, transfer);
+        }
+        let Some(session) = shared.session(&peer) else {
+            return TransferState::Failed(TransferFailure::Unreachable);
+        };
+        let write = write_with_id(
+            shared,
+            &session,
+            upload.clone(),
+            path.clone(),
+            FileSource::Path(source.clone()),
+            None,
+            None,
+            Some(&progress),
+        );
+        tokio::pin!(write);
+        loop {
+            tokio::select! {
+                biased;
+                () = cancel.cancelled() => return TransferState::Cancelled,
+                () = shared.cancel.cancelled() => return TransferState::Cancelled,
+                () = wait_paused(&mut pause_rx) => break,
+                result = &mut write => return match result {
+                    Ok(_) => TransferState::Done { saved: Vec::new() },
+                    Err(Error::Denied) => TransferState::Failed(TransferFailure::Denied),
+                    Err(Error::Offline | Error::Timeout | Error::Network(_)) => {
+                        TransferState::Failed(TransferFailure::Unreachable)
+                    }
+                    Err(e) => TransferState::Failed(TransferFailure::Other(e.to_string())),
+                },
+                Ok(()) = progressed.changed() => {
+                    transfer.done = *progressed.borrow_and_update();
+                    if last_progress.elapsed() >= SAVE_PROGRESS_EVERY {
+                        emit_save(shared, transfer);
+                        last_progress = Instant::now();
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Uploads `source` to `path` on `session` with resumable upload ID `id`.
 /// If `stop_after` is `Some(limit)`, stops sending after `limit` total bytes
 /// (used by tests to simulate an interrupted upload before resuming).
+/// `progress` hears how much of the file has been handed to the connection.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn write_with_id(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
@@ -599,6 +788,7 @@ pub(crate) async fn write_with_id(
     source: FileSource,
     modified: Option<i64>,
     stop_after: Option<u64>,
+    progress: Option<&tokio::sync::watch::Sender<u64>>,
 ) -> Result<StorageWriteDone> {
     if !is_valid_storage_id(&id) || !is_valid_storage_path(&path) {
         return Err(Error::Protocol("invalid storage write offer".into()));
@@ -640,37 +830,7 @@ pub(crate) async fn write_with_id(
         return Err(Error::Protocol("invalid storage write offer".into()));
     }
 
-    let header =
-        StreamHeader { svc: storage::SERVICE.into(), op: storage::OP_WRITE.into(), v: storage::VERSION };
-    let header_env = Envelope::new(types::STREAM, &header)?;
-    let offer_env = Envelope::new(types::STORAGE_WRITE, &offer)?.with_id(1);
-    // A write resumed right after one was cut off can find the phone still
-    // finishing the first with the file: it answers BUSY, and that clears in a
-    // moment, so the offer is made again for a few seconds before giving up.
-    let busy_until = tokio::time::Instant::now() + BUSY_RETRY_FOR;
-    let (mut send, mut recv, accept) = loop {
-        let (mut send, mut recv) = session.open_bi().await?;
-        write_frame(&mut send, &header_env.to_cbor()).await?;
-        write_frame(&mut send, &offer_env.to_cbor()).await?;
-
-        let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
-            Ok(Ok(Some(b))) => b,
-            Ok(Ok(None)) => return Err(Error::Offline),
-            Ok(Err(e)) => return Err(e.into()),
-            Err(_) => return Err(Error::Timeout),
-        };
-        let accept_env = Envelope::from_cbor(&accept_bytes)?;
-        match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
-            Ok(accept) => break (send, recv, accept),
-            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
-                if tokio::time::Instant::now() < busy_until =>
-            {
-                let _ = send.finish();
-                tokio::time::sleep(BUSY_RETRY_EVERY).await;
-            }
-            Err(e) => return Err(e.into()),
-        }
-    };
+    let (mut send, recv, accept) = offer_write(session, &offer).await?;
     let start = accept.have.min(size);
     let target_end = stop_after.map_or(size, |limit| limit.min(size));
 
@@ -707,9 +867,14 @@ pub(crate) async fn write_with_id(
             }
         });
 
+        let mut sent = start;
         while let Some(chunk) = rx.recv().await {
             let bytes = chunk?;
+            sent += bytes.len() as u64;
             send.write_chunk(bytes).await.map_err(|_| Error::Offline)?;
+            if let Some(progress) = progress {
+                progress.send_replace(sent);
+            }
         }
     }
 
@@ -718,8 +883,53 @@ pub(crate) async fn write_with_id(
         return Err(Error::Offline);
     }
 
+    end_write(send, recv, size).await
+}
+
+/// Offers a file to the phone on a stream of its own; returns the stream and
+/// how much of it the phone has.
+async fn offer_write(
+    session: &Arc<Session>,
+    offer: &StorageWriteOffer,
+) -> Result<(SendStream, RecvStream, StorageWriteAccept)> {
+    let header =
+        StreamHeader { svc: storage::SERVICE.into(), op: storage::OP_WRITE.into(), v: storage::VERSION };
+    let header_env = Envelope::new(types::STREAM, &header)?;
+    let offer_env = Envelope::new(types::STORAGE_WRITE, offer)?.with_id(1);
+    // A write resumed right after one was cut off can find the phone still
+    // finishing the first with the file: it answers BUSY, and that clears in a
+    // moment, so the offer is made again for a few seconds before giving up.
+    let busy_until = tokio::time::Instant::now() + BUSY_RETRY_FOR;
+    loop {
+        let (mut send, mut recv) = session.open_bi().await?;
+        write_frame(&mut send, &header_env.to_cbor()).await?;
+        write_frame(&mut send, &offer_env.to_cbor()).await?;
+
+        let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
+            Ok(Ok(Some(b))) => b,
+            Ok(Ok(None)) => return Err(Error::Offline),
+            Ok(Err(e)) => return Err(e.into()),
+            Err(_) => return Err(Error::Timeout),
+        };
+        let accept_env = Envelope::from_cbor(&accept_bytes)?;
+        match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
+            Ok(accept) => return Ok((send, recv, accept)),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
+                if tokio::time::Instant::now() < busy_until =>
+            {
+                let _ = send.finish();
+                tokio::time::sleep(BUSY_RETRY_EVERY).await;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
+}
+
+/// Ends an upload whose bytes are all sent: waits until the phone has put the
+/// file of `size` bytes in its place.
+async fn end_write(mut send: SendStream, mut recv: RecvStream, size: u64) -> Result<StorageWriteDone> {
     send.finish().map_err(|_| Error::Offline)?;
-    let done_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
+    let done_bytes = match tokio::time::timeout(answer_wait(size), read_frame(&mut recv)).await {
         Ok(Ok(Some(b))) => b,
         Ok(Ok(None)) => return Err(Error::Offline),
         Ok(Err(e)) => return Err(e.into()),
@@ -728,4 +938,39 @@ pub(crate) async fn write_with_id(
     let done_env = Envelope::from_cbor(&done_bytes)?;
     let done: StorageWriteDone = done_env.expect_body(types::STORAGE_WRITE_DONE)?;
     Ok(done)
+}
+
+/// Uploads `size` bytes to `path` on `session` as they come in on `pieces`,
+/// without a file on this side. The phone puts the file in its place only once
+/// all of them are there, so one that breaks off changes nothing.
+pub(crate) async fn write_pieces(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    path: String,
+    size: u64,
+    mut pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
+) -> Result<StorageWriteDone> {
+    let offer = StorageWriteOffer { id: new_upload_id(), path, size, modified: None, blake3: None };
+    if !offer.is_valid() {
+        return Err(Error::Protocol("invalid storage write offer".into()));
+    }
+    if !peer_offers(shared, &session.peer, STORAGE_WRITE)? {
+        return Err(Error::Unsupported);
+    }
+    if !pc_allows(shared, &session.peer)? {
+        return Err(Error::Denied);
+    }
+    let (mut send, recv, _) = offer_write(session, &offer).await?;
+    let mut sent = 0u64;
+    while let Some(piece) = pieces.recv().await {
+        sent += piece.len() as u64;
+        if sent > size {
+            return Err(Error::Protocol("more bytes than announced".into()));
+        }
+        send.write_chunk(Bytes::from(piece)).await.map_err(|_| Error::Offline)?;
+    }
+    if sent != size {
+        return Err(Error::Io(std::io::ErrorKind::UnexpectedEof.into()));
+    }
+    end_write(send, recv, size).await
 }

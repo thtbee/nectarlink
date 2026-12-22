@@ -65,6 +65,18 @@ pub(crate) fn is_listed_mount(mounts: &str, path: &Path) -> bool {
     })
 }
 
+/// Lets nothing be saved in the folder while the phone isn't mounted there: it
+/// would stay on this PC, and be hidden once the phone is back.
+pub(super) fn close_mount_point(mount_path: &Path) {
+    set_mount_point_mode(mount_path, 0o500);
+}
+
+fn set_mount_point_mode(mount_path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    // Still mounted, this would ask the phone's folder instead: it takes no modes.
+    let _ = fs::set_permissions(mount_path, fs::Permissions::from_mode(mode));
+}
+
 pub(super) fn unmount_fuse_path(mount_path: &Path) {
     for bin in ["fusermount3", "fusermount"] {
         if let Ok(status) = Command::new(bin)
@@ -163,12 +175,9 @@ pub(super) fn open_fuse_mount(mount_path: &Path) -> Option<OwnedFd> {
     let fusermount_bin = find_fusermount_binary()?;
     unmount_fuse_path(mount_path);
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::create_dir_all(mount_path);
-        let _ = fs::set_permissions(mount_path, fs::Permissions::from_mode(0o700));
-    }
+    let _ = fs::create_dir_all(mount_path);
+    // fusermount mounts only where the user may write.
+    set_mount_point_mode(mount_path, 0o700);
 
     let mut sv = [0i32; 2];
     // SAFETY: creating a connected Unix stream socket pair.

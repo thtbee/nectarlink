@@ -3,11 +3,24 @@
 
 use crate::*;
 
+/// Whether a paired device is a computer: its folders can only be read.
+fn is_pc(info: &DeviceInfo) -> bool {
+    match info.kind {
+        DeviceKind::Desktop | DeviceKind::Laptop | DeviceKind::Server => true,
+        DeviceKind::Phone | DeviceKind::Tablet => false,
+        DeviceKind::Unknown => matches!(info.os.as_str(), "windows" | "macos" | "linux"),
+    }
+}
+
 /// `nectarlink storage`: browses and edits a paired phone's shared storage.
 pub(crate) async fn storage(node: &Node, device: &str, at: &[SocketAddr], action: &StorageArg) -> Result<()> {
     let id = resolve(node, device)?;
     if !at.is_empty() {
         node.add_known_addrs(id, at);
+    }
+    let changes = !matches!(action, StorageArg::Ls { .. } | StorageArg::Get { .. });
+    if changes && node.paired_devices()?.iter().any(|d| d.id == id && is_pc(&d.info)) {
+        bail!("a PC's folders are read only: files can be listed and downloaded, not changed");
     }
     wait_until_online(node, id).await?;
     match action {
@@ -72,4 +85,29 @@ pub(crate) async fn storage(node: &Node, device: &str, at: &[SocketAddr], action
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_phones_take_changes_to_their_files() {
+        let device = |kind, os: &str| DeviceInfo {
+            name: "Test".into(),
+            kind,
+            os: os.into(),
+            os_ver: String::new(),
+            model: None,
+            accent: None,
+            screen: None,
+            install_id: None,
+        };
+        assert!(is_pc(&device(DeviceKind::Desktop, "windows")));
+        assert!(is_pc(&device(DeviceKind::Laptop, "macos")));
+        assert!(is_pc(&device(DeviceKind::Server, "linux")));
+        assert!(is_pc(&device(DeviceKind::Unknown, "linux")));
+        assert!(!is_pc(&device(DeviceKind::Phone, "android")));
+        assert!(!is_pc(&device(DeviceKind::Tablet, "android")));
+    }
 }

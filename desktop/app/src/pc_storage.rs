@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Your PC in Your Pocket (§3.11 P2): exposes the PC's `Downloads`,
-//! `Documents`, `Desktop`, and `Pictures` folders to paired phones over the
-//! NectarLink storage service when `share_pc_storage` is enabled in Settings.
+//! `Documents`, `Desktop`, and `Pictures` folders over the NectarLink storage
+//! service when `share_pc_storage` is enabled in Settings, to the devices whose
+//! `pc_folders` switch is on (the core checks that one). They are read only:
+//! writing, creating folders, renaming and deleting are never answered.
 
 use std::{
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{FolderStorage, StorageEntry, StorageError, StorageReadFile, StorageWriteDone};
+use nectarlink_core::{FolderStorage, StorageEntry, StorageError, StorageReadFile};
 
-use crate::settings;
+use crate::{i18n::tr, settings};
 
 /// Virtual folder names exposed at the PC storage root.
 #[cfg(test)]
@@ -110,54 +112,6 @@ impl PcStorage {
         }
         FolderStorage::new(root_path).open_read(rest)
     }
-
-    pub fn write(
-        &self,
-        path: &str,
-        staged: &Path,
-        modified: Option<i64>,
-    ) -> Result<StorageWriteDone, StorageError> {
-        let Some((root_path, rest)) = self.split_virtual_path(path)? else {
-            return Err(StorageError::Denied);
-        };
-        if rest.is_empty() {
-            return Err(StorageError::Denied);
-        }
-        FolderStorage::new(root_path).write(rest, staged, modified)
-    }
-
-    pub fn mkdir(&self, path: &str) -> Result<(), StorageError> {
-        let Some((root_path, rest)) = self.split_virtual_path(path)? else {
-            return Err(StorageError::Denied);
-        };
-        if rest.is_empty() {
-            return Err(StorageError::Denied);
-        }
-        FolderStorage::new(root_path).mkdir(rest)
-    }
-
-    pub fn rename(&self, from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
-        let Some((from_root, from_rest)) = self.split_virtual_path(from)? else {
-            return Err(StorageError::Denied);
-        };
-        let Some((to_root, to_rest)) = self.split_virtual_path(to)? else {
-            return Err(StorageError::Denied);
-        };
-        if from_rest.is_empty() || to_rest.is_empty() || from_root != to_root {
-            return Err(StorageError::Denied);
-        }
-        FolderStorage::new(from_root).rename(from_rest, to_rest, replace)
-    }
-
-    pub fn delete(&self, path: &str, confirmed: bool) -> Result<(), StorageError> {
-        let Some((root_path, rest)) = self.split_virtual_path(path)? else {
-            return Err(StorageError::Denied);
-        };
-        if rest.is_empty() {
-            return Err(StorageError::Denied);
-        }
-        FolderStorage::new(root_path).delete(rest, confirmed)
-    }
 }
 
 fn now_ms() -> i64 {
@@ -183,24 +137,19 @@ pub fn storage_open_read(path: &str) -> Result<StorageReadFile, StorageError> {
     ensure_enabled()?.open_read(path)
 }
 
-pub fn storage_write(
-    path: &str,
-    staged: &Path,
-    modified: Option<i64>,
-) -> Result<StorageWriteDone, StorageError> {
-    ensure_enabled()?.write(path, staged, modified)
-}
-
-pub fn storage_mkdir(path: &str) -> Result<(), StorageError> {
-    ensure_enabled()?.mkdir(path)
-}
-
-pub fn storage_rename(from: &str, to: &str, replace: bool) -> Result<(), StorageError> {
-    ensure_enabled()?.rename(from, to, replace)
-}
-
-pub fn storage_delete(path: &str, confirmed: bool) -> Result<(), StorageError> {
-    ensure_enabled()?.delete(path, confirmed)
+/// A device asked for this PC's folders without its own switch for them on:
+/// says where that is, once per device (the core sends the event once).
+pub fn on_event(event: &nectarlink_core::NodeEvent) {
+    let nectarlink_core::NodeEvent::StorageRequested { device } = event else { return };
+    if !settings::share_pc_storage() {
+        return;
+    }
+    let Some(name) = crate::core_host::host().hub.read(|s| s.name_of(device)) else { return };
+    crate::bridge::app::show_message(tr!(
+        "PcStorage",
+        "%1 can't see this PC's folders yet. Turn on “See this PC's folders” for it in Settings › Files.",
+        name
+    ));
 }
 
 #[cfg(test)]

@@ -131,6 +131,9 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_audio_outputs: Mutex<Vec<String>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
+    /// Bytes a file read from `storage` says it has beyond what it holds, as
+    /// one that shrank since would.
+    pub(super) storage_missing: std::sync::atomic::AtomicU64,
     pub(super) storage_thumbs:
         Mutex<std::collections::HashMap<String, Result<Vec<u8>, nectarlink_core::StorageError>>>,
     pub(super) storage_thumb_calls: Mutex<Vec<String>>,
@@ -1120,7 +1123,9 @@ impl Platform for RecordingPlatform {
     ) -> Result<nectarlink_core::StorageReadFile, nectarlink_core::StorageError> {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
-        storage.open_read(path)
+        let mut file = storage.open_read(path)?;
+        file.size += self.storage_missing.load(std::sync::atomic::Ordering::Relaxed);
+        Ok(file)
     }
     fn storage_write(
         &self,
@@ -1151,6 +1156,11 @@ impl Platform for RecordingPlatform {
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.delete(path, confirmed)
+    }
+    fn storage_remove_empty_folder(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
+        let guard = self.storage.lock().unwrap();
+        let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
+        storage.remove_empty_folder(path)
     }
     fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, nectarlink_core::StorageError> {
         self.storage_thumb_calls.lock().unwrap().push(path.to_owned());

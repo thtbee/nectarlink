@@ -717,6 +717,8 @@ internal class PhonePlatform(
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 
+    override fun storageStagingDir(path: String): String? = storage().stagingDir(path)
+
     override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone =
         storage().write(path, stagedPath, modified)
 
@@ -725,6 +727,8 @@ internal class PhonePlatform(
     override fun storageRename(from: String, to: String, replace: Boolean) = storage().rename(from, to, replace)
 
     override fun storageDelete(path: String, confirmed: Boolean) = storage().delete(path, confirmed)
+
+    override fun storageRemoveEmptyFolder(path: String) = storage().removeEmptyFolder(path)
 
     override fun storageThumb(path: String): ByteArray = storage().thumb(path)
 

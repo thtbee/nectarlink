@@ -270,6 +270,11 @@ async fn read_to_file(
         opened = node.storage_read_stream(device, remote, 0, None) => opened?,
         _ = cancel.notified() => return Ok(false),
     };
+    // Only resting the pointer on it brings just small files, whatever size
+    // the phone listed.
+    if meta.length > PREFETCH_MAX && state(|s| s.jobs.get(&token).is_some_and(|job| job.prefetch)) {
+        return Err(Error::TooLarge);
+    }
     tokio::fs::create_dir_all(dir).await?;
     let partial = dir.join(".partial");
     let mut file = tokio::fs::File::create(&partial).await?;
@@ -297,6 +302,8 @@ async fn read_to_file(
     }
     file.flush().await?;
     drop(file);
+    // Before it's there to drag, as for any file the phone sends.
+    nectarlink_core::mark_from_elsewhere(&partial);
     tokio::fs::rename(&partial, dest).await?;
     Ok(true)
 }

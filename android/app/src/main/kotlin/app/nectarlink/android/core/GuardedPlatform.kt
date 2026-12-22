@@ -328,6 +328,10 @@ internal class GuardedPlatform internal constructor(
         inner.storageOpenRead(path)
     }
 
+    override fun storageStagingDir(path: String): String? = guard("storageStagingDir", null) {
+        inner.storageStagingDir(path)
+    }
+
     override fun storageWrite(path: String, stagedPath: String, modified: Long?): StorageWriteDone = guardStorage("storageWrite") {
         inner.storageWrite(path, stagedPath, modified)
     }
@@ -342,6 +346,10 @@ internal class GuardedPlatform internal constructor(
 
     override fun storageDelete(path: String, confirmed: Boolean) = guardStorage("storageDelete") {
         inner.storageDelete(path, confirmed)
+    }
+
+    override fun storageRemoveEmptyFolder(path: String) = guardStorage("storageRemoveEmptyFolder") {
+        inner.storageRemoveEmptyFolder(path)
     }
 
     override fun storageThumb(path: String): ByteArray = guardStorage("storageThumb") {

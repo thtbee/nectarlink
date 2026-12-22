@@ -51,6 +51,81 @@ fn filters_finder_metadata_files() {
     assert!(!is_finder_metadata("DCIM/IMG_001.jpg"));
 }
 
+/// A place for a connection that logged in, as the server gives one.
+fn a_place() -> Option<ConnSlot> {
+    ConnSlot::try_take(&Arc::new(AtomicUsize::new(0)), 1)
+}
+
+#[test]
+fn a_connection_has_to_log_in_in_time() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let (stream, _) = listener.accept().unwrap();
+    client.write_all(b"OPTIONS / HTTP/1.1\r\n").unwrap();
+    // A byte now and then doesn't start the time over.
+    let login_by = Some(Instant::now() + Duration::from_millis(300));
+    let mut reader = BufReader::new(Incoming { stream, login_by });
+    let slow = std::thread::spawn(move || {
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(50));
+            if client.write_all(b"X").is_err() {
+                break;
+            }
+        }
+    });
+    let started = Instant::now();
+    assert!(read_request_head(&mut reader).is_none());
+    assert!(started.elapsed() < Duration::from_millis(900), "{:?}", started.elapsed());
+    drop(reader);
+    slow.join().unwrap();
+}
+
+#[test]
+fn a_file_is_passed_on_whole_or_not_at_all() {
+    let data: Vec<u8> = (0..700_000u32).map(|i| (i % 251) as u8).collect();
+    let mut got = Vec::new();
+    assert!(feed_pieces(&mut data.as_slice(), data.len() as u64, |piece| {
+        got.extend(piece);
+        true
+    }));
+    assert_eq!(got, data);
+    // Finder went away, and the phone refused.
+    assert!(!feed_pieces(&mut data.as_slice(), data.len() as u64 + 1, |_| true));
+    assert!(!feed_pieces(&mut data.as_slice(), data.len() as u64, |_| false));
+}
+
+#[test]
+fn moving_finders_files_never_claims_a_save_that_didnt_happen() {
+    assert_eq!(finder_move(false, false, true), FinderMove::Real);
+    assert_eq!(finder_move(true, true, false), FinderMove::Nothing);
+    // `._draft` was dropped when it was written, so `draft.txt` would be missing.
+    assert_eq!(finder_move(true, false, false), FinderMove::Refuse);
+    assert_eq!(finder_move(false, true, true), FinderMove::Refuse);
+    // Left on the phone's card by another Mac: a file like any other.
+    assert_eq!(finder_move(true, false, true), FinderMove::Real);
+}
+
+#[test]
+fn an_ejected_folder_comes_back_when_the_phone_connects_or_its_opened() {
+    assert!(!mounts_again(true, false, false), "not at once: the user ejected it");
+    assert!(mounts_again(true, true, false));
+    assert!(mounts_again(true, false, true));
+    assert!(!mounts_again(false, true, true), "it's there");
+    assert!(!is_webdav_mount(&std::env::temp_dir()));
+    assert!(!is_webdav_mount(Path::new("/no/such/folder")));
+}
+
+#[test]
+fn only_so_many_listings_are_kept() {
+    let mut cache = DirCache::default();
+    for i in 0..MAX_CACHED_DIRS + 10 {
+        cache.insert_dir(format!("dir{i}"), Arc::new(Vec::new()));
+    }
+    assert_eq!(cache.dirs.len(), MAX_CACHED_DIRS);
+    assert!(cache.get_dir("dir0").is_none(), "the oldest goes first");
+    assert!(cache.get_dir(&format!("dir{}", MAX_CACHED_DIRS + 9)).is_some());
+}
+
 #[test]
 fn rejects_missing_or_wrong_credentials_with_401() {
     let expected = format_basic_auth("user123", "secret456");
@@ -62,7 +137,7 @@ fn rejects_missing_or_wrong_credentials_with_401() {
     let srv = std::thread::spawn(move || {
         for _ in 0..2 {
             let (sock, _) = listener.accept().unwrap();
-            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &expected);
+            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &expected, a_place);
         }
     });
 
@@ -89,7 +164,7 @@ fn rejects_wrong_host_with_403() {
 
     let srv = std::thread::spawn(move || {
         let (sock, _) = listener.accept().unwrap();
-        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected, a_place);
     });
 
     let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -112,7 +187,7 @@ fn accepts_valid_host_and_basic_auth() {
 
     let srv = std::thread::spawn(move || {
         let (sock, _) = listener.accept().unwrap();
-        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected, a_place);
     });
 
     let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -153,7 +228,7 @@ fn rejects_unauthenticated_put_before_reading_body() {
     let srv = std::thread::spawn(move || {
         for _ in 0..2 {
             let (sock, _) = listener.accept().unwrap();
-            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &expected);
+            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &expected, a_place);
         }
     });
 
@@ -188,7 +263,7 @@ fn rejects_wrong_host_put_before_reading_body() {
 
     let srv = std::thread::spawn(move || {
         let (sock, _) = listener.accept().unwrap();
-        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+        handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected, a_place);
     });
 
     let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -217,7 +292,7 @@ fn rejects_oversized_requests_before_reading_body() {
     let srv = std::thread::spawn(move || {
         for _ in 0..2 {
             let (sock, _) = listener.accept().unwrap();
-            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected);
+            handle_connection(sock, DeviceId([1; 32]), &cache, &stop, port, &srv_expected, a_place);
         }
     });
 

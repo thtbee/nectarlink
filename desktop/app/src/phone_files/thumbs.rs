@@ -4,6 +4,9 @@ use super::*;
 
 // ---- Thumbnails ----
 
+/// How long a thumbnail that didn't come is left alone.
+const THUMB_AGAIN_AFTER: Duration = Duration::from_secs(20);
+
 /// Returns the loaded `file:` URL for `path` in the current folder, or `""`.
 pub fn thumb_for(path: &str) -> String {
     state(|s| s.thumbs.get(path).map(|(_, _, url)| url.clone()).unwrap_or_default())
@@ -29,7 +32,9 @@ pub fn need_thumb(path: String) -> String {
             return Prep::Skip;
         }
         let key = ThumbKey::new(device, path.clone(), entry.size, entry.modified);
-        if s.failed_thumbs.contains(&key) {
+        if s.failed_thumbs.contains(&key)
+            || s.late_thumbs.get(&key).is_some_and(|at| at.elapsed() < THUMB_AGAIN_AFTER)
+        {
             return Prep::Skip;
         }
         s.wanted_thumbs.insert(path.clone(), key.clone());
@@ -81,7 +86,7 @@ fn check_thumb(generation: u64, visit: u64, key: ThumbKey) {
     let current = state(|s| s.generation == generation && s.checking_thumbs.contains(&lookup));
     match result {
         storage_thumbs::RequestResult::Hit(path) if current => {
-            thumb_arrived(generation, visit, key, Some(path))
+            thumb_arrived(generation, visit, key, storage_thumbs::Fetched::Saved(path))
         }
         storage_thumbs::RequestResult::Scheduled => {
             let (keep, old) = state(|s| {
@@ -170,7 +175,8 @@ pub(super) fn retry_wanted_thumbs() {
     }
 }
 
-fn thumb_arrived(generation: u64, visit: u64, key: ThumbKey, saved: Option<PathBuf>) {
+fn thumb_arrived(generation: u64, visit: u64, key: ThumbKey, saved: storage_thumbs::Fetched) {
+    use storage_thumbs::Fetched;
     let updated = state(|s| {
         if !s.wants_thumb(generation, visit, &key) {
             return false;
@@ -179,16 +185,23 @@ fn thumb_arrived(generation: u64, visit: u64, key: ThumbKey, saved: Option<PathB
             s.active_thumb_keys.remove(&key.path);
         }
         match saved {
-            Some(disk_path) => {
+            Fetched::Saved(disk_path) => {
+                s.late_thumbs.remove(&key);
                 s.wanted_thumbs.remove(&key.path);
                 let url = crate::icons::file_url(&disk_path);
                 s.thumbs.insert(key.path, (key.size, key.mtime, url));
                 s.thumb_revision = s.thumb_revision.wrapping_add(1);
                 true
             }
-            None => {
+            Fetched::NoneThere => {
                 s.wanted_thumbs.remove(&key.path);
                 s.failed_thumbs.insert(key);
+                false
+            }
+            Fetched::Failed => {
+                s.wanted_thumbs.remove(&key.path);
+                s.late_thumbs.retain(|_, at| at.elapsed() < THUMB_AGAIN_AFTER);
+                s.late_thumbs.insert(key, Instant::now());
                 false
             }
         }

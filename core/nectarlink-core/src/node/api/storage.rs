@@ -79,12 +79,36 @@ impl Node {
         crate::storage::start_save(&self.shared, &session, path.into(), save_dir, max_size).await
     }
 
-    /// Active and recent background storage-save transfers, newest first.
+    /// Copies the file `path` on a connected device into the local file `dest`,
+    /// which is there only when all of it arrived.
+    pub async fn storage_download(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        dest: std::path::PathBuf,
+    ) -> Result<crate::StorageReadMeta> {
+        let session = self.connected(&peer)?;
+        crate::storage::download(&self.shared, &session, path.into(), dest).await
+    }
+
+    /// Starts copying the local file `source` to `path` on a connected phone in
+    /// the background, reported and controlled like [`Node::storage_save`].
+    pub async fn storage_upload(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        source: std::path::PathBuf,
+    ) -> Result<crate::StorageSaveStarted> {
+        let session = self.connected(&peer)?;
+        crate::storage::start_upload(&self.shared, &session, path.into(), source).await
+    }
+
+    /// Active and recent background storage copies, both ways, newest first.
     pub fn storage_save_transfers(&self) -> Vec<crate::Transfer> {
         self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).saves()
     }
 
-    /// One active or recent background storage-save transfer by ID.
+    /// One active or recent background storage copy by ID.
     pub fn storage_save_transfer(&self, id: &str) -> Option<crate::Transfer> {
         self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).save(id)
     }
@@ -97,6 +121,20 @@ impl Node {
         source: &std::path::Path,
     ) -> Result<crate::StorageWriteDone> {
         self.storage_write_with_id(peer, path, source, None, None).await
+    }
+
+    /// Uploads `size` bytes to `path` on a connected phone (`storage.write`) as
+    /// they arrive on `pieces`. Closing `pieces` early stops it, with nothing
+    /// changed on the phone.
+    pub async fn storage_write_pieces(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        size: u64,
+        pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
+    ) -> Result<crate::StorageWriteDone> {
+        let session = self.connected(&peer)?;
+        crate::storage::write_pieces(&self.shared, &session, path.into(), size, pieces).await
     }
 
     /// Uploads a local file to `path` on a connected phone (`storage.write`),
@@ -119,6 +157,7 @@ impl Node {
             crate::FileSource::Path(source.to_path_buf()),
             None,
             stop_after,
+            None,
         )
         .await
     }
@@ -151,7 +190,14 @@ impl Node {
         confirmed: bool,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::storage::delete(&self.shared, &session, path.into(), confirmed).await
+        crate::storage::delete(&self.shared, &session, path.into(), confirmed, false).await
+    }
+
+    /// Deletes the folder at `path` on a connected phone, only if nothing at
+    /// all is in it. List it first: a phone from before 0.1.8 doesn't check.
+    pub async fn storage_remove_empty_folder(&self, peer: DeviceId, path: impl Into<String>) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::storage::delete(&self.shared, &session, path.into(), true, true).await
     }
 
     /// Notifies connected PCs that have `path` open in File Explorer that its

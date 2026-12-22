@@ -62,6 +62,208 @@ impl Rereads {
     }
 }
 
+/// How a phone's shared storage tells names apart: letter case and the way
+/// accents are written don't count (the phone app's `PhoneStorage.nameKey`).
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub fn name_key(name: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    name.to_lowercase().nfc().collect()
+}
+
+/// The entry in a listed folder that `name` means on the phone: the one by
+/// exactly that name, else one the phone takes for the same. Without this,
+/// saving `Readme.txt` would replace `readme.txt` with no question asked.
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub fn find_named<'a>(
+    entries: &'a [nectarlink_core::StorageEntry],
+    name: &str,
+) -> Option<&'a nectarlink_core::StorageEntry> {
+    let shown = |e: &'a nectarlink_core::StorageEntry| e.name.trim_matches('/');
+    entries.iter().find(|e| shown(e) == name).or_else(|| {
+        let key = name_key(name);
+        entries.iter().find(|e| name_key(shown(e)) == key)
+    })
+}
+
+/// Which version of a file the phone has: its size and date there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct PhoneVersion {
+    size: u64,
+    modified: i64,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl PhoneVersion {
+    fn listed(entry: &nectarlink_core::StorageEntry) -> Self {
+        PhoneVersion { size: entry.size, modified: entry.modified.max(0) }
+    }
+}
+
+/// What a placeholder carries for the app: the file's path on the phone, and
+/// the phone's version it was made from. Versions before 0.1.8 wrote only the
+/// path.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn identity_of(rel: &str, version: Option<PhoneVersion>) -> Vec<u8> {
+    match version {
+        Some(v) => format!("{rel}\0{}:{}", v.size, v.modified).into_bytes(),
+        None => rel.as_bytes().to_vec(),
+    }
+}
+
+/// The version in what [`identity_of`] made.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn version_in(identity: &[u8]) -> Option<PhoneVersion> {
+    let text = std::str::from_utf8(identity).ok()?;
+    let (size, modified) = text.split_once('\0')?.1.split_once(':')?;
+    Some(PhoneVersion { size: size.parse().ok()?, modified: modified.parse().ok()? })
+}
+
+/// What to do with a file the PC shows, in sync, when the phone is listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Shown {
+    /// It's the version the phone has.
+    Current,
+    /// The phone has another: show that one.
+    Outdated,
+    /// It may hold a save the phone never got: keep both.
+    MaybeNewer,
+}
+
+/// Compares the version a placeholder was made from (`base`), its size and
+/// date `here`, and what the phone lists. Without a `base`, a downloaded file
+/// that's newer here may be a save an earlier version of the app took for the
+/// phone's copy.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn compare_shown(
+    base: Option<PhoneVersion>,
+    here: PhoneVersion,
+    listed: PhoneVersion,
+    downloaded: bool,
+) -> Shown {
+    const CLOCK_SLACK_MS: i64 = 2_000;
+    match base {
+        Some(base) if base == listed => Shown::Current,
+        Some(_) => Shown::Outdated,
+        None if here == listed => Shown::Current,
+        None if downloaded && here.modified > listed.modified.saturating_add(CLOCK_SLACK_MS) => {
+            Shown::MaybeNewer
+        }
+        None => Shown::Outdated,
+    }
+}
+
+/// How sending a file or folder to the phone went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+enum Sent {
+    /// The phone has it as it is here, or there's nothing to send.
+    Done,
+    /// It was saved again while it was sent: the phone has an older version.
+    Changed,
+    /// Something here has it open so it can't be read yet.
+    Busy,
+    /// The phone is away or couldn't take it.
+    Waiting,
+    /// That device takes no changes to its files.
+    Refused,
+}
+
+/// Files and folders on their way to one phone: each is sent by one task at a
+/// time, sent again when it changes meanwhile, and kept to try later when it
+/// couldn't be sent.
+#[derive(Debug)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Uploads {
+    /// What's being sent, with whether it changed again meanwhile.
+    active: std::collections::HashMap<String, bool>,
+    /// What the phone hasn't got yet.
+    waiting: std::collections::BTreeSet<String>,
+    /// What couldn't be read here yet.
+    busy: std::collections::BTreeSet<String>,
+    /// A task is waiting to try again.
+    retrying: bool,
+    delay: std::time::Duration,
+}
+
+impl Default for Uploads {
+    fn default() -> Self {
+        Uploads {
+            active: Default::default(),
+            waiting: Default::default(),
+            busy: Default::default(),
+            retrying: false,
+            delay: Self::FIRST_RETRY,
+        }
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Uploads {
+    const FIRST_RETRY: std::time::Duration = std::time::Duration::from_secs(10);
+    const LAST_RETRY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+    /// Whether to send `rel` now: false when it's being sent, which then
+    /// sends it once more.
+    fn begin(&mut self, rel: &str) -> bool {
+        match self.active.get_mut(rel) {
+            Some(again) => {
+                *again = true;
+                false
+            }
+            None => {
+                self.active.insert(rel.to_owned(), false);
+                true
+            }
+        }
+    }
+
+    /// Sending `rel` ended: whether to send it once more now.
+    fn finish(&mut self, rel: &str, sent: Sent) -> bool {
+        let again = self.active.remove(rel).unwrap_or(false) || sent == Sent::Changed;
+        self.waiting.remove(rel);
+        self.busy.remove(rel);
+        match sent {
+            Sent::Waiting => {
+                self.waiting.insert(rel.to_owned());
+            }
+            Sent::Busy => {
+                self.busy.insert(rel.to_owned());
+            }
+            Sent::Done => self.delay = Self::FIRST_RETRY,
+            Sent::Changed | Sent::Refused => {}
+        }
+        // What the phone can't take now waits for the next try.
+        let again = again && !matches!(sent, Sent::Waiting | Sent::Refused);
+        if again {
+            self.active.insert(rel.to_owned(), false);
+        }
+        again
+    }
+
+    /// What still has to be sent.
+    fn unsent(&self) -> Vec<String> {
+        self.waiting.union(&self.busy).cloned().collect()
+    }
+
+    /// When to try what's left again, or `None` when nothing is, or a task
+    /// is already waiting to. Twice as long each time nothing went through.
+    fn retry_in(&mut self) -> Option<std::time::Duration> {
+        if self.retrying || (self.waiting.is_empty() && self.busy.is_empty()) {
+            return None;
+        }
+        self.retrying = true;
+        let delay = self.delay;
+        self.delay = (delay * 2).min(Self::LAST_RETRY);
+        Some(delay)
+    }
+
+    fn retry_due(&mut self) {
+        self.retrying = false;
+    }
+}
+
 /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
 pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
     #[cfg(windows)]
@@ -96,6 +298,25 @@ pub fn folder_names<'a>(
 
 /// Opens a paired phone's sync root folder in File Explorer.
 pub fn open_in_explorer(device: DeviceId) -> Result<(), String> {
+    // It may have been ejected in Finder: it's mounted again first, which takes
+    // a moment, so not on the thread that asked.
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::thread::Builder::new().name("storage-open".into()).spawn(move || {
+            platform::storage::bring_back(device);
+            if let Err(e) = open_folder(device) {
+                tracing::warn!(error = %e, "can't open a phone's folder");
+            }
+        });
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        open_folder(device)
+    }
+}
+
+fn open_folder(device: DeviceId) -> Result<(), String> {
     let path = sync_root_path_for(device)
         .ok_or_else(|| crate::i18n::tr!("Storage", "Phone storage folder is not available"))?;
     if !path.exists() {

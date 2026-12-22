@@ -581,3 +581,94 @@ async fn ensure_dir_under_and_open_exclusive_dest_refuse_dir_symlinks_and_juncti
     ensure_dir_under(&root, &nested).await.unwrap();
     assert!(nested.is_dir());
 }
+
+/// The name a copy gets here decides, not the phone's: Windows drops dots and
+/// spaces at its end.
+#[test]
+fn only_documents_pictures_sound_and_video_open_from_the_phone() {
+    for name in [
+        "setup.exe",
+        "invoice.pdf.exe.",
+        "setup.exe ",
+        "a.exe . .",
+        "RUN.BAT",
+        "macro.docm",
+        "disk.iso",
+        "page.chm",
+    ] {
+        assert!(runs_code(name), "{name}");
+        assert!(!opens_here(name), "{name}");
+    }
+    for name in
+        ["report.pdf", "Notes.TXT", "budget.xlsx", "photo.HEIC", "clip.3gp", "song.opus", "report.pdf. "]
+    {
+        assert!(opens_here(name), "{name}");
+    }
+    // Not known to run anything, and not known to be safe either.
+    for name in ["README", "drawing.svg", "page.html", "backup.zip", "app.apk", ".exe", "a.xyz"] {
+        assert!(!opens_here(name), "{name}");
+    }
+}
+
+#[test]
+fn a_photo_is_known_by_its_name_here() {
+    for name in ["IMG_1.jpg", "IMG_2.HEIC", "clip.mp4", "raw.dng", "shot.CR3"] {
+        assert!(is_picture_or_video(name), "{name}");
+    }
+    for name in ["IMG_2041.jpg.js", "IMG_1.jpg.exe.", "photo", "photo.svg", "photo.docm", "song.mp3"] {
+        assert!(!is_picture_or_video(name), "{name}");
+    }
+}
+
+#[test]
+fn many_picked_files_are_found_in_one_pass_in_their_order() {
+    let mut s = State::default();
+    s.folder.path = "DCIM/Camera".into();
+    s.folder.entries = vec![file("a.jpg", 1, 1), file("b.jpg", 2, 1), dir("Trip")];
+    let paths: Vec<String> = [
+        "DCIM/Camera/Trip",
+        "DCIM/Camera/a.jpg",
+        "DCIM/Camera/gone.jpg",
+        "DCIM/a.jpg",
+        "DCIM/Camera/Trip/x.jpg",
+    ]
+    .map(String::from)
+    .to_vec();
+    let found = s.find_all(&paths);
+    assert_eq!(found.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(), &paths[..2]);
+    assert_eq!(found[1].1.size, 1);
+    assert_eq!(s.find("DCIM/Camera/b.jpg").unwrap().size, 2);
+    assert!(s.find("DCIM/Camera").is_none());
+    assert!(s.find("DCIM/Camera2/b.jpg").is_none());
+    s.folder.path = String::new();
+    assert_eq!(s.find("a.jpg").unwrap().name, "a.jpg");
+}
+
+#[test]
+fn a_copy_keeps_the_phones_date_with_its_mark() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("photo.jpg");
+    std::fs::write(&path, b"jpg").unwrap();
+    let taken = 1_577_836_800_000;
+    mark_and_date(&path, taken);
+    let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+    assert_eq!(modified.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis(), taken as u128);
+    #[cfg(windows)]
+    {
+        let mut stream = path.into_os_string();
+        stream.push(":Zone.Identifier");
+        assert!(std::fs::read_to_string(stream).unwrap().contains("ZoneId=3"));
+    }
+}
+
+#[test]
+fn read_only_copies_go_at_the_end_too() {
+    let data = tempfile::tempdir().unwrap();
+    let copy = data.path().join("cache").join("phone-files").join("0011").join("notes.txt");
+    std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+    std::fs::write(&copy, b"from the phone").unwrap();
+    make_read_only(&copy);
+    assert!(std::fs::metadata(&copy).unwrap().permissions().readonly());
+    clean_up_at(data.path());
+    assert!(!data.path().join("cache").join("phone-files").exists());
+}

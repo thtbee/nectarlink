@@ -301,7 +301,7 @@ async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
     let cancelled = dir.path().join(".0011223344556677.nectarlink-part");
     {
         let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&cancelled).await.unwrap();
-        let mut writer = PartWriter { file: Some(file), part: PartFile::new(cancelled.clone()) };
+        let mut writer = PartWriter::new(file, PartFile::new(cancelled.clone()));
         writer.write_all(b"half a file").await.unwrap();
         assert!(cancelled.exists());
         // Dropped while the file handle is still open (Windows requires handle drop before unlink).
@@ -311,12 +311,57 @@ async fn part_writer_removes_open_file_on_drop_and_keeps_when_disarmed() {
     let finished = dir.path().join(".8899aabbccddeeff.nectarlink-part");
     {
         let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&finished).await.unwrap();
-        let mut writer = PartWriter { file: Some(file), part: PartFile::new(finished.clone()) };
+        let mut writer = PartWriter::new(file, PartFile::new(finished.clone()));
         writer.write_all(b"complete").await.unwrap();
         writer.flush_and_close().await.unwrap();
         writer.part.disarm();
     }
     assert!(finished.exists(), "disarmed part file is left alone");
+    assert_eq!(std::fs::read(&finished).unwrap(), b"complete");
+
+    // More than one piece, a packet at a time.
+    let big = dir.path().join(".1122334455667788.nectarlink-part");
+    let packet = [7u8; 1400];
+    let packets = WRITE_PIECE / packet.len() + 10;
+    {
+        let file = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&big).await.unwrap();
+        let mut writer = PartWriter::new(file, PartFile::new(big.clone()));
+        for _ in 0..packets {
+            writer.write_all(&packet).await.unwrap();
+        }
+        writer.flush_and_close().await.unwrap();
+        writer.part.disarm();
+    }
+    assert_eq!(std::fs::read(&big).unwrap(), vec![7u8; packets * packet.len()]);
+}
+
+#[test]
+fn a_big_upload_gets_longer_to_be_put_in_place() {
+    assert_eq!(answer_wait(0), Duration::from_secs(60));
+    // Syncing, checking and copying 8 GB to an SD card takes many minutes.
+    assert!(answer_wait(8 << 30) >= Duration::from_secs(30 * 60));
+}
+
+#[test]
+fn a_staging_folder_goes_with_the_last_file_in_it() {
+    let root = tempfile::tempdir().unwrap();
+    let folder = root.path().join("staging").join("peer");
+    let first = Writing::take(&folder.join("a.part")).unwrap();
+    let second = Writing::take(&folder.join("b.part")).unwrap();
+    assert!(Writing::take(&folder.join("a.part")).is_none(), "one write of a file at a time");
+    std::fs::create_dir_all(&folder).unwrap();
+    drop(first);
+    assert!(folder.exists(), "still in use");
+    drop(second);
+    assert!(!root.path().join("staging").exists());
+    assert!(root.path().exists(), "and nothing above it");
+
+    // What a cut-off write left behind keeps them.
+    let third = Writing::take(&folder.join("c.part")).unwrap();
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("c.part"), b"half").unwrap();
+    drop(third);
+    assert!(folder.join("c.part").exists());
 }
 
 #[test]

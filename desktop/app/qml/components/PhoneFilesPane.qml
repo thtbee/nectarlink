@@ -274,7 +274,9 @@ Item {
     // ---- Selection: path -> true, and the paths in the order picked ----
     property var selectedMap: ({})
     property var selectedPaths: []
-    property int anchorIndex: -1
+    // Where a Shift range starts: the row's path, so a sort or a refresh
+    // doesn't move it onto another file.
+    property string anchorPath: ""
     readonly property int selectedCount: selectedPaths.length
     readonly property var selectedRows: {
         const out = []
@@ -299,13 +301,13 @@ Item {
     }
     function clearSelection() {
         setSelection([])
-        anchorIndex = -1
+        anchorPath = ""
     }
     function isSelected(path) { return selectedMap[path] === true }
     function selectOnly(index) {
         if (index < 0 || index >= rows.length) return
         setSelection([rows[index].path])
-        anchorIndex = index
+        anchorPath = rows[index].path
     }
     function toggleAt(index) {
         if (index < 0 || index >= rows.length) return
@@ -314,16 +316,17 @@ Item {
             // Taken out: Shift runs on from the last one still picked.
             const kept = selectedPaths.filter(p => p !== path)
             setSelection(kept)
-            const last = kept.length > 0 ? kept[kept.length - 1] : ""
-            anchorIndex = last.length > 0 ? rows.findIndex(r => r.path === last) : -1
+            anchorPath = kept.length > 0 ? kept[kept.length - 1] : ""
         } else {
             setSelection(selectedPaths.concat([path]))
-            anchorIndex = index
+            anchorPath = path
         }
     }
     function selectRange(index) {
         if (index < 0 || index >= rows.length) return
-        const from = anchorIndex >= 0 ? anchorIndex : index
+        const anchor = anchorPath.length > 0 ? rows.findIndex(r => r.path === anchorPath) : -1
+        const from = anchor >= 0 ? anchor : index
+        anchorPath = rows[from].path
         const lo = Math.min(from, index), hi = Math.max(from, index)
         const paths = []
         for (let i = lo; i <= hi; i++) paths.push(rows[i].path)
@@ -344,6 +347,10 @@ Item {
     // ---- Delete asks once more, as Photos does ----
     property int confirmDeleteTimeoutMs: 5000
     property bool confirmDelete: false
+    // The answer has to be a press of its own: a key held down, and the second
+    // half of a double click, don't count.
+    property int confirmDeleteArmMs: 500
+    property double deleteAskedAt: 0
     onSelectedPathsChanged: confirmDelete = false
     readonly property string deletePrompt: allMedia
         ? (selectedCount > 1 ? qsTr("Press again to move them to the phone's trash")
@@ -383,12 +390,15 @@ Item {
         confirmDelete = false
         PhoneFiles.saveItems(selectedPaths, folderUrl)
     }
-    function deleteSelected() {
-        if (!canChange || selectedCount === 0) return
+    // `repeat`: the key that asks is held down.
+    function deleteSelected(repeat) {
+        if (repeat === true || !canChange || selectedCount === 0) return
         if (!confirmDelete) {
+            deleteAskedAt = Date.now()
             confirmDelete = true
             return
         }
+        if (Math.abs(Date.now() - deleteAskedAt) < confirmDeleteArmMs) return
         PhoneFiles.deleteItems(selectedPaths, !allMedia)
         clearSelection()
     }
@@ -782,7 +792,7 @@ Item {
                     onClicked: PhoneFiles.keepUntrashable()
                 }
                 Button {
-                    variant: "tonal"
+                    variant: "danger"
                     size: "sm"
                     iconPath: Icons.trash
                     text: qsTr("Delete for good")

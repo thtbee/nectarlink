@@ -109,8 +109,11 @@ pub(super) struct State {
     pub(super) checking_thumbs: HashSet<(u64, ThumbKey)>,
     /// Subset of `wanted_thumbs` registered as active waiters in `storage_thumbs`.
     pub(super) active_thumb_keys: HashMap<String, ThumbKey>,
-    /// Keys that produced no thumbnail on the phone in this session.
+    /// Keys the phone has no thumbnail for.
     pub(super) failed_thumbs: HashSet<ThumbKey>,
+    /// Keys whose thumbnail didn't come (a timeout, a lost connection), and
+    /// when: asked for again after a while.
+    pub(super) late_thumbs: HashMap<ThumbKey, Instant>,
 }
 
 impl State {
@@ -155,7 +158,31 @@ impl State {
 
     /// The entry at `path` in the folder shown.
     pub(super) fn find(&self, path: &str) -> Option<&StorageEntry> {
-        self.folder.entries.iter().find(|e| join(&self.folder.path, &e.name) == path)
+        let name = self.name_in_folder(path)?;
+        self.folder.entries.iter().find(|e| e.name == name)
+    }
+
+    /// The name of what's at `path`, when that's in the folder shown.
+    fn name_in_folder<'a>(&self, path: &'a str) -> Option<&'a str> {
+        let name = match self.folder.path.as_str() {
+            "" => path,
+            folder => path.strip_prefix(folder)?.strip_prefix('/')?,
+        };
+        (!name.is_empty() && !name.contains('/')).then_some(name)
+    }
+
+    /// The entries at `paths` in the folder shown, in that order, with their
+    /// paths. One pass over the folder, however many are picked.
+    pub(super) fn find_all(&self, paths: &[String]) -> Vec<(String, StorageEntry)> {
+        let by_name: HashMap<&str, &StorageEntry> =
+            self.folder.entries.iter().map(|e| (e.name.as_str(), e)).collect();
+        paths
+            .iter()
+            .filter_map(|path| {
+                let entry = by_name.get(self.name_in_folder(path)?)?;
+                Some((path.clone(), (*entry).clone()))
+            })
+            .collect()
     }
 
     /// Starts a job: its number and stop flag, or `None` while another runs.
@@ -206,13 +233,17 @@ impl State {
         let mut wanted: Vec<&str> = paths.iter().map(String::as_str).collect();
         wanted.sort_unstable();
         wanted.dedup();
-        let same = wanted.len() == dragged.picked.len()
-            && wanted.iter().zip(&dragged.picked).all(|(path, (was, size, modified))| {
-                *path == was
-                    && self.find(path).is_some_and(|e| {
-                        e.size == *size && storage_thumbs::normalize_mtime(e.modified) == *modified
-                    })
-            });
+        if wanted.len() != dragged.picked.len() {
+            return None;
+        }
+        let by_name: HashMap<&str, &StorageEntry> =
+            self.folder.entries.iter().map(|e| (e.name.as_str(), e)).collect();
+        let same = wanted.iter().zip(&dragged.picked).all(|(path, (was, size, modified))| {
+            *path == was
+                && self.name_in_folder(path).and_then(|name| by_name.get(name)).is_some_and(|e| {
+                    e.size == *size && storage_thumbs::normalize_mtime(e.modified) == *modified
+                })
+        });
         (same && !dragged.copies.is_empty() && dragged.copies.iter().all(|c| exists(c.as_path())))
             .then(|| dragged.copies.clone())
     }

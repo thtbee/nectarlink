@@ -881,6 +881,13 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// A folder on the same storage as `path` where an upload to it waits until
+    /// it's whole, so [`Self::storage_write`] can rename it into place. `None`
+    /// uses the app's own data folder.
+    fn storage_staging_dir(&self, _path: &str) -> Option<std::path::PathBuf> {
+        None
+    }
+
     /// Commit a fully staged upload (`staged`) to `path` in this phone's shared
     /// storage (`storage.write`).
     fn storage_write(
@@ -908,6 +915,12 @@ pub trait Platform: Send + Sync + 'static {
     /// items move to the phone's trash where supported; otherwise deletion
     /// requires `confirmed == true`.
     fn storage_delete(&self, _path: &str, _confirmed: bool) -> Result<(), crate::StorageError> {
+        Err(crate::StorageError::Unsupported)
+    }
+
+    /// Delete the folder at `path` in this phone's shared storage only if
+    /// nothing at all is in it, also nothing `storage_list` leaves out.
+    fn storage_remove_empty_folder(&self, _path: &str) -> Result<(), crate::StorageError> {
         Err(crate::StorageError::Unsupported)
     }
 

@@ -185,6 +185,15 @@ impl Node {
                 }
             }
         }
+        if toggle == crate::storage::PC_FOLDERS_TOGGLE && !crate::storage::serves_phone_storage(&self.shared)
+        {
+            let mut st = self.shared.storage.lock().unwrap_or_else(|e| e.into_inner());
+            if enabled {
+                st.clear_prompted(&peer);
+            } else {
+                st.remove_peer(&peer);
+            }
+        }
         if toggle == crate::storage::REMOTE_FILES_TOGGLE && !enabled {
             self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).remove_remote_peer(&peer);
             if self.shared.session(&peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay) {

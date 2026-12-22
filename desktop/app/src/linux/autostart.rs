@@ -177,7 +177,7 @@ fn systemctl(args: &[&str]) -> io::Result<(bool, String)> {
 /// file keeps its permissions (a private config stays private, a script
 /// stays runnable), and one the user can't write is refused rather than
 /// replaced.
-fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
+pub(super) fn write_if_changed(path: &Path, text: &str) -> io::Result<bool> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let old = match fs::metadata(&target) {
         Ok(meta) => Some(meta),

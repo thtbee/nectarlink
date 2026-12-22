@@ -1576,6 +1576,7 @@ pc_camera        off
 remote_input     off
 commands         off
 remote_files     off
+pc_folders       off
 unlock           off
 backup           off
 --- stderr

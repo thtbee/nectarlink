@@ -62,6 +62,9 @@ Item {
             AppController.featureStates = { "files.browse_phone": { state: "available" } }
             AppController.capsRevision++
             pane.confirmDeleteTimeoutMs = 5000
+            // The tests answer at once; the wait has a test of its own.
+            pane.confirmDeleteArmMs = 0
+            pane.confirmDelete = false
             pane.active = false
             pane.active = true
             root.listDownload()
@@ -262,6 +265,87 @@ Item {
             button.clicked()
             compare(PhoneFiles.deleted, ["Download/IMG_1.jpg", "Download/report.pdf"])
             verify(PhoneFiles.deletedForGood)
+        }
+
+        function test_a_held_key_or_a_double_click_doesnt_answer_delete() {
+            pane.confirmDeleteArmMs = 500
+            const list = find(pane, "filesList")
+            list.forceActiveFocus()
+            pane.selectOnly(3)
+            keyClick(Qt.Key_Delete)
+            verify(pane.confirmDelete)
+            keyClick(Qt.Key_Delete)
+            find(pane, "filesDelete").clicked()
+            compare(PhoneFiles.deleted.length, 0, "a second press right after the first")
+            pane.confirmDeleteArmMs = 0
+            pane.deleteSelected(true)
+            compare(PhoneFiles.deleted.length, 0, "a key held down never answers")
+            pane.confirmDelete = false
+            pane.deleteSelected(true)
+            verify(!pane.confirmDelete, "nor asks")
+            pane.deleteSelected()
+            pane.confirmDeleteArmMs = 100
+            wait(150)
+            keyClick(Qt.Key_Delete)
+            compare(PhoneFiles.deleted, ["Download/report.pdf"], "a press of its own does")
+        }
+
+        function test_asking_shows_only_the_question_data() {
+            return [{ tag: "wide", width: 1100 }, { tag: "narrow", width: 760 }]
+        }
+        function test_asking_shows_only_the_question(data) {
+            root.width = data.width
+            pane.selectOnly(1)
+            const info = find(pane, "filesPickedInfo")
+            const actions = find(pane, "filesPickedActions")
+            waitForPolish(root.Window.window)
+            verify(info.x + info.width <= actions.x, "the count and the actions don't overlap")
+            verify(!find(pane, "filesDeleteCancel").visible)
+            pane.deleteSelected()
+            waitForPolish(root.Window.window)
+            verify(find(pane, "filesDeleteCancel").visible)
+            verify(!find(pane, "filesSave").visible)
+            verify(!find(pane, "filesPickedMore").visible)
+            verify(info.x + info.width <= actions.x, "nor while it asks")
+            find(pane, "filesDeleteCancel").clicked()
+            verify(!pane.confirmDelete)
+            compare(pane.selectedCount, 1, "what's picked stays picked")
+            verify(find(pane, "filesSave").visible)
+            compare(PhoneFiles.deleted.length, 0)
+        }
+
+        function test_deleting_for_good_is_red_and_the_trash_isnt() {
+            const button = find(pane, "filesDelete")
+            pane.selectOnly(3)
+            compare(button.variant, "tonal")
+            pane.deleteSelected()
+            compare(button.variant, "danger")
+            pane.selectOnly(1)
+            pane.deleteSelected()
+            compare(button.variant, "fill")
+        }
+
+        function test_alt_up_goes_up_a_folder() {
+            const list = find(pane, "filesList")
+            list.forceActiveFocus()
+            pane.selectOnly(2)
+            list.currentIndex = 2
+            keyClick(Qt.Key_Up, Qt.AltModifier)
+            compare(PhoneFiles.folders, [""], "up to the phone's storage")
+        }
+
+        function test_a_range_starts_from_the_same_file_after_a_sort() {
+            pane.selectOnly(3)
+            PhoneFiles.fill("Download", [
+                PhoneFiles.row("report.pdf", false, false),
+                PhoneFiles.row("IMG_2.jpg", false, true),
+                PhoneFiles.row("IMG_1.jpg", false, true),
+                PhoneFiles.row("Receipts", true, false)
+            ])
+            pane.selectRange(1)
+            compare(pane.selectedPaths, ["Download/report.pdf", "Download/IMG_2.jpg"])
+            pane.selectRange(0)
+            compare(pane.selectedPaths, ["Download/report.pdf"], "the start itself")
         }
 
         function test_a_delete_that_asked_lets_go() {

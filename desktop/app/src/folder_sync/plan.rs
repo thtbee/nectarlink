@@ -25,7 +25,7 @@ pub fn conflict_file_name(rel_path: &str, date_yyyymmdd: &str, hostname: &str) -
     }
 }
 
-pub(super) fn current_date_yyyymmdd() -> String {
+pub fn current_date_yyyymmdd() -> String {
     let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
     // Civil date from Unix days (Howard Hinnant's algorithm).
     let z = secs.div_euclid(86_400) + 719_468;

@@ -99,8 +99,7 @@ pub fn prepare_drag(paths: Vec<String>) {
     if drag_copies(&paths).is_some() {
         return;
     }
-    let picked: Vec<(String, StorageEntry)> =
-        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.clone()))).collect());
+    let picked = state(|s| s.find_all(&paths));
     if picked.is_empty() {
         return;
     }
