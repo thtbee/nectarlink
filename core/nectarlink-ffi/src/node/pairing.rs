@@ -36,6 +36,11 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.pairing_start_nearby(peer).await?) }).await
     }
 
+    /// What the last try that ended as `PairingFailure.Unreachable` points at.
+    pub fn pairing_unreached(&self) -> Option<PairingUnreached> {
+        self.node.pairing_unreached().map(Into::into)
+    }
+
     /// Answers the comparison of `code` with `peer`, and no other one.
     pub fn pairing_answer(&self, peer: String, code: String, codes_match: bool) -> Result<()> {
         Ok(self.node.pairing_answer(&parse_id(&peer)?, &code, codes_match)?)

@@ -242,6 +242,17 @@ impl From<core::PairingFailure> for PairingFailure {
     }
 }
 
+impl From<core::PairingUnreached> for PairingUnreached {
+    fn from(why: core::PairingUnreached) -> Self {
+        match why {
+            core::PairingUnreached::NoNetwork => PairingUnreached::NoNetwork,
+            core::PairingUnreached::OtherNetwork => PairingUnreached::OtherNetwork,
+            core::PairingUnreached::ShutOut => PairingUnreached::ShutOut,
+            core::PairingUnreached::NoAnswer => PairingUnreached::NoAnswer,
+        }
+    }
+}
+
 impl From<core::LiveSegment> for LiveSegment {
     fn from(s: core::LiveSegment) -> Self {
         LiveSegment { length: s.length, color: s.color }

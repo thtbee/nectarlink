@@ -110,6 +110,7 @@ pub use diag_ask::{PeerLog, PeerPart};
 pub use error::{Error, QueueFullError, QueueFullKind, Result, Side};
 pub use events::{
     ConnectionPath, DiscoveredDevice, LinkState, NodeEvent, PairedDevice, PairingEvent, PairingFailure,
+    PairingUnreached,
 };
 pub use features::{CapabilityMatrix, FeatureState};
 pub use handoff::{

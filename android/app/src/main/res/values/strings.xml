@@ -39,6 +39,13 @@
     <string name="pair_failed_declined">Pairing was declined on one of the devices.</string>
     <string name="pair_failed_expired">The code expired. Show a new one on your PC.</string>
     <string name="pair_failed_unreachable">Couldn\'t reach the PC. Make sure both are on the same network. If the PC never shows this phone, open Connection Doctor in NectarLink on the PC.</string>
+    <string name="pair_still_trying">Still trying. Check that this phone and the PC are on the same Wi-Fi or router.</string>
+    <string name="pair_unreached_no_network">This phone isn\'t on Wi-Fi. Connect it to the same network as your PC, then try again.</string>
+    <string name="pair_unreached_other_network">This phone and the PC are on different networks. Connect both to the same Wi-Fi or router, not to its guest network.</string>
+    <string name="pair_unreached_shut_out">This phone can see the PC, but the PC doesn\'t let it in. Press Allow on the PC\'s pairing screen, or open Connection Doctor in NectarLink there.</string>
+    <string name="pair_unreached_no_answer">The PC didn\'t answer. Open Connection Doctor in NectarLink on the PC to check its firewall. Guest Wi-Fi and some routers also keep devices apart; a USB cable works then.</string>
+    <string name="pair_unreached_vpn">A VPN is on. If it still doesn\'t work, turn it off while you pair.</string>
+    <string name="pair_open_wifi">Wi-Fi settings</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
     <string name="pair_failed_other">That isn\'t a NectarLink pairing code, or something went wrong.</string>
     <string name="your_pc">your PC</string>

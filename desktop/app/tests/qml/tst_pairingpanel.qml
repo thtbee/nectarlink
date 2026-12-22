@@ -21,6 +21,8 @@ Item {
             panel.running = false
             Pairing.asking = false
             Pairing.askName = ""
+            Pairing.blocker = ""
+            Pairing.vpn = ""
             Pairing.state = "hosting"
             panel.running = true
             Pairing.calls = []
@@ -40,6 +42,39 @@ Item {
             panel.showNearby = true
             Pairing.asking = true
             compare(Pairing.calls, ["compareAsk"])
+        }
+
+        function test_a_firewall_in_the_way_is_said_beside_the_code() {
+            const note = findChild(panel, "pairingBlocker")
+            const allow = findChild(panel, "pairingAllow")
+            verify(!note.visible)
+            tryVerify(() => Pairing.reachChecks > 0, 2000, "it looks while the code shows")
+            Pairing.blocker = "firewall"
+            verify(note.visible)
+            verify(allow.visible)
+            compare(panel.state_, "hosting", "the code stays")
+            allow.clicked()
+            compare(Pairing.calls, ["allowInFirewall"])
+            Pairing.blocker = ""
+            verify(!note.visible)
+        }
+
+        function test_no_network_has_nothing_to_allow() {
+            Pairing.blocker = "network"
+            verify(findChild(panel, "pairingBlocker").visible)
+            verify(!findChild(panel, "pairingAllow").visible)
+        }
+
+        function test_a_vpn_is_only_mentioned_once_nobody_joined() {
+            const note = findChild(panel, "pairingBlocker")
+            Pairing.vpn = "Mullvad"
+            verify(!note.visible)
+            panel.waitedLong = true
+            verify(note.visible)
+            // The code went: the next one starts over.
+            Pairing.state = "paired"
+            Pairing.state = "hosting"
+            verify(!note.visible)
         }
 
         function test_codes_match_waits_a_moment() {

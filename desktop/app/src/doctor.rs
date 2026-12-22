@@ -139,6 +139,43 @@ pub fn gather() -> Facts {
     }
 }
 
+/// What this PC itself knows keeps a phone from pairing with it, for the
+/// pairing screen: a phone that can't get in only sees nothing answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairingBlocker {
+    NoNetwork,
+    /// The firewall is on, and lets NectarLink in nowhere on this network.
+    Firewall,
+}
+
+impl PairingBlocker {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PairingBlocker::NoNetwork => "network",
+            PairingBlocker::Firewall => "firewall",
+        }
+    }
+}
+
+/// The blocker, if there's one, and the name of a VPN that's up (blocking;
+/// call on a worker thread).
+pub fn pairing_reach() -> (Option<PairingBlocker>, Option<String>) {
+    let adapters = windows_checks::adapters();
+    let firewall = std::env::current_exe().ok().and_then(|exe| windows_checks::firewall(&exe).ok());
+    (pairing_blocker(adapters.local_address, firewall), adapters.vpn)
+}
+
+/// What can't be read blocks nothing, as in [`diagnose`].
+fn pairing_blocker(
+    local_address: bool,
+    firewall: Option<windows_checks::Firewall>,
+) -> Option<PairingBlocker> {
+    if !local_address {
+        return Some(PairingBlocker::NoNetwork);
+    }
+    firewall.is_some_and(|f| f.on && (f.blocked || !f.allowed)).then_some(PairingBlocker::Firewall)
+}
+
 /// A network's name as people say it. While Windows is still identifying
 /// a network it calls it "Loading..." (or "Identifying..."), which says
 /// nothing.
@@ -1070,6 +1107,20 @@ mod tests {
             assert!(oem_checks[0].title.contains(expected_oem), "{}", oem_checks[0].title);
             assert!(oem_checks[0].detail.contains(expected_snippet), "{}", oem_checks[0].detail);
         }
+    }
+
+    #[test]
+    fn the_pairing_screen_says_what_keeps_phones_out() {
+        let firewall = |on, allowed, blocked| Some(windows_checks::Firewall { on, allowed, blocked });
+        assert_eq!(pairing_blocker(true, firewall(true, true, false)), None);
+        // No rule for this network's profile (setup's covers private ones), or
+        // someone cancelled Windows' prompt, which wins over an allow rule.
+        assert_eq!(pairing_blocker(true, firewall(true, false, false)), Some(PairingBlocker::Firewall));
+        assert_eq!(pairing_blocker(true, firewall(true, true, true)), Some(PairingBlocker::Firewall));
+        // Off, or unknown: nothing to blame.
+        assert_eq!(pairing_blocker(true, firewall(false, false, true)), None);
+        assert_eq!(pairing_blocker(true, None), None);
+        assert_eq!(pairing_blocker(false, None), Some(PairingBlocker::NoNetwork));
     }
 
     #[test]

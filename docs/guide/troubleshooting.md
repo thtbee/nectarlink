@@ -17,6 +17,15 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
    - **Reconnecting turned off**: After **Disconnect** or **Stop reconnecting**, the two stay apart on purpose, and the network isn't what's in the way. If it was used on the PC, the Doctor shows **Not reconnecting to `<phone>`**: select **Reconnect** on Home. If it was used on the phone, the PC still reaches the phone but is turned away, and the Doctor shows **`<phone>` is turning this PC away**: on the phone, tap **Reconnect** for this PC.
    - **Removed on the other device**: If you removed the PC on the phone (or the phone on the PC) while the two were apart, the other one shows **Removed on `<device>`. Pair again or remove it.** and stops trying to connect. Its settings and history stay until you pair again or remove it there too.
 
+### Pairing says the PC can't be reached
+
+The phone keeps trying for about 25 seconds, by every address in the code and whatever it finds on the network. If nothing answers, it says what that points at, and **Try again** uses the same code, so there's nothing to scan again:
+
+- **This phone isn't on Wi-Fi**, or **on different networks**: tap **Wi-Fi settings** and connect the phone to the PC's network, not its guest network.
+- **This phone can see the PC, but the PC doesn't let it in**: the PC's firewall is in the way. The PC's pairing screen says so too, and **Allow** there fixes it. On Windows this usually means the network is set to **Public**, which setup's firewall rule doesn't cover.
+- **The PC didn't answer**: check the firewall with the `Connection Doctor`. If it's fine, the router keeps devices apart (AP isolation), or a VPN is in the way. A USB cable works in both cases.
+- **Android asks before an app talks to devices on your network** (Android 17): tap **Allow**.
+
 No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices. On the hotspot, Home on the PC shows **Hotspot** for the phone and the phone shows **On your hotspot** for the PC, not the phone's mobile network; over USB tethering they show **USB network** and **On a USB network**.
 
 **Test the connection**, below the checks, measures how the PC reaches each connected phone right now: the way it's connected, the round trip, and the speed each way. It takes about five seconds and sends at most 128 MiB each way. Through a relay (**Connect over mobile data**), or straight over the internet, it measures only the round trip: the speed test could use the phone's mobile data. A slow round trip or speed on Wi-Fi usually means a weak signal or a busy network; try the same test with a USB cable to compare. `nectarlink link-test` does the same from the command line, and `--over-relay` lets it test the speed through a relay or over the internet too.

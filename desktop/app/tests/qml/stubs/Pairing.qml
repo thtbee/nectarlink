@@ -14,6 +14,9 @@ QtObject {
     property string askName: ""
     property bool asking: false
     property string failure: ""
+    property string blocker: ""
+    property string vpn: ""
+    property bool reachBusy: false
     property var nearby: []
     // What was asked, in order.
     property var calls: []
@@ -31,6 +34,10 @@ QtObject {
     }
     function confirm(match) { record("confirm|" + match) }
     function cancel() { record("cancel") }
+    // Not recorded: the panel looks by itself while its code shows.
+    property int reachChecks: 0
+    function checkReach() { reachChecks++ }
+    function allowInFirewall() { record("allowInFirewall") }
     function setNearbyShown(shown) {}
     function installQr() { return JSON.stringify({ path: "M0 0h1v1h-1z", size: 29 }) }
 }

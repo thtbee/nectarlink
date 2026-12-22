@@ -73,5 +73,7 @@ private val PAIRING = object : PairingActions {
     override fun compareAsk() = Unit
     override fun ignoreAsk() = Unit
     override fun reset() = Unit
+    override fun tryAgain() = Unit
+    override fun unreached() = null
     override suspend fun showCode(): String? = null
 }

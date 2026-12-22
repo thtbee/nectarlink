@@ -6,6 +6,7 @@ import android.util.Log
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.PairingFailure
+import app.nectarlink.core.PairingUnreached
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +35,9 @@ internal class CorePairing(
     @Volatile var screenOpen = false
         private set
 
+    /** The last try, to start it again without scanning; null once it's over. */
+    @Volatile private var lastTry: (() -> Unit)? = null
+
     // Android drops multicast (local discovery) unless a lock is held. The
     // connection service holds one while paired; this one covers pairing.
     private val multicast: WifiManager.MulticastLock? by lazy {
@@ -51,6 +55,7 @@ internal class CorePairing(
      * so both devices show a code to compare, as nearby pairing does.
      */
     fun joinFromOutside(link: String) {
+        lastTry = { joinFromOutside(link) }
         host.scope.launch {
             host.awaitStart()
             host.command {
@@ -69,18 +74,34 @@ internal class CorePairing(
     private fun joinFailure(e: NectarlinkException): PairingFailure = when (e) {
         is NectarlinkException.InvalidPairingLink -> PairingFailure.Other("not a NectarLink code")
         is NectarlinkException.Denied -> PairingFailure.Rejected
+        is NectarlinkException.Declined -> PairingFailure.Declined
         else -> PairingFailure.Unreachable
     }
 
     /** Pairs with the PC whose QR code was scanned. */
-    fun joinWithLink(link: String) = host.command {
-        host.updateState { it.copy(pairing = PairingState.Joining) }
-        try {
-            it.pairingJoin(link)
-        } catch (e: NectarlinkException) {
-            host.updateState { s -> s.copy(pairing = PairingState.Failed(joinFailure(e))) }
+    fun joinWithLink(link: String) {
+        lastTry = { joinWithLink(link) }
+        host.command {
+            host.updateState { it.copy(pairing = PairingState.Joining) }
+            try {
+                it.pairingJoin(link)
+            } catch (e: NectarlinkException) {
+                val failed = joinFailure(e)
+                host.updateState { s -> s.copy(pairing = s.pairing.afterFailedJoin(failed)) }
+            }
         }
     }
+
+    /**
+     * Starts the last try again after the PC couldn't be reached: the code scanned
+     * then is still the one on the PC, unless it was renewed meanwhile.
+     */
+    fun tryAgain() {
+        lastTry?.invoke() ?: resetPairing()
+    }
+
+    /** What the last try that couldn't reach the PC points at. */
+    fun unreached(): PairingUnreached? = runCatching { node?.pairingUnreached() }.getOrNull()
 
     /**
      * A pairing link for another phone or tablet to scan (this device hosts the pairing,
@@ -98,13 +119,16 @@ internal class CorePairing(
     }
 
     /** Pairs with a nearby PC that shows its pairing screen. */
-    fun pairNearby(peer: String) = host.command {
-        host.updateState { it.copy(pairing = PairingState.Connecting(peer)) }
-        try {
-            it.pairingStartNearby(peer)
-        } catch (e: NectarlinkException) {
-            host.updateState { s ->
-                if (s.pairing is PairingState.Connecting) s.copy(pairing = PairingState.Failed(PairingFailure.Unreachable)) else s
+    fun pairNearby(peer: String) {
+        lastTry = { pairNearby(peer) }
+        host.command {
+            host.updateState { it.copy(pairing = PairingState.Connecting(peer)) }
+            try {
+                it.pairingStartNearby(peer)
+            } catch (e: NectarlinkException) {
+                host.updateState { s ->
+                    if (s.pairing is PairingState.Connecting) s.copy(pairing = PairingState.Failed(PairingFailure.Unreachable)) else s
+                }
             }
         }
     }
@@ -174,6 +198,7 @@ internal class CorePairing(
     }
 
     fun resetPairing() {
+        lastTry = null
         host.updateState { it.copy(pairing = PairingState.Idle, pairingAsk = null) }
         host.scope.launch(Dispatchers.IO) { runCatching { node?.pairingCancel() } }
     }
@@ -187,3 +212,11 @@ internal class CorePairing(
         const val TAG = "Nectarlink"
     }
 }
+
+/**
+ * The pairing after a join with a scanned code ended in [failure]. The core's event may
+ * have come first and says more (the PC's code already ended, say), and after Cancel
+ * nothing failed: only a join still going fails here.
+ */
+internal fun PairingState.afterFailedJoin(failure: PairingFailure): PairingState =
+    if (this == PairingState.Joining) PairingState.Failed(failure) else this

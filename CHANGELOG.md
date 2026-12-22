@@ -312,6 +312,14 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
+  tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
+  scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
+  NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
+  [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
+- **The pairing code always has your PC's Wi-Fi or Ethernet address,** also with a VPN and virtual
+  machines on it.
+- **Cancelling a pairing no longer says the other device couldn't be reached.**
 - **NectarLink on Windows no longer closes by itself while something plays on the PC**
   ([#1510](https://github.com/thtbee/nectarlink/issues/1510)).
 - **An app window goes back to full screen when a phone mod shrinks it,** once per start. Thanks to

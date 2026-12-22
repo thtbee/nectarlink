@@ -54,6 +54,13 @@ pub mod qobject {
         /// Why pairing failed: "rejected", "declined", "expired",
         /// "unreachable", "not_pairing" or "other".
         #[qproperty(QString, failure)]
+        /// What this PC knows keeps a phone from reaching it: "network",
+        /// "firewall" or "". Read by `checkReach`.
+        #[qproperty(QString, blocker)]
+        /// The name of a VPN that's up on this PC, or "".
+        #[qproperty(QString, vpn)]
+        /// Looking, or waiting for the fix.
+        #[qproperty(bool, reach_busy)]
         /// Devices nearby in pairing mode: `[{ id, name }]`.
         #[qproperty(QList_QVariant, nearby)]
         type Pairing = super::PairingRust;
@@ -73,6 +80,13 @@ pub mod qobject {
         /// Answers the code comparison.
         #[qinvokable]
         fn confirm(self: Pin<&mut Pairing>, codes_match: bool);
+        /// Looks again at whether a phone can reach this PC.
+        #[qinvokable]
+        fn check_reach(self: Pin<&mut Pairing>);
+        /// Lets NectarLink through the firewall (asks for administrator
+        /// rights), then looks again.
+        #[qinvokable]
+        fn allow_in_firewall(self: Pin<&mut Pairing>);
         /// Leaves pairing mode.
         #[qinvokable]
         fn cancel(self: Pin<&mut Pairing>);
@@ -109,6 +123,9 @@ pub struct PairingRust {
     ask_name: QString,
     asking: bool,
     failure: QString,
+    blocker: QString,
+    vpn: QString,
+    reach_busy: bool,
     nearby: QList<QVariant>,
     /// The link currently shown, to re-encode only when it changes.
     shown_uri: String,
@@ -340,6 +357,37 @@ impl qobject::Pairing {
             && let Err(e) = node.pairing_answer(&ask.peer, &ask.code, false)
         {
             tracing::debug!(error = %e, "the device that asked to pair is gone already");
+        }
+    }
+
+    pub fn check_reach(self: Pin<&mut Self>) {
+        self.read_reach(false);
+    }
+
+    pub fn allow_in_firewall(self: Pin<&mut Self>) {
+        self.read_reach(true);
+    }
+
+    /// Both ask the system, so on a thread of their own.
+    fn read_reach(mut self: Pin<&mut Self>, allow: bool) {
+        if self.reach_busy {
+            return;
+        }
+        self.as_mut().set_reach_busy(true);
+        let qt = self.qt_thread();
+        let spawned = std::thread::Builder::new().name("pairing-reach".into()).spawn(move || {
+            if allow {
+                crate::doctor::fix("firewall");
+            }
+            let (blocker, vpn) = std::panic::catch_unwind(crate::doctor::pairing_reach).unwrap_or_default();
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_blocker(QString::from(blocker.map_or("", |b| b.as_str())));
+                object.as_mut().set_vpn(QString::from(&vpn.unwrap_or_default()));
+                object.set_reach_busy(false);
+            });
+        });
+        if spawned.is_err() {
+            self.set_reach_busy(false);
         }
     }
 

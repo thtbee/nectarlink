@@ -66,6 +66,48 @@ async fn wrong_codes_leave_the_qr_code_usable() {
     with_timeout("join", phone.node.pairing_join(&uri.to_uri())).await.expect("the right code still pairs");
 }
 
+/// The way to the PC opens only after the first dial gave up (its firewall is
+/// allowed, Wi-Fi wakes up): the same try still pairs, with no failure shown.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_can_be_reached_a_moment_later_still_pairs() {
+    let pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let mut uri = pc.node.pairing_start_qr().await.unwrap();
+    let addrs = std::mem::take(&mut uri.addrs);
+    let joiner = phone.node.clone();
+    let task = tokio::spawn(async move { joiner.pairing_join(&uri.to_uri()).await });
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    phone.node.add_known_addrs(pc.node.device_id(), &addrs);
+    with_timeout("join", task).await.unwrap().expect("pairing succeeds");
+    let failed = wait_for(&mut phone, "the outcome", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(why)) => Some(Some(why.clone())),
+        NodeEvent::Pairing(PairingEvent::Paired(_)) => Some(None),
+        _ => None,
+    })
+    .await;
+    assert_eq!(failed, None);
+}
+
+/// Cancel on the PC in the middle isn't the network's fault.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_cancels_isnt_called_unreachable() {
+    let (mut pc, mut phone, _) = start_nearby_setup().await;
+    let pc_id = pc.node.device_id();
+    let initiator = phone.node.clone();
+    let task = tokio::spawn(async move { initiator.pairing_start_nearby(pc_id).await });
+    sas_code(&mut phone).await;
+    sas_code(&mut pc).await;
+    pc.node.pairing_cancel();
+    let result = with_timeout("nearby pairing", task).await.unwrap();
+    assert!(matches!(result, Err(Error::Declined | Error::Denied)), "got {result:?}");
+    let why = wait_for(&mut phone, "the failure", |e| match e {
+        NodeEvent::Pairing(PairingEvent::Failed(why)) => Some(why.clone()),
+        _ => None,
+    })
+    .await;
+    assert!(matches!(why, PairingFailure::Declined | PairingFailure::Rejected), "got {why:?}");
+}
+
 /// A link from outside the app pairs by comparing codes, although it has the secret.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_link_from_outside_the_app_compares_codes() {

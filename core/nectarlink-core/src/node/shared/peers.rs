@@ -50,6 +50,17 @@ impl Shared {
         self.keep_addrs(peer, addrs, true);
     }
 
+    /// The addresses dialed for `peer` now.
+    pub(crate) fn known_addrs(&self, peer: &DeviceId) -> Vec<SocketAddr> {
+        let Ok(key) = crate::public_key(peer) else { return Vec::new() };
+        self.memory.get_endpoint_info(key).map(|info| info.ip_addrs().copied().collect()).unwrap_or_default()
+    }
+
+    /// Whether `peer` was heard over mDNS on this network in the last `within`.
+    pub(crate) fn heard_on_lan(&self, peer: &DeviceId, within: Duration) -> bool {
+        lock(&self.lan_heard).get(peer).is_some_and(|at| at.elapsed() < within)
+    }
+
     /// Whether this device may dial `addr` for `peer` with the switches as they are now.
     fn may_dial(&self, peer: &DeviceId, addr: &SocketAddr) -> bool {
         if self.usb_peer_addr(peer) == Some(*addr) {
@@ -66,11 +77,7 @@ impl Shared {
     /// Without `internet`, only addresses on this network.
     fn keep_addrs(&self, peer: &DeviceId, addrs: &[SocketAddr], internet: bool) {
         let Ok(key) = crate::public_key(peer) else { return };
-        let known: Vec<SocketAddr> = self
-            .memory
-            .get_endpoint_info(key)
-            .map(|info| info.ip_addrs().copied().collect())
-            .unwrap_or_default();
+        let known = self.known_addrs(peer);
         let all = self.usb_peer_addr(peer).into_iter().chain(addrs.iter().copied()).chain(known);
         let kept = merge_addrs(
             all.filter(|a| self.may_dial(peer, a)),

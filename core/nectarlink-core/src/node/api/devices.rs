@@ -39,6 +39,12 @@ impl Node {
         pairing::start_nearby(&self.shared, peer).await
     }
 
+    /// What the last try that ended as [`PairingFailure::Unreachable`] points
+    /// at, for what to tell the user; `None` before one did.
+    pub fn pairing_unreached(&self) -> Option<crate::PairingUnreached> {
+        self.shared.pairing.unreached()
+    }
+
     /// Answers the 6-digit code comparison shown via
     /// [`PairingEvent::SasCode`]: for that device and code only. An answer to
     /// a comparison that's over is [`Error::NotPairing`].

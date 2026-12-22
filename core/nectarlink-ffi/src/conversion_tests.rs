@@ -449,6 +449,11 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
     assert_eq!(PairingFailure::from(F::Unreachable), PairingFailure::Unreachable);
     assert_eq!(PairingFailure::from(F::NotPairing), PairingFailure::NotPairing);
     assert_eq!(PairingFailure::from(F::Other("x".into())), PairingFailure::Other { message: "x".into() });
+    use nectarlink_core::PairingUnreached as U;
+    assert_eq!(PairingUnreached::from(U::NoNetwork), PairingUnreached::NoNetwork);
+    assert_eq!(PairingUnreached::from(U::OtherNetwork), PairingUnreached::OtherNetwork);
+    assert_eq!(PairingUnreached::from(U::ShutOut), PairingUnreached::ShutOut);
+    assert_eq!(PairingUnreached::from(U::NoAnswer), PairingUnreached::NoAnswer);
 }
 
 #[test]

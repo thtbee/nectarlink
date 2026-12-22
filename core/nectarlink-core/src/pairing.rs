@@ -41,8 +41,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     Error, Result,
-    events::{NodeEvent, PairingEvent, PairingFailure},
+    events::{NodeEvent, PairingEvent, PairingFailure, PairingUnreached},
     node::Shared,
+    usb_net::LocalNet,
 };
 
 /// How long the host stays in pairing mode.
@@ -58,7 +59,17 @@ const MAX_TOTAL_FAILED_ATTEMPTS: u32 = 2 * MAX_FAILED_ATTEMPTS;
 /// Nearby requests that may stop before their code is shown here. The other
 /// side knows the code by then, so after this many only the QR code pairs.
 const MAX_DROPPED_NEARBY: u32 = 3;
-const DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long the one dial over a USB cable may take.
+const USB_DIAL_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long one dial over the network may take. A handshake sends less and less
+/// often, so a new one gets through sooner once the way is clear: the user
+/// allowed NectarLink in the PC's firewall, or the phone's Wi-Fi woke up.
+const DIAL_TRY: Duration = Duration::from_secs(8);
+/// How long to go on starting new ones, each looking the device up again.
+const DIAL_FOR: Duration = Duration::from_secs(18);
+const DIAL_PAUSE: Duration = Duration::from_secs(1);
+/// How lately a device must have been heard on the network to count as on it.
+const HEARD_LATELY: Duration = Duration::from_secs(60);
 /// How long the initiator waits for the host to store the pairing and close.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a host that failed waits for the initiator to read its error.
@@ -105,6 +116,8 @@ pub(crate) struct PairingState {
     usb_paused_until: Mutex<Option<Instant>>,
     /// See [`crate::NodeConfig::pair_other_devices_only`].
     other_devices_only: bool,
+    /// What the last try that reached nobody points at.
+    unreached: Mutex<Option<PairingUnreached>>,
 }
 
 /// A ceremony that went without pairing mode because it came over a USB cable.
@@ -167,6 +180,10 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 impl PairingState {
     pub(crate) fn new(other_devices_only: bool) -> Self {
         PairingState { other_devices_only, ..Default::default() }
+    }
+
+    pub(crate) fn unreached(&self) -> Option<PairingUnreached> {
+        *lock(&self.unreached)
     }
 
     /// The QR code shown now, if one is: its secret and generation.
@@ -365,36 +382,42 @@ pub(crate) async fn start_host(shared: &Arc<Shared>) -> Result<PairingUri> {
     });
 
     let name = local_device(shared).name;
-    Ok(PairingUri {
-        id: shared.id,
-        secret,
-        name,
-        addrs: link_addrs(shared.direct_addrs().await, default_route_ip()),
-    })
+    let addrs = shared.direct_addrs().await;
+    // The first read of the interfaces can take a moment.
+    let networks = shared.local_nets.clone();
+    let reading = tokio::task::spawn_blocking(move || networks.recent()).await.ok();
+    let nets = reading.as_ref().map_or(&[][..], |r| r.nets.as_slice());
+    Ok(PairingUri { id: shared.id, secret, name, addrs: link_addrs(addrs, default_route_ip(), nets) })
 }
 
 /// Most addresses a pairing link carries; more only make the QR code denser.
 const MAX_LINK_ADDRS: usize = 3;
 
 /// Picks the addresses worth putting in a pairing link: the one the default
-/// route leaves from (`preferred`), then private IPv4 (what a phone on the
+/// route leaves from (`preferred`), then IPv4 of the other interfaces with a
+/// router (`nets` has this device's), then private IPv4 (what a phone on the
 /// same network almost always uses), then other IPv4, then at most one IPv6.
 /// Among private ranges, home routers' `192.168/16` and `10/8` come before
 /// `172.16/12`, where Hyper-V, WSL and Docker put their adapters (#148). A
 /// tailnet address comes right after the preferred one: on a network that
 /// keeps devices apart it's the only one that works, and VMware's adapters
-/// use `192.168/16`, so they'd crowd it out otherwise.
+/// use `192.168/16`, so they'd crowd it out otherwise. A VPN that takes the
+/// default route comes after the networks here: a phone beside this device
+/// can't reach it there, and with VMware's adapters it left no room for Wi-Fi.
 /// Link-local IPv6 is useless without a scope ID. Discovery on the network
 /// finds the device even if none of these work.
-fn link_addrs(mut addrs: Vec<SocketAddr>, preferred: Option<IpAddr>) -> Vec<SocketAddr> {
+fn link_addrs(mut addrs: Vec<SocketAddr>, preferred: Option<IpAddr>, nets: &[LocalNet]) -> Vec<SocketAddr> {
+    let interface = |ip: IpAddr| nets.iter().find(|n| n.net.addr().to_canonical() == ip.to_canonical());
     let rank = |a: &SocketAddr| match a.ip() {
-        ip if Some(ip) == preferred => 0,
         ip if crate::session::is_tailnet_ip(ip) => 1,
-        IpAddr::V4(v4) if v4.is_private() && v4.octets()[0] != 172 => 2,
-        IpAddr::V4(v4) if v4.is_private() => 3,
-        IpAddr::V4(v4) if v4.is_loopback() || v4.is_link_local() => 6,
-        IpAddr::V4(_) => 4,
-        IpAddr::V6(_) => 5,
+        IpAddr::V4(ip) if interface(ip.into()).is_some_and(|n| n.tunnel) => 5,
+        ip if Some(ip) == preferred => 0,
+        IpAddr::V4(v4) if v4.is_loopback() || v4.is_link_local() => 7,
+        IpAddr::V4(ip) if interface(ip.into()).is_some_and(|n| n.routed) => 2,
+        IpAddr::V4(v4) if v4.is_private() && v4.octets()[0] != 172 => 3,
+        IpAddr::V4(v4) if v4.is_private() => 4,
+        IpAddr::V4(_) => 5,
+        IpAddr::V6(_) => 6,
     };
     let has_non_loopback = addrs.iter().any(|a| match a.ip() {
         IpAddr::V6(v6) => !v6.is_loopback() && !v6.is_unicast_link_local(),
@@ -541,9 +564,27 @@ async fn settle_initiator(
                 shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::NotPairing)));
                 return Err(err);
             }
+            let err = ended_there(conn, err);
             conn.close(VarInt::from_u32(CLOSE_FAILED), b"failed");
             Err(fail(shared, err))
         }
+    }
+}
+
+/// `err`, or [`Error::Declined`] when it only says the other device ended the
+/// ceremony (Cancel, or its screen closed): it was reached, so the network
+/// isn't to blame.
+fn ended_there(conn: &Connection, err: Error) -> Error {
+    let closed = matches!(
+        conn.close_reason(),
+        Some(ConnectionError::ApplicationClosed(close))
+            if close.error_code == VarInt::from_u32(CLOSE_FAILED) && close.reason.as_ref() == b"failed"
+    );
+    match err {
+        // It finished its side in the middle of the ceremony.
+        Error::Offline => Error::Declined,
+        Error::Network(_) | Error::Protocol(_) if closed => Error::Declined,
+        err => err,
     }
 }
 
@@ -627,7 +668,7 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
                     }
                     Err((e, Stage::CodeShown)) => {
                         let ended = shared.pairing.record_failure(peer);
-                        let e = fail(&shared, e);
+                        let e = fail(&shared, ended_there(&conn, e));
                         // On its own: after the failure above alone, a QR
                         // code on screen still works.
                         if ended {
@@ -894,40 +935,88 @@ fn is_own_ip(ip: IpAddr, own: &[netdev::ipnet::IpNet]) -> bool {
     ip.is_loopback() || own.iter().any(|net| net.addr().to_canonical() == ip)
 }
 
+/// Connects to `peer` to pair, by every address known and whatever a lookup
+/// adds. Over the network it goes on for a while with new dials, as one try by
+/// the user: a single failure is reported.
 async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
-    let mut addr = EndpointAddr::new(crate::public_key(peer)?);
-    let usb_target = shared.usb_peer_or_pending_addr(peer);
-    if let Some((usb_addr, _)) = usb_target {
-        addr = addr.with_ip_addr(usb_addr);
-    }
-    let err = match tokio::time::timeout(DIAL_TIMEOUT, shared.endpoint.connect(addr, ALPN_PAIR)).await {
-        Ok(Ok(conn)) => {
-            if !shared.verify_usb_connection(&conn).await {
-                conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb mismatch");
-                return Err(Error::Denied);
-            }
-            if let Some((usb_addr, true)) = usb_target
-                && shared.usb_peer_addr(peer) != Some(usb_addr)
-            {
-                shared.cancel_pending_usb_port(usb_addr.port());
-                conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb unverified");
-                return Err(Error::Denied);
-            }
-            if is_this_device(shared, &conn) {
-                conn.close(VarInt::from_u32(CLOSE_FAILED), b"same device");
-                return Err(fail(shared, Error::Denied));
-            }
-            return Ok(conn);
+    let started = tokio::time::Instant::now();
+    loop {
+        let mut addr = EndpointAddr::new(crate::public_key(peer)?);
+        let usb_target = shared.usb_peer_or_pending_addr(peer);
+        if let Some((usb_addr, _)) = usb_target {
+            addr = addr.with_ip_addr(usb_addr);
         }
-        Ok(Err(e)) => crate::error::net(e),
-        Err(_) => Error::Timeout,
-    };
-    if let Some((usb_addr, true)) = usb_target {
-        shared.cancel_pending_usb_port(usb_addr.port());
+        let within = if usb_target.is_some() { USB_DIAL_TIMEOUT } else { DIAL_TRY };
+        let err = match tokio::time::timeout(within, shared.endpoint.connect(addr, ALPN_PAIR)).await {
+            Ok(Ok(conn)) => {
+                if !shared.verify_usb_connection(&conn).await {
+                    conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb mismatch");
+                    return Err(Error::Denied);
+                }
+                if let Some((usb_addr, true)) = usb_target
+                    && shared.usb_peer_addr(peer) != Some(usb_addr)
+                {
+                    shared.cancel_pending_usb_port(usb_addr.port());
+                    conn.close(VarInt::from_u32(CLOSE_FAILED), b"usb unverified");
+                    return Err(Error::Denied);
+                }
+                if is_this_device(shared, &conn) {
+                    conn.close(VarInt::from_u32(CLOSE_FAILED), b"same device");
+                    return Err(fail(shared, Error::Denied));
+                }
+                return Ok(conn);
+            }
+            Ok(Err(e)) => crate::error::net(e),
+            Err(_) => Error::Timeout,
+        };
+        if let Some((usb_addr, true)) = usb_target {
+            shared.cancel_pending_usb_port(usb_addr.port());
+            return Err(err);
+        }
+        if usb_target.is_none() && started.elapsed() < DIAL_FOR {
+            tracing::debug!(peer = %peer.short(), error = %err, "couldn't reach it to pair; trying again");
+            tokio::time::sleep(DIAL_PAUSE).await;
+            continue;
+        }
+        let why = unreached(
+            &shared.known_addrs(peer),
+            &shared.local_nets.recent().nets,
+            shared.heard_on_lan(peer, HEARD_LATELY),
+        );
+        tracing::info!(peer = %peer.short(), error = %err, reason = ?why, "couldn't reach it to pair");
+        *lock(&shared.pairing.unreached) = Some(why);
+        shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Unreachable)));
         return Err(err);
     }
-    shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Unreachable)));
-    Err(err)
+}
+
+/// What a dial that reached nobody points at, from the other device's `addrs`,
+/// this device's `nets`, and whether it was `heard` on this network.
+fn unreached(addrs: &[SocketAddr], nets: &[LocalNet], heard: bool) -> PairingUnreached {
+    let link_local = |ip: IpAddr| match ip {
+        IpAddr::V4(v4) => v4.is_link_local(),
+        IpAddr::V6(v6) => v6.is_unicast_link_local(),
+    };
+    if heard {
+        return PairingUnreached::ShutOut;
+    }
+    // The OS said nothing: nothing to go by.
+    if nets.is_empty() {
+        return PairingUnreached::NoAnswer;
+    }
+    let here: Vec<&LocalNet> = nets.iter().filter(|n| !n.tunnel && !link_local(n.net.addr())).collect();
+    if here.is_empty() {
+        return PairingUnreached::NoNetwork;
+    }
+    let mut private = addrs
+        .iter()
+        .map(|a| a.ip().to_canonical())
+        .filter(|ip| ip.is_ipv4() && crate::session::is_private_lan_ip(*ip) && !link_local(*ip))
+        .peekable();
+    if private.peek().is_some() && private.all(|ip| !here.iter().any(|n| n.net.contains(&ip))) {
+        return PairingUnreached::OtherNetwork;
+    }
+    PairingUnreached::NoAnswer
 }
 
 /// Sends one message; a peer that stops reading can't hold it past [`STEP_TIMEOUT`].
@@ -985,12 +1074,13 @@ mod tests {
         .iter()
         .map(|a| a.parse().unwrap())
         .collect();
-        let picked: Vec<String> = link_addrs(addrs, None).iter().map(ToString::to_string).collect();
+        let picked: Vec<String> = link_addrs(addrs, None, &[]).iter().map(ToString::to_string).collect();
         assert_eq!(picked, ["100.64.0.1:5000", "192.168.1.20:5000", "[2001:db8:1::1]:5000"]);
         let loopback_only: Vec<SocketAddr> = ["127.0.0.1:5000".parse().unwrap()].into();
-        let fallback: Vec<String> = link_addrs(loopback_only, None).iter().map(ToString::to_string).collect();
+        let fallback: Vec<String> =
+            link_addrs(loopback_only, None, &[]).iter().map(ToString::to_string).collect();
         assert_eq!(fallback, ["127.0.0.1:5000"]);
-        assert!(link_addrs(Vec::new(), None).is_empty());
+        assert!(link_addrs(Vec::new(), None, &[]).is_empty());
     }
 
     /// Virtual adapters used to fill the slots after Wi-Fi, leaving out Tailscale.
@@ -1006,7 +1096,7 @@ mod tests {
         .iter()
         .map(|a| a.parse().unwrap())
         .collect();
-        let picked: Vec<String> = link_addrs(addrs, None).iter().map(ToString::to_string).collect();
+        let picked: Vec<String> = link_addrs(addrs, None, &[]).iter().map(ToString::to_string).collect();
         assert_eq!(picked, ["100.67.18.105:61845", "[fd7a:115c:a1e0::1]:61845", "192.168.1.123:61845"]);
     }
 
@@ -1019,7 +1109,7 @@ mod tests {
                 .map(|a| a.parse().unwrap())
                 .collect();
         let wifi = "10.20.30.40".parse().ok();
-        let picked: Vec<String> = link_addrs(addrs, wifi).iter().map(ToString::to_string).collect();
+        let picked: Vec<String> = link_addrs(addrs, wifi, &[]).iter().map(ToString::to_string).collect();
         assert_eq!(picked, ["10.20.30.40:61845", "100.67.18.105:61845", "192.168.56.1:61845"]);
     }
 
@@ -1032,7 +1122,7 @@ mod tests {
                 .map(|a| a.parse().unwrap())
                 .collect();
         let picked = |preferred: Option<&str>| -> Vec<String> {
-            link_addrs(addrs.clone(), preferred.map(|p| p.parse().unwrap()))
+            link_addrs(addrs.clone(), preferred.map(|p| p.parse().unwrap()), &[])
                 .iter()
                 .map(ToString::to_string)
                 .collect()
@@ -1048,8 +1138,54 @@ mod tests {
         let mut with_ten = addrs.clone();
         with_ten.pop();
         with_ten.push("10.0.0.5:61845".parse().unwrap());
-        let picked: Vec<String> = link_addrs(with_ten, None).iter().map(ToString::to_string).collect();
+        let picked: Vec<String> = link_addrs(with_ten, None, &[]).iter().map(ToString::to_string).collect();
         assert_eq!(picked[0], "10.0.0.5:61845");
+    }
+
+    fn local_net(cidr: &str, tunnel: bool, routed: bool) -> LocalNet {
+        LocalNet { net: cidr.parse().unwrap(), index: 1, usb: false, tunnel, routed }
+    }
+
+    /// A VPN took the first place and VMware's two adapters the rest.
+    #[test]
+    fn pairing_links_keep_the_lan_address_beside_a_vpn_and_vmware() {
+        let addrs: Vec<SocketAddr> =
+            ["10.8.0.2:61845", "192.168.56.1:61845", "192.168.80.1:61845", "192.168.1.20:61845"]
+                .iter()
+                .map(|a| a.parse().unwrap())
+                .collect();
+        let nets = [
+            local_net("10.8.0.2/24", true, true),
+            local_net("192.168.56.1/24", false, false),
+            local_net("192.168.80.1/24", false, false),
+            local_net("192.168.1.20/24", false, true),
+        ];
+        let vpn = "10.8.0.2".parse().ok();
+        let picked: Vec<String> = link_addrs(addrs, vpn, &nets).iter().map(ToString::to_string).collect();
+        assert_eq!(picked, ["192.168.1.20:61845", "192.168.56.1:61845", "192.168.80.1:61845"]);
+    }
+
+    #[test]
+    fn a_dial_that_reached_nobody_says_what_it_points_at() {
+        use PairingUnreached::*;
+        let pc: Vec<SocketAddr> = vec!["192.168.1.20:5000".parse().unwrap()];
+        let wifi = local_net("192.168.1.7/24", false, true);
+        let guest = local_net("10.0.5.7/24", false, true);
+        let mobile = local_net("100.90.1.2/30", true, true);
+        let link_local = local_net("fe80::7/64", false, false);
+        // On the same network: the firewall or the router.
+        assert_eq!(unreached(&pc, &[wifi, mobile], false), NoAnswer);
+        // It answers mDNS there: not the router.
+        assert_eq!(unreached(&pc, &[wifi], true), ShutOut);
+        // A guest Wi-Fi, or the neighbours'.
+        assert_eq!(unreached(&pc, &[guest, mobile], false), OtherNetwork);
+        // Wi-Fi off.
+        assert_eq!(unreached(&pc, &[mobile, link_local], false), NoNetwork);
+        // Nothing to go by: no claim about networks.
+        assert_eq!(unreached(&[], &[guest], false), NoAnswer);
+        assert_eq!(unreached(&pc, &[], false), NoAnswer);
+        let tailnet: Vec<SocketAddr> = vec!["100.67.18.105:5000".parse().unwrap()];
+        assert_eq!(unreached(&tailnet, &[guest], false), NoAnswer);
     }
 
     #[test]

@@ -87,6 +87,24 @@ pub enum PairingFailure {
     Other(String),
 }
 
+/// Why the other device couldn't be reached to pair
+/// ([`PairingFailure::Unreachable`]), as far as this device can tell. Only
+/// for what the user is told; it's not counted or sent anywhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairingUnreached {
+    /// This device is on no network the other one could be on: none at all,
+    /// or only mobile data or a VPN.
+    NoNetwork,
+    /// The other device is on another network than this one.
+    OtherNetwork,
+    /// It was heard on this network, but doesn't let this device in, as its
+    /// firewall does.
+    ShutOut,
+    /// On the same network, as far as can be told, but nothing came back: its
+    /// firewall, or a router that keeps devices apart.
+    NoAnswer,
+}
+
 /// Progress of a pairing ceremony.
 #[derive(Debug, Clone, PartialEq)]
 #[allow(clippy::large_enum_variant, reason = "a few events per pairing; boxing would only add an allocation")]

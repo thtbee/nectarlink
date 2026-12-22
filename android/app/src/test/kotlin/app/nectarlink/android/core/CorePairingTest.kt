@@ -73,6 +73,31 @@ class CorePairingTest {
     }
 
     @Test
+    fun aFailedJoinOnlyShowsWhileItStillJoins() {
+        val unreachable = PairingFailure.Unreachable
+        assertEquals(PairingState.Failed(unreachable), PairingState.Joining.afterFailedJoin(unreachable))
+        // The core's event came first and says what it really was.
+        val notPairing = PairingState.Failed(PairingFailure.NotPairing)
+        assertEquals(notPairing, notPairing.afterFailedJoin(unreachable))
+        // Cancelled: nothing failed.
+        assertEquals(PairingState.Idle, PairingState.Idle.afterFailedJoin(unreachable))
+    }
+
+    @Test
+    fun tryingAgainJoinsWithTheSameCodeUntilThePairingIsReset() {
+        pairing.joinWithLink("nectarlink://pair")
+        assertEquals(1, host.commands)
+        pairing.tryAgain()
+        assertEquals("joined again, without a new scan", 2, host.commands)
+        pairing.resetPairing()
+        host.settle()
+        pairing.tryAgain()
+        host.settle()
+        assertEquals("nothing left to try", 2, host.commands)
+        assertEquals(PairingState.Idle, host.state.value.pairing)
+    }
+
+    @Test
     fun theScreensMulticastLockGoesWhenTheRunStops() {
         pairing.setPairingScreenOpen(true)
         host.settle()

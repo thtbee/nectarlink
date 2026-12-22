@@ -134,6 +134,8 @@ internal fun App(
             override fun compareAsk() = core.comparePairingAsk()
             override fun ignoreAsk() = core.ignorePairingAsk()
             override fun reset() = core.resetPairing()
+            override fun tryAgain() = core.tryPairingAgain()
+            override fun unreached() = core.pairingUnreached()
             override suspend fun showCode(): String? = core.pairingLink()
         }
     }

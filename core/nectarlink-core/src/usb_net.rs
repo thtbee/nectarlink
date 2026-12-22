@@ -43,6 +43,9 @@ pub(crate) struct LocalNet {
     /// The interface leads somewhere else: a VPN, or mobile data. A private address
     /// behind it can be anywhere.
     pub tunnel: bool,
+    /// The interface sends through a router. A virtual machine's or a container's adapter
+    /// has none.
+    pub routed: bool,
 }
 
 /// One reading of this device's interfaces that are up, loopback left out.
@@ -183,10 +186,11 @@ fn read() -> Reading {
         }
         let usb = is_usb_network_adapter(&nic);
         let tunnel = is_tunnel(&nic);
+        let routed = nic.gateway.as_ref().is_some_and(|g| !g.ipv4.is_empty() || !g.ipv6.is_empty());
         let index = nic.index;
         let v4 = nic.ipv4.into_iter().map(IpNet::V4);
         let v6 = nic.ipv6.into_iter().map(IpNet::V6);
-        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb, tunnel }));
+        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb, tunnel, routed }));
     }
     let ips = nets.iter().map(|n| n.net).collect();
     Reading { nets, ips, gateways }
@@ -288,7 +292,7 @@ mod tests {
     use super::*;
 
     fn net(cidr: &str, index: u32, usb: bool) -> LocalNet {
-        LocalNet { net: cidr.parse().unwrap(), index, usb, tunnel: false }
+        LocalNet { net: cidr.parse().unwrap(), index, usb, tunnel: false, routed: false }
     }
 
     fn addr(s: &str) -> SocketAddr {

@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,9 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
-import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
-import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalAppFonts
@@ -71,6 +68,7 @@ import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.PairingFailure
+import app.nectarlink.core.PairingUnreached
 import kotlinx.coroutines.delay
 
 /** What the user does on the pairing screen. */
@@ -85,6 +83,12 @@ interface PairingActions {
     fun compareAsk()
     fun ignoreAsk()
     fun reset()
+
+    /** Starts the last try again, with the code scanned then. */
+    fun tryAgain()
+
+    /** What the last try that couldn't reach the PC points at. */
+    fun unreached(): PairingUnreached?
 
     /** A pairing link for another phone or tablet to scan, or null. */
     suspend fun showCode(): String?
@@ -529,9 +533,14 @@ private fun PairingAnimatedContent(
                 }
                 idleContent(showNearby, showCode)
             }
-            PairingState.Joining -> Working(stringResource(R.string.pair_joining))
-            is PairingState.Connecting ->
+            PairingState.Joining -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Working(stringResource(R.string.pair_joining))
+                StillTrying()
+            }
+            is PairingState.Connecting -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Working(stringResource(R.string.pair_connecting, state.nameOf(current.peer) ?: ""))
+                StillTrying()
+            }
             is PairingState.Comparing -> Column(
                 modifier = nonIdleModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -555,25 +564,15 @@ private fun PairingAnimatedContent(
                 modifier = nonIdleModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Without Android 17's local network permission no PC can be
-                // reached, and every try fails as unreachable: say why and
-                // offer the permission instead of blaming the network (#1204).
-                val context = LocalContext.current
-                var localNetwork by remember { mutableStateOf(LocalNetwork.granted(context)) }
-                val ask = rememberPermissionRequest { localNetwork = LocalNetwork.granted(context) }
-                val blocked = current.failure == PairingFailure.Unreachable && !localNetwork
-                Outcome(
-                    false,
-                    if (blocked) stringResource(R.string.local_network_text) else failureText(current.failure),
-                )
+                val trouble = pairingTrouble(current.failure, actions)
+                Outcome(false, trouble.text, trouble.detail)
                 Spacer(Modifier.height(16.dp))
-                if (blocked) {
-                    Button(onClick = { ask.ask(LocalNetwork.PERMISSION) }) {
-                        Text(stringResource(R.string.action_allow))
+                trouble.steps.forEachIndexed { i, step ->
+                    if (i == 0) {
+                        Button(onClick = step.run) { Text(step.label) }
+                    } else {
+                        TextButton(onClick = step.run) { Text(step.label) }
                     }
-                    TextButton(onClick = actions::reset) { Text(stringResource(R.string.action_try_again)) }
-                } else {
-                    Button(onClick = actions::reset) { Text(stringResource(R.string.action_try_again)) }
                 }
             }
         }
@@ -971,7 +970,7 @@ internal fun CoreState.comparedName(comparing: PairingState.Comparing): String? 
     comparing.name.ifEmpty { null } ?: nameOf(comparing.peer)
 
 @Composable
-private fun failureText(failure: PairingFailure): String = when (failure) {
+internal fun failureText(failure: PairingFailure): String = when (failure) {
     PairingFailure.Rejected -> stringResource(R.string.pair_failed_rejected)
     PairingFailure.Declined -> stringResource(R.string.pair_failed_declined)
     PairingFailure.Expired -> stringResource(R.string.pair_failed_expired)

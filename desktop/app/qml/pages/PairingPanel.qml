@@ -94,6 +94,27 @@ Item {
         onTriggered: panel.secondsLeft = Math.max(0, Math.round((Pairing.expiresAt - Date.now()) / 1000))
     }
 
+    // While a code shows, whether a phone could get in at all: from the phone
+    // a closed firewall looks like nothing is there.
+    readonly property bool hosting: running && state_ === "hosting"
+    // Nobody joined for a while: worth saying what might be in the way.
+    property bool waitedLong: false
+    onHostingChanged: waitedLong = false
+    readonly property string inTheWay: Pairing.blocker.length > 0 ? Pairing.blocker
+        : waitedLong && Pairing.vpn.length > 0 ? "vpn" : ""
+    Timer {
+        interval: 20000
+        repeat: true
+        triggeredOnStart: true
+        running: panel.hosting && panel.visible && panel.windowShown
+        onTriggered: Pairing.checkReach()
+    }
+    Timer {
+        interval: 60000
+        running: panel.hosting && !panel.waitedLong
+        onTriggered: panel.waitedLong = true
+    }
+
     Column {
         id: content
         width: parent.width
@@ -146,6 +167,52 @@ Item {
                 spacing: 8
                 Button { variant: "text"; size: "sm"; text: qsTr("Ignore"); onClicked: Pairing.ignoreAsk() }
                 Button { variant: "tonal"; size: "sm"; text: qsTr("Compare codes"); onClicked: Pairing.compareAsk() }
+            }
+        }
+
+        // ---- What keeps phones out ----
+        Rectangle {
+            objectName: "pairingBlocker"
+            width: parent.width
+            height: blockerColumn.implicitHeight + 24
+            radius: Theme.radiusMd
+            color: Theme.tileColor
+            border.width: Theme.graphite ? 1 : 0
+            border.color: Theme.outlineVariant
+            visible: panel.hosting && panel.inTheWay.length > 0
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: blockerText.text
+            Column {
+                id: blockerColumn
+                anchors.left: parent.left; anchors.leftMargin: 14
+                anchors.right: parent.right; anchors.rightMargin: 14
+                anchors.top: parent.top; anchors.topMargin: 12
+                spacing: 8
+                Txt {
+                    id: blockerText
+                    width: parent.width
+                    role: "bodySmall"
+                    wrapMode: Text.WordWrap
+                    textFormat: Text.PlainText
+                    text: {
+                        switch (panel.inTheWay) {
+                        case "firewall": return qsTr("This PC's firewall may keep your phone from connecting. Allow NectarLink, then scan the code.")
+                        case "network": return qsTr("This PC isn't on a network. Connect it to the same Wi-Fi or router as your phone.")
+                        case "vpn": return qsTr("Phone can't connect? A VPN is on (%1). Turn it off while you pair.").arg(Pairing.vpn)
+                        default: return ""
+                        }
+                    }
+                }
+                Button {
+                    objectName: "pairingAllow"
+                    anchors.right: parent.right
+                    visible: panel.inTheWay === "firewall"
+                    enabled: !Pairing.reachBusy
+                    variant: "tonal"
+                    size: "sm"
+                    text: qsTr("Allow")
+                    onClicked: Pairing.allowInFirewall()
+                }
             }
         }
 

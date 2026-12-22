@@ -2897,6 +2897,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     fun resetPairing() = pairing.resetPairing()
 
+    /** Starts the last pairing again after it couldn't reach the PC. */
+    fun tryPairingAgain() = pairing.tryAgain()
+
+    /** What the last pairing that couldn't reach the PC points at. */
+    fun pairingUnreached() = pairing.unreached()
+
     // ---- Devices ----
 
     fun ring(id: String, on: Boolean) = command { it.ring(id, on) }

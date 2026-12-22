@@ -180,6 +180,19 @@ pub enum PairingFailure {
     },
 }
 
+/// Why the other device couldn't be reached to pair, as far as can be told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PairingUnreached {
+    /// This phone is on no network the other device could be on.
+    NoNetwork,
+    /// The other device is on another network.
+    OtherNetwork,
+    /// It was heard on this network, but its firewall keeps this phone out.
+    ShutOut,
+    /// Same network, but nothing came back.
+    NoAnswer,
+}
+
 /// What unlocks a feature (see docs/architecture/capabilities.md).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Upgrade {

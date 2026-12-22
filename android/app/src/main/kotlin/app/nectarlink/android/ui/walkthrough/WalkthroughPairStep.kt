@@ -42,14 +42,16 @@ import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.ui.pairing.KeepUncovered
 import app.nectarlink.android.ui.pairing.PairingActions
 import app.nectarlink.android.ui.pairing.PairingAskCard
+import app.nectarlink.android.ui.pairing.PairingStep
 import app.nectarlink.android.ui.pairing.QrScanner
+import app.nectarlink.android.ui.pairing.StillTrying
 import app.nectarlink.android.ui.pairing.comparedName
 import app.nectarlink.android.ui.pairing.pairedDeviceMeans
+import app.nectarlink.android.ui.pairing.pairingTrouble
 import app.nectarlink.android.ui.pairing.rememberAnswerReady
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
-import app.nectarlink.core.PairingFailure
 
 @Composable
 internal fun PairStepContent(
@@ -159,6 +161,7 @@ internal fun PairStepContent(
                 PairingStatusCard(
                     title = stringResource(R.string.pair_joining),
                     showSpinner = true,
+                    mayBeSlow = true,
                     actionLabel = stringResource(R.string.action_cancel),
                     onAction = actions::reset,
                 )
@@ -168,6 +171,7 @@ internal fun PairStepContent(
                 PairingStatusCard(
                     title = stringResource(R.string.pair_connecting, peer),
                     showSpinner = true,
+                    mayBeSlow = true,
                     actionLabel = stringResource(R.string.action_cancel),
                     onAction = actions::reset,
                 )
@@ -206,19 +210,14 @@ internal fun PairStepContent(
                 )
             }
             is PairingState.Failed -> {
-                val reason = when (p.failure) {
-                    PairingFailure.Rejected -> stringResource(R.string.pair_failed_rejected)
-                    PairingFailure.Declined -> stringResource(R.string.pair_failed_declined)
-                    PairingFailure.Expired -> stringResource(R.string.pair_failed_expired)
-                    PairingFailure.Unreachable -> stringResource(R.string.pair_failed_unreachable)
-                    PairingFailure.NotPairing -> stringResource(R.string.pair_failed_not_pairing)
-                    is PairingFailure.Other -> stringResource(R.string.pair_failed_other)
-                }
+                val trouble = pairingTrouble(p.failure, actions)
                 PairingStatusCard(
-                    title = reason,
+                    title = trouble.text,
+                    detail = trouble.detail,
                     showSpinner = false,
-                    actionLabel = stringResource(R.string.action_try_again),
-                    onAction = actions::reset,
+                    actionLabel = trouble.steps.first().label,
+                    onAction = trouble.steps.first().run,
+                    more = trouble.steps.drop(1),
                 )
             }
         }
@@ -332,6 +331,9 @@ private fun PairingStatusCard(
     showSpinner: Boolean,
     actionLabel: String,
     onAction: () -> Unit,
+    detail: String? = null,
+    mayBeSlow: Boolean = false,
+    more: List<PairingStep> = emptyList(),
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -350,9 +352,18 @@ private fun PairingStatusCard(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
             )
+            if (detail != null) {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (mayBeSlow) StillTrying()
             FilledTonalButton(onClick = onAction) {
                 Text(actionLabel)
             }
+            more.forEach { step -> TextButton(onClick = step.run) { Text(step.label) } }
         }
     }
 }
