@@ -172,9 +172,11 @@ class WalkthroughStateTest {
             assertFalse("$context contains en dash: $text", text.contains('\u2013'))
             assertFalse("$context contains exclamation mark: $text", text.contains('!'))
             assertFalse("$context contains ASCII arrow: $text", text.contains("->"))
+            // What Windows calls its setting.
+            val ours = text.replace("Wake on Magic Packet", "")
             for (word in bannedWords) {
                 val pattern = Regex("\\b${Regex.escape(word)}\\b", RegexOption.IGNORE_CASE)
-                assertFalse("$context contains banned word '$word': $text", pattern.containsMatchIn(text))
+                assertFalse("$context contains banned word '$word': $text", pattern.containsMatchIn(ours))
             }
         }
 
