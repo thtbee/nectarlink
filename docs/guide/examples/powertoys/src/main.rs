@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! `nectarlink-ptrun`: PowerToys Command Palette / PowerToys Run bridge for
-//! NectarLink's Local Authenticated API (`docs/api.md`).
+//! `nectarlink-ptrun`: an example of a launcher (PowerToys Command Palette or
+//! Run) using NectarLink's local API (`docs/api.md`). See README.md.
 //!
 //! Usage:
 //! - `nectarlink-ptrun [--data-dir <dir>] query "<search>"`
@@ -155,22 +155,37 @@ pub fn build_query_items(search: &str, timeline_items: &[Value]) -> Vec<PaletteI
         })
         .collect();
 
-    for entry in timeline_items.iter().take(5) {
-        let title = entry.get("title").and_then(Value::as_str).unwrap_or_default();
-        let peer = entry.get("peerName").and_then(Value::as_str).unwrap_or("Phone");
-        let payload = entry.get("payload").and_then(Value::as_str).unwrap_or(title);
-        if !title.is_empty() {
-            filtered.push(PaletteItem {
-                id: format!("timeline-{}", entry.get("id").and_then(Value::as_str).unwrap_or("item")),
-                title: title.to_owned(),
-                subtitle: format!("Recent from {peer}"),
-                action: "send-text".into(),
-                arg: payload.to_owned(),
-            });
-        }
-    }
+    filtered.extend(timeline_items.iter().filter_map(recent_item).take(5));
 
     filtered
+}
+
+/// What choosing an entry of `GET /v1/timeline` does: a link opens on the
+/// phone, a file goes there again, copied text goes to its clipboard. `None`
+/// for what can't be sent, such as a mirroring session.
+fn recent_item(entry: &Value) -> Option<PaletteItem> {
+    let text = |key: &str| entry.get(key).and_then(Value::as_str).unwrap_or_default();
+    let title = text("title");
+    // Several files are one entry, their paths on lines of their own.
+    let target = text("target").lines().next().unwrap_or_default();
+    let (action, arg) = match text("kind") {
+        "link" => ("send-url", target),
+        "file" | "photo" | "recording" => ("send-file", target),
+        "clip" => ("send-text", title),
+        _ => return None,
+    };
+    if title.is_empty() || arg.is_empty() {
+        return None;
+    }
+    let subtitle =
+        if text("direction") == "incoming" { "Recent, from your phone" } else { "Recent, sent from this PC" };
+    Some(PaletteItem {
+        id: format!("timeline-{}", entry.get("id").and_then(Value::as_i64)?),
+        title: title.to_owned(),
+        subtitle: subtitle.to_owned(),
+        action: action.to_owned(),
+        arg: arg.to_owned(),
+    })
 }
 
 fn parse_http_status(headers: &str) -> Option<u16> {
@@ -327,13 +342,44 @@ mod tests {
         assert_eq!(items[0].id, "send-clipboard");
         assert_eq!(items[1].id, "ring-phone");
 
-        let url_items = build_query_items("https://nectarlink.dev", &[]);
+        let url_items = build_query_items("https://example.org", &[]);
         assert_eq!(url_items[0].id, "send-url");
-        assert_eq!(url_items[0].arg, "https://nectarlink.dev");
+        assert_eq!(url_items[0].arg, "https://example.org");
 
         let ring_items = build_query_items("ring", &[]);
         assert!(ring_items.iter().any(|i| i.id == "ring-phone"));
         assert!(ring_items.iter().any(|i| i.id == "send-text"));
+    }
+
+    #[test]
+    fn recent_items_send_what_the_api_says_they_are() {
+        // The fields GET /v1/timeline answers with (docs/api.md).
+        let entry = |id: i64, kind: &str, title: &str, target: &str| {
+            json!({ "id": id, "kind": kind, "direction": "incoming", "deviceId": "a1b2", "timestamp": 1730000000,
+                    "title": title, "detail": "", "target": target, "sizeBytes": 0 })
+        };
+        let items = build_query_items(
+            "nothing matches this",
+            &[
+                entry(42, "link", "Example", "https://example.org/a"),
+                entry(43, "file", "2 files", "C:\\a.txt\nC:\\b.txt"),
+                entry(44, "clip", "copied words", ""),
+                entry(45, "session", "Mirroring", ""),
+            ],
+        );
+        let recent: Vec<_> = items
+            .iter()
+            .filter(|i| i.id.starts_with("timeline-"))
+            .map(|i| (i.id.as_str(), i.action.as_str(), i.arg.as_str()))
+            .collect();
+        assert_eq!(
+            recent,
+            [
+                ("timeline-42", "send-url", "https://example.org/a"),
+                ("timeline-43", "send-file", "C:\\a.txt"),
+                ("timeline-44", "send-text", "copied words"),
+            ]
+        );
     }
 
     fn spawn_mock_api(

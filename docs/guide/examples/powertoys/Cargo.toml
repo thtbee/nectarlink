@@ -1,6 +1,6 @@
 [package]
 name = "nectarlink-ptrun"
-description = "PowerToys Run & Command Palette extension helper for NectarLink"
+description = "Example: a launcher using NectarLink's local API"
 version = "0.0.1"
 edition = "2024"
 license = "GPL-3.0-or-later"

@@ -2,7 +2,7 @@
 
 NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API (`127.0.0.1:<port>`, default port `53320`) designed for local desktop automation tools:
 
-- **PowerToys Command Palette / PowerToys Run** (`tools/powertoys-extension`)
+- **PowerToys Command Palette / PowerToys Run** (an [example](guide/examples/powertoys/README.md) in Rust)
 - **AutoHotkey / Raycast for Windows / Flow Launcher**
 - **PowerShell & CLI scripts**
 - **Desktop shell panels**, such as the community [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) by @vladikchi (see [Niri and Noctalia](guide/niri-and-noctalia.md))

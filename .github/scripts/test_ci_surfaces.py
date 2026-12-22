@@ -129,8 +129,8 @@ class PullRequests(unittest.TestCase):
     def test_report_service(self):
         self.assertEqual(ran(pr("tools/report-worker/src/index.ts")), {"code", "worker", "fast_profile"})
 
-    def test_powertoys_helper(self):
-        self.assertEqual(ran(pr("tools/powertoys-extension/src/main.rs")), {"code", "powertoys", "fast_profile"})
+    def test_powertoys_example(self):
+        self.assertEqual(ran(pr("docs/guide/examples/powertoys/src/main.rs")), {"code", "powertoys", "fast_profile"})
         self.assertIn("powertoys", ran(classify([], "all")))
 
     def test_xtask_is_core_and_desktop(self):

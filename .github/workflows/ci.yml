@@ -974,17 +974,17 @@ jobs:
       - name: Tests (in the Workers runtime)
         run: npx vitest run
 
-  # The PowerToys helper is its own crate with its own lock file, outside the
-  # workspace, so the jobs above don't see it. Checked here, not released.
+  # The launcher example in the guide is its own crate with its own lock file,
+  # outside the workspace, so the jobs above don't see it. Checked, not released.
   powertoys:
-    name: PowerToys helper
+    name: PowerToys example
     needs: changes
     if: needs.changes.outputs.powertoys == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: tools/powertoys-extension
+        working-directory: docs/guide/examples/powertoys
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
