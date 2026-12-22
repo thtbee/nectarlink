@@ -1399,7 +1399,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                 }
             }
-            is Event.DeviceAdded -> ConnectionService.start(context)
+            is Event.DeviceAdded -> {
+                ConnectionService.start(context)
+                // Paired again after a reinstall, it kept its switches and away limits:
+                // show those, not the defaults of a new one.
+                refreshNotificationAccess()
+                val added = event.device.id
+                launchEvent("DeviceAdded", Dispatchers.IO) {
+                    val limits = node?.proximitySettings(added) ?: return@launchEvent
+                    _state.update { it.withProximitySettings(added, limits) }
+                }
+            }
             // What to listen for may have changed (#862).
             is Event.Proximity -> proximityMonitor?.poke()
             is Event.ProximityAsked -> app.nectarlink.android.proximity.ProximitySettingsAsks.asked(
@@ -1425,6 +1435,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
+                // Managing apps is turned on again by hand too. "Ask before sharing my
+                // screen" stays: it only ever asks more.
+                app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
                     pcMedia.update(event.id, "", emptyList())
                     pcNotificationPoster.cancelAll(event.id)
@@ -1748,7 +1761,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
             if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
-            accessOff[id] = toggles.filter { !it.enabled && it.name in DeviceAccess.toggles }.mapTo(mutableSetOf()) { it.name }
+            accessOff[id] = toggles
+                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE) }
+                .mapTo(mutableSetOf()) { it.name }
         }
         return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, accessOff)
     }
@@ -3620,15 +3635,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Takes [deviceId]'s clipboard on this phone, or not (on by default, #453). */
-    fun setClipboardAccepted(deviceId: String, on: Boolean) {
-        app.nectarlink.android.clipboard.ClipboardPeers.setAccepted(context, deviceId, on)
-        scope.launch(Dispatchers.IO) {
-            startJob?.join()
-            val currentNode = node ?: return@launch
-            runCatching { currentNode.setDeviceToggle(deviceId, CLIPBOARD_RECEIVE_TOGGLE, on) }
-                .onFailure { Log.w(TAG, "can't change the clipboard toggle", it) }
-        }
-    }
+    fun setClipboardAccepted(deviceId: String, on: Boolean) = setDeviceAccess(deviceId, CLIPBOARD_RECEIVE_TOGGLE, on)
 
     /** Stops this phone ringing. */
     fun stopRinging() = command { it.stopRinging() }
@@ -3680,7 +3687,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     enum class RemoteAccess { Allowed, Denied, Offline, Unsupported }
 
     private companion object {
-        /** See `ClipboardPeers`: the core refuses that device's clipboard when off. */
+        /** The core refuses that device's clipboard when off. */
         const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
 
         /** The core's per-device switch for opening the links a device sends (`links`). */

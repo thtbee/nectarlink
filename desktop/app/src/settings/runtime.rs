@@ -879,6 +879,16 @@ pub fn pc_audio_phones() -> Vec<String> {
     read_runtime(|s| s.pc_audio_phones.clone())
 }
 
+/// An unpaired phone doesn't start this PC's sound without asking when it's
+/// paired again. Changes the list kept here only, as [`unpin_rail_device`].
+pub fn forget_pc_audio_phone(id: &str) -> bool {
+    change_runtime(|s| {
+        let before = s.pc_audio_phones.len();
+        s.pc_audio_phones.retain(|p| p != id);
+        s.pc_audio_phones.len() != before
+    })
+}
+
 pub fn set_pc_audio_phones(phones: Vec<String>) {
     change_runtime(|s| s.pc_audio_phones = phones);
 }

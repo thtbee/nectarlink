@@ -227,7 +227,6 @@ class SavedNamesTest {
             Triple("banking.BankingPause", "PAUSED", "paused"),
             Triple("calls.CallEarpiece", "KEY_VOLUME", "volume"),
             Triple("calls.PhoneCalls", "MUTED_RINGER", "muted_ringer"),
-            Triple("clipboard.ClipboardPeers", "NOT_ACCEPTED", "not_accepted"),
             Triple("clipboard.ClipboardPeers", "NOT_SHARED", "not_shared"),
             Triple("clipboard.PhoneClipboard", "SCREENSHOT_SYNC_SINCE", "screenshot_sync_since"),
             Triple("clipboard.PhoneClipboard", "SYNC_PASSWORDS", "sync_passwords"),

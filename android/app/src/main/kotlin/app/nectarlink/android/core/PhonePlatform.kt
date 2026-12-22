@@ -617,6 +617,8 @@ internal class PhonePlatform(
             android.Manifest.permission.POST_NOTIFICATIONS,
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!inFront && !canNotify) return false
+        // The camera screen is open for another PC: that one keeps it.
+        if (ContinuityCameraRequests.busyFor(pcId)) return false
         val pcName = nameOf(pcId)
         mainHandler.post { ContinuityCameraRequests.show(context, pcId, requestId, mode, pcName) }
         return true

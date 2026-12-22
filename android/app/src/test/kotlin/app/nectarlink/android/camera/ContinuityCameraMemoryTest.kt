@@ -7,6 +7,29 @@ import org.junit.Test
 
 class ContinuityCameraMemoryTest {
     @Test
+    fun `the capture screen stays with the PC it was opened for`() {
+        val requests = ContinuityCameraRequests
+        fun request(pc: String, id: String) = ContinuityCameraRequest(pc, id, "scan", pc)
+        assertTrue(requests.add(request("desk", "one")))
+        assertTrue("both can wait in a notification", requests.add(request("work", "two")))
+        assertTrue(requests.takeScreen("desk"))
+        assertTrue(!requests.takeScreen("work"))
+        assertTrue(!requests.add(request("work", "three")))
+        assertTrue(requests.isOpen("desk", "one"))
+        assertTrue("the same PC may ask again", requests.add(request("desk", "four")))
+        assertTrue("a picture for the earlier one isn't sent", !requests.isOpen("desk", "one"))
+        // Done: the next PC's turn, also before the screen is gone.
+        requests.clear("desk", "four")
+        assertTrue(requests.add(request("work", "three")))
+        assertTrue(requests.takeScreen("work"))
+        requests.leaveScreen("desk")
+        assertTrue("an old screen closing doesn't free it", requests.busyFor("desk"))
+        requests.clear("work", "three")
+        requests.leaveScreen("work")
+        assertTrue(!requests.busyFor("desk"))
+    }
+
+    @Test
     fun `recreation keeps edits only for the same capture`() {
         val model = CaptureModel()
         val first = model.edits("pc", "one", "scan")

@@ -529,6 +529,10 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     assert!(unpin_rail_device("abc"));
     assert!(!unpin_rail_device("abc"));
     assert!(rail_devices().is_empty());
+    set_pc_audio_phones(vec!["abc".into(), "def".into()]);
+    assert!(forget_pc_audio_phone("abc"));
+    assert!(!forget_pc_audio_phone("abc"));
+    assert_eq!(pc_audio_phones(), ["def"]);
     set_rail_pages(DEFAULT_RAIL_PAGES.iter().map(|&p| p.to_owned()).collect());
     assert!(rail_pages().is_empty(), "the default order is kept as empty");
     set_hidden_rail_pages(&["Deck".into(), "home".into(), "settings".into(), "calls".into(), "deck".into()]);
