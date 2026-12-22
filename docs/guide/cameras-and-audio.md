@@ -149,6 +149,8 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
    - If you chose **MP3**, **WAV**, or **FLAC** in PC **Settings › Files › Voice recordings** (instead of the default **M4A**), your PC automatically converts the audio file upon arrival.
    - If you added markers during the recording, NectarLink writes a companion `<filename>.markers.txt` file right beside the audio file listing every marker's timestamp and label.
    - If your PC is offline when you finish recording, the voice note stays saved on your phone and is sent automatically as soon as your PC reconnects.
+   - If the app is closed while recording (Android ended it, or the battery ran out), the next start brings back what was recorded until then. It waits in the list; tap **Send** to send it.
+   - **Delete** can be undone for a few seconds.
 
 ## What the Options Do
 

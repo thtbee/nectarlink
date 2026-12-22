@@ -660,6 +660,12 @@
     <string name="recorder_start">Start recording</string>
     <string name="recorder_pause">Pause</string>
     <string name="recorder_resume">Resume</string>
+    <string name="recorder_no_microphone">The microphone isn\'t available. Another app may be using it.</string>
+    <string name="recorder_silenced">Another app or a call is using the microphone</string>
+    <string name="recorder_ended_early">The recording ended early. Everything up to then is saved.</string>
+    <string name="recorder_not_saved">The recording couldn\'t be finished. Make some room on this phone: NectarLink tries again the next time it starts.</string>
+    <string name="recorder_deleted">Recording deleted</string>
+    <string name="recorder_name">Recording, %1$s</string>
     <string name="recorder_marker_hint">Marker label (optional)</string>
     <string name="recorder_add_marker">Add marker</string>
     <string name="recorder_marker_default">Marker %1$d</string>

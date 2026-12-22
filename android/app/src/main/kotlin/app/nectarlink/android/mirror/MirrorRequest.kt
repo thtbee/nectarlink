@@ -157,7 +157,7 @@ object MirrorRequests {
             .putExtra("pcName", pcName)
             .addFlags(CONSENT_INTENT_FLAGS)
 
-    private fun inForeground(context: Context): Boolean {
+    internal fun inForeground(context: Context): Boolean {
         val am = context.getSystemService(android.app.ActivityManager::class.java)
         return am?.runningAppProcesses?.any {
             it.pid == android.os.Process.myPid() &&
