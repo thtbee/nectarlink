@@ -19,8 +19,9 @@ use sha2::{Digest, Sha256};
 
 use super::{health, send};
 
-/// Zero bits the daily count's proof needs: a few milliseconds.
-pub const PROOF_BITS: u32 = 16;
+/// Zero bits the daily count's proof needs: a few milliseconds. Fewer in
+/// tests, which run unoptimized.
+pub const PROOF_BITS: u32 = if cfg!(test) { 8 } else { 16 };
 const FILE: &str = "count.json";
 /// Where the install's count ID is kept, beside [`FILE`].
 const ID_FILE: &str = "count-id";
