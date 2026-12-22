@@ -138,6 +138,12 @@ Large files are copied in the background, so the folder keeps working meanwhile.
 
 If the folder opens but listing it fails with **Permission denied**, the phone has not allowed storage access: repeat step 1. The mount belongs to your user, so run `ls` and other tools as yourself rather than with `sudo`.
 
+### Mounting Phone Storage on a Mac
+
+Do steps 1 and 2 of the Windows instructions on your phone, then turn on **Show the phone in Finder** on your phone's card in **Settings › Files**. The phone shows in Finder at `~/Nectarlink/<Phone name>`.
+
+A folder you eject in Finder comes back the next time the phone connects, or at once with **Open** on the phone's card. Files opened from it are checked by macOS the way downloads are. Files Finder keeps for itself (`.DS_Store`, and names starting with `._`) don't go to the phone, and ones already on its card aren't shown. If NectarLink ends unexpectedly, the folder stays in Finder without answering until NectarLink starts again.
+
 ### Browsing PC Files from Your Phone ("Your PC in your pocket")
 
 1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, then turn on **See this PC's folders** (`pc_folders`) on your phone's card there. Each device has its own switch.

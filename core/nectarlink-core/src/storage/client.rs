@@ -830,37 +830,7 @@ pub(crate) async fn write_with_id(
         return Err(Error::Protocol("invalid storage write offer".into()));
     }
 
-    let header =
-        StreamHeader { svc: storage::SERVICE.into(), op: storage::OP_WRITE.into(), v: storage::VERSION };
-    let header_env = Envelope::new(types::STREAM, &header)?;
-    let offer_env = Envelope::new(types::STORAGE_WRITE, &offer)?.with_id(1);
-    // A write resumed right after one was cut off can find the phone still
-    // finishing the first with the file: it answers BUSY, and that clears in a
-    // moment, so the offer is made again for a few seconds before giving up.
-    let busy_until = tokio::time::Instant::now() + BUSY_RETRY_FOR;
-    let (mut send, mut recv, accept) = loop {
-        let (mut send, mut recv) = session.open_bi().await?;
-        write_frame(&mut send, &header_env.to_cbor()).await?;
-        write_frame(&mut send, &offer_env.to_cbor()).await?;
-
-        let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
-            Ok(Ok(Some(b))) => b,
-            Ok(Ok(None)) => return Err(Error::Offline),
-            Ok(Err(e)) => return Err(e.into()),
-            Err(_) => return Err(Error::Timeout),
-        };
-        let accept_env = Envelope::from_cbor(&accept_bytes)?;
-        match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
-            Ok(accept) => break (send, recv, accept),
-            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
-                if tokio::time::Instant::now() < busy_until =>
-            {
-                let _ = send.finish();
-                tokio::time::sleep(BUSY_RETRY_EVERY).await;
-            }
-            Err(e) => return Err(e.into()),
-        }
-    };
+    let (mut send, recv, accept) = offer_write(session, &offer).await?;
     let start = accept.have.min(size);
     let target_end = stop_after.map_or(size, |limit| limit.min(size));
 
@@ -913,6 +883,51 @@ pub(crate) async fn write_with_id(
         return Err(Error::Offline);
     }
 
+    end_write(send, recv, size).await
+}
+
+/// Offers a file to the phone on a stream of its own; returns the stream and
+/// how much of it the phone has.
+async fn offer_write(
+    session: &Arc<Session>,
+    offer: &StorageWriteOffer,
+) -> Result<(SendStream, RecvStream, StorageWriteAccept)> {
+    let header =
+        StreamHeader { svc: storage::SERVICE.into(), op: storage::OP_WRITE.into(), v: storage::VERSION };
+    let header_env = Envelope::new(types::STREAM, &header)?;
+    let offer_env = Envelope::new(types::STORAGE_WRITE, offer)?.with_id(1);
+    // A write resumed right after one was cut off can find the phone still
+    // finishing the first with the file: it answers BUSY, and that clears in a
+    // moment, so the offer is made again for a few seconds before giving up.
+    let busy_until = tokio::time::Instant::now() + BUSY_RETRY_FOR;
+    loop {
+        let (mut send, mut recv) = session.open_bi().await?;
+        write_frame(&mut send, &header_env.to_cbor()).await?;
+        write_frame(&mut send, &offer_env.to_cbor()).await?;
+
+        let accept_bytes = match tokio::time::timeout(STREAM_TIMEOUT, read_frame(&mut recv)).await {
+            Ok(Ok(Some(b))) => b,
+            Ok(Ok(None)) => return Err(Error::Offline),
+            Ok(Err(e)) => return Err(e.into()),
+            Err(_) => return Err(Error::Timeout),
+        };
+        let accept_env = Envelope::from_cbor(&accept_bytes)?;
+        match accept_env.expect_body::<StorageWriteAccept>(types::STORAGE_WRITE_ACCEPT) {
+            Ok(accept) => return Ok((send, recv, accept)),
+            Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Busy, .. })
+                if tokio::time::Instant::now() < busy_until =>
+            {
+                let _ = send.finish();
+                tokio::time::sleep(BUSY_RETRY_EVERY).await;
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
+}
+
+/// Ends an upload whose bytes are all sent: waits until the phone has put the
+/// file of `size` bytes in its place.
+async fn end_write(mut send: SendStream, mut recv: RecvStream, size: u64) -> Result<StorageWriteDone> {
     send.finish().map_err(|_| Error::Offline)?;
     let done_bytes = match tokio::time::timeout(answer_wait(size), read_frame(&mut recv)).await {
         Ok(Ok(Some(b))) => b,
@@ -923,4 +938,39 @@ pub(crate) async fn write_with_id(
     let done_env = Envelope::from_cbor(&done_bytes)?;
     let done: StorageWriteDone = done_env.expect_body(types::STORAGE_WRITE_DONE)?;
     Ok(done)
+}
+
+/// Uploads `size` bytes to `path` on `session` as they come in on `pieces`,
+/// without a file on this side. The phone puts the file in its place only once
+/// all of them are there, so one that breaks off changes nothing.
+pub(crate) async fn write_pieces(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    path: String,
+    size: u64,
+    mut pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
+) -> Result<StorageWriteDone> {
+    let offer = StorageWriteOffer { id: new_upload_id(), path, size, modified: None, blake3: None };
+    if !offer.is_valid() {
+        return Err(Error::Protocol("invalid storage write offer".into()));
+    }
+    if !peer_offers(shared, &session.peer, STORAGE_WRITE)? {
+        return Err(Error::Unsupported);
+    }
+    if !pc_allows(shared, &session.peer)? {
+        return Err(Error::Denied);
+    }
+    let (mut send, recv, _) = offer_write(session, &offer).await?;
+    let mut sent = 0u64;
+    while let Some(piece) = pieces.recv().await {
+        sent += piece.len() as u64;
+        if sent > size {
+            return Err(Error::Protocol("more bytes than announced".into()));
+        }
+        send.write_chunk(Bytes::from(piece)).await.map_err(|_| Error::Offline)?;
+    }
+    if sent != size {
+        return Err(Error::Io(std::io::ErrorKind::UnexpectedEof.into()));
+    }
+    end_write(send, recv, size).await
 }

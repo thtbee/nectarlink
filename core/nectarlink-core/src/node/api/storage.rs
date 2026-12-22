@@ -123,6 +123,20 @@ impl Node {
         self.storage_write_with_id(peer, path, source, None, None).await
     }
 
+    /// Uploads `size` bytes to `path` on a connected phone (`storage.write`) as
+    /// they arrive on `pieces`. Closing `pieces` early stops it, with nothing
+    /// changed on the phone.
+    pub async fn storage_write_pieces(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        size: u64,
+        pieces: tokio::sync::mpsc::Receiver<Vec<u8>>,
+    ) -> Result<crate::StorageWriteDone> {
+        let session = self.connected(&peer)?;
+        crate::storage::write_pieces(&self.shared, &session, path.into(), size, pieces).await
+    }
+
     /// Uploads a local file to `path` on a connected phone (`storage.write`),
     /// reusing `id` when resuming an interrupted upload.
     pub async fn storage_write_with_id(

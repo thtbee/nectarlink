@@ -28,8 +28,15 @@ unsafe extern "C" {
         value_callbacks: *const c_void,
     ) -> *mut c_void;
     fn CFDictionarySetValue(the_dict: *mut c_void, key: *const c_void, value: *const c_void);
+    fn CFNumberCreate(alloc: *const c_void, number_type: isize, value: *const c_void) -> *const c_void;
     fn CFRelease(cf: *const c_void);
 }
+
+/// `kCFNumberSInt32Type`.
+const K_CF_NUMBER_SINT32: isize = 3;
+/// `MNT_NOSUID | MNT_NODEV | MNT_QUARANTINE` (`<sys/mount.h>`): files from the
+/// phone are checked when they're opened, as any download is.
+const MOUNT_FLAGS: i32 = 0x0000_0008 | 0x0000_0010 | 0x0000_0400;
 
 #[link(name = "NetFS", kind = "framework")]
 unsafe extern "C" {
@@ -52,6 +59,16 @@ fn cf_str(s: &str) -> Option<*const c_void> {
 }
 
 pub(super) fn netfs_mount_webdav(port: u16, mount_path: &Path, user: &str, pass: &str) -> Result<(), i32> {
+    netfs_mount(port, mount_path, user, pass, Some(MOUNT_FLAGS)).or_else(|status| {
+        tracing::warn!(
+            status,
+            "couldn't mount with the flags for files from elsewhere; mounting without them"
+        );
+        netfs_mount(port, mount_path, user, pass, None)
+    })
+}
+
+fn netfs_mount(port: u16, mount_path: &Path, user: &str, pass: &str, flags: Option<i32>) -> Result<(), i32> {
     let url_str = cf_str(&format!("http://127.0.0.1:{port}/")).ok_or(-1)?;
     // SAFETY: `url_str` is a valid CFString.
     let url = unsafe { CFURLCreateWithString(std::ptr::null(), url_str, std::ptr::null()) };
@@ -133,6 +150,22 @@ pub(super) fn netfs_mount_webdav(port: u16, mount_path: &Path, user: &str, pass:
         }
     }
 
+    if !mount_opts.is_null()
+        && let Some(flags) = flags
+        && let Some(k) = cf_str("MountFlags")
+    {
+        // SAFETY: `mount_opts` and `k` are valid CF objects, and `flags` is an
+        // i32 as the number type says; the dictionary keeps its own references.
+        unsafe {
+            let number = CFNumberCreate(std::ptr::null(), K_CF_NUMBER_SINT32, (&raw const flags).cast());
+            if !number.is_null() {
+                CFDictionarySetValue(mount_opts, k, number);
+                CFRelease(number);
+            }
+            CFRelease(k);
+        }
+    }
+
     let mut mountpoints: *const c_void = std::ptr::null();
     // SAFETY: all CF arguments are valid non-null (or nullable options) for `NetFSMountURLSync`.
     let rc = unsafe {
@@ -169,6 +202,20 @@ pub(super) fn generate_mount_credentials() -> (String, String) {
 pub(super) fn format_basic_auth(user: &str, pass: &str) -> String {
     let creds = format!("{user}:{pass}");
     format!("Basic {}", data_encoding::BASE64.encode(creds.as_bytes()))
+}
+
+/// Whether the phone's folder is mounted at `path` right now.
+pub(super) fn is_webdav_mount(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(path) = CString::new(path.as_os_str().as_bytes()) else { return false };
+    // SAFETY: `statfs` is plain data, for which all zeros is a valid value.
+    let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `path` is NUL-terminated and `stats` is valid for the call.
+    if unsafe { libc::statfs(path.as_ptr(), &raw mut stats) } != 0 {
+        return false;
+    }
+    let kind: Vec<u8> = stats.f_fstypename.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
+    kind == b"webdav"
 }
 
 fn is_mounted(mount_path: &Path) -> bool {

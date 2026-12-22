@@ -211,6 +211,14 @@ UNNotificationAttachment *attachment(NSString *path)
     return picture;
 }
 
+// Deletes the copies made for a notification that was replaced or cleared
+// before macOS took them.
+void removeAttachmentCopies(UNNotificationContent *content)
+{
+    for (UNNotificationAttachment *picture in content.attachments)
+        [NSFileManager.defaultManager removeItemAtURL:picture.URL error:nil];
+}
+
 void removeWhere(NSString *device)
 {
     [center() getDeliveredNotificationsWithCompletionHandler:^(NSArray<UNNotification *> *delivered) {
@@ -390,6 +398,8 @@ void nl_mac_notify_post(const char *request_json)
             }
             if (current)
                 [center() addNotificationRequest:request withCompletionHandler:nil];
+            else
+                removeAttachmentCopies(content);
         };
         if (category.length > 0)
             withCategory(category, json, add);

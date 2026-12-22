@@ -298,6 +298,25 @@ pub fn folder_names<'a>(
 
 /// Opens a paired phone's sync root folder in File Explorer.
 pub fn open_in_explorer(device: DeviceId) -> Result<(), String> {
+    // It may have been ejected in Finder: it's mounted again first, which takes
+    // a moment, so not on the thread that asked.
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::thread::Builder::new().name("storage-open".into()).spawn(move || {
+            platform::storage::bring_back(device);
+            if let Err(e) = open_folder(device) {
+                tracing::warn!(error = %e, "can't open a phone's folder");
+            }
+        });
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        open_folder(device)
+    }
+}
+
+fn open_folder(device: DeviceId) -> Result<(), String> {
     let path = sync_root_path_for(device)
         .ok_or_else(|| crate::i18n::tr!("Storage", "Phone storage folder is not available"))?;
     if !path.exists() {
