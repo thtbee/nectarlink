@@ -109,8 +109,8 @@ Rectangle {
                 ctx.strokeStyle = primaryGlow
                 ctx.lineWidth = 2.0
                 ctx.beginPath()
-                ctx.moveTo(cx - 64, cy)
-                ctx.lineTo(cx + 64, cy)
+                ctx.moveTo(cx - 60, cy)
+                ctx.lineTo(cx + 60, cy)
                 ctx.stroke()
 
                 drawStyledHex(ctx, cx - 88, cy, 32, primarySoft, primaryHex, 2.0)
@@ -126,8 +126,9 @@ Rectangle {
                 ctx.strokeStyle = primaryHex
                 ctx.lineWidth = 2.2
                 ctx.beginPath()
-                ctx.moveTo(cx - 76, cy)
-                ctx.lineTo(cx + 76, cy)
+                // Up to the cells, not over the glyphs in them.
+                ctx.moveTo(cx - 50, cy)
+                ctx.lineTo(cx + 50, cy)
                 ctx.stroke()
 
                 drawStyledHex(ctx, cx - 76, cy, 30, primarySoft, primaryHex, 2.0)
