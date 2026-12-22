@@ -22,6 +22,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.service.ForegroundServiceStart
+import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.android.ui.MainActivity
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -175,6 +176,8 @@ class WebcamService : LifecycleService() {
             return
         }
         lastNotification = fgFields
+        // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
+        NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
 
         val prevMaxZoom = prevSession.maxZoomRatio.coerceAtLeast(prevSession.minZoomRatio)
         _session.value = WebcamSession(
@@ -356,6 +359,7 @@ class WebcamService : LifecycleService() {
         lastNotification = null
         if (current === this) current = null
         runningEncoder?.stop()
+        NetworkAwake.release(this, AWAKE)
         _session.update {
             it.copy(
                 active = false,
@@ -377,6 +381,8 @@ class WebcamService : LifecycleService() {
         private const val TAG = "WebcamService"
         private const val CHANNEL = "webcam"
         private const val NOTIFICATION_ID = 8
+        private const val AWAKE = "webcam"
+        private const val AWAKE_MAX_MS = 4 * 60 * 60 * 1000L
 
         private const val ACTION_START = "app.nectarlink.android.webcam.START"
         private const val ACTION_STOP = "app.nectarlink.android.webcam.STOP"

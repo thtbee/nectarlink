@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.service.ForegroundServiceStart
+import app.nectarlink.android.service.NetworkAwake
 import app.nectarlink.core.MirrorSendResult
 import app.nectarlink.core.VideoPacketKind
 import app.nectarlink.core.mirrorAudioConfig
@@ -132,6 +133,8 @@ class MicService : Service() {
             return
         }
         running = true
+        // With the screen off the phone would doze, miss the PC's keep-alives and be dropped.
+        NetworkAwake.hold(this, AWAKE, AWAKE_MAX_MS)
         _streaming.value = pcId
         val token = Any().also { current = it }
         // One microphone stream at a time: an older one still winding down finishes first.
@@ -221,6 +224,7 @@ class MicService : Service() {
         if (current !== token) return
         current = null
         running = false
+        NetworkAwake.release(this, AWAKE)
         _streaming.value = null
         job = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -253,6 +257,7 @@ class MicService : Service() {
         current = null
         main.removeCallbacksAndMessages(null)
         scope.cancel()
+        NetworkAwake.release(this, AWAKE)
         _streaming.value = null
         super.onDestroy()
     }
@@ -261,6 +266,8 @@ class MicService : Service() {
         private const val TAG = "MicService"
         private const val CHANNEL = "mic"
         private const val NOTIFICATION_ID = 9
+        private const val AWAKE = "mic"
+        private const val AWAKE_MAX_MS = 4 * 60 * 60 * 1000L
         private const val RATE = 48_000
 
         /** 10 ms of 16-bit mono at [RATE]. */

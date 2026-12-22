@@ -196,15 +196,17 @@ class PhoneMedia(context: Context, private val onChange: (List<MediaPlayer>) -> 
 
     private fun publishNow() {
         scheduled = false
-        val snapshots = watched.keys
-            .mapNotNull(::snapshot)
-            .sortedWith(
-                compareByDescending<ControllerSnapshot> { it.playing }
-                    .thenByDescending { it.updated },
-            )
-            .take(MAX_PLAYERS)
+        val sessions = watched.keys.toList()
         worker.execute {
             if (!running) return@execute
+            // Each is two calls to the system, one of which brings the cover along.
+            val snapshots = sessions
+                .mapNotNull { runCatching { snapshot(it) }.getOrNull() }
+                .sortedWith(
+                    compareByDescending<ControllerSnapshot> { it.playing }
+                        .thenByDescending { it.updated },
+                )
+                .take(MAX_PLAYERS)
             val ids = mutableMapOf<String, MediaController>()
             var topPlayingSeed: UInt? = null
             var firstSeed: UInt? = null
