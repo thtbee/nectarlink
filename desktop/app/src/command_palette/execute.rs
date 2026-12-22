@@ -251,7 +251,7 @@ fn ring_device_from_palette(device: DeviceId) {
 
 fn open_voice_recordings(device: DeviceId) {
     let data_dir = &core_host::host().data_dir;
-    let settings = Settings::load(data_dir);
+    let settings = crate::settings::saved(data_dir);
     let folder = crate::recordings::effective_folder(settings.recordings_folder.as_deref());
     let _ = std::fs::create_dir_all(&folder);
     crate::transfers::open(&folder);
@@ -322,7 +322,7 @@ fn execute_phone_toggle(rest: &str) {
             )
         }
         "ringer" => {
-            let mode = parts.get(2).copied().unwrap_or("normal");
+            let mode = parts.get(2).copied().unwrap_or(nectarlink_core::ringer_modes::RING);
             let desc = match mode {
                 "silent" => tr!("CommandPalette", "Ringer set to silent"),
                 "vibrate" => tr!("CommandPalette", "Ringer set to vibrate"),

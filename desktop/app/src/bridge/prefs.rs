@@ -1134,7 +1134,9 @@ impl qobject::Preferences {
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
         }
-        let disk = Settings::load(&core_host::host().data_dir);
+        // With the changes still on their way to the file: one the user just
+        // made here must not be set back to what the file says.
+        let disk = crate::settings::planned(&core_host::host().data_dir);
         let disk_theme = QString::from(disk.theme.name());
         let disk_mode = QString::from(match disk.color_mode {
             ColorMode::System => "system",

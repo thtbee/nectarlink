@@ -568,3 +568,31 @@ fn a_remembered_value_is_saved_over_one_edited_into_the_file() {
     assert!(!on_disk.popups_paused, "remembered as not paused");
     assert_eq!(on_disk.phone_sound_volume, start.phone_sound_volume);
 }
+
+#[test]
+fn a_choice_on_its_way_to_the_file_is_already_planned() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let _store = ScopedStore::new();
+    let store = SCOPED_STORE.with(|scoped| scoped.borrow().clone()).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    saved(dir.path());
+    let (reached, may_go) =
+        (std::sync::Arc::new(AtomicBool::new(false)), std::sync::Arc::new(AtomicBool::new(false)));
+    let (hook_reached, hook_go) = (reached.clone(), may_go.clone());
+    *store.pause.lock().unwrap() = Some(std::sync::Arc::new(move |at: Pause| {
+        if at == Pause::WriterTookChanges {
+            hook_reached.store(true, SeqCst);
+            wait_for(&hook_go);
+        }
+    }));
+    save_in_background(dir.path(), |s| s.color_mode = ColorMode::Dark);
+    wait_for(&reached);
+    // The writer has it and hasn't written it yet.
+    assert_ne!(Settings::load(dir.path()).color_mode, ColorMode::Dark);
+    assert_eq!(planned(dir.path()).color_mode, ColorMode::Dark);
+    may_go.store(true, SeqCst);
+    assert!(flush(std::time::Duration::from_secs(10)));
+    // Nor does a file that can't be read any more turn it into the defaults.
+    std::fs::write(Settings::path(dir.path()), "{ broken").unwrap();
+    assert_eq!(planned(dir.path()).color_mode, ColorMode::Dark);
+}

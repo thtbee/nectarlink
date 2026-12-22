@@ -17,7 +17,7 @@ use nectarlink_core::{ClipboardItemKind, DeviceId, LinkState, PhoneToggleValue, 
 use crate::{
     bridge::app::{describe, show_message},
     core_host,
-    search::{PinyinMatch, pinyin_finds},
+    search::{PinyinMatch, fold, pinyin_finds},
     settings::Settings,
     state::Changes,
 };
@@ -72,6 +72,8 @@ struct PaletteState {
     opened_at: Option<Instant>,
     last_open_ms: f64,
     candidates: Vec<PaletteCandidate>,
+    /// What a search looks through, one for each of `candidates`.
+    folded: Vec<Folded>,
     preferred_device: Option<DeviceId>,
 }
 
@@ -80,6 +82,7 @@ static STATE: Mutex<PaletteState> = Mutex::new(PaletteState {
     opened_at: None,
     last_open_ms: 0.0,
     candidates: Vec::new(),
+    folded: Vec::new(),
     preferred_device: None,
 });
 
@@ -104,6 +107,7 @@ pub fn open() {
         s.open = true;
         s.opened_at = Some(t0);
         s.last_open_ms = elapsed_ms;
+        s.folded = fold_all(&candidates);
         s.candidates = candidates;
     });
     core_host::host().hub.changed(Changes::PALETTE);
@@ -118,6 +122,8 @@ pub fn close() {
         s.opened_at = None;
         s.candidates.clear();
         s.candidates.shrink_to_fit();
+        s.folded.clear();
+        s.folded.shrink_to_fit();
         prev
     });
     if was_open {
@@ -154,8 +160,9 @@ pub(crate) fn search(query: &str) -> Vec<PaletteCandidate> {
     with_state(|s| {
         if s.candidates.is_empty() {
             s.candidates = build_candidates();
+            s.folded = fold_all(&s.candidates);
         }
-        filter_and_rank(&s.candidates, query)
+        rank_folded(&s.candidates, &s.folded, query)
     })
 }
 
