@@ -35,6 +35,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.nectarlink.android.R
 import app.nectarlink.android.media.PcFileSource
 import app.nectarlink.core.WatchFileOffer
+import kotlin.concurrent.thread
 
 /** A video file playing on the phone (Play on phone): whether it plays, and play or pause. */
 @Stable
@@ -84,6 +85,8 @@ internal class WatchPlayerSession(
     private val stopPlayer: () -> Unit,
     private val releasePlayer: () -> Unit,
     private val onDetachPrepared: (Long?) -> Unit,
+    /** Runs the player's stop and release, which wait for its own threads: never on the main one. */
+    private val inBackground: (() -> Unit) -> Unit = { it() },
 ) {
     var prepared: Boolean = false
         private set
@@ -125,10 +128,11 @@ internal class WatchPlayerSession(
             // Source close is idempotent; keep source-first release order explicit.
             closeSource()
         }
-        if (prepared) {
-            stopPlayer()
+        val stop = prepared
+        inBackground {
+            if (stop) stopPlayer()
+            releasePlayer()
         }
-        releasePlayer()
     }
 }
 
@@ -169,12 +173,13 @@ fun FileWatchView(
             clearSurface = { runCatching { player.setSurface(null) } },
             closeSource = { source.close() },
             stopPlayer = { runCatching { player.stop() } },
-            releasePlayer = { player.release() },
+            releasePlayer = { runCatching { player.release() } },
             onDetachPrepared = { pos ->
                 if (pos != null) playback.resumeAtMs = pos
                 if (playback.player === player) playback.player = null
                 playback.playing = false
             },
+            inBackground = { release -> thread(name = "watch-release") { release() } },
         )
         activeSession.current = session
         player.setAudioAttributes(

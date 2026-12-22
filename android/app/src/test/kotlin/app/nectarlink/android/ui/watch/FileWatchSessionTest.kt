@@ -84,6 +84,28 @@ class FileWatchSessionTest {
     }
 
     @Test
+    fun `the player is stopped and released in the background, after its source let go`() {
+        val events = mutableListOf<String>()
+        val later = mutableListOf<() -> Unit>()
+        val session = WatchPlayerSession(
+            surface = Any(),
+            readPositionMs = { null },
+            pausePlayer = {},
+            clearSurface = {},
+            closeSource = { events.add("closeSource") },
+            stopPlayer = { events.add("stop") },
+            releasePlayer = { events.add("release") },
+            onDetachPrepared = {},
+            inBackground = { later += it },
+        )
+        assertTrue(session.markPrepared())
+        session.dispose()
+        assertEquals(listOf("closeSource"), events)
+        later.single()()
+        assertEquals(listOf("closeSource", "stop", "release"), events)
+    }
+
+    @Test
     fun `mismatched surface destruction does not detach a newer player`() {
         val activeSurface = Any()
         val oldSurface = Any()
