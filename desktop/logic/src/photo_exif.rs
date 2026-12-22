@@ -362,6 +362,13 @@ pub fn apply_jpeg_rotation_to_file(path: &Path, quarter_turns: u8) -> bool {
     if tmp.write_all(&patched).is_err() || tmp.flush().is_err() {
         return false;
     }
+    // The temporary file is its owner's alone and new: the photo stays as
+    // readable as it was, and as old.
+    #[cfg(unix)]
+    let _ = tmp.as_file().set_permissions(meta.permissions());
+    if let Ok(modified) = meta.modified() {
+        let _ = tmp.as_file().set_modified(modified);
+    }
     tmp.persist(path).is_ok()
 }
 
@@ -455,6 +462,28 @@ mod tests {
         out.extend_from_slice(&tiff);
         out.extend_from_slice(&minimal_jpeg_body()[2..]);
         out
+    }
+
+    #[test]
+    fn a_turned_file_keeps_who_may_read_it_and_its_date() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("photo.jpg");
+        std::fs::write(&path, jpeg_with_exif(Endian::Little, Some(1), false)).unwrap();
+        let taken = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(taken).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        assert!(apply_jpeg_rotation_to_file(&path, 1));
+        let meta = std::fs::metadata(&path).unwrap();
+        assert_eq!(meta.modified().unwrap(), taken);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(meta.permissions().mode() & 0o777, 0o644);
+        }
     }
 
     #[test]
