@@ -585,6 +585,9 @@ pub mod qobject {
             action: &QString,
             param: &QString,
         );
+        /// Adds the automation rule Settings' editor made, as JSON.
+        #[qinvokable]
+        fn save_automation_rule(self: Pin<&mut Preferences>, rule: &QString);
         /// Removes an automation rule by ID.
         #[qinvokable]
         fn remove_automation_rule(self: Pin<&mut Preferences>, rule_id: &QString);
@@ -1981,6 +1984,19 @@ impl qobject::Preferences {
                 device: None,
             });
         }
+        let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
+        crate::settings::set_automation_rules(rules);
+        self.as_mut().set_automation_rules_json(QString::from(&json));
+        self.save();
+    }
+
+    pub fn save_automation_rule(mut self: Pin<&mut Self>, rule: &QString) {
+        let mut rules = crate::settings::automation_rules();
+        let id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
+        let Some(rule) = crate::automations::rule_from_editor(&String::from(rule), id) else {
+            return;
+        };
+        rules.push(rule);
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));

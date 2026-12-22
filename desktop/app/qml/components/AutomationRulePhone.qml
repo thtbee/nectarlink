@@ -2,15 +2,18 @@
 import QtQuick
 import app.nectarlink
 
-// Which phone a trigger-action rule is for, under its row in Settings,
-// Shortcuts and rules. Shown once there's something to choose, or when the
+// Which phone a trigger-action rule is for, in Settings, Shortcuts and rules:
+// under the row of a rule, and in the editor of a new one. Shown once there's something to choose, or when the
 // phone the rule names isn't paired any more.
 ListRow {
     id: row
-    // The rule as Preferences.automationRulesJson has it, and the paired
-    // devices as SettingsLogic lists them.
+    // The rule as Preferences.automationRulesJson has it (a new one has only
+    // its phone), and the paired devices as SettingsLogic lists them.
     property var rule: ({})
     property var devices: []
+
+    // The phone's ID, or "" for any.
+    signal picked(string device)
 
     readonly property var phones: devices.filter((d) => d.role !== "pc")
     readonly property string deviceId: rule.device || ""
@@ -22,10 +25,10 @@ ListRow {
     reason: gone ? qsTr("This rule's phone isn't paired any more, so it doesn't run. Choose another.") : ""
 
     Segmented {
-        objectName: "automationRulePhone:" + row.rule.id
+        objectName: "automationRulePhone:" + (row.rule.id || "new")
         options: [{ value: "", label: qsTr("Any phone") }]
             .concat(row.phones.map((p) => ({ value: p.id, label: p.name })))
         value: row.deviceId
-        onPicked: (value) => Preferences.setAutomationRuleDevice(row.rule.id, value)
+        onPicked: (value) => row.picked(value)
     }
 }

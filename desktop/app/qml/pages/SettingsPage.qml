@@ -535,7 +535,7 @@ Item {
         case "call_ringing": return qsTr("When phone rings")
         case "call_ended": return qsTr("When call ends")
         case "battery_low": return qsTr("When phone battery is low")
-        case "battery_charged": return qsTr("When phone is charged")
+        case "charging_started": return qsTr("When phone starts charging")
         default: return (t || "").replace(/_/g, " ")
         }
     }

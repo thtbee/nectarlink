@@ -1038,6 +1038,49 @@ Item {
             Preferences.automationRulesJson = "[]"
         }
 
+        function test_an_automation_rule_of_your_own() {
+            Preferences.automationRulesJson = "[]"
+            DeckController.pagesJson = JSON.stringify([{ id: "p", name: "Main", tiles: [{ id: "t-1", label: "Spotify" }] }])
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const at = (name) => findChild(page, name)
+            verify(at("automationRuleNew"))
+            at("automationRuleNew").clicked()
+            verify(at("automationRuleAdd").enabled, "it starts as a rule that can run")
+            verify(at("automationRuleWhen").options.every((o) => o.label.length > 0 && o.label.indexOf("_") < 0))
+
+            at("automationRuleWhen").picked("charging_started")
+            at("automationRuleDo").picked("run_command")
+            verify(!at("automationRuleAdd").enabled, "no command yet")
+            at("automationRuleCommand").text = " calc "
+            verify(at("automationRuleAdd").enabled)
+            at("automationRuleDo").picked("deck_tile")
+            verify(!at("automationRuleAdd").enabled, "no tile yet")
+            at("automationRuleTile").picked("t-1")
+            at("automationRuleAdd").clicked()
+
+            const rules = JSON.parse(Preferences.automationRulesJson)
+            compare(rules.length, 1)
+            compare([rules[0].trigger, rules[0].actionKind, rules[0].actionArg], ["charging_started", "deck_tile", "t-1"])
+            compare(rules[0].device, undefined, "any phone")
+            verify(!at("automationRulePhone:new").parent.parent.visible, "one phone at most: nothing to choose")
+            const row = firstIn(page, (i) => i.description === "Spotify")
+            verify(row, "the rule names its tile")
+
+            addPhone()
+            addPhone({ deviceId: "p2", name: "Galaxy" })
+            at("automationRuleNew").clicked()
+            tryVerify(() => at("automationRulePhone:new").parent.parent.visible)
+            at("automationRulePhone:new").picked("p2")
+            at("automationRuleAdd").clicked()
+            compare(JSON.parse(Preferences.automationRulesJson)[1].device, "p2")
+            const saved = at("automationRulePhone:" + JSON.parse(Preferences.automationRulesJson)[1].id)
+            compare(saved.value, "p2", "the same picker, under the rule")
+            Preferences.automationRulesJson = "[]"
+            DeckController.pagesJson = "[]"
+        }
+
         // The first item under `item` that `match` picks, depth first.
         function firstIn(item, match) {
             if (!item)
