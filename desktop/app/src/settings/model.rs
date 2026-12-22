@@ -508,6 +508,10 @@ pub struct Settings {
     /// PC audio to phone, Play on phone and Sound on phone (the phone still
     /// gets the sound). The name is from when only Play on phone did.
     pub mute_while_watched: bool,
+    /// More bass, treble and loudness in the PC's sound on a phone, for its
+    /// small speaker.
+    #[serde(default)]
+    pub boost_phone_speaker: bool,
     /// Outgoing PC screen share, with zero following the phone.
     pub pc_screen_resolution: i32,
     pub pc_screen_fps: i32,
@@ -1062,6 +1066,7 @@ impl Default for Settings {
             exclusive_playback: false,
             discord_presence: false,
             mute_while_watched: true,
+            boost_phone_speaker: false,
             pc_screen_resolution: 0,
             pc_screen_fps: 0,
             own_name: String::new(),

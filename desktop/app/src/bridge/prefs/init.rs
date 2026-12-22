@@ -85,6 +85,7 @@ impl qobject::Preferences {
         self.as_mut().set_discord_presence(settings.discord_presence);
         crate::discord_presence::set_enabled(settings.discord_presence);
         self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_boost_phone_speaker(settings.boost_phone_speaker);
         self.as_mut().set_pc_screen_resolution(crate::settings::sane_pc_screen_resolution(
             settings.pc_screen_resolution,
         ));
@@ -112,6 +113,7 @@ impl qobject::Preferences {
         self.as_mut().set_settings_layout_offer(settings.settings_layout_offer);
         self.as_mut().rust_mut().settings_layout_offer_done = settings.settings_layout_offer_done;
         crate::pc_mute::set_wanted(settings.mute_while_watched);
+        crate::pc_audio_stream::set_boost(settings.boost_phone_speaker);
         crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_notification_media(QString::from(&settings.notification_media));
@@ -539,6 +541,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_mute_while_watched_changed(|p| {
                 crate::pc_mute::set_wanted(p.mute_while_watched);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_boost_phone_speaker_changed(|p| {
+                crate::pc_audio_stream::set_boost(p.boost_phone_speaker);
                 p.save();
             })
             .release();

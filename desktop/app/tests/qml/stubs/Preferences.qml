@@ -511,6 +511,7 @@ QtObject {
     property int mirrorFps: 60
     property string mirrorQuality: "auto"
     property bool muteWhileWatched: false
+    property bool boostPhoneSpeaker: false
     property string networkInterface: ""
     property int notificationHistoryDays: 7
     property bool notificationSound: false

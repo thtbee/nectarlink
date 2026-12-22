@@ -121,6 +121,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "showChatAppsInMessages",
     "syncDnd",
     // Sound and media
+    "boostPhoneSpeaker",
     "discordPresence",
     "exclusivePlayback",
     "mediaActiveAtBottom",

@@ -159,6 +159,8 @@ SettingsSection {
                         onToggled: (on) => Preferences.streamPcAudioToPhone = on
                     }
                 }
+                Divider { width: parent.width }
+                SettingsSpeakerBoostRow { width: parent.width }
                 Divider { width: parent.width; visible: muteWhilePlayedRow.visible }
                 // This PC goes quiet while a phone plays its sound (#1082). On
                 // Linux only Play on phone and Sound on phone mute it; a Mac, nothing yet.

@@ -556,6 +556,7 @@ fn main() -> ExitCode {
     // NectarLink last stopped go back as they were.
     speakers::recover();
     pc_mute::set_wanted(settings.mute_while_watched);
+    pc_audio_stream::set_boost(settings.boost_phone_speaker);
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);

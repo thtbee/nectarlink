@@ -124,6 +124,7 @@ pub mod qobject {
         /// Mute this PC while a phone plays its sound (#1082): Stream PC audio
         /// to phone, Play on phone or Sound on phone.
         #[qproperty(bool, mute_while_watched, cxx_name = "muteWhileWatched")]
+        #[qproperty(bool, boost_phone_speaker, cxx_name = "boostPhoneSpeaker")]
         #[qproperty(i32, pc_screen_resolution)]
         #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
         /// This PC's name on other devices, or "" for its hostname (#648).
@@ -861,6 +862,7 @@ pub struct PreferencesRust {
     exclusive_playback: bool,
     discord_presence: bool,
     mute_while_watched: bool,
+    boost_phone_speaker: bool,
     pc_screen_resolution: i32,
     pc_screen_fps: i32,
     own_name: QString,
@@ -2106,6 +2108,7 @@ impl qobject::Preferences {
             exclusive_playback: p.exclusive_playback,
             discord_presence: p.discord_presence,
             mute_while_watched: p.mute_while_watched,
+            boost_phone_speaker: p.boost_phone_speaker,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
             own_name: String::from(&p.own_name).trim().to_owned(),
