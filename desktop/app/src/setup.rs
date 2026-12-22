@@ -726,32 +726,36 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The window's QR code for the Android app, as an SVG data URL.
-pub fn android_qr(dark: &str, light: &str) -> String {
-    match crate::qr::encode(ANDROID_URL) {
-        Ok(qr) => format!(
-            "data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-2 -2 {s} {s}\" \
-             shape-rendering=\"crispEdges\"><rect x=\"-2\" y=\"-2\" width=\"{s}\" height=\"{s}\" fill=\"{light}\"/>\
-             <path d=\"{path}\" fill=\"{dark}\"/></svg>",
-            s = qr.size + 4,
-            path = qr.path,
-            light = light.replace('#', "%23"),
-            dark = dark.replace('#', "%23"),
-        ),
-        Err(_) => String::new(),
-    }
+/// How many pixels a side [`android_qr`] is: what the window asks for.
+const QR_SIDE: usize = 248;
+
+/// The window's QR code for the Android app, as a PNG data URL. `dark` and
+/// `light` are its colors (red, green, blue).
+pub fn android_qr(dark: [u8; 3], light: [u8; 3]) -> String {
+    let Ok(pixels) = crate::qr::pixels(ANDROID_URL, QR_SIDE, 2) else { return String::new() };
+    let bgra = pixels
+        .into_iter()
+        .flat_map(|is_dark| {
+            let [r, g, b] = if is_dark { dark } else { light };
+            [b, g, r, 0xFF]
+        })
+        .collect();
+    png_url(&crate::platform::image::Bitmap { width: QR_SIDE as u32, height: QR_SIDE as u32, bgra })
 }
 
 /// The app icon as a PNG data URL, at `size` pixels.
 pub fn icon_url(size: usize) -> String {
-    use data_encoding::BASE64;
     let mut bgra = crate::mark::render(size);
     for px in bgra.as_chunks_mut::<4>().0 {
         px.swap(0, 2);
     }
-    let bitmap = crate::platform::image::Bitmap { width: size as u32, height: size as u32, bgra };
-    crate::platform::image::encode_png(&bitmap)
-        .map(|png| format!("data:image/png;base64,{}", BASE64.encode(&png)))
+    png_url(&crate::platform::image::Bitmap { width: size as u32, height: size as u32, bgra })
+}
+
+/// `bitmap` as a PNG data URL, or "" if it can't be made.
+fn png_url(bitmap: &crate::platform::image::Bitmap) -> String {
+    crate::platform::image::encode_png(bitmap)
+        .map(|png| format!("data:image/png;base64,{}", data_encoding::BASE64.encode(&png)))
         .unwrap_or_default()
 }
 
@@ -838,9 +842,15 @@ mod tests {
     }
 
     #[test]
-    fn qr_is_an_svg_data_url() {
-        let url = android_qr("#2C1600", "#FFFFFF");
-        assert!(url.starts_with("data:image/svg+xml;utf8,<svg"));
-        assert!(url.contains("%232C1600"));
+    fn the_qr_code_is_a_png_in_the_colors_asked_for() {
+        let url = android_qr([0x2C, 0x16, 0x00], [0xFF, 0xFF, 0xFF]);
+        let png = url.strip_prefix("data:image/png;base64,").expect("a PNG data URL");
+        let png = data_encoding::BASE64.decode(png.as_bytes()).unwrap();
+        let shown = crate::platform::image::decode(&png).unwrap();
+        assert_eq!((shown.width, shown.height), (QR_SIDE as u32, QR_SIDE as u32));
+        let expected = crate::qr::pixels(ANDROID_URL, QR_SIDE, 2).unwrap();
+        for (px, is_dark) in shown.bgra.as_chunks::<4>().0.iter().zip(expected) {
+            assert_eq!(*px, if is_dark { [0x00, 0x16, 0x2C, 0xFF] } else { [0xFF; 4] });
+        }
     }
 }
