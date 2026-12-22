@@ -233,9 +233,9 @@ SettingsSection {
                     Segmented {
                         anchors.verticalCenter: parent.verticalCenter
                         options: [
-                            { value: "30", label: qsTranslate("SettingsPage", "30d") },
-                            { value: "90", label: qsTranslate("SettingsPage", "90d") },
-                            { value: "365", label: qsTranslate("SettingsPage", "1y") },
+                            { value: "30", label: qsTranslate("SettingsPage", "30 days") },
+                            { value: "90", label: qsTranslate("SettingsPage", "90 days") },
+                            { value: "365", label: qsTranslate("SettingsPage", "1 year") },
                             { value: "0", label: qsTranslate("SettingsPage", "All") }
                         ]
                         value: String(Preferences.timelineRetentionDays)
@@ -389,7 +389,7 @@ SettingsSection {
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.trash
-                title: qsTranslate("SettingsPage", "Clear all local history & caches")
+                title: qsTranslate("SettingsPage", "Clear all local history and caches")
                 description: qsTranslate("SettingsPage", "Wipes local history and caches; keeps paired devices and settings.")
                 Button {
                     variant: "outline"

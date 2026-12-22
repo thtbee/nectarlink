@@ -58,13 +58,13 @@ use windows::{
                 GetWindowThreadProcessId, HICON, HMENU, HWND_TOPMOST, ICONINFO, IsIconic, IsWindow,
                 IsWindowVisible, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING, PostMessageW,
                 RegisterClassExW, RegisterWindowMessageW, SM_CXDOUBLECLK, SM_CXSMICON, SM_CYDOUBLECLK,
-                SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetTimer,
-                SetWindowLongW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON,
-                TrackPopupMenuEx, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP,
-                WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY, WM_LBUTTONDBLCLK,
-                WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST, WM_SETTINGCHANGE,
-                WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-                WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+                SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetForegroundWindow,
+                SetMenuDefaultItem, SetTimer, SetWindowLongW, SetWindowPos, ShowWindow, TPM_BOTTOMALIGN,
+                TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WINEVENT_OUTOFCONTEXT,
+                WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_HOTKEY,
+                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL, WM_POWERBROADCAST,
+                WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSEXW, WS_EX_NOACTIVATE,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     },
@@ -354,7 +354,7 @@ impl Tray {
     /// The menu reads this when it opens.
     pub fn set_notifications_paused(&self, _paused: bool) {}
 
-    /// Whether "Find my phone" is offered (a phone is paired).
+    /// Whether "Find phone" is offered (a phone is paired).
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         CAN_FIND_PHONE.with(|c| c.set(enabled));
     }

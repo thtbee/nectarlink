@@ -983,7 +983,7 @@ Item {
                 objectName: "clearButton"
                 width: parent.width
                 visible: page.actionManageable && !page.actionRemoved
-                variant: page.confirming === "clear_data" ? "fill" : "outline"
+                variant: page.confirming === "clear_data" ? "danger" : "outline"
                 iconPath: Icons.backspace
                 text: page.confirming === "clear_data"
                     ? qsTr("Clear all of %1's data").arg(page.actionApp ? page.actionApp.label : "")
@@ -1036,7 +1036,7 @@ Item {
                 // Not for an app that came with the phone: Android only takes its updates away. Remove is for those.
                 visible: page.canUninstall && !!page.actionApp && !(page.actionApp.userId > 0)
                     && !page.actionSystem && !page.actionRemoved
-                variant: page.confirming === "uninstall" ? "fill" : "outline"
+                variant: page.confirming === "uninstall" ? "danger" : "outline"
                 iconPath: Icons.trash
                 text: page.confirming === "uninstall"
                     ? qsTr("Uninstall it from %1").arg(page.deviceName)
@@ -1059,7 +1059,7 @@ Item {
                 objectName: "removeButton"
                 width: parent.width
                 visible: page.canListAll && page.actionManageable && page.actionSystem && !page.actionRemoved
-                variant: page.confirming === "remove" ? "fill" : "outline"
+                variant: page.confirming === "remove" ? "danger" : "outline"
                 iconPath: Icons.trash
                 text: page.confirming === "remove"
                     ? qsTr("Remove %1 from %2").arg(page.actionApp ? page.actionApp.label : "").arg(page.deviceName)

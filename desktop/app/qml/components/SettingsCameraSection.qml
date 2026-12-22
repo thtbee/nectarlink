@@ -96,14 +96,14 @@ SettingsSection {
                     description: Webcam.addonStatus !== ""
                         ? Webcam.addonStatus
                         : Webcam.addonRegistered
-                        ? qsTranslate("SettingsPage", "Registered for Zoom, Teams & Meet.")
+                        ? qsTranslate("SettingsPage", "Registered for Zoom, Teams and Meet.")
                         : Webcam.addonNeedsProgramFiles
                         ? qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
                         : Webcam.addonNeedsSignedApp
                         ? qsTranslate("SettingsPage", "Needs NectarLink signed with an Apple Developer ID, which this preview isn't yet. macOS only adds a camera from a signed app.")
                         : Qt.platform.os === "osx"
-                        ? qsTranslate("SettingsPage", "One-time setup for Zoom, Teams & Meet. macOS asks you to approve it.")
-                        : qsTranslate("SettingsPage", "One-time setup (admin required) for Zoom, Teams & Meet.")
+                        ? qsTranslate("SettingsPage", "One-time setup for Zoom, Teams and Meet. macOS asks you to approve it.")
+                        : qsTranslate("SettingsPage", "One-time setup (admin required) for Zoom, Teams and Meet.")
                     Row {
                         spacing: 12
                         Spinner {

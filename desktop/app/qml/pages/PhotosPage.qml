@@ -965,7 +965,7 @@ Item {
                 Button {
                     visible: page.selectedCount > 0
                     // As in the viewer and Files: it fills only when it asks.
-                    variant: page.confirmDelete ? "fill" : "tonal"
+                    variant: page.confirmDelete ? "danger" : "tonal"
                     id: gridDeleteButton
                     objectName: "gridDelete"
                     size: "sm"

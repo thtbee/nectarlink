@@ -29,7 +29,7 @@ pub fn tasks() -> [(&'static str, String, String); 5] {
             tr!("JumpList", "Send clipboard to phone"),
             tr!("JumpList", "Send what's currently copied on this PC to your phone"),
         ),
-        ("find-phone", tr!("JumpList", "Find my phone"), tr!("JumpList", "Make your paired phone ring")),
+        ("find-phone", tr!("JumpList", "Find phone"), tr!("JumpList", "Make your paired phone ring")),
         (
             "take-photo",
             tr!("JumpList", "Take photo with phone"),

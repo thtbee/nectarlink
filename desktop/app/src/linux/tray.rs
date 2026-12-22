@@ -741,7 +741,7 @@ impl Tray {
         crate::bridge::native::ffi::linux_tray_set_pause_label(label);
     }
 
-    /// Whether "Find my phone" is offered (a phone is paired).
+    /// Whether "Find phone" is offered (a phone is paired).
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         if let Ok(mut guard) = self.find_phone_enabled.lock() {
             *guard = enabled;

@@ -26,7 +26,7 @@ HomeCardFrame {
             visible: phoneControls.connected
             variant: "text"
             size: "sm"
-            text: sections.soundOpen ? qsTranslate("HomePage", "Less") : qsTranslate("HomePage", "Sound & display")
+            text: sections.soundOpen ? qsTranslate("HomePage", "Less") : qsTranslate("HomePage", "Sound and display")
             onClicked: sections.toggleSound()
         }
     ]

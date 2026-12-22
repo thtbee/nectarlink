@@ -192,7 +192,7 @@ these requests from that PC with `error { code: "PHONE_AWAY" }`:
 - sending or deleting texts, and placing calls;
 - changing its quick settings, except the PC's own activity hint.
 
-`device.ring` ("Find my phone") always works.
+`device.ring` ("Find phone") always works.
 
 While the phone can't tell (`unknown`), it asks its user "Allow once?"
 before refusing. Listing photos (`photos.albums`, `photos.list`,

@@ -253,7 +253,7 @@ Item {
             iconColor: Theme.isArtworkSeed ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
             label: Theme.isArtworkSeed
                 ? qsTranslate("NowPlaying", "Artwork color sync is on (click to turn off)")
-                : qsTranslate("NowPlaying", "Sync app colors & blur to playing artwork")
+                : qsTranslate("NowPlaying", "Sync app colors and blur to playing artwork")
             onClicked: {
                 Preferences.seed = Theme.isArtworkSeed ? "wallpaper" : "artwork"
             }

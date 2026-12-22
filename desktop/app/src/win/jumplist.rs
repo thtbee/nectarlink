@@ -39,7 +39,7 @@ pub fn tasks() -> [(&'static str, String, String); 5] {
         ),
         (
             "find-phone",
-            tr!("JumpList", "Find my phone"),
+            tr!("JumpList", "Find phone"),
             tr!("JumpList", "Make your phone ring, even on silent"),
         ),
         (

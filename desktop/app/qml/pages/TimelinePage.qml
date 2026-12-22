@@ -366,7 +366,7 @@ Item {
                         onClicked: page.confirmClearAll = false
                     }
                     Button {
-                        variant: "tonal"
+                        variant: "danger"
                         size: "sm"
                         iconPath: Icons.trash
                         text: qsTr("Clear timeline")

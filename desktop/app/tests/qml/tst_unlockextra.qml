@@ -30,7 +30,7 @@ Item {
             kinds: ["phone", "tablet"]
             rows: [
                 { toggle: "pc_actions", feature: "device.pc_actions", kinds: ["phone", "tablet"],
-                  title: "Lock, sleep & wake PC", description: "From the phone or its quick settings." },
+                  title: "Lock, sleep and wake PC", description: "From the phone or its quick settings." },
                 { toggle: "unlock", feature: "device.unlock", kinds: [] }
             ]
             extra: Component {

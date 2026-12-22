@@ -4,8 +4,9 @@ import app.nectarlink
 
 // A feature's device cards in Settings (#293): one card per paired device
 // the feature applies to, with that device's switches for it on this PC.
-// A switch the device hasn't allowed yet is greyed with the reason under
-// it and Ask on phone beside it; a pair it can't work on gets one quiet
+// A switch the device hasn't allowed yet is greyed with a button under it
+// that asks the device ("Allow Camera on Pixel 9"), or the reason when it
+// can't be asked; a pair it can't work on gets one quiet
 // line instead of a dead switch. Every state comes from the capability
 // matrix through SettingsLogic.
 Column {
@@ -157,18 +158,11 @@ Column {
                             dimmed: entry.blocked
                             reason: entry.reason
                             reasonMuted: entry.block !== null && (entry.block.kind === "partial" || entry.unsupported)
+                            action: entry.canAsk ? entry.block.askText : ""
+                            actionName: "ask:" + entry.row.toggle
+                            onActionClicked: cards.logic.ask(card.deviceId, entry.block.ask)
                             Row {
                                 spacing: 8
-                                Button {
-                                    objectName: "ask:" + entry.row.toggle
-                                    visible: entry.canAsk
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "text"
-                                    size: "sm"
-                                    text: cards.logic.askLabel(card.role)
-                                    Accessible.description: entry.reason
-                                    onClicked: cards.logic.ask(card.deviceId, entry.block.ask)
-                                }
                                 // The phone's storage in File Explorer, once it's on.
                                 Button {
                                     visible: entry.row.toggle === "storage" && entry.on && !entry.blocked
@@ -188,6 +182,8 @@ Column {
                                     Accessible.description: entry.reason
                                     // Still turns off while blocked.
                                     enabled: !entry.blocked || entry.on
+                                    // On but held back: it isn't working, so it doesn't look it.
+                                    opacity: entry.blocked ? 0.38 : 1
                                     checked: entry.on
                                     onToggled: (on) => AppController.setDeviceToggle(card.deviceId, entry.row.toggle, on)
                                     Connections {

@@ -1886,7 +1886,7 @@ Window {
                 ? qsTr("Will send when %1 is back").arg(DeviceList.deviceNameAt(0))
                 : qsTr("Will send when connected")
         }
-        return qsTr("Live calls, transfers & media")
+        return qsTr("Live calls, transfers and media")
     }
 
     Item {

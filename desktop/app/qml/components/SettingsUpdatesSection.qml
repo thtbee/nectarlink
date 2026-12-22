@@ -28,7 +28,7 @@ SettingsSection {
                 description: Updater.updateStatus.length > 0
                              ? Updater.updateStatus
                              : !Updater.canUpdate
-                             ? qsTranslate("SettingsPage", "This copy doesn't update itself: it runs from its folder, or it's the Mac app, which doesn't yet.")
+                             ? qsTranslate("SettingsPage", "This copy doesn't update itself. Get the installer to have updates.")
                              : Updater.updateCheckedAt > 0
                              ? qsTranslate("SettingsPage", "Last checked %1").arg(new Date(Updater.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                              : qsTranslate("SettingsPage", "Not checked yet.")

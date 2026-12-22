@@ -193,7 +193,7 @@ Item {
         ],
         control: [
             { toggle: "remote_input", icon: page.onMac ? StrokeIcons.settingsPointer : Icons.deck, kinds: ["phone", "tablet", "pc"],
-              title: page.onMac ? qsTr("Remote mouse and keyboard") : qsTr("Remote mouse, keyboard & Deck"),
+              title: page.onMac ? qsTr("Remote mouse and keyboard") : qsTr("Remote mouse, keyboard and Deck"),
               description: qsTr("Use this device to control this PC.") },
             { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
@@ -202,7 +202,7 @@ Item {
         ],
         lock_wake: [
             { toggle: "pc_actions", feature: "device.pc_actions", icon: StrokeIcons.power, kinds: ["phone", "tablet"],
-              title: qsTr("Lock, sleep & wake PC"), description: qsTr("From the phone or its quick settings.") },
+              title: qsTr("Lock, sleep and wake PC"), description: qsTr("From the phone or its quick settings.") },
             // Checked here for the header; its row is lockExtra's, with its setup.
             { toggle: "unlock", feature: "device.unlock", kinds: [] }
         ]
@@ -1578,7 +1578,7 @@ Item {
                 title: qsTr("Beside this PC")
                 newKey: "beside-this-pc"
                 description: deviceCard.isPc
-                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard & Deck for this PC there.")
+                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
                     : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Segmented {
                     options: [
@@ -2649,7 +2649,7 @@ Item {
                 width: parent.width
                 spacing: 10
                 Rectangle {
-                    width: parent.width - liveLog.width - parent.spacing
+                    width: parent.width - liveLog.width - liveLabel.width - 2 * parent.spacing
                     height: 36
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
                     color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
@@ -2681,10 +2681,17 @@ Item {
                         }
                     }
                 }
+                Txt {
+                    id: liveLabel
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "body"
+                    text: qsTr("Show new lines")
+                    TapHandler { onTapped: liveLog.flip() }
+                }
                 Toggle {
                     id: liveLog
                     anchors.verticalCenter: parent.verticalCenter
-                    label: qsTr("Live")
+                    label: liveLabel.text
                         checked: sheet.live
                         onToggled: (on) => sheet.live = on
                 }
@@ -2856,6 +2863,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     text: qsTr("Unpair")
                     onClicked: {
                             AppController.unpair(sheet.deviceId)
@@ -2906,6 +2914,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: sheet.confirmText.length > 0 ? sheet.confirmText : qsTr("Clear")
                     onClicked: {
@@ -2929,7 +2938,7 @@ Item {
             spacing: 16
             Txt {
                 width: parent.width
-                text: qsTr("Clear all local history & caches?")
+                text: qsTr("Clear all local history and caches?")
                 role: "headline"
                 wrapMode: Text.WordWrap
             }
@@ -2945,6 +2954,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Clear everything")
                     onClicked: {

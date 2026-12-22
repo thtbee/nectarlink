@@ -55,6 +55,11 @@ ModalLayer {
         card.forceActiveFocus(Qt.PopupFocusReason)
     }
 
+    function openNotes() {
+        Links.open("releases")
+        close()
+    }
+
     // `keyboard`: closed with Esc, so focus goes back to the button (and its
     // focus ring shows). Closed with the mouse, nothing keeps focus.
     function close(keyboard) {
@@ -170,7 +175,7 @@ ModalLayer {
                 required property var modelData
                 width: ListView.view.width
                 height: modelData.kind === "head" ? (modelData.first ? 28 : 36)
-                    : modelData.kind === "more" ? 24
+                    : modelData.kind === "more" ? 32
                     : itemText.implicitHeight + 6
 
                 Txt {
@@ -204,14 +209,18 @@ ModalLayer {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                 }
-                Txt {
+                // The rest of the list, in the full notes.
+                Button {
+                    objectName: "whatsNewMore"
                     visible: row.modelData.kind === "more"
                     anchors.left: parent.left
-                    anchors.leftMargin: 12
+                    anchors.leftMargin: 12 - padding / 2
                     anchors.verticalCenter: parent.verticalCenter
+                    variant: "text"
+                    size: "sm"
                     text: row.modelData.kind === "more" ? row.modelData.text : ""
-                    role: "caption"
-                    muted: true
+                    Accessible.description: qsTr("Release notes on GitHub")
+                    onClicked: panel.openNotes()
                 }
             }
 
@@ -241,10 +250,7 @@ ModalLayer {
                 size: "sm"
                 iconPath: Icons.openExternal
                 text: qsTr("Release notes on GitHub")
-                onClicked: {
-                    Links.open("releases")
-                    panel.close()
-                }
+                onClicked: panel.openNotes()
             }
         }
     }

@@ -571,7 +571,7 @@ Item {
         }
         FileDialog {
             id: handoffFilePicker
-            title: qsTr("Hand off & open on %1").arg(home.name)
+            title: qsTr("Hand off and open on %1").arg(home.name)
             fileMode: FileDialog.OpenFile
             onAccepted: TransferList.sendHandoff(home.deviceId, [selectedFile.toString()])
         }
@@ -820,8 +820,8 @@ Item {
 
             // Quick settings on the phone: the phone's toggles and this PC's
             // (Phone as speaker, Play on phone, Phone sound on this PC) side by
-            // side at every size, and Large opens Sound & display (ringer,
-            // volume, brightness). Its button opens and closes Sound & display
+            // side at every size, and Large opens Sound and display (ringer,
+            // volume, brightness). Its button opens and closes Sound and display
             // without changing the card's size (#1093).
             HomePhoneControlsCard {
                 id: phoneControls

@@ -19,6 +19,10 @@ Item {
     property real iconGap: lightIcon ? 16 : 14
     property real iconWeight: lightIcon ? Theme.iconLightWeight : Theme.iconWeight
     property real iconOpticalSize: lightIcon ? Theme.iconLightOpticalSize : 0
+    // A row that goes with the one above it: no icon of its own, its text in
+    // line with that row's.
+    property bool subRow: false
+    readonly property real textIndent: icon.visible || subRow ? iconSize + iconGap : 0
     property string title
     property string description
     // Why the row can't be used yet (#293), in the warning color under the
@@ -26,6 +30,11 @@ Item {
     // the row can't work on).
     property string reason
     property bool reasonMuted: false
+    // What would lift it, as a button under the description in place of the
+    // reason ("Allow Camera on Pixel 9"); `actionName` is its object name.
+    property string action
+    property string actionName
+    signal actionClicked()
     // Title and description at 0.62 while the row is blocked: still legible.
     property bool dimmed: false
     property bool stackBelow: false
@@ -40,7 +49,7 @@ Item {
     // The room under the title, stacked or not: a trailing Segmented with no
     // maxWidth wraps to it rather than run off the row. It doesn't follow the
     // stacking, so the two can't keep turning each other over.
-    readonly property real fullRoom: Math.max(0, width - (icon.visible ? iconSize + iconGap : 0))
+    readonly property real fullRoom: Math.max(0, width - textIndent)
 
     function fitTrailing() {
         const kids = trailingSlot.children
@@ -70,8 +79,8 @@ Item {
     Column {
         id: texts
         objectName: "rowTexts"
-        anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? row.iconGap : 0
+        anchors.left: parent.left
+        anchors.leftMargin: row.textIndent
         anchors.right: row.stackTrailing ? parent.right : trailingSlot.left
         anchors.rightMargin: row.stackTrailing ? 0 : 16
         y: row.stackTrailing ? 12 : Math.round((row.height - height) / 2)
@@ -109,13 +118,34 @@ Item {
             elide: Text.ElideNone
         }
         Txt {
-            visible: row.reason.length > 0
+            visible: row.reason.length > 0 && row.action.length === 0
             width: parent.width
             text: row.reason
             role: "bodySmall"
             color: row.reasonMuted ? Theme.surfaceContentVariant : Theme.warning
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
+        }
+        // Made only for the few rows that have one.
+        Loader {
+            active: row.action.length > 0
+            visible: active
+            width: parent.width
+            sourceComponent: Item {
+                implicitHeight: actionButton.height
+                Button {
+                    id: actionButton
+                    objectName: row.actionName
+                    // Its words in line with the description's.
+                    x: LayoutMirroring.enabled ? parent.width - width + padding / 2 : -padding / 2
+                    width: Math.min(implicitWidth, parent.width + padding / 2)
+                    variant: "text"
+                    size: "sm"
+                    text: row.action
+                    Accessible.description: row.reason
+                    onClicked: row.actionClicked()
+                }
+            }
         }
     }
     Item {

@@ -61,7 +61,7 @@ SettingsSection {
                 Divider { width: parent.width }
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.palette
+                    iconPath: Icons.resize
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "App size")
                     description: qsTranslate("SettingsPage", "Makes everything bigger, text included. Applies when you restart NectarLink.")
@@ -80,7 +80,7 @@ SettingsSection {
                 // #733: text only, live, on top of App size.
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.resize
+                    iconPath: Icons.text
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text size")
                     newKey: "text-size"
@@ -101,7 +101,7 @@ SettingsSection {
                 ListRow {
                     id: fontRow
                     width: parent.width
-                    iconPath: Icons.text
+                    subRow: true
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Font")
                     newKey: "font"
@@ -134,7 +134,7 @@ SettingsSection {
                     width: parent.width
                     readonly property bool platformExcluded: page.onMac
                     visible: !platformExcluded
-                    iconPath: Icons.brightness
+                    subRow: true
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text")
                     newKey: "text-drawing"

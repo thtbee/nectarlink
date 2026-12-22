@@ -615,6 +615,7 @@ Item {
                 }
                 Button {
                     id: confirmClearChat
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Clear chat")
                     onClicked: {
@@ -673,6 +674,7 @@ Item {
                 Button {
                     id: confirmDelete
                     objectName: "confirmDeleteNote"
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Delete")
                     onClicked: {

@@ -36,7 +36,7 @@ Each PC decides for itself what the other one may do, in that PC's card in Setti
 | **Files** | Settings › Files | On |
 | **Open links from this PC** | Settings › Files | On |
 | **Clipboard** | Settings › Clipboard | On |
-| **Remote mouse, keyboard & Deck** (**Remote mouse and keyboard** on macOS) | Settings › Control | Off (asks the first time) |
+| **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on macOS) | Settings › Control | Off (asks the first time) |
 
 With a switch off, what the other PC sends for it is refused and that PC is told why.
 

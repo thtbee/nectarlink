@@ -48,6 +48,7 @@ Column {
         id: callQuietRow
         visible: callMediaRows.effectiveMedia !== "nothing"
         width: parent.width
+        subRow: true
         title: qsTr("Not for calls my phone keeps quiet")
         description: qsTr("When Do Not Disturb, vibrate or silent keeps a call from ringing on your phone, media here keeps playing until you answer.")
         Toggle {

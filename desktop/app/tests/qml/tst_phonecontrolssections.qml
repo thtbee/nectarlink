@@ -5,7 +5,7 @@ import app.nectarlink
 
 // Home's Phone controls at each size (#1093): this PC's three toggles
 // (Phone as speaker, Play on phone, Phone sound on this PC) show at every
-// size, Small included, beside the phone's own. Sound & display opens and
+// size, Small included, beside the phone's own. Sound and display opens and
 // closes at any size and never changes the card's saved size, so closing it
 // puts the card back as it was; only a new size changes what it shows.
 //
@@ -51,7 +51,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 variant: "text"
                 size: "sm"
-                text: sections.soundOpen ? "Less" : "Sound & display"
+                text: sections.soundOpen ? "Less" : "Sound and display"
                 onClicked: sections.toggleSound()
             }
         ]
@@ -109,7 +109,7 @@ Item {
             verify(!sections.soundOpen)
             verify(!sections.soundShown)
             verify(!sections.extrasShown, "Small is the toggles")
-            compare(soundButton.text, "Sound & display")
+            compare(soundButton.text, "Sound and display")
 
             mouseClick(soundButton)
             verify(sections.soundOpen)
@@ -130,7 +130,7 @@ Item {
 
         function test_large_opens_it_and_less_closes_it_for_now() {
             setSize("l")
-            verify(sections.soundOpen, "Large shows Sound & display")
+            verify(sections.soundOpen, "Large shows Sound and display")
             compare(soundButton.text, "Less")
             const before = Preferences.homeOps.length
             mouseClick(soundButton)

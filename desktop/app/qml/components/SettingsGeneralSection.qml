@@ -71,7 +71,7 @@ SettingsSection {
                         x: startupPairRow.splitCols && LayoutMirroring.enabled ? (parent.width - width) : 0
                         y: startupPairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
                         width: startupPairRow.colWidth
-                        iconPath: StrokeIcons.play
+                        iconPath: StrokeIcons.power
                         title: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Start with Windows") : qsTranslate("SettingsPage", "Start at login")
                         description: Preferences.hideTrayIcon
                             ? qsTranslate("SettingsPage", "Launch in the background when you sign in.")
@@ -263,7 +263,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Nectar Island")
                     description: page.canUseMenuBarIsland
                         ? qsTranslate("SettingsPage", "Live calls, transfers and media in the menu bar, or as a floating pill.")
-                        : qsTranslate("SettingsPage", "Top-screen pill for calls, transfers & media.")
+                        : qsTranslate("SettingsPage", "Top-screen pill for calls, transfers and media.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Nectar Island")
                         checked: page.islandOn

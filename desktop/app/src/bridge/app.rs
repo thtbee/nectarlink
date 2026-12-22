@@ -607,7 +607,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             shelf: tr!("App", "Toggle Shelf"),
             take_photo: tr!("App", "Take photo with phone"),
             scan_document: tr!("App", "Scan document with phone"),
-            find_phone: tr!("App", "Find my phone"),
+            find_phone: tr!("App", "Find phone"),
             open_link: tr!("App", "Open copied link on phone"),
             pause_notifications: tr!("App", "Pause phone notifications"),
             resume_notifications: tr!("App", "Resume phone notifications"),

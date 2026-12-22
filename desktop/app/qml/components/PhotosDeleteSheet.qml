@@ -25,6 +25,7 @@ Sheet {
             spacing: 8
             Button { variant: "text"; text: qsTranslate("PhotosPage", "Cancel"); onClicked: deleteSheet.close() }
             Button {
+                variant: "danger"
                 text: qsTranslate("PhotosPage", "Delete")
                 enabled: deleteSheet.phone === page.deviceId && page.canTransfer
                 onClicked: {

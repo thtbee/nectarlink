@@ -779,6 +779,7 @@ Column {
                 Row {
                     spacing: 8
                     Button {
+                        variant: "danger"
                         size: "sm"
                         text: qsTr("Remove and install")
                         onClicked: {
