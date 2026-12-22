@@ -21,7 +21,7 @@ class HelperControlTest {
     private val commands = LinkedBlockingQueue<String>()
     private val replies = LinkedBlockingQueue<String>()
     private val app = PipedWriter()
-    // Room for the longest lines: a full pipe makes the writer wait up to a second at a time.
+    // Room for the longest lines, written before anything reads: both at once take seconds.
     private val pipe = PipedReader(app, 2 * InputServer.MAX_LINE_CHARS)
     private val held = CountDownLatch(1)
 
@@ -85,19 +85,18 @@ class HelperControlTest {
 
     @Test
     fun aLineThatIsTooLongIsLeftOutAndTheConnectionGoesOn() {
+        send("BW 12 " + "a".repeat(InputServer.MAX_LINE_CHARS), "K 66")
         serve()
-        val writer = thread(isDaemon = true) { send("BW 12 " + "a".repeat(InputServer.MAX_LINE_CHARS), "K 66") }
         assertEquals("SW 12 fail", replies.next())
         assertEquals("K 66", inputs.next())
-        writer.join(5_000)
     }
 
     @Test
     fun theLargestClipAPcSendsFits() {
-        serve()
         // 512 KiB of text and HTML together, each in base64.
         val clip = "BW 9223372036854775807 ${"a".repeat(4 * (256 * 1024 / 3 + 1))} ${"a".repeat(4 * (256 * 1024 / 3 + 1))} 1"
-        thread(isDaemon = true) { send(clip) }
+        send(clip)
+        serve()
         assertEquals(clip, inputs.next())
     }
 
