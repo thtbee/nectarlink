@@ -637,6 +637,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppPinned"]
         fn set_app_pinned(self: Pin<&mut Preferences>, device_id: &QString, pkg: &QString, on: bool);
+        /// Moves a pinned app to where another one is (#1623).
+        #[qinvokable]
+        #[cxx_name = "movePinnedApp"]
+        fn move_pinned_app(self: Pin<&mut Preferences>, device_id: &QString, key: &QString, to: &QString);
         /// Saves the preferences to a settings file (#1607), from a picker's
         /// `file:` URL; whether it did. Says so either way.
         #[qinvokable]
@@ -1400,6 +1404,16 @@ impl qobject::Preferences {
 
     pub fn set_app_pinned(mut self: Pin<&mut Self>, device_id: &QString, pkg: &QString, on: bool) {
         crate::settings::set_app_pinned(&String::from(device_id), &String::from(pkg), on);
+        let next = self.pins_revision().wrapping_add(1);
+        self.as_mut().set_pins_revision(next);
+        self.save();
+    }
+
+    pub fn move_pinned_app(mut self: Pin<&mut Self>, device_id: &QString, key: &QString, to: &QString) {
+        if !crate::settings::move_pinned_app(&String::from(device_id), &String::from(key), &String::from(to))
+        {
+            return;
+        }
         let next = self.pins_revision().wrapping_add(1);
         self.as_mut().set_pins_revision(next);
         self.save();

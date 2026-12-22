@@ -449,7 +449,7 @@ pub fn set_pinned_apps_all(pins: std::collections::HashMap<String, Vec<String>>)
     change_runtime(|s| s.pinned_apps = pins);
 }
 
-/// `device`'s pinned apps, in the order they were pinned.
+/// `device`'s pinned apps, in the order the user gave them (new pins go last).
 pub fn pinned_apps(device: &str) -> Vec<String> {
     read_runtime(|s| s.pinned_apps.get(device).cloned()).unwrap_or_default()
 }
@@ -467,6 +467,24 @@ pub fn set_app_pinned(device: &str, pkg: &str, on: bool) {
             map.remove(device);
         }
     });
+}
+
+/// Moves the pinned app `key` on `device` to where the pinned app `to` is
+/// (#1623); the ones between make room. Naming the neighbour rather than a
+/// number keeps pins the page leaves out (hidden, or turned off) in place.
+/// Whether anything moved.
+pub fn move_pinned_app(device: &str, key: &str, to: &str) -> bool {
+    change_runtime(|s| {
+        let Some(list) = s.pinned_apps.get_mut(device) else { return false };
+        let place = |wanted: &str| list.iter().position(|p| p == wanted);
+        let (Some(from), Some(to)) = (place(key), place(to)) else { return false };
+        if from == to {
+            return false;
+        }
+        let app = list.remove(from);
+        list.insert(to, app);
+        true
+    })
 }
 
 /// Most apps hidden on one phone (#1606): far more than a phone holds.

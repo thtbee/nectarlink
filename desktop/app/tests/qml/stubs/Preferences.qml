@@ -97,6 +97,17 @@ QtObject {
         pins = next
         pinsRevision++
     }
+    function movePinnedApp(device, key, to) {
+        const list = (pins[device] || []).slice()
+        const from = list.indexOf(key)
+        const at = list.indexOf(to)
+        if (from < 0 || at < 0 || from === at)
+            return
+        list.splice(from, 1)
+        list.splice(at, 0, key)
+        pins = Object.assign({}, pins, { [device]: list })
+        pinsRevision++
+    }
     // Settings to a file and back (#1607): what checking a file answers, and the calls.
     property string settingsFileReport: '{"ok":true,"error":"","applied":3,"changed":2,"skipped":[],"excluded":0}'
     property var settingsExports: []

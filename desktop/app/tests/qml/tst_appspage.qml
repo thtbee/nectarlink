@@ -498,6 +498,113 @@ Item {
             verifyAtTop(grid(), "first load")
         }
 
+        // ---- Putting pinned apps in order (#1623) ----
+
+        // Four apps pinned, one of them hidden from the page.
+        function pinFour() {
+            const list = manyApps("dev-1")
+            for (const i of [0, 1, 2, 3])
+                Preferences.setAppPinned("dev-1", list[i].key, true)
+            Preferences.setAppHidden("dev-1", list[1].key, true)
+            showApps(list)
+            settle(grid())
+            tryCompare(findChild(page, "pinnedApps"), "count", 3)
+        }
+        function pinOrder() { return Preferences.pins["dev-1"].map(k => k.replace("dev-1.app", "")).join("") }
+        function pin(i) {
+            const p = findChild(page, "pinnedApp_" + i)
+            verify(p !== null, "pinnedApp_" + i)
+            return p
+        }
+
+        function test_pinnedAppsMoveFromTheirMenu() {
+            pinFour()
+            page.showActions(page.pinned[0])
+            verify(shown("moveRow"))
+            verify(!button("moveLeftButton").enabled, "already first")
+            verify(button("moveRightButton").enabled)
+            button("moveRightButton").clicked()
+            verify(!findChild(page, "appActions").opened)
+            // Past the next one on show; the hidden one keeps its place.
+            tryVerify(() => pinOrder() === "1203")
+            page.showActions(page.pinned[2])
+            verify(!button("moveRightButton").enabled, "already last")
+            button("moveLeftButton").clicked()
+            tryVerify(() => pinOrder() === "1230")
+        }
+
+        function test_onlyPinnedAppsOnShowOfferToMove() {
+            pinFour()
+            page.showActions(page.apps[10])
+            verify(!shown("moveRow"), "not pinned")
+            findChild(page, "appActions").close()
+            // One pin has nowhere to go.
+            Preferences.pins = { "dev-1": ["dev-1.app0"] }
+            Preferences.pinsRevision++
+            page.showActions(page.apps[0])
+            verify(!shown("moveRow"), "the only pin")
+        }
+
+        function test_pinnedAppsMoveWithTheKeyboardAndKeepFocus() {
+            pinFour()
+            pin(0).forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Left, Qt.ControlModifier | Qt.ShiftModifier)
+            wait(20)
+            compare(pinOrder(), "0123", "nowhere to go")
+            pin(0).forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Right, Qt.ControlModifier | Qt.ShiftModifier)
+            tryVerify(() => pinOrder() === "1203")
+            tryVerify(() => pin(1).activeFocus)
+            keyClick(Qt.Key_Right, Qt.ControlModifier | Qt.ShiftModifier)
+            tryVerify(() => pinOrder() === "1230")
+            tryVerify(() => pin(2).activeFocus)
+            compare(Mirror.startedApps.length, 0)
+        }
+
+        function test_draggingAPinnedAppMovesItAndDoesNotOpenIt() {
+            pinFour()
+            const row = findChild(page, "pinnedApps")
+            const w = pin(0).width
+            const y = pin(0).height / 2
+            mousePress(row, w / 2, y)
+            mouseMove(row, w / 2 + 20, y, -1, Qt.LeftButton)
+            tryCompare(row, "dragFrom", 0)
+            mouseMove(row, w * 2.5, y, -1, Qt.LeftButton)
+            compare(row.dragTo, 2)
+            compare(pinOrder(), "0123", "nothing is saved until it's let go")
+            mouseRelease(row, w * 2.5, y)
+            tryVerify(() => pinOrder() === "1230")
+            compare(row.dragFrom, -1)
+            compare(Mirror.startedApps.length, 0)
+        }
+
+        function test_aDragLetGoElsewhereMovesNothing() {
+            pinFour()
+            const row = findChild(page, "pinnedApps")
+            const w = pin(0).width
+            const y = pin(0).height / 2
+            mousePress(row, w / 2, y)
+            mouseMove(row, w / 2 + 20, y, -1, Qt.LeftButton)
+            tryCompare(row, "dragFrom", 0)
+            mouseMove(row, w * 2.5, row.height + 200, -1, Qt.LeftButton)
+            mouseRelease(row, w * 2.5, row.height + 200)
+            compare(row.dragFrom, -1)
+            wait(20)
+            compare(pinOrder(), "0123")
+            compare(Mirror.startedApps.length, 0)
+        }
+
+        function test_pinnedAppsMakeRoomAcrossRows() {
+            pinFour()
+            const row = findChild(page, "pinnedApps")
+            compare([0, 1, 2, 3].map(i => row.slotDuringDrag(i, 0, 2)), [0, 0, 1, 3])
+            compare([0, 1, 2, 3].map(i => row.slotDuringDrag(i, 3, 1)), [0, 2, 3, 3])
+            // Past the last one is the last one; above the first is the first.
+            compare(row.dropIndex(10000, 0), 2)
+            compare(row.dropIndex(0, 10000), 2)
+            compare(row.dropIndex(-500, -500), 0)
+        }
+
         // Recent apps arriving after the grid is laid out don't push the pinned row out of view.
         function test_staysAtTheTopWhenTheRowsFillInLater() {
             Mirror.reset()

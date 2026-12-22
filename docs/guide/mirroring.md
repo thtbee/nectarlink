@@ -166,6 +166,16 @@ With `Elevated` on Android 11 or newer, you can run individual phone apps in sep
 7. The app fills its window. If something on the phone, such as a small-window mod, shrinks it just after it opens, NectarLink puts it back to full screen once (Android 12 or newer). If it's shrunk again it stays that way: exclude **Shell** (`com.android.shell`) in the mod's settings.
 8. **Work and cloned apps**: When both your phone and PC support it, **Apps** also includes launchable apps from your unlocked Work profile and cloned / OEM twin profiles (for example Xiaomi Dual Apps / XSpace, Samsung Dual Messenger, ColorOS, or Honor App Twin). Cloned apps show a badge on the icon, while Work-profile apps keep Android's briefcase badge. A clone has the name you gave it on the phone; where the phone doesn't share that name, it's numbered, such as **WhatsApp (Clone 2)** and **WhatsApp (Clone 3)**, the app itself being the first. Locked profiles, profiles in quiet mode, Private Space, Guests, and other device users are never listed or launchable.
 
+### Pinning Apps and Putting Them in Order
+
+Right-click an app (or long-press it, or press the Menu key) and choose **Pin to the top** to keep it above the others. A new pin goes last. To change the order:
+
+- **Drag** a pinned app to its new place; the others move aside. Let go away from the pinned apps, or press `Esc`, to cancel.
+- **Menu:** choose **Move left** or **Move right** in the app's menu. This also works with a finger, which scrolls the page instead of dragging.
+- **Keyboard:** focus a pinned app and press `Ctrl+Shift+Left` or `Ctrl+Shift+Right` (`Cmd` on a Mac).
+
+Each phone has its own pinned apps, and their order stays across restarts.
+
 ### Hiding Apps from the Apps Page
 
 To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded and marked **Hidden**. Showing them lasts until you leave the page.

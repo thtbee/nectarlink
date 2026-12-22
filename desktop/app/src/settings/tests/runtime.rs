@@ -22,6 +22,29 @@ fn pins_keep_their_order_and_unpin_cleanly() {
 }
 
 #[test]
+fn a_pinned_app_moves_to_anothers_place() {
+    let _store = ScopedStore::new();
+    let pins: Vec<String> = ["a", "b", "c", "d"].map(String::from).into();
+    set_pinned_apps_all([("phone".into(), pins.clone()), ("other".into(), pins.clone())].into());
+    // Forward: after the one it's dropped on. Back: before it.
+    assert!(move_pinned_app("phone", "a", "c"));
+    assert_eq!(pinned_apps("phone"), ["b", "c", "a", "d"]);
+    assert!(move_pinned_app("phone", "d", "b"));
+    assert_eq!(pinned_apps("phone"), ["d", "b", "c", "a"]);
+    // Nothing to do, or something that isn't pinned there.
+    assert!(!move_pinned_app("phone", "b", "b"));
+    assert!(!move_pinned_app("phone", "b", "gone"));
+    assert!(!move_pinned_app("phone", "gone", "b"));
+    assert!(!move_pinned_app("unknown", "a", "b"));
+    assert!(!pinned_apps_all().contains_key("unknown"));
+    assert_eq!(pinned_apps("phone"), ["d", "b", "c", "a"]);
+    assert_eq!(pinned_apps("other"), pins, "each phone has its own order");
+    // A new pin goes last.
+    set_app_pinned("phone", "e", true);
+    assert_eq!(pinned_apps("phone"), ["d", "b", "c", "a", "e"]);
+}
+
+#[test]
 fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
     let _store = ScopedStore::new();
     set_hidden_apps_all(std::collections::HashMap::new());
