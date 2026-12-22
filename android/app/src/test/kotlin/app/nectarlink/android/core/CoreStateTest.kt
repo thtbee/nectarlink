@@ -90,6 +90,19 @@ class CoreStateTest {
     }
 
     @Test
+    fun twoDevicesWithOneNameAreToldApartInAQuestion() {
+        var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
+        assertEquals("Desk", state.distinctName("a"))
+        state = state.reduce(Event.DeviceAdded(pc("b", "desk", 20)))
+        val model = { m: String? -> state.copy(devices = state.devices.map { if (it.id == "b") it.copy(model = m) else it.copy(model = "One") }) }
+        assertEquals("desk (Two)", model("Two").distinctName("b"))
+        assertEquals("Desk (One)", model("Two").distinctName("a"))
+        assertEquals("the later one is numbered", "desk (2)", model("One").distinctName("b"))
+        assertEquals("Desk", model("One").distinctName("a"))
+        assertEquals("", state.distinctName("gone"))
+    }
+
+    @Test
     fun stopReconnectingIsShownPerPcAndCleared() {
         var state = CoreState().reduce(Event.DeviceAdded(pc("a", "Desk", 10)))
         assertTrue("on unless turned off", state.device("a")!!.reconnect)

@@ -360,6 +360,21 @@ data class CoreState(
             ?: discovered.firstOrNull { it.id == id }?.name
             ?: localsendPeers.firstOrNull { it.id == id }?.alias
 
+    /**
+     * [id]'s name for a question, told apart from another paired device that shows the same
+     * one: with its model where that differs, else by which was paired first. Empty when unknown.
+     */
+    fun distinctName(id: String): String {
+        val name = nameOf(id).orEmpty()
+        val same = devices.filter { it.name.trim().equals(name.trim(), ignoreCase = true) }
+        val device = same.firstOrNull { it.id == id }
+        if (device == null || same.size < 2) return name
+        val model = device.model?.takeIf { it.isNotBlank() }
+        if (model != null && same.none { it.id != id && it.model == model }) return "$name ($model)"
+        val place = same.sortedWith(compareBy({ it.pairedAt }, { it.id })).indexOf(device) + 1
+        return if (place > 1) "$name ($place)" else name
+    }
+
     fun withDevices(
         paired: List<PairedDevice>,
         storageAllowed: Set<String> = emptySet(),

@@ -507,7 +507,7 @@ internal class PhonePlatform(
 
     /** Asks "Allow once?" while this phone can't tell if it's near the PC (#862); blocks until answered. */
     override fun proximityAllowOnce(pcId: String, pcName: String, what: String): Boolean =
-        app.nectarlink.android.proximity.ProximityPrompts.ask(context, pcId, pcName, what)
+        app.nectarlink.android.proximity.ProximityPrompts.ask(context, pcId, nameOf(pcId).ifBlank { pcName }, what)
 
     // ---- Unlock the PC with this phone (ADR 0009) ----
 

@@ -160,7 +160,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onMic = { pc ->
             // Asked on Home too, so it's seen with notifications off or while the app is open.
             _state.update { it.copy(micRequestFrom = pc) }
-            app.nectarlink.android.mic.MicRequests.show(this.context, pc, _state.value.nameOf(pc).orEmpty())
+            app.nectarlink.android.mic.MicRequests.show(this.context, pc, _state.value.distinctName(pc))
             PcAutoStart.tryStart(this.context, PcAutoStart.Kind.MIC, pc)
             true
         },
@@ -190,7 +190,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         toggles = { toggles },
         storage = { storage },
         onMirror = { pc, request ->
-            MirrorRequests.show(this.context, request, _state.value.nameOf(pc).orEmpty())
+            MirrorRequests.show(this.context, request, _state.value.distinctName(pc))
         },
         onWebcam = { pc, request ->
             val session = WebcamService.session.value
@@ -198,7 +198,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 WebcamService.start(this.context, pc, request.height, request.fps, request.camera)
             if (!updated) {
                 _state.update { it.copy(webcamRequest = request) }
-                WebcamRequests.show(this.context, request, _state.value.nameOf(pc).orEmpty())
+                WebcamRequests.show(this.context, request, _state.value.distinctName(pc))
                 PcAutoStart.tryStart(this.context, PcAutoStart.Kind.WEBCAM, pc)
             }
             true
@@ -210,7 +210,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             ended = { pc, session, reason -> node?.mirrorEnd(pc, session, reason) },
             nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         ),
-        nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
+        nameOf = { pc -> _state.value.distinctName(pc) },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
         onAppWindowRefused = { pc, session ->
@@ -1255,7 +1255,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.RemoteInputRequested -> {
                 val asking = _state.value.devices.firstOrNull { it.id == event.id }
                 if (asking != null && asking.isAndroid && !asking.controlAllowed) {
-                    app.nectarlink.android.elevated.DeviceControlRequest.show(context, asking.id, asking.name)
+                    app.nectarlink.android.elevated.DeviceControlRequest.show(context, asking.id, _state.value.distinctName(asking.id))
                 }
             }
             is Event.MediaChanged -> {
@@ -1415,7 +1415,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.ProximityAsked -> app.nectarlink.android.proximity.ProximitySettingsAsks.asked(
                 context,
                 event.id,
-                _state.value.nameOf(event.id).orEmpty(),
+                _state.value.distinctName(event.id),
             )
             // A PC heard of a new build: the updater checks the feed if it's for this phone.
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
@@ -1489,14 +1489,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.notifications.PermissionAsks.show(
                     context,
                     event.id,
-                    _state.value.nameOf(event.id).orEmpty(),
+                    _state.value.distinctName(event.id),
                     event.what,
                 )
                 // Maybe allowed already, from Android's own settings: settled on this pass.
                 refreshNotificationAccess()
             }
             is Event.DiagLogAsked ->
-                app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.nameOf(event.id).orEmpty())
+                app.nectarlink.android.diag.LogRequests.show(context, event.id, _state.value.distinctName(event.id))
             is Event.ReportLogArrived -> _reportLogs.tryEmit(event.id)
             // Battery alerts for paired PCs, phones and tablets (#1098).
             is Event.Battery -> {
