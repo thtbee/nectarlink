@@ -430,8 +430,9 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
             "{from}"
         );
         assert_eq!(rec.power, PowerLevel::Assist, "{from}");
-        // Paired before 0.1.7: its install ID says nothing, so it isn't kept.
-        assert_eq!(rec.info.install_id, None, "{from}");
+        // Kept before v14, its install ID said nothing, so it isn't kept.
+        let kept = (start_version >= 14).then_some(install);
+        assert_eq!(rec.info.install_id.as_deref(), kept, "{from}");
         let toggles = store.toggles(&peer).unwrap();
         assert_eq!((toggles.get("clipboard"), toggles.get("files")), (Some(&false), Some(&true)), "{from}");
 

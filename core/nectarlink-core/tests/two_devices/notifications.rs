@@ -711,9 +711,12 @@ async fn a_reply_for_another_chat_than_the_notification_shows_is_refused() {
     // The PC's own way there: it says which chat it showed.
     let reply = pc.node.run_notification_action(phone_id, "k".into(), "0".into(), Some("Hello".into()));
     with_timeout("reply", reply).await.expect("the right chat");
-    let ran = phone.platform.actions.lock().unwrap().clone();
+    // Each runs on a task of its own, in any order.
+    until("both replies", || phone.platform.actions.lock().unwrap().len() >= 2).await;
+    let mut ran = phone.platform.actions.lock().unwrap().clone();
+    ran.sort();
     assert_eq!(
         ran,
-        vec![("k".into(), "0".into(), Some("Hi".into())), ("k".into(), "0".into(), Some("Hello".into()))]
+        vec![("k".into(), "0".into(), Some("Hello".into())), ("k".into(), "0".into(), Some("Hi".into()))]
     );
 }
