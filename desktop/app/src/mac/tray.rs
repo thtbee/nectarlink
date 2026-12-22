@@ -188,6 +188,9 @@ fn parse_tray_action(action: &str) -> Option<TrayEvent> {
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "QUIT" => Some(TrayEvent::Quit),
+        // From `mac_system.mm`.
+        "APPEARANCE" => Some(TrayEvent::AppearanceChanged),
+        "RESUMED" => Some(TrayEvent::Resumed),
         _ => None,
     }
 }
@@ -421,6 +424,8 @@ mod tests {
         assert_eq!(parse_tray_action("PAUSE_NOTIFICATIONS"), Some(TrayEvent::ToggleNotificationsPause));
         assert_eq!(parse_tray_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
         assert_eq!(parse_tray_action("QUIT"), Some(TrayEvent::Quit));
+        assert_eq!(parse_tray_action("APPEARANCE"), Some(TrayEvent::AppearanceChanged));
+        assert_eq!(parse_tray_action("RESUMED"), Some(TrayEvent::Resumed));
         assert_eq!(parse_tray_action(""), None);
         assert_eq!(parse_tray_action("unknown"), None);
     }
