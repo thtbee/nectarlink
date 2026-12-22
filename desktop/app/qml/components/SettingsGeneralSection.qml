@@ -334,8 +334,9 @@ SettingsSection {
                             ? qsTranslate("SettingsPage", "Choose what shows in the menu bar. Notifications stay banners.")
                             : qsTranslate("SettingsPage", "Choose when the top pill appears.")
 
-                        Row {
+                        Flow {
                             id: islandTriggersRowItems
+                            width: islandTriggersRow.fullRoom
                             spacing: 8
 
                             Repeater {
@@ -389,8 +390,8 @@ SettingsSection {
                                         }
                                     }
 
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.fadeFast } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.fadeFast } }
 
                                     Row {
                                         id: trigChipRow

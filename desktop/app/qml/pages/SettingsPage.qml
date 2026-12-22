@@ -2758,54 +2758,7 @@ Item {
     // Asks before clearing one kind of history: it can't be brought back.
     OnDemand {
         id: clearOneSheet
-        Sheet {
-            id: sheet
-        cardWidth: 420
-        property string title: ""
-        property string detail: ""
-        property var action: null
-        property string confirmText: ""
-        // `confirmText` names the button ("Clear" when left out).
-        function ask(title, detail, action, confirmText) {
-                sheet.title = title
-                sheet.detail = detail
-                sheet.action = action
-                sheet.confirmText = confirmText || ""
-            open()
-        }
-        Column {
-            width: parent.width
-            spacing: 16
-            Txt {
-                width: parent.width
-                    text: sheet.title
-                role: "headline"
-                wrapMode: Text.WordWrap
-            }
-            Txt {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                    text: sheet.detail
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: 10
-                    Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
-                Button {
-                    variant: "danger"
-                    iconPath: Icons.trash
-                    text: sheet.confirmText.length > 0 ? sheet.confirmText : qsTr("Clear")
-                    onClicked: {
-                            if (sheet.action)
-                                sheet.action()
-                            sheet.close()
-                        }
-                    }
-                }
-            }
-        }
+        ConfirmSheet {}
     }
 
     OnDemand {

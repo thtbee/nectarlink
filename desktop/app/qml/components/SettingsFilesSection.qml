@@ -166,15 +166,16 @@ SettingsSection {
                 width: parent.width
                 Txt { text: qsTranslate("SettingsPage", "Phone storage on this PC"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
+                    id: recordingsRow
                     width: parent.width
                     stackBelow: true
                     iconPath: StrokeIcons.mic
                     title: qsTranslate("SettingsPage", "Voice recordings")
                     description: Preferences.recordingsFolder
-                    Row {
+                    Flow {
+                        width: recordingsRow.fullRoom
                         spacing: 8
                         Segmented {
-                            anchors.verticalCenter: parent.verticalCenter
                             options: [
                                 { value: "m4a", label: "M4A" },
                                 { value: "mp3", label: "MP3" },
@@ -185,7 +186,6 @@ SettingsSection {
                             onPicked: (value) => Preferences.recordingsFormat = value
                         }
                         Button {
-                            anchors.verticalCenter: parent.verticalCenter
                             visible: !Preferences.recordingsFolderIsDefault
                             variant: "text"
                             size: "sm"
@@ -193,7 +193,6 @@ SettingsSection {
                             onClicked: Preferences.resetRecordingsFolder()
                         }
                         Button {
-                            anchors.verticalCenter: parent.verticalCenter
                             variant: "tonal"
                             size: "sm"
                             text: qsTranslate("SettingsPage", "Choose folder")

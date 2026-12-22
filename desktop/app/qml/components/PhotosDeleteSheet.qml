@@ -12,7 +12,12 @@ Sheet {
     Column {
         width: parent.width
         spacing: 14
-        Txt { text: qsTranslate("PhotosPage", "Move to the phone's trash?"); role: "headline" }
+        Txt {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTranslate("PhotosPage", "Move to the phone's trash?")
+            role: "headline"
+        }
         Txt {
             width: parent.width
             wrapMode: Text.Wrap

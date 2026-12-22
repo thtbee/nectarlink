@@ -228,7 +228,7 @@ Sheet {
                 }
             }
 
-            Divider {}
+            Divider { width: parent.width }
 
             Txt {
                 role: "label"

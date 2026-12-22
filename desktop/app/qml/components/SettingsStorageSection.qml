@@ -197,6 +197,7 @@ SettingsSection {
             Divider { width: parent.width }
             // 2. Cross-device timeline
             ListRow {
+                id: timelineRow
                 width: parent.width
                 stackBelow: true
                 iconPath: StrokeIcons.history
@@ -207,10 +208,10 @@ SettingsSection {
                         ? qsTranslate("SettingsPage", "1 item stored (max 5,000).")
                         : qsTranslate("SettingsPage", "%1 items stored (max 5,000).").arg(count)
                 }
-                Row {
+                Flow {
+                    width: timelineRow.fullRoom
                     spacing: 8
                     Button {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: Number(page.retentionSummary.timelineItems || 0) > 0
                         variant: "text"
                         size: "sm"
@@ -224,14 +225,12 @@ SettingsSection {
                             })
                     }
                     Button {
-                        anchors.verticalCenter: parent.verticalCenter
                         variant: "text"
                         size: "sm"
                         text: qsTranslate("SettingsPage", "Open")
                         onClicked: AppController.currentPage = "timeline"
                     }
                     Segmented {
-                        anchors.verticalCenter: parent.verticalCenter
                         options: [
                             { value: "30", label: qsTranslate("SettingsPage", "30 days") },
                             { value: "90", label: qsTranslate("SettingsPage", "90 days") },
@@ -294,7 +293,10 @@ SettingsSection {
                              || Number(page.retentionSummary.cachedSmsMessages || 0) > 0
                              || Number(page.retentionSummary.messageAttachmentBytes || 0) > 0
                     text: qsTranslate("SettingsPage", "Clear")
-                    onClicked: Diagnostics.clearMessageCache()
+                    onClicked: clearOneSheet.load().ask(
+                        qsTranslate("SettingsPage", "Clear the messages kept on this PC?"),
+                        qsTranslate("SettingsPage", "Text messages can be read from the phone again. Chats from apps can't: they were collected from notifications."),
+                        () => Diagnostics.clearMessageCache())
                 }
             }
             Divider { width: parent.width }

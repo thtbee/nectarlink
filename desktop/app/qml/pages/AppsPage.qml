@@ -522,7 +522,7 @@ Item {
                         }
                     }
                 }
-                Divider { visible: page.pinned.length > 0 && page.recentShown.length > 0 }
+                Divider { width: grid.width; visible: page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
                     visible: page.recentShown.length > 0
                     role: "label"
@@ -543,7 +543,7 @@ Item {
                         }
                     }
                 }
-                Divider {}
+                Divider { width: grid.width }
                 Txt {
                     topPadding: 4
                     role: "label"
