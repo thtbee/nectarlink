@@ -111,7 +111,7 @@ Item {
                     color: !card.isLocalPc ? Theme.primary : "transparent"
                     border.width: Theme.focusVisible(phoneSeg) ? 2 : 0
                     border.color: Theme.primary
-                    activeFocusOnTab: card.sourceSwitch
+                    activeFocusOnTab: card.sourceSwitch || activeFocus
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTranslate("NowPlaying", "Phone")
                     Accessible.checkable: true
@@ -158,7 +158,7 @@ Item {
                     color: card.isLocalPc ? Theme.primary : "transparent"
                     border.width: Theme.focusVisible(pcSeg) ? 2 : 0
                     border.color: Theme.primary
-                    activeFocusOnTab: card.sourceSwitch
+                    activeFocusOnTab: card.sourceSwitch || activeFocus
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTranslate("NowPlaying", "This PC")
                     Accessible.checkable: true

@@ -77,7 +77,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: card.showExpandedControls ? 3 : 1
         transform: Translate { id: metaSlide; x: 0 }
-        activeFocusOnTab: card.canOpenSourceApp
+        activeFocusOnTab: card.canOpenSourceApp || activeFocus
         Accessible.role: card.canOpenSourceApp ? Accessible.Button : Accessible.Grouping
         Accessible.name: card.canOpenSourceApp ? card.openAppLabel : ""
         Accessible.onPressAction: if (card.canOpenSourceApp) card.openSourceApp()

@@ -16,7 +16,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         width: phoneDotPill.width + 10
         height: 16
-        activeFocusOnTab: card.sourceSwitch && visible && enabled
+        activeFocusOnTab: (card.sourceSwitch && visible && enabled) || activeFocus
         Accessible.role: Accessible.Button
         Accessible.name: qsTranslate("NowPlaying", "Show phone media")
         Accessible.checkable: true
@@ -62,7 +62,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         width: pcDotPill.width + 10
         height: 16
-        activeFocusOnTab: card.sourceSwitch && visible && enabled
+        activeFocusOnTab: (card.sourceSwitch && visible && enabled) || activeFocus
         Accessible.role: Accessible.Button
         Accessible.name: qsTranslate("NowPlaying", "Show PC media")
         Accessible.checkable: true

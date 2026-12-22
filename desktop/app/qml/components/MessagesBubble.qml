@@ -303,7 +303,7 @@ Item {
         objectName: "messageTime"
         anchors.top: content.bottom
         anchors.topMargin: bubble.showMeta ? 3 : 0
-        height: bubble.showMeta ? implicitHeight : 0
+        height: bubble.showMeta ? lineHeight : 0
         visible: bubble.showMeta
         anchors.right: bubble.mine ? content.right : undefined
         anchors.left: bubble.mine ? undefined : content.left
