@@ -120,8 +120,8 @@ internal object LoopbackAdb {
 
     /**
      * The ports among [open] that answer an adb hello as wireless debugging
-     * does. Any app can listen on one and answer so too, so there may be
-     * several: which is the phone's own shows only once connected ([ShellCheck]).
+     * does. There may be several: which is the phone's own shows only once
+     * connected ([ShellCheck]).
      */
     suspend fun connectPorts(open: List<Int>): List<Int> = withContext(Dispatchers.IO) {
         open.map { port -> async { port.takeIf(::answersLikeAdbd) } }.awaitAll().filterNotNull()
