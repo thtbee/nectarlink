@@ -909,6 +909,7 @@ pub(crate) async fn deliver_queued_files(
     let to_hash = specs.clone();
     let platform_for_hash = shared.platform.clone();
     let hash_stop = HashStop { cancel: cancel.clone(), shutdown: shutdown.clone() };
+    let hashing = Instant::now();
     let hashed = tokio::task::spawn_blocking(move || {
         hash_queued_cancellable(&to_hash, platform_for_hash.as_ref(), Some(&hash_stop))
     })
@@ -937,6 +938,11 @@ pub(crate) async fn deliver_queued_files(
     }
     let digests = match hashed {
         Ok(digests) => {
+            tracing::info!(
+                files = specs.len(),
+                ms = hashing.elapsed().as_millis() as u64,
+                "files read before sending"
+            );
             // Kept for the next try, after a dropped connection say: reading it all again
             // for each one costs a phone minutes and battery.
             if specs.iter().any(|spec| !spec.has_lasting_digest()) {
@@ -1494,6 +1500,7 @@ async fn attempt(
         reporter.shared.emit(NodeEvent::QueueChanged);
     }
     reporter.set(TransferState::Running);
+    let speed = super::speed::Speed::start(session, done);
     // What's left of each file, read on a thread of its own that keeps a
     // few blocks ready; it stops when this attempt ends and drops them.
     let mut plan = Vec::with_capacity(files.len());
@@ -1581,7 +1588,10 @@ async fn attempt(
         }
     }
     match read_reply(&mut recv, session, cancel, pause_rx).await {
-        Reply::Envelope(env) if env.t == files::DONE => Attempt::Done,
+        Reply::Envelope(env) if env.t == files::DONE => {
+            speed.log(session, true, done);
+            Attempt::Done
+        }
         Reply::Envelope(env) => Attempt::Fatal(refusal(&env)),
         Reply::Cancelled => Attempt::Cancelled,
         Reply::Paused => {

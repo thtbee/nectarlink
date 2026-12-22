@@ -545,6 +545,7 @@ fn transfer_timeline_detail(entries: &[FileEntry], recording: bool, markers: &[R
 
 mod recv;
 mod send;
+mod speed;
 mod staging;
 
 pub(crate) use recv::*;

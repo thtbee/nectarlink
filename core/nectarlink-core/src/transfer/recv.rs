@@ -650,6 +650,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
     };
     let mut reporter = Reporter::new(shared.clone(), transfer);
     reporter.set(TransferState::Running);
+    let speed = shared.session(&peer).map(|s| (super::speed::Speed::start(&s, reporter.transfer.done), s));
     let state = match receive_bytes(
         &mut reporter,
         &offer,
@@ -672,6 +673,9 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
         Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
+                if let Some((speed, session)) = &speed {
+                    speed.log(session, false, reporter.transfer.total);
+                }
                 if let Err(e) = shared.store.record_finished_transfer(&peer, &offer.id, crate::now_unix()) {
                     tracing::warn!(error = %e, "can't note a finished transfer");
                 }
