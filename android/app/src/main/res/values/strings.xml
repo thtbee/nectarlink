@@ -949,6 +949,8 @@
     <string name="widget_power_off">Power off</string>
     <string name="widget_power_off_title">Power off %1$s?</string>
     <string name="widget_choose_pc">Choose a PC</string>
+    <!-- A widget's button was tapped after Quit NectarLink. -->
+    <string name="widget_app_off">NectarLink is off. Open it to turn it on.</string>
     <string name="widget_power_offline">Power options show up while %1$s is connected.</string>
     <string name="widget_pc_no_pc">No PC paired</string>
     <string name="widget_pc_tap_to_pair">Tap to open NectarLink and pair a PC</string>
