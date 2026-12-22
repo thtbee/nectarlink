@@ -119,9 +119,9 @@ fn on_desktop(area: RECT, desktop: RECT, x: f32, y: f32) -> (i32, i32) {
 }
 
 static LAST_SEND_WARN: Mutex<Option<Instant>> = Mutex::new(None);
-const SEND_WARN_INTERVAL: Duration = Duration::from_secs(30);
+const SEND_WARN_INTERVAL: Duration = Duration::from_secs(60);
 
-fn warn_send_input_failed(count: usize) {
+fn warn_send_input_failed(count: usize, sent: u32) {
     // SAFETY: plain thread-local error query right after SendInput failed.
     let err = unsafe { GetLastError() };
     let now = Instant::now();
@@ -134,7 +134,7 @@ fn warn_send_input_failed(count: usize) {
         due
     };
     if should_log {
-        tracing::warn!(count, err = err.0, "SendInput returned 0 (UIPI or desktop blocked input)");
+        tracing::warn!(count, sent, err = err.0, "Windows didn't take the phone's input");
     }
 }
 
@@ -144,8 +144,8 @@ fn send_inputs(inputs: &[INPUT]) {
     }
     // SAFETY: `inputs` is a valid slice of `INPUT` structs.
     let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
-    if sent == 0 {
-        warn_send_input_failed(inputs.len());
+    if (sent as usize) < inputs.len() {
+        warn_send_input_failed(inputs.len(), sent);
     }
 }
 
@@ -214,6 +214,7 @@ pub fn move_relative(dx: f32, dy: f32) {
         (ix, iy)
     };
     if ix != 0 || iy != 0 {
+        super::stuck_pointer::moving((ix, iy));
         send_inputs(&[mouse_input(ix, iy, 0, MOUSEEVENTF_MOVE)]);
     }
 }

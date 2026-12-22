@@ -164,6 +164,11 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Whether the PC's mouse is on the phone (or PC) beside it now.
+pub(super) fn has_the_mouse() -> bool {
+    ON_PHONE.load(Ordering::Acquire)
+}
+
 /// Whether a phone is set beside the PC (the edge-drop worker runs for it).
 pub(super) fn is_configured() -> bool {
     lock(&TARGET).is_some()
