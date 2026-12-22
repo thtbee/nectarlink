@@ -162,26 +162,22 @@ TestCase {
         compare(label.font.capitalization, Font.AllUppercase, "labels keep Graphite's capitals")
     }
 
-    // Capitals are for a section's name, a button or a chip of one or two
+    // Capitals are for a section's name, a button or a chip of up to three
     // words. Sentences, captions and people's names stay as they're written.
     function test_graphite_capitals_are_for_short_labels_only() {
         Preferences.theme = "graphite"
         compare(label.font.capitalization, Font.AllUppercase)
         compare(label.font.pixelSize, 11)
-        for (const words of ["Phone controls", " Two  words "]) {
+        for (const words of ["Phone controls", " Two  words ", "Open features guide"]) {
             label.text = words
             verify(label.overline, words)
         }
-        for (const words of ["Open features guide", "Mute, speaker and keypad need Elevated"]) {
+        for (const words of ["Take photo with phone", "Mute, speaker and keypad need Elevated"]) {
             label.text = words
             compare(label.font.capitalization, Font.MixedCase, words)
             compare(label.font.family, Theme.fontUi, words)
             compare(label.font.pixelSize, 12, words)
         }
-        label.capitalsUpTo = 3
-        label.text = "Type on phone"
-        verify(label.overline, "a card's title may have three")
-        label.capitalsUpTo = 2
         label.text = "Sam Rivera"
         label.verbatim = true
         compare(label.font.capitalization, Font.MixedCase, "a name keeps its case")

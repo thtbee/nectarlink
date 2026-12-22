@@ -305,7 +305,6 @@ FocusScope {
                     color: frame.hero ? frame.ink : Theme.surfaceContentVariant
                     opacity: frame.hero ? 0.8 : 1
                     elide: Text.ElideRight
-                    capitalsUpTo: 3
                     text: frame.title
                 }
                 NewPill {

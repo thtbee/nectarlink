@@ -110,9 +110,9 @@ fun onTileColor(): Color = MaterialTheme.colorScheme.onSurface
 const val UNAVAILABLE_ALPHA = 0.45f
 
 /** The longest label Graphite sets in capitals, in words: a longer one is a sentence, and hard to read so. */
-private const val CAPITALS_WORDS = 2
+private const val CAPITALS_WORDS = 3
 
-/** Whether Graphite writes [text] in capitals: a label of one or two words, never a sentence or a name. */
+/** Whether Graphite writes [text] in capitals: a label of up to three words, never a sentence or a name. */
 fun inCapitals(text: String): Boolean = text.trim().split(Regex("\\s+")).size <= CAPITALS_WORDS
 
 /** A section's label as the look writes it: Graphite in mono, a short one in capitals. */
