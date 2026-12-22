@@ -310,11 +310,23 @@ const FONTS: &[&str] = &[
 ];
 const ICON_FONT: &str = "icons/MaterialSymbolsRounded-NL.ttf";
 
+/// Cargo watches some of the files this script writes, because resource lists
+/// name them. A file newer than the script's run makes the next build start
+/// over, C++ included, so what is written here gets an old date. What goes
+/// into it is watched itself.
 fn write_if_changed(path: &Path, content: impl AsRef<[u8]>) {
     let bytes = content.as_ref();
     if fs::read(path).ok().as_deref() != Some(bytes) {
         fs::write(path, bytes).unwrap_or_else(|e| panic!("write {}: {e}", path.display()));
     }
+    date_back(path);
+}
+
+/// Dates a generated file 2000-01-01, see [`write_if_changed`]. Without it
+/// the build still works, only slower.
+fn date_back(path: &Path) {
+    let old = std::time::UNIX_EPOCH + std::time::Duration::from_secs(946_684_800);
+    let _ = fs::File::options().write(true).open(path).and_then(|f| f.set_modified(old));
 }
 
 /// Writes a resource file listing the fonts (they live outside this crate,
@@ -442,6 +454,9 @@ fn shaders_qrc() -> PathBuf {
             .arg(&source)
             .status()
             .is_ok_and(|s| s.success());
+        if compiled {
+            date_back(&built);
+        }
         let path = if compiled { built } else { committed };
         let path = path.display().to_string().replace('\\', "/");
         qrc.push_str(&format!("    <file alias=\"{shader}.qsb\">{path}</file>\n"));
@@ -875,7 +890,10 @@ fn main() {
     let module = QmlModule::new("app.nectarlink")
         .qml_files(QML.iter().map(|f| QmlFile::from(*f)))
         .qml_files(QML_SINGLETONS.iter().map(|f| QmlFile::from(*f).singleton(true)));
-    let mut builder = CxxQtBuilder::new_qml_module(module).qt_module("Quick");
+    // Without a header root, cxx-qt-build doesn't watch this whole folder, which
+    // made every Rust edit run this script again. Our headers are all in `cpp`.
+    let mut builder = CxxQtBuilder::new_qml_module(module).crate_include_root(None).qt_module("Quick");
+    println!("cargo::rerun-if-changed=cpp");
     if matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("linux" | "macos")) {
         builder = builder.qt_module("Widgets");
     }

@@ -207,14 +207,14 @@ jobs:
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
+      # Together, so the shared crates and the generated C++ compile once.
+      - name: Build the tests and the app
+        run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bins --tests
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
       # The release jobs check their builds have none of it; this shows the check finds it.
-      # The tests build only their own harness, not the app itself.
       - name: The debug build has the dev-only QML loading
-        run: |
-          cargo build --locked -p nectarlink-desktop
-          python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
+        run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
       - name: QML tests
         shell: pwsh
         run: ./scripts/qml-tests.ps1
@@ -297,6 +297,7 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
       - name: Check upgrades from v0.1.6 and custom installation folders
+        timeout-minutes: 12
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
