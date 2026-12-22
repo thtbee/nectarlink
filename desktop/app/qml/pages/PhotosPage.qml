@@ -151,6 +151,10 @@ Item {
     }
 
     readonly property bool canTransfer: !Photos.saving
+    // Not dropped from memory (PageHost) while photos are chosen, one is
+    // open, or something is on its way.
+    readonly property bool keepBuilt: selectMode || selectedIds.length > 0 || viewerIndex >= 0 || Photos.saving
+        || PhoneFiles.job.length > 0
         && (Photos.status === "ready" || (Photos.status === "loading" && Photos.count > 0))
     readonly property var photoDownload: {
         try {
@@ -194,7 +198,7 @@ Item {
               enabled: page.menuReady && page.canCopy(page.menuIds), hint: copyShortcut.nativeText },
             { separator: true },
             { key: "save", label: qsTr("Save"), icon: Icons.download, enabled: page.menuConnected },
-            { key: "move", label: qsTr("Move"), icon: Icons.send, enabled: page.menuConnected },
+            { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected },
             { key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
             { key: "share", label: qsTr("Share"), icon: Icons.share, enabled: page.menuConnected && share },
             { separator: true },
@@ -204,6 +208,25 @@ Item {
             photoMenu.openAt(anchor, 0, anchor.height, entries, true)
         else
             photoMenu.openAt(source || page, x || 0, y || 0, entries, false)
+    }
+    // The viewer's "…": what its bar has no button for.
+    function showViewerMenu(anchor) {
+        if (!viewedItem || page.actionDialogOpen)
+            return
+        page.menuIds = [viewedItem.id]
+        page.menuPhone = page.deviceId
+        const entries = []
+        if (stage.zoomable) {
+            entries.push({ key: "rotateLeft", label: qsTr("Rotate left"), icon: Icons.rotateLeft,
+                           enabled: true, hint: rotateLeftShortcut.nativeText },
+                         { key: "rotateRight", label: qsTr("Rotate right"), icon: Icons.rotateRight,
+                           enabled: true, hint: rotateRightShortcut.nativeText },
+                         { separator: true },
+                         { key: "open", label: qsTr("Open in Photos"), icon: Icons.openExternal, enabled: page.menuReady })
+        }
+        entries.push({ key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
+                     { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected })
+        photoMenu.openAt(anchor, 0, anchor.height, entries, true)
     }
     function viewerRotationTurns(ids) {
         if (viewerIndex < 0 || !viewedItem || viewedItem.isVideo)
@@ -231,6 +254,8 @@ Item {
         const ids = page.menuIds
         switch (key) {
         case "open": Photos.openItem(ids[0]); break
+        case "rotateLeft": stage.stageImage.rotateLeft(); break
+        case "rotateRight": stage.stageImage.rotateRight(); break
         case "copy": page.copyPhotoIds(ids); break
         case "save": page.savePhotoIds(ids, ""); break
         case "move": moveSheet.ask(ids); break
@@ -689,35 +714,15 @@ Item {
         || (Photos.status === "offline" && Photos.count === 0 && page.albums.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: page.phoneOffline && !page.showingFiles
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.photo
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Photos")
-                : qsTr("%1 isn't connected").arg(page.deviceName)
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0
-                ? qsTr("Pair your phone to browse photos and albums.")
-                : qsTr("Connect %1 to view photos.").arg(page.deviceName)
-        }
+        iconPath: Icons.photo
+        title: page.deviceId.length === 0 ? qsTr("Photos")
+            : qsTr("%1 isn't connected").arg(page.deviceName)
+        body: page.deviceId.length === 0
+            ? qsTr("Pair your phone to browse photos and albums.")
+            : qsTr("Connect %1 to view photos.").arg(page.deviceName)
+        offline: page.deviceId.length > 0
     }
 
     // ---- Left pane: Albums list ----
@@ -960,9 +965,9 @@ Item {
 
                 Button {
                     visible: page.selectedCount > 0
-                    variant: "fill"
+                    variant: "tonal"
                     size: "sm"
-                    iconPath: Icons.send
+                    iconPath: Icons.photo
                     text: qsTr("Move")
                     enabled: page.canTransfer
                     onClicked: moveSheet.ask(page.selectedIds)
@@ -981,7 +986,7 @@ Item {
                 Button {
                     visible: page.selectedCount > 0
                     // As in the viewer and Files: it fills only when it asks.
-                    variant: page.confirmDelete ? "fill" : "tonal"
+                    variant: page.confirmDelete ? "danger" : "tonal"
                     id: gridDeleteButton
                     objectName: "gridDelete"
                     size: "sm"
@@ -999,7 +1004,7 @@ Item {
                     }
                 }
 
-                // Save to folder and the rest of the photo menu (#1104).
+                // Rotate, move, save to a folder, open in the PC's photos app.
                 ToolbarIconButton {
                     id: gridMore
                     objectName: "gridMore"
@@ -1029,78 +1034,36 @@ Item {
             }
 
             // Permission / toggle / error state.
-            Column {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 400)
-                spacing: 10
+            EmptyState {
                 visible: Photos.count === 0 && Photos.status !== "loading" && Photos.status !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.photo
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 16
-                    text: Photos.status === "off" ? qsTr("Photos are off for %1").arg(page.deviceName)
-                        : Photos.status === "unsupported" ? qsTr("Allow photos on %1").arg(page.deviceName)
-                        : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load photos")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: Photos.status === "off"
-                        ? qsTr("Enable Photos in Settings.")
-                        : Photos.status === "unsupported"
-                          ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
-                          : Photos.status === "offline"
-                            ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
-                            : qsTr("Unable to load photos.")
-                }
+                iconPath: Icons.photo
+                title: Photos.status === "off" ? qsTr("Photos are off for %1").arg(page.deviceName)
+                    : Photos.status === "unsupported" ? qsTr("Allow photos on %1").arg(page.deviceName)
+                    : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load photos")
+                body: Photos.status === "off"
+                    ? qsTr("Enable Photos in Settings.")
+                    : Photos.status === "unsupported"
+                      ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
+                      : Photos.status === "offline"
+                        ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
+                        : qsTr("Unable to load photos.")
+                offline: Photos.status === "offline"
+                actionText: Photos.status === "failed" ? qsTr("Try again") : ""
+                onAction: Photos.refresh()
                 LockChip {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: label.length > 0
+                    maxWidth: 360
                     feature: page.photosFeature
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: Photos.status === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: Photos.refresh()
                 }
             }
 
             // Empty album / library state.
-            Column {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 360)
-                spacing: 8
+            EmptyState {
                 visible: Photos.status === "ready" && Photos.count === 0
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.photo
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    role: "title"
-                    size: 15
-                    text: qsTr("No photos or videos")
-                }
+                iconPath: Icons.photo
+                title: qsTr("No photos or videos")
             }
 
             // Virtualized thumbnail grid grouped by day.
@@ -1368,49 +1331,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(naturalWidth, viewerBar.width - 132)
 
-                ToolbarIconButton {
-                    id: viewerRotateLeft
-                    objectName: "viewerRotateLeft"
-                    visible: stage.zoomable
-                    iconPath: Icons.rotateLeft
-                    label: qsTr("Rotate left")
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        stage.stageImage.rotateLeft()
-                    }
-                }
-
-                ToolbarIconButton {
-                    id: viewerRotateRight
-                    objectName: "viewerRotateRight"
-                    visible: stage.zoomable
-                    iconPath: Icons.rotateRight
-                    label: qsTr("Rotate right")
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        stage.stageImage.rotateRight()
-                    }
-                }
-
+                // A video plays in the PC's own player.
                 Button {
-                    objectName: "viewerCopy"
-                    visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
+                    objectName: "viewerPlay"
+                    visible: page.viewedItem !== null && page.viewedItem.isVideo
                     variant: "tonal"
                     size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy")
-                    enabled: !Photos.saving
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) page.copyPhotoIds([page.viewedItem.id])
-                    }
-                }
-
-                Button {
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: page.viewedItem && page.viewedItem.isVideo ? Icons.play : Icons.openExternal
-                    text: page.viewedItem && page.viewedItem.isVideo ? qsTr("Play video") : qsTr("Open in Photos")
+                    iconPath: Icons.play
+                    text: qsTr("Play video")
                     enabled: !Photos.saving
                     onClicked: {
                         page.confirmViewerDelete = false
@@ -1418,14 +1346,39 @@ Item {
                     }
                 }
 
-                Button {
+                ToolbarIconButton {
+                    objectName: "viewerCopy"
+                    visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
+                    iconPath: Icons.copy
+                    label: qsTr("Copy")
+                    enabled: !Photos.saving
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) page.copyPhotoIds([page.viewedItem.id])
+                    }
+                }
+
+                ToolbarIconButton {
+                    objectName: "viewerShare"
+                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+                    iconPath: Icons.share
+                    label: qsTr("Share")
+                    enabled: page.canTransfer
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
+                    }
+                }
+
+                // Its question in words once pressed, in the error color.
+                ToolbarIconButton {
                     id: viewerDeleteButton
                     objectName: "viewerDelete"
                     visible: page.viewedItem !== null
-                    variant: page.confirmViewerDelete ? "fill" : "tonal"
-                    size: "sm"
+                    danger: page.confirmViewerDelete
                     iconPath: Icons.trash
-                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : ""
+                    label: page.confirmViewerDelete ? "" : qsTr("Delete")
                     Accessible.description: page.confirmViewerDelete ? page.viewerDeletePrompt : ""
                     enabled: !Photos.saving
                     onClicked: page.deleteViewed()
@@ -1445,29 +1398,7 @@ Item {
                     }
                 }
 
-                Button {
-                    variant: "fill"
-                    size: "sm"
-                    iconPath: Icons.send
-                    text: qsTr("Move")
-                    enabled: page.viewedItem !== null && page.canTransfer
-                    onClicked: if (page.viewedItem) moveSheet.ask([page.viewedItem.id])
-                }
-
-                Button {
-                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.share
-                    text: qsTr("Share")
-                    enabled: page.canTransfer
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
-                    }
-                }
-
-                // Save to folder and the rest of the photo menu (#1104).
+                // Rotate, move, save to a folder, open in the PC's photos app.
                 ToolbarIconButton {
                     id: viewerMore
                     objectName: "viewerMore"
@@ -1476,7 +1407,7 @@ Item {
                     label: qsTr("More")
                     onClicked: {
                         page.confirmViewerDelete = false
-                        page.showPhotoMenu(page.actionIds, viewerMore)
+                        page.showViewerMenu(viewerMore)
                     }
                 }
             }
@@ -1511,18 +1442,6 @@ Item {
         deviceName: page.deviceName
         sections: page.sections
         onSectionPicked: (value) => page.showSection(value)
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget === "photos:main" ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     }
 
     ContextMenu {

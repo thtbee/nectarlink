@@ -66,7 +66,7 @@ Sheet {
             spacing: 8
             Button {
                 text: qsTranslate("HomePage", "Cancel")
-                variant: "outline"
+                variant: "text"
                 onClicked: nicknameSheet.close()
             }
             Button {

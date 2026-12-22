@@ -61,7 +61,7 @@ SettingsSection {
                 Divider { width: parent.width }
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.palette
+                    iconPath: Icons.resize
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "App size")
                     description: qsTranslate("SettingsPage", "Makes everything bigger, text included. Applies when you restart NectarLink.")
@@ -80,7 +80,7 @@ SettingsSection {
                 // #733: text only, live, on top of App size.
                 ListRow {
                     width: parent.width
-                    iconPath: Icons.resize
+                    iconPath: Icons.text
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text size")
                     newKey: "text-size"
@@ -101,7 +101,7 @@ SettingsSection {
                 ListRow {
                     id: fontRow
                     width: parent.width
-                    iconPath: Icons.text
+                    subRow: true
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Font")
                     newKey: "font"
@@ -134,7 +134,7 @@ SettingsSection {
                     width: parent.width
                     readonly property bool platformExcluded: page.onMac
                     visible: !platformExcluded
-                    iconPath: Icons.brightness
+                    subRow: true
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text")
                     newKey: "text-drawing"
@@ -177,6 +177,23 @@ SettingsSection {
                         ]
                         value: Preferences.reduceMotion
                         onPicked: (value) => Preferences.reduceMotion = value
+                    }
+                }
+                Divider { width: parent.width }
+                ListRow {
+                    id: smoothMotionRow
+                    // settings:appearance:smooth-motion
+                    objectName: "smooth-motion"
+                    width: parent.width
+                    iconPath: Icons.refresh
+                    lightIcon: true
+                    title: qsTranslate("SettingsPage", "Match the screen's refresh rate")
+                    description: qsTranslate("SettingsPage", "Scrolling and animations move as smoothly as this screen can show. Turn it off if they stutter.")
+                    readonly property string searchKeywords: qsTranslate("SettingsPage", "animations motion")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Match the screen's refresh rate")
+                        checked: Preferences.smoothMotion
+                        onToggled: (on) => Preferences.smoothMotion = on
                     }
                 }
                 // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
@@ -415,6 +432,7 @@ SettingsSection {
                                             // A long name ends in "…" rather than running past the row.
                                             width: Math.min(implicitWidth, Math.max(60, phonePillsRow.width - 46))
                                             role: "label"
+                                            verbatim: true
                                             size: 12
                                             text: phoneSwatch.modelData.label
                                             color: phoneSwatch.selected ? Theme.secondaryContainerContent : Theme.surfaceContent

@@ -208,6 +208,7 @@ Item {
                     width: Math.min(implicitWidth, chip.textRoom)
                     elide: Text.ElideMiddle
                     role: "label"
+                    verbatim: true
                     color: "white"
                     text: tray.arrival ? tray.arrival.name : ""
                 }

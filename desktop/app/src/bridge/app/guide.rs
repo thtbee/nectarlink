@@ -247,13 +247,13 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             ),
         ),
         "continuity-camera" => (
-            tr!("Guide", "Continuity camera"),
+            tr!("Guide", "Take photo with phone"),
             tr!(
                 "Guide",
                 "What it does\n\
              Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.\n\n\
              Where to find it\n\
-             - Home › Continuity Camera.\n\n\
+             - Home › Take photo.\n\n\
              What it needs\n\
              - Camera permission on your phone."
             ),
@@ -304,9 +304,9 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              Lets your phone act as a wireless trackpad, keyboard, presentation clicker, and on-screen laser pointer for your PC.\n\n\
              Where to find it\n\
              - On your phone: Home › Control PC.\n\
-             - Settings › Control › Remote mouse, keyboard & Deck.\n\n\
+             - Settings › Control › Remote mouse, keyboard and Deck.\n\n\
              What it needs\n\
-             - The per-device Remote mouse, keyboard & Deck switch on your PC (or approved from the one-time prompt when your phone requests control)."
+             - The per-device Remote mouse, keyboard and Deck switch on your PC (or approved from the one-time prompt when your phone requests control)."
             ),
         ),
         "type-on-phone" => (
@@ -327,12 +327,12 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Controls your phone's Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find My Phone ring from your PC.\n\n\
+             Controls your phone's Do Not Disturb mode, ringer mode (Sound, Vibrate, Silent), flashlight, media volume, screen brightness, Wi-Fi, Bluetooth, and Find phone ring from your PC.\n\n\
              Where to find it\n\
              - Home › Phone controls and Find phone.\n\
              - Command Palette.\n\n\
              What it needs\n\
-             - Volume, flashlight, and Find My Phone work in Standard mode; Do Not Disturb requires Notification Policy access; Wi-Fi and Bluetooth toggles use Elevated mode on newer Android versions."
+             - Volume, flashlight, and Find phone work in Standard mode; Do Not Disturb requires Notification Policy access; Wi-Fi and Bluetooth toggles use Elevated mode on newer Android versions."
             ),
         ),
         "shelf" => (

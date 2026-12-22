@@ -365,7 +365,7 @@ mod tests {
             ),
             item(
                 format!("action:ring:{dev}"),
-                "Find my phone".into(),
+                "Find phone".into(),
                 "Make Pixel 9 ring at full volume".into(),
                 "Actions",
                 "ring",

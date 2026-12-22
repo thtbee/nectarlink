@@ -58,6 +58,7 @@ const QML: &[&str] = &[
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
     "qml/components/HdcControl.qml",
+    "qml/components/PageColumn.qml",
     "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WebShareSheet.qml",
@@ -67,7 +68,6 @@ const QML: &[&str] = &[
     "qml/components/HistoryItem.qml",
     "qml/components/HomeCardFrame.qml",
     "qml/components/HomeChooseSheet.qml",
-    "qml/components/HomeDeviceLayout.qml",
     "qml/components/HomeEditBar.qml",
     "qml/components/HomeGallerySheet.qml",
     "qml/components/HomeGrid.qml",
@@ -82,8 +82,10 @@ const QML: &[&str] = &[
     "qml/components/ToolbarIconButton.qml",
     "qml/components/KeymapEditor.qml",
     "qml/components/KeymapOverlay.qml",
+    "qml/components/LanguageSheet.qml",
     "qml/components/LayerGate.qml",
     "qml/components/ListRow.qml",
+    "qml/components/LoopClock.qml",
     "qml/components/MediaTrayRows.qml",
     "qml/components/MediaHandoffToggles.qml",
     "qml/components/PhoneControlsSections.qml",
@@ -130,6 +132,7 @@ const QML: &[&str] = &[
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",
     "qml/components/RailPagesSheet.qml",
+    "qml/components/RailTip.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",
@@ -154,6 +157,8 @@ const QML: &[&str] = &[
     "qml/components/SwitchBar.qml",
     "qml/components/Txt.qml",
     "qml/components/FeatureDeviceCards.qml",
+    "qml/components/EmptyState.qml",
+    "qml/components/FirstPhoneSharing.qml",
     "qml/components/FoldHeader.qml",
     "qml/components/PermissionsSection.qml",
     "qml/components/RelatedLink.qml",
@@ -167,6 +172,7 @@ const QML: &[&str] = &[
     "qml/components/UnlockExtra.qml",
     "qml/components/DeckEditorSheet.qml",
     "qml/components/DeckHeaderCard.qml",
+    "qml/components/DeckKeyField.qml",
     "qml/components/DeckPageNameSheet.qml",
     "qml/components/DeckPageTabs.qml",
     "qml/components/DeckResetSheet.qml",
@@ -941,6 +947,8 @@ fn main() {
             "cpp/app_helpers.cpp",
             "cpp/app_helpers_internal.h",
             "cpp/frame_log.cpp",
+            "cpp/animation_pacer.cpp",
+            "cpp/title_bar.cpp",
             "cpp/drag_guard.cpp",
             "cpp/i18n_helpers.cpp",
             "cpp/mac_helpers.cpp",
@@ -1089,6 +1097,8 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/app_helpers.cpp");
     println!("cargo:rerun-if-changed=cpp/app_helpers_internal.h");
     println!("cargo:rerun-if-changed=cpp/frame_log.cpp");
+    println!("cargo:rerun-if-changed=cpp/animation_pacer.cpp");
+    println!("cargo:rerun-if-changed=cpp/title_bar.cpp");
     println!("cargo:rerun-if-changed=cpp/drag_guard.cpp");
     println!("cargo:rerun-if-changed=cpp/i18n_helpers.cpp");
     println!("cargo:rerun-if-changed=cpp/mac_helpers.cpp");

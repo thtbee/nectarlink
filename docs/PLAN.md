@@ -78,7 +78,7 @@ NectarLink does **not** pair with or talk to KDE Connect. We study what it does 
 - **Run commands**: user-defined PC commands triggered from the phone. Our custom commands / Deck actions, off by default.
 - **Presentation remote**: slide control plus a pointer. Our presentation remote with laser pointer.
 - **Remote input**: phone as touchpad and keyboard. Our touchpad / air mouse.
-- **Find my phone + ping**: simple and loved. Kept.
+- **Find phone + ping**: simple and loved. Kept.
 - **Battery and connectivity reports**: phone battery and signal on the PC. Kept.
 - **Bidirectional media control**: both devices control each other's players. Kept, plus the Windows media flyout.
 - **Browse phone storage from the PC**: KDE Connect uses SFTP; we use native Explorer integration.
@@ -225,7 +225,7 @@ current Android.
 | **Your PC in your pocket**: from anywhere (Away mode), browse and grab PC files, see what the PC is doing (Ping-me tasks, downloads), wake it (relayed Wake-on-LAN through another NectarLink device left at home), and later view/control the PC screen (reverse mirroring) (done) (PC file browsing, Ping-me status, relayed Wake-on-LAN, and reverse PC-to-phone screen mirroring implemented; reverse mirroring is off by default (`pc_mirror` toggle), prompts the PC user for consent on every session with a persistent stop banner, and requires `remote_input` for mouse/keyboard control) | P2 (files/status in P1 if Away mode lands early) |
 | **Proximity lock**: lock the PC when the phone walks away (BLE RSSI): deferred (requires continuous BLE RSSI hardware ranging; Android emulator lacks a BLE radio) | P2 |
 | **Automations**: triggers (connected, battery low, call started) → actions (done) | P2 |
-| Find my phone (ring even on silent), battery & signal in tray, low-battery alerts, measured phone screen preview & Home summary (done) | P0 |
+| Find phone (ring even on silent), battery & signal in tray, low-battery alerts, measured phone screen preview & Home summary (done) | P0 |
 
 ### 3.12 Platform & ecosystem
 | Feature | Tier |

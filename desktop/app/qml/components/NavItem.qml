@@ -12,8 +12,12 @@ FocusScope {
     property bool selected: false
     // Something new here (a count): shown as a badge on the icon, 0 for none.
     property int badge: 0
+    // Missed calls: the one badge in red.
+    property bool badgeUrgent: false
     // Tighter height for short windows so the rail stays clear of the pair button.
     property bool compact: false
+    // Shorter still: the icon alone, its name in a tip.
+    property bool iconOnly: false
     // Drag, press-and-hold, and Alt+Up/Down move it (all pages except pinned ones).
     property bool movable: false
     onMovableChanged: if (!movable && mouse) mouse.cancelDrag()
@@ -38,7 +42,7 @@ FocusScope {
     signal dragCancelled
 
     implicitWidth: 84
-    implicitHeight: compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
+    implicitHeight: iconOnly ? 40 : compact ? (Theme.fluent ? 46 : 48) : (Theme.fluent ? 52 : 54)
     activeFocusOnTab: true
 
     Accessible.role: Accessible.PageTab
@@ -116,8 +120,8 @@ FocusScope {
     Rectangle {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
-        y: item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
-        width: 52; height: item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
+        y: item.iconOnly ? (item.height - height) / 2 : item.compact ? (Theme.fluent ? 3 : 1) : (Theme.fluent ? 6 : 2)
+        width: 52; height: item.iconOnly ? (Theme.fluent ? 24 : 32) : item.compact ? (Theme.fluent ? 24 : 28) : (Theme.fluent ? 24 : 32)
         radius: Theme.pill(height)
         color: "transparent"
         scale: item.lifted ? 1.04 : (mouse.pressed ? Theme.pressScale : 1.0)
@@ -191,17 +195,21 @@ FocusScope {
         x: LayoutMirroring.enabled ? parent.width - ltrX - width : ltrX
         y: pill.y - (Theme.fluent ? 2 : 1)
         count: item.badge
+        urgent: item.badgeUrgent
     }
     Txt {
         objectName: "navLabel"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: pill.bottom
         anchors.topMargin: item.compact ? 2 : 4
+        visible: !item.iconOnly
         width: item.width - 8
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: item.text
         role: "caption"
+        // Small enough for "Notifications" in one line, in every theme.
+        size: Theme.graphite ? 11 : Math.round(spec.size)
         weight: Theme.graphite || Theme.fluent ? 400 : (item.selected ? 600 : 500)
         // Full strength on Glass too: over a see-through rail the softer colour
         // turned faint, small CJK labels most of all (#733).
@@ -220,6 +228,11 @@ FocusScope {
         border.width: 2
         border.color: Theme.primary
         visible: Theme.focusVisible(item)
+    }
+    RailTip {
+        owner: item
+        text: item.iconOnly ? item.text : ""
+        wanted: item.iconOnly && mouse.containsMouse && !mouse.pressed && !item.lifted && !item.menuActive
     }
     Timer {
         id: holdTimer

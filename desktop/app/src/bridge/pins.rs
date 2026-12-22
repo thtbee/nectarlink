@@ -333,6 +333,7 @@ pub(super) const BEFORE_SPLIT_PROPERTIES: &[&str] = &[
     "powerSaver: bool",
     "wallpaperColors: QString",
     "systemAccent: QString",
+    "contrastColors: QString",
     "phoneColors: QString",
     "toastsEnabled: bool",
     "version: QString",
@@ -526,6 +527,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "noteCommandPaletteShown()",
     "filePickerShown(&QString, &QString)",
     "refreshToastsEnabled()",
+    "tintTitleBars(&QString, &QString)",
     "runDoctor()",
     "doctorFix(&QString)",
     "testConnection()",
@@ -613,8 +615,8 @@ fn the_split_keeps_every_member_qml_uses() {
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland,
-        // and startIncognito (#1611).
-        (93, 142, 21)
+        // startIncognito (#1611), contrastColors and tintTitleBars.
+        (94, 143, 21)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");

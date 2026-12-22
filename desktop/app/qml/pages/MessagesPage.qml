@@ -155,18 +155,28 @@ Item {
     readonly property var messageOrder: messages.map(m => m.id)
     // The open conversation, newest first: the list runs from the bottom up, so it
     // opens at the newest and keeps its place when older messages come in above.
-    // Each row knows the message before it, for its day and sender.
+    // Each row knows the message before it, for its day and sender, and whether
+    // the next one goes with it: those sit together, with one time under the last.
     readonly property var messageRows: {
         const out = []
         for (let i = messages.length - 1; i >= 0; i--) {
             const before = i > 0 ? messages[i - 1] : null
+            const after = i < messages.length - 1 ? messages[i + 1] : null
             out.push(Object.assign({}, messages[i], {
                 hasPrev: before !== null,
                 prevDate: before ? before.date : 0,
-                prevSender: before ? (before.sender || "") : ""
+                prevSender: before ? (before.sender || "") : "",
+                joinsNext: after !== null && together(messages[i], after)
             }))
         }
         return out
+    }
+    // Two messages in a row from one person, no more than five minutes apart
+    // and on one day.
+    function together(a, b) {
+        return a.outgoing === b.outgoing && (a.sender || "") === (b.sender || "")
+            && Math.abs(b.date - a.date) <= 5 * 60 * 1000
+            && new Date(a.date).toDateString() === new Date(b.date).toDateString()
     }
     onShownThreadsChanged: threadModel.sync(shownThreads)
     onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
@@ -697,47 +707,22 @@ Item {
     }
 
     // ---- No phone, or messages not available ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.messages
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Text from your PC")
-                : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
-                : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
-                : qsTr("Couldn't load messages")
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
-                : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
-                : Messages.status === "off" ? qsTr("Enable Messages in Settings.")
-                : Messages.status === "unsupported" ? qsTr("Grant SMS permission on %1.").arg(page.deviceName)
-                : qsTr("Unable to load messages.")
-        }
-        Button {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: page.deviceId.length > 0 && Messages.status === "failed"
-            variant: "tonal"
-            text: qsTr("Try again")
-            onClicked: page.load()
-        }
+        iconPath: Icons.messages
+        title: page.deviceId.length === 0 ? qsTr("Text from your PC")
+            : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+            : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
+            : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
+            : qsTr("Couldn't load messages")
+        body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
+            : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
+            : Messages.status === "off" ? qsTr("Enable Messages in Settings.")
+            : Messages.status === "unsupported" ? qsTr("Grant SMS permission on %1.").arg(page.deviceName)
+            : qsTr("Unable to load messages.")
+        offline: page.deviceId.length > 0 && Messages.status === "offline"
+        actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
+        onAction: page.load()
     }
 
     Spinner {
@@ -885,7 +870,7 @@ Item {
             anchors.rightMargin: 16
             height: 38
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
             border.width: search.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
             border.color: search.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
             Icon {
@@ -987,6 +972,8 @@ Item {
                     delegate: Chip {
                         required property var modelData
                         text: modelData.label
+                        raised: true
+                        verbatim: true
                         selected: Messages.appFilter === modelData.key
                         interactive: true
                         onClicked: Messages.filterByApp(modelData.key)
@@ -1207,12 +1194,14 @@ Item {
             }
         }
 
-        Txt {
-            anchors.centerIn: parent
+        EmptyState {
             visible: !page.openThread && !page.composing && list.visible
-            role: "body"
-            muted: true
-            text: qsTr("Select a conversation")
+            iconPath: Icons.messages
+            title: qsTr("Select a conversation")
+            body: page.ready ? qsTr("Or start a new one.") : ""
+            actionText: page.ready ? qsTr("New message") : ""
+            actionIcon: Icons.plus
+            onAction: page.startNew()
         }
 
         MessagesChatHeader {
@@ -1243,7 +1232,8 @@ Item {
             width: parent.width
             visible: !!page.openThread
             clip: true
-            spacing: 6
+            // The bubbles bring their own gaps: smaller between those that go together.
+            spacing: 0
             cacheBuffer: 960
             // Newest at the bottom, listed first: a short conversation sits by the box,
             // a new message shows when the newest is, and older ones loaded above don't
@@ -1315,7 +1305,7 @@ Item {
             anchors.bottomMargin: 8
             height: 64
             radius: Theme.radiusMd
-            color: Theme.surfaceContainerHigh
+            color: Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Messages.attachmentError.length > 0 ? Theme.error : Theme.outlineVariant
 
@@ -1413,17 +1403,5 @@ Item {
         id: menu
         objectName: "contextMenu"
         onChosen: (key) => page.menuChosen(key)
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget === "messages:main" ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     }
 }

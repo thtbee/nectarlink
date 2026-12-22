@@ -71,7 +71,7 @@ Right-click a conversation (or press and hold on a touch screen) for what you ca
 - **Delete** asks every time: **Delete here and on the phone** (it can't be undone) or **Remove from this PC only**. **Cancel** deletes nothing. A conversation is deleted on the phone only up to the newest text the PC showed, so a text that just arrived stays. Conversations from chat apps aren't in the phone's messages, so they're only removed from the PC.
 - If the phone couldn't delete, NectarLink says **Couldn't delete on the phone** and why, and still removes it from this PC.
 
-In the conversation list, the **badge** counts new texts, the ones the phone has a notification for. A conversation that is only unread, left so on the phone or marked here, is shown **bold** with no badge.
+In the conversation list, the **badge** counts new texts, the ones the phone has a notification for. A conversation that is only unread, left so on the phone or marked here, is shown **bold** with no badge. The number on **Messages** in the sidebar is how many conversations have a badge, and opening one takes one off.
 
 What NectarLink keeps on this PC:
 

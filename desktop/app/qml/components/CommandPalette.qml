@@ -340,6 +340,7 @@ ModalLayer {
                                 width: parent.width
                                 text: row.title
                                 role: "label"
+                                verbatim: true
                                 size: 14
                                 color: row.selected ? Theme.secondaryContainerContent : Theme.surfaceContent
                             }
@@ -409,17 +410,8 @@ ModalLayer {
                     anchors.right: parent.right
                     anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    text: {
-                        const hk = Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
-                            ? Preferences.commandPaletteHotkey
-                            : "Ctrl+K"
-                        if (AppController.commandPaletteOpenMs <= 0)
-                            return hk
-                        const msText = AppController.commandPaletteOpenMs < 10
-                            ? Qt.locale().toString(AppController.commandPaletteOpenMs, "f", 1)
-                            : String(Math.round(AppController.commandPaletteOpenMs))
-                        return qsTr("%1 · %2 ms").arg(hk).arg(msText)
-                    }
+                    text: Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
+                        ? Preferences.commandPaletteHotkey : "Ctrl+K"
                     role: "caption"
                     size: 11
                     muted: true

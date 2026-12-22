@@ -57,10 +57,12 @@ QtObject {
     function openBluetoothSettings() {}
     function press(key) {}
     function refreshCallMics() {}
-    function setHold(on) {}
+    function setHold(on) { held = on }
     function setSpeakerOn(on) {}
     property bool speaker: false
-    function volume(up) {}
+    // The volume steps asked for (tst_callcard).
+    property var volumeSteps: []
+    function volume(up) { volumeSteps = volumeSteps.concat([up]) }
 
     // An app's voice chat (VoiceChatCard on CallsPage).
     property string voiceChatStatus: "off"

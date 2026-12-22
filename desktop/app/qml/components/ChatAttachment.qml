@@ -116,7 +116,7 @@ Item {
             ? preview.height + caption.implicitHeight + 18
             : leading.height + 16
         radius: 18
-        color: attachment.mine ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        color: attachment.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: Theme.focusVisible(bubble) ? 2 : (Theme.graphite ? 1 : 0)
         border.color: Theme.focusVisible(bubble) ? Theme.primary : Theme.outlineVariant
         activeFocusOnTab: true

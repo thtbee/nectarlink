@@ -23,7 +23,7 @@ Name=Send clipboard to phone
 Exec=nectarlink-desktop --task send-clipboard
 
 [Desktop Action find-phone]
-Name=Find my phone
+Name=Find phone
 Exec=nectarlink-desktop --task find-phone
 
 [Desktop Action take-photo]

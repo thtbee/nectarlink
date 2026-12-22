@@ -38,7 +38,7 @@ SettingsSection {
                 Txt { text: qsTranslate("SettingsPage", "Phone screen on this PC"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
-                    iconPath: StrokeIcons.screenOff
+                    iconPath: StrokeIcons.mirror
                     title: qsTranslate("SettingsPage", "Mirror quality")
                     description: Preferences.mirrorQuality === "sharper"
                         ? qsTranslate("SettingsPage", "The phone's full resolution. Uses more of its battery, and needs good Wi-Fi or USB and a GPU on this PC.")
@@ -97,7 +97,7 @@ SettingsSection {
 
                 ListRow {
                     width: parent.width
-                    iconPath: StrokeIcons.mirror
+                    iconPath: StrokeIcons.settingsPointer
                     title: qsTranslate("SettingsPage", "Right-click is a long press")
                     description: qsTranslate("SettingsPage", "In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
                     Toggle {
@@ -128,7 +128,7 @@ SettingsSection {
                     iconPath: StrokeIcons.more
                     title: qsTranslate("SettingsPage", "Toolbar layout")
                     newKey: "toolbar-layout"
-                    description: qsTranslate("SettingsPage", "Top bar keeps every button in one row. Side bar puts them down the window's left or right edge. Compact shows the ones used most and keeps the rest behind More. A right-click on the toolbar changes it too.")
+                    description: qsTranslate("SettingsPage", "Top bar and Compact keep the most used buttons in one row and the rest behind More. Side bar shows them all, down the window's left or right edge. A right-click on the toolbar changes it too.")
                     Segmented {
                         maxWidth: toolbarLayoutRow.width
                         options: [

@@ -8,7 +8,7 @@ Rectangle {
     height: undoRow.height + 16
     visible: NotificationList.undoLabel.length > 0
     radius: Theme.radiusMd
-    color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+    color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
     border.width: Theme.graphite || Theme.glass ? 1 : 0
     border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
 

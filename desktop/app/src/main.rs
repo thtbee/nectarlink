@@ -690,6 +690,8 @@ fn main() -> ExitCode {
     let language = i18n::install(&settings.language);
     // Before any window, so what doesn't follow the setting live still matches it.
     i18n::apply_text_rendering(&settings.text_rendering, &language, settings.theme.name());
+    // Before the QML engine, so its first animation is already on it.
+    bridge::native::ffi::pace_animations(settings.smooth_motion);
     // In the app's language, so after it's installed. It takes a moment and
     // nothing waits for it: the Jump List is the shell's.
     let jump_list_data_dir = options.data_dir.clone();

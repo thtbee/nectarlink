@@ -160,7 +160,7 @@ FocusScope {
         if (shownActive && !available)
             return Theme.graphite ? Theme.surfaceContainerHigh : Theme.secondaryContainer
         return Theme.graphite ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0)
-            : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+            : (Theme.glass || Theme.bloomLight ? Theme.tileColor : Theme.surfaceContainerHigh)
     }
     readonly property color contentColor: {
         if (shownActive && available)
@@ -231,8 +231,8 @@ FocusScope {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 role: "caption"
-                size: Theme.graphite ? 9 : 11
-                font.letterSpacing: Theme.graphite || Theme.cjk || Theme.arabic ? 0 : (graphiteLabel ? Theme.labelStyle.tracking : spec.tracking) * size
+                size: 11
+                font.letterSpacing: Theme.graphite || Theme.cjk || Theme.arabic ? 0 : spec.tracking * size
                 color: qbtn._content
                 text: qbtn.shortTitle
                 // "Phone sound" fits on two lines rather than ending in "…".

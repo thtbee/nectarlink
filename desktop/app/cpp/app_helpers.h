@@ -22,6 +22,13 @@ void register_qt_main_thread();
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 void set_text_render_type(bool native);
+// Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
+// (animation_pacer.cpp). After the app object is made; can change at any time.
+void pace_animations(bool on);
+// Windows' own title bars take these colours (0xRRGGBB; below zero, the
+// system's), on open windows and those opened later. Windows 11 only
+// (title_bar.cpp).
+void tint_title_bars(int32_t surface, int32_t text);
 double app_pixel_ratio();
 int32_t qml_problem_count();
 

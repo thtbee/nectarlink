@@ -2,297 +2,327 @@
 import QtQuick
 import app.nectarlink
 
-// Home's phone card: its picture, name and connection, with Now playing beside
-// them at Medium and Large.
+// Home's phone card, the page's hero: the phone's picture, its name in full,
+// one line on how it's connected, and the main actions. Mirror screen leads
+// while it's connected and Reconnect while it isn't; the rest is behind the
+// three dots. Small is one row, Large adds the details. The actions sit under
+// the name, or across the card where it's narrow.
 HomeCardFrame {
     id: deviceFrame
     required property Item home
     required property HomeLayoutController arrange
     required property Item page
-    required property HomePhoneControlsCard phoneControls
+    required property HomeQuickActionsCard quickActions
     required property HomeNicknameSheet nicknameSheet
 
     hero: true
+    readonly property bool small: size === "s"
+    readonly property bool canMirror: quickActions.tileAvailable("mirror")
+    // Pressed Reconnect: it says so for a moment, unless the phone is back first.
+    readonly property bool reconnecting: tryAgain.running && !home.online
+
+    Timer { id: tryAgain; interval: 6000 }
+    function reconnect() {
+        tryAgain.restart()
+        // Stays paired, and stays disconnected until Reconnect (GitHub #48).
+        if (!home.reconnect)
+            AppController.setReconnect(home.deviceId, true)
+        AppController.syncNow()
+    }
+
+    // Behind the three dots: what the buttons don't show.
+    function moreEntries() {
+        const out = []
+        const files = quickActions.tileAvailable("sendFiles")
+        if (small && files)
+            out.push({ key: "sendFiles", label: qsTranslate("HomePage", "Send files"), icon: Icons.send })
+        if (files)
+            out.push({ key: "sendFolder", label: qsTranslate("HomePage", "Send a folder"), icon: Icons.folder })
+        if (!sendClipboard.visible && quickActions.tileAvailable("sendClipboard"))
+            out.push({ key: "sendClipboard", label: qsTranslate("HomePage", "Send clipboard"), icon: Icons.clipboard })
+        if (Preferences.clipboardHistory)
+            out.push({ key: "clipboardHistory", label: qsTranslate("HomePage", "Clipboard history"), icon: Icons.clipboardList })
+        if (home.feature("mirroring.app_windows").state === "available")
+            out.push({ key: "openApp", label: qsTranslate("HomePage", "Open an app"), icon: Icons.apps })
+        if (out.length > 0)
+            out.push({ separator: true })
+        out.push({ key: "nickname", icon: Icons.edit,
+                   label: home.hasNickname ? qsTranslate("HomePage", "Change nickname") : qsTranslate("HomePage", "Set nickname") })
+        if (!troubleshoot.visible)
+            out.push({ key: "doctor", label: qsTranslate("HomePage", "Check the connection"), icon: home.linkIcon() })
+        if (home.reconnect)
+            out.push({ key: "disconnect", icon: Icons.unlink,
+                       label: home.online ? qsTranslate("HomePage", "Disconnect") : qsTranslate("HomePage", "Stop reconnecting") })
+        return out
+    }
+    function runMore(key) {
+        switch (key) {
+        case "sendFiles":
+        case "sendFolder":
+        case "sendClipboard":
+        case "openApp": quickActions.run(key); break
+        case "clipboardHistory": quickActions.runSide("sendClipboard", null); break
+        case "nickname": nicknameSheet.openFor(home.deviceId, home.name, home.rawName); break
+        case "doctor": Diagnostics.runDoctor(); break
+        case "disconnect": AppController.setReconnect(home.deviceId, false); break
+        }
+    }
 
     Column {
         width: parent.width
-        spacing: 14
+        spacing: 16
 
-        // Small: one row.
+        // ---- The picture, the name and the actions ----
+        // Placed by numbers, mirrored in a right-to-left language: nothing
+        // here has anchors that switch with the width.
         Item {
+            id: hero
+            objectName: "heroRow"
             width: parent.width
-            height: Math.max(44, deviceRowText.implicitHeight, deviceRowActions.height)
-            visible: deviceFrame.size === "s"
+            readonly property real leadWidth: deviceFrame.small ? badge.width : phoneArt.width
+            readonly property real leadHeight: deviceFrame.small ? badge.height : phoneArt.height
+            readonly property real textX: leadWidth + (deviceFrame.small ? 12 : 18)
+            // One row at Small: the actions at the end of it.
+            readonly property bool inline: deviceFrame.small && width >= textX + 180 + 16 + actions.natural
+            // Under the name, beside the picture; else across the card.
+            readonly property bool beside: !deviceFrame.small && width - textX >= 300
+            readonly property real textBlock: words.height + (beside ? 14 + actions.height : 0)
+            readonly property real top: Math.max(leadHeight, textBlock, inline ? actions.height : 0)
+            height: inline || beside ? top : top + 14 + actions.height
+            function at(x, w) { return LayoutMirroring.enabled ? width - x - w : x }
+
             Rectangle {
-                id: deviceRowBadge
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: 40; height: 40
+                id: badge
+                visible: deviceFrame.small
+                x: hero.at(0, width)
+                y: Math.round((hero.top - height) / 2)
+                width: 44; height: 44
                 radius: Theme.radiusMd
                 color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.12)
                 Icon {
                     anchors.centerIn: parent
-                    size: 24
+                    size: Theme.iconLg
                     name: Icons.phone
                     color: Theme.heroContent
                 }
             }
-            Column {
-                id: deviceRowText
-                anchors.left: deviceRowBadge.right
-                anchors.leftMargin: 12
-                anchors.right: deviceRowActions.left
-                anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                Txt {
-                    width: parent.width
-                    role: "title"
-                    color: Theme.heroContent
-                    elide: Text.ElideRight
-                    text: home.name
-                }
-                Txt {
-                    width: parent.width
-                    role: "bodySmall"
-                    color: Theme.heroContent
-                    opacity: 0.78
-                    elide: Text.ElideRight
-                    text: [home.linkText(), home.online ? home.batteryText() : ""].filter(s => s.length > 0).join(" · ")
+
+            // The phone's front, measured on the phone, in a fixed slot so the name
+            // starts at the same place for every phone and tablet (#917).
+            PhoneFront {
+                id: phoneArt
+                visible: !deviceFrame.small
+                x: hero.at(0, width)
+                y: Math.round((hero.top - height) / 2)
+                slotHeight: deviceFrame.width >= 480 ? 142 : 122
+                screenData: home.screenData
+                kind: home.kind
+                online: home.online
+                animate: home.canAnimateHero && visible
+                deviceId: home.deviceId
+                accent: home.accent
+                // Settings › Appearance › Phone picture: the theme's
+                // look (""), the phone's wallpaper, or a custom one.
+                picture: PhonePicture.revision >= 0 ? PhonePicture.source(home.deviceId) : ""
+                cellBars: home.cellBars
+                cellType: home.cellType
+                wifiBars: home.wifiBars
+                battery: home.battery
+                charging: home.charging
+                // Only when charging, at the phone's own limit or low:
+                // never the battery text again.
+                statusText: batteryPill.text
+
+                BatteryPillText {
+                    id: batteryPill
+                    battery: home.battery
+                    charging: home.charging
+                    plugged: home.batteryPlugged.length > 0
+                    chargeEta: page.formatChargeEta(home.batteryFullIn)
+                    unplugAt: home.batteryUnplugAt
+                    plugInAt: home.batteryPlugInAt
                 }
             }
-            Row {
-                id: deviceRowActions
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                // Stays paired, and stays disconnected until Reconnect (GitHub #48).
-                Chip {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: home.reconnect
-                    interactive: true
-                    text: home.online ? qsTranslate("HomePage", "Disconnect") : qsTranslate("HomePage", "Stop reconnecting")
-                    onClicked: AppController.setReconnect(home.deviceId, false)
+
+            Column {
+                id: words
+                objectName: "deviceInfo"
+                width: Math.max(0, hero.width - hero.textX - (hero.inline ? actions.width + 16 : 0))
+                x: hero.at(hero.textX, width)
+                y: Math.round((hero.top - hero.textBlock) / 2)
+                spacing: 4
+                Txt {
+                    objectName: "deviceName"
+                    width: parent.width
+                    role: deviceFrame.small ? "title" : "headline"
+                    color: Theme.heroContent
+                    text: home.name
+                    // In full: a second line before anything is cut.
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+                Txt {
+                    objectName: "linkLine"
+                    width: parent.width
+                    role: deviceFrame.small ? "bodySmall" : "body"
+                    color: Theme.heroContent
+                    opacity: 0.82
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    text: deviceFrame.reconnecting ? qsTranslate("HomePage", "Looking for %1…").arg(home.name) : home.statusLine()
+                }
+            }
+
+            Flow {
+                id: actions
+                objectName: "deviceActions"
+                // The width of all of them in one row.
+                readonly property real natural: {
+                    let total = 0
+                    for (const item of children) {
+                        if (item.visible)
+                            total += item.width + (total > 0 ? spacing : 0)
+                    }
+                    return Math.ceil(total)
+                }
+                spacing: 8
+                width: hero.inline ? natural : hero.beside ? hero.width - hero.textX : hero.width
+                x: hero.inline ? hero.at(hero.width - width, width) : hero.beside ? hero.at(hero.textX, width) : 0
+                y: hero.inline ? Math.round((hero.top - height) / 2)
+                    : hero.beside ? words.y + words.height + 14 : hero.top + 14
+
+                // ---- Connected ----
+                Button {
+                    objectName: "heroMirror"
+                    visible: home.online
+                    enabled: deviceFrame.canMirror
+                    iconPath: Icons.mirror
+                    text: qsTranslate("HomePage", "Mirror screen")
+                    onClicked: quickActions.run("mirror")
+                }
+                // What unlocks it, where the phone or its settings don't allow it.
+                LockChip {
+                    objectName: "heroMirrorLock"
+                    visible: home.online && !deviceFrame.canMirror && label.length > 0
+                    height: 40
+                    feature: quickActions.tileFeature("mirror")
+                    maxWidth: hero.width
+                }
+                // ---- Not connected ----
+                Button {
+                    objectName: "heroReconnect"
+                    visible: !home.online
+                    busy: deviceFrame.reconnecting
+                    iconPath: Icons.refresh
+                    text: qsTranslate("HomePage", "Reconnect")
+                    onClicked: deviceFrame.reconnect()
                 }
                 Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !home.online
+                    id: troubleshoot
+                    objectName: "heroTroubleshoot"
+                    visible: !home.online && !deviceFrame.small
+                    variant: "text"
+                    text: qsTranslate("HomePage", "Troubleshoot")
+                    onClicked: Diagnostics.runDoctor()
+                }
+                // ---- Either way: what's sent offline waits for the phone ----
+                Button {
+                    objectName: "heroSendFiles"
+                    visible: !deviceFrame.small && quickActions.tileAvailable("sendFiles")
                     variant: "tonal"
-                    size: "sm"
-                    text: home.reconnect ? qsTranslate("HomePage", "Troubleshoot") : qsTranslate("HomePage", "Reconnect")
-                    onClicked: home.reconnect ? Diagnostics.runDoctor()
-                                              : AppController.setReconnect(home.deviceId, true)
+                    tonalColor: Theme.heroTonal
+                    iconPath: Icons.send
+                    text: qsTranslate("HomePage", "Send files")
+                    onClicked: quickActions.run("sendFiles")
+                }
+                Button {
+                    id: sendClipboard
+                    objectName: "heroSendClipboard"
+                    visible: !deviceFrame.small && home.online && quickActions.tileAvailable("sendClipboard")
+                    variant: "tonal"
+                    tonalColor: Theme.heroTonal
+                    iconPath: Icons.clipboard
+                    text: qsTranslate("HomePage", "Send clipboard")
+                    onClicked: quickActions.run("sendClipboard")
+                }
+                IconButton {
+                    id: moreButton
+                    objectName: "heroMore"
+                    width: 40; height: 40
+                    tonal: true
+                    tonalColor: Theme.heroTonal
+                    iconPath: Icons.more
+                    label: qsTranslate("HomePage", "More for %1").arg(home.name)
+                    onClicked: page.openPhoneMenu(deviceFrame, moreButton, Theme.focusVisible(moreButton))
                 }
             }
         }
 
-        // Medium and Large: the picture and the details, with Now
-        // playing beside them (under them when the card is narrow).
-        HomeDeviceLayout {
+        // ---- Large: battery and signal, spelled out ----
+        // Two columns of them where there's room.
+        Flow {
+            id: details
             width: parent.width
-            visible: deviceFrame.size !== "s"
-            lineUpWith: topHeroRow
-            player: HomePlayerPanel {
-                width: parent.width
-                media: home.media
-                active: arrange.playerInDevice
-                phoneVolume: phoneControls.state ? phoneControls.state.volume : 65
-            }
-
-            Item {
-                id: topHeroRow
-                width: parent.width
-                height: Math.max(phoneArt.height, identityCol.height)
-
-                // The phone's front, measured on the phone, in a fixed slot so the name
-                // starts at the same place for every phone and tablet (#917).
-                PhoneFront {
-                    id: phoneArt
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    slotHeight: deviceFrame.width >= 480 ? 156 : 142
-                    screenData: home.screenData
-                    kind: home.kind
-                    online: home.online
-                    animate: home.canAnimateHero
-                    deviceId: home.deviceId
-                    accent: home.accent
-                    // Settings › Appearance › Phone picture: the theme's
-                    // look (""), the phone's wallpaper, or a custom one.
-                    picture: PhonePicture.revision >= 0 ? PhonePicture.source(home.deviceId) : ""
-                    cellBars: home.cellBars
-                    cellType: home.cellType
-                    wifiBars: home.wifiBars
-                    battery: home.battery
-                    charging: home.charging
-                    // Only when charging, at the phone's own limit or low:
-                    // never the battery text again.
-                    statusText: batteryPill.text
-
-                    BatteryPillText {
-                        id: batteryPill
-                        battery: home.battery
-                        charging: home.charging
-                        plugged: home.batteryPlugged.length > 0
-                        chargeEta: page.formatChargeEta(home.batteryFullIn)
-                        unplugAt: home.batteryUnplugAt
-                        plugInAt: home.batteryPlugInAt
-                    }
+            visible: deviceFrame.size === "l"
+            readonly property int columns: width >= 560 ? 2 : 1
+            spacing: 0
+            Repeater {
+                model: {
+                    const rows = []
+                    const battery = home.batteryText()
+                    if (battery.length > 0)
+                        rows.push({ label: qsTranslate("HomePage", "Battery"), value: battery })
+                    if (home.cellBars >= 0)
+                        rows.push({ label: qsTranslate("HomePage", "Mobile signal"),
+                                    value: qsTranslate("HomePage", "%1 · %2 of 4 bars").arg(home.cellType.length > 0 ? home.cellType : qsTranslate("HomePage", "Cellular")).arg(home.cellBars) })
+                    if (home.wifiBars >= 0)
+                        rows.push({ label: qsTranslate("HomePage", "Wi‑Fi signal"), value: qsTranslate("HomePage", "%1 of 4 bars").arg(home.wifiBars) })
+                    // The model is often a code (like "SM-X000"), so only the version.
+                    if (home.osVersion.length > 0)
+                        rows.push({ label: qsTranslate("HomePage", "System"), value: qsTranslate("HomePage", "Android %1").arg(home.osVersion) })
+                    if (home.pairedAt > 0)
+                        rows.push({ label: qsTranslate("HomePage", "Paired"),
+                                    value: new Date(home.pairedAt * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) })
+                    return rows
                 }
-
-                Column {
-                    id: identityCol
-                    anchors.left: phoneArt.right
-                    anchors.leftMargin: 14
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
-                    Row {
-                        width: parent.width
-                        spacing: 6
-                        Txt {
-                            id: nameTxt
-                            width: Math.min(implicitWidth, parent.width - editNicknameBtn.width - parent.spacing)
-                            text: home.name
-                            role: "displaySmall"
-                            size: home.name.length > 14 ? 20 : (home.name.length > 10 ? 22 : 25)
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: 16
-                            color: Theme.heroContent
-                            elide: Text.ElideRight
-                        }
-                        IconButton {
-                            id: editNicknameBtn
-                            anchors.verticalCenter: nameTxt.verticalCenter
-                            iconPath: Icons.edit
-                            iconSize: Theme.iconXs
-                            label: home.hasNickname ? qsTranslate("HomePage", "Change nickname") : qsTranslate("HomePage", "Set nickname")
-                            onClicked: nicknameSheet.openFor(home.deviceId, home.name, home.rawName)
-                        }
+                delegate: Item {
+                    id: detailRow
+                    required property var modelData
+                    required property int index
+                    // The first column's rows keep a gap before the second.
+                    readonly property bool first: index % details.columns === 0
+                    readonly property real gap: details.columns > 1 && first ? 28 : 0
+                    width: Math.floor(details.width / details.columns)
+                    height: 36
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: detailRow.modelData.label + ": " + detailRow.modelData.value
+                    Rectangle {
+                        anchors.left: parent.left
+                        width: parent.width - detailRow.gap
+                        height: 1
+                        color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.14)
                     }
                     Txt {
-                        width: parent.width
-                        role: "body"
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, parent.width - detailRow.gap - detailValue.width - 12)
+                        role: "bodySmall"
                         color: Theme.heroContent
-                        opacity: 0.78
-                        elide: Text.ElideRight
-                        visible: text.length > 0
-                        // The model is often a code (like "SM-X000"), so only the version.
-                        text: home.osVersion.length > 0 ? qsTranslate("HomePage", "Android %1").arg(home.osVersion) : ""
+                        opacity: 0.82
+                        Accessible.ignored: true
+                        text: detailRow.modelData.label
                     }
-                    Flow {
-                        width: parent.width
-                        spacing: 6
-                        Chip {
-                            objectName: "linkChip"
-                            // Never wider than its column: a long one
-                            // ends in "…" left of Now playing.
-                            width: Math.min(implicitWidth, parent.width)
-                            interactive: true
-                            onClicked: Diagnostics.runDoctor()
-                            iconPath: home.linkIcon()
-                            text: home.linkText()
-                            description: home.online && home.path === "usbnet"
-                                         ? qsTranslate("HomePage", "Connected through the phone's USB tethering") : ""
-                        }
-                        // Stays paired, and stays disconnected until Reconnect (GitHub #48).
-                        Chip {
-                            visible: home.online && home.reconnect
-                            width: Math.min(implicitWidth, parent.width)
-                            interactive: true
-                            text: qsTranslate("HomePage", "Disconnect")
-                            onClicked: AppController.setReconnect(home.deviceId, false)
-                        }
-                    }
-                }
-            }
-
-            // Offline: what to do about it, on a row of its own
-            // under the picture, as wide as the details. Beside
-            // Now playing the name's column is too narrow for
-            // them, and they ran into the player (#1366). A label
-            // longer than the row ends in "…".
-            Flow {
-                objectName: "deviceOfflineActions"
-                width: parent.width
-                spacing: 8
-                visible: !home.online
-                // Stays paired, and stays disconnected until Reconnect (GitHub #48).
-                Chip {
-                    objectName: "stopReconnectingChip"
-                    visible: home.reconnect
-                    width: Math.min(implicitWidth, parent.width)
-                    interactive: true
-                    text: qsTranslate("HomePage", "Stop reconnecting")
-                    onClicked: AppController.setReconnect(home.deviceId, false)
-                }
-                Button {
-                    objectName: "offlineActionButton"
-                    width: Math.min(implicitWidth, parent.width)
-                    variant: "tonal"
-                    size: "sm"
-                    text: home.reconnect ? qsTranslate("HomePage", "Troubleshoot") : qsTranslate("HomePage", "Reconnect")
-                    onClicked: home.reconnect ? Diagnostics.runDoctor()
-                                              : AppController.setReconnect(home.deviceId, true)
-                }
-            }
-
-            // Large: battery and signal, spelled out.
-            Column {
-                width: parent.width
-                spacing: 0
-                visible: deviceFrame.size === "l"
-                Repeater {
-                    model: {
-                        const rows = []
-                        const battery = home.batteryText()
-                        if (battery.length > 0)
-                            rows.push({ label: qsTranslate("HomePage", "Battery"), value: battery })
-                        if (home.cellBars >= 0)
-                            rows.push({ label: qsTranslate("HomePage", "Mobile signal"),
-                                        value: qsTranslate("HomePage", "%1 · %2 of 4 bars").arg(home.cellType.length > 0 ? home.cellType : qsTranslate("HomePage", "Cellular")).arg(home.cellBars) })
-                        if (home.wifiBars >= 0)
-                            rows.push({ label: qsTranslate("HomePage", "Wi‑Fi signal"), value: qsTranslate("HomePage", "%1 of 4 bars").arg(home.wifiBars) })
-                        if (home.pairedAt > 0)
-                            rows.push({ label: qsTranslate("HomePage", "Paired"),
-                                        value: new Date(home.pairedAt * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat) })
-                        return rows
-                    }
-                    delegate: Item {
-                        id: detailRow
-                        required property var modelData
-                        required property int index
-                        width: parent.width
-                        height: 36
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: detailRow.modelData.label + ": " + detailRow.modelData.value
-                        Rectangle {
-                            width: parent.width
-                            height: 1
-                            visible: detailRow.index > 0
-                            color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.14)
-                        }
-                        // Beside the player the column is narrower: the
-                        // label gives way to the value.
-                        Txt {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.max(0, parent.width - detailValue.implicitWidth - 12)
-                            role: "bodySmall"
-                            color: Theme.heroContent
-                            opacity: 0.78
-                            elide: Text.ElideRight
-                            text: detailRow.modelData.label
-                        }
-                        Txt {
-                            id: detailValue
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            role: "bodySmall"
-                            weight: 600
-                            color: Theme.heroContent
-                            text: detailRow.modelData.value
-                        }
+                    Txt {
+                        id: detailValue
+                        anchors.right: parent.right
+                        anchors.rightMargin: detailRow.gap
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "bodySmall"
+                        weight: 600
+                        color: Theme.heroContent
+                        Accessible.ignored: true
+                        text: detailRow.modelData.value
                     }
                 }
             }

@@ -128,12 +128,9 @@ Item {
         return iconForKind(kind)
     }
 
-    Column {
+    PageColumn {
         id: headerCol
         visible: TimelineModel.hasAny
-        width: Math.min(860, parent.width - Theme.contentPadding * 2)
-        x: Math.max(Theme.contentPadding, (parent.width - width) / 2)
-        y: Theme.contentPadding
         spacing: 12
 
         // Search bar + Clear all button
@@ -148,7 +145,7 @@ Item {
                 anchors.rightMargin: clearBtn.visible ? 10 : 0
                 height: 40
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+                color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
@@ -244,6 +241,7 @@ Item {
                         interactive: true
                         text: modelData.label
                         iconPath: modelData.icon
+                        raised: true
                         selected: TimelineModel.kindFilter === modelData.key
                         onClicked: {
                             page.deviceMenuOpen = false
@@ -266,7 +264,7 @@ Item {
                 readonly property bool filtered: TimelineModel.deviceFilter.length > 0
                 color: Theme.graphite
                     ? (filtered ? Theme.surfaceContent : "transparent")
-                    : (filtered ? Theme.secondaryContainer : Theme.surfaceContainerHigh)
+                    : (filtered ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerHigh))
                 border.width: Theme.graphite || page.deviceMenuOpen ? 1 : 0
                 border.color: page.deviceMenuOpen
                     ? Theme.primary
@@ -309,6 +307,7 @@ Item {
                         width: Math.min(implicitWidth, deviceDropdownBtn.maxAllowedWidth - 56)
                         elide: Text.ElideRight
                         role: "label"
+                        verbatim: true
                         text: page.selectedDeviceName
                         color: Theme.graphite
                             ? (deviceDropdownBtn.filtered ? Theme.surface : Theme.surfaceContent)
@@ -333,7 +332,7 @@ Item {
             height: confirmRow.height + 20
             visible: page.confirmClearAll && TimelineModel.count > 0
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Theme.outlineVariant
 
@@ -367,7 +366,7 @@ Item {
                         onClicked: page.confirmClearAll = false
                     }
                     Button {
-                        variant: "tonal"
+                        variant: "danger"
                         size: "sm"
                         iconPath: Icons.trash
                         text: qsTr("Clear timeline")
@@ -383,44 +382,16 @@ Item {
     }
 
     // Empty state
-    Column {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: TimelineModel.hasAny ? 30 : 0
-        width: Math.min(420, parent.width - 48)
-        spacing: 10
+    EmptyState {
+        anchors.topMargin: TimelineModel.hasAny ? headerCol.y + headerCol.height : 0
         visible: TimelineModel.count === 0
-
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 48; height: 48; radius: 24
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
-            border.width: Theme.graphite ? 1 : 0
-            border.color: Theme.outlineVariant
-            Icon {
-                anchors.centerIn: parent
-                size: 24
-                name: Icons.history
-                color: Theme.surfaceContentVariant
-            }
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: TimelineModel.hasAny
-                  ? qsTr("No matching items")
-                  : qsTr("No recent activity")
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "bodySmall"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: TimelineModel.hasAny
-                  ? qsTr("Clear the search or filter.")
-                  : qsTr("Shared files, clips, links, and photos appear here.")
-        }
+        iconPath: Icons.history
+        title: TimelineModel.hasAny
+            ? qsTr("No matching items")
+            : qsTr("No recent activity")
+        body: TimelineModel.hasAny
+            ? qsTr("Clear the search or filter.")
+            : qsTr("Shared files, clips, links, and photos appear here.")
     }
 
     // Paged timeline list
@@ -835,17 +806,5 @@ Item {
                 }
             }
         }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget === "timeline:main" ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     }
 }

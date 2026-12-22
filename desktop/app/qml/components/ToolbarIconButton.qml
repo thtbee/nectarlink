@@ -7,7 +7,7 @@ import app.nectarlink
 // name as the tip and for screen readers, so the row lines up (#1104).
 IconButton {
     readonly property int rowHeight: Theme.fluent ? 28 : 32
-    implicitWidth: rowHeight
+    implicitWidth: hasText ? textWidth : rowHeight
     implicitHeight: rowHeight
     iconSize: Theme.iconXs
     tonal: true

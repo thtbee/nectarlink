@@ -66,7 +66,7 @@ pub(super) fn write_device_toggle(
     });
 }
 
-/// Asks a paired device to ring (or stop), as Find my phone does.
+/// Asks a paired device to ring (or stop), as Find phone does.
 pub(in crate::bridge) fn ring_device(device: DeviceId, on: bool) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {

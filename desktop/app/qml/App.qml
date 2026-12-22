@@ -11,6 +11,18 @@ import app.nectarlink
 QtObject {
     id: app
 
+    // The title bars Windows draws (a phone's screen, the camera) take the
+    // page's colour. A high contrast theme keeps the system's.
+    readonly property QtObject titleBars: QtObject {
+        function hex(c) { return Theme.contrast ? "" : String(Qt.rgba(c.r, c.g, c.b, 1)) }
+        readonly property string surface: hex(Theme.surface)
+        readonly property string text: hex(Theme.surfaceContent)
+        function apply() { Appearance.tintTitleBars(surface, text) }
+        onSurfaceChanged: Qt.callLater(apply)
+        onTextChanged: Qt.callLater(apply)
+        Component.onCompleted: apply()
+    }
+
     readonly property var mainWindow: mainLoader.item
     readonly property Loader mainLoader: Loader {
         active: false
@@ -293,6 +305,31 @@ QtObject {
             }
         }
     }
+
+    // A phone that connects while the app sits in the tray brings its texts,
+    // photos and pictures; a minute later, once that's done, the same release
+    // as after closing the window (about 45 MB).
+    readonly property int onlineDevices: {
+        let n = 0
+        for (let i = 0; DeviceList.revision >= 0 && i < DeviceList.count; i++) {
+            if (DeviceList.roleAt(i, "online"))
+                n++
+        }
+        return n
+    }
+    property int onlineBefore: 0
+    onOnlineDevicesChanged: {
+        if (onlineDevices > onlineBefore && !mainWindow)
+            settledTimer.restart()
+        onlineBefore = onlineDevices
+    }
+    readonly property Timer settledTimer: Timer {
+        interval: 60000
+        onTriggered: app.trayTrimTimer.restart()
+    }
+
+    // Setup's choices for a phone that wasn't there yet.
+    readonly property FirstPhoneSharing firstPhoneSharing: FirstPhoneSharing {}
 
     function showMain() {
         if (ClipboardOverlays.mediaFlyoutOpen)

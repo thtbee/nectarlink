@@ -42,6 +42,10 @@ Column {
             Accessible.role: Accessible.Grouping
             Accessible.name: deviceName
 
+            // A phone that can't be asked from here: said once, at the top.
+            readonly property bool changedThere: online && !perms.canAsk
+                && (missing.length > 0 || notAllowed.length > 0 || (perms.power || "") === "basic" || perms.power === "assist")
+
             function askShown(what) {
                 return canAsk && !section.logic.wasAsked(deviceId, what)
             }
@@ -49,8 +53,6 @@ Column {
             function askNote(what) {
                 if (section.logic.wasAsked(deviceId, what))
                     return qsTr("Sent. Finish on %1.").arg(deviceName)
-                if (online && !perms.canAsk)
-                    return qsTr("Open NectarLink on %1 to allow it.").arg(deviceName)
                 return ""
             }
 
@@ -85,6 +87,17 @@ Column {
                             }
                         }
                     }
+                }
+
+                Txt {
+                    objectName: "changedThere"
+                    visible: card.changedThere
+                    width: parent.width
+                    bottomPadding: 8
+                    role: "bodySmall"
+                    muted: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("To change these, open NectarLink on %1.").arg(card.deviceName)
                 }
 
                 // Power level: Basic is a choice, so it's never a problem here.
@@ -247,10 +260,10 @@ Column {
                     iconPath: StrokeIcons.settingsCamera
                     title: qsTr("Virtual camera add-on")
                     description: Webcam.addonRegistered
-                        ? qsTr("Registered for Zoom, Teams & Meet.")
+                        ? qsTr("Registered for Zoom, Teams and Meet.")
                         : Webcam.addonNeedsProgramFiles
                         ? qsTr("Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
-                        : qsTr("One-time setup (admin required) for Zoom, Teams & Meet.")
+                        : qsTr("One-time setup (admin required) for Zoom, Teams and Meet.")
                     Row {
                         spacing: 12
                         Spinner {

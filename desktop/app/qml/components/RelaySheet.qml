@@ -80,7 +80,7 @@ Sheet {
                 width: parent.width - closeButton.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 role: "headline"
-                text: qsTr("Iroh relay servers")
+                text: qsTr("Relay servers")
             }
             Button {
                 id: closeButton

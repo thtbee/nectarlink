@@ -306,6 +306,7 @@ ModalLayer {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.isHead ? row.modelData.deviceName : ""
                         role: "label"
+                        verbatim: true
                         color: Theme.primary
                     }
 

@@ -310,13 +310,13 @@ Item {
         },
         {
             id: "continuity_camera",
-            name: qsTr("Continuity camera"),
+            name: qsTr("Take photo with phone"),
             icon: Icons.camera,
             area: "camera_audio",
             capKey: "webcam",
             toggleKey: "",
             summary: qsTr("Capture a photo or scan a document with your phone and paste it into the active PC window."),
-            whereLabel: qsTr("Home › Continuity camera"),
+            whereLabel: qsTr("Home › Take photo"),
             needsLabel: qsTr("Camera permission on phone"),
             targetId: "home:continuity",
             docKey: "continuity-camera"
@@ -383,7 +383,7 @@ Item {
             toggleKey: "remote_input",
             summary: qsTr("Use your phone as a wireless trackpad, keyboard, media remote, and presentation pointer."),
             whereLabel: qsTr("Phone app › Home › Control PC"),
-            needsLabel: qsTr("Settings › Control › Remote mouse, keyboard & Deck"),
+            needsLabel: qsTr("Settings › Control › Remote mouse, keyboard and Deck"),
             targetId: "home:remote_input",
             docKey: "remote-input"
         },
@@ -407,7 +407,7 @@ Item {
             area: "input_control",
             capKey: "find_device",
             toggleKey: "",
-            summary: qsTr("Toggle Do Not Disturb, ringer mode, flashlight, volume, brightness, Wi-Fi, Bluetooth, and Find my phone."),
+            summary: qsTr("Toggle Do Not Disturb, ringer mode, flashlight, volume, brightness, Wi-Fi, Bluetooth, and Find phone."),
             whereLabel: qsTr("Home › Phone controls"),
             needsLabel: qsTr("Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles"),
             targetId: "home:phone_controls",
@@ -529,14 +529,14 @@ Item {
 
     readonly property var areaChips: [
         { id: "all", label: qsTr("All") },
-        { id: "notifications_calls", label: qsTr("Notifications & Calls") },
+        { id: "notifications_calls", label: qsTr("Notifications and Calls") },
         { id: "messages", label: qsTr("Messages") },
-        { id: "clipboard_files", label: qsTr("Clipboard & Files") },
-        { id: "mirroring_apps", label: qsTr("Mirroring & Apps") },
-        { id: "camera_audio", label: qsTr("Camera & Audio") },
-        { id: "input_control", label: qsTr("Input & Control") },
+        { id: "clipboard_files", label: qsTr("Clipboard and Files") },
+        { id: "mirroring_apps", label: qsTr("Mirroring and Apps") },
+        { id: "camera_audio", label: qsTr("Camera and Audio") },
+        { id: "input_control", label: qsTr("Input and Control") },
         { id: "surfaces", label: qsTr("Desktop Surfaces") },
-        { id: "automation_network", label: qsTr("Automation & Network") }
+        { id: "automation_network", label: qsTr("Automation and Network") }
     ]
 
     readonly property var filteredFeatures: {
@@ -626,8 +626,9 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.leftMargin: 28
-        anchors.rightMargin: 28
+        // The same column as the other pages: 22 from the edge, 1040 at most.
+        anchors.leftMargin: Theme.contentPadding
+        anchors.rightMargin: Math.max(Theme.contentPadding, parent.width - Theme.contentPadding - 1040)
         anchors.topMargin: 16
         anchors.bottomMargin: 20
         spacing: 14
@@ -695,7 +696,7 @@ Item {
             implicitHeight: 42
             radius: Theme.radiusMd
             visible: !guide.hasConnectedPhone
-            color: Theme.surfaceContainerLow
+            color: Theme.pageFill(Theme.surfaceContainerLow)
             border.width: 1
             border.color: Theme.outlineVariant
 
@@ -732,7 +733,7 @@ Item {
                 implicitWidth: 640
                 implicitHeight: 40
                 radius: Theme.radiusMd
-                color: Theme.surfaceContainerLow
+                color: Theme.pageFill(Theme.surfaceContainerLow)
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : Theme.outlineVariant
 
@@ -800,7 +801,7 @@ Item {
                         implicitWidth: chipText.implicitWidth + 24
                         implicitHeight: 30
                         radius: 15
-                        color: selected ? Theme.secondaryContainer : Theme.surfaceContainerLow
+                        color: selected ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerLow)
                         border.width: 1
                         border.color: selected ? Theme.primary : Theme.outlineVariant
 

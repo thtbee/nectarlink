@@ -59,11 +59,11 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// A phone's Home on this PC. The default keeps the Home from before it
-    /// could be arranged: the same two columns and order, and the camera
-    /// tiles in Quick actions. Now playing's card sits under the phone; the
-    /// page shows the player inside the phone card instead while that card
-    /// is Medium or Large, and this card only while it's Small.
+    /// A phone's Home on this PC. The phone comes first, across every column:
+    /// its name, how it's connected, and the main actions (mirror, send
+    /// files, send the clipboard). Under it, two columns: what plays, the
+    /// other actions and the notifications; the phone's controls, typing,
+    /// the chat and the timeline.
     ///
     /// The live cards (the call, the webcam, what's waiting to send and the
     /// transfers) show only while there's something to show. They sat above
@@ -94,7 +94,6 @@ impl Catalog {
             "openApp",
             "sendFolder",
         ];
-        const QUICK_ACTIONS_SHOWN: usize = 6;
         const PHONE_CONTROLS: &[&str] =
             &["dnd", "torch", "wifi", "bt", "loc", "hotspot", "speaker", "playOnPhone", "phoneSound"];
 
@@ -115,40 +114,29 @@ impl Catalog {
             spec("transfers", SM, true, false, &[]),
         ];
 
-        let with_items = |mut card: Card, items: &[&str]| {
-            card.items = Some(items.iter().map(|&i| i.to_owned()).collect());
-            card
-        };
-        let mut player = Card::new("nowPlaying", 0, Size::M);
-        player.auto_hide = true;
-        let live = |id: &str| {
-            let mut card = Card::new(id, 0, Size::M);
-            card.wide = true;
-            card
-        };
         let mut default = HomeLayout {
             v: VERSION,
             columns: 2,
             weights: default_weights(),
             grid: 0,
-            cards: vec![
-                live("call"),
-                live("webcam"),
-                live("transfers"),
-                Card::new("device", 0, Size::M),
-                with_items(Card::new("phoneControls", 1, Size::M), PHONE_CONTROLS),
-                player,
-                with_items(Card::new("quickActions", 0, Size::M), &QUICK_ACTIONS[..QUICK_ACTIONS_SHOWN]),
-                Card::new("localSend", 0, Size::M),
-                Card::new("typeOnPhone", 1, Size::S),
-                Card::new("notifications", 0, Size::M),
-                Card::new("chat", 1, Size::M),
-                Card::new("timeline", 1, Size::M),
-            ],
+            rev: 1,
+            cards: phone_cards(true, PHONE_CONTROLS),
         };
         // The PC's Home is free-form: the same two columns, on the grid.
         default.place_unplaced();
         Catalog { cards, default }
+    }
+
+    /// The default from before the phone card was the hero (`rev` 0).
+    pub(super) fn default_before_hero(&self) -> HomeLayout {
+        let controls: Vec<&str> = self
+            .spec("phoneControls")
+            .map(|s| s.items.iter().map(String::as_str).collect())
+            .unwrap_or_default();
+        let mut layout =
+            HomeLayout { grid: 0, rev: 0, cards: phone_cards(false, &controls), ..self.default.clone() };
+        layout.place_unplaced();
+        layout
     }
 
     pub fn spec(&self, id: &str) -> Option<&CardSpec> {
@@ -158,6 +146,45 @@ impl Catalog {
     pub(super) fn default_card(&self, id: &str) -> Option<&Card> {
         self.default.cards.iter().find(|c| c.id == id)
     }
+}
+
+/// What Quick actions showed until its main ones moved onto the phone card.
+pub(super) const QUICK_ACTIONS_BEFORE_HERO: &[&str] =
+    &["mirror", "sendFiles", "sendClipboard", "findPhone", "continuity", "webcam"];
+/// What it shows since: the ones the phone card doesn't have.
+pub(super) const QUICK_ACTIONS_SHOWN: &[&str] = &["findPhone", "continuity", "webcam"];
+
+/// The default's cards, in order: with the phone card across every column
+/// (`hero`), or in the first one as it was.
+fn phone_cards(hero: bool, controls: &[&str]) -> Vec<Card> {
+    let with_items = |mut card: Card, items: &[&str]| {
+        card.items = Some(items.iter().map(|&i| i.to_owned()).collect());
+        card
+    };
+    let wide = |id: &str| {
+        let mut card = Card::new(id, 0, Size::M);
+        card.wide = true;
+        card
+    };
+    let mut player = Card::new("nowPlaying", 0, Size::M);
+    player.auto_hide = true;
+    vec![
+        wide("call"),
+        wide("webcam"),
+        wide("transfers"),
+        if hero { wide("device") } else { Card::new("device", 0, Size::M) },
+        with_items(Card::new("phoneControls", 1, Size::M), controls),
+        player,
+        with_items(
+            Card::new("quickActions", 0, Size::M),
+            if hero { QUICK_ACTIONS_SHOWN } else { QUICK_ACTIONS_BEFORE_HERO },
+        ),
+        Card::new("localSend", 0, Size::M),
+        Card::new("typeOnPhone", 1, Size::S),
+        Card::new("notifications", 0, Size::M),
+        Card::new("chat", 1, Size::M),
+        Card::new("timeline", 1, Size::M),
+    ]
 }
 
 /// A phone's Home catalog, built once.

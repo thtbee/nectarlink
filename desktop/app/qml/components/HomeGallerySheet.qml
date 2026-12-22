@@ -21,8 +21,7 @@ Sheet {
         open()
     }
 
-    // Not the ones shown inside another card (Now playing in the phone card).
-    readonly property var cards: controller ? (controller.layout.cards || []).filter(c => !controller.folded(c.id)) : []
+    readonly property var cards: controller ? (controller.layout.cards || []) : []
     readonly property var offHome: cards.filter(c => c.hidden === true)
     readonly property var onHome: cards.filter(c => c.hidden !== true)
 

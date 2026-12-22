@@ -16,7 +16,7 @@ ColumnLayout {
         implicitWidth: 520
         implicitHeight: releaseCol.implicitHeight + 28
         radius: Theme.radiusMd
-        color: Theme.surfaceContainerLow
+        color: Theme.cardColor
         border.width: 1
         border.color: Theme.outlineVariant
 
@@ -95,7 +95,7 @@ ColumnLayout {
         implicitWidth: 520
         implicitHeight: adbCol.implicitHeight + 28
         radius: Theme.radiusMd
-        color: Theme.surfaceContainerLow
+        color: Theme.cardColor
         border.width: 1
         border.color: Theme.outlineVariant
 

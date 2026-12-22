@@ -192,32 +192,12 @@ Item {
         height: parent.height
 
         // ---- No notes yet ----
-        Column {
-            anchors.centerIn: noteList
-            width: Math.min(parent.width - 48, 420)
-            spacing: 12
+        EmptyState {
+            anchors.fill: noteList
             visible: ChatModel.count === 0
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                size: 40
-                name: Icons.messages
-                stroke: 1.5
-                color: Theme.surfaceContentVariant
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                role: "title"
-                text: qsTr("No notes yet")
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                text: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)
-            }
+            iconPath: Icons.messages
+            title: qsTr("No notes yet")
+            body: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)
         }
 
         ScrollRail { flick: noteList; wheel: false }
@@ -417,7 +397,7 @@ Item {
             anchors.margins: 16
             height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
             radius: Theme.graphite ? Theme.radiusSm : 24
-            color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
+            color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
             border.width: input.activeFocus ? 2 : 1
             border.color: input.activeFocus ? Theme.primary : Theme.outlineVariant
 
@@ -635,6 +615,7 @@ Item {
                 }
                 Button {
                     id: confirmClearChat
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Clear chat")
                     onClicked: {
@@ -693,6 +674,7 @@ Item {
                 Button {
                     id: confirmDelete
                     objectName: "confirmDeleteNote"
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Delete")
                     onClicked: {

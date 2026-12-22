@@ -107,27 +107,10 @@ QtObject {
         return null
     }
 
-    // Now playing sits inside the phone card while that card shows the
-    // phone's picture and details (Medium, Large): on its right, or under the
-    // details when it's narrow. Its own card then stays out of the grid, Add
-    // cards and the menus; its saved place and settings are kept, and come
-    // back when the phone card is Small (one row).
-    function foldedIn(l, id) {
-        if (id !== "nowPlaying")
-            return false
-        const d = (l.cards || []).find(c => c.id === "device")
-        return d !== undefined && d.hidden !== true && d.size !== "s"
-    }
-    function folded(id) {
-        return foldedIn(layout, id)
-    }
-    readonly property bool playerInDevice: foldedIn(layout, "nowPlaying")
-
-    // Whether a card takes space: on Home, not inside another card, and
-    // (outside edit mode) with something to show. In edit mode an idle card
-    // shows as a faded ghost.
+    // Whether a card takes space: on Home, and (outside edit mode) with
+    // something to show. In edit mode an idle card shows as a faded ghost.
     function shownIn(l, c) {
-        return !c.hidden && !foldedIn(l, c.id) && (editing || !(idle[c.id] === true))
+        return !c.hidden && (editing || !(idle[c.id] === true))
     }
     function isShown(c) {
         return shownIn(layout, c)
@@ -145,6 +128,30 @@ QtObject {
         const w = Math.max(minSpan, Math.min(gridColumns, c.w > 0 ? c.w : gridColumns))
         return ({ x: Math.max(0, Math.min(c.x || 0, gridColumns - w)), w: w })
     }
+    // Outside Customize the columns no card uses close up, so hiding the
+    // last card on one side leaves no blank strip (pederbe, #1622). This
+    // counts the used columns before each grid line; a card across all of
+    // them stretches over the result. Customize keeps every column, to put a
+    // card back into.
+    readonly property var displayLines: {
+        const used = Array(gridColumns).fill(editing)
+        for (const c of shownCards()) {
+            const s = spanOf(c)
+            if (s.w < gridColumns)
+                used.fill(true, s.x, s.x + s.w)
+        }
+        const lines = [0]
+        for (const occupied of used)
+            lines.push(lines[lines.length - 1] + (occupied ? 1 : 0))
+        return lines
+    }
+    readonly property int displayColumns: displayLines[gridColumns] || gridColumns
+    function displaySpanOf(c) {
+        const s = spanOf(c)
+        if (s.w === gridColumns)
+            return ({ x: 0, w: displayColumns })
+        return ({ x: displayLines[s.x], w: s.w })
+    }
     // A shown card's place in reading order (1-based) and how many show.
     function position(id) {
         const shown = shownCards().map(c => c.id)
@@ -158,8 +165,8 @@ QtObject {
             return ""
         if (stacked)
             return qsTr("position %1 of %2").arg(p.index).arg(p.count)
-        const s = spanOf(card(id))
-        if (s.w === gridColumns)
+        const s = displaySpanOf(card(id))
+        if (s.w === displayColumns)
             return qsTr("full width, %1 of %2").arg(p.index).arg(p.count)
         if (s.w === 1)
             return qsTr("column %1, %2 of %3").arg(s.x + 1).arg(p.index).arg(p.count)
@@ -173,7 +180,7 @@ QtObject {
         switch (id) {
         case "device": return deviceKind === "tablet" ? qsTr("Tablet") : qsTr("Phone")
         case "nowPlaying": return qsTr("Now playing")
-        case "quickActions": return qsTr("Quick actions")
+        case "quickActions": return qsTr("More actions")
         case "phoneControls": return qsTr("Phone controls")
         case "typeOnPhone": return qsTr("Type on phone")
         case "notifications": return qsTr("Notifications")
@@ -188,9 +195,9 @@ QtObject {
     }
     function description(id) {
         switch (id) {
-        case "device": return qsTr("Your phone, its battery and connection.")
+        case "device": return qsTr("Your phone, its battery and connection, and the main actions.")
         case "nowPlaying": return qsTr("What plays on the phone or this PC, with controls.")
-        case "quickActions": return qsTr("Mirror, send files, clipboard, find phone, camera and webcam.")
+        case "quickActions": return qsTr("Find phone, camera, webcam and any others you choose.")
         case "phoneControls": return qsTr("Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.")
         case "typeOnPhone": return qsTr("Type into the phone's text boxes from this keyboard.")
         case "notifications": return qsTr("The phone's latest notifications.")
@@ -251,7 +258,7 @@ QtObject {
         case "sendFiles": return qsTr("Send files")
         case "sendClipboard": return qsTr("Send clipboard")
         case "findPhone": return qsTr("Find phone")
-        case "continuity": return qsTr("Continuity Camera")
+        case "continuity": return qsTr("Take photo")
         case "webcam": return qsTr("Phone as webcam")
         case "openApp": return qsTr("Open an app")
         case "sendFolder": return qsTr("Send a folder")
@@ -521,7 +528,7 @@ QtObject {
     // Entries for ContextMenu: { key, label, icon, checked, enabled, hint } or { separator: true }.
     function menuEntries(id) {
         const c = card(id)
-        if (!c || folded(id))
+        if (!c)
             return []
         const s = spec(id)
         const entries = []

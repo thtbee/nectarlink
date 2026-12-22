@@ -189,13 +189,12 @@ Item {
         function test_the_cards_its_layout_shows_are_on_screen() {
             addPhone()
             const page = make()
-            // The test layout: Now playing sits in the phone card, and the
-            // cards it leaves out stay hidden.
+            // The test layout: nothing plays, and the cards it leaves out
+            // stay hidden.
             tryCompare(page, "currentDeviceId", "phone-1")
             compare(shownCards(page), ["chat", "device", "notifications", "quickActions", "typeOnPhone"])
             verify(page.arrange !== null)
             compare(page.arrange.deviceId, "phone-1")
-            verify(page.arrange.playerInDevice)
         }
 
         function test_the_live_cards_wait_out_of_sight_and_show_to_be_placed() {
@@ -484,48 +483,97 @@ Item {
             compare(page.currentDeviceName, "Pixel 9")
         }
 
-        // The long Bluetooth line ends in "…" in its column, never under Now playing.
-        function test_the_link_chip_stays_left_of_now_playing() {
-            addPhone("bluetooth")
+        // The whole name, on a second line before any of it is cut.
+        function test_a_long_name_wraps_before_it_is_cut() {
+            addPhone("lan", { name: "The very long name of somebody's second work phone" })
             const page = make()
             const device = frames(page, {})["device"]
             tryVerify(() => device.visible)
-            const chip = find(device, "linkChip")
-            const info = find(device, "deviceInfo")
-            const divider = find(device, "deviceDivider")
-            const player = find(device, "devicePlayer")
-            verify(chip && info && divider && player)
-            tryVerify(() => chip.width > 0)
-            compare(chip.text, "Bluetooth: notifications, texts and calls")
-            compare(divider.width, 1, "Now playing sits beside the details")
-            const right = chip.mapToItem(page, chip.width, 0).x
-            verify(right <= info.mapToItem(page, info.width, 0).x + 0.5, "the chip stays in its column")
-            verify(right < divider.mapToItem(page, 0, 0).x, "the chip ends before the line")
-            verify(right < player.mapToItem(page, 0, 0).x, "the chip ends before Now playing")
-            verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
+            device.controller.place("device", { index: 0, x: 0, w: 5, size: "m" })
+            const name = find(device, "deviceName")
+            tryCompare(name, "lineCount", 2)
+            verify(name.width >= 200, "it has the card's width beside the picture")
         }
 
-        function test_the_link_chip_names_how_the_phone_is_reached_data() {
+        function test_one_line_says_how_the_phone_is_connected_data() {
             return [
-                { tag: "Wi-Fi", path: "lan", rttMs: 12, wifiBars: 3, cellBars: 2, text: "Wi‑Fi · 12 ms" },
-                { tag: "hotspot", path: "lan", rttMs: 12, wifiBars: -1, cellBars: 3, text: "Hotspot · 12 ms" },
-                { tag: "hotspot, no round trip yet", path: "lan", rttMs: 0, wifiBars: -1, cellBars: 3, text: "Hotspot" },
-                { tag: "away on mobile data", path: "relay", rttMs: 80, wifiBars: -1, cellBars: 3, text: "Away · 80 ms" },
-                { tag: "USB on mobile data", path: "usb", rttMs: 2, wifiBars: -1, cellBars: 3, text: "USB · 2 ms" }
+                { tag: "Wi-Fi", path: "lan", rttMs: 12, wifiBars: 3, cellBars: 2, text: "Connected over Wi‑Fi · 12 ms · 80%" },
+                { tag: "slow", path: "lan", rttMs: 1880, wifiBars: 3, cellBars: 2, text: "Connected over Wi‑Fi · 80%" },
+                { tag: "hotspot", path: "lan", rttMs: 12, wifiBars: -1, cellBars: 3, text: "Connected over the phone's hotspot · 12 ms · 80%" },
+                { tag: "hotspot, no round trip yet", path: "lan", rttMs: 0, wifiBars: -1, cellBars: 3, text: "Connected over the phone's hotspot · 80%" },
+                { tag: "away on mobile data", path: "relay", rttMs: 80, wifiBars: -1, cellBars: 3, text: "Connected over the internet · 80 ms · 80%" },
+                { tag: "USB on mobile data", path: "usb", rttMs: 2, wifiBars: -1, cellBars: 3, text: "Connected over USB · 2 ms · 80%" },
+                { tag: "Bluetooth", path: "bluetooth", rttMs: 40, wifiBars: -1, cellBars: 3, text: "Connected over Bluetooth: notifications, texts and calls · 80%" }
             ]
         }
 
-        // On the phone's own hotspot the phone isn't on Wi-Fi, but the chip
-        // says Hotspot, never its mobile network such as 5G (#1351).
-        function test_the_link_chip_names_how_the_phone_is_reached(data) {
+        // On the phone's own hotspot the phone isn't on Wi-Fi, but the line
+        // says hotspot, never its mobile network such as 5G (#1351). None of
+        // it is ever cut short.
+        function test_one_line_says_how_the_phone_is_connected(data) {
             addPhone(data.path, { rttMs: data.rttMs, wifiBars: data.wifiBars, cellBars: data.cellBars, cellType: "5G" })
             const page = make()
             const device = frames(page, {})["device"]
             tryVerify(() => device.visible)
-            const chip = find(device, "linkChip")
-            verify(chip)
-            tryCompare(chip, "text", data.text)
-            verify(chip.text.indexOf("5G") < 0, "the phone's mobile network isn't the link")
+            const line = find(device, "linkLine")
+            verify(line)
+            tryCompare(line, "text", data.text)
+            verify(!line.truncated)
+        }
+
+        function allows(ids) {
+            const states = ({})
+            for (const id of ids)
+                states[id] = { state: "available" }
+            AppController.featureStates = states
+            AppController.capsRevision += 1
+        }
+
+        function menuKeys(device) {
+            return device.moreEntries().filter(e => !e.separator).map(e => e.key)
+        }
+
+        function test_mirror_leads_while_connected_and_the_rest_is_behind_the_dots() {
+            addPhone()
+            allows(["mirroring.view", "files.send", "clipboard.pc_to_phone", "mirroring.app_windows"])
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            const mirror = find(device, "heroMirror")
+            verify(mirror.visible && mirror.enabled)
+            compare(mirror.variant, "fill")
+            for (const name of ["heroSendFiles", "heroSendClipboard"]) {
+                const button = find(device, name)
+                verify(button.visible, name)
+                compare(button.variant, "tonal", "one main action: " + name)
+            }
+            verify(!find(device, "heroReconnect").visible && !find(device, "heroTroubleshoot").visible)
+            compare(menuKeys(device), ["sendFolder", "clipboardHistory", "openApp", "nickname", "doctor", "disconnect"]
+                .filter(k => k !== "clipboardHistory" || Preferences.clipboardHistory))
+            const menu = find(page, "homePhoneMenu")
+            waitForRendering(page)
+            mouseClick(find(device, "heroMore"))
+            verify(menu.opened)
+            menu.close()
+            menu.chosen("doctor")
+            compare(Diagnostics.doctorRuns, 1)
+        }
+
+        // Small is one row and keeps every action: what the row doesn't show
+        // is in its menu.
+        function test_the_small_phone_card_loses_no_action() {
+            addPhone()
+            allows(["mirroring.view", "files.send", "clipboard.pc_to_phone"])
+            const page = make()
+            const device = frames(page, {})["device"]
+            tryVerify(() => device.visible)
+            device.controller.setSize("device", "s")
+            tryCompare(device, "size", "s")
+            verify(find(device, "heroMirror").visible)
+            verify(!find(device, "heroSendFiles").visible)
+            const keys = menuKeys(device)
+            for (const key of ["sendFiles", "sendFolder", "sendClipboard", "nickname", "disconnect"])
+                verify(keys.indexOf(key) >= 0, key)
         }
 
         function rectOf(item, page) {
@@ -538,80 +586,78 @@ Item {
                 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
         }
 
-        function test_offline_actions_stay_clear_of_now_playing_data() {
+        function test_offline_actions_stay_apart_and_inside_the_card_data() {
             const rows = []
-            const themes = ["bloom", "hive", "graphite", "glass", "fluent"]
-            for (const theme of themes)
+            for (const theme of ["bloom", "hive", "graphite", "glass", "fluent"])
                 for (const textSize of [100, 150])
-                    for (const size of ["m", "l"])
-                        rows.push({ tag: theme + " " + textSize + "% " + size, theme: theme, textSize: textSize, size: size })
+                    for (const size of ["s", "m", "l"])
+                        for (const w of [4, 12])
+                            rows.push({ tag: [theme, textSize + "%", size, w].join(" "), theme: theme, textSize: textSize, size: size, w: w })
             return rows
         }
 
-        // Offline with something playing (#1366): "Stop reconnecting" and
-        // "Troubleshoot" sit on their own row, both readable and clickable,
-        // never on Now playing.
-        function test_offline_actions_stay_clear_of_now_playing(data) {
+        // Offline there's one thing to do now, Reconnect, with Troubleshoot
+        // beside it: never on each other, on the name, or off the card (#1366).
+        function test_offline_actions_stay_apart_and_inside_the_card(data) {
             Preferences.theme = data.theme
             Preferences.textSize = data.textSize
             addPhone("lan", { online: false, reconnect: true, lastSeen: 1700000000, wifiBars: -1 })
-            MediaList.append({
-                deviceId: "phone-1", playerId: "spotify", app: "Spotify",
-                title: "A song with a rather long title", artist: "Artist", art: "",
-                playing: true, canPlay: true, canPause: true, canNext: true, canPrevious: true,
-                canSeek: true, duration: 196000, position: 1000, positionAt: 0
-            })
-            MediaList.revision += 1
             const page = make()
             const device = frames(page, {})["device"]
             tryVerify(() => device.visible)
-            device.controller.setSize("device", data.size)
+            device.controller.place("device", { index: 0, x: 0, w: data.w, size: data.size })
             tryCompare(device, "size", data.size)
-
-            const actions = find(device, "deviceOfflineActions")
-            const chip = find(device, "stopReconnectingChip")
-            const button = find(device, "offlineActionButton")
-            const info = find(device, "deviceInfo")
-            const divider = find(device, "deviceDivider")
-            const player = find(device, "devicePlayer")
-            verify(actions && chip && button && info && divider && player)
-            tryVerify(() => actions.visible && chip.visible && button.visible)
-            tryVerify(() => player.height > 0, 2000, "Now playing shows")
-            compare(chip.text, "Stop reconnecting")
-            compare(button.text, "Troubleshoot")
-            verify(chip.width > 0 && button.width > 0)
-
-            const playerRect = rectOf(player, page)
-            const chipRect = rectOf(chip, page)
-            const buttonRect = rectOf(button, page)
-            const infoRight = info.mapToItem(page, info.width, 0).x
-            verify(!overlaps(chipRect, playerRect), "Stop reconnecting stays off Now playing")
-            verify(!overlaps(buttonRect, playerRect), "Troubleshoot stays off Now playing")
-            verify(!overlaps(chipRect, buttonRect), "the two don't cover each other")
-            verify(chipRect.x + chipRect.w <= infoRight + 0.5, "Stop reconnecting stays in the details")
-            verify(buttonRect.x + buttonRect.w <= infoRight + 0.5, "Troubleshoot stays in the details")
-            if (divider.width === 1) {
-                const line = divider.mapToItem(page, 0, 0).x
-                verify(chipRect.x + chipRect.w < line, "Stop reconnecting ends before the line")
-                verify(buttonRect.x + buttonRect.w < line, "Troubleshoot ends before the line")
+            waitForRendering(page, 1000)
+            const buttons = ["heroReconnect", "heroTroubleshoot", "heroSendFiles", "heroMore"]
+                .map(name => find(device, name)).filter(b => b.visible)
+            verify(buttons.length >= 2)
+            compare(buttons[0].text, "Reconnect")
+            const card = rectOf(device, page)
+            const words = rectOf(find(device, "deviceInfo"), page)
+            for (let i = 0; i < buttons.length; i++) {
+                const r = rectOf(buttons[i], page)
+                verify(r.w > 0 && r.x >= card.x && r.x + r.w <= card.x + card.w + 0.5 && r.y + r.h <= card.y + card.h + 0.5,
+                       buttons[i].objectName + " is inside the card")
+                verify(!overlaps(r, words), buttons[i].objectName + " stays off the name")
+                for (let j = i + 1; j < buttons.length; j++)
+                    verify(!overlaps(r, rectOf(buttons[j], page)), "the actions don't cover each other")
             }
-
-            // What's under each one's middle is that one, not the player.
-            mouseClick(button)
-            compare(Diagnostics.doctorRuns, 1, "Troubleshoot takes the click")
+            verify(find(device, "linkLine").text.indexOf("Not connected. Last seen") === 0)
+            verify(menuKeys(device).indexOf("disconnect") >= 0, "Stop reconnecting is in the menu")
         }
 
-        // Online, the row isn't there and Disconnect stays by the link chip.
-        function test_online_has_no_offline_actions() {
-            addPhone()
+        function test_reconnect_asks_at_once_and_says_so() {
+            addPhone("lan", { online: false, reconnect: true, lastSeen: 1700000000, wifiBars: -1 })
             const page = make()
             const device = frames(page, {})["device"]
             tryVerify(() => device.visible)
-            const actions = find(device, "deviceOfflineActions")
-            verify(actions)
-            verify(!actions.visible)
-            verify(shownTexts(device, []).indexOf("Disconnect") >= 0, "Disconnect shows while online")
-            verify(shownTexts(device, []).indexOf("Stop reconnecting") < 0)
+            waitForRendering(page)
+            const calls = AppController.syncNowCalls
+            const button = find(device, "heroReconnect")
+            mouseClick(button)
+            compare(AppController.syncNowCalls, calls + 1)
+            verify(button.busy)
+            compare(find(device, "linkLine").text, "Looking for Pixel 9…")
+            verify(!find(device, "heroMirror").visible)
+        }
+
+        // "Show me" for something on Home rings its card, not the page.
+        function test_show_me_rings_only_the_card() {
+            addPhone()
+            const page = make()
+            tryCompare(page, "currentDeviceId", "phone-1")
+            const all = frames(page, {})
+            const ring = (card) => {
+                for (const child of card.children) {
+                    if (child.objectName === "cardFlash")
+                        return child
+                }
+                return null
+            }
+            AppController.highlightTarget = "home:type_on_phone"
+            tryVerify(() => ring(all["typeOnPhone"]).visible, 1000)
+            verify(!ring(all["device"]).visible)
+            AppController.highlightTarget = ""
         }
 
         // Home no longer shows a "Waiting to send" banner when items are queued (#1300).
@@ -633,7 +679,7 @@ Item {
             const page = make()
             compare(shownCards(page), [])
             const texts = shownTexts(page, [])
-            verify(texts.indexOf("No phone paired yet") >= 0)
+            verify(texts.indexOf("Pair your phone") >= 0)
             compare(page.currentDeviceId, "")
         }
 

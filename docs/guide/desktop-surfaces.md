@@ -135,7 +135,7 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
    - **Send files to phone** / **Send clipboard to phone**
    - **Take photo with phone** (`Ctrl+Alt+C`) / **Scan document with phone** (`Ctrl+Alt+D`)
    - **Type on phone with PC keyboard**
-   - **Ring phone (Find my phone)**
+   - **Ring phone (Find phone)**
    - **Toggle Phone as speaker**
    - **Go to Notifications** / **Open phone storage in File Explorer**
    - **Open Setup walkthrough** / **Open Features guide**
@@ -190,7 +190,7 @@ For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast
    - `POST /v1/send`: Send files, URLs, or text to a phone.
    - `GET /v1/clipboard` and `POST /v1/clipboard`: Read or push clipboard text and history.
    - `POST /v1/notify`: Send a custom notification to a phone.
-   - `POST /v1/ring`: Trigger Find my phone.
+   - `POST /v1/ring`: Trigger Find phone.
    - `POST /v1/play-on-phone`: Play what this PC plays on the phone.
    - `POST /v1/camera`: Trigger Continuity Camera (`"photo"` or `"scan"`).
    - `GET /v1/timeline`: Query recent cross-device `Timeline` entries.

@@ -202,7 +202,7 @@ pub fn render_adaptive_card(state: &WidgetState) -> String {
             },
             {
                 "type": "Action.Execute",
-                "title": "Find My Phone",
+                "title": "Find phone",
                 "verb": "find-phone"
             },
             {

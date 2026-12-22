@@ -111,8 +111,9 @@ Item {
             verify(!row.reasonMuted)
             verify(!storageToggle().enabled)
             compare(storageToggle().Accessible.description, "Waiting for Pixel 9 to allow this")
+            fuzzyCompare(storageToggle().opacity, 0.38, 0.01)
             verify(storageAsk().visible)
-            compare(storageAsk().text, "Ask on phone")
+            compare(storageAsk().text, "Allow this on Pixel 9")
             // An allowed one is untouched.
             const files = findChild(cards, "row:files")
             compare(files.reason, "")
@@ -123,21 +124,21 @@ Item {
             mouseClick(storageAsk())
             compare(AppController.asks, ["p1|allow:storage"])
             tryCompare(storageRow(), "reason", "Sent. Finish on Pixel 9.")
-            verify(!storageAsk().visible)
+            tryVerify(() => !storageAsk())
         }
 
         function test_an_older_phone_gets_words_instead_of_a_button() {
             AppController.peerPermissionsFor = { p1: { power: "assist", permissions: [], allows: null, canAsk: false } }
             AppController.capsRevision++
             tryCompare(storageRow(), "reason", "Waiting for Pixel 9 to allow this Open NectarLink on Pixel 9 to allow it.")
-            verify(!storageAsk().visible)
+            tryVerify(() => !storageAsk())
         }
 
         function test_a_phone_that_isnt_connected_has_no_ask_button() {
             DeviceList.setProperty(0, "online", false)
             tryVerify(() => logic.devices.length === 1 && !logic.devices[0].online)
             waitForRendering(cards)
-            verify(!storageAsk().visible)
+            tryVerify(() => !storageAsk())
             compare(storageRow().reason, "Waiting for Pixel 9 to allow this")
         }
 
@@ -165,6 +166,7 @@ Item {
         function test_a_blocked_switch_that_is_on_still_turns_off() {
             AppController.setDeviceToggle("p1", "storage", true)
             tryCompare(storageToggle(), "enabled", true)
+            fuzzyCompare(storageToggle().opacity, 0.38, 0.01, "on, but not working")
             mouseClick(storageToggle())
             compare(AppController.deviceToggles("p1")[0].on, false)
         }
@@ -297,7 +299,7 @@ Item {
             verify(!callRow().dimmed)
             verify(callToggle().visible)
             verify(callToggle().enabled)
-            verify(!findChild(callCards, "ask:call_audio").visible)
+            tryVerify(() => !findChild(callCards, "ask:call_audio"))
             // On, it raises no chip either.
             setCallAudio(data.audio, { state: "available" }, true)
             compare(logic.sectionStatus(root.callRows).kind, "")
@@ -310,7 +312,7 @@ Item {
             tryCompare(callRow(), "reason", "Needs Phone on Pixel 9")
             verify(callRow().dimmed)
             verify(!callToggle().enabled)
-            verify(findChild(callCards, "ask:call_audio").visible)
+            tryVerify(() => findChild(callCards, "ask:call_audio"))
             compare(logic.sectionStatus(root.callRows).kind, "")
             setCallAudio({ state: "locked", action: "grantPermission", target: "phone" },
                          { state: "unsupported", reason: "android:12" }, true)

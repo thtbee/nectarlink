@@ -173,34 +173,14 @@ Item {
             && page.callLog.length === 0 && page.contacts.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: page.phoneOffline
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.call
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Call from your PC")
-                : qsTr("%1 isn't connected").arg(page.deviceName)
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
-                : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
-        }
+        iconPath: Icons.call
+        title: page.deviceId.length === 0 ? qsTr("Call from your PC")
+            : qsTr("%1 isn't connected").arg(page.deviceName)
+        body: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
+            : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
+        offline: page.deviceId.length > 0
     }
 
     // ---- Left pane: Recent calls and Contacts ----
@@ -247,7 +227,7 @@ Item {
             anchors.rightMargin: 16
             height: 38
             radius: Theme.graphite ? Theme.radiusSm : height / 2
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHighest)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHighest))
             border.width: search.activeFocus ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
             border.color: search.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
             Icon {
@@ -314,48 +294,20 @@ Item {
             }
 
             // Permission / toggle / error state for call log.
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 40
-                spacing: 10
+            EmptyState {
                 visible: page.callLog.length === 0 && PhoneCall.logStatus !== "loading" && PhoneCall.logStatus !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.call
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 15
-                    text: PhoneCall.logStatus === "off" ? qsTr("Calls are off for %1").arg(page.deviceName)
-                        : PhoneCall.logStatus === "unsupported" ? qsTr("Allow call log on %1").arg(page.deviceName)
-                        : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load recent calls")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: PhoneCall.logStatus === "off" ? qsTr("Enable Calls in Settings.")
-                        : PhoneCall.logStatus === "unsupported" ? qsTr("Grant call log permission on %1.").arg(page.deviceName)
-                        : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
-                        : qsTr("Unable to load call log.")
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: PhoneCall.logStatus === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: PhoneCall.refresh()
-                }
+                iconPath: Icons.call
+                title: PhoneCall.logStatus === "off" ? qsTr("Calls are off for %1").arg(page.deviceName)
+                    : PhoneCall.logStatus === "unsupported" ? qsTr("Allow call log on %1").arg(page.deviceName)
+                    : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load recent calls")
+                body: PhoneCall.logStatus === "off" ? qsTr("Enable Calls in Settings.")
+                    : PhoneCall.logStatus === "unsupported" ? qsTr("Grant call log permission on %1.").arg(page.deviceName)
+                    : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
+                    : qsTr("Unable to load call log.")
+                offline: PhoneCall.logStatus === "offline"
+                actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
+                onAction: PhoneCall.refresh()
             }
 
             ScrollRail { flick: recentList }
@@ -405,48 +357,20 @@ Item {
             }
 
             // Permission / toggle / error state for contacts.
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 40
-                spacing: 10
+            EmptyState {
                 visible: page.contacts.length === 0 && PhoneCall.contactsStatus !== "loading" && PhoneCall.contactsStatus !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.person
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 15
-                    text: PhoneCall.contactsStatus === "off" ? qsTr("Contacts are off for %1").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load contacts")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: PhoneCall.contactsStatus === "off" ? qsTr("Enable Contacts in Settings.")
-                        : PhoneCall.contactsStatus === "unsupported" ? qsTr("Grant contacts permission on %1.").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
-                        : qsTr("Unable to load contacts.")
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: PhoneCall.contactsStatus === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: PhoneCall.refresh()
-                }
+                iconPath: Icons.person
+                title: PhoneCall.contactsStatus === "off" ? qsTr("Contacts are off for %1").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load contacts")
+                body: PhoneCall.contactsStatus === "off" ? qsTr("Enable Contacts in Settings.")
+                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Grant contacts permission on %1.").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
+                    : qsTr("Unable to load contacts.")
+                offline: PhoneCall.contactsStatus === "offline"
+                actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
+                onAction: PhoneCall.refresh()
             }
 
             ListView {
@@ -753,7 +677,7 @@ Item {
                                 border.width: Theme.focusVisible(padKey) ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
                                 border.color: Theme.focusVisible(padKey) ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                                 scale: padTap.pressed ? Theme.pressScale : 1
-                                Behavior on scale { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy } }
+                                Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
 
                                 // In a call a digit is a tone for the call (a PIN, say),
                                 // not something to leave in the number box after it.
@@ -1176,7 +1100,7 @@ Item {
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
                 radius: Theme.radiusLg
-                color: crow.selected ? Theme.secondaryContainer
+                color: crow.selected ? Theme.pageFill(Theme.secondaryContainer)
                     : contactHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                     : "transparent"
                 border.width: Theme.focusVisible(crow) ? 2 : 0
@@ -1282,17 +1206,5 @@ Item {
             HoverHandler { id: contactHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: crow.pickContact() }
         }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget === "calls:main" ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     }
 }

@@ -11,8 +11,10 @@ QtObject {
     property string phoneColors: ""
     property string wallpaperColors: ""
     property string systemAccent: ""
+    property string contrastColors: ""
     property bool toastsEnabled: true
     // How many times the system was asked again.
     property int refreshToastsEnabledCalls: 0
     function refreshToastsEnabled() { refreshToastsEnabledCalls++ }
+    function tintTitleBars(surface, text) {}
 }

@@ -577,6 +577,10 @@ Item {
         }
 
         Flow {
+            // Alone, a text button's padding doesn't show: its words start in
+            // line with the text above.
+            readonly property bool wordsFirst: item.otpCode.length === 0 && item.replyAction.length === 0
+            x: !wordsFirst ? 0 : (LayoutMirroring.enabled ? 10 : -10)
             width: parent.width
             spacing: 6
             topPadding: 4

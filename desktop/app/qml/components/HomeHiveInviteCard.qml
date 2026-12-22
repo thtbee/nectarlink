@@ -10,7 +10,7 @@ Card {
     required property Item page
 
     property alias hiveSampleAwake: hiveSampleAwake
-    visible: Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
+    visible: DeviceList.count > 0 && Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
              && !Preferences.hiveInviteDismissed && !Theme.hive && !page.editing
     padding: 14
     // The sample comb plays for a while after the card shows, the

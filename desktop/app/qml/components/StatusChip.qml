@@ -40,7 +40,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: chip.text
             role: "label"
-            size: Theme.graphite ? Theme.labelStyle.size : 12
+            size: label.overline ? Theme.labelStyle.size : 12
             weight: 600
             color: chip.ink
             elide: Text.ElideNone

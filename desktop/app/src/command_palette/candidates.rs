@@ -199,7 +199,7 @@ pub(super) fn candidates(inputs: PaletteInputs) -> Vec<PaletteCandidate> {
     out
 }
 
-/// Step 1: the primary phone's quick commands ("Send clipboard", "Find my phone",
+/// Step 1: the primary phone's quick commands ("Send clipboard", "Find phone",
 /// "Open last photo", "Record voice").
 fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &PaletteDevice) {
     let &(_, dev_id, ref dev_name, online) = primary;
@@ -218,7 +218,7 @@ fn push_primary_quick_actions(out: &mut Vec<PaletteCandidate>, primary: &Palette
     });
     out.push(PaletteCandidate {
         id: format!("action:ring:{dev_id}"),
-        title: tr!("CommandPalette", "Find my phone"),
+        title: tr!("CommandPalette", "Find phone"),
         subtitle: tr!("CommandPalette", "Make %1 ring at full volume", dev_name),
         category: tr!("CommandPalette", "Actions"),
         icon: "ring".into(),
@@ -341,7 +341,11 @@ fn push_pause_and_handoff_actions(
         } else {
             tr!("CommandPalette", "Pause phone notifications")
         },
-        subtitle: tr!("CommandPalette", "Stop pop-ups for a while. They still collect on Home."),
+        subtitle: if notifications_paused {
+            tr!("CommandPalette", "Show pop-ups again.")
+        } else {
+            tr!("CommandPalette", "Stop pop-ups for a while. They still collect on Home.")
+        },
         category: tr!("CommandPalette", "Actions"),
         icon: "bell".into(),
         badge: String::new(),
@@ -835,15 +839,15 @@ fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], m
         ),
         (
             "apps",
-            "Go to Apps & Mirroring",
-            tr!("CommandPalette", "Go to Apps & Mirroring"),
+            "Go to Apps and Mirroring",
+            tr!("CommandPalette", "Go to Apps and Mirroring"),
             tr!("CommandPalette", "Mirror your phone screen or open individual apps"),
             "apps",
         ),
         (
             "deck",
-            "Go to Media & Deck",
-            tr!("CommandPalette", "Go to Media & Deck"),
+            "Go to Media and Deck",
+            tr!("CommandPalette", "Go to Media and Deck"),
             tr!("CommandPalette", "Now Playing controls and audio output switcher"),
             "deck",
         ),

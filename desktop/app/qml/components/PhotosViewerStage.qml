@@ -106,7 +106,7 @@ Item {
         border.color: "#ffffff"
         opacity: enabled || busy ? 1 : 0.45
         scale: playTap.pressed && enabled ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springSnappy; damping: Theme.dampingSnappy } }
+        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: qsTranslate("PhotosPage", "Play video")

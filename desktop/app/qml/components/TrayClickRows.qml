@@ -148,7 +148,7 @@ Column {
     ClickRow {
         id: doubleRow
         click: "double"
-        iconPath: Icons.mark
+        subRow: true
         newKey: clicks.media ? "" : "tray-clicks"
         title: clicks.media ? qsTr("Media icon double-click") : qsTr("Tray double-click")
         description: qsTr("When this is different from the left-click, one click waits a moment to see if a second follows.")
@@ -159,7 +159,7 @@ Column {
     ClickRow {
         id: middleRow
         click: "middle"
-        iconPath: Icons.play
+        subRow: true
         title: clicks.media ? qsTr("Media icon middle-click") : qsTr("Tray middle-click")
         description: qsTr("Play or pause acts on what's playing. The phone comes first when both play.")
     }
@@ -169,7 +169,7 @@ Column {
     ClickRow {
         id: middleDoubleRow
         click: "middle_double"
-        iconPath: Icons.mark
+        subRow: true
         newKey: clicks.media ? "" : "tray-clicks"
         title: clicks.media ? qsTr("Media icon middle double-click") : qsTr("Tray middle double-click")
         description: qsTr("When this is different from the middle-click, one middle-click waits a moment to see if a second follows.")

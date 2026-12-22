@@ -94,7 +94,7 @@ Item {
     // { kind, text, ask, blocked }. kind: "permission" or "allow" (the device
     // has to allow it), "power", "update", "path", "partial" (works with a
     // limit; not blocked), "unsupported" (can't work on this pair).
-    // `ask` is what "Ask on phone" sends, or "". `feature` is a feature ID,
+    // `ask` is what asking the device sends, or "", and `askText` the button's words. `feature` is a feature ID,
     // or a list of them: the first that's blocked wins, then the first limit.
     // With `any`, the list is alternatives instead: nothing stands in the
     // way while one of them works, a limit only when none works fully, and
@@ -140,12 +140,15 @@ Item {
         switch (f.action) {
         case "grantPermission":
             return { kind: "permission", text: qsTr("Needs %1 on %2").arg(permissionName(f.target)).arg(deviceName),
+                     askText: qsTr("Allow %1 on %2").arg(permissionName(f.target)).arg(deviceName),
                      ask: "permission:" + f.target, blocked: true }
         case "allowOnPhone":
             return { kind: "allow", text: qsTr("Waiting for %1 to allow this").arg(deviceName),
+                     askText: qsTr("Allow this on %1").arg(deviceName),
                      ask: "allow:" + f.target, blocked: true }
         case "raisePower":
             return { kind: "power", text: qsTr("Needs %1 on %2").arg(powerName(f.target)).arg(deviceName),
+                     askText: qsTr("Turn on %1 on %2").arg(powerName(f.target)).arg(deviceName),
                      ask: "power", blocked: true }
         case "updateApp":
             return f.target === "desktop"

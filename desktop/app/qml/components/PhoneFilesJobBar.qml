@@ -97,14 +97,8 @@ Rectangle {
                 && Window.window.visibility !== Window.Minimized
             readonly property bool moving: pane.busy && jobBar.progress < 0 && !Theme.reduceMotion
                 && track.visible && windowShown
-            NumberAnimation on x {
-                running: sweep.moving
-                loops: Animation.Infinite
-                from: 0
-                to: track.width * 0.75
-                duration: 1100
-                easing.type: Easing.InOutSine
-            }
+            LoopClock { id: sweepClock; running: sweep.moving; period: 1100; frameMs: 16 }
+            x: track.width * 0.75 * sweepClock.swing
         }
     }
     Button {

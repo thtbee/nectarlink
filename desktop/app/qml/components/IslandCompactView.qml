@@ -302,6 +302,8 @@ Item {
         readonly property bool shouldMarquee: compactTitleMetrics.width > compactTitleClip.width
             && islandWin.visible && !islandWin.expanded && !islandWin.small
             && compactTitleClip.visible && !Theme.reduceMotion
+        // A long title goes past twice, then rests with its end cut off.
+        property bool scrolled: false
 
         TextMetrics {
             id: compactTitleMetrics
@@ -315,21 +317,23 @@ Item {
             id: compactTitleTxt
             objectName: "compactTitleTxt"
             anchors.verticalCenter: parent.verticalCenter
-            width: compactTitleClip.shouldMarquee ? compactTitleMetrics.width : compactTitleClip.width
+            width: compactTitleClip.shouldMarquee && !compactTitleClip.scrolled ? compactTitleMetrics.width : compactTitleClip.width
             role: "label"
+            verbatim: true
             size: islandWin.small ? 11 : 12
             weight: Font.DemiBold
             color: islandWin.ink
-            elide: compactTitleClip.shouldMarquee ? Text.ElideNone : Text.ElideRight
+            elide: compactTitleClip.shouldMarquee && !compactTitleClip.scrolled ? Text.ElideNone : Text.ElideRight
             text: compactTitleMetrics.text
 
             property real travel: 0
             x: LayoutMirroring.enabled ? compactTitleClip.width - width + travel : -travel
             SequentialAnimation on travel {
-                running: compactTitleClip.shouldMarquee && islandWin.visible && !islandWin.expanded
-                         && !Theme.reduceMotion
+                id: marquee
+                running: compactTitleClip.shouldMarquee && !compactTitleClip.scrolled
                 onRunningChanged: if (!running) compactTitleTxt.travel = 0
-                loops: Animation.Infinite
+                onFinished: compactTitleClip.scrolled = true
+                loops: 2
                 PauseAnimation { duration: 1200 }
                 NumberAnimation {
                     from: 0
@@ -344,7 +348,12 @@ Item {
                     easing.type: Easing.OutCubic
                 }
             }
-            onTextChanged: travel = 0
+            onTextChanged: {
+                travel = 0
+                compactTitleClip.scrolled = false
+                if (marquee.running)
+                    marquee.restart()
+            }
         }
     }
 }

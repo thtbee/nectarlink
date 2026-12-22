@@ -58,14 +58,24 @@ Item {
         const hidden = Array.isArray(hiddenPages) ? hiddenPages : []
         return fullMovable.filter(k => hidden.indexOf(k) < 0)
     }
-    readonly property var shownPages: ["home"].concat(visibleMovable).concat(["settings"])
+    // The rail keeps Settings below the list (a very short window, where the
+    // list scrolls): it's not one of the items here then.
+    property bool settingsPinned: false
+    readonly property int totalCount: visibleMovable.length + 2
+    readonly property var shownPages: ["home"].concat(visibleMovable).concat(settingsPinned ? [] : ["settings"])
+    // The last slot a page can be moved to: the one before Settings.
+    readonly property int lastMovable: itemCount - (settingsPinned ? 1 : 2)
     // Read again only when the displayed order or visibility changes, so badge
     // or page changes never rebuild the items or interrupt a drag.
     readonly property string shownKey: shownPages.join("\n")
     onShownKeyChanged: dragFrom = -1
     readonly property int itemCount: shownPages.length
     readonly property int fullItemHeight: Theme.fluent ? 52 : 54
-    readonly property int itemHeight: compact ? (Theme.fluent ? 46 : 48) : fullItemHeight
+    readonly property int compactItemHeight: Theme.fluent ? 46 : 48
+    // Icons without their names, for a short window.
+    readonly property int iconItemHeight: 40
+    property bool iconOnly: false
+    readonly property int itemHeight: iconOnly ? iconItemHeight : compact ? compactItemHeight : fullItemHeight
     readonly property int pitch: itemHeight + spacing
 
     implicitWidth: Theme.railWidth
@@ -157,7 +167,7 @@ Item {
     // slot `to`: Home (0) and Settings (last) stay pinned, and the movable
     // items between them make room.
     function slotDuringDrag(index, from, to) {
-        if (from < 0 || index === from || index === 0 || index === itemCount - 1)
+        if (from < 0 || index === from || index === 0 || index > lastMovable)
             return index
         if (from < to && index > from && index <= to)
             return index - 1
@@ -170,7 +180,7 @@ Item {
     function dropIndex(y) {
         if (visibleMovable.length <= 0)
             return -1
-        return Math.max(1, Math.min(itemCount - 2, Math.round(y / pitch)))
+        return Math.max(1, Math.min(lastMovable, Math.round(y / pitch)))
     }
 
     function updateDragPosition() {
@@ -178,7 +188,7 @@ Item {
             return
         const at = list.mapFromItem(null, dragScenePos.x, dragScenePos.y)
         const minY = list.pitch
-        const maxY = (list.itemCount - 2) * list.pitch
+        const maxY = list.lastMovable * list.pitch
         list.dragY = Math.max(minY, Math.min(maxY, at.y - list.dragGrab))
     }
 
@@ -400,10 +410,12 @@ Item {
             }
 
             compact: list.compact
+            iconOnly: list.iconOnly
             holdDelayMs: list.holdDelayMs
             iconPath: list.iconFor(modelData)
             text: list.labelFor(modelData)
             badge: list.badgeFor(modelData)
+            badgeUrgent: modelData === "calls"
             selected: list.isSelected(modelData)
             movable: list.isMovable(modelData)
             contextMenuEnabled: true
@@ -450,7 +462,7 @@ Item {
                 const from = list.dragFrom
                 const to = list.dragTo
                 list.dragFrom = -1
-                if (inside && to >= 1 && to <= list.itemCount - 2 && to !== from)
+                if (inside && to >= 1 && to <= list.lastMovable && to !== from)
                     list.moveSoon(modelData, to - 1, false)
             }
             onDragCancelled: {

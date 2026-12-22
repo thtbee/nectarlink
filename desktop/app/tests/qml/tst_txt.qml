@@ -14,6 +14,7 @@ TestCase {
     Txt { id: body; role: "body"; text: "Body" }
     Txt { id: sized; role: "body"; size: 20; text: "Sized" }
     Txt { id: label; role: "label"; text: "Label" }
+    Txt { id: caption; role: "caption"; text: "Later" }
     Txt { id: code; role: "code"; text: "123456" }
 
     // The app's own Figtree, so the test never depends on what fonts this
@@ -159,6 +160,53 @@ TestCase {
         compare(label.font.family, Theme.systemFont, "labels follow a picked font")
         compare(code.font.family, "Space Mono", "codes keep the mono")
         compare(label.font.capitalization, Font.AllUppercase, "labels keep Graphite's capitals")
+    }
+
+    // Capitals are for a section's name, a button or a chip of one or two
+    // words. Sentences, captions and people's names stay as they're written.
+    function test_graphite_capitals_are_for_short_labels_only() {
+        Preferences.theme = "graphite"
+        compare(label.font.capitalization, Font.AllUppercase)
+        compare(label.font.pixelSize, 11)
+        for (const words of ["Phone controls", " Two  words "]) {
+            label.text = words
+            verify(label.overline, words)
+        }
+        for (const words of ["Open features guide", "Mute, speaker and keypad need Elevated"]) {
+            label.text = words
+            compare(label.font.capitalization, Font.MixedCase, words)
+            compare(label.font.family, Theme.fontUi, words)
+            compare(label.font.pixelSize, 12, words)
+        }
+        label.text = "Sam Rivera"
+        label.verbatim = true
+        compare(label.font.capitalization, Font.MixedCase, "a name keeps its case")
+        compare(caption.font.capitalization, Font.MixedCase)
+        compare(caption.font.family, Theme.fontUi)
+        label.verbatim = false
+        Preferences.theme = "bloom"
+        label.text = "Label"
+        verify(!label.overline)
+    }
+
+    // Space Mono has no letters for these languages.
+    function test_graphite_labels_use_the_ui_font_where_mono_has_no_letters() {
+        Preferences.theme = "graphite"
+        for (const language of ["ar", "ja", "zh_CN"]) {
+            Preferences.uiLanguage = language
+            compare(label.font.family, Theme.fontUi, language)
+            compare(label.font.pixelSize, 12, language)
+        }
+    }
+
+    // A name in Latin letters stays at the reading edge of an Arabic window.
+    function test_text_follows_the_windows_direction_not_its_own() {
+        body.width = 200
+        body.LayoutMirroring.enabled = true
+        compare(body.effectiveHorizontalAlignment, Text.AlignRight)
+        body.LayoutMirroring.enabled = false
+        compare(body.effectiveHorizontalAlignment, Text.AlignLeft)
+        body.width = undefined
     }
 
     function test_the_weight_axis_is_set_only_on_the_themes_variable_fonts() {

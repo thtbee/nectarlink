@@ -184,7 +184,7 @@ Item {
                 anchors.bottomMargin: 1
                 radius: Theme.radiusSm
                 color: fileRow.selected
-                    ? Theme.secondaryContainer
+                    ? Theme.pageFill(Theme.secondaryContainer)
                     : rowMouse.containsMouse
                       ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
                       : "transparent"

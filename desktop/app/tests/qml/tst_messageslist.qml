@@ -48,7 +48,7 @@ Item {
         for (let i = 0; i < count; i++) {
             out.push({
                 id: "m" + (firstId + i), body: "text " + (firstId + i), date: 5000000 + (firstId + i) * 60000,
-                outgoing: i % 3 === 0, status: "", images: [], audios: [], attachments: 0, sender: null, code: null
+                outgoing: (firstId + i) % 3 === 0, status: "", images: [], audios: [], attachments: 0, sender: null, code: null
             })
         }
         return out
@@ -131,6 +131,31 @@ Item {
             const latest = list.itemAtIndex(0)
             const latestBottom = list.contentItem.mapToItem(root, 0, latest.y + latest.height).y
             verify(Math.abs(latestBottom + 8 - view) < 4, "a new text shows at the bottom")
+        }
+
+        // Two from one person a minute apart share one time, under the last.
+        function test_messages_that_go_together_have_one_time() {
+            const rows = root.messageRows(6, 0)
+            rows[5].date += 10 * 60000
+            Messages.messages = JSON.stringify(rows)
+            Messages.thread = "t3"
+            wait(100)
+            const list = root.find(page, "messageList")
+            const time = (i) => findChild(list.itemAtIndex(5 - i), "messageTime")
+            verify(time(0).visible, "one from the other side follows")
+            verify(!time(1).visible, "the next one goes with it")
+            verify(time(2).visible)
+            verify(time(4).visible, "the next came more than five minutes later")
+            verify(time(5).visible)
+            const first = list.itemAtIndex(4), second = list.itemAtIndex(3)
+            compare(second.y - first.y, first.height)
+            verify(!page.together({ outgoing: false, sender: "Ann", date: 0 }, { outgoing: false, sender: "Bo", date: 1 }))
+
+            // One that didn't go out says so, wherever it is.
+            rows[1].status = "failed"
+            Messages.messages = JSON.stringify(rows)
+            tryVerify(() => time(1).visible)
+            compare(time(1).text, "Not sent")
         }
 
         function test_older_messages_loaded_do_not_move_what_is_in_view() {

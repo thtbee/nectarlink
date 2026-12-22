@@ -91,7 +91,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.openExternal
                     title: qsTranslate("SettingsPage", "Suggest clipboard actions")
-                    description: qsTranslate("SettingsPage", "Open links, maps, numbers & emails from phone clips.")
+                    description: qsTranslate("SettingsPage", "Open links, maps, numbers and emails from phone clips.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Suggest clipboard actions")
                         checked: Preferences.suggestClipboardActions

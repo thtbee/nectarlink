@@ -31,8 +31,16 @@ Rectangle {
     visible: opacity > 0
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: shown || Theme.reduceMotion ? 24 : -height
-    Behavior on anchors.bottomMargin { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard } }
+    anchors.bottomMargin: rise.value
+    MotionSpring {
+        id: rise
+        target: toast.shown || Theme.reduceMotion ? 24 : -toast.height
+        stiffness: Theme.springStandard.stiffness
+        damping: Theme.springStandard.damping
+        restDistance: 0.1
+        restSpeed: 5
+        enabled: !Theme.reduceMotion
+    }
     opacity: shown ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     z: 200

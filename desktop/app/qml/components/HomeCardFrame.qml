@@ -40,9 +40,7 @@ FocusScope {
     readonly property bool picked: controller ? controller.picked === cardId : false
     // Out of the way right now: takes no space outside edit mode.
     readonly property bool resting: !available || (idle && cardData !== null && cardData.autoHide === true)
-    // Shown inside another card instead (Now playing in the phone card).
-    readonly property bool folded: controller !== null && controller.folded(cardId)
-    readonly property bool shown: cardData !== null && cardData.hidden !== true && !folded && (editing || !resting)
+    readonly property bool shown: cardData !== null && cardData.hidden !== true && (editing || !resting)
     readonly property bool fresh: cardData !== null && cardData["new"] === true
     readonly property color ink: hero ? Theme.heroContent : Theme.surfaceContent
     // Where the grid puts it.
@@ -67,10 +65,29 @@ FocusScope {
     }
 
     visible: shown
-    // In your hand it follows the pointer; otherwise the grid places it.
-    x: lifted ? homeGrid.heldPos.x : (slot ? slot.x : 0)
-    y: lifted ? homeGrid.heldPos.y
-        : (parent && parent.tops && parent.tops[cardId] !== undefined ? parent.tops[cardId] : 0)
+    // In your hand it follows the pointer; otherwise the grid places it, and
+    // it glides there on the standard spring.
+    MotionSpring {
+        id: glideX
+        target: frame.lifted ? frame.homeGrid.heldPos.x : (frame.slot ? frame.slot.x : 0)
+        stiffness: Theme.springStandard.stiffness
+        damping: Theme.springStandard.damping
+        restDistance: 0.25
+        restSpeed: 5
+        enabled: frame.glides
+    }
+    MotionSpring {
+        id: glideY
+        target: frame.lifted ? frame.homeGrid.heldPos.y
+            : (frame.parent && frame.parent.tops && frame.parent.tops[frame.cardId] !== undefined ? frame.parent.tops[frame.cardId] : 0)
+        stiffness: Theme.springStandard.stiffness
+        damping: Theme.springStandard.damping
+        restDistance: 0.25
+        restSpeed: 5
+        enabled: frame.glides
+    }
+    x: glideX.value
+    y: glideY.value
     width: slot ? slot.w : (parent ? parent.width : 0)
     implicitHeight: surface.implicitHeight
     height: implicitHeight
@@ -83,14 +100,6 @@ FocusScope {
     // a resized card's side stays under it.
     readonly property bool glides: parent !== null && parent.animating === true
                                    && !(held && homeGrid.pointerHeld)
-    Behavior on x {
-        enabled: frame.glides
-        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-    }
-    Behavior on y {
-        enabled: frame.glides
-        SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard; epsilon: 0.25 }
-    }
 
     // A press on the card in Customize: past 6 px it's a drag.
     function pointerPressed(area, mouse) {
@@ -180,7 +189,7 @@ FocusScope {
         radius: frame.hero ? Theme.radiusXl : Theme.radiusLg
         color: frame.hero ? Theme.heroColor : Theme.cardColor
         border.width: frame.hero
-            ? ((Theme.graphite || Theme.amoled || Theme.hiveAmoled) && !Theme.glass ? 1 : 0)
+            ? ((Theme.graphite || Theme.amoled || Theme.hiveAmoled || Theme.bloomLight) && !Theme.glass ? 1 : 0)
             : ((Theme.graphite || Theme.hive || Theme.fluent || Theme.ambientBlurActive || Theme.amoled) && !Theme.glass ? 1 : 0)
         border.color: frame.hero ? Theme.heroBorder : Theme.cardBorder
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
@@ -220,6 +229,7 @@ FocusScope {
     }
     Rectangle {
         id: flashRing
+        objectName: "cardFlash"
         anchors.fill: parent
         anchors.margins: -4
         radius: surface.radius + 4

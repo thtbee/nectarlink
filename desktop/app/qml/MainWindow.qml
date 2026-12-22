@@ -8,6 +8,9 @@ import app.nectarlink
 // is paired it shows the welcome (pairing) screen instead.
 NativeWindow {
     id: window
+    // Where a page's sheet goes while it's open: over the whole window (Sheet).
+    readonly property Item sheetHost: window.contentItem
+
     // Right-to-left languages (Arabic) mirror the whole window.
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
@@ -244,8 +247,20 @@ NativeWindow {
         return total
     }
 
-    minimumWidth: Theme.layout.minWindow[0]
-    minimumHeight: Theme.layout.minWindow[1]
+    // Never larger than the screen has room for: at 200 % a 1080p screen is
+    // 960 x 540, less the taskbar.
+    property size workRoom: Qt.size(Theme.layout.minWindow[0], Theme.layout.minWindow[1])
+    minimumWidth: Math.min(Theme.layout.minWindow[0], workRoom.width)
+    minimumHeight: Math.min(Theme.layout.minWindow[1], workRoom.height)
+    // The room on the screen a rectangle is on, without the taskbar.
+    function readWorkRoom(x, y, w, h) {
+        let area = []
+        try { area = JSON.parse(ClipboardOverlays.shelfWorkArea(Math.round(x), Math.round(y), Math.round(w), Math.round(h))) } catch (e) { area = [] }
+        if (area.length === 4 && area[2] >= 320 && area[3] >= 320)
+            workRoom = Qt.size(area[2], area[3])
+    }
+    readonly property string screenShape: Screen.name + " " + Screen.width + "x" + Screen.height + "@" + Screen.devicePixelRatio
+    onScreenShapeChanged: if (visible) readWorkRoom(x, y, width, height)
     property string normalScreen: Preferences.windowScreen
     property int normalWidth: Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
     property int normalHeight: Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
@@ -369,8 +384,9 @@ NativeWindow {
         const targetScreen = savedScreen ? savedScreen : primaryScreen()
         const sx = screenOriginX(targetScreen)
         const sy = screenOriginY(targetScreen)
-        const availW = screenAvailWidth(targetScreen)
-        const availH = screenAvailHeight(targetScreen)
+        readWorkRoom(sx, sy, screenAvailWidth(targetScreen), screenAvailHeight(targetScreen))
+        const availW = Math.min(screenAvailWidth(targetScreen), Math.max(minimumWidth, workRoom.width))
+        const availH = Math.min(screenAvailHeight(targetScreen), Math.max(minimumHeight, workRoom.height))
 
         const desiredW = Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
         const desiredH = Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
@@ -560,6 +576,8 @@ NativeWindow {
     // theme's seed color is rich and clear), opaque otherwise.
     readonly property color windowSurface: Theme.graphite || Theme.amoled || Theme.hive || Theme.fluent
         ? Theme.surface
+        // The first-run pages are a page of their own: its tone (Bloom, light).
+        : window.welcome && Theme.bloomLight ? Theme.tonedSurface
         : Qt.tint(
             Theme.surface,
             Qt.rgba(
@@ -975,7 +993,10 @@ NativeWindow {
                                 ? (window.micaVisible
                                     ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
                                     : Theme.surfaceContainerLow)
-                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
+                                // Bloom, light: the deeper tone the cards stand out on.
+                                : Theme.bloomLight
+                                    ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
+                                    : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? 0.44 : 0.56)))))
             Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
@@ -1020,8 +1041,10 @@ NativeWindow {
             }
 
             // Each page is kept once visited, while the window is open (see
-            // PageHost): coming back to one is instant. Settings and Home are
-            // built in idle time after the first page shows.
+            // PageHost): coming back to one is instant. The slow ones are built
+            // one at a time in idle time after the first page shows, and the
+            // two largest go again five minutes after they're left (Settings
+            // takes about 100 MB, Photos about 55).
             PageHost {
                 id: pageHost
                 objectName: "pageHost"
@@ -1031,7 +1054,9 @@ NativeWindow {
                 anchors.bottom: parent.bottom
                 live: !window.welcome && AppController.status === "ready"
                 current: window.pageKey
-                preload: ["settings", "home"]
+                preload: ["settings", "home", "messages", "photos"]
+                preloadDelay: 2000
+                unload: ["settings", "photos"]
                 sourceFor: key => window.pageSource(key)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }

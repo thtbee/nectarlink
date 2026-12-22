@@ -24,9 +24,40 @@ Window {
     // Pictures are only made for the window while it can show them.
     readonly property bool previewWanted: streaming && visible && !minimized && visibility !== Window.Hidden
 
-    // The picture's shape as shown (width over height), 16:9 until the first one.
+    // Whether the phone is connected, as far as the list of devices says.
+    readonly property bool deviceOnline: {
+        const row = DeviceList.revision >= 0 ? DeviceList.rowOf(Webcam.windowDevice) : -1
+        return row < 0 || DeviceList.roleAt(row, "online") === true
+    }
+    // The camera streams all the time: two seconds without a new picture and
+    // it has stopped, though noticing that the phone is gone takes longer.
+    property bool stalled: false
+    readonly property bool watchesPictures: previewWanted && Webcam.activeSource === "camera" && video.frames > 0
+    onWatchesPicturesChanged: stalled = false
+    Timer {
+        id: stallTimer
+        interval: 2000
+        running: win.watchesPictures && !win.stalled
+        onTriggered: win.stalled = true
+    }
+    Connections {
+        target: video
+        function onFramesChanged() {
+            win.stalled = false
+            if (win.watchesPictures)
+                stallTimer.restart()
+        }
+        function onFrameSizeChanged() {
+            if (video.frameSize.width > 0 && video.frameSize.height > 0)
+                win.lastFrame = video.frameSize
+        }
+    }
+
+    // The picture's shape as shown (width over height), 16:9 until the first
+    // one; the last one's once it's gone, so the window keeps its shape.
+    property size lastFrame: Qt.size(0, 0)
     readonly property real shape: {
-        const f = video.frameSize
+        const f = video.frameSize.width > 0 ? video.frameSize : lastFrame
         if (f.width <= 0 || f.height <= 0)
             return turned ? 9 / 16 : 16 / 9
         return turned ? f.height / f.width : f.width / f.height
@@ -265,6 +296,9 @@ Window {
             rotation: win.turn
             stream: "webcam"
             visible: win.streaming
+            // The last picture, once no new one comes.
+            opacity: win.stalled ? 0.5 : 1
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
             keepShape: true
             shapeTurned: win.turned
         }
@@ -280,6 +314,31 @@ Window {
                     return
                 win.x += centroid.scenePosition.x - centroid.scenePressPosition.x
                 win.y += centroid.scenePosition.y - centroid.scenePressPosition.y
+            }
+        }
+
+        // The picture stopped: said on it, before the connection is given up.
+        Rectangle {
+            objectName: "cameraStalled"
+            anchors.centerIn: parent
+            visible: win.streaming && win.stalled
+            width: Math.min(parent.width - 24, stalledText.implicitWidth + 28)
+            height: stalledText.height + 16
+            radius: Theme.radiusMd
+            color: Qt.rgba(0, 0, 0, 0.68)
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: stalledText.text
+            Txt {
+                id: stalledText
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, win.width - 52)
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                color: "white"
+                role: "body"
+                Accessible.ignored: true
+                text: win.deviceName.length > 0 ? qsTr("Picture stopped. Waiting for %1…").arg(win.deviceName)
+                                                : qsTr("Picture stopped. Waiting for the phone…")
             }
         }
 
@@ -301,7 +360,7 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: 32
                 visible: !win.running
-                name: Icons.video
+                name: win.deviceOnline ? Icons.video : Icons.unlink
                 color: Qt.rgba(1, 1, 1, 0.7)
             }
             Txt {
@@ -312,7 +371,9 @@ Window {
                 elide: Text.ElideRight
                 color: "white"
                 role: "body"
-                text: Webcam.phase === "asking"
+                text: !win.running && !win.deviceOnline
+                      ? qsTr("%1 is offline.").arg(win.deviceName.length > 0 ? win.deviceName : qsTr("The phone"))
+                      : Webcam.phase === "asking"
                       ? (Webcam.statusText.length > 0 ? Webcam.statusText : qsTr("Starting the camera…"))
                       : Webcam.phase === "ended" && Webcam.statusText.length > 0
                       ? Webcam.statusText
@@ -320,7 +381,7 @@ Window {
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: !win.running
+                visible: !win.running && win.deviceOnline
                 enabled: Webcam.windowDevice.length > 0
                 variant: "tonal"
                 size: "sm"
@@ -410,7 +471,11 @@ Window {
                 IconButton {
                     id: pinBtn
                     iconPath: Icons.pin
-                    iconColor: win.onTop ? Theme.primary : "white"
+                    // On: a lighter circle behind it. Over a picture the
+                    // theme's accent can be as dark as the bar.
+                    iconColor: "white"
+                    tonal: win.onTop
+                    tonalColor: Qt.rgba(1, 1, 1, 0.18)
                     label: win.onTop ? qsTr("Don't keep on top") : qsTr("Keep on top")
                     onClicked: win.onTop = !win.onTop
                 }

@@ -2,20 +2,73 @@
 import QtQuick
 import app.nectarlink
 
-// A modal dialog over the window: a scrim and a card that springs in.
-// Escape or a click on the scrim closes it (unless `dismissable` is false).
+// A modal dialog over the window: a scrim and a card that eases in, and
+// leaves quicker than it came. Escape or a click on the scrim closes it
+// (unless `dismissable` is false). A page's own sheet also dims the whole
+// window, the rail and the title bar too, and sits in the window's middle.
 ModalLayer {
     id: sheet
     property bool opened: false
     property bool dismissable: true
     property real cardWidth: 460
     default property alias content: body.data
+    // Buttons that stay in sight under a long, scrolling content.
+    property alias footer: footerBar.data
+    readonly property bool hasFooter: footerBar.children.length > 0
     signal dismissed
+
+    // How far in it is, 0 to 1.
+    property real entrance: 0
+    NumberAnimation {
+        id: move
+        target: sheet
+        property: "entrance"
+    }
+    function follow() {
+        move.stop()
+        move.to = opened ? 1 : 0
+        move.duration = opened && !Theme.reduceMotion ? Theme.fadeNormal : Theme.fadeFast
+        move.easing.type = opened ? Easing.OutCubic : Easing.OutQuad
+        move.start()
+    }
+    onOpenedChanged: {
+        if (opened)
+            rise()
+        follow()
+    }
+
+    // The page (or loader) a sheet was declared in, once it has moved up to
+    // the window's own layer: it still shows only while that does.
+    property Item home: null
+    function rise() {
+        const win = sheet.Window.window
+        const host = win && win.sheetHost ? win.sheetHost : null
+        if (!host || sheet.parent === host)
+            return
+        sheet.home = sheet.parent
+        sheet.parent = host
+    }
+
+    // What it's called, for screen readers: its first headline.
+    readonly property string heading: opened ? headingIn(body) : ""
+    function headingIn(item) {
+        for (const child of item.children) {
+            if (!child.visible)
+                continue
+            if (child.role === "headline" && child.text)
+                return child.text
+            const found = headingIn(child)
+            if (found.length > 0)
+                return found
+        }
+        return ""
+    }
 
     function open() { opened = true }
     function close() { opened = false }
 
     Accessible.role: Accessible.Dialog
+    Accessible.name: heading
     Accessible.focusable: topmost
     Accessible.focused: topmost && activeFocus
     modalActive: opened && visible
@@ -33,6 +86,7 @@ ModalLayer {
     function traverse(forward) {
         const stops = []
         collectStops(body, stops)
+        collectStops(footerBar, stops)
         const index = stops.indexOf(sheet.Window.window.activeFocusItem)
         const next = index < 0 ? (forward ? 0 : stops.length - 1)
                               : (index + (forward ? 1 : -1) + stops.length) % stops.length
@@ -41,7 +95,7 @@ ModalLayer {
     }
 
     anchors.fill: parent
-    visible: opened || fade.running
+    visible: (opened || move.running) && (home === null || home.visible)
     z: 100
 
     // Not while its page is hidden (pages are kept alive): Esc belongs to
@@ -76,8 +130,7 @@ ModalLayer {
         id: scrim
         anchors.fill: parent
         color: Theme.scrim
-        opacity: sheet.opened ? 1 : 0
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.fadeNormal } }
+        opacity: sheet.entrance
         // Only taps outside the card: a tap on the card (or a button in it)
         // reaches this handler too.
         TapHandler {
@@ -113,17 +166,16 @@ ModalLayer {
         readonly property real bleed: 8
         anchors.centerIn: parent
         width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + pad * 2, parent.height - 48)
+        height: Math.min(body.childrenRect.height + pad * 2 + footerBar.height, parent.height - 48)
         radius: Theme.radiusXl
         color: Theme.glass
             ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
             : Theme.surface
         border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
-        opacity: sheet.opened ? 1 : 0
-        scale: sheet.opened || Theme.reduceMotion ? 1 : 0.95
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; SpringAnimation { spring: Theme.springStandard; damping: Theme.dampingStandard } }
+        opacity: sheet.entrance
+        // Only on the way in: it leaves as a plain fade.
+        scale: sheet.opened && !Theme.reduceMotion ? 0.97 + 0.03 * sheet.entrance : 1
         clip: true
 
         GlassRim {
@@ -139,6 +191,7 @@ ModalLayer {
             objectName: "sheetFlick"
             anchors.fill: parent
             anchors.margins: card.pad - card.bleed
+            anchors.bottomMargin: sheet.hasFooter ? footerBar.height : card.pad - card.bleed
             contentWidth: width
             contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height
@@ -153,6 +206,30 @@ ModalLayer {
                 height: childrenRect.height
             }
         }
+    }
+
+    Item {
+        id: footerBar
+        objectName: "sheetFooter"
+        parent: card
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: card.pad
+        anchors.rightMargin: card.pad
+        height: sheet.hasFooter ? 72 : 0
+        visible: sheet.hasFooter
+    }
+    // More of the content goes on under the footer.
+    Rectangle {
+        parent: card
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: footerBar.height
+        height: 1
+        color: Theme.outlineVariant
+        visible: sheet.hasFooter && !sheetFlick.atYEnd
     }
 
     // A tall card can reach the top bar: there it's the card, not a drag handle.

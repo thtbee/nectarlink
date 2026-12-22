@@ -15,7 +15,7 @@ Rectangle {
 
     implicitHeight: content.implicitHeight + 20
     radius: Theme.radiusLg
-    color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
+    color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
     border.width: Theme.graphite || Theme.glass ? 1 : 0
     border.color: Theme.outlineVariant
 

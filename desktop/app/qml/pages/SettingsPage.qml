@@ -193,7 +193,7 @@ Item {
         ],
         control: [
             { toggle: "remote_input", icon: page.onMac ? StrokeIcons.settingsPointer : Icons.deck, kinds: ["phone", "tablet", "pc"],
-              title: page.onMac ? qsTr("Remote mouse and keyboard") : qsTr("Remote mouse, keyboard & Deck"),
+              title: page.onMac ? qsTr("Remote mouse and keyboard") : qsTr("Remote mouse, keyboard and Deck"),
               description: qsTr("Use this device to control this PC.") },
             { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
               title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
@@ -202,7 +202,7 @@ Item {
         ],
         lock_wake: [
             { toggle: "pc_actions", feature: "device.pc_actions", icon: StrokeIcons.power, kinds: ["phone", "tablet"],
-              title: qsTr("Lock, sleep & wake PC"), description: qsTr("From the phone or its quick settings.") },
+              title: qsTr("Lock, sleep and wake PC"), description: qsTr("From the phone or its quick settings.") },
             // Checked here for the header; its row is lockExtra's, with its setup.
             { toggle: "unlock", feature: "device.unlock", kinds: [] }
         ]
@@ -357,6 +357,35 @@ Item {
         pendingRow = row || (onePage && section ? section.header : null)
         if (pendingRow)
             scrollToRow.restart()
+    }
+
+    // Settings goes from memory a while after it's left (PageHost): it opens
+    // again where it was.
+    function savedState() {
+        return { section: currentSection, open: folds.open, y: contentFlickable.contentY }
+    }
+    function restoreState(state) {
+        if (!category(state.section))
+            return
+        folds.open = state.open
+        currentSection = state.section
+        restoreY = state.y
+    }
+    // Where to scroll once its section is tall enough again, or -1.
+    property real restoreY: -1
+    Connections {
+        target: contentFlickable
+        enabled: page.restoreY > 0
+        function onContentHeightChanged() { page.scrollBack() }
+        function onMovementStarted() { page.restoreY = -1 }
+    }
+    function scrollBack() {
+        const y = restoreY
+        if (y <= 0 || contentFlickable.contentHeight - contentFlickable.height < y)
+            return
+        restoreY = -1
+        if (!pendingRow)
+            contentFlickable.contentY = y
     }
 
     // A link: "settings:<section>[:<row>]". Sections and rows from before
@@ -1052,7 +1081,8 @@ Item {
         Column {
             id: column
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
-            x: Math.max(Theme.contentPadding, Math.round((contentFlickable.width - width) / 2))
+            // At the same edge as every page's column (PageColumn).
+            x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
             y: Theme.contentPadding
             spacing: page.onePage ? 0 : Theme.gutter
             transform: Translate { id: sectionTranslate; y: 0 }
@@ -1114,7 +1144,7 @@ Item {
                     height: 40
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
                     color: Theme.graphite ? "transparent"
-                        : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50)) : Theme.surfaceContainerHighest)
+                        : (Theme.glass ? (Theme.dark ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(1, 1, 1, 0.50)) : Theme.pageFill(Theme.surfaceContainerHighest))
                     border.width: searchInput.activeFocus ? 2 : 1
                     border.color: searchInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                     StrokeIcon {
@@ -1460,18 +1490,6 @@ Item {
     }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget.startsWith("settings:") ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
-    }
-
     // ---- What a device card adds in some features ----
 
     // Screen: the phone's screen off while mirroring.
@@ -1560,7 +1578,7 @@ Item {
                 title: qsTr("Beside this PC")
                 newKey: "beside-this-pc"
                 description: deviceCard.isPc
-                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard & Deck for this PC there.")
+                    ? qsTr("Move the mouse past that edge of the screen to use it on that PC, and type there with this keyboard. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time, or turn on Remote mouse, keyboard and Deck for this PC there.")
                     : qsTr("Move the mouse past that edge of the screen to use it on this phone, and type there. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Segmented {
                     options: [
@@ -2388,33 +2406,7 @@ Item {
 
     OnDemand {
         id: languageSheet
-        Sheet {
-            id: sheet
-        cardWidth: 400
-        Column {
-            width: parent.width
-            spacing: 12
-            Txt { width: parent.width; text: qsTr("Language"); role: "headline"; wrapMode: Text.WordWrap }
-            Repeater {
-                model: page.languages
-                delegate: Button {
-                    required property var modelData
-                    width: parent.width
-                    variant: modelData.code === Preferences.language ? "tonal" : "text"
-                    iconPath: modelData.code === Preferences.language ? Icons.check : Icons.globe
-                    text: modelData.name
-                    onClicked: {
-                        Preferences.language = modelData.code
-                            sheet.close()
-                    }
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                    Button { variant: "text"; text: qsTr("Close"); onClicked: sheet.close() }
-                }
-            }
-        }
+        LanguageSheet { languages: page.languages }
     }
 
     // #733: every installed font with the letters for the app's language,
@@ -2631,7 +2623,7 @@ Item {
                 width: parent.width
                 spacing: 10
                 Rectangle {
-                    width: parent.width - liveLog.width - parent.spacing
+                    width: parent.width - liveLog.width - liveLabel.width - 2 * parent.spacing
                     height: 36
                     radius: Theme.graphite ? Theme.radiusSm : height / 2
                     color: Theme.graphite ? "transparent" : Theme.surfaceContainerHighest
@@ -2663,10 +2655,17 @@ Item {
                         }
                     }
                 }
+                Txt {
+                    id: liveLabel
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "body"
+                    text: qsTr("Show new lines")
+                    TapHandler { onTapped: liveLog.flip() }
+                }
                 Toggle {
                     id: liveLog
                     anchors.verticalCenter: parent.verticalCenter
-                    label: qsTr("Live")
+                    label: liveLabel.text
                         checked: sheet.live
                         onToggled: (on) => sheet.live = on
                 }
@@ -2838,6 +2837,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     text: qsTr("Unpair")
                     onClicked: {
                             AppController.unpair(sheet.deviceId)
@@ -2888,6 +2888,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: sheet.confirmText.length > 0 ? sheet.confirmText : qsTr("Clear")
                     onClicked: {
@@ -2911,7 +2912,7 @@ Item {
             spacing: 16
             Txt {
                 width: parent.width
-                text: qsTr("Clear all local history & caches?")
+                text: qsTr("Clear all local history and caches?")
                 role: "headline"
                 wrapMode: Text.WordWrap
             }
@@ -2927,6 +2928,7 @@ Item {
                 spacing: 10
                     Button { variant: "text"; text: qsTr("Cancel"); onClicked: sheet.close() }
                 Button {
+                    variant: "danger"
                     iconPath: Icons.trash
                     text: qsTr("Clear everything")
                     onClicked: {

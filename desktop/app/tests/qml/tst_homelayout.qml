@@ -10,8 +10,7 @@ import app.nectarlink
 // "…" menu and the keys do the same through Preferences (one undo step
 // each), a picked-up card moves with the arrows and Escape puts it back,
 // hiding offers Undo, and Add cards and Choose what it shows work without
-// dragging. Now playing sits inside the phone card (beside the details, or
-// under them when the card is narrow) unless the phone card is Small.
+// dragging. Outside Customize, columns no card uses close up (#1622).
 Item {
     id: root
     width: 1000
@@ -55,22 +54,7 @@ Item {
                 cardId: "device"
                 controller: ctl
                 hero: true
-                // As on Home: Medium and Large show the details with the
-                // player; Small is one row.
-                HomeDeviceLayout {
-                    id: deviceBody
-                    width: parent.width
-                    visible: deviceCard.size !== "s"
-                    lineUpWith: phoneInfo
-                    player: HomePlayerPanel {
-                        id: devicePlayer
-                        width: parent.width
-                        media: pick
-                        active: ctl.playerInDevice
-                    }
-                    Rectangle { id: phoneInfo; width: parent.width; height: 120; color: "transparent" }
-                }
-                Rectangle { width: parent.width; height: 44; visible: deviceCard.size === "s"; color: "transparent" }
+                Rectangle { width: parent.width; height: deviceCard.size === "s" ? 44 : 120; color: "transparent" }
             }
             HomeCardFrame {
                 id: chatCard
@@ -107,6 +91,12 @@ Item {
         }
     }
 
+    HomePlayerPanel {
+        id: player
+        width: 400
+        visible: false
+        media: pick
+    }
     HomeGallerySheet {
         id: gallery
     }
@@ -170,6 +160,13 @@ Item {
             return [c.x, c.w].join()
         }
 
+        function usePlayer(shown) {
+            const l = JSON.parse(JSON.stringify(Preferences.homeCatalogData.default))
+            l.cards.find(c => c.id === "nowPlaying").hidden = !shown
+            Preferences.homePut("phone1", l)
+            Preferences.homeChanged()
+        }
+
         function init() {
             gallery.close()
             chooser.close()
@@ -182,6 +179,8 @@ Item {
             MediaList.revision = 0
             Preferences.mediaLayout = "compact"
             Preferences.resetHomeStub()
+            // Now playing is off Home here but where a test is about it.
+            usePlayer(false)
             // A sheet a test left open fades out: let it go before the next
             // test aims at the cards under it.
             tryVerify(() => !gallery.visible && !chooser.visible, 2000)
@@ -237,8 +236,7 @@ Item {
             compare(chatCard.x, deviceCard.width + grid.gutter, "one gutter between them")
             compare(chatCard.x + chatCard.width, grid.width, "flush with the grid's edge")
             compare(chatCard.x, grid.edge(7))
-            // Each card sits under the lowest card in its columns, a gutter
-            // below. Now playing is inside the phone card, so Quick actions is next.
+            // Each card sits under the lowest card in its columns, a gutter below.
             compare(quickCard.y, deviceCard.y + deviceCard.height + grid.gutter)
             compare(typeCard.y, chatCard.y + chatCard.height + grid.gutter)
             compare(grid.implicitHeight, feedCard.y + feedCard.height)
@@ -487,7 +485,7 @@ Item {
             verify(entry("chat", "size:m").checked)
             verify(!entry("chat", "size:l").checked)
             verify(keys("notifications").indexOf("wide") < 0, "wide is just every column now")
-            compare(keys("nowPlaying").length, 0, "inside the phone card, Now playing has no menu of its own")
+            verify(keys("nowPlaying").indexOf("autoHide") >= 0)
             verify(keys("quickActions").indexOf("choose") >= 0)
             verify(keys("device").indexOf("hide") < 0, "the phone card can't be hidden")
             compare(keys("typeOnPhone").filter(k => k.startsWith("size:")).join(), "size:s,size:m")
@@ -518,8 +516,7 @@ Item {
             compare(span("chat"), "5,6")
             compare(Preferences.homeOps.length, 6, "each is one step")
 
-            ctl.setSize("device", "s")
-            verify(entry("nowPlaying", "autoHide").checked, "its own card again: its menu is back")
+            verify(entry("nowPlaying", "autoHide").checked)
             ctl.runMenu("nowPlaying", "autoHide")
             verify(!ctl.card("nowPlaying").autoHide)
             ctl.runMenu("quickActions", "choose")
@@ -674,11 +671,11 @@ Item {
             verify(chatCard.activeFocus)
             keyClick(Qt.Key_Tab)
             // Top to bottom: Type on phone, under the shorter Chat, comes
-            // before Quick actions under the phone (Now playing is inside it).
+            // before Quick actions under the phone.
             compare(grid.readingOrder.slice(0, 4).join(), "device,chat,typeOnPhone,quickActions")
             verify(typeCard.activeFocus)
             keyClick(Qt.Key_Tab)
-            verify(quickCard.activeFocus, "past Now playing, which is inside the phone card")
+            verify(quickCard.activeFocus, "past Now playing, which is off Home")
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier)
             verify(chatCard.activeFocus)
@@ -763,7 +760,12 @@ Item {
         }
 
         function test_now_playing_hides_when_nothing_plays_and_shows_as_a_ghost_while_arranging() {
-            ctl.setSize("device", "s")
+            usePlayer(true)
+            for (const size of ["m", "s", "l"]) {
+                ctl.setSize("device", size)
+                verify(playerCard.visible, "a card of its own whatever the phone card's size: " + size)
+                compare(playerCard.y, deviceCard.y + deviceCard.height + grid.gutter)
+            }
             root.nothingPlays = true
             verify(!playerCard.visible)
             compare(quickCard.y, deviceCard.y + deviceCard.height + grid.gutter, "it takes no space")
@@ -775,92 +777,56 @@ Item {
             verify(playerCard.visible, "with Hide when nothing plays off, it stays")
         }
 
-        function test_the_player_sits_beside_the_phone_when_the_card_is_wide() {
-            verify(ctl.playerInDevice)
-            verify(!playerCard.visible, "no second player")
-            verify(ctl.shownCards().every(c => c.id !== "nowPlaying"))
-            verify(deviceBody.visible)
-            verify(deviceCard.width >= 540, "a phone card in the wide column")
-            verify(deviceBody.sideBySide)
-            const info = findChild(deviceBody, "deviceInfo")
-            const slot = findChild(deviceBody, "devicePlayer")
-            const line = findChild(deviceBody, "deviceDivider")
-            compare(info.x, 0)
-            compare(info.y, 0, "the details start at the card's top")
-            compare(line.x, info.width + deviceBody.gap, "the line an even gap from the details")
-            compare(slot.x, line.x + 1 + deviceBody.gap, "and from the player")
-            compare(slot.x + slot.width, deviceBody.width, "the player reaches the card's edge")
-            verify(info.width > 0)
-            verify(devicePlayer.active)
-            verify(devicePlayer.parent === slot, "inside the phone card")
-            // Nothing plays: the calm idle state, level with the middle of
-            // the phone's picture.
-            const idle = findChild(devicePlayer, "playerIdle")
-            verify(idle.visible)
-            verify(slot.height < phoneInfo.height)
-            compare(slot.y, Math.round((phoneInfo.height - slot.height) / 2))
-            compare(deviceBody.height, phoneInfo.height, "the taller side sets the height")
-            compare(line.height, deviceBody.height)
+        // By pederbe (#1622): hiding the last card in a column leaves no
+        // blank strip; Customize shows every column again.
+        function test_empty_columns_stay_available_in_customize() {
+            ctl.runMenu("chat", "hide")
+            ctl.runMenu("typeOnPhone", "hide")
+            compare(deviceCard.width, grid.width)
+            compare(span("device"), "0,7")
+            verify(ctl.accessibleName("device").indexOf("full width") >= 0)
+            ctl.startEditing()
+            verify(ctl.accessibleName("device").indexOf("columns 1 to 7") >= 0)
+            compare(deviceCard.width, grid.edge(7) - grid.gutter)
+            compare(grid.addSpot("chat"), 7)
+            ctl.finishEditing()
+            compare(deviceCard.width, grid.width)
+            verify(ctl.show("typeOnPhone", grid.addSpot("typeOnPhone")))
+            compare(typeCard.x, deviceCard.width + grid.gutter)
         }
 
-        function test_the_player_goes_under_the_details_when_the_card_is_narrow() {
-            root.gridWidth = 480
-            settle()
-            verify(grid.stacked)
-            verify(!deviceBody.sideBySide)
-            const info = findChild(deviceBody, "deviceInfo")
-            const slot = findChild(deviceBody, "devicePlayer")
-            const line = findChild(deviceBody, "deviceDivider")
-            compare(info.width, deviceBody.width)
-            compare(line.y, info.height + deviceBody.gap)
-            compare(line.width, deviceBody.width)
-            compare(slot.x, 0)
-            compare(slot.y, line.y + 1 + deviceBody.gap, "under the line, an even gap")
-            compare(slot.width, deviceBody.width)
-            compare(deviceBody.height, slot.y + slot.height)
-            verify(!playerCard.visible, "still only in the phone card")
-            // One column, in order: Chat, then Quick actions, nothing between for the player.
-            compare(chatCard.y, deviceCard.y + deviceCard.height + grid.gutter)
-            compare(quickCard.y, chatCard.y + chatCard.height + grid.gutter)
+        function test_gaps_around_and_between_cards() {
+            root.gridWidth = 1600
+            for (const id of ["quickActions", "typeOnPhone"])
+                ctl.runMenu(id, "hide")
+            verify(ctl.place("device", { index: 0, x: 1, w: 3 }))
+            verify(ctl.place("chat", { index: 1, x: 6, w: 5 }))
+            verify(ctl.place("notifications", { index: 2, x: 0, w: 12 }))
+            compare(deviceCard.x, 0)
+            compare(deviceCard.width, (grid.width + grid.gutter) * 3 / 8 - grid.gutter)
+            verify(ctl.accessibleName("chat").indexOf("columns 4 to 8") >= 0)
+            compare(chatCard.x, deviceCard.width + grid.gutter)
+            compare(chatCard.x + chatCard.width, grid.width)
+            compare(feedCard.width, grid.width)
+            root.gridWidth = 600
+            compare(chatCard.width, grid.width)
+            compare(chatCard.y, deviceCard.height + grid.gutter)
+            root.gridWidth = 1600
+            compare(span("chat"), "6,5")
+            compare(chatCard.x, deviceCard.width + grid.gutter)
+            ctl.runMenu("chat", "hide")
+            compare(deviceCard.width, grid.width)
+            ctl.runMenu("notifications", "hide")
+            ctl.setIdle("device", true)
+            compare(grid.readingOrder.length, 0)
+            compare(grid.implicitHeight, 0)
+            ctl.setIdle("device", false)
+            compare(deviceCard.width, grid.width)
         }
 
-        function test_a_small_phone_card_gives_now_playing_its_own_card_back() {
-            ctl.setSize("device", "s")
-            verify(!ctl.playerInDevice)
-            verify(!deviceBody.visible, "one row")
-            verify(!devicePlayer.active, "only one place makes the players")
-            verify(playerCard.visible)
-            compare(playerCard.y, deviceCard.y + deviceCard.height + grid.gutter, "back in its saved place")
-            verify(keys("nowPlaying").indexOf("autoHide") >= 0)
-            ctl.setSize("device", "l")
-            verify(ctl.playerInDevice)
-            verify(!playerCard.visible)
-            verify(devicePlayer.active)
-        }
-
-        function test_a_saved_now_playing_card_is_kept_while_its_player_is_in_the_phone_card() {
-            // Hidden before (on a Small phone card), then Medium again.
-            ctl.setSize("device", "s")
-            ctl.hide("nowPlaying")
-            ctl.setSize("device", "m")
-            verify(ctl.card("nowPlaying").hidden, "the saved card keeps its settings")
-            verify(!playerCard.visible)
-            verify(devicePlayer.active, "the player still shows in the phone card")
-            gallery.openFor(ctl, grid)
-            settle()
-            compare(gallery.offHome.length, 0, "Add cards doesn't offer it")
-            verify(gallery.onHome.every(c => c.id !== "nowPlaying"), "nor lists it to hide")
-            gallery.close()
-            compare(keys("nowPlaying").length, 0)
-            // Small again: hidden, as it was saved.
-            ctl.setSize("device", "s")
-            verify(!playerCard.visible)
-            compare(gallery.offHome.map(c => c.id).join(), "nowPlaying")
-        }
-
-        function test_moves_step_past_the_player_inside_the_phone_card() {
-            // Column 1 holds device, Now playing (inside the phone card),
-            // Quick actions, Notifications.
+        function test_moves_step_past_a_card_that_is_off_home() {
+            // Column 1 holds device, Now playing (off Home), Quick actions,
+            // Notifications.
             verify(!entry("device", "up").enabled)
             verify(entry("quickActions", "up").enabled)
             const before = ids().join()
@@ -888,7 +854,7 @@ Item {
             ctl.hide("chat")
             gallery.openFor(ctl, grid)
             settle()
-            compare(gallery.offHome.map(c => c.id).join(), "chat")
+            compare(gallery.offHome.map(c => c.id).join(), "chat,nowPlaying")
             // Where Home is lowest for it: the right side, under Type on phone.
             compare(grid.addSpot("chat"), 7)
             const add = findChild(gallery, "galleryAdd_chat")
@@ -898,7 +864,7 @@ Item {
             compare(lastOp().x, 7)
             verify(chatCard.visible)
             compare(chatCard.y, typeCard.y + typeCard.height + grid.gutter)
-            compare(gallery.offHome.length, 0)
+            compare(gallery.offHome.map(c => c.id).join(), "nowPlaying")
             // The cards on Home are listed with Hide; the phone card isn't hideable.
             settle()
             verify(!findChild(gallery, "galleryHide_device").visible)
@@ -972,16 +938,15 @@ Item {
             MediaList.revision += 1
             try {
                 settle()
-                verify(devicePlayer.active)
-                compare(devicePlayer.expanded, true)
-                const controls = findChild(devicePlayer, "expandedMediaControls")
-                const volumeRow = findChild(devicePlayer, "mediaVolumeRow")
+                compare(player.expanded, true)
+                const controls = findChild(player, "expandedMediaControls")
+                const volumeRow = findChild(player, "mediaVolumeRow")
                 verify(controls !== null && controls.visible, "Full layout shows expanded transport controls on Home")
                 verify(volumeRow !== null && volumeRow.visible, "Full layout shows volume row on Home")
 
                 Preferences.mediaLayout = "compact"
                 settle()
-                compare(devicePlayer.expanded, false)
+                compare(player.expanded, false)
                 verify(!volumeRow.visible, "Compact layout hides volume row on Home")
             } finally {
                 MediaList.clear()

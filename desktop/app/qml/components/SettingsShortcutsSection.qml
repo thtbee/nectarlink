@@ -203,7 +203,7 @@ SettingsSection {
                         width: shortcutsPairRow2.colWidth
                         iconPath: StrokeIcons.camera
                         title: qsTranslate("SettingsPage", "Take photo")
-                        description: qsTranslate("SettingsPage", "Capture & paste photo.")
+                        description: qsTranslate("SettingsPage", "Capture and paste photo.")
                         Row {
                             spacing: 6
                             Button {
@@ -280,7 +280,7 @@ SettingsSection {
                         width: shortcutsPairRow2.colWidth
                         iconPath: Icons.scan
                         title: qsTranslate("SettingsPage", "Scan document")
-                        description: qsTranslate("SettingsPage", "Scan & paste document.")
+                        description: qsTranslate("SettingsPage", "Scan and paste document.")
                         Row {
                             spacing: 6
                             Button {

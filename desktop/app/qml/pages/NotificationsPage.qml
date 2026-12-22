@@ -50,6 +50,16 @@ Item {
         return AppController.featureState(statusDeviceId, "notifications.mirror") || ({})
     }
 
+    // Paired, and none of the phones looked at is connected.
+    readonly property bool phoneOffline: {
+        if (DeviceList.count === 0 || DeviceList.revision < 0)
+            return false
+        for (let i = 0; i < DeviceList.count; i++) {
+            if ((page.deviceFilter.length === 0 || DeviceList.deviceIdAt(i) === page.deviceFilter) && DeviceList.roleAt(i, "online"))
+                return false
+        }
+        return true
+    }
     readonly property bool notificationsAvailable: notificationsFeature.state === "available"
     readonly property bool needsNotificationAccess: notificationsFeature.state === "locked"
         && notificationsFeature.action === "grantPermission"
@@ -155,11 +165,8 @@ Item {
     }
 
     // ---- Top header, search, phone filter, confirmation, and undo ----
-    Column {
+    PageColumn {
         id: headerCol
-        width: Math.min(860, parent.width - Theme.contentPadding * 2)
-        x: Math.max(Theme.contentPadding, Math.round((parent.width - width) / 2))
-        y: Theme.contentPadding
         spacing: 12
 
         // Search, then the page actions. The title bar names the page.
@@ -210,7 +217,7 @@ Item {
                 height: 40
                 visible: page.hasAnyNotifications || searchInput.text.length > 0
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
-                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
                 border.width: searchInput.activeFocus ? 2 : 1
                 border.color: searchInput.activeFocus ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
 
@@ -281,6 +288,7 @@ Item {
                 objectName: "allPhonesChip"
                 interactive: true
                 text: qsTr("All phones")
+                raised: true
                 selected: page.deviceFilter === ""
                 onClicked: page.deviceFilter = ""
             }
@@ -294,6 +302,8 @@ Item {
                     interactive: true
                     text: name
                     iconPath: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
+                    raised: true
+                    verbatim: true
                     selected: page.deviceFilter === deviceId
                     onClicked: page.deviceFilter = deviceId
                 }
@@ -308,7 +318,7 @@ Item {
             height: confirmRow.height + 20
             visible: page.confirmClearAll && page.hasDismissible && page.searchQuery.length === 0
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
             border.width: 1
             border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
 
@@ -375,7 +385,7 @@ Item {
             height: toastsOffRow.height + 20
             visible: !Appearance.toastsEnabled && page.notificationsAvailable
             radius: Theme.radiusMd
-            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.pageFill(Theme.surfaceContainerHigh))
             border.width: Theme.graphite || Theme.glass ? 1 : 0
             border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
             Row {
@@ -426,68 +436,36 @@ Item {
         width: parent.width
         visible: page.visibleRowCount === 0
 
-        Column {
+        EmptyState {
             id: emptyState
             objectName: "emptyState"
-            anchors.centerIn: parent
-            width: Math.min(420, parent.width - Theme.contentPadding * 2)
-            spacing: 10
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 48; height: 48; radius: 24
-                color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
-                border.width: Theme.graphite || Theme.glass ? 1 : 0
-                border.color: Theme.glass ? Theme.cardBorder : Theme.outlineVariant
-                Icon {
-                    anchors.centerIn: parent
-                    size: 24
-                    name: Icons.bell
-                    color: Theme.surfaceContentVariant
-                }
-            }
-
-            Txt {
-                id: emptyTitle
-                objectName: "emptyTitle"
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                role: "title"
-                text: page.hasAnyNotifications && page.hasActiveFilter
-                    ? qsTr("No matching notifications")
+            iconPath: Icons.bell
+            title: page.hasAnyNotifications && page.hasActiveFilter
+                ? qsTr("No matching notifications")
+                : page.needsNotificationAccess
+                    ? qsTr("Notification access is off")
+                    : page.notificationsToggleOff
+                        ? qsTr("Notifications are turned off")
+                        : qsTr("No notifications yet")
+            body: page.hasAnyNotifications && page.hasActiveFilter
+                ? qsTr("Clear the search or filter to see your notifications.")
+                : DeviceList.count === 0
+                    ? qsTr("Pair your phone to view and dismiss notifications here.")
                     : page.needsNotificationAccess
-                        ? qsTr("Notification access is off")
+                        ? qsTr("Turn on Notification access in NectarLink on your phone to see alerts here.")
                         : page.notificationsToggleOff
-                            ? qsTr("Notifications are turned off")
-                            : qsTr("No notifications yet")
-            }
-
-            Txt {
-                id: emptyBody
-                objectName: "emptyBody"
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                role: "bodySmall"
-                muted: true
-                wrapMode: Text.WordWrap
-                text: page.hasAnyNotifications && page.hasActiveFilter
-                    ? qsTr("Clear the search or filter to see your notifications.")
-                    : DeviceList.count === 0
-                        ? qsTr("Pair your phone to view and dismiss notifications here.")
-                        : page.needsNotificationAccess
-                            ? qsTr("Turn on Notification access in NectarLink on your phone to see alerts here.")
-                            : page.notificationsToggleOff
-                                ? qsTr("Turn on Notifications for this phone in Settings.")
-                                : page.notificationsAvailable
-                                    ? (DeviceList.count > 1
-                                        ? qsTr("New alerts from your phones appear here as they arrive.")
-                                        : qsTr("New alerts from your phone appear here as they arrive."))
-                                    : qsTr("Connect your phone to view notifications here.")
-            }
+                            ? qsTr("Turn on Notifications for this phone in Settings.")
+                            : page.notificationsAvailable
+                                ? (DeviceList.count > 1
+                                    ? qsTr("New alerts from your phones appear here as they arrive.")
+                                    : qsTr("New alerts from your phone appear here as they arrive."))
+                                : qsTr("Connect your phone to view notifications here.")
+            offline: !page.hasAnyNotifications && !page.notificationsAvailable && page.phoneOffline
 
             LockChip {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !page.hasAnyNotifications && DeviceList.count > 0 && label.length > 0
+                maxWidth: 360
                 feature: page.notificationsFeature
             }
 
@@ -607,16 +585,4 @@ Item {
 
     NotificationAppSheet { id: appSheet }
     NotificationImageSheet { id: imagePreviewSheet }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 10
-        radius: Theme.radiusLg
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.primary
-        visible: opacity > 0
-        opacity: AppController.highlightTarget.startsWith("notifications:") ? 1.0 : 0.0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
-    }
 }

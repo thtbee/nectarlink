@@ -12,7 +12,10 @@ import app.nectarlink
 // rising a few pixels, and the movement starts on the first frame the new
 // page is on screen, so building it never eats the animation. The window is
 // destroyed when it closes to the tray, and its pages with it, so the tray's
-// memory is unchanged.
+// memory is unchanged. The large ones (`unload`) are also dropped a few
+// minutes after they're left; a page that says `keepBuilt`, or has a sheet
+// open, stays. What it returns from `savedState()` is handed to the next one's
+// `restoreState()`, so it opens where it was.
 //
 // A page that isn't built yet is built one frame after it's asked for: the
 // click shows (the rail moves) before the page's work starts, and the old
@@ -30,6 +33,11 @@ Item {
     // so their first visit is instant too.
     property var preload: []
     property int preloadDelay: 1500
+    // Pages dropped again this long after they were left (or built ahead and
+    // never visited).
+    property var unload: []
+    property int unloadDelay: 5 * 60 * 1000
+    property var _states: ({})
     property bool reduceMotion: Theme.reduceMotion
     // How far the new page rises as it fades in.
     property real enterShift: 8
@@ -75,6 +83,7 @@ Item {
                 slot.leaving = false
                 slot.destroy()
             }
+            _states = ({})
         }
     }
     Component.onCompleted: _show()
@@ -123,10 +132,40 @@ Item {
         }
     }
 
+    // A page nobody has looked at for a while.
+    function _drop(slot) {
+        if (slot === _shownSlot || slot.leaving || slot.status !== Loader.Ready || _busy(slot.item))
+            return
+        if (typeof slot.item.savedState === "function")
+            _states[slot.key] = slot.item.savedState()
+        _enterQueued = _enterQueued.filter(s => s !== slot)
+        _slots = _slots.filter(s => s !== slot)
+        slot.destroy()
+    }
+    // In the middle of something: it says so, or a sheet of its own is open
+    // (Sheet moves those to the window's layer).
+    function _busy(item) {
+        if (item.keepBuilt === true)
+            return true
+        const win = host.Window.window
+        const layer = win && win.sheetHost ? win.sheetHost.children : []
+        for (let i = 0; i < layer.length; i++) {
+            if (layer[i].opened !== true)
+                continue
+            for (let p = layer[i].home; p; p = p.parent)
+                if (p === item) return true
+        }
+        return false
+    }
+
     // Called by a slot when its page is built (or failed to build).
     function _slotReady(slot) {
         slot.preloading = false
         if (slot.status === Loader.Ready) {
+            // Before a link or a search result says where to go instead.
+            if (_states[slot.key] !== undefined && typeof slot.item.restoreState === "function")
+                slot.item.restoreState(_states[slot.key])
+            delete _states[slot.key]
             host.pageLoaded(slot.key, slot.item)
             // The host decides what's seen: the page's own `visible: active`
             // would hide it before it has faded out.
@@ -255,6 +294,15 @@ Item {
             // the user catches up with) finishes at once.
             asynchronous: !isCurrent
             transform: Translate { y: slot.shift }
+
+            // Repeats: a page that was busy goes the next time.
+            Timer {
+                interval: host.unloadDelay
+                repeat: true
+                running: host.unload.indexOf(slot.key) >= 0 && slot.status === Loader.Ready
+                    && !slot.isCurrent && !slot.leaving
+                onTriggered: host._drop(slot)
+            }
 
             function build() {
                 if (status === Loader.Null)

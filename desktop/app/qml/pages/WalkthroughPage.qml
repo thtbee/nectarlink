@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import app.nectarlink
 
 // First-run setup walkthrough (7 steps): Welcome, Privacy, Install phone app,
-// Pair, Choose what to share, Optional setup, and You are set.
+// Pair, What's shared, Optional setup, and You are set.
 FocusScope {
     id: walkthrough
     focus: true
@@ -27,27 +27,11 @@ FocusScope {
     property string activeDeviceName: ""
     readonly property bool hasPairedDevice: AppController.hasDevices || activeDeviceId !== ""
 
-    property real pairJoinProgress: hasPairedDevice ? 1.0 : 0.35
-    Behavior on pairJoinProgress {
-        enabled: !Theme.reduceMotion
-        NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
-    }
-
     onStepChanged: {
         if (Preferences.walkthroughStep !== step)
             Preferences.walkthroughStep = step
         if (bodyFlick)
             bodyFlick.contentY = 0
-        if (honeycombStage.honeycombCanvas)
-            honeycombStage.honeycombCanvas.requestPaint()
-    }
-
-    onHasPairedDeviceChanged: {
-        if (honeycombStage.honeycombCanvas)
-            honeycombStage.honeycombCanvas.requestPaint()
-    }
-
-    onPairJoinProgressChanged: {
         if (honeycombStage.honeycombCanvas)
             honeycombStage.honeycombCanvas.requestPaint()
     }
@@ -58,10 +42,6 @@ FocusScope {
             let clamped = Math.max(0, Math.min(walkthrough.totalSteps - 1, Preferences.walkthroughStep))
             if (walkthrough.step !== clamped)
                 walkthrough.step = clamped
-        }
-        function onStartWithWindowsChanged() {
-            if (honeycombStage.honeycombCanvas)
-                honeycombStage.honeycombCanvas.requestPaint()
         }
     }
 
@@ -77,28 +57,12 @@ FocusScope {
         pc_mirror: false
     })
 
-    readonly property var defaultOnLabels: [
-        qsTr("Notifications"),
-        qsTr("Clipboard"),
-        qsTr("Send files"),
-        qsTr("Now playing"),
-        qsTr("Messages and Calls"),
-        qsTr("Photos"),
-        qsTr("Find my phone")
-    ]
-
-    readonly property var optInLabels: [
-        qsTr("Screen mirroring"),
-        qsTr("Remote input"),
-        qsTr("Share PC folders")
-    ]
-
     readonly property var stepTitles: [
         qsTr("Welcome to NectarLink"),
         qsTr("Your data stays on your devices"),
         qsTr("Install NectarLink on your phone"),
         qsTr("Pair your phone and PC"),
-        qsTr("Choose what to share"),
+        qsTr("What's shared"),
         qsTr("Optional setup"),
         qsTr("You are set")
     ]
@@ -108,7 +72,7 @@ FocusScope {
         qsTr("No accounts and no cloud servers. Only a daily count, which you can turn off."),
         qsTr("Get the Android app from GitHub Releases or install the APK over USB."),
         qsTr("Scan the QR code from the NectarLink Android app, or pick your phone from nearby devices."),
-        qsTr("Safe features are on by default. Higher-trust access stays off until you turn it on."),
+        qsTr("Switch off anything you don't want. You can change it later in Settings."),
         qsTr("Three quick checks so notifications and discovery work reliably on your PC."),
         qsTr("Reopen it from Settings or the Command Palette.")
     ]
@@ -145,8 +109,6 @@ FocusScope {
                 next[entry.name] = Boolean(entry.on)
         }
         deviceTogglesMap = next
-        if (honeycombStage.honeycombCanvas)
-            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     function isDeviceToggleOn(name) {
@@ -159,8 +121,6 @@ FocusScope {
         deviceTogglesMap = next
         if (activeDeviceId !== "")
             AppController.setDeviceToggle(activeDeviceId, name, on)
-        if (honeycombStage.honeycombCanvas)
-            honeycombStage.honeycombCanvas.requestPaint()
     }
 
     readonly property var parsedDoctorChecks: {
@@ -247,22 +207,6 @@ FocusScope {
     }
 
     Connections {
-        target: Diagnostics
-        function onDoctorChecksChanged() {
-            if (honeycombStage.honeycombCanvas)
-                honeycombStage.honeycombCanvas.requestPaint()
-        }
-    }
-
-    Connections {
-        target: Appearance
-        function onToastsEnabledChanged() {
-            if (honeycombStage.honeycombCanvas)
-                honeycombStage.honeycombCanvas.requestPaint()
-        }
-    }
-
-    Connections {
         target: Theme
         function onDarkChanged() {
             if (honeycombStage.honeycombCanvas)
@@ -345,32 +289,38 @@ FocusScope {
             }
         }
 
-        // Scrollable, vertically centered step content area
+        // The step, from the same height every time; it scrolls when it's
+        // taller than the window, with a line above the buttons while there's more.
         Flickable {
             id: bodyFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: width
-            contentHeight: Math.max(height, contentColumn.implicitHeight + 16)
+            contentHeight: Math.max(height, contentColumn.implicitHeight + 36)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             // On the view: a Layout would place a sibling as a row of its own.
             ScrollRail { flick: bodyFlick; parent: bodyFlick }
+            // More of the step goes on under the buttons.
+            Rectangle {
+                parent: bodyFlick
+                objectName: "walkthroughMore"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.outlineVariant
+                visible: !bodyFlick.atYEnd
+            }
 
             ColumnLayout {
                 id: contentColumn
                 width: Math.min(bodyFlick.width, 640)
                 x: Math.floor((bodyFlick.width - width) / 2)
-                y: Math.max(4, Math.floor((bodyFlick.height - implicitHeight) / 2))
-                spacing: 12
+                y: 12
+                spacing: 16
 
-                // Unified Honeycomb Cell Stage (fixed height across all 7 steps)
-                WalkthroughStage {
-                    id: honeycombStage
-                    walkthrough: walkthrough
-                }
-
-                // Consistent Step Title and Subtitle block
+                // The title and one line, at the same height on every step.
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
@@ -380,6 +330,7 @@ FocusScope {
                         text: walkthrough.stepTitles[walkthrough.step] || ""
                         role: "headline"
                         wrapMode: Text.WordWrap
+                        Accessible.role: Accessible.Heading
                     }
 
                     Txt {
@@ -391,53 +342,44 @@ FocusScope {
                     }
                 }
 
-                // Single Unified Card per step
-                Card {
-                    Layout.fillWidth: true
-                    padding: 18
-                    implicitHeight: stepCardBody.implicitHeight + padding * 2
+                WalkthroughStage {
+                    id: honeycombStage
+                    walkthrough: walkthrough
+                }
 
-                    ColumnLayout {
-                        id: stepCardBody
-                        width: parent.width
-                        height: implicitHeight
-                        spacing: 14
+                // STEP 0: Welcome
+                WalkthroughWelcomeStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 0: Welcome
-                        WalkthroughWelcomeStep {
-                            walkthrough: walkthrough
-                        }
+                // STEP 1: Privacy promise
+                WalkthroughPrivacyStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 1: Privacy promise
-                        WalkthroughPrivacyStep {
-                            walkthrough: walkthrough
-                        }
+                // STEP 2: Install NectarLink on your phone
+                WalkthroughInstallStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 2: Install NectarLink on your phone
-                        WalkthroughInstallStep {
-                            walkthrough: walkthrough
-                        }
+                // STEP 3: Pair your phone and PC
+                WalkthroughPairStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 3: Pair your phone and PC
-                        WalkthroughPairStep {
-                            walkthrough: walkthrough
-                        }
+                // STEP 4: What's shared
+                WalkthroughShareStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 4: Choose what to share
-                        WalkthroughShareStep {
-                            walkthrough: walkthrough
-                        }
+                // STEP 5: Optional setup
+                WalkthroughOptionalStep {
+                    walkthrough: walkthrough
+                }
 
-                        // STEP 5: Optional setup
-                        WalkthroughOptionalStep {
-                            walkthrough: walkthrough
-                        }
-
-                        // STEP 6: You are set (no duplicate action buttons inside card)
-                        WalkthroughDoneStep {
-                            walkthrough: walkthrough
-                        }
-                    }
+                // STEP 6: You are set (no duplicate action buttons inside card)
+                WalkthroughDoneStep {
+                    walkthrough: walkthrough
                 }
             }
         }

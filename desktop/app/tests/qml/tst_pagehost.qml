@@ -19,7 +19,7 @@ Item {
         live: false
         current: "home"
         preloadDelay: 60000
-        sourceFor: key => Qt.resolvedUrl("pagehost/StubPage.qml")
+        sourceFor: key => Qt.resolvedUrl(key === "big" ? "pagehost/BigPage.qml" : "pagehost/StubPage.qml")
         property var loadedKeys: []
         onPageLoaded: (key, item) => loadedKeys = loadedKeys.concat([key])
     }
@@ -32,6 +32,8 @@ Item {
             Appearance.reduceMotion = false
             host.preload = []
             host.preloadDelay = 60000
+            host.unload = []
+            host.unloadDelay = 60000
             host.enterDuration = 200
             host.exitDuration = 100
             host.current = "home"
@@ -153,6 +155,37 @@ Item {
             host.live = true
             verify(host.currentItem !== null, "built at once: nothing to fade from")
             compare(slotOf(host.currentItem).opacity, 1)
+        }
+
+        // Settings and Photos: large, and seldom left open.
+        function test_a_large_page_goes_after_a_while_and_opens_where_it_was() {
+            host.unload = ["big"]
+            const big = go("big")
+            big.place = 7
+            settle(big)
+            const home = go("home")
+            settle(home)
+            host.unloadDelay = 50
+            tryVerify(() => host.itemFor("big") === null, 2000, "it's gone")
+            compare(host.keptKeys(), ["home"])
+            verify(host.itemFor("home") === home, "the others stay")
+            host.unloadDelay = 60000
+            compare(go("big").place, 7, "where it was")
+            compare(host.loadedKeys, ["home", "big", "big"])
+        }
+
+        function test_a_busy_or_shown_page_stays() {
+            host.unload = ["big"]
+            const big = go("big")
+            host.unloadDelay = 30
+            wait(120)
+            verify(host.itemFor("big") === big, "on screen: it stays")
+            big.keepBuilt = true
+            go("home")
+            wait(200)
+            verify(host.itemFor("big") === big, "busy: it stays")
+            big.keepBuilt = false
+            tryVerify(() => host.itemFor("big") === null, 2000, "done: it goes the next time")
         }
 
         function test_preload_sleeps_until_attached_to_a_shown_window() {

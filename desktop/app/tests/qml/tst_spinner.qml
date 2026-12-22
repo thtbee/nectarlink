@@ -13,6 +13,7 @@ Item {
     height: 600
 
     Spinner { id: spinner }
+    LoopClock { id: loop; period: 600; frameMs: 16 }
 
     Button {
         id: busyButton
@@ -51,6 +52,20 @@ Item {
             const r = ring(spinner)
             const start = r.rotation
             tryVerify(() => r.rotation !== start, 2000, "rotation moves while it runs")
+        }
+
+        // What loops for as long as it takes runs on a clock of its own, so
+        // it doesn't keep a fast screen drawing at its full rate.
+        function test_the_loop_clock_goes_round_and_rests() {
+            loop.running = true
+            tryVerify(() => loop.phase > 0.4 && loop.phase < 0.7, 2000)
+            verify(loop.wave > 0.6, "halfway round it's at its far end")
+            const at = loop.phase
+            tryVerify(() => loop.phase < at, 2000, "and starts again")
+            verify(loop.swing >= 0 && loop.swing <= 1)
+            loop.running = false
+            compare(loop.phase, 0)
+            compare(loop.wave, 0)
         }
 
         function test_a_busy_buttons_ring_turns() {

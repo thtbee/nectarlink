@@ -151,7 +151,7 @@ SettingsSection {
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.globe
-                title: qsTranslate("SettingsPage", "Iroh relay servers")
+                title: qsTranslate("SettingsPage", "Relay servers")
                 description: qsTranslate("SettingsPage", "View active routes, check latency and manage relay servers.")
                 Button {
                     variant: "tonal"

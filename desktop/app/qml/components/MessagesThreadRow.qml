@@ -50,7 +50,7 @@ Item {
         anchors.rightMargin: 8
         radius: Theme.radiusLg
         color: row.picked ? Theme.primaryContainer
-             : row.selected ? Theme.secondaryContainer
+             : row.selected ? Theme.pageFill(Theme.secondaryContainer)
              : rowHover.hovered ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
              : "transparent"
         border.width: Theme.focusVisible(row) ? 2 : 0
@@ -152,6 +152,7 @@ Item {
                     id: appTagTxt
                     anchors.centerIn: parent
                     role: "label"
+                    verbatim: true
                     size: 10
                     muted: true
                     text: row.thread.appName || ""

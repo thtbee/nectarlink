@@ -14,6 +14,8 @@ FocusScope {
     property string variant: "fill"
     property string size: "md"
     property bool busy: false
+    // The tonal variant's fill, for a surface the usual one doesn't show on.
+    property color tonalColor: Theme.secondaryContainer
     signal clicked
 
     readonly property bool small: size === "sm"
@@ -38,7 +40,7 @@ FocusScope {
                     Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64),
                     Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12)
                 )
-            return Theme.secondaryContainer
+            return button.tonalColor
         }
         if (variant === "outline" && Theme.glass)
             return Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.48)
@@ -191,8 +193,8 @@ FocusScope {
                 text: button.text
                 role: "label"
                 color: button.foreground
-                size: Theme.graphite ? 11 : (button.small ? 13 : 14)
-                weight: Theme.fluent ? 400 : (Theme.graphite ? Theme.labelStyle.weight : Theme.typography.label.weight)
+                size: label.overline ? 11 : (button.small ? 13 : 14)
+                weight: Theme.fluent ? 400 : (label.overline ? Theme.labelStyle.weight : Theme.typography.label.weight)
                 font.underline: Theme.graphite && button.variant === "text"
                 maximumLineCount: 1
                 elide: Text.ElideRight

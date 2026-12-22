@@ -19,24 +19,20 @@ Item {
         objectName: "spinnerRing"
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        // A plain animation, not an Animator (#1182). The app draws on the
+        // Bound to a clock, not an Animator (#1182). The app draws on the
         // GUI thread (QSG_RENDER_LOOP=basic), where an Animator gains nothing
         // and moves only the scene graph node, never `rotation`: the item is
         // never marked dirty, and the ring was seen standing still where
         // nothing else on screen changed (the Doctor's Test the connection).
-        // Setting `rotation` marks it dirty, which asks for the next frame
-        // on every step.
-        RotationAnimation on rotation {
-            running: spinner.visible && spinner.windowShown && !Theme.reduceMotion
-            from: 0; to: 360; duration: 900
-            loops: Animation.Infinite
+        // Setting `rotation` marks it dirty, which asks for the next frame.
+        LoopClock {
+            id: turn
+            running: spinner.visible && spinner.windowShown
+            period: Theme.reduceMotion ? 1200 : 900
+            frameMs: Theme.reduceMotion ? 33 : 16
         }
-        SequentialAnimation on opacity {
-            running: spinner.visible && spinner.windowShown && Theme.reduceMotion
-            loops: Animation.Infinite
-            NumberAnimation { to: 0.35; duration: 600 }
-            NumberAnimation { to: 1; duration: 600 }
-        }
+        rotation: Theme.reduceMotion ? 0 : 360 * turn.phase
+        opacity: Theme.reduceMotion ? 1 - 0.65 * turn.wave : 1
         ShapePath {
             strokeColor: spinner.color
             strokeWidth: Math.max(2, spinner.width / 10)

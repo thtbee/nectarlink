@@ -32,7 +32,7 @@ AskSheet {
             horizontalAlignment: Text.AlignHCenter
             text: Prompts.pcMirrorPromptCamera
                 ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(Prompts.pcMirrorPromptDeviceName)
-                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. It can also play this PC's sound, calls included. Control needs Remote mouse, keyboard & Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
+                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. It can also play this PC's sound, calls included. Control needs Remote mouse, keyboard and Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
             role: "body"
             muted: true
             wrapMode: Text.WordWrap

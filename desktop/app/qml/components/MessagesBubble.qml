@@ -27,7 +27,12 @@ Item {
         return d1.getFullYear() !== d2.getFullYear() || d1.getMonth() !== d2.getMonth() || d1.getDate() !== d2.getDate()
     }
     readonly property bool showSender: !!message.sender && (!previous || previous.sender !== message.sender || newDay)
-    height: day.height + sender.height + content.height + meta.height + codeRow.height + 4
+    readonly property string time: new Date(message.date).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+    // The time is under the last of a few that go together; one that isn't
+    // sent yet, or wasn't, always says so.
+    readonly property bool showMeta: message.joinsNext !== true
+        || message.status === "failed" || message.status === "pending"
+    height: day.height + sender.height + content.height + (showMeta ? meta.height + 6 : 0) + codeRow.height + 4
 
     HoverHandler { id: bubbleHover }
 
@@ -75,7 +80,7 @@ Item {
         width: Math.max(pictures.width, audiosCol.width, Math.min(text.implicitWidth, bubble.maxWidth - 28) + 28)
         height: pictures.height + audiosCol.height + (text.visible ? text.height + 18 : 0)
         radius: 18
-        color: bubble.mine ? Theme.primaryContainer : Theme.surfaceContainerHigh
+        color: bubble.mine ? Theme.primaryContainer : Theme.pageFill(Theme.surfaceContainerHigh)
         border.width: Theme.graphite ? 1 : 0
         border.color: Theme.outlineVariant
         Column {
@@ -286,8 +291,11 @@ Item {
     }
     Txt {
         id: meta
+        objectName: "messageTime"
         anchors.top: content.bottom
-        anchors.topMargin: 3
+        anchors.topMargin: bubble.showMeta ? 3 : 0
+        height: bubble.showMeta ? implicitHeight : 0
+        visible: bubble.showMeta
         anchors.right: bubble.mine ? content.right : undefined
         anchors.left: bubble.mine ? undefined : content.left
         anchors.leftMargin: 6
@@ -298,10 +306,26 @@ Item {
         text: bubble.message.status === "failed" ? qsTranslate("MessagesPage", "Not sent")
             : bubble.message.status === "pending" ? qsTranslate("MessagesPage", "Sending…")
             // The day is in the separator above.
-            : new Date(bubble.message.date).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+            : bubble.time
+    }
+    // One without its time underneath shows it here under the pointer.
+    Txt {
+        objectName: "messageHoverTime"
+        anchors.verticalCenter: content.verticalCenter
+        anchors.left: bubble.mine ? undefined : copyButton.right
+        anchors.right: bubble.mine ? copyButton.left : undefined
+        anchors.margins: 4
+        visible: !bubble.showMeta && opacity > 0
+        opacity: bubbleHover.hovered ? 1 : 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+        role: "bodySmall"
+        size: 11
+        muted: true
+        text: bubble.time
     }
     // Copy the text (shown while hovered).
     IconButton {
+        id: copyButton
         anchors.verticalCenter: content.verticalCenter
         anchors.left: bubble.mine ? undefined : content.right
         anchors.right: bubble.mine ? content.left : undefined

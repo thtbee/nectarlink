@@ -66,7 +66,8 @@ Item {
             ])
             verify(!flow.ask(root.present))
             compare(AppController.quitNowCalls, 0, "it waits for the answer")
-            compare(root.presented, ["A file is still sending to Pixel 9.", "Pixel 9 is watching this PC's screen."])
+            compare(root.presented, ["A file is still sending to Pixel 9. It continues when you open NectarLink again.",
+                "Pixel 9 is watching this PC's screen."])
         }
 
         function test_quits_when_there_is_no_window_to_ask_in() {
@@ -93,9 +94,9 @@ Item {
                 { kind: "update" },
                 { kind: "somethingNewer" }
             ]), [
-                "3 files are still sending to Pixel 9.",
-                "A file is still coming from Pixel 9.",
-                "2 files are still coming from Galaxy.",
+                "3 files are still sending to Pixel 9. They continue when you open NectarLink again.",
+                "A file is still coming from Pixel 9. It continues when you open NectarLink again.",
+                "2 files are still coming from Galaxy. They continue when you open NectarLink again.",
                 "A call is using this PC's speakers and microphone.",
                 "Pixel 9's screen is open on this PC.",
                 "Galaxy's screen is being recorded.",

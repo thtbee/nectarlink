@@ -127,6 +127,20 @@ fn action_fields(action: &DeckAction) -> (String, bool, bool, bool, bool, String
     }
 }
 
+/// A live tile's status in the app's language. The core's words also go to
+/// phones as they are, so they're put into words here.
+fn shown_status(status: String) -> String {
+    let word = |word: &str| match word {
+        "Playing" => tr!("Deck", "Playing"),
+        "Paused" => tr!("Deck", "Paused"),
+        "Muted" => tr!("Deck", "Muted"),
+        "Live" => tr!("Deck", "Live"),
+        "No mic" => tr!("Deck", "No mic"),
+        other => other.to_owned(),
+    };
+    status.split(" · ").map(word).collect::<Vec<_>>().join(" · ")
+}
+
 /// An action as one entry of the editor's list (a macro step, a toggle's side).
 fn editor_step(action: &DeckAction, delay: u32) -> deck::EditorStep {
     let (param, ctrl, alt, shift, win, _) = action_fields(action);
@@ -166,7 +180,7 @@ impl qobject::DeckController {
                         let status = if kind == deck_kinds::TOGGLE {
                             if on { tr!("Deck", "On") } else { tr!("Deck", "Off") }
                         } else {
-                            st.tile_status(&kind).unwrap_or_default()
+                            st.tile_status(&kind).map(shown_status).unwrap_or_default()
                         };
                         states.insert(&t.id, serde_json::json!({ "on": on, "status": status }));
                         UiTile {

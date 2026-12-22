@@ -18,7 +18,7 @@ fn sample_candidates() -> Vec<PaletteCandidate> {
         },
         PaletteCandidate {
             id: format!("action:ring:{dev}"),
-            title: "Find my phone".into(),
+            title: "Find phone".into(),
             subtitle: "Make Pixel 9 ring at full volume".into(),
             category: "Actions".into(),
             icon: "ring".into(),
@@ -137,7 +137,7 @@ fn fuzzy_search_ranks_all_planned_palette_commands() {
     let top = |q: &str| filter_and_rank(&candidates, q).first().unwrap().title.clone();
     assert_eq!(top("send clip"), "Send clipboard");
     assert_eq!(top("sndclp"), "Send clipboard");
-    assert_eq!(top("find phone"), "Find my phone");
+    assert_eq!(top("find phone"), "Find phone");
     assert_eq!(top("text alice"), "Text Alice Rivera");
     assert_eq!(top("call alice"), "Call Alice Rivera");
     assert_eq!(top("last photo"), "Open last photo");
@@ -450,7 +450,7 @@ mod built {
         let recording = files.recording.display().to_string();
         let mut expected = vec![
             format!("action:send_clipboard:{a} | Send clipboard | Actions | Pixel 9 | 95"),
-            format!("action:ring:{a} | Find my phone | Actions | Pixel 9 | 92"),
+            format!("action:ring:{a} | Find phone | Actions | Pixel 9 | 92"),
             format!("action:open_last_photo:{a} | Open last photo | Actions | Pixel 9 | 90"),
             format!("action:record_voice:{a} | Record voice | Actions | Pixel 9 | 84"),
             "action:toggle_shelf | Open Shelf | Actions | Shelf | 91".to_owned(),
@@ -510,8 +510,8 @@ mod built {
             ("messages", "Go to Messages"),
             ("calls", "Go to Calls"),
             ("photos", "Go to Photos"),
-            ("apps", "Go to Apps & Mirroring"),
-            ("deck", "Go to Media & Deck"),
+            ("apps", "Go to Apps and Mirroring"),
+            ("deck", "Go to Media and Deck"),
             ("timeline", "Go to Timeline"),
             ("guide", "Go to Features guide"),
             ("settings", "Go to Settings"),

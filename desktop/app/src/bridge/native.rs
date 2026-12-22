@@ -45,6 +45,12 @@ pub mod ffi {
         /// when `native`, else with Qt's (#460, #785). For windows and items
         /// made from then on.
         fn set_text_render_type(native: bool);
+        /// Steps animations at the screen's own rate, or on Qt's 16 ms timer
+        /// when off. After the app object is made; can change at any time.
+        fn pace_animations(on: bool);
+        /// Windows' own title bars take these colors (0xRRGGBB; below zero, the
+        /// system's), now and on windows opened later. Windows 11 only.
+        fn tint_title_bars(surface: i32, text: i32);
         /// The highest device pixel ratio of the screens (App size included),
         /// or 1 before the app object is made (#1163).
         fn app_pixel_ratio() -> f64;

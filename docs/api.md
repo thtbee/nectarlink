@@ -206,7 +206,7 @@ Sends a task/alert notification to the paired phone.
 
 ### `POST /v1/ring`
 
-Rings the paired phone ("Find my phone"), or with `"on": false` stops it.
+Rings the paired phone ("Find phone"), or with `"on": false` stops it.
 
 **Request Body**:
 ```json

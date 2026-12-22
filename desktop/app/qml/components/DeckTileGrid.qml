@@ -2,7 +2,8 @@
 import QtQuick
 import app.nectarlink
 
-// The tiles of the Deck's open page, to edit and drag into order, and the add tile.
+// The tiles of the Deck's open page, and the add tile. A click runs a tile, as
+// on the phone; the pencil and the menu edit it, and dragging moves it.
 Grid {
     id: tileGrid
     required property Item page
@@ -24,11 +25,23 @@ Grid {
             height: 112
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
-            Accessible.name: modelData.label
-            Accessible.onPressAction: page.openEditTile(modelData)
+            objectName: "deckTile_" + modelData.id
+            readonly property string name: page.shownName(modelData.kind, modelData.label)
+            readonly property bool runs: page.canTest(modelData)
+            Accessible.name: runs ? qsTranslate("DeckPage", "Run %1").arg(name) : qsTranslate("DeckPage", "Edit %1").arg(name)
+            Accessible.description: live.status || ""
+            Accessible.onPressAction: page.runTile(modelData)
             Keys.onPressed: (event) => {
+                if (event.isAutoRepeat)
+                    return
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                    page.runTile(modelData)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_F2) {
                     page.openEditTile(modelData)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                    page.openTileMenu(modelData, tileSlot, 12, 40, true)
                     event.accepted = true
                 }
             }
@@ -44,16 +57,25 @@ Grid {
                 radius: Theme.radiusMd
                 color: Theme.graphite
                     ? (tileHover.hovered ? Theme.surfaceContainer : "transparent")
-                    : (tileHover.hovered ? Theme.surfaceContainerHigh : Theme.tileColor)
+                    : Theme.pageFill(Theme.tileColor)
                 border.width: isBeingDragged || isDropTarget || Theme.focusVisible(tileSlot) ? 2 : (Theme.graphite ? 1 : 0)
                 border.color: isBeingDragged || isDropTarget || Theme.focusVisible(tileSlot)
                     ? Theme.primary
                     : (tileSlot.highlighted ? Theme.surfaceContent : Theme.outlineVariant)
-                scale: isBeingDragged ? Theme.pressScale : 1.0
+                scale: isBeingDragged || tilePress.pressed ? Theme.pressScale : 1.0
                 Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
                 Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
-                // Top row: Icon badge + live status pill + quick test button
+                // Under the pointer, and pressed.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Theme.surfaceContent
+                    opacity: tilePress.pressed ? 0.08 : (tileHover.hovered && !Theme.graphite ? 0.04 : 0)
+                    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+                }
+
+                // Top row: Icon badge + live status pill + the pencil
                 Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -77,7 +99,7 @@ Grid {
 
                     // Live status pill (e.g. "74%", "Muted", "Playing", "Live")
                     Rectangle {
-                        visible: statusLabel.text.length > 0 && (!page.onMac || testBtn.visible)
+                        visible: statusLabel.text.length > 0 && (!page.onMac || tileSlot.runs)
                         anchors.left: iconBadge.right
                         anchors.leftMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -89,47 +111,27 @@ Grid {
                             id: statusLabel
                             anchors.centerIn: parent
                             text: tileSlot.live.status || ""
-                            role: "mono"
+                            role: "caption"
                             size: 11
                             color: tileSlot.highlighted ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                         }
                     }
 
-                    // Quick "Test" button in top-right corner
-                    Rectangle {
-                        id: testBtn
-                        visible: page.canTest(tileSlot.modelData)
-                        enabled: visible
+                    // Above the tile's own press and drag.
+                    IconButton {
+                        id: editButton
+                        objectName: "deckEdit"
+                        z: 2
+                        compact: true
                         anchors.right: parent.right
+                        anchors.rightMargin: -4
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 28; height: 28
-                        radius: 14
-                        activeFocusOnTab: true
-                        color: testHover.hovered ? Theme.surfaceContainerHighest : "transparent"
-                        border.width: Theme.focusVisible(testBtn) ? 2 : 0
-                        border.color: Theme.primary
-                        opacity: tileHover.hovered || testHover.hovered || testBtn.activeFocus ? 1 : 0.55
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTranslate("DeckPage", "Test %1").arg(tileSlot.modelData.label)
-                        Accessible.onPressAction: DeckController.testTile(tileSlot.modelData.id)
-                        Keys.onPressed: (event) => {
-                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                DeckController.testTile(tileSlot.modelData.id)
-                                event.accepted = true
-                            }
-                        }
-
-                        Icon {
-                            anchors.centerIn: parent
-                            size: 16
-                            name: Icons.play
-                            filled: true
-                            color: Theme.surfaceContentVariant
-                        }
-                        HoverHandler { id: testHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler {
-                            onTapped: DeckController.testTile(tileSlot.modelData.id)
-                        }
+                        iconPath: Icons.edit
+                        iconSize: Theme.iconXs
+                        label: qsTranslate("DeckPage", "Edit %1").arg(tileSlot.name)
+                        opacity: tileHover.hovered || editButton.activeFocus || tileSlot.activeFocus ? 1 : 0.45
+                        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+                        onClicked: page.openEditTile(tileSlot.modelData)
                     }
                 }
 
@@ -143,14 +145,14 @@ Grid {
 
                     Txt {
                         width: parent.width
-                        text: tileSlot.modelData.label
+                        text: tileSlot.name
                         role: "body"
                         weight: Font.DemiBold
                         elide: Text.ElideRight
                         color: Theme.surfaceContent
                     }
                     Txt {
-                        visible: (tileSlot.modelData.subtitle || "").length > 0 && (!page.onMac || testBtn.visible)
+                        visible: (tileSlot.modelData.subtitle || "").length > 0 && (!page.onMac || tileSlot.runs)
                         width: parent.width
                         text: tileSlot.modelData.subtitle || ""
                         role: "bodySmall"
@@ -162,11 +164,13 @@ Grid {
 
                 HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
 
-                // Drag-to-reorder and click-to-edit
+                // Click to run, drag to reorder, right-click for the menu.
+                // Under the top row, whose pencil takes its own clicks.
                 MouseArea {
+                    id: tilePress
                     anchors.fill: parent
-                    anchors.rightMargin: 36 // Leave top-right test button clickable
-                    acceptedButtons: Qt.LeftButton
+                    z: -1
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     pressAndHoldInterval: 180
                     property point pressPos: Qt.point(0, 0)
                     property bool dragging: false
@@ -176,7 +180,7 @@ Grid {
                         dragging = false
                     }
                     onPositionChanged: (mouse) => {
-                        if (!pressed) return
+                        if (!(pressedButtons & Qt.LeftButton)) return
                         const dx = mouse.x - pressPos.x
                         const dy = mouse.y - pressPos.y
                         if (!dragging && (dx * dx + dy * dy > 64)) {
@@ -193,7 +197,11 @@ Grid {
                             page.dropTargetIndex = inside && targetIdx !== tileSlot.index ? targetIdx : -1
                         }
                     }
-                    onReleased: {
+                    onReleased: (mouse) => {
+                        if (mouse.button === Qt.RightButton) {
+                            page.openTileMenu(tileSlot.modelData, tileSlot, mouse.x, mouse.y, false)
+                            return
+                        }
                         const wasDragging = dragging
                         const from = tileSlot.index
                         const to = page.dropTargetIndex
@@ -204,7 +212,9 @@ Grid {
                         page.draggedTileIndex = -1
                         page.dropTargetIndex = -1
                         if (!wasDragging) {
-                            page.openEditTile(tileSlot.modelData)
+                            // Let go outside it: not a click.
+                            if (tilePress.containsMouse)
+                                page.runTile(tileSlot.modelData)
                         } else if (to >= 0) {
                             // Takes the tile out and puts it back in at the target,
                             // so the tiles in between shift over by one.
@@ -227,7 +237,7 @@ Grid {
         width: tileGrid.cellWidth
         height: 112
         radius: Theme.radiusMd
-        color: addHover.hovered ? Theme.surfaceContainerHigh : "transparent"
+        color: addHover.hovered ? Theme.pageFill(Theme.surfaceContainerHigh) : "transparent"
         border.width: Theme.focusVisible(addTileBtn) ? 2 : 1
         border.color: Theme.focusVisible(addTileBtn) ? Theme.primary : Theme.outlineVariant
         id: addTileBtn

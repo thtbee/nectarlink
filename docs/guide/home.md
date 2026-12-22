@@ -1,14 +1,21 @@
 # Home
 
-Home on the PC shows the phone you picked as a set of cards: the phone itself with Now playing, Quick actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
+Home on the PC shows the phone you picked as a set of cards: the phone itself with its main actions, Now playing, More actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
 
 Four cards show only while something is going on: **Call**, **Webcam** (while the webcam runs), **Waiting to send** and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
 
 ## The phone card
 
-At **Medium** and **Large**, the phone card shows the phone's picture, its name, how it's connected (**Wi-Fi**, **Hotspot** when this PC is on the phone's own hotspot, **USB**, **Bluetooth** or **Away**) and **Disconnect** (while it charges, the picture says how long until it's full), with Now playing on the right: what plays on the phone or this PC, with its controls, or "Nothing playing". When the card is too narrow for both side by side, Now playing goes under the phone. **Large** adds the battery, the signal and when the phone was paired.
+The phone card comes first, across the whole page. It shows the phone's picture (while it charges, how long until it's full), its name in full and one line on how it's connected: over **Wi-Fi**, the phone's **hotspot**, **USB**, **Bluetooth** or the **internet**, how quickly it answers, and the battery. Under that are the main actions:
 
-At **Small**, the phone card is one row, and Now playing gets a card of its own, in the place it had before, with its own sizes and **Hide when nothing plays**.
+- **Mirror screen**, **Send files** and **Send clipboard**.
+- **…** has the rest: **Send a folder**, **Clipboard history**, **Open an app**, the phone's nickname, **Check the connection** and **Disconnect**.
+
+While the phone isn't connected, the line says when it was last seen, and **Reconnect** takes Mirror screen's place, with **Troubleshoot** beside it. **Send files** still works: the files wait for the phone. **Stop reconnecting** is in **…**.
+
+**Small** is one row with the main action and **…**, which then has the others too. **Large** adds the battery, the signal, the Android version and when the phone was paired.
+
+With no phone paired yet, Home shows the code to scan to pair one.
 
 ### The phone's picture
 
@@ -38,12 +45,14 @@ The menu has what that card can do:
 | **Move left**, **Move right** | One column over. |
 | **Wider**, **Narrower** | One column more or less. A card that's already at the right edge grows to the left. |
 | **Small**, **Medium**, **Large** | The sizes the card has, each with what it shows, such as **Large · 8 notifications**. |
-| **Hide when nothing plays** | Now playing's own card only (while the phone card is Small). On by default: the card takes no space until something plays on the phone or this PC. |
-| **Choose what it shows…** | Quick actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
+| **Hide when nothing plays** | Now playing's card only. On by default: the card takes no space until something plays on the phone or this PC. |
+| **Choose what it shows…** | More actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
 | **Hide from Home** | Every card but the phone's and the four cards that show only while something is going on. A message at the bottom of the window offers **Undo**. |
 | **Customize Home…** | Opens the editing mode below. |
 
-## Quick actions at each size
+## More actions at each size
+
+More actions starts with **Find phone**, **Take photo** and **Phone as webcam**. **Choose what it shows…** can add the phone card's own actions here too.
 
 - **Small** shows each action as an icon with its name under it, all the same size in one row, like the toggles in Phone controls. A name that doesn't fit takes a second line, then ends in "…". What's running, such as mirroring, the webcam or ringing the phone, is lit. When the card is too narrow for them all, they fold onto a second row instead of scrolling, so every action stays in sight. `Tab` moves between them and `Space` or `Enter` runs one.
 - **Medium** shows a tile for each action, with its side action (such as **Send a folder**) in the corner. **Phone as webcam**'s corner button picks the webcam's source and starts it.
@@ -57,14 +66,14 @@ The menu has what that card can do:
 
 ## Phone controls
 
-Phone controls shows small toggles, all the same size, in the order you chose: the phone's **DND**, **Torch**, **Wi-Fi**, **BT**, **Location** and **Hotspot**, and this PC's **Speaker** (**Phone as speaker**), **Video** (**Play on phone**) and **Phone sound** (**Phone sound on this PC**). A toggle that's on is lit. When the card is too narrow for them all in one row, they fold evenly onto a second row.
+Phone controls shows small toggles, all the same size, in the order you chose: the phone's **Do Not Disturb**, **Flashlight**, **Wi-Fi**, **Bluetooth**, **Location** and **Instant Hotspot**, and this PC's **Speaker** (**Phone as speaker**), **Video** (**Play on phone**) and **Phone sound** (**Phone sound on this PC**). A toggle that's on is lit. When the card is too narrow for them all in one row, they fold evenly onto a second row.
 
 - A phone setting the phone doesn't allow shows a lock. Click it to see why.
 - **Video** stays dimmed until a video plays on this PC. Hover over it to see why.
 - Hover over **Speaker**, **Video** or **Phone sound** while it's on to see what it's doing, such as "Watching on Pixel". When the phone needs you to tap a notification or allow something, it says so under the toggles.
 - **Phone sound** shows while the phone can send its sound. While it plays, a **Phone sound volume** slider shows under the toggles.
 - **Small** shows only the toggles, all of them. **Medium** adds the **Phone sound volume** slider. **Large** adds **Ring**, **Vibrate** and **Silent**, **Volume** and **Brightness**.
-- **Sound & display** at the top of the card opens those at any size, and **Less** closes them again. It doesn't change the card's size.
+- **Sound and display** at the top of the card opens those at any size, and **Less** closes them again. It doesn't change the card's size.
 - `Tab` moves between the toggles and `Space` or `Enter` turns one on or off. Screen readers hear each one's full name, whether it's on, and why it can't be used.
 
 ## Customizing
@@ -97,11 +106,11 @@ Screen readers hear each card as a group with its place, for example "Notificati
 
 ## How cards line up
 
-Home is 12 columns wide. Each card starts at a column and spans as many as you like, and sits right under the card above it in those columns, with the same gap everywhere. So there are no holes: when a card is hidden, or Now playing steps aside, the cards under it move up.
+Home is 12 columns wide. Each card starts at a column and spans as many as you like, and sits right under the card above it in those columns, with the same gap everywhere. So there are no holes: when a card is hidden, or Now playing steps aside, the cards under it move up. When no card uses the columns on one side, the others take their width; **Customize** shows all 12 again, so you can put a card back there.
 
 The columns get narrower with the window, but a card never gets narrower than 240 pixels: in a small window it takes more columns, and the cards beside it move under it if they no longer fit. Under about 616 pixels, Home is one column with every card full width. Nothing you set is lost: with room again, every card goes back to the columns you gave it. `Tab` and screen readers go through the cards top to bottom, then left to right.
 
-Layouts saved before cards could be placed freely open just as they looked. A layout saved before **Call**, **Webcam**, **Waiting to send** and **Transfers** were cards gets them at the top, where they showed before, and everything else stays where you put it.
+Layouts saved before cards could be placed freely open just as they looked. A layout saved before **Call**, **Webcam**, **Waiting to send** and **Transfers** were cards gets them at the top, where they showed before, and everything else stays where you put it. A Home you arranged before the phone card had the main actions keeps every card's place and size too; **Reset** in **Customize** gives you the new default.
 
 ## Reset every phone
 
