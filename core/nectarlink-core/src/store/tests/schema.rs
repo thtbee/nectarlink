@@ -560,6 +560,7 @@ fn cleanup_peers_merges_only_the_same_install_id() {
 
     {
         let conn = Connection::open(dir.path().join(FILE_NAME)).unwrap();
+        register_functions(&conn).unwrap();
         migrate(&conn).unwrap();
         let insert = |id: DeviceId, name: &str, model: Option<&str>, install: Option<&str>, paired: i64| {
             conn.execute(

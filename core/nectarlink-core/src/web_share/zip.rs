@@ -813,7 +813,7 @@ mod tests {
             size,
             time: 0,
             date: 33,
-            changed: Some(1_000_000_000),
+            changed: None,
             crc: 0,
         }
     }

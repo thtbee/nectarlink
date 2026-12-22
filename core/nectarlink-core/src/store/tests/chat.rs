@@ -321,8 +321,13 @@ fn a_snapshot_of_conversations_is_written_in_one_go_like_one_at_a_time() {
     assert_eq!(summary(&batched, &peer), summary(&one_by_one, &other));
     assert_eq!(summary(&batched, &peer).len(), 2, "the plain notification has no thread");
 
-    // Nothing that is a conversation: nothing written, nothing to report.
-    assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
+    // A snapshot without conversations: the ones that showed can't be replied to any
+    // more, which is a change once.
+    let none = [(plain, None)];
+    let gone = batched.upsert_chat_notifications_batch(&peer, &none, true).unwrap();
+    assert!(gone.is_some());
+    assert!(batched.chat_threads(&peer).unwrap().iter().all(|t| !t.active));
+    assert_eq!(batched.upsert_chat_notifications_batch(&peer, &none, true).unwrap(), None);
 }
 
 /// A private chat with its notification's key as Android makes it.
