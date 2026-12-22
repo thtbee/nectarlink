@@ -279,12 +279,12 @@ fn primary_held_button(held_buttons: u8) -> Option<MouseButton> {
     }
 }
 
-/// Stateful pointer tracking for macOS input injection: sub-point move and
-/// sub-line scroll remainders, held mouse buttons, multi-click count state, and
-/// the most recent injected move for stale-location recovery.
 /// When the last move was posted, and where the cursor was before and after it.
 type PostedMove = (Instant, (f64, f64), (f64, f64));
 
+/// Stateful pointer tracking for macOS input injection: sub-point move and
+/// sub-line scroll remainders, held mouse buttons, multi-click count state, and
+/// the most recent injected move for stale-location recovery.
 #[derive(Debug, Default)]
 pub struct InputState {
     move_rem_x: f32,
@@ -468,8 +468,92 @@ pub enum KeyAction {
     Key { code: u16, flags: u64 },
 }
 
+/// The keys of the main block, `0x00..=0x32`: every key that types a letter or
+/// a digit on any layout.
+pub const LAYOUT_KEYS: usize = 0x33;
+/// What [`KeyLayout::from_units`] takes for one keyboard layout: each key alone,
+/// with Shift, and with Command.
+pub const LAYOUT_STATES: usize = 3;
+
+/// Which key types which letter on this Mac's keyboard layout. A virtual
+/// keycode names a place on the keyboard, and macOS reads it through the
+/// current layout, so `VK_ANSI_A` is Q on a French Mac.
+///
+/// Keys the layout doesn't tell (or before it's known) are the US ones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyLayout {
+    /// The keycode that types `a..=z` then `0..=9`, one table per state.
+    codes: [[Option<u16>; 36]; LAYOUT_STATES],
+}
+
+const STATE_ALONE: usize = 0;
+const STATE_SHIFT: usize = 1;
+const STATE_COMMAND: usize = 2;
+
+impl Default for KeyLayout {
+    fn default() -> Self {
+        Self::us()
+    }
+}
+
+impl KeyLayout {
+    /// Nothing known about the layout: every key is where a US keyboard has it.
+    pub const fn us() -> Self {
+        Self { codes: [[None; 36]; LAYOUT_STATES] }
+    }
+
+    /// The layout from what each key types, one UTF-16 unit per key (0 for
+    /// nothing): [`LAYOUT_STATES`] runs of [`LAYOUT_KEYS`] per keyboard layout.
+    /// The current layout comes first; the next ones only fill in what it
+    /// can't type, such as Latin letters on a Russian or Greek keyboard.
+    pub fn from_units(units: &[u16]) -> Self {
+        let mut layout = Self::us();
+        for source in units.chunks_exact(LAYOUT_STATES * LAYOUT_KEYS) {
+            for (codes, keys) in layout.codes.iter_mut().zip(source.chunks_exact(LAYOUT_KEYS)) {
+                let mut found = [None; 36];
+                for (code, &unit) in keys.iter().enumerate() {
+                    if let Some(slot) = u8::try_from(unit).ok().and_then(letter_index) {
+                        // The first key wins when two type the same.
+                        found[slot] = found[slot].or(Some(code as u16));
+                    }
+                }
+                for (known, new) in codes.iter_mut().zip(found) {
+                    *known = known.or(new);
+                }
+            }
+        }
+        layout
+    }
+
+    /// The keycode and flags that press `c` (`a..=z`, `0..=9`) with `flags`.
+    pub fn key(&self, c: u8, flags: u64) -> Option<(u16, u64)> {
+        let slot = letter_index(c)?;
+        // Some layouts have other letters while Command is held (Dvorak with
+        // QWERTY shortcuts), and menus go by those.
+        let command = if flags & FLAG_COMMAND != 0 { self.codes[STATE_COMMAND][slot] } else { None };
+        if let Some(code) = command.or(self.codes[STATE_ALONE][slot]) {
+            return Some((code, flags));
+        }
+        // French digits need Shift. A shortcut goes without it: Cmd+Shift+3
+        // takes a screenshot, and menus know the digit by its key.
+        if let Some(code) = self.codes[STATE_SHIFT][slot] {
+            let shortcut = flags & (FLAG_COMMAND | FLAG_CONTROL) != 0;
+            return Some((code, if shortcut { flags } else { flags | FLAG_SHIFT }));
+        }
+        Some((ansi_keycode(c)?, flags))
+    }
+}
+
+fn letter_index(c: u8) -> Option<usize> {
+    match c {
+        b'a'..=b'z' => Some(usize::from(c - b'a')),
+        b'0'..=b'9' => Some(26 + usize::from(c - b'0')),
+        _ => None,
+    }
+}
+
 /// Resolves a protocol key or shortcut name and modifier list into a macOS
-/// [`KeyAction`]. Accepts every key name supported by Windows and Linux
+/// [`KeyAction`], with letters and digits where `layout` has them. Accepts every key name supported by Windows and Linux
 /// (`remote_keys::NAMED`, `remote_keys::SHORTCUTS`, single ASCII lowercase
 /// letters/digits, and aliases).
 ///
@@ -477,7 +561,7 @@ pub enum KeyAction {
 /// `kVK_*` virtual keycode on macOS (they require `NX_KEYTYPE_*` system-defined
 /// events) and are not accepted on the wire by `remote_keys::is_valid`, so they
 /// return `None`.
-pub fn resolve_key(key: &str, mods: &[KeyMod]) -> Option<KeyAction> {
+pub fn resolve_key(key: &str, mods: &[KeyMod], layout: &KeyLayout) -> Option<KeyAction> {
     let trimmed = key.trim();
     if trimmed.is_empty() {
         return None;
@@ -487,14 +571,16 @@ pub fn resolve_key(key: &str, mods: &[KeyMod]) -> Option<KeyAction> {
         return Some(KeyAction::Lock);
     }
     let extra = mods_to_flags(mods);
+    let letter =
+        |c: u8, flags: u64| layout.key(c, flags | extra).map(|(code, flags)| KeyAction::Key { code, flags });
     let (code, preset_flags) = match lower.as_str() {
         // Common shortcuts: map directly to native macOS shortcuts.
-        "copy" => (VK_ANSI_C, FLAG_COMMAND),
-        "paste" => (VK_ANSI_V, FLAG_COMMAND),
-        "cut" => (VK_ANSI_X, FLAG_COMMAND),
-        "undo" => (VK_ANSI_Z, FLAG_COMMAND),
-        "redo" => (VK_ANSI_Z, FLAG_COMMAND | FLAG_SHIFT),
-        "select_all" => (VK_ANSI_A, FLAG_COMMAND),
+        "copy" => return letter(b'c', FLAG_COMMAND),
+        "paste" => return letter(b'v', FLAG_COMMAND),
+        "cut" => return letter(b'x', FLAG_COMMAND),
+        "undo" => return letter(b'z', FLAG_COMMAND),
+        "redo" => return letter(b'z', FLAG_COMMAND | FLAG_SHIFT),
+        "select_all" => return letter(b'a', FLAG_COMMAND),
         // Mission Control is macOS's counterpart to Windows Task View.
         "task_view" => (VK_UP_ARROW, FLAG_CONTROL),
         // Tapping Win/Meta alone opens Spotlight (Cmd+Space), matching Start /
@@ -540,12 +626,13 @@ pub fn resolve_key(key: &str, mods: &[KeyMod]) -> Option<KeyAction> {
         "volume_down" | "xf86audiolowervolume" => (VK_VOLUME_DOWN, 0),
         "volume_mute" | "xf86audiomute" => (VK_MUTE, 0),
         // Single ASCII letters and digits.
-        s if s.len() == 1 => (ansi_keycode(s.as_bytes()[0])?, 0),
+        s if s.len() == 1 => return letter(s.as_bytes()[0], 0),
         _ => return None,
     };
     Some(KeyAction::Key { code, flags: preset_flags | extra })
 }
 
+/// Where a US keyboard has a letter or digit.
 fn ansi_keycode(b: u8) -> Option<u16> {
     Some(match b {
         b'a' => VK_ANSI_A,
@@ -652,6 +739,86 @@ mod tests {
     use nectarlink_core::remote_keys;
 
     use super::*;
+
+    /// On a US keyboard, as most tests here want it.
+    fn resolve_key(key: &str, mods: &[KeyMod]) -> Option<KeyAction> {
+        super::resolve_key(key, mods, &KeyLayout::us())
+    }
+
+    /// A keyboard's units as macOS gives them: US, with `changes` typed by
+    /// some keys alone and with Command, and `shifted` with Shift.
+    fn keyboard(changes: &[(u16, char)], shifted: &[(u16, char)]) -> Vec<u16> {
+        let mut alone = vec![0u16; LAYOUT_KEYS];
+        for c in (b'a'..=b'z').chain(b'0'..=b'9') {
+            alone[usize::from(ansi_keycode(c).unwrap())] = u16::from(c);
+        }
+        for &(code, c) in changes {
+            alone[usize::from(code)] = c as u16;
+        }
+        let mut shift = vec![0u16; LAYOUT_KEYS];
+        for &(code, c) in shifted {
+            shift[usize::from(code)] = c as u16;
+        }
+        [alone.clone(), shift, alone].concat()
+    }
+
+    const AZERTY: &[(u16, char)] = &[
+        (VK_ANSI_A, 'q'),
+        (VK_ANSI_Q, 'a'),
+        (VK_ANSI_Z, 'w'),
+        (VK_ANSI_W, 'z'),
+        (VK_ANSI_M, ','),
+        (0x29, 'm'),
+        (VK_ANSI_1, '&'),
+        (VK_ANSI_3, '"'),
+    ];
+
+    #[test]
+    fn shortcuts_press_the_letter_the_layout_types() {
+        let press = |layout: &KeyLayout, key: &str, mods: &[KeyMod]| super::resolve_key(key, mods, layout);
+        let cmd = |code| Some(KeyAction::Key { code, flags: FLAG_COMMAND });
+
+        let french = KeyLayout::from_units(&keyboard(AZERTY, &[(VK_ANSI_1, '1'), (VK_ANSI_3, '3')]));
+        assert_eq!(press(&french, "a", &[KeyMod::Ctrl]), cmd(VK_ANSI_Q), "not Cmd+Q");
+        assert_eq!(press(&french, "select_all", &[]), cmd(VK_ANSI_Q));
+        assert_eq!(press(&french, "undo", &[]), cmd(VK_ANSI_W));
+        assert_eq!(press(&french, "m", &[KeyMod::Ctrl]), cmd(0x29));
+        assert_eq!(press(&french, "copy", &[]), cmd(VK_ANSI_C));
+        // A digit needs Shift when typed, and goes by its key in a shortcut.
+        assert_eq!(press(&french, "1", &[]), Some(KeyAction::Key { code: VK_ANSI_1, flags: FLAG_SHIFT }));
+        assert_eq!(press(&french, "3", &[KeyMod::Ctrl]), cmd(VK_ANSI_3));
+
+        let german = KeyLayout::from_units(&keyboard(&[(VK_ANSI_Y, 'z'), (VK_ANSI_Z, 'y')], &[]));
+        assert_eq!(press(&german, "undo", &[]), cmd(VK_ANSI_Y));
+        assert_eq!(
+            press(&german, "redo", &[]),
+            Some(KeyAction::Key { code: VK_ANSI_Y, flags: FLAG_COMMAND | FLAG_SHIFT })
+        );
+    }
+
+    #[test]
+    fn a_layout_without_latin_letters_takes_them_from_the_next() {
+        let russian = vec![u16::from(b' '); LAYOUT_STATES * LAYOUT_KEYS];
+        let both = [russian.clone(), keyboard(AZERTY, &[])].concat();
+        assert_eq!(KeyLayout::from_units(&both).key(b'a', FLAG_COMMAND), Some((VK_ANSI_Q, FLAG_COMMAND)));
+        // Nothing to go by: a US keyboard.
+        for units in [&russian[..], &[], &[0; 7]] {
+            assert_eq!(KeyLayout::from_units(units), KeyLayout::us());
+        }
+        assert_eq!(KeyLayout::us().key(b'a', 0), Some((VK_ANSI_A, 0)));
+        assert_eq!(KeyLayout::us().key(b'!', 0), None);
+    }
+
+    #[test]
+    fn letters_that_move_while_command_is_held_are_found_there() {
+        // Dvorak with QWERTY shortcuts: the key right of Z types Q alone.
+        let mut units = keyboard(&[(VK_ANSI_X, 'q'), (VK_ANSI_Q, '\''), (VK_ANSI_B, 'x')], &[]);
+        units.truncate(2 * LAYOUT_KEYS);
+        units.extend_from_slice(&keyboard(&[], &[])[..LAYOUT_KEYS]);
+        let dvorak = KeyLayout::from_units(&units);
+        assert_eq!(dvorak.key(b'x', FLAG_COMMAND), Some((VK_ANSI_X, FLAG_COMMAND)));
+        assert_eq!(dvorak.key(b'x', FLAG_CONTROL), Some((VK_ANSI_B, FLAG_CONTROL)));
+    }
 
     #[test]
     fn display_size_points_handles_valid_and_missing_displays() {
