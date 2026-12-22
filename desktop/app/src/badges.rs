@@ -480,7 +480,7 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         .unwrap_or_default();
     let local = crate::messages_local::read(device);
     let chats: Vec<_> = core_host::node()
-        .map(|node| crate::messages::chat_threads_of(&node, device))
+        .map(|node| crate::messages::chat_threads_to_count(&node, device))
         .unwrap_or_default()
         .into_iter()
         .filter(|ct| crate::messages::chat_app_visible(&ct.app))
@@ -561,8 +561,16 @@ fn active_notifications() -> u32 {
         .unwrap_or(0)
 }
 
-/// Works out the counts and tells the rail if they changed.
+/// Has the counts worked out soon, and the rail told if they changed. Not here:
+/// it reads every phone's chats from disk, and it's asked for with each
+/// notification that comes or goes.
 pub fn publish() {
+    static PUBLISH: crate::worker::Coalesced =
+        crate::worker::Coalesced::new("badges", std::time::Duration::from_millis(100));
+    PUBLISH.ask(publish_now);
+}
+
+fn publish_now() {
     let (watched, devices) = state(|b| (b.device, b.remembered.keys().copied().collect::<Vec<_>>()));
     let mut totals = serde_json::Map::new();
     let mut totals_devices = std::collections::HashSet::new();

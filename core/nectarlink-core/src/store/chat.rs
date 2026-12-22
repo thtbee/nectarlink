@@ -184,6 +184,18 @@ impl Store {
         })
     }
 
+    /// [`Self::chat_threads`] without avatars and app icons.
+    pub fn chat_threads_without_pictures(&self, peer: &DeviceId) -> Result<Vec<ChatThreadRecord>> {
+        let peer_str = peer.to_string();
+        let peer_id = *peer;
+        self.with(|c| {
+            let mut stmt = c.prepare_cached(&format!(
+                "{SELECT_CHAT_THREADS_WITHOUT_PICTURES} WHERE peer = ?1 ORDER BY updated_ms DESC, thread_id ASC"
+            ))?;
+            stmt.query_map([&peer_str], |r| row_to_chat_thread(&peer_id, r))?.collect()
+        })
+    }
+
     pub fn chat_thread(&self, peer: &DeviceId, thread_id: &str) -> Result<Option<ChatThreadRecord>> {
         let peer_str = peer.to_string();
         let peer_id = *peer;

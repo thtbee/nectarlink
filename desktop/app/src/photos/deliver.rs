@@ -2,7 +2,15 @@
 
 use super::*;
 
-pub(super) fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
+/// Does what was asked with a photo that arrived, in the order they came. On a
+/// thread of its own: it may decode a picture or copy whole videos, and it's
+/// called where every core event is handed out.
+pub(super) fn deliver(transfer_id: String, device: DeviceId, intent: Intent, ended: Ended) {
+    static WORKER: crate::worker::Worker = crate::worker::Worker::new("photos-deliver");
+    WORKER.run(move || deliver_now(&transfer_id, device, intent, &ended));
+}
+
+fn deliver_now(transfer_id: &str, device: DeviceId, intent: Intent, ended: &Ended) {
     if ended.files().is_none()
         && let Intent::Attach { token } = intent
     {

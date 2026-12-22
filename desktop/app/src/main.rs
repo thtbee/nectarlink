@@ -146,6 +146,7 @@ mod volume_keys;
 mod web_share;
 mod webcam;
 mod webcam_sources;
+mod worker;
 // The platform layer: one module per OS with the same API, so the rest of
 // the app names it once (`platform::shell::lock()`, ...).
 #[cfg(windows)]
