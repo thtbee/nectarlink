@@ -1238,26 +1238,13 @@ impl qobject::AppController {
     /// The rest of a device's switch once it's written, on the GUI thread.
     fn device_toggle_written(mut self: Pin<&mut Self>, id: DeviceId, name: &str, on: bool) {
         if name == "remote_input" {
-            core_host::host().hub.update(|s| {
-                if s.remote_prompt == Some(id) {
-                    s.remote_prompt = None;
-                    Changes::REMOTE
-                } else {
-                    Changes::NONE
-                }
-            });
+            core_host::host().hub.update(|s| s.withdraw_ask(id, crate::state::AskKind::Control));
             core_host::refresh_capabilities();
         }
         if name == "pc_mirror" || name == nectarlink_core::PC_CAMERA_TOGGLE {
             let camera = name == nectarlink_core::PC_CAMERA_TOGGLE;
-            core_host::host().hub.update(|s| {
-                if s.pc_mirror_prompt.as_ref().is_some_and(|(d, o)| *d == id && o.camera == camera) {
-                    s.pc_mirror_prompt = None;
-                    Changes::REMOTE
-                } else {
-                    Changes::NONE
-                }
-            });
+            let kind = if camera { crate::state::AskKind::Webcam } else { crate::state::AskKind::Screen };
+            core_host::host().hub.update(|s| s.withdraw_ask(id, kind));
             core_host::refresh_capabilities();
         }
         if name == "media" && !on && crate::pc_audio_stream::is_enabled() {

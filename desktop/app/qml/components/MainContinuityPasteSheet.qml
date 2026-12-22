@@ -4,14 +4,11 @@ import app.nectarlink
 
 // Asks whether to paste the photo from the phone, now on the clipboard, into the
 // active window.
-Sheet {
+AskSheet {
 
-    opened: HomeDiscovery.continuityPastePromptVisible
+    askKey: HomeDiscovery.continuityPastePromptVisible ? "paste" : ""
     cardWidth: 440
-    onOpenedChanged: {
-        if (!opened && HomeDiscovery.continuityPastePromptVisible)
-            HomeDiscovery.dismissContinuityPaste()
-    }
+    onRefused: HomeDiscovery.dismissContinuityPaste()
     Column {
         width: parent.width
         spacing: 16

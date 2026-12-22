@@ -49,16 +49,7 @@ impl AppState {
                     self.ringing_from = None;
                     changes |= Changes::RINGING;
                 }
-                if self.remote_prompt == Some(*id) {
-                    self.remote_prompt = None;
-                    changes |= Changes::REMOTE;
-                }
-                if self.pc_mirror_prompt.as_ref().is_some_and(|(d, _)| d == id) {
-                    self.pc_mirror_prompt = None;
-                    changes |= Changes::REMOTE;
-                }
-                if self.pc_audio_prompt == Some(*id) {
-                    self.pc_audio_prompt = None;
+                if self.asks.withdraw(*id, None, Instant::now()) {
                     changes |= Changes::REMOTE;
                 }
                 if self.laser.is_some_and(|(d, _, _)| d == *id) {
@@ -169,15 +160,11 @@ impl AppState {
                 if changed { Changes::RINGING } else { Changes::NONE }
             }
             NodeEvent::RemoteInputRequested { device } => {
-                if self.remote_prompt == Some(*device) {
-                    return Changes::NONE;
-                }
-                self.remote_prompt = Some(*device);
-                Changes::REMOTE
+                self.ask(*device, AskKind::Control, None)
             }
             NodeEvent::PcMirrorRequested { device, options } => {
-                self.pc_mirror_prompt = Some((*device, options.clone()));
-                Changes::REMOTE
+                let kind = if options.camera { AskKind::Webcam } else { AskKind::Screen };
+                self.ask(*device, kind, Some(options.clone()))
             }
             NodeEvent::Discovered(found) => {
                 match self.discovered.iter_mut().find(|d| d.id == found.id) {

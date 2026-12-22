@@ -73,12 +73,8 @@ pub struct AppState {
     /// Notifications that went away, newest first, while history is kept.
     pub history: Vec<HistoryEntry>,
     pub history_enabled: bool,
-    /// Phone asking to control this PC for the first time while `remote_input` is off.
-    pub remote_prompt: Option<DeviceId>,
-    /// Phone asking to view this PC's screen while `pc_mirror` is off.
-    pub pc_mirror_prompt: Option<(DeviceId, nectarlink_core::MirrorStart)>,
-    /// Phone asking to play this PC's sound on itself, not allowed here yet.
-    pub pc_audio_prompt: Option<DeviceId>,
+    /// What phones ask this PC's user: to control it, view it or play its sound.
+    pub asks: Asks,
     /// Active laser pointer overlay (`(device, x, y)` in `0.0..=1.0`).
     pub laser: Option<(DeviceId, f32, f32)>,
     /// This PC's physical adapters and Wake-on-LAN readiness.
@@ -112,6 +108,24 @@ impl AppState {
             .or_else(|| self.device(id).map(|d| d.info.name.clone()))
             .or_else(|| self.discovered.iter().find(|d| d.id == *id).and_then(|d| d.name.clone()))
             .or_else(|| self.localsend_peers.iter().find(|p| p.id == *id).map(|p| p.alias.clone()))
+    }
+
+    /// `id`'s name for a question or a sign that something is on, told apart
+    /// from another paired device that shows the same one: with its model where
+    /// that differs, else by which was paired first.
+    pub fn distinct_name(&self, id: &DeviceId) -> String {
+        let name = self.name_of(id).unwrap_or_else(|| id.short());
+        let shown = |d: &DeviceId| self.name_of(d).unwrap_or_default().trim().to_lowercase();
+        let same: Vec<&DeviceView> =
+            self.devices.iter().filter(|d| shown(&d.id) == name.trim().to_lowercase()).collect();
+        let Some(this) = same.iter().find(|d| d.id == *id).filter(|_| same.len() > 1) else { return name };
+        if let Some(model) = this.info.model.as_deref()
+            && same.iter().all(|d| d.id == *id || d.info.model.as_deref() != Some(model))
+        {
+            return format!("{name} ({model})");
+        }
+        let place = same.iter().filter(|d| (d.paired_at, d.id.0) <= (this.paired_at, this.id.0)).count();
+        if place > 1 { format!("{name} ({place})") } else { name }
     }
 
     /// Sorts paired devices so connected (`Online`) phones appear first, then
@@ -217,6 +231,21 @@ impl AppState {
             }
         };
         self.set_pairing(next)
+    }
+
+    /// Takes in what a device asks this PC's user.
+    pub fn ask(
+        &mut self,
+        device: DeviceId,
+        kind: AskKind,
+        options: Option<nectarlink_core::MirrorStart>,
+    ) -> Changes {
+        if self.asks.add(device, kind, options, Instant::now()) { Changes::REMOTE } else { Changes::NONE }
+    }
+
+    /// Takes away what a device asked about `kind`.
+    pub fn withdraw_ask(&mut self, device: DeviceId, kind: AskKind) -> Changes {
+        if self.asks.withdraw(device, Some(kind), Instant::now()) { Changes::REMOTE } else { Changes::NONE }
     }
 
     pub fn set_matrix(&mut self, matrix: CapabilityMatrix) -> Changes {

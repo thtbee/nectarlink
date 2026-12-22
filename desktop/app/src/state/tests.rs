@@ -205,6 +205,42 @@ fn online_devices_sort_before_offline_devices() {
 }
 
 #[test]
+fn a_second_ask_doesnt_replace_the_one_on_screen() {
+    let mut s = AppState::default();
+    let (mine, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    s.set_devices(vec![paired(1, 10), paired(2, 20)]);
+    let control = |device| NodeEvent::RemoteInputRequested { device };
+    assert_eq!(s.apply(&control(mine)), Changes::REMOTE);
+    assert_eq!(s.apply(&control(mine)), Changes::NONE);
+    s.apply(&control(other));
+    assert_eq!(s.asks.open().map(|a| (a.device, a.kind)), Some((mine, AskKind::Control)));
+    s.apply(&NodeEvent::DeviceRemoved(mine));
+    assert_eq!(s.asks.open().map(|a| a.device), Some(other));
+}
+
+#[test]
+fn devices_with_one_name_are_told_apart_in_a_question() {
+    let mut s = AppState::default();
+    let named = |n: u8, name: &str, model: Option<&str>| {
+        let mut d = paired(n, i64::from(n));
+        d.info.name = name.into();
+        d.info.model = model.map(str::to_owned);
+        d
+    };
+    s.set_devices(vec![
+        named(1, "Pixel", Some("Pixel 9")),
+        named(2, "pixel", Some("Pixel Tablet")),
+        named(3, "Fold", None),
+        named(4, "Fold", None),
+        named(5, "Galaxy", None),
+    ]);
+    let shown = |n: u8| s.distinct_name(&DeviceId([n; 32]));
+    assert_eq!([shown(1), shown(2)], ["Pixel (Pixel 9)", "pixel (Pixel Tablet)"]);
+    assert_eq!([shown(3), shown(4)], ["Fold", "Fold (2)"]);
+    assert_eq!(shown(5), "Galaxy");
+}
+
+#[test]
 fn pairing_flow() {
     let mut s = AppState::default();
     let peer = DeviceId([3; 32]);

@@ -107,14 +107,7 @@ fn pc_audio_device() -> Option<DeviceId> {
 /// PC's approval, so approving it later doesn't start what was stopped.
 #[cfg(not(test))]
 fn cancel_pc_audio_prompt(device: DeviceId) {
-    crate::core_host::host().hub.update(|s| {
-        if s.pc_audio_prompt == Some(device) {
-            s.pc_audio_prompt = None;
-            crate::state::Changes::REMOTE
-        } else {
-            crate::state::Changes::NONE
-        }
-    });
+    crate::core_host::host().hub.update(|s| s.withdraw_ask(device, crate::state::AskKind::Sound));
 }
 
 #[cfg(test)]

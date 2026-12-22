@@ -17,7 +17,8 @@ fn is_screen_view(options: &MirrorStart) -> bool {
 /// A phone's view of a PC's screen asks for the PC's sound only from a PC
 /// that sends it ([`mirror::CAPTURE_SOUND`]): any other gets the screen alone.
 pub(super) fn pc_sound_if_offered(mut options: MirrorStart, offered: bool) -> MirrorStart {
-    if options.audio && is_screen_view(&options) && !offered {
+    // One window comes without: the sound is all of the PC's, calls included.
+    if options.audio && (options.window.is_some() || (is_screen_view(&options) && !offered)) {
         options.audio = false;
     }
     options

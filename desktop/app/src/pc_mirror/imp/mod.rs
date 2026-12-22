@@ -630,7 +630,6 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
         }
         nectarlink_core::NodeEvent::PcMirrorRequested { .. } => {
             core_host::host().hub.update(|s| s.apply(event));
-            crate::bridge::app::request_activation();
         }
         _ => {}
     }

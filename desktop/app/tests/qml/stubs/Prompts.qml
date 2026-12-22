@@ -14,6 +14,8 @@ QtObject {
     property bool pcMirrorPromptCamera: false
     property string pcAudioPromptDeviceId: ""
     property string pcAudioPromptDeviceName: ""
+    // A new number for each question, as the app gives.
+    property int askId: 0
     property bool pcMirrorActive: false
     property string pcMirrorDeviceName: ""
     property bool pcMirrorCamera: false
@@ -35,12 +37,12 @@ QtObject {
         remotePromptDeviceId = ""
         remotePromptDeviceName = ""
     }
-    function allowPcMirrorOnce(device) {
-        record("allowPcMirrorOnce|" + device)
+    function allowPcMirrorOnce(device, camera) {
+        record("allowPcMirrorOnce|" + device + "|" + camera)
         pcMirrorPromptDeviceId = ""
     }
-    function allowPcMirrorDevice(device) {
-        record("allowPcMirrorDevice|" + device)
+    function allowPcMirrorDevice(device, camera) {
+        record("allowPcMirrorDevice|" + device + "|" + camera)
         pcMirrorPromptDeviceId = ""
     }
     function dismissPcMirrorPrompt() {
