@@ -39,12 +39,11 @@ While a call is active on your phone, the call bar on your PC shows the live cal
 ### Placing a Call from Your PC
 
 1. Open **Calls** in the left navigation bar on your PC.
-2. You can start a call in three ways:
+2. You can start a call in these ways:
    - **From the Keypad**: Type or paste a phone number into the dialer keypad (or press number keys on your keyboard) and click **Call**.
-   - **With two SIMs**: Pick the SIM under **Call with** next to the keypad. The PC remembers it for that phone and uses it for every call it starts, so the phone doesn't stop to ask which SIM.
    - **From Contacts**: Search your synced phone contacts (favorites appear at the top) and click the call button next to any number. Chinese names match their pinyin too.
    - **From Recent Calls**: Click any entry in your recent call history to call back or open a text conversation with that person.
-3. Your phone places the cellular call immediately.
+3. Your phone places the call. With two SIMs, pick one under **Call with** next to the keypad: the PC remembers it for that phone and uses it for every call it starts, so the phone doesn't ask.
 
 ### Browsing Call History
 
@@ -96,4 +95,3 @@ It shows the microphone it records from (its name, and on a Mac its own sample r
 
 - **Talking through your PC**: Needs `Elevated` on Android 13 or newer, and a phone whose audio system lets apps reach the call (Pixel phones do; others may not). On Windows and macOS, for now. On a Mac, the first time macOS asks to let NectarLink use the microphone; if you said no, turn it on in **System Settings › Privacy & Security › Microphone**. The other party plays on the Mac's current sound output, so AirPods or wired headphones work as they do for any app. There's no echo cancelling yet, so headphones work best.
 - **In-Call Mute, Hold, Speaker, and DTMF Keypad**: Standard Android permissions allow third-party apps to answer and end calls (`TelecomManager`), but muting the microphone, toggling speakerphone, holding a call, and sending DTMF tones during a cellular call require `Elevated` on Android 12 or newer unless the app replaces your default phone dialer.
-- **Dual-SIM Selection**: When you place a call from the PC on a dual-SIM phone, Android uses the default calling SIM configured in your phone's SIM settings (or prompts on the phone if your SIM preference is set to "Ask every time").

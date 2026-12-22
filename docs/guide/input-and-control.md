@@ -21,7 +21,7 @@ NectarLink lets you control your PC from your phone and control your phone from 
 
 ### 1. Controlling Your PC from Your Phone
 
-Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). Choose from three modes at the top of the phone screen:
+Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). The modes are at the top of the phone screen: **Touchpad**, **Air mouse**, **Slides** and **Screen**. The keyboard, voice typing and **Gamepad** open from there too:
 
 #### Touchpad Mode
 
@@ -142,7 +142,7 @@ The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both
 
 ### 3. `Deck`: Customizable Macro Pad and PC Audio Controller
 
-`Deck` turns your phone into a tactile, multi-page button grid and live audio controller for your PC:
+`Deck` turns your phone into pages of buttons for your PC, with its volume and sound output:
 
 1. **Using `Deck` on your phone**: Tap **Deck** on the Android Home screen.
    - The header gives you a live **PC master volume slider**, a **Mute** button, and an **Output device switcher** showing which speaker or headset is active on your PC.
@@ -151,7 +151,7 @@ The pointer crosses the tablet's screen about as fast as it crosses a PC's. Both
 2. **Customizing `Deck` on your PC**: Click **Deck** in the left navigation bar on your PC. A click on a tile runs it, as on the phone (**Restart** and **Shut down** open for editing instead). The pencil, or a right-click, edits a tile, and dragging moves it.
    - Drag and drop tiles to reorder them, add new pages, and customize each tile's label, icon, and color. Volume and playback updates continue while you drag.
    - Give a tile your own picture: in its editor, click **Choose…** next to **Picture** and pick an image (PNG, JPEG, BMP, GIF or WebP, up to 20 MB). NectarLink crops it to a square and makes it small, and the phone shows it instead of the icon. **Remove** brings the icon back.
-   - Choose from built-in tile types: **Play / Pause**, **Previous**, **Next**, **Volume up / down / mute**, **Microphone mute**, **Lock PC**, **Show desktop**, **Switch window**, **Screenshot**, **Zoom in**, **Zoom out** and **Magnifier off** (the PC's screen magnifier, as on the touchpad; not on Mac), **Keyboard shortcut** (any custom hotkey combo), **Open web link**, **Type text snippet**, **Launch application** (`.exe` or `.lnk`), **Run shell command**, **Restart PC** or **Shut down PC**.
+   - Choose from built-in tile types: **Play / Pause**, **Previous**, **Next**, **Volume up**, **Volume down**, **Mute audio**, **Mute microphone**, **Lock PC**, **Turn the screens off**, **Show desktop**, **Switch window**, **Screenshot**, **Zoom in**, **Zoom out** and **Magnifier off** (the PC's screen magnifier, as on the touchpad; not on Mac), **Keyboard shortcut** (press the keys to record them), **Open website**, **Type text snippet**, **Launch application** (`.exe` or `.lnk`), **Run shell command**, **Restart PC** or **Shut down PC**.
    - **Macro (several actions)** runs up to 16 of those actions in a row, with a wait of up to 10 seconds after each (30 in all). Add steps, set what each one does, and move them up or down. A step that fails is skipped and the rest still run.
    - **On / off (two actions in turn)** runs one action to turn something on and another to turn it off, in turn with each press, like turning monitors off and on or an idle inhibitor. The tile on the phone stays lit while it's on, and the PC remembers which are on after a restart. Each side is one of the plain actions above; a side with a shell command needs **Run Deck shell commands** too.
    - **Restart PC** and **Shut down PC** ask on the phone before they do it, and apps with unsaved work can still stop them. They aren't on Mac yet, and they can't be macro steps.
@@ -187,7 +187,7 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 - **Media volume**: Drag the slider to change your phone's media playback volume.
 - **Ringer mode**: Switch between **Ring**, **Vibrate**, and **Silent**.
-- **Do Not Disturb**: Toggle Do Not Disturb on or off (or switch notification profiles between **All**, **Priority only**, and **Silent**).
+- **Do Not Disturb**: Turn Do Not Disturb on or off.
 - **Flashlight**: Turn your phone's rear flashlight on or off.
 - **Screen brightness**: Drag the slider to adjust your phone's display brightness.
 - **Wi-Fi and Bluetooth** (available at `Elevated`): Toggle your phone's Wi-Fi or Bluetooth radios. Turning Wi-Fi off from the PC asks for confirmation first so you do not accidentally drop a Wi-Fi connection.

@@ -4,7 +4,7 @@ If your phone and PC cannot find each other, disconnect when your phone screen t
 
 ## 1. Run the `Connection Doctor` First
 
-NectarLink includes a built-in diagnostic tool on Windows that automatically detects the most common network blockers and fixes what it can.
+NectarLink checks for what most often keeps devices apart, on Windows, Linux and macOS, and fixes what it can.
 
 1. On your PC, open **Settings › Connection**.
 2. Next to **Connection Doctor**, click **Check**.

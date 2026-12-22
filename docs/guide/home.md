@@ -2,7 +2,9 @@
 
 Home on the PC shows the phone you picked as a set of cards: the phone itself with its main actions, Now playing, More actions, Phone controls, Type on phone, Notifications, Chat, Timeline and, while a LocalSend device is near, LocalSend nearby. You can put each card where you want it, make it as wide as you like, change its size, hide the ones you don't use and choose what a few of them show.
 
-Four cards show only while something is going on: **Call**, **Webcam** (while the webcam runs), **Waiting to send** and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
+Three cards show only while something is going on: **Call**, **Webcam** (while the webcam runs) and **Transfers**. They start at the top, across every column, and take no space while there's nothing to show. You can move and resize them like the other cards, but not hide them. While you customize, each one shows faded with what it's for, so you can put it where you want it.
+
+What waits for an offline phone isn't a card: the sync button at the top right shows how many items wait, and a click opens **Pending sends** (see [Offline Queue](files-and-transfers.md#offline-queue-and-the-waiting-to-send-panel)).
 
 ## The phone card
 
@@ -47,7 +49,7 @@ The menu has what that card can do:
 | **Small**, **Medium**, **Large** | The sizes the card has, each with what it shows, such as **Large · 8 notifications**. |
 | **Hide when nothing plays** | Now playing's card only. On by default: the card takes no space until something plays on the phone or this PC. |
 | **Choose what it shows…** | More actions and Phone controls: check the actions or controls you want, and put them in order with **Move up** and **Move down**. At least one stays on. |
-| **Hide from Home** | Every card but the phone's and the four cards that show only while something is going on. A message at the bottom of the window offers **Undo**. |
+| **Hide from Home** | Every card but the phone's and the three cards that show only while something is going on. A message at the bottom of the window offers **Undo**. |
 | **Customize Home…** | Opens the editing mode below. |
 
 ## More actions at each size
@@ -62,7 +64,7 @@ More actions starts with **Find phone**, **Take photo** and **Phone as webcam**.
 
 - **Call** shows the call on the phone with its controls. It has one size.
 - **Webcam** shows the webcam's picture while it runs, with **Stop**, **Open in a window** and the camera's settings. Its source button (such as **Phone camera**) switches to the phone's screen, a window on this PC or a video file without going to Settings. A window or video file shows on every phone's Home. **Small** leaves out the picture.
-- **Waiting to send** lists what waits to go to the phone, and **Transfers** the files on their way. At **Small**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more there are. **Medium** shows all of them.
+- **Transfers** shows the files on their way: at **Small** the latest three and how many more there are, at **Medium** all of them.
 
 ## Phone controls
 
@@ -110,7 +112,7 @@ Home is 12 columns wide. Each card starts at a column and spans as many as you l
 
 The columns get narrower with the window, but a card never gets narrower than 240 pixels: in a small window it takes more columns, and the cards beside it move under it if they no longer fit. Under about 616 pixels, Home is one column with every card full width. Nothing you set is lost: with room again, every card goes back to the columns you gave it. `Tab` and screen readers go through the cards top to bottom, then left to right.
 
-Layouts saved before cards could be placed freely open just as they looked. A layout saved before **Call**, **Webcam**, **Waiting to send** and **Transfers** were cards gets them at the top, where they showed before, and everything else stays where you put it. A Home you arranged before the phone card had the main actions keeps every card's place and size too; **Reset** in **Customize** gives you the new default.
+Layouts saved before cards could be placed freely open just as they looked. A layout saved before **Call**, **Webcam** and **Transfers** were cards gets them at the top, where they showed before, and everything else stays where you put it. A Home you arranged before the phone card had the main actions keeps every card's place and size too; **Reset** in **Customize** gives you the new default.
 
 ## Reset every phone
 

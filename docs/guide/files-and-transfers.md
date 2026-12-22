@@ -1,6 +1,6 @@
 # Files and Transfers
 
-NectarLink transfers files and folders between your phone and PC at full local Wi-Fi or USB speed. Every transfer supports manual pause and resume, automatic recovery after a dropped connection, end-to-end BLAKE3 integrity verification, and an offline `Waiting to send` queue so nothing is lost when the other device is asleep or out of reach. You can also mount your phone's storage directly inside Windows File Explorer, browse your PC's folders from your phone, set up automatic folder sync, and share files with nearby LocalSend devices.
+NectarLink transfers files and folders between your phone and PC at full local Wi-Fi or USB speed. Every transfer supports manual pause and resume, automatic recovery after a dropped connection, end-to-end BLAKE3 integrity verification, and a queue so nothing is lost when the other device is asleep or out of reach. You can also mount your phone's storage directly inside Windows File Explorer, browse your PC's folders from your phone, set up automatic folder sync, and share files with nearby LocalSend devices.
 
 <p align="center">
   <img src="images/files-localsend.png" alt="File transfers and LocalSend in NectarLink for Windows" width="760">
@@ -25,14 +25,13 @@ NectarLink transfers files and folders between your phone and PC at full local W
 You can send files or entire folders from your PC using any of these entry points:
 
 1. **Drag and drop**: Drag files or folders onto the NectarLink main window, onto the slide-out `Shelf` edge panel (`Ctrl+Alt+S`), or onto an open `mirror` window.
-2. **Flick to send**: Drag a file toward the screen edge where your `Shelf` sits with a quick flick gesture. A 3-second **Undo** toast appears before the transfer begins.
-   **Screen-edge drop** (Windows): Turn on **Screen-edge file drop** in **Settings › Files** (off by default) and pick the left or right **Drop edge**. Then drag files or folders from any window to that edge of the screen: a small pill slides out saying **Drop to send to *your phone***. Drop them on it to send them, or hold `Shift` as you drop to send them and open them on the phone. It only works while a phone is connected, and it doesn't come out over a fullscreen app or game. Files dragged out of a mirror window, including the ones the phone just shared, aren't sent back. When a phone is set beside the PC on the same side (Settings › Control), files dropped at that edge go to it for its Share sheet instead (see [Your PC's mouse on the phone](input-and-control.md#your-pcs-mouse-on-the-phone-over-the-screen-edge-windows)).
+2. **Screen-edge drop** (Windows): Turn on **Screen-edge file drop** in **Settings › Files** (off by default) and pick the left or right **Drop edge**. Then drag files or folders from any window to that edge of the screen: a small pill slides out saying **Drop to send to *your phone***. Drop them on it to send them, or hold `Shift` as you drop to send them and open them on the phone. It only works while a phone is connected, and it doesn't come out over a fullscreen app or game. Files dragged out of a mirror window, including the ones the phone just shared, aren't sent back. When a phone is set beside the PC on the same side (Settings › Control), files dropped at that edge go to it for its Share sheet instead (see [Your PC's mouse on the phone](input-and-control.md#your-pcs-mouse-on-the-phone-over-the-screen-edge-windows)).
 3. **Home screen button**: Click **Send files** on the PC Home screen and pick files or folders.
 4. **File Explorer `Send to` menu**: Right-click any file or folder in Windows File Explorer, choose **Send to**, and click your phone's name (or another paired PC's).
    Where NectarLink's package is registered (see [Limits](#limits) below), the menu's first level also has **Send to *your phone* with NectarLink**, or **Send with NectarLink** and a list of your phones when you have more than one, so on Windows 11 it's there without **Show more options**.
    For large selections this menu passes the paths in a temporary file. Windows removes it when Explorer and the app close their copies of the file.
    On Linux, right-click files or folders and choose **Send to *your phone* (NectarLink)**: under **Scripts** in GNOME Files, and in the menu itself in Dolphin, Nemo, Thunar and Caja (Caja needs the `caja-actions` package).
-5. **Command Palette or CLI**: Press `Ctrl+Alt+Space` and choose **Send files to phone**, or run `nectarlink send <path>` in a terminal.
+5. **Command Palette or CLI**: Press `Ctrl+Alt+Space` and choose **Hand off document to phone** to open one there right away, or run `nectarlink send <path>` in a terminal.
 
 Received files on your phone are saved to `Download/Nectarlink` (preserving subfolder structure when you send a folder).
 
@@ -47,7 +46,7 @@ The phone's notification for them has **Show in folder**, and tapping it after a
    ![NectarLink in the share sheet's full list of apps](images/android-share-more.png)
 
    ![NectarLink in the share sheet's short row after the first share](images/android-share-row.png)
-2. **From the NectarLink app**: Open NectarLink on your phone and tap **Send files** or **Send a folder** under **Quick Transfer & Clipboard**.
+2. **From the NectarLink app**: Open NectarLink on your phone and on Home tap **Send files** on your PC's card, or **Send a folder** under **Files and chat**.
 3. **By dragging, in split screen or a floating window**: Drag text, a link, a picture or files from another app onto NectarLink's Home or a device's chat. A highlight shows where they'll go, and once you let go they're sent the way a share is: files start right away (you pick the PC when more than one is connected), and text or a link asks first. Dropped on a chat, they go to that device.
 4. **Out of a mirror window**: Click **Drag files to your PC** in a mirroring or app window's toolbar and drag a file from the phone's latest photos, its `Download` folder, or what it just shared, straight onto your desktop, a folder or an app. A file that isn't on the PC yet comes over first, with its progress on the tile. See [Dragging Files from the Mirror onto Your PC](mirroring.md#dragging-files-from-the-mirror-onto-your-pc).
 
@@ -99,15 +98,15 @@ When the phone disconnects, the folder stays on screen as it was, with a note, a
 When you send files, folders, clipboard items, links, `Handoff` documents, or `notify-when` alerts while your other device is offline, NectarLink does not fail the action. Instead, it queues the item reliably:
 
 1. A confirmation toast lets you know the target device is offline and that your item will be sent automatically when it reconnects, with an **Undo** button.
-2. On Home (both PC and Android), a compact **`Waiting to send`** panel appears whenever items are queued, showing the total count and each item's icon, name, target device, size, and status (`Waiting`, `Sending` with live progress, `Failed` with reason, or `Expired`). The system tray tooltip and `Nectar Island` also quietly note how many items are waiting.
+2. On the PC, the sync button at the top right shows how many items wait, and a click opens **Pending sends**. On the phone, a **Waiting to send** card shows on Home. Both list each item with its name, device, size and status (waiting, sending with progress, failed with the reason, or expired). The system tray tooltip and `Nectar Island` also say how many items wait.
 3. The queue is stored in SQLite (`send_queue` table) and **survives app restarts and system reboots** on both platforms, holding up to 200 items. Files sent from the PC, and files or folders picked on the phone with **Send files** or **Send a folder**, are read by reference where they live using persisted permissions, so they take no extra storage and have no 10 GiB copy cap. Items shared through temporary grants that Android can't re-read later (such as some third-party share sheets) and clipboard images are copied while they wait, up to **10 GiB** at a time. If a selection exceeds a queue limit, NectarLink refuses it right away without copying and shows a persistent, translated message with how much was picked and what the limit is.
 4. Queued files are referenced by path and checked before sending (`mtime` and byte size). If a queued file was modified or deleted on disk while waiting, NectarLink stops that item with a clear reason rather than sending unexpected content, and lets you retry or remove it.
 5. **Automatic Expiry**: To prevent stale actions from running days later, queued items expire by type:
    - Continuity Camera requests: **2 minutes**
    - Links, clipboard items, and task alerts: **24 hours**
    - Files and folders: **7 days**
-6. **Cancelling**: Click **Cancel** next to any single item or **Cancel all** in the `Waiting to send` panel. Cancelling a transfer that is already in progress stops it on both sides and deletes any `.part` staging file on the receiver.
-7. As soon as the target device reconnects, queued items drain automatically in the order they were queued, and the `Waiting to send` panel disappears once the queue is empty. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text. Links never repeat: a link sent while the device is offline waits in the queue and opens once when it reconnects, while one that already went out before a connection dropped is not sent a second time. A waiting link that went out but got no answer shows as failed in the queue: send it again if it didn't open.
+6. **Cancelling**: Click **Cancel** next to any single item or **Cancel all**. Cancelling a transfer that is already in progress stops it on both sides and deletes any `.part` staging file on the receiver.
+7. As soon as the target device reconnects, queued items go automatically in the order they were queued. Files and folders go one after another, while clipboard items, links and alerts go alongside them in their own order, so a large file never holds up a copied text. Links never repeat: a link sent while the device is offline waits in the queue and opens once when it reconnects, while one that already went out before a connection dropped is not sent a second time. A waiting link that went out but got no answer shows as failed in the queue: send it again if it didn't open.
 
 ### Mounting Phone Storage in Windows File Explorer
 
@@ -148,14 +147,14 @@ A folder you eject in Finder comes back the next time the phone connects, or at 
 
 1. On your PC, open **Settings › Files** and turn on **Your PC in your pocket**, then turn on **See this PC's folders** (`pc_folders`) on your phone's card there. Each device has its own switch.
 2. If you want to browse PC files while away from home over mobile data (**Connect over mobile data**), also turn on **Remote PC file access** (`remote_files`) on that phone's card in **Settings › Files**.
-3. On your phone, tap **PC files** on the Home screen to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop` and `Pictures`) and download files to your phone. The folders are read only: to put a file on the PC, send it.
+3. On your phone, tap **PC files** under **Files and chat** on Home to browse your PC's shared folders (`Downloads`, `Documents`, `Desktop` and `Pictures`) and download files to your phone. The folders are read only: to put a file on the PC, send it.
 
 ### Automatic Folder Sync
 
 To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized with a folder on your PC:
 
 1. On your PC, open **Settings › Files** and scroll to the **Synced folders** card.
-2. Click **Add folder** and pick one or more folders on the phone. DCIM/Camera, Screenshots, Download and others are one tap away. For any other folder, click **Browse the phone's folders**, open the folder you want and click **Use this folder** (you can pick several this way), or type its path, such as `WhatsApp/Media`. Browsing needs **Phone storage** on for that phone and the phone connected. Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it. Two folders with the same name get their parent's name too: `WhatsApp/Media` and `Telegram/Media` become `WhatsApp Media` and `Telegram Media`.
+2. Click **Add folder** and pick one or more folders on the phone. DCIM/Camera, Screenshots, Download and others are one tap away. For any other folder, click **Browse the phone's folders**, open the folder you want and click **Use this folder** (you can pick several this way), or type its path, such as `WhatsApp/Media`. Browsing needs **Show the phone in File Explorer** on for that phone and the phone connected. Then choose where they go on the PC. If you pick a folder there, **Keep each folder's name** puts each phone folder in a folder of its own name inside it. Two folders with the same name get their parent's name too: `WhatsApp/Media` and `Telegram/Media` become `WhatsApp Media` and `Telegram Media`.
 3. Choose which way it goes. Subfolders up to 3 levels deep are included.
    - **Phone to PC**: New and changed files on the phone are copied to the PC. Nothing on the PC goes to the phone.
    - **PC to phone**: New and changed files on the PC are copied to the phone. Nothing on the phone comes to the PC, and nothing is deleted.

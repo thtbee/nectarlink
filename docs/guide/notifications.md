@@ -76,8 +76,8 @@ When an incoming notification or SMS contains a 4-to-8-digit one-time verificati
 
 If you accidentally swipe away an alert on your phone or want to check a notification from earlier in the day:
 
-1. In the **Notifications** card on PC Home, switch the filter from **Active** to **History**.
-2. NectarLink displays dismissed notifications from the last day by default (up to 300 items; longer if you choose, see below), complete with search filtering by app name or text.
+1. In the **Notifications** card on PC Home, click **History** (the clock). It shows once something was dismissed.
+2. NectarLink displays dismissed notifications from the last day by default (longer if you choose, see below), with a search by app or text.
 3. You can clear the history at any time, turn it off, or choose how long it stays (1 day to 30 days) in **Settings › Storage and privacy**.
 
 ### Forwarding PC Notifications to Your Phone (Optional)
@@ -114,7 +114,6 @@ All notification settings live in **Settings › Notifications** (and **Settings
 - **Badge counts** (`Settings › Notifications`, default: **New since you looked**): What the badge on **Notifications** in the left rail counts. **New since you looked** counts what came since you last opened **Notifications** or a notification; **Everything on the phone** counts every notification still on the phone that you can clear.
 - **Keep pop-ups paused after a restart** (`Settings › Notifications`, default: **Off**): **Pause pop-ups** on Home normally lasts until NectarLink quits. With this on, it stays paused through restarts until you press **Resume pop-ups**.
 - **Media during notification sounds** (`Settings › Notifications`, default: **Nothing**): When a notification makes a sound on your phone, music or video playing on the PC pauses (**Pause**) or its volume goes down to a quarter (**Lower the volume**), and comes back a moment after the last sound. The phone only says so for notifications that really made a sound: not silent ones, not ones Do Not Disturb holds back, and not while the ringer is on vibrate or silent. During a call, **Media during calls** decides instead. The PC only does it for notifications it would pop up, so an app set to **No pop-ups**, paused pop-ups and **Quiet while this PC is locked** leave the media alone. Needs Android 10 or later on the phone.
-- **Notification profile on Home**: From the Phone Controls card on PC Home, you can switch your phone's notification profile between **All**, **Priority only** (Do Not Disturb), and **Silent**.
 - **Forward PC notifications** (`Settings › Notifications`, default: **Off**): Sends the PC's alerts to connected phones. On Linux that's other apps' notifications; on Windows and macOS only your automations' alerts (see above).
 - **Disconnect alerts** (`Settings › Notifications`, default: **Off**): Shows a notification on this PC when a connected phone disconnects and stays disconnected for 5 seconds, so brief reconnect blips and quitting NectarLink stay quiet. Reconnecting clears the notification.
 - **Quiet hours** (`Settings › Notifications`): Opens Windows **System › Notifications** settings so you can configure automatic Focus / Do Not Disturb schedules on Windows 11.

@@ -73,7 +73,7 @@ To see the camera bigger than the preview on Home, click **Open in a window** (t
 
 #### The Other Way: Your PC's Webcam on Your Phone
 
-On a Linux PC with a webcam, the phone can watch it, for example to check on a room while you're away. On your phone, tap **Webcam** on the PC's card, then pick **PC → Phone** at the top and tap **View PC webcam**. The first time, the PC asks **Allow <phone> to view this PC's webcam?**: **Allow** lets it this once, **Allow for this device** turns on **Share PC webcam to phone** for that phone in PC **Settings › Camera**. This permission is separate from sharing the screen: a phone that may see the screen still asks for the webcam.
+On a Linux PC with a webcam, the phone can watch it, for example to check on a room while you're away. On your phone, tap **Webcam** on the PC's card, then pick **PC → Phone** at the top and tap **View PC webcam**. The first time, the PC asks **Allow <phone> to view this PC's webcam?**: **Allow once** lets it this time, **Allow for this device** turns on **Share PC webcam to phone** for that phone in PC **Settings › Camera**. This permission is separate from sharing the screen: a phone that may see the screen still asks for the webcam.
 
 It's view only and without sound. The PC turns its camera on only while the phone shows it, and off when you tap **Stop viewing** or leave the screen. **Full screen** shows it bigger. The PC uses its first webcam, never **NectarLink Webcam** (your phone's own camera on the PC). If another app is using the webcam, the phone says the PC couldn't share it. Turning off **Share PC webcam to phone** stops a view that's on.
 
@@ -84,7 +84,7 @@ When you need to insert a photo of a physical object, whiteboard, or multi-corne
 1. On your PC, trigger Continuity Camera in any of three ways:
    - Press the global keyboard shortcut: **`Ctrl+Alt+C`** for **Take photo** or **`Ctrl+Alt+D`** for **Scan document** (both shortcuts are customizable in **Settings › Shortcuts and rules**).
    - Open the `Command Palette` (`Ctrl+Alt+Space`) and choose **Take photo with phone** or **Scan document with phone**.
-   - Click **Take photo** or **Scan document** from the Home screen or `Shelf`.
+   - Click **Take photo** or **Scan document** on Home (**Scan document** is in **Take photo**'s corner button).
 2. Your phone receives a camera capture prompt (`<PC> wants to take a photo` or `<PC> wants to scan a document`). Tap the notification to open the capture screen.
 3. **In Photo mode**: Frame your shot, tap **Capture photo**, inspect the preview, and tap **Use photo** (or **Retake**).
 4. **In Scan mode**:
@@ -104,14 +104,14 @@ If your desktop PC lacks speakers, or you want to walk around the room while lis
 
 1. Toggle **Phone as speaker** on from either side:
    - **On your PC**: Click **Speaker** in **Phone controls** on the Home screen, or turn on **Stream PC audio to phone** in **Settings › Sound and media**.
-   - **On your phone**: Tap **Use phone as speaker** in the **PC audio** card on the Android Home screen.
-     The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow** for this time, or **Allow for this device**.
+   - **On your phone**: Tap **Use phone as speaker** in the **Sound** card on the Android Home screen.
+     The first time a phone asks, the PC asks you first, since everything it plays, calls included, would go to that phone: **Allow once** for this time, or **Allow for this device**.
 2. Both switches stay synchronized in real time. Your PC captures system playback via Windows WASAPI loopback and streams it as uncompressed 16-bit PCM in small QUIC datagrams. The phone plays it through a regular media `AudioTrack`, so its own speaker tuning and sound effects still apply, and keeps about 40 ms buffered to absorb Wi-Fi jitter.
    - Audio goes to the phone that turned **Use phone as speaker** on. When you turn it on from the PC, it goes to the first connected phone.
    - Unplugging your headphones mutes the PC's sound on the phone, so it doesn't go on aloud. Tap **Play aloud** in the notification, or plug headphones in again, to hear it.
    - On Linux, the PC records its sound with `parec` (in `pulseaudio-utils`) or `pw-record` (in `pipewire-bin`). If neither works, **Phone as speaker** turns off and the PC says what to install. The Connection Doctor checks for them too.
    - On Windows, your PC's own speakers go quiet while the phone plays its sound, so you don't hear it twice, and come back as they were when it stops, when the phone disconnects or when NectarLink quits. If NectarLink crashes meanwhile, they come back at its next start. Speakers you had muted stay muted. Turn off **Mute this PC while a phone plays its sound** in **Settings › Sound and media** to keep both playing. While NectarLink plays your phone's sound or a call on the PC, the PC's speakers stay on.
-3. From the **PC audio** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
+3. From the **Sound** card on your phone (or in `Deck`), you can also adjust your PC's master volume slider, toggle mute, and switch between your PC's connected audio output devices.
 
 #### The other way: your phone's sound on the PC
 
@@ -176,7 +176,7 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 ## Data and Privacy
 
 - **Explicit camera consent on the phone**: A paired PC can never open your phone's camera unless you allowed it. Whenever you click **Start webcam** or trigger **Continuity Camera** from the PC, your phone displays a notification requiring a physical tap on the phone before the camera opens, unless you turned on **Start the camera and microphone without asking** for that PC (webcam and microphone only). While streaming, Android's green camera privacy indicator and NectarLink's persistent **Streaming camera to `<PC>`** notification remain visible on your phone with a one-tap **Stop** button.
-- **Shared memory isolation**: On Windows, decoded webcam frames are passed to the Media Foundation virtual camera DLL through a logon-session-scoped shared memory ring buffer (`Local\NectarlinkVirtualCamera_v2`) with strict atomic bounds checking (`MAX_WIDTH = 3840`, `MAX_HEIGHT = 2160`) so other Windows user accounts cannot read the feed.
+- **Shared memory isolation**: On Windows, decoded webcam frames are passed to the virtual camera through shared memory that checks every frame's size (3840 x 2160 at most). On Windows 11 only your account and Windows' camera service can open it (`Global\NectarlinkVcamFrame_v3_<id>`); on Windows 10 it belongs to your sign-in session (`Local\NectarlinkVcamFrame_v2`).
 - **Temporary camera cache**: Temporary Continuity Camera captures on the phone are stored in the app's private cache and deleted automatically within 24 hours (or immediately via **Settings › Storage and privacy › Photo thumbnails & camera cache › Clear**).
 
 ## Limits
