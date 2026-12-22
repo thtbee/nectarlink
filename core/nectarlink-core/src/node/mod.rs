@@ -236,11 +236,6 @@ struct Supervisor {
 pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 
 /// State shared by the node, its sessions and background tasks.
-/// Notifications kept for listing and search as they arrive, at most: the
-/// oldest goes first. (A full snapshot is what the phone shows, which Android
-/// itself limits.)
-const NOTIFICATION_HISTORY_MAX: usize = 1000;
-
 pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
@@ -351,8 +346,6 @@ pub(crate) struct Shared {
     pkarr: Mutex<Option<Arc<crate::pkarr::Publisher>>>,
     /// This device's notifications, when it mirrors them (phones).
     pub notifications: Feed,
-    /// Local notification history for fast listing and substring search.
-    pub(crate) notification_history: Mutex<Vec<Notification>>,
     /// This device's media players (docs/protocol/media.md).
     pub players: crate::media::Players,
     pub(crate) rings: crate::ring::Rings,

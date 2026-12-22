@@ -175,7 +175,6 @@ impl Node {
             memory,
             pkarr: Mutex::new(None),
             notifications: Feed::default(),
-            notification_history: Mutex::new(Vec::new()),
             players: Default::default(),
             rings: Default::default(),
             calls: Default::default(),
