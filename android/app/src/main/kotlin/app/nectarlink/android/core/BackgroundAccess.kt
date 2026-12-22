@@ -243,18 +243,21 @@ object BackgroundAccess {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /**
-     * Whether NectarLink was installed other than by an app store (from a
-     * file, a browser download, or another installer). Android 13 and newer
-     * may then hold back some settings ("restricted settings") until the user
-     * allows them from App info. There is no public way to read that state
-     * itself, so callers show help only after a grant didn't go through.
+     * Whether Android 13 and newer hold back some settings ("restricted settings") from this app
+     * until the user allows them from App info: they do for one installed from a downloaded or
+     * local file. There is no public way to read whether they still do, so callers show help only
+     * after a grant didn't go through.
      */
-    fun isSideloaded(context: Context): Boolean {
+    fun mayBeRestricted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
         val source = runCatching {
             context.packageManager.getInstallSourceInfo(context.packageName).packageSource
-        }.getOrNull() ?: return true
-        return source != PackageInstaller.PACKAGE_SOURCE_STORE
+        }.getOrNull()
+        return restrictsSettings(source)
     }
-}
 
+    /** Whether Android restricts an app whose installer gave this [packageSource]. */
+    internal fun restrictsSettings(packageSource: Int?): Boolean =
+        packageSource == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE ||
+            packageSource == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE
+}

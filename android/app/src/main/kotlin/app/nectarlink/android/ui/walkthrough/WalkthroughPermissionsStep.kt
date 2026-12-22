@@ -86,7 +86,7 @@ internal fun PermissionsStepContent(
     // Cards whose Grant was tapped, so restricted-settings help shows only
     // after Android has had its chance (its menu item appears only then).
     var attempted by rememberSaveable { mutableStateOf("") }
-    val sideloaded = remember { BackgroundAccess.isSideloaded(context) }
+    val mayBeRestricted = remember { BackgroundAccess.mayBeRestricted(context) }
     val appInfo = { runCatching { context.startActivity(BackgroundAccess.appDetailsIntent(context)) } }
 
     val notifRuntimeLauncher = rememberLauncherForActivityResult(
@@ -310,7 +310,7 @@ internal fun PermissionsStepContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (currentSpec.restrictable &&
-            sideloaded &&
+            mayBeRestricted &&
             !currentSpec.granted &&
             currentSpec.id in attempted.split(',')
         ) {
