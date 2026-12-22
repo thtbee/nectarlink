@@ -123,6 +123,8 @@ map so the PC can present them in a unified Messages inbox alongside SMS:
 ```
 Conversation = {
   v:        uint,            // Schema version (currently 1)
+  id:       text?,           // The phone's lasting ID for the chat, at most 256 bytes (notify.chat_id)
+  unnamed:  bool?,           // A group without a name: title is only its latest sender (notify.chat_id)
   title:    text,            // Group title or 1:1 contact name, at most 256 chars
   group:    bool?,           // True when MessagingStyle.isGroupConversation is true
   avatar:   bytes?,          // Conversation or contact avatar (JPEG/PNG), at most 16 KiB
@@ -137,6 +139,17 @@ ChatMessage = {
   avatar:    bytes?,         // Optional sender avatar (JPEG/PNG), at most 16 KiB
 }
 ```
+
+Two chats of one app can have the same `title`: two contacts, a contact and a
+group, or the app under two Android users. A receiver **MUST NOT** treat a title
+as the chat's identity. A phone sends `id` and `unnamed` to a peer offering
+`notify.chat_id`; the same `id` is the same chat, whatever its title. On Android
+it's the notification's user and its conversation shortcut. Without an `id`, a
+receiver goes by the notification's `key`: a new key with a known title is another
+chat while the known one's notification is still showing. A group is never joined
+with a private chat. A `key` can move from one chat to another (an app with a
+single notification for its latest message); the chat it left can't be replied to
+through it any more.
 
 To avoid duplicating SMS threads that the SMS provider already supplies, a
 phone with `sms.read` omits `conversation` when a notification from the default
@@ -180,7 +193,8 @@ t = "notify.sync"                                    // one-way
 t = "notify.hold"      b = { held: bool }            // one-way
 t = "notify.hide"      b = { apps: [text] }          // one-way
 t = "notify.dismiss"   id = n   b = { key: text }
-t = "notify.action"    id = n   b = { key: text, action: text, reply: text? }
+t = "notify.action"    id = n   b = { key: text, action: text, reply: text?,
+                                      chat: { id: text?, title: text, group: bool? }?, label: text? }
 t = "ok"               re = n
 ```
 
@@ -214,6 +228,11 @@ t = "ok"               re = n
 - **`notify.action`** runs an action. For a reply action, `reply` holds the
   text (at most 4,096 characters). The phone answers `ok` once the action ran,
   without waiting for its effect (the message being delivered, for example).
+  `chat` is the conversation the PC showed for this `key`, and `label` the title of
+  the button (not sent with a reply). A PC sends them to a phone that offers
+  `notify.chat_id`, which answers `NOT_FOUND` and does nothing when the
+  notification shows another chat by then (another `id`, or without one another
+  title or kind), or has another button in that place.
 
 Errors: `DENIED` when the user turned notifications off for this PC,
 `NOT_FOUND` when the notification or action no longer exists, `UNSUPPORTED`

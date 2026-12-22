@@ -140,6 +140,12 @@ pub struct NotificationConversation {
     pub avatar: Option<Vec<u8>>,
     /// Chronological messages in the notification (oldest first).
     pub messages: Vec<NotificationChatMessage>,
+    /// The conversation's lasting ID on this device, its Android user included.
+    #[uniffi(default = None)]
+    pub id: Option<String>,
+    /// A group without a name of its own: `title` is only its latest sender.
+    #[uniffi(default = false)]
+    pub unnamed: bool,
 }
 
 /// Never prints conversation title or messages (protocol v0 §11).

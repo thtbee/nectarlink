@@ -425,6 +425,22 @@ Item {
             compare(NotificationList.replyCalls[0].action, "reply-1")
             compare(NotificationList.replyCalls[0].text, "Yes, see you soon")
             compare(firstItem.replying, false)
+
+            // The notification shows someone else by the time the reply is written:
+            // it's held once, with whom it goes to now.
+            mouseClick(replyBtn)
+            tryVerify(() => firstItem.replying && replyInput.activeFocus, 1000)
+            replyInput.text = "Love you"
+            const changed = findChild(firstItem, "replyChangedLabel")
+            compare(changed.visible, false)
+            testNotifications.setProperty(0, "title", "Ben")
+            tryVerify(() => changed.visible, 1000)
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.replyCalls.length, 1)
+            compare(replyInput.text, "Love you")
+            keyClick(Qt.Key_Return)
+            compare(NotificationList.replyCalls.length, 2)
+            compare(changed.visible, false)
         }
 
         function test_text_or_call_opens_in_the_app_instead_of_a_mirror_window() {

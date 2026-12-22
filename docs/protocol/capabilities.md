@@ -57,6 +57,7 @@ rest on a server.
 | ID | Meaning | Unlocked by |
 |---|---|---|
 | `notify.mirror` | Forwards notifications ([notifications service](notifications.md)) | notification access |
+| `notify.chat_id` | Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or button meant for another chat than its notification shows now ([notifications](notifications.md)) | app update (0.1.8) |
 | `notify.live` | Includes live progress, timer, and Android 16 Live Update metadata on mirrored notifications ([notifications service](notifications.md)) | notification access |
 | `notify.reply` | Accepts inline replies and actions on notifications | notification access |
 | `notify.sensitive` | Forwards notifications Android hides as sensitive (e.g. one-time codes) | Elevated |

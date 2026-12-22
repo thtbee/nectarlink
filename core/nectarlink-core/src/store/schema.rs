@@ -169,6 +169,10 @@ pub(super) const MIGRATIONS: &[&str] = &[
     // 0.1.7 (2026-12-14) go; what 0.1.7 gives is made for each peer, so none
     // of these would match one again anyway.
     "UPDATE peers SET install_id = NULL WHERE paired_at < 1797206400;",
+    // v15: which chat a thread is, beyond its name: the phone's own ID for it (NULL
+    // from a phone that sends none), and its number among chats of the same name.
+    "ALTER TABLE chat_threads ADD COLUMN conversation_id TEXT;
+     ALTER TABLE chat_threads ADD COLUMN ordinal INTEGER NOT NULL DEFAULT 1;",
 ];
 
 pub(super) fn migrate(conn: &Connection) -> Result<()> {

@@ -124,6 +124,8 @@ mod tests {
         let mut n = notification();
         n.conversation = Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Design Team".into(),
             group: true,
             avatar: Some(vec![0xff, 0xd8]),
@@ -162,7 +164,13 @@ mod tests {
     fn debug_output_hides_content() {
         let shown = format!("{:?}", notification());
         assert!(!shown.contains("Lunch") && !shown.contains("Sam"), "{shown}");
-        let action = NotifyAction { key: "k".into(), action: "0".into(), reply: Some("secret".into()) };
+        let action = NotifyAction {
+            key: "k".into(),
+            action: "0".into(),
+            reply: Some("secret".into()),
+            chat: None,
+            label: None,
+        };
         assert!(!format!("{action:?}").contains("secret"));
     }
 

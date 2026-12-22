@@ -418,6 +418,8 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: title.into(),
             group: false,
             avatar: None,

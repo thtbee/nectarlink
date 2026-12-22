@@ -133,6 +133,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     capabilities::DIAG_LINK,
     capabilities::NOTIFY_HIDE,
     capabilities::NOTIFY_POSTED_SAME_PICTURES,
+    capabilities::NOTIFY_CHAT_ID,
     capabilities::CHAT_MESSAGES,
 ];
 

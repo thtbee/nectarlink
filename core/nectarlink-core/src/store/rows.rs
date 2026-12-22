@@ -140,7 +140,7 @@ pub(super) const SELECT_TIMELINE: &str = "SELECT id, kind, device_id, device_nam
      title, detail, target, size_bytes, duration_secs, ref_id FROM timeline";
 
 pub(super) const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
-     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
+     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon, ordinal \
      FROM chat_threads";
 
 /// [`SELECT_CHAT_THREADS`] without the pictures, for counting.
@@ -155,6 +155,12 @@ pub(super) fn row_to_chat_thread(
     let is_group: i64 = row.get(6)?;
     let unread: i64 = row.get(10)?;
     let active: i64 = row.get(11)?;
+    let title: String = row.get(5)?;
+    // The second chat of one name reads "Alex (2)", so nobody takes it for the first.
+    let title = match row.get::<_, i64>(14)? {
+        n if n > 1 => format!("{title} ({n})"),
+        _ => title,
+    };
     Ok(ChatThreadRecord {
         peer: *peer,
         thread_id: row.get(0)?,
@@ -162,7 +168,7 @@ pub(super) fn row_to_chat_thread(
         app_name: row.get(2)?,
         notification_key: row.get(3)?,
         reply_action_id: row.get(4)?,
-        title: row.get(5)?,
+        title,
         is_group: is_group != 0,
         snippet: row.get(7)?,
         last_sender: row.get(8)?,

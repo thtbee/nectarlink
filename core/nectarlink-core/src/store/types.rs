@@ -517,7 +517,8 @@ pub const MAX_CHAT_THREADS_PER_PEER: usize = 200;
 /// Maximum persisted messages per notification-backed chat thread.
 pub const MAX_CHAT_MESSAGES_PER_THREAD: usize = 200;
 
-/// Deterministic thread ID for a notification-backed messaging conversation.
+/// Thread ID of an app's first conversation called `title`. Another one of the same
+/// name gets a number after it, so an ID says nothing about which chat it is.
 pub fn chat_thread_id(app: &str, title: &str) -> String {
     format!("chat:{}:{}", app.trim(), title.trim().to_lowercase())
 }
@@ -563,6 +564,14 @@ impl ChatThreadRecord {
     pub fn can_reply(&self) -> bool {
         self.active && self.reply_action_id.is_some()
     }
+}
+
+/// Where a reply to a [`ChatThreadRecord`] goes.
+pub(crate) struct ChatReplyTarget {
+    pub key: String,
+    pub action: String,
+    /// Which chat it is meant for, for a phone that checks.
+    pub chat: nectarlink_protocol::messages::NotifyActionChat,
 }
 
 /// One persisted message inside a [`ChatThreadRecord`].

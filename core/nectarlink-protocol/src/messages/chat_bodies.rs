@@ -123,6 +123,44 @@ pub struct NotifyAction {
     pub action: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reply: Option<String>,
+    /// The conversation the PC showed under this key. The phone does nothing when the
+    /// key belongs to another one by now. Only for a phone that offers `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat: Option<NotifyActionChat>,
+    /// The button's title as the PC showed it: an app may put another button in its
+    /// place. Only for a phone that offers `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+/// The conversation a `notify.action` is meant for.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotifyActionChat {
+    /// [`NotificationConversation::id`], when the phone gave one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub group: bool,
+}
+
+/// Never prints the chat's title (protocol v0 §11).
+impl std::fmt::Debug for NotifyActionChat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotifyActionChat").field("group", &self.group).finish_non_exhaustive()
+    }
+}
+
+impl NotifyActionChat {
+    /// Whether `now`, the conversation a notification shows, is still this one: by its ID
+    /// when both have one, else by its name. A group without a name of its own is called
+    /// after its latest sender, so there only being a group counts.
+    pub fn is_still(&self, now: &NotificationConversation) -> bool {
+        match (&self.id, &now.id) {
+            (Some(id), Some(now_id)) => id == now_id,
+            _ => self.group == now.group && (now.unnamed || self.title.trim() == now.title.trim()),
+        }
+    }
 }
 
 impl std::fmt::Debug for NotifyAction {

@@ -161,6 +161,8 @@ pub(crate) fn sample_chat_notifications() -> Vec<Notification> {
             live: None,
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: "Maya Lin".into(),
                 group: false,
                 avatar: None,
@@ -199,6 +201,8 @@ pub(crate) fn sample_chat_notifications() -> Vec<Notification> {
             live: None,
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: "Weekend Hike 🥾".into(),
                 group: true,
                 avatar: None,

@@ -27,6 +27,8 @@ pub mod notify_limits {
     pub const CONVERSATION_MESSAGES: usize = 25;
     pub const SENDER_CHARS: usize = 128;
     pub const AVATAR_BYTES: usize = 16 * 1024;
+    /// A conversation's ID.
+    pub const CONVERSATION_ID_BYTES: usize = 256;
     /// Apps in a `notify.hide` list.
     pub const HIDDEN_APPS: usize = 1024;
 }
@@ -213,6 +215,15 @@ pub struct NotificationConversation {
     /// Schema version (currently `1`).
     #[serde(default = "default_conversation_v")]
     pub v: u32,
+    /// The phone's lasting ID for this conversation, its Android user included.
+    /// Two chats with one name have different ones. Opaque to the PC; absent from
+    /// a phone that doesn't know it, and for a peer without `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// A group without a name of its own: `title` is only its latest sender.
+    /// Left out for a peer without `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unnamed: bool,
     /// Conversation title (group name or 1:1 contact name).
     pub title: String,
     /// True when `MessagingStyle.isGroupConversation` is true.
@@ -246,6 +257,10 @@ impl NotificationConversation {
             return None;
         }
         self.title = clean_text(Some(self.title), TITLE_CHARS)?;
+        if self.id.as_ref().is_some_and(|id| id.is_empty() || id.len() > CONVERSATION_ID_BYTES) {
+            self.id = None;
+        }
+        self.unnamed &= self.group;
         if self.avatar.as_ref().is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES) {
             self.avatar = None;
         }

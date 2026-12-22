@@ -269,6 +269,8 @@ fn notifications_round_trip_with_live_items_and_conversations() {
     };
     let conversation = NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Family".into(),
         group: true,
         avatar: Some(vec![9, 9]),

@@ -225,6 +225,8 @@ async fn data_retention_counts_and_clear_all_local_data_preserves_pairing_and_se
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Sam Rivera".into(),
             group: false,
             avatar: None,

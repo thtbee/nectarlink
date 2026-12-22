@@ -385,6 +385,8 @@ fn data_retention_counts_and_clear_all_preserves_peers_and_meta() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Alex".into(),
             group: false,
             avatar: None,

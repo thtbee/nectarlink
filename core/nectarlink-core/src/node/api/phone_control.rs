@@ -186,7 +186,8 @@ impl Node {
     }
 
     /// Runs an action of a phone's notification; `reply` is the text for a
-    /// reply action.
+    /// reply action. A phone that can tell refuses with [`Error::NotFound`] when the
+    /// notification shows another chat, or another button there, than it did here.
     pub async fn run_notification_action(
         &self,
         peer: DeviceId,
@@ -194,9 +195,14 @@ impl Node {
         action: String,
         reply: Option<String>,
     ) -> Result<()> {
+        let (chat, label) = if self.shared.tells_chats_apart(&peer) {
+            self.shared.notifications.shown_as(peer, &key, &action, reply.is_some())
+        } else {
+            (None, None)
+        };
         let env = Envelope::new(
             types::NOTIFY_ACTION,
-            &NotifyAction { key: key.clone(), action, reply: reply.clone() },
+            &NotifyAction { key: key.clone(), action, reply: reply.clone(), chat, label },
         )?;
         self.request(peer, env).await?.expect(types::OK)?;
         if let Some(text) = reply.as_deref().map(str::trim).filter(|t| !t.is_empty()) {

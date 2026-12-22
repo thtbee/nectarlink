@@ -76,6 +76,11 @@ Item {
     }
     property bool replying: false
     property alias replyText: input.text
+    // Whom the reply was started for: an app can show another chat in the same
+    // notification while it's being written.
+    property string replyTitle: ""
+    property bool replyChanged: false
+    onTitleChanged: if (replying && title !== replyTitle) replyChanged = true
     property bool canOpenApp: false
     // A text or call the app shows itself (Messages, Calls) when that's turned
     // on: clickable even where the phone's app can't open in a window.
@@ -200,9 +205,15 @@ Item {
     function send() {
         if (input.text.trim().length === 0)
             return
+        if (item.replyChanged && item.title !== item.replyTitle) {
+            // Held once, with the line below saying why.
+            item.replyTitle = item.title
+            return
+        }
         NotificationList.reply(item.deviceId, item.key, item.replyAction, input.text)
         input.text = ""
         item.replying = false
+        item.replyChanged = false
     }
 
     // Hover tracking; clicking the card body opens the app window when available.
@@ -615,7 +626,12 @@ Item {
                 variant: "tonal"
                 size: "sm"
                 text: item.replyLabel.length > 0 ? item.replyLabel : qsTr("Reply")
-                onClicked: { item.replying = true; input.forceActiveFocus() }
+                onClicked: {
+                    item.replyTitle = item.title
+                    item.replyChanged = false
+                    item.replying = true
+                    input.forceActiveFocus()
+                }
             }
             Repeater {
                 model: item.buttons
@@ -649,7 +665,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Keys.onReturnPressed: item.send()
                 Keys.onEnterPressed: item.send()
-                Keys.onEscapePressed: { text = ""; item.replying = false }
+                Keys.onEscapePressed: { text = ""; item.replying = false; item.replyChanged = false }
                 Accessible.name: qsTr("Reply to %1").arg(item.title)
 
                 hint: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
@@ -664,6 +680,17 @@ Item {
                 enabled: input.text.trim().length > 0
                 onClicked: item.send()
             }
+        }
+
+        Txt {
+            objectName: "replyChangedLabel"
+            width: parent.width
+            visible: item.replying && item.replyChanged
+            role: "label"
+            muted: true
+            wrapMode: Text.Wrap
+            text: qsTr("This notification changed. Your reply goes to %1 now.")
+                .arg(item.title.length > 0 ? item.title : item.appName)
         }
 
         // Collapsible group bar for apps with 2+ notifications.

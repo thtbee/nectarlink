@@ -172,7 +172,7 @@ impl Node {
         self.shared.store.chat_threads_without_pictures(peer.borrow()).unwrap_or_default()
     }
 
-    /// Looks up a single `MessagingStyle` chat thread by ID (`chat:<app>:<title>`).
+    /// Looks up a single `MessagingStyle` chat thread by ID.
     pub fn chat_thread(
         &self,
         peer: impl std::borrow::Borrow<DeviceId>,
@@ -234,7 +234,8 @@ impl Node {
 
     /// Sends an inline reply to a `MessagingStyle` chat thread using its
     /// latest active notification key and reply action ID, and appends the
-    /// outgoing message to the local thread history.
+    /// outgoing message to the local thread history. [`Error::NotFound`] when that
+    /// notification is gone, or shows another chat by now.
     pub async fn reply_chat_thread(
         &self,
         peer: impl std::borrow::Borrow<DeviceId>,
@@ -246,16 +247,18 @@ impl Node {
         if trimmed.is_empty() {
             return Err(Error::Protocol("empty reply".into()));
         }
-        let thread = self.shared.store.chat_thread(&peer, thread_id)?.ok_or(Error::NotFound)?;
-        if !thread.active || thread.notification_key.is_empty() {
-            return Err(Error::NotFound);
-        }
-        let Some(action) = thread.reply_action_id else {
-            return Err(Error::NotFound);
-        };
-        let key = thread.notification_key;
-        let env =
-            Envelope::new(types::NOTIFY_ACTION, &NotifyAction { key, action, reply: Some(trimmed.into()) })?;
+        let target = self.shared.store.chat_reply_target(&peer, thread_id)?.ok_or(Error::NotFound)?;
+        let env = Envelope::new(
+            types::NOTIFY_ACTION,
+            &NotifyAction {
+                key: target.key,
+                action: target.action,
+                reply: Some(trimmed.into()),
+                // Another chat may have taken the notification over a moment ago.
+                chat: self.shared.tells_chats_apart(&peer).then_some(target.chat),
+                label: None,
+            },
+        )?;
         self.request(peer, env).await?.expect(types::OK)?;
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

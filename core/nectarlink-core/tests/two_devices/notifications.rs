@@ -397,6 +397,8 @@ async fn a_server_gets_and_keeps_no_phone_notifications() {
     let mut chat = note("sig|sam", "org.thoughtcrime.securesms", "Sam Rivera", false);
     chat.conversation = Some(NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Sam Rivera".into(),
         group: false,
         avatar: None,
@@ -670,5 +672,79 @@ async fn pc_active_needs_notifications_on_both_sides() {
             (pc_active.clone(), PhoneToggleValue::Bool(false)),
             (pc_active, PhoneToggleValue::Bool(false)),
         ]
+    );
+}
+
+/// An app with one notification for its latest message: a reply written for the chat
+/// it showed on the PC doesn't go to the one it shows on the phone by now.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reply_for_another_chat_than_the_notification_shows_is_refused() {
+    use nectarlink_core::{NotificationChatMessage, NotificationConversation};
+    use nectarlink_protocol::{
+        Envelope,
+        messages::{NotifyAction, NotifyActionChat, types},
+    };
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    grant_notification_access(&phone).await;
+    let chat = |title: &str, id: &str| {
+        let mut n = note("k", "com.chat", title, false);
+        n.conversation = Some(NotificationConversation {
+            v: 1,
+            id: Some(id.into()),
+            unnamed: false,
+            title: title.into(),
+            group: false,
+            avatar: None,
+            messages: vec![NotificationChatMessage {
+                sender: Some(title.into()),
+                text: format!("from {id}"),
+                time: 1_760_000_000_000,
+                self_sent: false,
+                avatar: None,
+            }],
+        });
+        n
+    };
+    phone.node.notification_posted(chat("Alex", "0|b")).await;
+    wait_for(&mut pc, "posted", |e| match e {
+        NodeEvent::NotificationPosted { device, notification } if *device == phone_id => {
+            assert_eq!(notification.conversation.as_ref().unwrap().id.as_deref(), Some("0|b"));
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+
+    let ask = |id: &str, action: &str, reply: Option<&str>, label: Option<&str>| {
+        let body = NotifyAction {
+            key: "k".into(),
+            action: action.into(),
+            reply: reply.map(str::to_owned),
+            chat: Some(NotifyActionChat { id: Some(id.into()), title: "Alex".into(), group: false }),
+            label: label.map(str::to_owned),
+        };
+        Envelope::new(types::NOTIFY_ACTION, &body).unwrap()
+    };
+    let asked = [
+        // Written while the PC still showed the other Alex.
+        ask("0|a", "0", Some("Hi"), None),
+        // The button in that place does something else now.
+        ask("0|b", "1", None, Some("Archive")),
+        ask("0|b", "0", Some("Hi"), None),
+    ];
+    for env in asked {
+        with_timeout("raw send", pc.node.send_raw(&phone_id, env)).await.expect("sent");
+    }
+    // The PC's own way there: it says which chat it showed.
+    let reply = pc.node.run_notification_action(phone_id, "k".into(), "0".into(), Some("Hello".into()));
+    with_timeout("reply", reply).await.expect("the right chat");
+    let ran = phone.platform.actions.lock().unwrap().clone();
+    assert_eq!(
+        ran,
+        vec![("k".into(), "0".into(), Some("Hi".into())), ("k".into(), "0".into(), Some("Hello".into()))]
     );
 }

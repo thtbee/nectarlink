@@ -347,6 +347,8 @@ impl From<core::NotificationConversation> for NotificationConversation {
     fn from(c: core::NotificationConversation) -> Self {
         NotificationConversation {
             v: c.v,
+            id: c.id,
+            unnamed: c.unnamed,
             title: c.title,
             group: c.group,
             avatar: c.avatar,
@@ -359,6 +361,8 @@ impl From<NotificationConversation> for core::NotificationConversation {
     fn from(c: NotificationConversation) -> Self {
         core::NotificationConversation {
             v: c.v,
+            id: c.id,
+            unnamed: c.unnamed,
             title: c.title,
             group: c.group,
             avatar: c.avatar,

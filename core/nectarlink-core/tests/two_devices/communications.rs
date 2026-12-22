@@ -765,6 +765,8 @@ async fn messaging_style_notifications_populate_unified_chat_threads_and_reply()
     wa_note.when = now_ms - 60_000;
     wa_note.conversation = Some(NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Maya Lin".into(),
         group: false,
         avatar: Some(vec![0xff, 0xd8, 1, 2]),

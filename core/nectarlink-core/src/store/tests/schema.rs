@@ -204,6 +204,8 @@ fn migrates_from_every_historical_schema_version_v1_through_v6_to_v7() {
             live: None,
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: "Sam".into(),
                 group: false,
                 avatar: None,
