@@ -59,3 +59,14 @@ updates:
       report-service:
         patterns: ["*"]
         update-types: [minor, patch]
+  # aqtinstall's packages, with their hashes. aqtinstall itself is a commit in
+  # action.yml, moved by hand.
+  - package-ecosystem: pip
+    directory: /.github/actions/install-qt
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      qt-download:
+        patterns: ["*"]

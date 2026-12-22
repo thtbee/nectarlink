@@ -35,6 +35,12 @@ run's symbols and names the function and line of each place in NectarLink's own 
 (`-Symbols <zip or folder>` for symbols already at hand, `-Arm64` for the Arm build). The
 report's version says which run: the Nightly or release run that published it.
 
+Qt comes from the copy CI saved, or is downloaded again when GitHub has dropped
+that (`.github/actions/install-qt`). The download uses `aqtinstall` at a fixed
+commit, its Python packages with fixed versions and hashes, and only takes
+files that match the SHA-256 `download.qt.io` gives for them, whichever mirror
+they come from (`.github/scripts/install_qt.py`).
+
 Each app's updater needs its own file and `SHA256SUMS.txt`: it only
 accepts an installer that `SHA256SUMS.txt` lists with a matching hash.
 Each Windows updater picks the installer for its own architecture, and each

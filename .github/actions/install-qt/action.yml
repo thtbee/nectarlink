@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: Install Qt
 description: >-
-  Restores Qt from this repository's cache and only runs install-qt-action
-  on a miss. The action's own cache first installs aqtinstall with pip (40
-  to 50 seconds, even on a hit) and keys on the runner's kernel version, so
-  each new runner image missed it. On Linux the job installs Qt's system
-  libraries itself, with its other packages.
+  Restores Qt from this repository's cache, or downloads it on a miss, with
+  aqtinstall and its Python packages pinned and every file checked against
+  Qt's own checksums (.github/scripts/install_qt.py). GitHub drops the least
+  used caches over 10 GB, so any run may have to download it. On Linux the job
+  installs Qt's system libraries itself, with its other packages.
 
 inputs:
   version:
@@ -21,50 +21,81 @@ inputs:
     description: Save Qt to the cache after a miss ("true" for pushes to main only, so other runs don't fill the cache)
     default: "false"
 
-  cached-only:
-    description: Fail on a miss instead of downloading ("true" for builds that get published, which use the Qt CI already tested)
-    default: "false"
-
 runs:
   using: composite
   steps:
     - name: Where Qt goes
       id: where
       shell: bash
+      env:
+        ARCH: ${{ inputs.arch }}
       run: |
-        # Where install-qt-action puts it: <RUNNER_WORKSPACE>/Qt.
         dir="$RUNNER_WORKSPACE/Qt"
         if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -w "$dir"); fi
         echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        # Qt for Windows ARM64 runs its tools from the x64 one: that part comes
+        # from the x64 jobs' cache, and only the ARM64 part is downloaded.
+        case "$ARCH" in *_cross_compiled) echo "cached=win64_msvc2022_64" ;; *) echo "cached=$ARCH" ;; esac >> "$GITHUB_OUTPUT"
     - name: Restore Qt
       id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ steps.where.outputs.dir }}
-        key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ inputs.arch }}-v1
-    - name: Only the saved Qt
-      if: steps.cache.outputs.cache-hit != 'true' && inputs.cached-only == 'true'
-      shell: bash
-      run: |
-        echo "::error::No saved Qt for this target. Run CI on main once (it saves Qt), then start this build again."
-        exit 1
-    - name: Download Qt
-      if: steps.cache.outputs.cache-hit != 'true'
-      uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ steps.where.outputs.cached }}-v2
+    # The version the hashes in requirements.txt are for. Not on PATH: the
+    # build's own scripts keep the runner's Python.
+    - name: Python for aqtinstall
+      id: python
+      if: steps.cache.outputs.cache-hit != 'true' || steps.where.outputs.cached != inputs.arch
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
-        version: ${{ inputs.version }}
-        host: ${{ inputs.host }}
-        target: desktop
-        arch: ${{ inputs.arch }}
-        cache: false
-        install-deps: false
-        # Qt 6.12's repository layout needs a current aqtinstall, pinned to a commit. The Python
-        # packages it needs aren't pinned, so builds that get published never come here (cached-only).
-        aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
-    # What install-qt-action sets after an install (its "Post-process
-    # installed Qt"), for a restored Qt.
-    - name: Set up the restored Qt
-      if: steps.cache.outputs.cache-hit == 'true'
+        python-version: "3.14"
+        update-environment: false
+    - name: Download Qt
+      if: steps.cache.outputs.cache-hit != 'true' || steps.where.outputs.cached != inputs.arch
+      shell: bash
+      env:
+        # Qt 6.12's repository layout needs a newer aqtinstall than the last release.
+        AQT_COMMIT: 5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+        PYTHON: ${{ steps.python.outputs.python-path }}
+        ACTION: ${{ github.action_path }}
+        QT_DIR: ${{ steps.where.outputs.dir }}
+        VERSION: ${{ inputs.version }}
+        HOST: ${{ inputs.host }}
+        ARCH: ${{ inputs.arch }}
+      run: |
+        set -euo pipefail
+        native() { if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$1"; else printf '%s\n' "$1"; fi; }
+        posix() { if [ "$RUNNER_OS" = Windows ]; then cygpath -u "$1"; else printf '%s\n' "$1"; fi; }
+        # Servers have bad moments; what arrives is checked each time.
+        retry() { for wait in 5 20 60; do "$@" && return; sleep "$wait"; done; "$@"; }
+        action=$(posix "$ACTION")
+        python=$(posix "$PYTHON")
+        # Where this Python keeps its library, as setup-python would set for the job.
+        if [ "$RUNNER_OS" = Linux ]; then export LD_LIBRARY_PATH="$(dirname "$python")/../lib"; fi
+        work="$(posix "$RUNNER_TEMP")/aqt"
+        rm -rf "$work"
+        mkdir -p "$work"
+
+        # By commit, and run from its source: nothing is built or installed.
+        git init -q "$work/source"
+        retry git -C "$work/source" fetch -q --depth 1 https://github.com/miurahr/aqtinstall.git "$AQT_COMMIT"
+        git -C "$work/source" checkout -q FETCH_HEAD
+        [ "$(git -C "$work/source" rev-parse HEAD)" = "$AQT_COMMIT" ]
+
+        retry "$python" -m pip install --disable-pip-version-check --quiet --upgrade --target "$(native "$work/packages")" \
+          --require-hashes --only-binary :all: --no-deps -r "$(native "$action/requirements.txt")"
+
+        separator=:
+        if [ "$RUNNER_OS" = Windows ]; then separator=";"; fi
+        export PYTHONPATH="$(native "$work/source")$separator$(native "$work/packages")"
+        script=$(native "$action/../../scripts/install_qt.py")
+        cd "$work"
+        # --autodesktop adds the x64 Qt to the ARM64 one when it isn't there yet.
+        retry "$python" "$script" install-qt "$HOST" desktop "$VERSION" "$ARCH" --autodesktop --outputdir "$QT_DIR"
+        cd - > /dev/null
+        rm -rf "$work"
+    - name: Set up Qt
       shell: bash
       env:
         QT_DIR: ${{ steps.where.outputs.dir }}
@@ -73,7 +104,7 @@ runs:
         ARCH: ${{ inputs.arch }}
       run: |
         set -euo pipefail
-        # aqtinstall's directory for each arch, as install-qt-action works it out.
+        # aqtinstall's directory for each arch.
         case "$HOST:$ARCH" in
           linux*:linux_*) arch_dir=${ARCH#linux_} ;;
           mac:clang_64) arch_dir=macos ;;
@@ -86,7 +117,7 @@ runs:
         if [ "$RUNNER_OS" = Windows ]; then root=$(cygpath -u "$root"); fi
         qt="$root/$VERSION/$arch_dir"
         if [ ! -d "$qt/bin" ]; then
-          echo "::error::The restored Qt has no $qt/bin"
+          echo "::error::Qt has no $qt/bin"
           exit 1
         fi
         native "$qt/bin" >> "$GITHUB_PATH"
@@ -108,9 +139,10 @@ runs:
             fi
           fi
         } >> "$GITHUB_ENV"
-        echo "Qt restored to $(native "$qt")"
+        echo "Qt is in $(native "$qt")"
     - name: Save Qt
-      if: steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true'
+      # Not with the ARM64 part in it, which would go under the x64 one's name.
+      if: steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true' && steps.where.outputs.cached == inputs.arch
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ steps.where.outputs.dir }}

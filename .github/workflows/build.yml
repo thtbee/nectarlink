@@ -77,7 +77,8 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       # Nightly and Canary reuse the dependencies CI compiled on main in the job
-      # of the same kind (ci.yml, the same shared-key), and save nothing. A
+      # of the same kind, if it keeps them (ci.yml, the same shared-key), and
+      # save nothing. A
       # release compiles everything itself.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -90,7 +91,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_64
-          cached-only: "true"
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -163,7 +163,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_arm64_cross_compiled
-          cached-only: "true"
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -230,9 +229,9 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ matrix.arch == 'x86_64' && !startsWith(github.ref, 'refs/tags/') }}
         with:
-          shared-key: app-release-linux-${{ matrix.arch == 'x86_64' && 'x64' || 'arm64' }}
+          shared-key: app-release-linux-x64
           save-if: false
       - name: Install system build dependencies
         run: |
@@ -260,7 +259,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: ${{ matrix.qt_host }}
           arch: ${{ matrix.qt_arch }}
-          cached-only: "true"
       - name: Install appimagetool and the AppImage runtime (pinned, checked)
         env:
           ARCH: ${{ matrix.arch }}
@@ -434,11 +432,6 @@ jobs:
         run: bash .github/scripts/set-version.sh "$VERSION"
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        with:
-          shared-key: core-ubuntu-24.04-arm
-          save-if: false
       - name: Build the CLI
         run: cargo build --locked --release -p nectarlink-cli
       - name: Check and package the CLI
@@ -606,7 +599,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: mac
           arch: clang_64
-          cached-only: "true"
       - name: Build
         env:
           # As build-dmg.sh sets it: Info.plist's LSMinimumSystemVersion.
@@ -643,7 +635,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: mac
           arch: clang_64
-          cached-only: "true"
       # Where build-dmg.sh looks for them; with both there it compiles neither.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:

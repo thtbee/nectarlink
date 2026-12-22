@@ -550,7 +550,7 @@ fn find_lrelease() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    // Next to qmake, or in the Qt that install-qt-action and aqt set up.
+    // Next to qmake, or in the Qt that aqt set up (CI too).
     let qt_bins = [
         std::env::var_os("QMAKE").map(PathBuf::from).and_then(|q| q.parent().map(Path::to_path_buf)),
         std::env::var_os("QT_ROOT_DIR").map(|root| PathBuf::from(root).join("bin")),

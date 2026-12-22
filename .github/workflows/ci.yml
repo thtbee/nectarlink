@@ -30,6 +30,11 @@ env:
   # The crates that build without Qt or the Android NDK.
   CORE_CRATES: -p nectarlink-protocol -p nectarlink-feed-signature -p nectarlink-core -p nectarlink-actions -p nectarlink-mcp -p nectarlink-ffi -p nectarlink-cli -p nectarlink-adb -p nectarlink-desktop-logic -p xtask
 
+# GitHub keeps 10 GB of caches and drops the least used beyond that, which was
+# always something a job still wanted. So only what speeds up the slowest
+# required jobs, and Canary and Nightly, is saved, and only by pushes to main:
+# together under 8 GB. The Core, Android core and Linux ARM64 jobs finish long
+# before the others without one.
 jobs:
   # What the change touches (ci_surfaces.py), so a pull request builds only
   # the parts of the project it reaches. A push to main builds everything
@@ -123,12 +128,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          # build.yml's ARM64 CLI reads ubuntu-24.04-arm's.
-          shared-key: core-${{ matrix.os }}
-          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Format
         if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all --check
@@ -396,7 +395,6 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: windows
           arch: win64_msvc2022_arm64_cross_compiled
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -524,6 +522,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: matrix.arch == 'x64'
         with:
           # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -548,7 +547,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
           # The same packages in both Linux app jobs, which share this cache.
-          # The second group is what install-qt-action installs for Qt.
+          # The second group is what Qt needs.
           sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
             pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libx11-dev \
             ffmpeg libavcodec-dev libavutil-dev libopenh264-dev qt6-l10n-tools libpam0g-dev \
@@ -577,7 +576,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-pam-unlock --all-targets -- -D warnings
       - name: Tests
@@ -643,9 +642,10 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: matrix.arch == 'x64'
         with:
           # One cache per release build: Canary and Nightly (build.yml) read it too.
-          shared-key: app-release-linux-${{ matrix.arch }}
+          shared-key: app-release-linux-x64
           # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Where the system packages are cached
@@ -669,7 +669,7 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
           # The same packages in both Linux app jobs, which share this cache.
-          # The second group is what install-qt-action installs for Qt.
+          # The second group is what Qt needs.
           sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
             pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libx11-dev \
             ffmpeg libavcodec-dev libavutil-dev libopenh264-dev qt6-l10n-tools libpam0g-dev \
@@ -698,7 +698,7 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Release build
         run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-cli
       - name: The release build has no dev-only QML loading
@@ -794,18 +794,12 @@ jobs:
         run: |
           rustup show active-toolchain || rustup toolchain install
           rustup target add "$TARGET"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: android-core-${{ matrix.abi }}
-          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
         uses: ./.github/actions/install-cargo-ndk
       # A pull request's Android build isn't shipped: without LTO and with
       # parallel code generation its Rust builds in 4.5 minutes instead of 6,
       # even though every crate rebuilds for the changed profile. main and
-      # the release workflow keep the real profile. Set after rust-cache,
-      # which keys on CARGO_* variables, so the cache main saved still restores.
+      # the release workflow keep the real profile.
       - name: Quicker Android builds for pull requests
         if: needs.changes.outputs.fast_profile == 'true'
         run: |
@@ -870,7 +864,10 @@ jobs:
           # Command-line tools 23.0: older versions don't list platform 37.1.
           cmdline-tools-version: "16111833"
           packages: "platforms;android-37.1 ndk;30.0.16248370"
+      # One Gradle cache for both Android jobs: the store job saves it.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
       # The GitHub build, as published (the Play build is android-stores). The
       # tests that need a phone or emulator are only compiled here; they're run
       # before a release (docs/technical/releasing.md).
@@ -986,8 +983,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: tools/report-worker/package-lock.json
+          package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - name: Types
         run: npx tsc --noEmit
