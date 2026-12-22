@@ -96,7 +96,7 @@ API_AVAILABLE(macos(13.0))
     if (numFrames <= 0)
         return;
 
-    CMBlockBufferRef blockBuffer = nullptr;
+    // The size first, without a block buffer: each one handed out is retained.
     size_t ablSize = 0;
     OSStatus status = CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(
         sampleBuffer,
@@ -106,12 +106,11 @@ API_AVAILABLE(macos(13.0))
         nullptr,
         nullptr,
         0,
-        &blockBuffer);
-    if (status != noErr || ablSize == 0) {
-        if (blockBuffer)
-            CFRelease(blockBuffer);
+        nullptr);
+    if (status != noErr || ablSize == 0)
         return;
-    }
+
+    CMBlockBufferRef blockBuffer = nullptr;
 
     std::vector<uint8_t> ablStorage(ablSize);
     auto *abl = reinterpret_cast<AudioBufferList *>(ablStorage.data());
