@@ -51,7 +51,7 @@ mod com {
         core::{BOOL, GUID, HRESULT, IUnknown, Interface, Ref, implement},
     };
 
-    use crate::provider::{ACTIVE_OBJECTS, ObjectGuard};
+    use crate::provider::{ACTIVE_OBJECTS, ObjectGuard, guarded, one_less};
 
     /// CLSID of the NectarLink unlock credential provider.
     pub const CLSID_NECTARLINK_UNLOCK: GUID = GUID::from_u128(0xbc7b4bcf_b24c_4c5b_9e55_cb09e19a8799);
@@ -68,27 +68,29 @@ mod com {
             riid: *const GUID,
             object: *mut *mut std::ffi::c_void,
         ) -> windows::core::Result<()> {
-            if object.is_null() {
-                return Err(E_POINTER.into());
-            }
-            // SAFETY: checked non-null.
-            unsafe { *object = std::ptr::null_mut() };
-            if !outer.is_null() {
-                return Err(CLASS_E_NOAGGREGATION.into());
-            }
-            if riid.is_null() {
-                return Err(E_INVALIDARG.into());
-            }
-            let provider: IUnknown = crate::provider::provider().cast()?;
-            // SAFETY: `riid` and `object` are valid per the checks above.
-            unsafe { provider.query(riid, object).ok() }
+            guarded(|| {
+                if object.is_null() {
+                    return Err(E_POINTER.into());
+                }
+                // SAFETY: checked non-null.
+                unsafe { *object = std::ptr::null_mut() };
+                if !outer.is_null() {
+                    return Err(CLASS_E_NOAGGREGATION.into());
+                }
+                if riid.is_null() {
+                    return Err(E_INVALIDARG.into());
+                }
+                let provider: IUnknown = crate::provider::provider().cast()?;
+                // SAFETY: `riid` and `object` are valid per the checks above.
+                unsafe { provider.query(riid, object).ok() }
+            })
         }
 
         fn LockServer(&self, lock: BOOL) -> windows::core::Result<()> {
             if lock.as_bool() {
                 ACTIVE_OBJECTS.fetch_add(1, Ordering::Relaxed);
             } else {
-                ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+                one_less();
             }
             Ok(())
         }
@@ -164,6 +166,8 @@ mod com {
                 assert_eq!((count, auto.as_bool()), (0, false));
             }
             drop(provider);
+            // SAFETY: a plain COM call; one more unlock than there were locks.
+            unsafe { factory.LockServer(false) }.unwrap();
             drop(factory);
             assert_eq!(DllCanUnloadNow(), S_OK);
 

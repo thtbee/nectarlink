@@ -4,22 +4,50 @@ use super::*;
 
 // ---- The pipe the credential provider asks on ----
 
-/// Starts serving the unlock pipe if the credential provider is registered, the
-/// signed-in user is set up with a phone, and it isn't served yet. The lock screen
-/// offers the tile only while the pipe is served, so other accounts on this PC,
-/// and this one before setting up, never see it.
+/// Serves the unlock pipe while the credential provider is registered and the
+/// signed-in user is set up with a phone; stops when no phone is left. Called
+/// whenever that may have changed. The lock screen offers the tile only while
+/// the pipe is served, so other accounts on this PC, and this one before setting
+/// up, never see it.
 pub fn serve() {
-    if !is_registered() || !enrolled_with_any() || SERVING.swap(true, Ordering::SeqCst) {
+    if !is_registered() || !enrolled_with_any() {
+        stop_serving();
         return;
     }
+    if SERVING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    UNUSED.store(false, Ordering::SeqCst);
     let started = std::thread::Builder::new().name("unlock-pipe".into()).spawn(|| {
-        if let Err(e) = run_pipe() {
-            tracing::warn!(error = %e, "unlock pipe stopped");
+        let ended = run_pipe();
+        SERVING.store(false, Ordering::SeqCst);
+        match ended {
+            // Nobody was set up. Someone may be by now.
+            Ok(()) => serve(),
+            Err(e) => tracing::warn!(error = %e, "unlock pipe stopped"),
         }
-        SERVING.store(false, Ordering::SeqCst);
     });
-    if started.is_err() {
-        SERVING.store(false, Ordering::SeqCst);
+    match started {
+        Ok(thread) => *THREAD.lock().unwrap_or_else(|e| e.into_inner()) = Some(thread),
+        Err(_) => SERVING.store(false, Ordering::SeqCst),
+    }
+}
+
+/// The thread that serves the pipe.
+static THREAD: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
+/// Nobody is set up any more: the thread looks, and ends.
+static UNUSED: AtomicBool = AtomicBool::new(false);
+
+fn stop_serving() {
+    use std::os::windows::io::AsRawHandle;
+    if !SERVING.load(Ordering::SeqCst) {
+        return;
+    }
+    UNUSED.store(true, Ordering::SeqCst);
+    if let Some(thread) = THREAD.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        // It waits for the lock screen to connect, which may be hours away.
+        // SAFETY: the handle of a thread whose `JoinHandle` is alive here.
+        let _ = unsafe { CancelSynchronousIo(HANDLE(thread.as_raw_handle())) };
     }
 }
 
@@ -106,11 +134,19 @@ fn run_pipe() -> Result<(), String> {
     // Only once there's a pipe to answer on: no watcher left behind otherwise.
     watch_first_unlock(session, &user);
     loop {
+        if UNUSED.swap(false, Ordering::SeqCst) && !enrolled_with_any() {
+            tracing::info!("unlock pipe: no phone is set up any more");
+            return Ok(());
+        }
         // SAFETY: a valid server handle; blocks until a client connects.
         // A client that connected before this call is ERROR_PIPE_CONNECTED: fine.
         if let Err(e) = unsafe { ConnectNamedPipe(pipe.0, None) }
             && e.code() != ERROR_PIPE_CONNECTED.to_hresult()
         {
+            // `stop_serving` ended the wait.
+            if e.code() == ERROR_OPERATION_ABORTED.to_hresult() {
+                continue;
+            }
             return Err(format!("ConnectNamedPipe failed: {}", e.message()));
         }
         serve_one(pipe.0, session, &user);
@@ -129,10 +165,13 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
     if unsafe { ReadFile(pipe, Some(&mut request), Some(&mut read), None) }.is_err() {
         return;
     }
+    // Only this question, which no password answers, takes a caller for LogonUI
+    // because it just was.
+    let only_looks = &request[..read as usize] == wire::PEEK_PHONE_REQUEST;
     let mut client = 0u32;
     // SAFETY: a connected server handle.
     if unsafe { GetNamedPipeClientProcessId(pipe, &mut client) }.is_err()
-        || !is_logonui(pipe, client, session)
+        || !is_logonui(pipe, client, session, only_looks)
     {
         tracing::warn!("unlock pipe: refused a caller that isn't this session's LogonUI");
         return;
@@ -225,6 +264,8 @@ fn forget_rejected(user: &str) {
                 persistent: false,
             });
         }
+        // The tile goes with the last one.
+        let _ = tokio::task::spawn_blocking(serve).await;
     });
 }
 

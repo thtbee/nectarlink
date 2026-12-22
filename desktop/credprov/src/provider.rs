@@ -11,18 +11,24 @@
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
-        Arc, Mutex,
+        Arc, Condvar, Mutex, Once,
         atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering},
     },
+    time::{Duration, Instant},
 };
 
 use windows::{
     Win32::{
-        Foundation::{E_INVALIDARG, E_NOTIMPL, E_POINTER, E_UNEXPECTED, NTSTATUS},
+        Foundation::{E_INVALIDARG, E_NOTIMPL, E_POINTER, E_UNEXPECTED, HMODULE, NTSTATUS},
         Globalization::GetUserDefaultUILanguage,
         Graphics::Gdi::{BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateDIBSection, DIB_RGB_COLORS, HBITMAP},
         Storage::EnhancedStorage::PKEY_Identity_QualifiedUserName,
-        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoTaskMemAlloc, CoTaskMemFree, CoUninitialize},
+        System::{
+            Com::{COINIT_MULTITHREADED, CoInitializeEx, CoTaskMemAlloc, CoTaskMemFree, CoUninitialize},
+            LibraryLoader::{
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, GET_MODULE_HANDLE_EX_FLAG_PIN, GetModuleHandleExW,
+            },
+        },
         UI::Shell::{
             CPFG_CREDENTIAL_PROVIDER_LABEL, CPFG_CREDENTIAL_PROVIDER_LOGO, CPFIS_NONE, CPFS_DISPLAY_IN_BOTH,
             CPFS_DISPLAY_IN_SELECTED_TILE, CPFT_LARGE_TEXT, CPFT_SMALL_TEXT, CPFT_SUBMIT_BUTTON,
@@ -69,8 +75,14 @@ impl Default for ObjectGuard {
 
 impl Drop for ObjectGuard {
     fn drop(&mut self) {
-        ACTIVE_OBJECTS.fetch_sub(1, Ordering::Relaxed);
+        one_less();
     }
+}
+
+/// Counts one object or lock less, never below none: a lock LogonUI lets go of
+/// twice would otherwise keep the DLL loaded for good.
+pub fn one_less() {
+    let _ = ACTIVE_OBJECTS.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1));
 }
 
 const FIELD_TITLE: u32 = 0;
@@ -110,14 +122,14 @@ fn tile_bitmap() -> windows::core::Result<HBITMAP> {
 }
 
 /// Runs `f`, turning a panic into `E_UNEXPECTED` instead of unwinding into LogonUI.
-fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
+pub fn guarded<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(E_UNEXPECTED.into()))
 }
 
 fn say(t: Text) -> &'static str {
     // SAFETY: no arguments; returns the user's UI language ID.
     let lang = unsafe { GetUserDefaultUILanguage() };
-    text::get(t, lang & 0x3ff)
+    text::get(t, lang)
 }
 
 fn dup(s: &str) -> windows::core::Result<PWSTR> {
@@ -139,12 +151,78 @@ fn take(p: PWSTR) -> Option<String> {
 
 // ---- The provider ----
 
-struct PhoneWatch(Arc<AtomicBool>);
+/// The thread that watches for a phone asking to unlock, between `Advise` and
+/// `UnAdvise`. Dropped, it stops.
+struct PhoneWatch(Arc<Watch>);
+
+struct Watch {
+    on: Mutex<bool>,
+    stopped: Condvar,
+    /// Held while the thread calls LogonUI back.
+    calling: Mutex<()>,
+}
+
+impl Watch {
+    fn new() -> Watch {
+        Watch { on: Mutex::new(true), stopped: Condvar::new(), calling: Mutex::new(()) }
+    }
+
+    fn is_on(&self) -> bool {
+        *self.on.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Waits for `time`, or until it's stopped.
+    fn rest(&self, time: Duration) {
+        let on = self.on.lock().unwrap_or_else(|e| e.into_inner());
+        drop(self.stopped.wait_timeout_while(on, time, |on| *on));
+    }
+
+    /// Calls LogonUI with `call`, unless it's stopped by now.
+    fn call(&self, call: impl FnOnce() -> bool) -> bool {
+        let _calling = self.calling.lock().unwrap_or_else(|e| e.into_inner());
+        self.is_on() && call()
+    }
+
+    /// Nothing calls LogonUI any more once this returns, but for a call that
+    /// doesn't end: LogonUI's own thread is here, and the call may need it, so
+    /// waiting for it without end could lock the lock screen up.
+    fn stop(&self) {
+        *self.on.lock().unwrap_or_else(|e| e.into_inner()) = false;
+        self.stopped.notify_all();
+        let until = Instant::now() + LAST_CALL;
+        while self.calling.try_lock().is_err() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// How long `UnAdvise` waits for a call to LogonUI that's under way.
+const LAST_CALL: Duration = Duration::from_millis(250);
+/// How often a phone's request is looked for.
+const LOOK_EVERY: Duration = Duration::from_millis(350);
 
 impl Drop for PhoneWatch {
     fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
+        self.0.stop();
     }
+}
+
+/// Keeps this DLL loaded as long as LogonUI runs, which is until the PC is
+/// unlocked: the watching thread is still in its code for a moment after it
+/// counted itself out.
+fn stay_loaded() {
+    static PINNED: Once = Once::new();
+    PINNED.call_once(|| {
+        let mut module = HMODULE::default();
+        // SAFETY: an address in this module, and a valid out pointer.
+        let _ = unsafe {
+            GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                PCWSTR(stay_loaded as *const () as *const u16),
+                &mut module,
+            )
+        };
+    });
 }
 
 #[implement(ICredentialProvider, ICredentialProviderSetUserArray)]
@@ -218,8 +296,9 @@ impl ICredentialProvider_Impl for Provider_Impl {
                 note!("phone unlock: could not share the sign-in callback");
                 return Ok(());
             };
-            let alive = Arc::new(AtomicBool::new(true));
-            let thread_alive = alive.clone();
+            stay_loaded();
+            let phone_watch = Arc::new(Watch::new());
+            let thread_watch = phone_watch.clone();
             let auto = self.auto_unlock.clone();
             let guard = ObjectGuard::new();
             if std::thread::Builder::new()
@@ -232,12 +311,20 @@ impl ICredentialProvider_Impl for Provider_Impl {
                     }
                     if let Ok(events) = events.resolve() {
                         let mut announced = false;
-                        while thread_alive.load(Ordering::Acquire) {
-                            if let Ok(ready) = pipe::phone_request_waiting() {
-                                if ready && !announced && thread_alive.load(Ordering::Acquire) {
-                                    auto.store(true, Ordering::Release);
-                                    // SAFETY: agile reference resolved in our initialized apartment.
-                                    announced = unsafe { events.CredentialsChanged(context) }.is_ok();
+                        let mut account = None;
+                        while thread_watch.is_on() {
+                            // Who's signed in doesn't change while it's locked.
+                            if account.is_none() {
+                                account = pipe::account().ok();
+                            }
+                            let ready = account.as_ref().map(pipe::phone_request_waiting);
+                            if let Some(Ok(ready)) = ready {
+                                if ready && !announced {
+                                    announced = thread_watch.call(|| {
+                                        auto.store(true, Ordering::Release);
+                                        // SAFETY: agile reference resolved in our initialized apartment.
+                                        unsafe { events.CredentialsChanged(context) }.is_ok()
+                                    });
                                     if !announced {
                                         auto.store(false, Ordering::Release);
                                     }
@@ -246,7 +333,7 @@ impl ICredentialProvider_Impl for Provider_Impl {
                                     auto.store(false, Ordering::Release);
                                 }
                             }
-                            std::thread::sleep(std::time::Duration::from_millis(350));
+                            thread_watch.rest(LOOK_EVERY);
                         }
                     }
                     drop(events);
@@ -255,7 +342,7 @@ impl ICredentialProvider_Impl for Provider_Impl {
                 })
                 .is_ok()
             {
-                *watch = Some(PhoneWatch(alive));
+                *watch = Some(PhoneWatch(phone_watch));
             }
             Ok(())
         })
@@ -456,13 +543,21 @@ impl Credential {
         }
         // NectarLink hands over the password sealed to the machine key, which only
         // SYSTEM (this process) can open; it never has the password itself.
-        let opened = crate::system_seal::open_machine_key().and_then(|key| {
-            let opened = crate::system_seal::open(key, &self.sid, &password);
-            crate::system_seal::close_key(key);
-            opened
-        });
+        let Some(key) = crate::system_seal::open_machine_key() else {
+            wire::wipe(&mut password);
+            return Err(Text::Failed);
+        };
+        let opened = crate::system_seal::open(key, &self.sid, &password);
+        crate::system_seal::close_key(key);
         wire::wipe(&mut password);
         let Some(mut password) = opened else {
+            // Sealed to a key this PC no longer has: unlocking was turned off and
+            // on again, by another account too. It never opens again, so
+            // NectarLink forgets it and says to set it up again.
+            note!("unlock: the password is sealed to another key");
+            if let Err(e) = pipe::tell_rejected(&self.sid) {
+                note!("couldn't tell NectarLink the password can't be opened: {e}");
+            }
             return Err(Text::Failed);
         };
         let mut wide = Vec::with_capacity(password.len() + 1);
@@ -728,6 +823,33 @@ mod tests {
         assert_eq!((info.bmWidth, info.bmHeight, info.bmBitsPixel), (128, 128, 32));
         let provider = ComObject::new(Provider::new());
         assert_eq!(Provider_Impl::GetFieldDescriptorCount(&provider).unwrap(), FIELD_COUNT);
+    }
+
+    #[test]
+    fn a_stopped_watch_calls_nobody_and_a_stuck_call_holds_nothing_up() {
+        let watch = Arc::new(Watch::new());
+        assert!(watch.call(|| true));
+        let (started, wait_started) = std::sync::mpsc::channel();
+        let (end, wait_end) = std::sync::mpsc::channel::<()>();
+        let stuck = {
+            let watch = watch.clone();
+            std::thread::spawn(move || {
+                watch.call(|| {
+                    started.send(()).unwrap();
+                    wait_end.recv().is_ok()
+                })
+            })
+        };
+        wait_started.recv().unwrap();
+        let before = Instant::now();
+        watch.stop();
+        assert!(before.elapsed() < Duration::from_secs(5), "it gives up on a call that doesn't end");
+        end.send(()).unwrap();
+        assert!(stuck.join().unwrap());
+        assert!(!watch.call(|| panic!("not once it's stopped")));
+        let before = Instant::now();
+        watch.rest(Duration::from_secs(30));
+        assert!(before.elapsed() < Duration::from_secs(5), "and it doesn't rest");
     }
 
     #[test]

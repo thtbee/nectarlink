@@ -116,7 +116,11 @@ pub fn this_session_locked() -> bool {
 /// it reads the client's token while impersonating it at identification level
 /// (all the credential provider allows) instead. Call after reading from the
 /// pipe: Windows impersonates a client only once it has written.
-pub(super) fn is_logonui(pipe: HANDLE, pid: u32, session: u32) -> bool {
+///
+/// The lock screen asks three times a second whether a phone wants to unlock.
+/// For that (`only_looks`), a process that was LogonUI seconds ago still is:
+/// finding its name takes a list of every process on the PC.
+pub(super) fn is_logonui(pipe: HANDLE, pid: u32, session: u32, only_looks: bool) -> bool {
     // From the pipe, not the process: asking for a SYSTEM process's session
     // needs a handle to it, which this app can't have.
     let mut their_session = u32::MAX;
@@ -129,12 +133,22 @@ pub(super) fn is_logonui(pipe: HANDLE, pid: u32, session: u32) -> bool {
         tracing::warn!("unlock pipe: the caller isn't SYSTEM");
         return false;
     }
+    let mut known = KNOWN_LOGONUI.lock().unwrap_or_else(|e| e.into_inner());
+    if only_looks && known.is_some_and(|(id, at)| id == pid && at.elapsed() < KNOWN_FOR) {
+        return true;
+    }
+    *known = None;
     if !process_name(pid).is_some_and(|name| name.eq_ignore_ascii_case("logonui.exe")) {
         tracing::warn!("unlock pipe: the caller isn't LogonUI");
         return false;
     }
+    *known = Some((pid, Instant::now()));
     true
 }
+
+/// The process last found to be LogonUI, and when.
+static KNOWN_LOGONUI: Mutex<Option<(u32, Instant)>> = Mutex::new(None);
+const KNOWN_FOR: Duration = Duration::from_secs(10);
 
 /// Whether the pipe's client runs as SYSTEM.
 fn client_is_system(pipe: HANDLE) -> bool {

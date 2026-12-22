@@ -1097,6 +1097,10 @@ impl qobject::AppController {
     fn unlock_toggled(qt: CxxQtThread<qobject::AppController>, id: DeviceId, on: bool) {
         use crate::platform::unlock;
         let Some(node) = core_host::node() else { return };
+        if !on {
+            // The lock screen's tile goes with the last phone set up.
+            unlock::serve();
+        }
         let others_on = node.paired_devices().unwrap_or_default().iter().any(|d| {
             d.id != id
                 && node
