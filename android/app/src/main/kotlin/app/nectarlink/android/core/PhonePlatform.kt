@@ -452,7 +452,8 @@ internal class PhonePlatform(
             if (Elevated.shouldNotifyBlockedAppWindow(pcId, session)) {
                 onAppWindowInputBlocked(pcId, session)
             }
-            return appWindows.input(pcId, session, input)
+            InputService.behindEdits { appWindows.input(pcId, session, input) }
+            return
         }
         if (input is MirrorInputEvent.Key) {
             when (input.key) {
@@ -475,6 +476,11 @@ internal class PhonePlatform(
             InputService.typeOr(typed.text) { Elevated.takesInput(InputService.running) && Elevated.handle(typed) }
             return
         }
+        InputService.behindEdits { screenInput(input) }
+    }
+
+    /** The PC's input on the phone's screen, by the helper or Assist. */
+    private fun screenInput(input: MirrorInputEvent) {
         // A phone that refuses the helper's taps (Xiaomi without USB debugging (Security
         // settings), #1288) gets them through Assist when it's on.
         if (!Elevated.takesInput(InputService.running) || !Elevated.handle(input)) {

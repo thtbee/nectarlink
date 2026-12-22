@@ -93,7 +93,8 @@ pub fn keyboard_paste(device: DeviceId) {
 }
 
 /// The PC's mouse, keyboard, and gamepad on a mirrored screen or app window,
-/// sent in order. A HarmonyOS phone set up for HDC gets it that way (#541).
+/// sent in order: accented text waits a moment in the queue for what comes
+/// with it ([`typed`]). A HarmonyOS phone set up for HDC gets it that way (#541).
 pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
     if crate::hdc::controls(&window) {
         crate::hdc::input(window, input);
@@ -106,11 +107,23 @@ pub fn input(window: Window, input: nectarlink_core::MirrorInput) {
         let (queue, mut inputs) =
             tokio::sync::mpsc::unbounded_channel::<(Window, nectarlink_core::MirrorInput)>();
         core_host::spawn(async move {
-            while let Some((window, input)) = inputs.recv().await {
-                if let Some(node) = core_host::node()
-                    && let Err(e) = node.mirror_input(window.device, window.session, input).await
-                {
-                    tracing::debug!(error = %e, "input didn't reach the phone");
+            let mut typed = typed::Typed::default();
+            loop {
+                let next = match typed.due() {
+                    Some(due) => tokio::time::timeout_at(due.into(), inputs.recv()).await.ok(),
+                    None => Some(inputs.recv().await),
+                };
+                let ready = match next {
+                    Some(Some((window, input))) => typed.take(window, input, Instant::now()),
+                    Some(None) => return,
+                    None => typed.flush(Instant::now()).into_iter().collect(),
+                };
+                for (window, input) in ready {
+                    if let Some(node) = core_host::node()
+                        && let Err(e) = node.mirror_input(window.device, window.session, input).await
+                    {
+                        tracing::debug!(error = %e, "input didn't reach the phone");
+                    }
                 }
             }
         });

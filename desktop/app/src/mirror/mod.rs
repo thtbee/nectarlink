@@ -177,6 +177,7 @@ mod input;
 mod record;
 mod recording;
 mod state;
+mod typed;
 mod window;
 
 pub use apps::*;

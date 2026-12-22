@@ -714,10 +714,19 @@ class InputService : AccessibilityService() {
         /** Whether the user turned it on (and Android has it running). */
         val running: Boolean get() = instance != null
 
+        /** What Assist still has to do on the main thread, and what waits behind it. */
+        private val order = EditOrder { step -> Handler(Looper.getMainLooper()).post(step) }
+
+        /**
+         * Runs [step], input for the helper, at once, or behind what Assist still has to
+         * write, so a plain letter or a tap never overtakes an accented one (#1645).
+         */
+        fun behindEdits(step: () -> Unit) = order.behind(step)
+
         /** Queue Send behind typed text. Keep a plain Enter in the same queue slot. */
         fun pressSend(display: Int?, otherwise: () -> Boolean): Boolean {
             val service = instance ?: return false
-            return service.main.post {
+            return order.queue {
                 if (!service.pressAction(display) && !otherwise()) {
                     service.handle(MirrorInputEvent.Key("enter"))
                 }
@@ -726,7 +735,7 @@ class InputService : AccessibilityService() {
 
         fun handle(input: MirrorInputEvent) {
             val service = instance ?: return
-            service.main.post { service.handle(input) }
+            order.queue { service.handle(input) }
         }
 
         /**
@@ -740,7 +749,7 @@ class InputService : AccessibilityService() {
                 otherwise(text)
                 return
             }
-            service.main.post { service.typeOrPaste(text, otherwise) }
+            order.queue { service.typeOrPaste(text, otherwise) }
         }
 
         /**
@@ -759,7 +768,7 @@ class InputService : AccessibilityService() {
                 otherwise(DisplayTypeResult.UNAVAILABLE)
                 return
             }
-            val posted = service.main.post {
+            val posted = order.queue {
                 val result = if (instance === service) {
                     service.typeOn(display, text)
                 } else {
@@ -780,7 +789,7 @@ class InputService : AccessibilityService() {
          */
         fun forgetTyping() {
             val service = instance ?: return
-            service.main.post { service.forgetFields() }
+            order.note { service.forgetFields() }
         }
 
         /** Applies [hidden] on the running service (must be called on the main thread). */

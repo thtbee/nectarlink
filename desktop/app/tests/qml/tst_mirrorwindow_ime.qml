@@ -45,7 +45,6 @@ Item {
                 mirror.requestActivate()
                 tryVerify(() => mirror.active)
                 video().preedit = ""
-                video().lastFlush = 0
                 video().forceActiveFocus()
                 tryVerify(() => video().activeFocus)
                 Mirror.texts = []
@@ -98,18 +97,6 @@ Item {
                 keyClick(Qt.Key_Backspace)
                 compare(Mirror.texts, ["你好", "a", "1"])
                 compare(Mirror.presses, ["backspace"])
-            }
-
-            function test_letters_rewritten_together_go_as_one_text() {
-                keyClick(Qt.Key_Backspace)
-                video().typeText("\u01b0")
-                video().typeText("\u01a1")
-                video().typeText("n")
-                compare(Mirror.texts, [], "held for a moment")
-                tryCompare(Mirror, "texts", ["\u01b0\u01a1n"])
-                video().typeText("\u1ee3")
-                keyClick(Qt.Key_Backspace)
-                compare(Mirror.texts, ["\u01b0\u01a1n", "\u1ee3"], "sent before the next Backspace")
             }
 
             function test_the_windows_own_shortcuts_still_work_while_composing() {
