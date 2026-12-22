@@ -75,6 +75,7 @@ Item {
         return ""
     }
     property bool replying: false
+    property alias replyText: input.text
     property bool canOpenApp: false
     // A text or call the app shows itself (Messages, Calls) when that's turned
     // on: clickable even where the phone's app can't open in a window.

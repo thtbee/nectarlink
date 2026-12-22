@@ -197,6 +197,30 @@ Item {
             compare(NotificationList.dismissCalls[1].key, "n2")
         }
 
+        // A thousand rows once meant a thousand items, and half a second's freeze.
+        function test_only_the_rows_near_the_view_are_made() {
+            setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
+            const rows = []
+            for (let i = 0; i < 300; i++)
+                rows.push({ deviceId: "dev-1", deviceName: "Pixel 9", key: "k" + i, appName: "App", title: "Note " + i, text: "Text", replyAction: "r" })
+            setRows(rows)
+            const list = findChild(page, "notificationsRepeater")
+            compare(list.count, 300)
+            verify(list.itemAt(0) !== null)
+            compare(list.itemAt(299), null)
+
+            // A reply half written is there again after scrolling away and back.
+            list.itemAt(0).replying = true
+            list.itemAt(0).replyText = "On my way"
+            list.positionViewAtEnd()
+            tryVerify(() => list.itemAtIndex(0) === null)
+            list.positionViewAtBeginning()
+            tryVerify(() => list.itemAt(0) !== null)
+            compare(list.itemAt(0).replyText, "On my way")
+            verify(list.itemAt(0).replying)
+            list.itemAt(0).replying = false
+        }
+
         function test_clear_all_asks_before_dismissing() {
             setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
             setRows([
