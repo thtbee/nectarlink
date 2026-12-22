@@ -222,7 +222,7 @@ impl DeleteReport {
 /// can't go to the trash waits for [`delete_untrashable`] or [`keep_untrashable`].
 pub fn delete_items(paths: Vec<String>, for_good: bool) {
     let picked: Vec<(String, String)> =
-        state(|s| paths.iter().filter_map(|p| s.find(p).map(|e| (p.clone(), e.name.clone()))).collect());
+        state(|s| s.find_all(&paths)).into_iter().map(|(path, entry)| (path, entry.name)).collect();
     run_delete(picked, for_good, false);
 }
 

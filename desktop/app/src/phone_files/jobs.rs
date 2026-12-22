@@ -94,15 +94,21 @@ pub(super) async fn read_to_file(
     let result: Result<(), Failed> = async {
         use tokio::io::AsyncWriteExt;
 
-        let (meta, mut recv) = node.storage_read_stream(device, remote, 0, None).await?;
+        // Stop counts at once, also while the phone says nothing.
+        let (meta, mut recv) = tokio::select! {
+            opened = node.storage_read_stream(device, remote, 0, None) => opened?,
+            () = stopped(stop) => return Err(Failed::Stopped),
+        };
         let mut file = open_exclusive_dest(root, dest, &mut created).await?;
         let mut written = 0u64;
-        while let Some(chunk) =
-            recv.read_chunk(STREAM_CHUNK).await.map_err(|e| Error::Network(e.to_string()))?
-        {
-            if stop.load(Ordering::Relaxed) {
-                return Err(Failed::Stopped);
-            }
+        let stopping = stopped(stop);
+        tokio::pin!(stopping);
+        loop {
+            let read = tokio::select! {
+                read = recv.read_chunk(STREAM_CHUNK) => read,
+                () = &mut stopping => return Err(Failed::Stopped),
+            };
+            let Some(chunk) = read.map_err(|e| Error::Network(e.to_string()))? else { break };
             written += chunk.len() as u64;
             if written > meta.length {
                 return Err(Error::Protocol("more bytes than announced".into()).into());
@@ -114,12 +120,8 @@ pub(super) async fn read_to_file(
             return Err(Error::Network("the file came in part".into()).into());
         }
         file.flush().await?;
-        let file = file.into_std().await;
-        if let Ok(ms) = u64::try_from(meta.modified) {
-            let _ = file.set_modified(std::time::UNIX_EPOCH + Duration::from_millis(ms));
-        }
-        drop(file);
-        nectarlink_core::mark_from_elsewhere(dest);
+        drop(file.into_std().await);
+        mark_and_date(dest, meta.modified);
         Ok(())
     }
     .await;
@@ -127,6 +129,18 @@ pub(super) async fn read_to_file(
         let _ = tokio::fs::remove_file(dest).await;
     }
     result
+}
+
+/// Marks a file from the phone as a download is, then gives it the phone's
+/// date (Unix ms): the other way round, the mark would count as a change now.
+pub(super) fn mark_and_date(path: &Path, modified: i64) {
+    nectarlink_core::mark_from_elsewhere(path);
+    let Ok(ms) = u64::try_from(modified) else { return };
+    let date = std::time::UNIX_EPOCH + Duration::from_millis(ms);
+    let set = std::fs::OpenOptions::new().write(true).open(path).and_then(|f| f.set_modified(date));
+    if let Err(e) = set {
+        tracing::debug!(error = %e, "can't keep a phone file's date");
+    }
 }
 
 /// Ensures `dir` (which must be `root` or inside `root`) exists one level at a
@@ -206,9 +220,48 @@ pub(super) async fn open_exclusive_dest(
 
 // ---- Open ----
 
-/// Where Open's copies wait for their app. Emptied when the app quits.
+/// Where Open's copies wait for their app. Emptied when the app quits and
+/// when it starts.
 fn open_dir() -> PathBuf {
-    core_host::host().data_dir.join("cache").join("phone-files")
+    open_dir_at(&core_host::host().data_dir)
+}
+
+fn open_dir_at(data_dir: &Path) -> PathBuf {
+    data_dir.join("cache").join("phone-files")
+}
+
+/// Makes Open's copy read only: a change to it would go nowhere, so the app
+/// it opens in says so and offers to save elsewhere.
+pub(super) fn make_read_only(path: &Path) {
+    let set = std::fs::metadata(path).and_then(|meta| {
+        let mut permissions = meta.permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(path, permissions)
+    });
+    if let Err(e) = set {
+        tracing::debug!(error = %e, "can't make an opened phone file read only");
+    }
+}
+
+/// Deletes a folder of copies, the read-only ones too. One still open in its
+/// app stays.
+pub(super) fn remove_copies(dir: &Path) {
+    #[cfg(windows)]
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let Ok(kind) = entry.file_type() else { continue };
+        if kind.is_dir() {
+            remove_copies(&entry.path());
+        } else if let Ok(meta) = entry.metadata()
+            && meta.permissions().readonly()
+        {
+            // Windows won't delete a read-only file.
+            let mut permissions = meta.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            permissions.set_readonly(false);
+            let _ = std::fs::set_permissions(entry.path(), permissions);
+        }
+    }
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// Opens the file at `path` (in the folder shown) in this PC's app for it,
@@ -223,6 +276,14 @@ pub fn open_file(path: String) {
         show_message(tr!(
             "PhoneFiles",
             "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it.",
+            entry.name
+        ));
+        return;
+    }
+    if !opens_here(&entry.name) {
+        show_message(tr!(
+            "PhoneFiles",
+            "%1 isn't a kind of file that opens from here. Save it to the PC first if you trust it.",
             entry.name
         ));
         return;
@@ -262,6 +323,7 @@ pub fn open_file(path: String) {
                 state(|s| {
                     s.opened.insert((device, path), (entry.size, entry.modified, dest.clone()));
                 });
+                make_read_only(&dest);
                 crate::transfers::open(&dest);
             }
             Err(failed) => {
@@ -279,7 +341,13 @@ pub fn open_file(path: String) {
 /// quits; one still open in its app stays).
 pub fn clean_up() {
     if let Some(host) = core_host::try_host() {
-        let _ = std::fs::remove_dir_all(host.data_dir.join("cache").join("phone-files"));
-        let _ = std::fs::remove_dir_all(drag_root_at(&host.data_dir));
+        clean_up_at(&host.data_dir);
     }
+}
+
+/// [`clean_up`] for the app's data folder `data_dir`: also as the app starts,
+/// for what a crash or a power cut left there.
+pub fn clean_up_at(data_dir: &Path) {
+    remove_copies(&open_dir_at(data_dir));
+    remove_copies(&drag_root_at(data_dir));
 }

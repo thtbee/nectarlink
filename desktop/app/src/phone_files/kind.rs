@@ -70,9 +70,33 @@ pub(crate) fn is_thumbnailable(name: &str, is_dir: bool) -> bool {
     !is_dir && THUMB_EXTENSIONS.contains(&extension(name).as_str())
 }
 
-/// Whether opening the file would run code on this PC.
+/// Whether opening the file would run code on this PC. Goes by the name it
+/// gets here: a dot or a space at the end of the phone's isn't part of it.
 pub(crate) fn runs_code(name: &str) -> bool {
-    RUNS_CODE.contains(&extension(name).as_str())
+    RUNS_CODE.contains(&extension(&local_name(name)).as_str())
+}
+
+/// Whether the file opens straight from the phone: a document, picture, song
+/// or video. Anything else is saved first.
+pub(crate) fn opens_here(name: &str) -> bool {
+    let name = local_name(name);
+    !runs_code(&name)
+        && (nectarlink_core::is_safe_handoff_document(&name)
+            || OPENS_TOO.contains(&extension(&name).as_str()))
+}
+
+/// Whether a file the phone sent as a photo or video is one, by its name here.
+pub(crate) fn is_picture_or_video(name: &str) -> bool {
+    /// What cameras make beyond what the Files view shows as pictures.
+    const RAW: &[&str] = &[
+        "raw", "arw", "cr2", "cr3", "nef", "orf", "raf", "rw2", "srw", "jxl", "hif", "mpg", "mpeg", "mts",
+        "m2ts",
+    ];
+    let name = local_name(name);
+    let ext = extension(&name);
+    // Not SVG: it's a page more than a picture, and can carry script.
+    ext != "svg"
+        && (matches!(kind_of(&name, false), Kind::Image | Kind::Video) || RAW.contains(&ext.as_str()))
 }
 
 /// A size as people read it ("" for a folder, which has none).
