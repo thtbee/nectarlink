@@ -6,6 +6,7 @@ import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import app.nectarlink.android.clipboard.looksSecret
+import app.nectarlink.android.core.CapabilityIds
 import app.nectarlink.android.ui.kit.Button
 import app.nectarlink.android.ui.kit.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -81,10 +83,18 @@ internal fun PcActionsCardBody(
 }
 
 /**
+ * What a card says with nothing to show: that it comes with the connection, or, once the PC is
+ * connected and has said what it offers, that its app doesn't have this ([offered]).
+ */
+@StringRes
+internal fun nothingToShow(device: Device, offered: Boolean): Int =
+    if (device.online && device.features.isNotEmpty() && !offered) R.string.error_unsupported else R.string.home_when_connected
+
+/**
  * Sound card:
  * - S: compact volume mute + slider + percent row.
  * - M: full Phone as speaker, Phone mic, volume slider/outputs, Phone sound on PC.
- * Offline keeps a calm "When connected" state so nothing jumps on connect.
+ * Offline keeps a calm "When connected" state so nothing jumps on connect ([nothingToShow]).
  */
 @Composable
 internal fun SoundCardBody(
@@ -101,7 +111,7 @@ internal fun SoundCardBody(
     val phoneSoundButton = device.has("mirroring.sound_from_phone") || soundOnPcNow
     if (!device.online || (deckState == null && !phoneSoundButton)) {
         Text(
-            text = stringResource(R.string.home_when_connected),
+            text = stringResource(nothingToShow(device, device.usable(CapabilityIds.DECK_ACTIONS))),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -194,7 +204,7 @@ internal fun SystemPowerCardBody(
             ActionTiles(tiles = after, size = size)
             if (shown.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.home_when_connected),
+                    text = stringResource(nothingToShow(device, offered = false)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 4.dp),
