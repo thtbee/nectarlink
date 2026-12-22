@@ -368,9 +368,12 @@ Item {
         }
 
         function test_mic_says_why_it_cant_be_used(data) {
-            const t = mic()
+            mic()
             handoff.online = data.online
             handoff.micFeature = data.feature
+            // Taken now: the toggles are made again as Phone sound goes with the phone.
+            tryVerify(() => toggle("phoneMic"))
+            const t = toggle("phoneMic")
             tryCompare(t, "available", false)
             verify(!t.locked, "dimmed, without a lock")
             compare(t.tip, data.reason)
