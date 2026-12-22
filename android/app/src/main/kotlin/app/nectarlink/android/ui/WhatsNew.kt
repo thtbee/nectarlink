@@ -2,25 +2,29 @@
 package app.nectarlink.android.ui
 
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -35,14 +39,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 import app.nectarlink.core.whatsNewJson
@@ -55,13 +57,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * What's new (#461), as on the PC: the changes since the last look, one short
  * line each, read from the changelog this build was made from (the core does
  * that, and keeps what was seen). It never opens by itself; a dot on Home's
- * What's new button says an update brought something new, and opening it clears
+ * menu says an update brought something new, and opening it clears
  * the dot.
  */
 internal object WhatsNew {
@@ -72,7 +75,7 @@ internal object WhatsNew {
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
     data class Group(val title: String, val items: List<String>, val more: Int)
-    data class Summary(val version: String, val highlights: Boolean, val groups: List<Group>)
+    data class Summary(val version: String, val highlights: Boolean, val groups: List<Group>, val pc: List<Group>)
 
     private fun dir(context: Context): String =
         context.noBackupFilesDir.resolve("whats-new").apply { mkdirs() }.absolutePath
@@ -116,19 +119,22 @@ internal object WhatsNew {
 
     private fun parse(json: String): Summary {
         val root = JSONObject(json)
-        val groups = root.optJSONArray("groups")
         return Summary(
-            version = root.optString("version"),
+            // A test build's notes are the next release's: it isn't that version yet.
+            version = root.optString("version").takeIf { BuildConfig.VERSION_NAME.startsWith(it) }.orEmpty(),
             highlights = root.optString("mode") == "highlights",
-            groups = List(groups?.length() ?: 0) { i ->
-                val g = groups!!.getJSONObject(i)
-                val items = g.optJSONArray("items")
-                Group(
-                    title = g.optString("title"),
-                    items = List(items?.length() ?: 0) { items!!.getString(it) },
-                    more = g.optInt("more"),
-                )
-            },
+            groups = groups(root.optJSONArray("groups")),
+            pc = groups(root.optJSONArray("pc")),
+        )
+    }
+
+    private fun groups(from: JSONArray?): List<Group> = List(from?.length() ?: 0) { i ->
+        val g = from!!.getJSONObject(i)
+        val items = g.optJSONArray("items")
+        Group(
+            title = g.optString("title"),
+            items = List(items?.length() ?: 0) { items!!.getString(it) },
+            more = g.optInt("more"),
         )
     }
 }
@@ -156,29 +162,6 @@ internal fun rememberWhatsNewOpener(): () -> Unit {
     }
 }
 
-/** Home's What's new button: a megaphone, with a dot while something is new. */
-@Composable
-internal fun WhatsNewButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val pending by WhatsNew.pending.collectAsStateWithLifecycle()
-    val label = stringResource(R.string.update_whats_new)
-    val dotLabel = stringResource(R.string.whats_new_dot)
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.semantics { contentDescription = if (pending) "$label, $dotLabel" else label },
-    ) {
-        Box {
-            Icon(
-                painterResource(NectarIcons.WhatsNew),
-                contentDescription = null,
-                modifier = Modifier.size(NectarIconSize.Lg),
-            )
-            if (pending) {
-                WhatsNewDot(Modifier.align(Alignment.TopEnd))
-            }
-        }
-    }
-}
-
 /** The dot that says an update brought something new. */
 @Composable
 internal fun WhatsNewDot(modifier: Modifier = Modifier) {
@@ -195,6 +178,8 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // What only the PC has is there to look at, folded.
+    var pcShown by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -219,7 +204,7 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                 }
             }
             val groups = summary?.groups.orEmpty()
-            if (groups.isEmpty()) {
+            if (groups.isEmpty() && summary?.pc.isNullOrEmpty()) {
                 item(key = "empty") {
                     Text(
                         stringResource(R.string.whats_new_empty),
@@ -228,42 +213,29 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                     )
                 }
             }
-            groups.forEachIndexed { index, group ->
-                item(key = "head$index") {
-                    Text(
-                        if (summary!!.highlights) stringResource(R.string.whats_new_in_this_version) else groupTitle(group.title),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = if (index == 0) 4.dp else 12.dp),
-                    )
-                }
-                // By position: two lines can read the same, and LazyColumn throws on a repeated key.
-                itemsIndexed(group.items, key = { at, _ -> "item$index:$at" }) { _, line ->
-                    Row(verticalAlignment = Alignment.Top) {
-                        Box(
-                            Modifier
-                                .padding(top = 8.dp, end = 10.dp)
-                                .size(4.dp)
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
-                        )
-                        Text(
-                            line,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+            changes("", groups, summary?.highlights == true)
+            val pc = summary?.pc.orEmpty()
+            if (pc.isNotEmpty()) {
+                item(key = "pc") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .toggleable(value = pcShown, role = Role.Button, onValueChange = { pcShown = it })
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.whats_new_on_pc), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        val turn by animateFloatAsState(if (pcShown) 180f else 0f, Motion.standard(), label = "whats_new_pc")
+                        Icon(
+                            painterResource(NectarIcons.ExpandMore),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(NectarIconSize.Md).graphicsLayer { rotationZ = turn },
                         )
                     }
                 }
-                if (group.more > 0) {
-                    item(key = "more$index") {
-                        Text(
-                            stringResource(R.string.whats_new_more, group.more),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 14.dp),
-                        )
-                    }
-                }
+                if (pcShown) changes("pc-", pc, summary?.highlights == true)
             }
             item(key = "link") {
                 // The release notes are on GitHub, with its APKs: not linked from the Play build.
@@ -283,6 +255,42 @@ private fun WhatsNewSheet(summary: WhatsNew.Summary?, onDismiss: () -> Unit) {
                     Text(stringResource(R.string.whats_new_release_notes))
                 }
                 Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+/** The groups' lines, with [prefix] before their keys. */
+private fun LazyListScope.changes(prefix: String, groups: List<WhatsNew.Group>, highlights: Boolean) {
+    groups.forEachIndexed { index, group ->
+        item(key = "${prefix}head$index") {
+            Text(
+                if (highlights) stringResource(R.string.whats_new_in_this_version) else groupTitle(group.title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = if (index == 0) 4.dp else 12.dp),
+            )
+        }
+        // By position: two lines can read the same, and LazyColumn throws on a repeated key.
+        itemsIndexed(group.items, key = { at, _ -> "${prefix}item$index:$at" }) { _, line ->
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier
+                        .padding(top = 8.dp, end = 10.dp)
+                        .size(4.dp)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                )
+                Text(line, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (group.more > 0) {
+            item(key = "${prefix}more$index") {
+                Text(
+                    stringResource(R.string.whats_new_more, group.more),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 14.dp),
+                )
             }
         }
     }
