@@ -999,6 +999,7 @@ fn main() {
             "src/bridge/calls.rs",
             "src/bridge/chat.rs",
             "src/bridge/clipboard_history.rs",
+            "src/bridge/contacts_backup.rs",
             "src/bridge/devices.rs",
             "src/bridge/folder_sync.rs",
             "src/bridge/history.rs",

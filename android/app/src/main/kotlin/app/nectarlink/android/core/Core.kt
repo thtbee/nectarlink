@@ -720,6 +720,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcToggles.controlAllowed,
                     pcToggles.linksOff,
                     pcToggles.backupAllowed,
+                    pcToggles.contactsBackupAllowed,
                     pcToggles.accessOff,
                 ).copy(
                     sendQueue = initialQueue,
@@ -1130,6 +1131,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                         unlockEnabled = d.id in pcToggles.unlockAllowed,
                                         controlAllowed = d.id in pcToggles.controlAllowed,
                                         backupAllowed = d.id in pcToggles.backupAllowed,
+                                        contactsBackupAllowed = d.id in pcToggles.contactsBackupAllowed,
                                         accessOff = pcToggles.accessOff[d.id].orEmpty(),
                                     )
                                 }
@@ -1747,6 +1749,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val controlAllowed: Set<String>,
         val linksOff: Set<String>,
         val backupAllowed: Set<String>,
+        val contactsBackupAllowed: Set<String>,
         val accessOff: Map<String, Set<String>>,
     )
 
@@ -1767,6 +1770,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val control = mutableSetOf<String>()
         val linksOff = mutableSetOf<String>()
         val backup = mutableSetOf<String>()
+        val contactsBackup = mutableSetOf<String>()
         val accessOff = mutableMapOf<String, Set<String>>()
         for (id in ids) {
             val toggles = runCatching { node.deviceToggles(id) }.getOrNull() ?: continue
@@ -1776,11 +1780,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
             if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
+            if (StoreCapabilities.backup() && toggles.any { it.name == CONTACTS_BACKUP_TOGGLE && it.enabled }) contactsBackup += id
             accessOff[id] = toggles
                 .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE) }
                 .mapTo(mutableSetOf()) { it.name }
         }
-        return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, accessOff)
+        return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, contactsBackup, accessOff)
     }
 
     /**
@@ -1941,6 +1946,16 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         if (!StoreCapabilities.backup()) return
         _state.update { it.withBackupAllowed(pcId, allowed) }
         saveToggle(pcId, BACKUP_TOGGLE, allowed) { state, kept -> state.withBackupAllowed(pcId, kept) }
+    }
+
+    /**
+     * Lets PC [pcId] keep this phone's contacts as a file (#1591), or not (off by default).
+     * Read-only: the PC never changes the phone's contacts.
+     */
+    fun setContactsBackupAllowed(pcId: String, allowed: Boolean) {
+        if (!StoreCapabilities.backup()) return
+        _state.update { it.withContactsBackupAllowed(pcId, allowed) }
+        saveToggle(pcId, CONTACTS_BACKUP_TOGGLE, allowed) { state, kept -> state.withContactsBackupAllowed(pcId, kept) }
     }
 
     /**
@@ -2697,9 +2712,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // default SMS app (or the shell) change them. Deleting asks the PC's user each time.
             // Not in the Play build, which doesn't write the phone's messages as the shell.
             (if (PhoneSms.canRead(context) && Elevated.helperRunning && !BuildConfig.PLAY) listOf(CapabilityIds.SMS_MARK_UNREAD, CapabilityIds.SMS_DELETE) else emptyList()) +
-            // A PC's backup of texts and calls (#755): read-only, behind the "backup" switch for that PC (off by default).
+            // A PC's backup of texts and calls (#755), and of contacts (#1591): read-only, each behind a switch of its own for that PC (off by default).
             // The core refuses requests when not offered, even with a saved GitHub toggle.
-            (if (StoreCapabilities.backup()) listOf(BACKUP_CAPABILITY) else emptyList()) +
+            (if (StoreCapabilities.backup()) listOf(BACKUP_CAPABILITY, CapabilityIds.BACKUP_CONTACTS) else emptyList()) +
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
@@ -3741,6 +3756,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         const val CONTROL_TOGGLE = "remote_input"
         /** The per-PC switch for a backup of texts and calls on that PC (#755, off by default). */
         const val BACKUP_TOGGLE = "backup"
+        /** The per-PC switch for a backup of contacts on that PC (#1591, off by default). */
+        const val CONTACTS_BACKUP_TOGGLE = "contacts_backup"
         /** Offered so a PC can back up texts and calls once it's allowed (docs/protocol/backup.md). */
         const val BACKUP_CAPABILITY = CapabilityIds.BACKUP_READ
 

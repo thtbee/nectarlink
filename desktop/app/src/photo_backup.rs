@@ -433,7 +433,7 @@ pub fn default_folder(phone_name: &str) -> PathBuf {
 }
 
 /// A phone's name as a folder name: nothing Windows refuses in one.
-fn folder_name(phone_name: &str) -> String {
+pub(crate) fn folder_name(phone_name: &str) -> String {
     let cleaned: String = phone_name
         .chars()
         .map(|c| if c.is_control() || r#"<>:"/\|?*"#.contains(c) { '_' } else { c })

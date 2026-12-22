@@ -84,7 +84,8 @@ impl Changes {
     pub const PHONE_PICTURE: Changes = Changes(1 << 33);
     /// Sharing by QR code (kept by crate::web_share).
     pub const WEB_SHARE: Changes = Changes(1 << 34);
-    /// Texts and calls backup progress (kept by crate::texts_backup).
+    /// Texts and calls backup progress (kept by crate::texts_backup), and the
+    /// contacts backup's (kept by crate::contacts_backup).
     pub const TEXTS_BACKUP: Changes = Changes(1 << 35);
     /// Laser pointer overlay position or visibility.
     pub const LASER: Changes = Changes(1 << 36);

@@ -288,6 +288,37 @@ fn texts_backup_is_off_until_turned_on_and_needs_both_apps_to_offer_it() {
 }
 
 #[test]
+fn contacts_backup_is_off_until_turned_on_and_needs_the_contacts_too() {
+    let mut phone_caps = BASIC_PHONE.to_vec();
+    phone_caps.push("backup.contacts");
+    let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, &phone_caps);
+    let mut pc_caps = PC.to_vec();
+    pc_caps.push("backup.contacts.show");
+    let desk = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &pc_caps);
+    let state = |phone: &DeviceFacts, desk: &DeviceFacts, toggles: &[(&str, bool)]| {
+        let toggles = toggles.iter().map(|(name, on)| ((*name).to_owned(), *on)).collect();
+        matrix_with(phone, desk, &toggles).state("contacts.backup")
+    };
+    assert_eq!(toggle_default("contacts_backup"), Some(false));
+    assert_eq!(
+        state(&phone, &desk, &[]),
+        Some(locked(UpgradeAction::EnableDeviceToggle("contacts_backup"), Effort::Instant))
+    );
+    let on = [("contacts_backup", true)];
+    assert_eq!(state(&phone, &desk, &on), Some(FeatureState::Available));
+    // The texts' switch isn't this one, and Contacts has to be on as well.
+    assert_ne!(state(&phone, &desk, &[("backup", true)]), Some(FeatureState::Available));
+    assert_eq!(
+        state(&phone, &desk, &[("contacts_backup", true), ("contacts", false)]),
+        Some(locked(UpgradeAction::EnableDeviceToggle("contacts"), Effort::Instant))
+    );
+    // A phone or a PC from before it gets nothing new.
+    let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+    assert_ne!(state(&older_phone, &desk, &on), Some(FeatureState::Available));
+    assert_ne!(state(&phone, &pc(), &on), Some(FeatureState::Available));
+}
+
+#[test]
 fn app_management_needs_the_phones_offer_and_mirroring() {
     let mut caps = BASIC_PHONE.to_vec();
     caps.push("mirror.apps.manage");
@@ -1364,6 +1395,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "notifications.sensitive: phone=notify.sensitive",
             "messages.sms: phone=sms.read phone=sms.send",
             "messages.backup: phone=backup.read desktop=backup.show",
+            "contacts.backup: phone=backup.contacts desktop=backup.contacts.show phone=contacts.read",
             "calls.alerts: phone=call.state",
             "calls.control: phone=call.state phone=call.control",
             "calls.log: phone=call.log",
@@ -1594,6 +1626,7 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
     const SILENT_PHONE_ON_A_PC: &[&str] = &[
         "available: device.links_to_pc",
         "locked EnableDeviceToggle(\"backup\"): messages.backup",
+        "locked EnableDeviceToggle(\"contacts_backup\"): contacts.backup",
         "locked EnableDeviceToggle(\"unlock\"): device.unlock device.unlock_from_phone",
         "locked EnablePath(Relay): remote.pc_files",
         "locked GrantPermission(Camera): camera.webcam camera.continuity",
@@ -1632,6 +1665,7 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
     const SILENT_PC_ON_A_PHONE: &[&str] = &[
         "available: device.find_phone device.battery device.links_to_phone",
         "locked EnableDeviceToggle(\"backup\"): messages.backup",
+        "locked EnableDeviceToggle(\"contacts_backup\"): contacts.backup",
         "locked EnableDeviceToggle(\"unlock\"): device.unlock device.unlock_from_phone",
         "locked EnablePath(Relay): remote.pc_files",
         "locked GrantPermission(Camera): camera.webcam camera.continuity",

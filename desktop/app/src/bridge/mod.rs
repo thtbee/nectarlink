@@ -23,6 +23,8 @@ pub mod clipboard_history;
 #[allow(unsafe_code)]
 pub mod clipboard_overlays;
 #[allow(unsafe_code)]
+pub mod contacts_backup;
+#[allow(unsafe_code)]
 pub mod deck;
 #[allow(unsafe_code)]
 pub mod devices;

@@ -235,6 +235,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         cap::SMS_SHOW.into(),
         // Keeps a backup of a phone's texts and calls, once both allow it (#755).
         cap::BACKUP_SHOW.into(),
+        // And a file of its contacts, with a switch of its own (#1591).
+        cap::BACKUP_CONTACTS_SHOW.into(),
         cap::TOGGLES_SHOW.into(),
         cap::MIRROR_VIEW.into(),
         cap::MIRROR_APP_PROFILES.into(),
@@ -843,6 +845,7 @@ const FOLLOWERS: &[Follower] = &[
     ("photos", crate::photos::on_event),
     ("photo_backup", crate::photo_backup::on_event),
     ("texts_backup", crate::texts_backup::on_event),
+    ("contacts_backup", crate::contacts_backup::on_event),
     ("folder_sync", crate::folder_sync::on_event),
     ("continuity_camera", crate::continuity_camera::on_event),
     ("calls", crate::calls::on_event),
@@ -1485,7 +1488,7 @@ mod capability_tests {
     use super::*;
 
     /// Advertised first, in this order, on every OS.
-    const EVERY_OS: [&str; 18] = [
+    const EVERY_OS: [&str; 19] = [
         "pc.power",
         "clip.write",
         "photos.show",
@@ -1495,6 +1498,7 @@ mod capability_tests {
         "contacts.show",
         "sms.show",
         "backup.show",
+        "backup.contacts.show",
         "toggles.show",
         "mirror.view",
         "mirror.app_profiles",

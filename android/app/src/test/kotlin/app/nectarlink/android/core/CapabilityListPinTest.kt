@@ -188,7 +188,7 @@ class CapabilityListPinTest {
                 "toggles.volumes",
                 "toggles.pc_active.opt_in",
                 "call.audio.test",
-            ) + (if (github) listOf("backup.read") else emptyList()) + listOf(
+            ) + (if (github) listOf("backup.read", "backup.contacts") else emptyList()) + listOf(
                 "mirror.audio.playback",
                 "mirror.sound",
                 "mirror.volume",
@@ -266,7 +266,7 @@ class CapabilityListPinTest {
                 // The Play build marks texts read only with notification access, which no
                 // Robolectric phone has, and never writes the phone's messages itself.
             ) + notPlay("sms.mark_read", "sms.mark_unread", "sms.delete") +
-                (if (github) listOf("backup.read") else emptyList()) +
+                (if (github) listOf("backup.read", "backup.contacts") else emptyList()) +
                 // All files access; the Play build has only the folders picked for it.
                 notPlay("storage.read", "storage.write", "storage.thumb") + listOf(
                 "unlock.key",

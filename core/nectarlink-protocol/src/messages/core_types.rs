@@ -116,6 +116,9 @@ pub mod types {
     pub const BACKUP_LIST: &str = "backup.list";
     /// PC → phone: a piece of a picture message's attachment, for a backup.
     pub const BACKUP_PART: &str = "backup.part";
+    /// PC → phone: a page of the phone's contacts as vCards, for a backup on
+    /// the PC (#1591).
+    pub const BACKUP_CONTACTS: &str = "backup.contacts";
     pub const MIRROR_START: &str = "mirror.start";
     pub const MIRROR_STOP: &str = "mirror.stop";
     pub const MIRROR_POWER: &str = "mirror.power";

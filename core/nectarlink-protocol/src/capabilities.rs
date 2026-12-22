@@ -7,6 +7,14 @@
 /// camera.webcam: desktop.
 pub const ADDON_VCAM: &str = "addon.vcam";
 
+/// Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by phone/android.
+/// Needed by contacts.backup: phone.
+pub const BACKUP_CONTACTS: &str = "backup.contacts";
+
+/// Keeps a backup of a phone's contacts as a file. Sent by pc/windows, pc/linux, pc/macos. Needed
+/// by contacts.backup: desktop.
+pub const BACKUP_CONTACTS_SHOW: &str = "backup.contacts.show";
+
 /// Lets a PC read its texts, picture messages and call history whole, for a backup; only reads. A
 /// set it may not read is answered as such. Sent by phone/android. Needed by messages.backup:
 /// phone.
@@ -120,8 +128,8 @@ pub const CLIP_SHARE: &str = "clip.share";
 /// pair.clipboard: peer, pc.clipboard: peer, clipboard.auto_phone_to_pc: server.
 pub const CLIP_WRITE: &str = "clip.write";
 
-/// Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone. Comes with
-/// the contacts permission.
+/// Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone,
+/// contacts.backup: phone. Comes with the contacts permission.
 pub const CONTACTS_READ: &str = "contacts.read";
 
 /// Shows a phone's contacts. Sent by pc/windows, pc/linux, pc/macos.
@@ -564,6 +572,8 @@ pub const WALLPAPER_SEND: &str = "wallpaper.send";
 /// Every ID above, sorted.
 pub const ALL: &[&str] = &[
     ADDON_VCAM,
+    BACKUP_CONTACTS,
+    BACKUP_CONTACTS_SHOW,
     BACKUP_READ,
     BACKUP_SHOW,
     BEACON_PROXIMITY,

@@ -288,6 +288,9 @@ internal class GuardedPlatform internal constructor(
     override fun backupPart(id: Long, offset: ULong, max: UInt): app.nectarlink.core.BackupPartChunk? =
         guard("backupPart", null) { inner.backupPart(id, offset, max) }
 
+    override fun backupContacts(after: Long, limit: UInt, seen: String?): app.nectarlink.core.BackupContactsPage? =
+        guard("backupContacts", null) { inner.backupContacts(after, limit, seen) }
+
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean = guard("setPhoneToggle", false) { inner.setPhoneToggle(id, value) }
 
     override fun phoneWallpaper(): app.nectarlink.core.PhoneWallpaper =

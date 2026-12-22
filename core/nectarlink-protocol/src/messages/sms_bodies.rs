@@ -361,6 +361,17 @@ pub mod backup {
     pub const MAX_CHUNK: usize = 512 * 1024;
     /// An attachment larger than this isn't backed up.
     pub const MAX_PART_BYTES: u64 = 64 * 1024 * 1024;
+    /// Offered by phones that let a PC read their contacts whole, as vCards,
+    /// for a backup (`backup.contacts`, #1591).
+    pub const CONTACTS: &str = "backup.contacts";
+    /// Offered by PCs that keep such a backup.
+    pub const CONTACTS_SHOW: &str = "backup.contacts.show";
+    /// Most contacts asked for in one `backup.contacts`.
+    pub const MAX_CARDS: u32 = 200;
+    /// One contact's vCard: at most this many bytes, photo and all.
+    pub const MAX_CARD_BYTES: usize = 256 * 1024;
+    /// What stands for the state of a phone's contacts: at most this many bytes.
+    pub const MAX_MARK_BYTES: usize = 64;
 }
 
 /// What a backup reads: the phone's texts, its picture messages, or its call history.
@@ -505,4 +516,79 @@ impl BackupPartData {
     pub fn is_valid(&self) -> bool {
         self.size <= backup::MAX_PART_BYTES && self.data.len() <= backup::MAX_CHUNK
     }
+}
+
+/// Body of `backup.contacts`: up to `limit` contacts whose phone number for
+/// the contact is greater than `after`, in that order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupContactsGet {
+    #[serde(default)]
+    pub after: i64,
+    pub limit: u32,
+    /// The `mark` of the backup the PC has: while it still holds, the phone
+    /// answers `same` and reads no contact. Only with the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<String>,
+}
+
+impl BackupContactsGet {
+    pub fn is_valid(&self) -> bool {
+        self.after >= 0
+            && (1..=backup::MAX_CARDS).contains(&self.limit)
+            && self.seen.as_ref().is_none_or(|mark| mark.len() <= backup::MAX_MARK_BYTES)
+    }
+}
+
+/// One contact, as the phone writes its vCard.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupCard {
+    /// The phone's number for the contact (Android's `_id`).
+    pub id: i64,
+    #[serde(with = "serde_bytes")]
+    pub card: Vec<u8>,
+}
+
+/// Never prints who it is (protocol v0 §11).
+impl std::fmt::Debug for BackupCard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupCard").field("id", &self.id).field("bytes", &self.card.len()).finish()
+    }
+}
+
+impl BackupCard {
+    /// One whole vCard of a size that's backed up.
+    pub fn is_valid(&self) -> bool {
+        let card = self.card.trim_ascii();
+        self.id > 0
+            && self.card.len() <= backup::MAX_CARD_BYTES
+            && card.get(..11).is_some_and(|start| start.eq_ignore_ascii_case(b"BEGIN:VCARD"))
+            && card.len() >= 20
+            && card[card.len() - 9..].eq_ignore_ascii_case(b"END:VCARD")
+            && !card.contains(&0)
+    }
+}
+
+/// Answer to `backup.contacts`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupContacts {
+    /// In increasing `id`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<BackupCard>,
+    /// There may be more: ask again with this as `after`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<i64>,
+    /// Contacts on this page the phone couldn't read, or too large to send.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub left_out: u32,
+    /// First page: stands for the contacts as they are now. Another value once
+    /// one is added, changed or removed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<String>,
+    /// Nothing changed since `seen`: no cards follow.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub same: bool,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }

@@ -73,6 +73,7 @@ rest on a server.
 | `sms.mark_unread` | Marks a conversation's latest received text unread in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission and Elevated |
 | `sms.delete` | Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it ([messages](sms.md)) | SMS permission and Elevated |
 | `backup.read` | Lets a PC read its texts, picture messages and call history whole, for a backup; only reads ([backup](backup.md)). A set it may not read is answered as such | app update (each set: the SMS or call log permission) |
+| `backup.contacts` | Lets a PC read its contacts whole, as vCards, for a backup; only reads ([backup](backup.md#23-backupcontacts)) | app update (and the contacts permission) |
 | `call.state` | Reports incoming and ongoing calls ([calls](calls.md)) | phone permission |
 | `call.control` | Answers, declines and silences calls when a PC asks ([calls](calls.md)) | phone permission |
 | `call.incall` | Mutes, holds and presses keys on the call in progress ([calls](calls.md)) | Elevated, Android 12+ |
@@ -155,6 +156,7 @@ rest on a server.
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
+| `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
 | `mirror.view` | Shows a phone's screen ([mirroring](mirror.md)) | app update |
 | `mirror.listen` | Plays a mirrored phone's sound ([mirroring](mirror.md)) | app update |

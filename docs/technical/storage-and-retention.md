@@ -25,6 +25,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── notification-history.json     Dismissed notifications, 1 to 30 days (desktop)
 ├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
+├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
 ├── desktop-settings.json         The app's settings (desktop)
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
 ```

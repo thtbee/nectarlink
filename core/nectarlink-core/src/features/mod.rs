@@ -411,6 +411,8 @@ pub const DEVICE_TOGGLES: &[(&str, bool)] = &[
     ("unlock", false),
     // Backing up a phone's texts and call history on a PC is opt-in on both sides (#755).
     ("backup", false),
+    // Backing up a phone's contacts on a PC is opt-in on both sides (#1591).
+    ("contacts_backup", false),
 ];
 
 /// The default for a toggle, or `None` if no such toggle exists.

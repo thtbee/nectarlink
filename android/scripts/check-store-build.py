@@ -103,7 +103,7 @@ SELF_UPDATE_TEXT = [
     b"nightly.json",
     b"Lapp/nectarlink/android/update/AppUpdater$InstallResult;",
 ]
-STORE_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"backup.read", b"for a backup: "]
+STORE_FORBIDDEN_TEXT = SELF_UPDATE_TEXT + [b"backup.read", b"backup.contacts", b"for a backup: "]
 PLAY_FORBIDDEN_TEXT = STORE_FORBIDDEN_TEXT + [
     b"buymeacoffee.com",
     b"github.com/thtbee/nectarlink/releases",

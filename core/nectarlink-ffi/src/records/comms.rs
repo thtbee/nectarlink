@@ -144,6 +144,36 @@ pub struct BackupPartChunk {
     pub data: Vec<u8>,
 }
 
+/// One contact's vCard, for a backup (#1591), and its number (`_id`).
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupCard {
+    pub id: i64,
+    pub card: Vec<u8>,
+}
+
+/// A page of contacts for a backup. `readable` is false when Android doesn't
+/// let this app read them (no permission): the rest is empty then.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupContactsPage {
+    pub readable: bool,
+    /// Nothing changed since the mark the PC sent: no cards.
+    pub same: bool,
+    /// In increasing `id`.
+    pub cards: Vec<BackupCard>,
+    /// There may be more after this number.
+    pub next: Option<i64>,
+    /// First page: stands for the contacts as they are now.
+    pub mark: Option<String>,
+    /// Contacts on this page that couldn't be read.
+    pub left_out: u32,
+}
+
+impl std::fmt::Debug for BackupCard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BackupCard").field("id", &self.id).field("bytes", &self.card.len()).finish()
+    }
+}
+
 // Rows carry message content: their Debug output names sizes only.
 impl std::fmt::Debug for BackupPartRow {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

@@ -124,6 +124,21 @@ The backup needs the same phone permissions as showing your texts and calls on t
 
 A backup stays on the PC when you unpair its phone. **Settings › Messages › Texts and calls backup** still lists it, under the phone's name, with **Save as file** and **Delete**.
 
+### Backing Up Contacts
+
+Your PC can also keep your phone's contacts as a standard vCard file (`.vcf`), which other address books can import. It's separate from the texts and calls, and off until you turn it on on both devices:
+
+1. On the PC, turn on **Back up contacts** for the phone in **Settings › Messages**.
+2. On the phone, open **Settings**, tap the PC, and turn on **Backup › Back up contacts on this PC**.
+
+The PC checks once a day while the phone is connected, and when you click **Back up now** in **Settings › Messages › Contacts backup**. The file goes to `Documents\NectarLink\<phone>\Contacts <date>.vcf`; **Show in folder** opens it. While nothing changed, no file is written. When something did, the PC saves a new file and keeps the newest five, so contacts deleted on the phone by mistake are still in an earlier one.
+
+A person who is in several accounts (Google, WhatsApp, the SIM) is one contact in the file, as in the phone's Contacts app. Photos are the small ones Android keeps with a contact. It needs **Contacts** on for the phone, and the contacts permission on the phone.
+
+The files aren't encrypted, and if your Documents folder syncs to a cloud such as OneDrive, so do they. Turning the backup off or unpairing the phone leaves them where they are.
+
+To put contacts back, open a file on the phone with its Contacts app: NectarLink itself only reads contacts and never adds or changes one.
+
 ## What the Options Do
 
 - **Messages toggle** (`Settings › Messages` on PC, **On** by default): Allows this phone and PC to sync SMS/MMS conversations, Unified Conversations, and outgoing replies.
@@ -134,6 +149,7 @@ A backup stays on the PC when you unpair its phone. **Settings › Messages › 
 - **Copy one-time codes** (`Settings › Clipboard` on PC, **Off** by default): Copies verification codes from incoming SMS messages to the PC clipboard automatically.
 - **Archive, delete, and mark read or unread** (right-click a conversation, or **Select**, see [Archiving, Deleting, Marking Read or Unread, and Selecting](#archiving-deleting-marking-read-or-unread-and-selecting)): Delete and mark unread are on this PC, and on the phone too when it offers it (`Elevated`) and you choose it (for delete, each time; for mark unread, with **Sync read state with the phone** on). Mark as read reaches the phone with **Sync read state with the phone** on, as **Mark all as read** does. Archive is only on this PC: Android has no way for another app to archive a conversation.
 - **Back up texts and calls** (`Settings › Messages` on PC and the PC's page in **Settings** on the phone, **Off** by default on both): Keeps an encrypted, read-only copy of the phone's texts, picture messages and call history on this PC (see [Backing Up Texts and Calls](#backing-up-texts-and-calls)).
+- **Back up contacts** (`Settings › Messages` on PC and the PC's page in **Settings** on the phone, **Off** by default on both): Keeps the phone's contacts as a vCard file on this PC (see [Backing Up Contacts](#backing-up-contacts)).
 - **Cached messages** (`Settings › Storage and privacy` on PC and `Settings › Storage and privacy` on Android): Shows how many chat threads, messages, and MMS attachment bytes are cached locally, with a **Clear** button to wipe the local cache at any time.
 
 ## Data and Privacy
@@ -144,10 +160,12 @@ A backup stays on the PC when you unpair its phone. **Settings › Messages › 
   - On your **PC**, Unified Conversations (`MessagingStyle` chat threads) are cached in your local SQLite database (`%LOCALAPPDATA%\Nectarlink\nectarlink.db` in `chat_threads` and `chat_messages`) and MMS image attachments are stored in `%LOCALAPPDATA%\Nectarlink\cache\images\` for up to **90 days** so conversations open without delay. Clicking **Clear** next to **Cached messages** in **Settings › Storage and privacy** removes all locally cached messages and attachments on the PC without deleting any texts on your phone.
 
 - **Texts and calls backup**: Kept in `texts-backup\<phone id>.db` in the app's data folder (`%LOCALAPPDATA%\Nectarlink` on Windows). Each text, call and attachment is encrypted on its own (AES-256-GCM) with a key that **Windows DPAPI** or the **macOS Keychain** protects for your account. On Linux the key isn't protected yet: only file permissions protect the backup, as with clipboard history. The backup stays when you unpair the phone, until you delete it. A file made with **Save as file** isn't encrypted.
+- **Contacts backup**: Kept as vCard files in `Documents\NectarLink\<phone>`, not encrypted. The newest five stay until you delete them, also after you unpair the phone.
 
 ## Limits
 
 - **The backup is read-only.** It can't put texts back on a phone yet: Android lets only the default messaging app write them. A saved file keeps every field so that's possible later.
+- **The contacts backup is read-only too.** NectarLink only asks Android to read contacts, so it can't restore them; the phone's own Contacts app can import the file.
 - **RCS chats aren't in the backup.** Google Messages keeps them to itself, as it does from every other app.
 
 - **Archive is only on this PC, and so are delete and mark unread** unless the phone does them too (see above). What is only on the PC hides what the phone lists rather than removes it: if you unpair and pair again, everything is back.

@@ -5,7 +5,7 @@ import app.nectarlink.android.BuildConfig
 
 /** Capabilities that depend on the build and Android's version; kept apart from Android so they can be tested. */
 internal object StoreCapabilities {
-    /** Bulk history and attachments (#755), independent of live texts and calls. */
+    /** Bulk history and attachments (#755) and all contacts (#1591), independent of live texts, calls and contacts. */
     fun backup(store: String = BuildConfig.STORE): Boolean = store == "github"
 
     /** Android 11, which brought `MediaStore.createTrashRequest`. */

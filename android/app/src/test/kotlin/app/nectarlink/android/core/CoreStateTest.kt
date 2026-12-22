@@ -34,10 +34,11 @@ class CoreStateTest {
             micOff = setOf("a"),
             unlockAllowed = setOf("a"),
             backupAllowed = setOf("a"),
+            contactsBackupAllowed = setOf("a"),
         )
         val again = before.reduce(Event.DeviceAdded(pc("a", "PC, renamed", 2))).device("a")!!
         assertEquals("PC, renamed", again.name)
-        assertTrue(again.storageEnabled && again.unlockEnabled && again.backupAllowed && again.linksAllowed)
+        assertTrue(again.storageEnabled && again.unlockEnabled && again.backupAllowed && again.contactsBackupAllowed && again.linksAllowed)
         assertFalse(again.micEnabled || again.controlAllowed)
     }
 
@@ -96,6 +97,17 @@ class CoreStateTest {
         state = state.withDeviceAccess("b", "photos", false).withDeviceAccess("b", "messages", true)
         assertEquals(setOf("photos"), state.device("b")!!.accessOff)
         assertEquals(emptySet<String>(), state.device("a")!!.accessOff)
+    }
+
+    @Test
+    fun aPcMayBackUpContactsOnlyOnceAllowedAndApartFromTexts() {
+        var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)), backupAllowed = setOf("a"))
+        assertFalse(state.devices.single().contactsBackupAllowed)
+        state = state.withContactsBackupAllowed("a", true).withBackupAllowed("a", false)
+        assertTrue(state.devices.single().contactsBackupAllowed)
+        assertFalse(state.devices.single().backupAllowed)
+        assertTrue(state.withDevices(listOf(pc("a", "Desk", 1)), contactsBackupAllowed = setOf("a")).devices.single().contactsBackupAllowed)
+        assertFalse(state.withDevices(listOf(pc("a", "Desk", 1))).devices.single().contactsBackupAllowed)
     }
 
     @Test

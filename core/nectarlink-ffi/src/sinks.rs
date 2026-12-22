@@ -517,6 +517,28 @@ impl core::Platform for PlatformAdapter {
         data.truncate(max as usize);
         Ok((chunk.size, data))
     }
+    fn backup_contacts(
+        &self,
+        after: i64,
+        limit: u32,
+        seen: Option<&str>,
+    ) -> Result<Option<core::backup::BackupContacts>, String> {
+        let page = self
+            .0
+            .backup_contacts(after, limit, seen.map(str::to_owned))
+            .ok_or("couldn't read the contacts")?;
+        Ok(page.readable.then(|| core::backup::BackupContacts {
+            cards: page
+                .cards
+                .into_iter()
+                .map(|c| core::backup::BackupCard { id: c.id, card: c.card })
+                .collect(),
+            next: page.next,
+            left_out: page.left_out,
+            mark: page.mark,
+            same: page.same,
+        }))
+    }
     fn end_call_if_idle(&self, id: &str) -> bool {
         self.0.end_call_if_idle(id.to_owned())
     }

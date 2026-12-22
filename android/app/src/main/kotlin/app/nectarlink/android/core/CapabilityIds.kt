@@ -14,6 +14,18 @@ object CapabilityIds {
     const val ADDON_VCAM = "addon.vcam"
 
     /**
+     * Lets a PC read its contacts whole, as vCards, for a backup; only reads. Sent by
+     * phone/android. Needed by contacts.backup: phone.
+     */
+    const val BACKUP_CONTACTS = "backup.contacts"
+
+    /**
+     * Keeps a backup of a phone's contacts as a file. Sent by pc/windows, pc/linux, pc/macos.
+     * Needed by contacts.backup: desktop.
+     */
+    const val BACKUP_CONTACTS_SHOW = "backup.contacts.show"
+
+    /**
      * Lets a PC read its texts, picture messages and call history whole, for a backup; only reads.
      * A set it may not read is answered as such. Sent by phone/android. Needed by messages.backup:
      * phone.
@@ -173,8 +185,8 @@ object CapabilityIds {
     const val CLIP_WRITE = "clip.write"
 
     /**
-     * Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone. Comes
-     * with the contacts permission.
+     * Lists and searches contacts. Sent by phone/android. Needed by contacts.read: phone,
+     * contacts.backup: phone. Comes with the contacts permission.
      */
     const val CONTACTS_READ = "contacts.read"
 
@@ -814,6 +826,8 @@ object CapabilityIds {
     /** Every ID above, sorted. */
     val ALL: List<String> = listOf(
         ADDON_VCAM,
+        BACKUP_CONTACTS,
+        BACKUP_CONTACTS_SHOW,
         BACKUP_READ,
         BACKUP_SHOW,
         BEACON_PROXIMITY,

@@ -159,6 +159,57 @@ async fn the_pc_backs_up_texts_once_both_allow_it_and_keeps_each_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_pc_backs_up_contacts_once_both_allow_it_and_reads_them_only_when_they_changed() {
+    use nectarlink_core::backup;
+    use std::sync::atomic::Ordering::Relaxed;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[backup::CONTACTS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[backup::CONTACTS]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.platform.backup_people.store(250, Relaxed);
+
+    // Off by default on both sides, and the texts' switch doesn't count for it.
+    pc.node.set_device_toggle(phone_id, backup::TOGGLE, true).unwrap();
+    phone.node.set_device_toggle(pc_id, backup::TOGGLE, true).unwrap();
+    assert!(matches!(pc.node.backup_contacts(phone_id, 0, None).await, Err(Error::Denied)));
+    pc.node.set_device_toggle(phone_id, backup::CONTACTS_TOGGLE, true).unwrap();
+    assert!(matches!(
+        with_timeout("refused", pc.node.backup_contacts(phone_id, 0, None)).await,
+        Err(Error::Denied)
+    ));
+    phone.node.set_device_toggle(pc_id, backup::CONTACTS_TOGGLE, true).unwrap();
+
+    let mut pages = 0;
+    let book = with_timeout("contacts", backup::read_contacts(&pc.node, phone_id, None, |_| pages += 1))
+        .await
+        .unwrap()
+        .expect("a first backup reads them");
+    assert_eq!((book.cards.len(), book.left_out), (249, 1), "one couldn't be read, and is said");
+    assert!(pages >= 3, "{pages}");
+    let vcf = String::from_utf8(book.to_vcf()).unwrap();
+    assert!(vcf.starts_with("BEGIN:VCARD\r\nFN:P1\r\n") && vcf.contains("\r\nFN:P250\r\n"));
+
+    // Nothing changed: the phone says so and reads nobody.
+    let read = phone.platform.backup_cards_read.load(Relaxed);
+    let again =
+        with_timeout("again", backup::read_contacts(&pc.node, phone_id, book.mark.clone(), |_| {})).await;
+    assert_eq!(again.unwrap(), None);
+    assert_eq!(phone.platform.backup_cards_read.load(Relaxed), read);
+    phone.platform.backup_people.store(251, Relaxed);
+    let changed =
+        with_timeout("changed", backup::read_contacts(&pc.node, phone_id, book.mark.clone(), |_| {})).await;
+    assert_eq!(changed.unwrap().map(|b| b.cards.len()), Some(250));
+
+    // Without Android's permission, or with Contacts off at the phone, there's nothing to read.
+    phone.platform.backup_people.store(0, Relaxed);
+    let not_allowed = with_timeout("no permission", pc.node.backup_contacts(phone_id, 0, None)).await;
+    assert!(matches!(not_allowed, Err(Error::Unsupported)), "{not_allowed:?}");
+    phone.node.set_device_toggle(pc_id, "contacts", false).unwrap();
+    let off = with_timeout("contacts off", pc.node.backup_contacts(phone_id, 0, None)).await;
+    assert!(matches!(off, Err(Error::Denied)), "{off:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_pc_reads_and_sends_texts_through_the_phone() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::SMS_SHOW]).await;
     let mut phone =

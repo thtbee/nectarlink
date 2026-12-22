@@ -156,6 +156,21 @@ impl Node {
         crate::backup::part(&self.shared, &session, id, offset).await
     }
 
+    /// A page of a paired phone's contacts as vCards after its number `after`
+    /// for the last one (0: from the start), for a backup (#1591); see
+    /// [`crate::backup::read_contacts`] for all of them. `Denied` while the
+    /// contacts backup or Contacts is off on this side, `Unsupported` from a
+    /// phone that doesn't offer it or may not read its contacts.
+    pub async fn backup_contacts(
+        &self,
+        peer: DeviceId,
+        after: i64,
+        seen: Option<String>,
+    ) -> Result<crate::backup::BackupContacts> {
+        let session = self.connected(&peer)?;
+        crate::backup::contacts_page(&self.shared, &session, after, seen).await
+    }
+
     // ---- Unified Conversations (MessagingStyle notification threads) ----
 
     /// Lists locally stored `MessagingStyle` chat threads for a paired phone,

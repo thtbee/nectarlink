@@ -427,6 +427,12 @@ pub trait Platform: Send + Sync {
     /// and at most `max` bytes from `offset` (none past the end); null when
     /// it's gone or can't be read.
     fn backup_part(&self, id: i64, offset: u64, max: u32) -> Option<BackupPartChunk>;
+    /// A PC's backup asked for up to `limit` contacts, as vCards, whose number
+    /// (`_id`) is greater than `after`, in increasing order (#1591). Only
+    /// reads. With `seen`, a mark given earlier, and nothing changed since,
+    /// only `same`. `readable` false without the permission; null when
+    /// reading failed.
+    fn backup_contacts(&self, after: i64, limit: u32, seen: Option<String>) -> Option<BackupContactsPage>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
     /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
     /// `"bluetooth"`, `"location"`, `"ring_volume"`, `"notification_volume"`,

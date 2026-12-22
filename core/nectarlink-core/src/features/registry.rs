@@ -384,6 +384,21 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // The phone's contacts as a vCard file on the PC (#1591).
+    FeatureDef {
+        id: "contacts.backup",
+        group: FeatureGroup::Messages,
+        requires: &[
+            phone(cap::BACKUP_CONTACTS, UPDATE),
+            desktop(cap::BACKUP_CONTACTS_SHOW, UPDATE),
+            Requirement::PhoneAllows(crate::backup::CONTACTS_TOGGLE),
+            DeviceToggle(crate::backup::CONTACTS_TOGGLE),
+            phone(cap::CONTACTS_READ, Unlock::Permission(Permission::Contacts)),
+            Requirement::PhoneAllows(crate::contacts::TOGGLE),
+            DeviceToggle(crate::contacts::TOGGLE),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "calls.alerts",
         group: FeatureGroup::Calls,

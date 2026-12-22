@@ -141,7 +141,11 @@ Item {
               // Linux has no key store for its key yet: only file permissions protect it there.
               description: Qt.platform.os === "linux"
                   ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions. Nothing on the phone changes.")
-                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") }
+                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") },
+            // #1591: the same rules, with a switch of its own.
+            { toggle: "contacts_backup", feature: "contacts.backup", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
+              title: qsTr("Back up contacts"),
+              description: qsTr("Keep its contacts as a vCard file in this PC's Documents folder, not encrypted. Nothing on the phone changes.") }
         ],
         notifications: [
             { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
@@ -707,6 +711,11 @@ Item {
         try { return JSON.parse(TextsBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string textsBackupPhoneIds: textsBackupPhones.filter((p) => p.allowed || p.exists).map((p) => p.id).join(",")
+    // Contacts backup (#1591): the phones that allow it or have a file on this PC.
+    readonly property var contactsBackupPhones: {
+        try { return JSON.parse(ContactsBackup.phones || "[]") } catch (e) { return [] }
+    }
+    readonly property string contactsBackupPhoneIds: contactsBackupPhones.filter((p) => p.allowed || p.exists).map((p) => p.id).join(",")
     // Folder sync and automation rules. Their rows are made from how many
     // there are, which changes only when a rule comes or goes, and read
     // their rule by position: turning one on or off doesn't make the rows

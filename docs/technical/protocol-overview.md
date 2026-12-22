@@ -11,7 +11,7 @@ The 28 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`v0.md`](../protocol/v0.md) | `core.ping` (core) | Transport parameters, ALPNs (`nectarlink/0`, `nectarlink-pair/0`), LEB128 + CBOR envelope framing, `hello` / `hello.update` handshake, pairing flows, Continuity Camera, LocalSend v2.1 interop, error codes |
 | [`capabilities.md`](../protocol/capabilities.md) | All capabilities | Registry of capability IDs, stream types, and version negotiation rules |
 | [`actions.md`](../protocol/actions.md) | `device.ring`, `link.open`, `task.notify`, `pc.power`, `pc.wake` | Find phone/PC ring, lock/sleep/hibernate/shutdown, Wake-on-LAN info, open URL, task completion notifications, and pointer to `elevated.usb` |
-| [`backup.md`](../protocol/backup.md) | `backup.read`, `backup.show` | Read-only SMS, MMS (with attachments), and call-history backup from phone to PC |
+| [`backup.md`](../protocol/backup.md) | `backup.read`, `backup.show`, `backup.contacts`, `backup.contacts.show` | Read-only SMS, MMS (with attachments), call-history and contacts backup from phone to PC |
 | [`bluetooth.md`](../protocol/bluetooth.md) | (transport) | Opt-in RFCOMM Bluetooth fallback link carrying the `NLQU` QUIC datagram bridge between already-paired devices |
 | [`calls.md`](../protocol/calls.md) | `call.state`, `call.control`, `call.incall`, `call.log`, `call.dial`, `call.show` | Live call state events (`ringing`, `active`, `ended`), answer/hangup/decline/in-call controls, dialing, and call log synchronization |
 | [`chat.md`](../protocol/chat.md) | `chat.messages` | Short paired-device notes (`chat.message`, `chat.edit`, `chat.delete`) synced onto each device's timeline |

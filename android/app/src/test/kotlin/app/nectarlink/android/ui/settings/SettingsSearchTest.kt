@@ -120,8 +120,7 @@ class SettingsSearchTest {
 
     @Test
     fun onlyGithubOffersPcHistoryBackup() {
-        val row = SettingRow.DEV_BACKUP
-        for (context in listOf(GITHUB, PLAY, FDROID)) {
+        for (context in listOf(GITHUB, PLAY, FDROID)) for (row in listOf(SettingRow.DEV_BACKUP, SettingRow.DEV_BACKUP_CONTACTS)) {
             val offered = context == GITHUB
             assertEquals(offered, context.backup)
             assertEquals(offered, row in rowsOn(SettingsPage.Device(STUDIO.id), context))

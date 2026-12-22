@@ -11,16 +11,22 @@
 //! each backup after the first reads little more than the lists.
 //!
 //! [`export`] writes the whole backup out as one JSON file the user keeps.
+//!
+//! The phone's contacts are a backup of their own (#1591), with their own
+//! switch: [`read_contacts`] gets them all as vCards, for a file.
 
+mod contacts;
 mod export;
 mod vault;
 
 use std::sync::Arc;
 
+pub(crate) use contacts::page as contacts_page;
+pub use contacts::{Book, TOGGLE as CONTACTS_TOGGLE, read as read_contacts};
 pub use export::{EXPORT_FORMAT, EXPORT_VERSION, export, export_part_path};
 pub use nectarlink_protocol::messages::{
-    BackupColumns, BackupPartRow, BackupRow, BackupSet,
-    backup::{MAX_CHUNK, MAX_PAGE, MAX_PART_BYTES, READ, SHOW},
+    BackupCard, BackupColumns, BackupContacts, BackupPartRow, BackupRow, BackupSet,
+    backup::{CONTACTS, CONTACTS_SHOW, MAX_CARD_BYTES, MAX_CHUNK, MAX_PAGE, MAX_PART_BYTES, READ, SHOW},
 };
 use nectarlink_protocol::{
     Envelope, ErrorCode, MAX_FRAME_LEN, ProtocolError,
@@ -125,10 +131,12 @@ pub(crate) async fn part(shared: &Shared, session: &Session, id: i64, offset: u6
 
 /// Handles `backup.*`. Returns false for other types.
 pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &Envelope) -> Result<bool> {
-    if env.t != types::BACKUP_LIST && env.t != types::BACKUP_PART {
-        return Ok(false);
-    }
-    let reply = answer(shared, session, env).await.unwrap_or_else(|e| {
+    let answered = match env.t.as_str() {
+        types::BACKUP_LIST | types::BACKUP_PART => answer(shared, session, env).await,
+        types::BACKUP_CONTACTS => contacts::answer(shared, session, env).await,
+        _ => return Ok(false),
+    };
+    let reply = answered.unwrap_or_else(|e| {
         tracing::debug!(error = %e, "bad backup request");
         Envelope::error(ErrorCode::BadMessage, "invalid request")
     });

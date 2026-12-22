@@ -2,7 +2,7 @@
 //! A phone whose app was reinstalled is a new device to this PC once it's
 //! paired again. The core recognises it and moves its switches and Timeline.
 //! What this app keeps by device ID moves here: synced folders, the photo
-//! backup, the settings made for that phone, and the agents kept to it.
+//! and contacts backups, the settings made for that phone, and the agents kept to it.
 //!
 //! This runs before anything hears that the old identity was removed, which
 //! is when modules let go of what they keep for a device.
@@ -32,6 +32,7 @@ pub fn move_kept(node: &Node) {
 fn move_one(old: DeviceId, new: DeviceId) -> bool {
     let data_dir = &core_host::host().data_dir;
     let mut moved = crate::photo_backup::move_device(old, new);
+    moved |= crate::contacts_backup::move_device(old, new);
     moved |= crate::settings::move_device(data_dir, &old.to_string(), &new.to_string());
     moved |= crate::messages_local::move_device(old, new);
     moved |= crate::calls::move_chosen_sim(old, new);

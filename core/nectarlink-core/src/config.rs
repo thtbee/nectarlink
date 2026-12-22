@@ -670,6 +670,20 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// Up to `limit` contacts, as vCards, whose phone number for the contact
+    /// (Android's `_id`) is greater than `after`, in increasing order, for a
+    /// PC's backup (docs/protocol/backup.md §2.3). With `seen` and nothing
+    /// changed since, only `same`. `Ok(None)` when this phone may not read
+    /// its contacts. The core checks the switches first.
+    fn backup_contacts(
+        &self,
+        _after: i64,
+        _limit: u32,
+        _seen: Option<&str>,
+    ) -> Result<Option<crate::backup::BackupContacts>, String> {
+        Ok(None)
+    }
+
     /// Before replaying an active cellular call, report its end if the phone
     /// is idle. Return false if the state can't be checked.
     fn end_call_if_idle(&self, _id: &str) -> bool {

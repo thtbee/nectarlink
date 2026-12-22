@@ -29,6 +29,7 @@ mod camera_window;
 mod chat;
 mod clipboard;
 mod command_palette;
+mod contacts_backup;
 mod continuity_camera;
 mod core_host;
 mod crash_events;
@@ -611,6 +612,7 @@ fn main() -> ExitCode {
     folder_sync::start_poller();
     photo_backup::start();
     texts_backup::start();
+    contacts_backup::start();
     webcam::init(&settings);
     camera_window::init();
     phone_mic::init(&settings);

@@ -86,9 +86,9 @@ struct Stored {
 
 /// Runs that failed in a row, and when the last one was.
 #[derive(Debug, Clone, Copy)]
-struct Attempt {
-    at: i64,
-    failures: u32,
+pub(crate) struct Attempt {
+    pub(crate) at: i64,
+    pub(crate) failures: u32,
 }
 
 #[derive(Default)]
@@ -393,7 +393,7 @@ pub fn on_event(event: &NodeEvent) {
 
 /// Whether a phone whose last backup finished at `last`, and whose runs
 /// since failed as `attempt` says, is due at `now` (ms).
-fn due(last: Option<i64>, attempt: Option<Attempt>, now: i64) -> bool {
+pub(crate) fn due(last: Option<i64>, attempt: Option<Attempt>, now: i64) -> bool {
     let every = BACK_UP_EVERY.as_millis() as i64;
     // A time in the future (the clock was set back) counts as long ago.
     let backup_due = last.is_none_or(|last| now.saturating_sub(last) >= every || last > now);

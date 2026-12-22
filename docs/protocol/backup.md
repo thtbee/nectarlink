@@ -4,7 +4,7 @@
 > allowed until v1. License: CC BY 4.0.
 
 A PC keeps a copy of a phone's texts, picture messages and call history
-(#755). It only reads: nothing in this service writes to or deletes from the
+(#755), and, with a switch of its own, of its contacts (#1591). It only reads: nothing in this service writes to or deletes from the
 phone. The PC asks for every row of each set, page by page, keeps the rows it
 doesn't have yet, and fetches a picture message's attachments only when the
 message is new to it.
@@ -15,12 +15,17 @@ message is new to it.
 |---|---|---|
 | `backup.read` | phone | Answers `backup.list` and `backup.part` |
 | `backup.show` | PC | Keeps a backup of a phone's texts and calls |
+| `backup.contacts` | phone | Answers `backup.contacts` |
+| `backup.contacts.show` | PC | Keeps a backup of a phone's contacts |
 
 Both devices must allow it: the `backup` device toggle, **off by default**, on
 each side. Each set also needs the toggle that shares it, on both sides:
 `messages` for texts and picture messages, `calls` for the call history. A
 phone offers `backup.read` whatever its permissions; a set Android doesn't let
 it read is answered `UNSUPPORTED` (§2.1), so a PC can say which one is left out.
+
+Contacts have a toggle of their own, `contacts_backup`, **off by default** on
+each side, and need `contacts` on both sides too. They don't need `backup`.
 
 ## 2. Messages
 
@@ -33,6 +38,10 @@ t = "backup.list"  re = n   b = { rows: [ row ] }                               
 
 t = "backup.part"  id = n   b = { id: int, ? offset: uint }
 t = "backup.part"  re = n   b = { size: uint, data: bytes }                                      // data: at most 512 KiB
+
+t = "backup.contacts"  id = n   b = { ? after: int, limit: uint, ? seen: text }                    // limit 1 to 200
+t = "backup.contacts"  re = n   b = { ? cards: [ { id: int, card: bytes } ], ? next: int, ? left_out: uint,
+                                      ? mark: text, ? same: bool }                               // increasing id
 
 row = {
   id: int,                       // The phone's number for the row (Android's _id), > 0
@@ -82,7 +91,35 @@ pass (the phone was busy), so the desktop app asks for such a part again in the
 next backups, five times in all, and says how many messages miss one. Any other
 error, or the phone going away, leaves the whole message for the next backup.
 
-Both messages stay off Bluetooth links, like other bulk families.
+### 2.3 `backup.contacts`
+
+Answers up to `limit` contacts whose number (`id`, Android's `_id`) is greater
+than `after` (0 when missing), in increasing `id`. A `card` is one contact as
+the phone's own vCard export writes it, from `BEGIN:VCARD` to `END:VCARD`: on
+Android vCard 2.1, with everything its accounts hold about that person in one
+card, and the small photo Android keeps for lists. It is at most 256 KiB; a
+phone sends a larger one without its photo. A contact it can't read, or that is
+too large even then, is counted in `left_out` and passed over.
+
+`next` is there while there may be more: the PC asks again with it as `after`.
+A phone may answer with fewer contacts than `limit`, or none with a `next`, to
+stay within a frame (v0 §3) and answer in good time.
+
+`mark` comes with the first page (`after` 0). It stands for the contacts as they
+are, at most 64 bytes, and is another one once a contact is added, changed or
+removed. A PC that has a backup sends its `mark` back as `seen`; while it still
+holds, the phone answers `same` with no cards. A PC reads every contact again
+now and then all the same (the desktop app after a week).
+
+A PC refuses a page whose ids don't rise from past `after`, and counts a card
+that isn't one whole vCard as left out. Errors: `DENIED` when `contacts_backup`
+or `contacts` is off for the PC, `UNSUPPORTED` when the phone doesn't offer
+`backup.contacts` or Android doesn't let it read contacts, `INTERNAL` when
+reading failed.
+
+There is no message to put contacts back: NectarLink only ever reads them.
+
+These messages stay off Bluetooth links, like other bulk families.
 
 ## 3. What a PC keeps
 
@@ -113,6 +150,15 @@ fails on is tried again next time while the others still run. A backup that
 didn't finish is tried again after an hour, then twice as long each time, up to
 once a day. The backup stays when the phone is unpaired, until the user deletes
 it; deleting it turns the PC's `backup` toggle off for that phone.
+
+Contacts are files from the start: the desktop app writes the cards one after
+the other to `Documents/NectarLink/<phone>/Contacts <date>.vcf`, not encrypted, at
+the same times as the backup of texts and calls. Contacts that are the same as in the
+newest file, in any order, write nothing. Others make a new file, so what was
+deleted on the phone is still in the one before; the newest five are kept, and a file the
+user changed is never deleted. A phone with no contacts at all leaves the files
+as they are. `contacts-backup/<device id>.json` in the data folder says where the files
+are; it holds no contact, and goes when the phone is unpaired. The files stay.
 
 ## 4. Saving as a file
 

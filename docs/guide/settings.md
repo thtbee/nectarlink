@@ -72,8 +72,11 @@ Per paired device:
 | :--- | :--- | :--- |
 | **Messages** (`messages`) | **On** | Syncing SMS/MMS conversations and Unified Conversations, and sending text or MMS replies from the PC. |
 | **Back up texts and calls** (`backup`) | **Off** | Keeps an encrypted copy of the phone's texts, picture messages and call history on this PC, once a day while it's connected. The phone must allow it too. See [Backing Up Texts and Calls](messages.md#backing-up-texts-and-calls). |
+| **Back up contacts** (`contacts_backup`) | **Off** | Keeps the phone's contacts as a vCard file in this PC's Documents folder, not encrypted, checked once a day while it's connected. The phone must allow it too. See [Backing Up Contacts](messages.md#backing-up-contacts). |
 
 **Texts and calls backup** shows, for each phone with a backup, how many texts, picture messages and calls it holds and when it last ran, with **Back up now**, **Save as file** (one JSON file, not encrypted) and **Delete** (asks first, and turns **Back up texts and calls** off for that phone). Backups of phones you've unpaired are listed too, with **Save as file** and **Delete**.
+
+**Contacts backup** shows, for each phone with one, how many contacts it holds and when it last ran, with **Back up now** and **Show in folder**.
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
@@ -515,6 +518,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 | **Clipboard and links › Accept its clipboard** | **On** | What it copies lands here. |
 | **Clipboard and links › Open its links here** | **On** | Links it sends open in this phone's browser. Turned off, it hears that links are off for it. |
 | **Backup › Back up texts and calls on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them. The PC must turn it on too. |
+| **Backup › Back up contacts on this PC** *(PC, GitHub build)* | **Off** | Lets this PC keep your contacts as a vCard file, not encrypted. It only reads them. The PC must turn it on too. |
 | **Unlock › Unlock this PC with your fingerprint** *(PC)* | **Off** | Turn it on here and on the PC; every unlock asks. Outside the Play build, **Allow** under it lets the fingerprint prompt open straight away instead of a notification to tap (Display over other apps). |
 | **When you're away from <PC>** *(PC)* | All **Off** | A page of its own: **Hide notifications while I'm away**, **Mirroring and control only while I'm near** and **Clipboard sync only while I'm near**, with **How near** (**In the same room**, **On the same network**, **At the desk**) and **Measure where I sit**. The status line says whether the phone is near, away, or can't tell and why. **I'm at <PC>** counts as near for an hour. See [Holding Notifications While You're Away](notifications.md#holding-notifications-while-youre-away-from-the-pc). |
 | **Unpair** | | Forgets the device on this phone, after you confirm. |

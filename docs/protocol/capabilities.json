@@ -15,6 +15,18 @@
       "needed_by": ["camera.webcam: desktop"]
     },
     {
+      "id": "backup.contacts",
+      "doc": "Lets a PC read its contacts whole, as vCards, for a backup; only reads",
+      "sent_by": ["phone/android"],
+      "needed_by": ["contacts.backup: phone"]
+    },
+    {
+      "id": "backup.contacts.show",
+      "doc": "Keeps a backup of a phone's contacts as a file",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["contacts.backup: desktop"]
+    },
+    {
       "id": "backup.read",
       "doc": "Lets a PC read its texts, picture messages and call history whole, for a backup; only reads. A set it may not read is answered as such",
       "sent_by": ["phone/android"],
@@ -185,7 +197,7 @@
       "id": "contacts.read",
       "doc": "Lists and searches contacts",
       "sent_by": ["phone/android"],
-      "needed_by": ["contacts.read: phone"],
+      "needed_by": ["contacts.read: phone", "contacts.backup: phone"],
       "permission": "contacts"
     },
     {

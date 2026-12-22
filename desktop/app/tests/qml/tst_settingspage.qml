@@ -847,6 +847,34 @@ Item {
             Preferences.folderSyncRulesJson = "[]"
         }
 
+        function test_contacts_backup_has_its_own_switch_and_rows() {
+            const page = make()
+            waitForSections(page)
+            // Its own switch, beside the one for texts and calls (#1591).
+            compare(page.featureRows.messages.map(r => r.toggle).join(), "messages,backup,contacts_backup")
+            page.showSection("messages")
+            const card = findChild(page, "contactsBackupCard")
+            verify(card)
+            verify(!card.visible, "nothing until a phone allows it")
+
+            const phone = { id: "phone-1", name: "Pixel", online: true, allowed: true, exists: true,
+                busy: false, lastBackup: 0, status: "Contacts: 312", note: "" }
+            ContactsBackup.phones = JSON.stringify([phone, Object.assign({}, phone, { id: "phone-2", allowed: false, exists: false })])
+            tryVerify(() => card.visible)
+            verify(!findChild(page, "contactsBackup:phone-2"), "off, and nothing to show")
+            compare(findChild(page, "contactsBackup:phone-1").description, "Contacts: 312")
+            ContactsBackup.calls = []
+            findChild(page, "contactsBackupNow:phone-1").clicked()
+            findChild(page, "contactsBackupShow:phone-1").clicked()
+            compare(ContactsBackup.calls.join(), "now:phone-1,show:phone-1")
+
+            // Turned off since: the file can still be found, and nothing starts another.
+            ContactsBackup.phones = JSON.stringify([Object.assign({}, phone, { allowed: false })])
+            tryVerify(() => !findChild(page, "contactsBackupNow:phone-1").visible)
+            verify(findChild(page, "contactsBackupShow:phone-1").visible)
+            ContactsBackup.phones = "[]"
+        }
+
         function test_folder_sync_interval_segmented_updates_preference() {
             Preferences.folderSyncIntervalSecs = 60
             const page = make()

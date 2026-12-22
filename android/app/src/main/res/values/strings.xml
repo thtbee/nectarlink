@@ -2422,4 +2422,6 @@
     <string name="settings_device_backup">Backup</string>
     <string name="backup_pc_toggle">Back up texts and calls on this PC</string>
     <string name="backup_pc_toggle_hint">Off by default. Lets this PC keep an encrypted copy of your texts, picture messages and call history. It only reads them: nothing on this phone changes.</string>
+    <string name="backup_contacts_pc_toggle">Back up contacts on this PC</string>
+    <string name="backup_contacts_pc_toggle_hint">Off by default. Lets this PC keep your contacts as a vCard file, which isn\'t encrypted. It only reads them: nothing on this phone changes.</string>
 </resources>

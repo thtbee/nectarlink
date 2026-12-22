@@ -176,6 +176,7 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::SMS_DELETE
             | types::BACKUP_LIST
             | types::BACKUP_PART
+            | types::BACKUP_CONTACTS
             | types::MIRROR_START
             | types::MIRROR_APPS
             // A Windows PC captures a preview of each window or screen.

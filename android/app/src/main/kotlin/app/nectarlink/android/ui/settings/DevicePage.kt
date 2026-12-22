@@ -180,7 +180,7 @@ internal fun DevicePage(
             )
         }
 
-        // A copy of this phone's texts, picture messages and call history on the PC (#755). Only reads.
+        // A copy of this phone's texts, picture messages and call history (#755), and of its contacts (#1591), on the PC. Only reads.
         if (pc && env.rowContext.backup) {
             SettingsGroup(stringResource(R.string.settings_device_backup)) {
                 SwitchRow(
@@ -190,6 +190,14 @@ internal fun DevicePage(
                     checked = device.backupAllowed,
                     icon = NectarIcons.Pref.Calls,
                     onCheckedChange = { core.setBackupAllowed(device.id, it) },
+                )
+                SwitchRow(
+                    key = SettingRow.DEV_BACKUP_CONTACTS.key,
+                    title = stringResource(R.string.backup_contacts_pc_toggle),
+                    hint = stringResource(R.string.backup_contacts_pc_toggle_hint),
+                    checked = device.contactsBackupAllowed,
+                    icon = NectarIcons.Pref.Name,
+                    onCheckedChange = { core.setContactsBackupAllowed(device.id, it) },
                 )
             }
         }

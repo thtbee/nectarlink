@@ -69,6 +69,10 @@ pub(super) struct RecordingPlatform {
     pub(super) backup_texts_fail: std::sync::atomic::AtomicBool,
     /// The part of a picture message that can't be read at first can be now.
     pub(super) backup_part_back: std::sync::atomic::AtomicBool,
+    /// How many contacts a backup finds, 0 for a phone that may not read them,
+    /// and how many of their vCards it asked for.
+    pub(super) backup_people: std::sync::atomic::AtomicI64,
+    pub(super) backup_cards_read: std::sync::atomic::AtomicUsize,
     pub(super) mirror_asks: Mutex<Vec<String>>,
     pub(super) display_asks: Mutex<Vec<DeviceId>>,
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
@@ -702,6 +706,41 @@ impl Platform for RecordingPlatform {
         let start = (offset as usize).min(picture.len());
         let end = (start + max as usize).min(picture.len());
         Ok((picture.len() as u64, picture[start..end].to_vec()))
+    }
+    // Contacts with a 9 KiB note each; the third can't be read.
+    fn backup_contacts(
+        &self,
+        after: i64,
+        limit: u32,
+        seen: Option<&str>,
+    ) -> Result<Option<nectarlink_core::backup::BackupContacts>, String> {
+        use nectarlink_core::backup::{BackupCard, BackupContacts};
+        let people = self.backup_people.load(std::sync::atomic::Ordering::Relaxed);
+        if people == 0 {
+            return Ok(None);
+        }
+        let mark = Some(format!("mark-{people}"));
+        if seen.is_some() && seen == mark.as_deref() {
+            return Ok(Some(BackupContacts { same: true, mark, ..BackupContacts::default() }));
+        }
+        let ids: Vec<i64> = (1..=people).filter(|id| *id > after).take(limit as usize).collect();
+        let cards: Vec<BackupCard> = ids
+            .iter()
+            .filter(|id| **id != 3)
+            .map(|id| BackupCard {
+                id: *id,
+                card: format!("BEGIN:VCARD\r\nFN:P{id}\r\nNOTE:{}\r\nEND:VCARD\r\n", "n".repeat(9 * 1024))
+                    .into_bytes(),
+            })
+            .collect();
+        self.backup_cards_read.fetch_add(cards.len(), std::sync::atomic::Ordering::Relaxed);
+        Ok(Some(BackupContacts {
+            left_out: (ids.len() - cards.len()) as u32,
+            cards,
+            next: ids.last().copied().filter(|last| *last < people),
+            mark: (after == 0).then_some(mark).flatten(),
+            same: false,
+        }))
     }
     fn call_command(&self, id: &str, command: nectarlink_core::CallCommand) -> Result<(), String> {
         self.calls.lock().unwrap().push((id.to_owned(), command));

@@ -1518,6 +1518,7 @@ Notifications
 Messages
   messages.sms                   ✓ available
   messages.backup                🔒 allow backup <here or on the phone>
+  contacts.backup                🔒 allow contacts_backup <here or on the phone>
 
 Calls
   calls.alerts                   ✓ available

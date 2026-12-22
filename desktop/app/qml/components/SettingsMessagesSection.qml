@@ -157,6 +157,67 @@ SettingsSection {
             }
         }
 
+        // Contacts backup (#1591): when each phone's last ran, and where its file is.
+        Card {
+            objectName: "contactsBackupCard"
+            width: parent.width
+            visible: page.contactsBackupPhoneIds.length > 0
+            Column {
+                width: parent.width
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.person
+                    title: qsTranslate("SettingsPage", "Contacts backup")
+                    description: qsTranslate("SettingsPage", "Contacts are checked once a day while the phone is connected. When they've changed, they're saved as a new vCard file, which other address books can import. The five newest files are kept in Documents, and they aren't encrypted.")
+                }
+                Repeater {
+                    // By id, like the texts and calls backup's rows.
+                    model: page.contactsBackupPhoneIds ? page.contactsBackupPhoneIds.split(",") : []
+                    delegate: Column {
+                        id: contactsDelegate
+                        required property string modelData
+                        readonly property var phone: page.contactsBackupPhones.find((p) => p.id === modelData) || ({})
+                        readonly property string lastText: phone.lastBackup > 0
+                            ? qsTranslate("SettingsPage", "Last backup %1").arg(new Date(phone.lastBackup).toLocaleString(Qt.locale(), Locale.ShortFormat))
+                            : ""
+                        width: parent.width
+                        Divider { width: parent.width }
+                        ListRow {
+                            objectName: "contactsBackup:" + contactsDelegate.modelData
+                            width: parent.width
+                            iconPath: StrokeIcons.phone
+                            title: contactsDelegate.phone.name
+                            description: [contactsDelegate.phone.status, contactsDelegate.lastText, contactsDelegate.phone.note]
+                                .filter((t) => t && t.length > 0).join("\n")
+                            Row {
+                                spacing: 8
+                                Button {
+                                    objectName: "contactsBackupNow:" + contactsDelegate.modelData
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "text"
+                                    size: "sm"
+                                    iconPath: Icons.refresh
+                                    text: qsTranslate("SettingsPage", "Back up now")
+                                    visible: Boolean(contactsDelegate.phone.allowed)
+                                    enabled: Boolean(contactsDelegate.phone.online) && !contactsDelegate.phone.busy
+                                    onClicked: ContactsBackup.backUpNow(contactsDelegate.phone.id)
+                                }
+                                Button {
+                                    objectName: "contactsBackupShow:" + contactsDelegate.modelData
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "tonal"
+                                    size: "sm"
+                                    text: qsTranslate("SettingsPage", "Show in folder")
+                                    visible: Boolean(contactsDelegate.phone.exists)
+                                    onClicked: ContactsBackup.showFile(contactsDelegate.phone.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         RelatedLink {
             text: qsTranslate("SettingsPage", "Copy one-time codes is in")
             linkText: page.sectionTitle("clipboard")

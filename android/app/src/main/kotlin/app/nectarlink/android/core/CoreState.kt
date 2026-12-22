@@ -174,6 +174,8 @@ data class Device(
     val controlAllowed: Boolean = false,
     /** Whether this PC may keep a backup of this phone's texts and calls (#755, off by default). */
     val backupAllowed: Boolean = false,
+    /** Whether this PC may keep this phone's contacts as a file (#1591, off by default). */
+    val contactsBackupAllowed: Boolean = false,
     /** What of this phone it may not use: the names in [app.nectarlink.android.ui.settings.DeviceAccess] the user turned off. */
     val accessOff: Set<String> = emptySet(),
 ) {
@@ -377,6 +379,7 @@ data class CoreState(
         controlAllowed: Set<String> = emptySet(),
         linksOff: Set<String> = emptySet(),
         backupAllowed: Set<String> = emptySet(),
+        contactsBackupAllowed: Set<String> = emptySet(),
         accessOff: Map<String, Set<String>> = emptyMap(),
     ): CoreState {
         val prevById = devices.associateBy { it.id }
@@ -392,6 +395,7 @@ data class CoreState(
                     unlockEnabled = p.id in unlockAllowed,
                     controlAllowed = p.id in controlAllowed,
                     backupAllowed = p.id in backupAllowed,
+                    contactsBackupAllowed = p.id in contactsBackupAllowed,
                     accessOff = accessOff[p.id].orEmpty(),
                 )
             }.sortedWith(deviceOrder),
@@ -417,6 +421,9 @@ data class CoreState(
 
     fun withBackupAllowed(id: String, allowed: Boolean): CoreState =
         update(id) { it.copy(backupAllowed = allowed) }
+
+    fun withContactsBackupAllowed(id: String, allowed: Boolean): CoreState =
+        update(id) { it.copy(contactsBackupAllowed = allowed) }
 
     fun withDeviceAccess(id: String, toggle: String, allowed: Boolean): CoreState =
         update(id) { it.copy(accessOff = if (allowed) it.accessOff - toggle else it.accessOff + toggle) }
@@ -454,6 +461,7 @@ data class CoreState(
                     unlockEnabled = before.unlockEnabled,
                     controlAllowed = before.controlAllowed,
                     backupAllowed = before.backupAllowed,
+                    contactsBackupAllowed = before.contactsBackupAllowed,
                 )
             }
             copy(devices = (devices.filterNot { it.id == device.id } + device).sortedWith(deviceOrder))

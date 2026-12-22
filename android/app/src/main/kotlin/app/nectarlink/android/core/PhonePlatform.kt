@@ -745,6 +745,11 @@ internal class PhonePlatform(
         if (!StoreCapabilities.backup()) null else
             app.nectarlink.android.sms.PhoneBackup.part(context, id, offset.toLong(), max.toInt().coerceAtLeast(0))
 
+    // A PC's backup of contacts (#1591): reads only.
+    override fun backupContacts(after: Long, limit: UInt, seen: String?): app.nectarlink.core.BackupContactsPage? =
+        if (!StoreCapabilities.backup()) null else
+            app.nectarlink.android.contacts.PhoneContactsBackup.page(context, after, limit.toInt().coerceAtLeast(0), seen)
+
     override fun setPhoneToggle(id: String, value: PhoneToggleValue): Boolean =
         toggles().set(id, value)
 

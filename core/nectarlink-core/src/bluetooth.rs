@@ -282,6 +282,7 @@ mod tests {
             types::SMS_PART,
             types::BACKUP_LIST,
             types::BACKUP_PART,
+            types::BACKUP_CONTACTS,
             types::FILES_RESUME,
             types::AUDIO_PCM,
             types::WALLPAPER_WATCH,

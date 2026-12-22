@@ -88,6 +88,7 @@ mod tests {
             types::PHOTOS_LIST,
             types::PHOTOS_DELETE,
             types::BACKUP_LIST,
+            types::BACKUP_CONTACTS,
             types::MIRROR_START,
             types::MIRROR_INPUT,
             types::MIRROR_APPS,
