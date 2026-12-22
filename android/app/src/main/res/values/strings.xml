@@ -1809,6 +1809,7 @@
     <string name="report_part_health">How features have been doing</string>
     <string name="report_part_crashes">Crashes</string>
     <string name="report_part_log">Activity log</string>
+    <string name="report_not_made">The report couldn\'t be made. Go back and try again.</string>
     <string name="report_copy">Copy</string>
     <string name="report_open_github">Open on GitHub</string>
     <string name="report_send">Send</string>
@@ -1915,7 +1916,6 @@
     <string name="report_reply_action">Reply</string>
     <string name="report_reply_hint">Your reply</string>
     <string name="report_who_you">You</string>
-    <string name="report_who_other">Someone with the same problem</string>
     <string name="report_reply_not_sent">Your reply wasn\'t sent</string>
     <string name="report_reply_limited">That\'s the most replies for today. Try again tomorrow.</string>
     <string name="report_reply_refused">This report can\'t take replies any more.</string>
@@ -1931,7 +1931,7 @@
     <string name="your_reports_on_github">On GitHub</string>
     <string name="your_reports_load_failed">The answers couldn\'t be loaded. Check the connection and try again.</string>
     <string name="your_reports_no_answers">No answers yet. You\'ll get a notification when there is one.</string>
-    <string name="your_reports_reply_on_github">This report was sent before replies from NectarLink, so answer it on GitHub.</string>
+    <string name="your_reports_reply_on_github">This report can\'t take replies from NectarLink, so answer it on GitHub.</string>
     <string name="your_reports_reply_sent">Sent. It\'s on the report now.</string>
     <string name="your_reports_sending">Sending</string>
     <string name="your_reports_send">Send</string>
