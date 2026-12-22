@@ -1469,7 +1469,9 @@ mod tests {
 
     use windows::Win32::{
         System::Threading::GetCurrentProcessId,
-        UI::WindowsAndMessaging::{GetWindowThreadProcessId, HTCLIENT, SendMessageW, WindowFromPoint},
+        UI::WindowsAndMessaging::{
+            GetWindowRect, GetWindowThreadProcessId, HTCLIENT, IsWindowVisible, SendMessageW, WindowFromPoint,
+        },
     };
 
     use super::*;
@@ -1613,10 +1615,24 @@ mod tests {
         }
     }
 
+    /// Waits up to two seconds for `hwnd` to be hidden, also under another window.
+    fn eventually_hidden(hwnd: HWND) {
+        let until = Instant::now() + Duration::from_secs(2);
+        // SAFETY: a plain query.
+        while unsafe { IsWindowVisible(hwnd) }.as_bool() {
+            assert!(Instant::now() < until, "the window goes when the mouse comes back");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     /// Windows hands a precision touchpad's two-finger scroll to the window
     /// under the cursor rather than to the low-level hook (#1329). While the
-    /// mouse is on the phone, the window under the held cursor has to be
-    /// NectarLink's, and what it's given has to reach the phone.
+    /// mouse is on the phone, NectarLink's window has to be around the held
+    /// cursor, and what it's given has to reach the phone.
+    ///
+    /// Another program's window above every other one (a Windows Security
+    /// prompt) can cover it, which says nothing about NectarLink: then only
+    /// the window itself is checked, except on CI, where nothing should.
     #[test]
     fn touchpad_scrolling_over_the_held_cursor_goes_to_the_phone() {
         let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
@@ -1659,16 +1675,29 @@ mod tests {
         ON_PHONE.store(true, Ordering::Release);
         catch_scroll(Some(at));
         let (under, process) = wait_for_ours(at, true);
-        // SAFETY: no preconditions.
-        assert_eq!(
-            process,
-            unsafe { GetCurrentProcessId() },
-            "the window under the held cursor is NectarLink's"
+        let catcher = CATCHER.load(Ordering::Acquire);
+        let target = HWND(catcher as *mut std::ffi::c_void);
+        let mut rect = RECT::default();
+        // SAFETY: plain queries about a window of this process's.
+        let shown = unsafe { GetWindowRect(target, &mut rect).is_ok() && IsWindowVisible(target).as_bool() };
+        assert!(
+            shown && (rect.left..rect.right).contains(&at.0) && (rect.top..rect.bottom).contains(&at.1),
+            "NectarLink's window is around the held cursor: shown {shown}, {rect:?}, cursor {at:?}"
         );
-        assert_eq!(under, CATCHER.load(Ordering::Acquire));
+        // SAFETY: no preconditions.
+        if process == unsafe { GetCurrentProcessId() } {
+            assert_eq!(under, catcher);
+        } else {
+            assert!(
+                std::env::var_os("CI").is_none(),
+                "the window under the held cursor is NectarLink's, not process {process}'s"
+            );
+            println!(
+                "a window of process {process} covers the middle of the screen: not checked what's on top"
+            );
+        }
 
         // A touchpad's small steps, sent where Windows sends them.
-        let target = HWND(under as *mut std::ffi::c_void);
         for _ in 0..3 {
             // SAFETY: a window of this process's, on a thread that pumps messages.
             unsafe { SendMessageW(target, WM_MOUSEWHEEL, Some(WPARAM(40 << 16)), Some(LPARAM(0))) };
@@ -1689,7 +1718,7 @@ mod tests {
             SendMessageW(
                 target,
                 WM_SETCURSOR,
-                Some(WPARAM(under as usize)),
+                Some(WPARAM(catcher as usize)),
                 Some(LPARAM(set_cursor as isize)),
             )
         };
@@ -1699,7 +1728,8 @@ mod tests {
         ON_PHONE.store(false, Ordering::Release);
         catch_scroll(None);
         let (under, _) = wait_for_ours(at, false);
-        assert_ne!(under, CATCHER.load(Ordering::Acquire), "the window goes when the mouse comes back");
+        assert_ne!(under, catcher, "the window goes when the mouse comes back");
+        eventually_hidden(target);
 
         // SAFETY: ends the window thread's loop.
         let _ = unsafe { PostThreadMessageW(thread, WM_QUIT, WPARAM(0), LPARAM(0)) };
