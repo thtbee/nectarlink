@@ -129,11 +129,9 @@ internal class VirtualDevice private constructor(private val device: Any) {
         /** The shell's app streaming association, made first if there's none. */
         @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         private fun association(): Int? = findAssociation() ?: run {
-            val process = Runtime.getRuntime().exec(
-                arrayOf("cmd", "companiondevice", "associate", "0", SHELL, ADDRESS, APP_STREAMING),
-            )
-            val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
-            process.waitFor()
+            val said = InputServer.runForResult(
+                listOf("cmd", "companiondevice", "associate", "0", SHELL, ADDRESS, APP_STREAMING),
+            )?.second.orEmpty()
             // CDM lists a new association a moment after `associate` returns.
             repeat(ASSOCIATION_POLLS) {
                 findAssociation()?.let { return it }

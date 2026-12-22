@@ -37,7 +37,7 @@ internal object HelperProof {
     private const val NONCE_BYTES = 32
     private const val MAC_CHARS = 64
     /** A line of signing in, the first request with it: an app window's is the longest, a few hundred. */
-    internal const val MAX_LINE_CHARS = 1024
+    internal const val MAX_SIGN_IN_CHARS = 1024
     private const val CONTEXT = "nectarlink-helper-2"
 
     fun nonce(): String = ByteArray(NONCE_BYTES).also(SecureRandom()::nextBytes).toHex()
@@ -67,7 +67,7 @@ internal object HelperProof {
      * line once it showed it's the app, or null when it's anything else.
      */
     fun admit(client: Socket, token: String, reader: Reader): String? {
-        val hello = with(InputServer) { reader.nextLine(MAX_LINE_CHARS) } ?: return null
+        val hello = with(InputServer) { reader.nextLine(MAX_SIGN_IN_CHARS) } ?: return null
         if (!hello.startsWith(HELLO)) return null
         val appNonce = hello.removePrefix(HELLO).takeIf { isHex(it, NONCE_BYTES * 2) } ?: return null
         val ends = ends(client.localAddress, client.localPort, client.inetAddress, client.port)
@@ -76,7 +76,7 @@ internal object HelperProof {
             write("$HELPER$helperNonce ${answer(token, HELPER, ends, appNonce, helperNonce)}\n".toByteArray(Charsets.UTF_8))
             flush()
         }
-        val app = with(InputServer) { reader.nextLine(MAX_LINE_CHARS) } ?: return null
+        val app = with(InputServer) { reader.nextLine(MAX_SIGN_IN_CHARS) } ?: return null
         if (!app.startsWith(APP)) return null
         val given = app.removePrefix(APP).substringBefore(' ')
         val request = app.removePrefix(APP).substringAfter(' ', "")
@@ -129,7 +129,7 @@ internal object HelperProof {
         while (true) {
             val b = input.read()
             if (b < 0 || b == '\n'.code) return line.toString()
-            if (line.length >= MAX_LINE_CHARS) throw IOException("answer too long")
+            if (line.length >= MAX_SIGN_IN_CHARS) throw IOException("answer too long")
             line.append(b.toChar())
         }
     }

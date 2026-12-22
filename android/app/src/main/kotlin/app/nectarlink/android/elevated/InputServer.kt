@@ -62,7 +62,11 @@ object InputServer {
     private const val VOLUME_POLL_MS = 30L
     private const val VOLUME_SETTLE_MS = 600L
     private const val MAX_VOLUME_PRESSES = 200
-    internal const val MAX_LINE_CHARS = 256 * 1024
+    /**
+     * The longest line the app sends: a PC's clip of 512 KiB (`CLIP_MAX_BYTES`), text and
+     * HTML together, in base64, with some room for the words around it.
+     */
+    internal const val MAX_LINE_CHARS = 720 * 1024
     internal const val MAX_APP_USER = 100_000
     /** The helper's second argument when it outlives the app's connection ([staysForApp]). */
     internal const val STAY = "stay"
@@ -106,6 +110,8 @@ object InputServer {
     /** How long one grant may take as the helper starts, and all of them together. */
     private const val GRANT_MS = 5_000L
     private const val GRANTS_MS = 10_000L
+    /** How long one command of the app's may take; uninstalling a large app takes a while. */
+    private const val COMMAND_TIMEOUT_MS = 60_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
     private const val MANAGE_OUTPUT_CHARS = 8 * 1024
     /** What the helper reads of `dumpsys package` output when checking for force-stop. */
@@ -225,8 +231,6 @@ object InputServer {
         *locationCommands(false).toTypedArray(),
         "hotspot on",
         "hotspot off",
-        "cmd wifi start-softap",
-        "cmd wifi stop-softap",
         // Fast starts right after an install or update.
         COMPILE_APP_COMMAND,
     ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
@@ -316,7 +320,7 @@ object InputServer {
         "settings put secure location_mode ${if (on) 3 else 0}",
     )
 
-    private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
+    internal const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
     // Rotate from the PC (#473): held while mirrored, then put back.
     private const val AUTO_ROTATE_PREFIX = "settings put system accelerometer_rotation "
     private const val ROTATION_PREFIX = "settings put system user_rotation "
@@ -376,7 +380,7 @@ object InputServer {
     }
 
     /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
-    private fun runForResult(
+    internal fun runForResult(
         command: List<String>,
         maxChars: Int = MANAGE_OUTPUT_CHARS,
         timeoutMs: Long = MANAGE_TIMEOUT_MS,
@@ -1018,7 +1022,7 @@ object InputServer {
                     // App window copied an image URI: the shell can't re-post another app's
                     // content URI on the phone clipboard, so send it straight to the app (#1499).
                     val out = controlOut ?: return@runCatching
-                    handlePrimaryImageClip(clip, out)
+                    sendImageClip(clip, out, clipChanges.incrementAndGet())
                 }
             }.onFailure { System.err.println("can't pass on an app window's copy: $it") }
         }
@@ -1084,6 +1088,12 @@ object InputServer {
     private val clipExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "nectarlink-clip-watcher").apply { isDaemon = true }
     }
+    /** Copied images on their own: one from a slow app takes seconds, and the text copied next goes first. */
+    private val clipImageExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "nectarlink-clip-image").apply { isDaemon = true }
+    }
+    /** Counts the phone's copies: an image that took long isn't passed on after something copied later. */
+    private val clipChanges = java.util.concurrent.atomic.AtomicLong()
 
     private class PendingClipImage(val seq: Long, val bytes: ByteArray, val createdAtMs: Long)
     private val pendingClipImageLock = Any()
@@ -1093,6 +1103,12 @@ object InputServer {
     private fun storePendingClipImage(bytes: ByteArray): Long = synchronized(pendingClipImageLock) {
         val seq = clipImageSeq.incrementAndGet()
         pendingClipImage = PendingClipImage(seq, bytes, SystemClock.uptimeMillis())
+        // One the app doesn't fetch isn't kept for longer than it may be fetched.
+        clipImageExecutor.schedule(
+            { synchronized(pendingClipImageLock) { if (pendingClipImage?.seq == seq) pendingClipImage = null } },
+            PENDING_CLIP_IMAGE_TTL_MS,
+            java.util.concurrent.TimeUnit.MILLISECONDS,
+        )
         seq
     }
 
@@ -1199,7 +1215,16 @@ object InputServer {
         result
     }.getOrNull()
 
-    private fun handlePrimaryImageClip(clip: android.content.ClipData, out: java.io.Writer) {
+    /** Passes on the image in [clip], the phone's copy number [change], unless something was copied after it. */
+    private fun sendImageClip(clip: android.content.ClipData, out: java.io.Writer, change: Long) {
+        clipImageExecutor.execute {
+            runCatching { handlePrimaryImageClip(clip, out) { clipChanges.get() != change } }
+                .onFailure { System.err.println("can't pass on a copied image: $it") }
+        }
+    }
+
+    private fun handlePrimaryImageClip(clip: android.content.ClipData, out: java.io.Writer, outdated: () -> Boolean) {
+        if (outdated()) return
         val desc = clip.description
         if (desc?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
         val descMimes = if (desc != null) {
@@ -1228,7 +1253,9 @@ object InputServer {
             if (mime == null) continue
             val dedupKey = "img\u0000$uriString\u0000$timestampMs"
             if (dedupKey == lastSentClipKey) return
-            when (val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)) {
+            val read = readContentUriBytes(uriString, MAX_AUTO_CLIP_IMAGE_BYTES)
+            if (outdated()) return
+            when (read) {
                 ReadBytesResult.TooLarge -> {
                     lastSentClipKey = dedupKey
                     synchronized(out) {
@@ -1318,6 +1345,7 @@ object InputServer {
 
     private fun readAndSendPrimaryClip(clipboard: Any, getMethod: Method) {
         val out = controlOut ?: return
+        val change = clipChanges.incrementAndGet()
         clipExecutor.execute {
             runCatching {
                 val clip = getMethod.invoke(clipboard, *buildClipboardArgs(getMethod.parameterTypes, null, null))
@@ -1328,7 +1356,7 @@ object InputServer {
                 }
                 val snap = extractPrimaryClip(clip)
                 if (snap == null) {
-                    handlePrimaryImageClip(clip, out)
+                    sendImageClip(clip, out, change)
                     return@runCatching
                 }
                 val normalized = snap.text.replace("\r\n", "\n").replace('\r', '\n')
@@ -1606,30 +1634,14 @@ object InputServer {
                 }
             }
             var quit = false
-            val queue = InputCommandQueue()
-            val worker = thread(isDaemon = true, name = "input-dispatch") {
-                while (true) {
-                    val input = queue.take() ?: break
-                    runCatching { injector.handle(input) }.onFailure { e ->
-                        val cause = InputDiag.unwrapCause(e)
-                        System.err.println("input failed: $cause")
-                    }
-                }
-            }
             try {
-                var line: String? = if (first == "H") runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull() else first
-                while (line != null) {
-                    val input = line
-                    if (input == QUIT) {
-                        quit = true
-                        break
+                quit = HelperControl(reader, input = injector::handle, command = ::runCommandLine, reply = { line ->
+                    synchronized(writer) {
+                        writer.write(line + "\n")
+                        writer.flush()
                     }
-                    if (input != "H" && !queue.put(input)) break
-                    line = runCatching { reader.nextLine(MAX_LINE_CHARS) }.getOrNull()
-                }
+                }).run(first)
             } finally {
-                queue.close()
-                runCatching { worker.join(2_000) }
                 // No finger stays down on the phone once the app can't lift it (#739).
                 runCatching { injector.liftFingers(null) }
                 if (controlOut === writer) {
@@ -1644,6 +1656,84 @@ object InputServer {
                 }
             }
         }
+    }
+
+    /**
+     * One shell command, or the screen's power, from the app's control
+     * connection ([HelperControl.isCommand]), on the thread for these.
+     */
+    private fun runCommandLine(line: String) {
+        val (verb, rest) = line.split(' ', limit = 2)
+        when (verb) {
+            "C" -> if (isAllowedCommand(rest)) {
+                when (rest) {
+                    "hotspot on" -> setHotspot(true)
+                    "hotspot off" -> setHotspot(false)
+                    // Takes up to a minute: the commands after it don't wait for that.
+                    COMPILE_APP_COMMAND -> Thread { runCatching { Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor() } }.start()
+                    else -> {
+                        val listenerUser = listenerReconnectUser(rest)
+                        if (listenerUser != null) {
+                            Thread { reconnectListener(listenerUser) }.start()
+                        } else if (runForResult(rest.split(' '), timeoutMs = COMMAND_TIMEOUT_MS) == null) {
+                            System.err.println("a command didn't finish: ${rest.substringBefore(' ')}")
+                        }
+                    }
+                }
+            }
+            // `CW <seq> <command>`: what turning Elevated off gives back, saying when it ran
+            // (`SW <seq> ok|fail`), so the app stops the helper only after the last one.
+            "CW" -> parseAckedCommand(rest)?.let { (seq, cmd) ->
+                val ran = isGiveBackCommand(cmd) && runForResult(cmd.split(' '), timeoutMs = COMMAND_TIMEOUT_MS)?.first == 0
+                tellApp("SW $seq ${if (ran) "ok" else "fail"}")
+            }
+            "P" -> askScreenPower(rest.trim() != "0")
+        }
+    }
+
+    private fun setHotspot(enable: Boolean) {
+        if (ShellTethering.set(enable)) return
+        // Older Android or ROMs without the tethering service.
+        val candidates = if (enable) {
+            listOf(
+                arrayOf("cmd", "connectivity", "start-tethering", "wifi"),
+                arrayOf("cmd", "wifi", "start-softap"),
+                arrayOf("svc", "wifi", "tether", "enable"),
+            )
+        } else {
+            listOf(
+                arrayOf("cmd", "connectivity", "stop-tethering", "wifi"),
+                arrayOf("cmd", "wifi", "stop-softap"),
+                arrayOf("svc", "wifi", "tether", "disable"),
+            )
+        }
+        for (cmd in candidates) {
+            if (runForResult(cmd.asList())?.first == 0) break
+        }
+    }
+
+    /**
+     * Turns NectarLink's notification access off and on for Android user [user]
+     * ([listenerReconnectCommands]), only while it's on: never grants access the user
+     * didn't give. On again even when off didn't work. One at a time.
+     */
+    private fun reconnectListener(user: Int) = synchronized(listenerReconnectLock) {
+        val granted = runCatching {
+            val proc = Runtime.getRuntime().exec(
+                arrayOf("settings", "--user", user.toString(), "get", "secure", "enabled_notification_listeners"),
+            )
+            val enabled = proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+            enabled.split(':').any { it.trim().startsWith("$PKG/") }
+        }.getOrDefault(false)
+        if (!granted) {
+            diag("notification listener: access isn't on, left as it is")
+            return@synchronized
+        }
+        val exits = listenerReconnectCommands(user).map { cmd ->
+            runCatching { Runtime.getRuntime().exec(cmd).waitFor() }.getOrDefault(-1)
+        }
+        diag("notification listener: turned access off and on again, exits ${exits.joinToString(" ")}")
     }
 
     /** `AudioRecord.SUBMIX_FIXED_VOLUME`: locks `DEVICE_OUT_REMOTE_SUBMIX` to full fixed volume while recording. */
@@ -2596,15 +2686,32 @@ object InputServer {
      * in typed text can never start a second command), capped at [maxChars].
      */
     internal fun java.io.Reader.nextLine(maxChars: Int = MAX_LINE_CHARS): String? {
+        return nextLineThatFits(maxChars) { throw java.io.IOException("line too long") }
+    }
+
+    /**
+     * [nextLine], but a line over [maxChars] is read to its end and left out,
+     * with [onTooLong] told how it started, and the one after it is next.
+     */
+    internal fun java.io.Reader.nextLineThatFits(maxChars: Int = MAX_LINE_CHARS, onTooLong: (String) -> Unit): String? {
         val sb = StringBuilder()
+        var skipping = false
         while (true) {
             val ch = read()
-            if (ch < 0) return if (sb.isEmpty()) null else sb.toString()
-            if (ch == '\n'.code) return sb.toString()
-            if (ch != '\r'.code) {
-                if (sb.length >= maxChars) throw java.io.IOException("line too long")
-                sb.append(ch.toChar())
+            if (ch < 0) return if (sb.isEmpty() || skipping) null else sb.toString()
+            if (ch == '\n'.code) {
+                if (!skipping) return sb.toString()
+                skipping = false
+                sb.setLength(0)
+                continue
             }
+            if (ch == '\r'.code || skipping) continue
+            if (sb.length >= maxChars) {
+                skipping = true
+                onTooLong(sb.substring(0, minOf(sb.length, 64)))
+                continue
+            }
+            sb.append(ch.toChar())
         }
     }
 
@@ -3192,8 +3299,6 @@ object InputServer {
         /** The PC's fingers down on each display (#739). */
         private val fingers = MultiTouch()
         private var lastGamepadButtons = 0
-        /**The display the line being handled is for (-1: the screen's own). */
-        private var display = -1
         private val setDisplayId: Method? = runCatching {
             InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
         }.getOrNull()
@@ -3212,7 +3317,8 @@ object InputServer {
 
         fun handle(full: String) {
             var line = full
-            display = -1
+            // The display the line is for (-1: the screen's own).
+            var display = -1
             if (line.startsWith("@")) {
                 val space = line.indexOf(' ')
                 display = line.substring(1, space).toInt()
@@ -3222,19 +3328,19 @@ object InputServer {
             val rest = parts.getOrElse(1) { "" }
             when (parts[0]) {
                 // The first finger, as ever; `MT` names another (#739).
-                "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(it) }
-                "MT" -> MultiTouch.parse(rest)?.let { finger(it) }
+                "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(display, it) }
+                "MT" -> MultiTouch.parse(rest)?.let { finger(display, it) }
                 // The mirroring on this line's display ended: its fingers lift.
                 "MX" -> liftFingers(display)
                 "S" -> {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
-                    scroll(x, y, dx, dy)
+                    scroll(display, x, y, dx, dy)
                 }
-                "K" -> key(rest.toInt())
+                "K" -> key(display, rest.toInt())
                 "V" -> if (display < 0) stepVolumeTo(rest.toInt(), this)
                 "Y" -> {
                     val (code, meta) = rest.split(' ').map { it.toInt() }
-                    shortcut(code, meta)
+                    shortcut(display, code, meta)
                 }
                 "FS" -> if (display < 0) {
                     val (edge, y) = rest.split(' ')
@@ -3260,32 +3366,8 @@ object InputServer {
                     }
                 }
                 "FX" -> PointerFlow.stop()
-                "T" -> type(rest)
-                "G" -> gamepad(rest)
-                "C" -> if (allowedCommand(rest) && display < 0) {
-                    when (rest) {
-                        "hotspot on" -> setHotspot(true)
-                        "hotspot off" -> setHotspot(false)
-                        // Takes up to a minute: off this thread, which also carries input.
-                        COMPILE_APP_COMMAND -> Thread { runCatching { Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor() } }.start()
-                        else -> {
-                            val listenerUser = listenerReconnectUser(rest)
-                            // Off this thread too: each takes a moment, and it carries input.
-                            if (listenerUser != null) {
-                                Thread { reconnectListener(listenerUser) }.start()
-                            } else {
-                                Runtime.getRuntime().exec(rest.split(' ').toTypedArray()).waitFor()
-                            }
-                        }
-                    }
-                }
-                // `CW <seq> <command>`: what turning Elevated off gives back, saying when it ran
-                // (`SW <seq> ok|fail`), so the app stops the helper only after the last one.
-                "CW" -> if (display < 0) parseAckedCommand(rest)?.let { (seq, cmd) ->
-                    val ran = isGiveBackCommand(cmd) &&
-                        runCatching { Runtime.getRuntime().exec(cmd.split(' ').toTypedArray()).waitFor() == 0 }.getOrDefault(false)
-                    reply("SW $seq ${if (ran) "ok" else "fail"}")
-                }
+                "T" -> type(display, rest)
+                "G" -> gamepad(display, rest)
                 // The Play build doesn't write the phone's messages as the shell: not read,
                 // unread or deleted.
                 "R" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
@@ -3299,7 +3381,6 @@ object InputServer {
                 "SD" -> if (display < 0 && !app.nectarlink.android.BuildConfig.PLAY) {
                     parseSmsDeleteRequest(rest)?.let { deleteSms(it.seq, it.thread, it.target) }
                 }
-                "P" -> if (display < 0) askScreenPower(rest.trim() != "0")
                 "B" -> {
                     val took = if (display < 0) {
                         setClipboard(rest)
@@ -3322,8 +3403,6 @@ object InputServer {
                 }
                 // `BR <seq>`: read the phone's current clipboard once (`CR\t<seq>\t...`, #1315).
                 "BR" -> if (display < 0) parseClipboardRead(rest)?.let { seq -> readClipboardOnce(seq) }
-                // `PING <seq>`: the app checks this connection is still served (#528).
-                "PING" -> if (display < 0) rest.trim().toLongOrNull()?.let { reply("SW $it ok") }
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
                 WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
@@ -3349,7 +3428,7 @@ object InputServer {
             else -> "event"
         }
 
-        private fun send(event: InputEvent) {
+        private fun send(display: Int, event: InputEvent) {
             if (display > 0 && event is MotionEvent &&
                 WindowWake.startsInput(event.actionMasked, event.isFromSource(InputDevice.SOURCE_JOYSTICK))
             ) {
@@ -3383,21 +3462,18 @@ object InputServer {
             }
         }
 
-        private fun finger(line: MultiTouch.Line) {
+        private fun finger(display: Int, line: MultiTouch.Line) = synchronized(fingers) {
             val now = SystemClock.uptimeMillis()
-            fingers.handle(display, line, now).forEach { inject(it, now) }
+            fingers.handle(display, line, now).forEach { inject(display, it, now) }
         }
 
         /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
-        fun liftFingers(on: Int?) {
+        fun liftFingers(on: Int?) = synchronized(fingers) {
             val now = SystemClock.uptimeMillis()
-            for ((d, step) in fingers.liftAll(on)) {
-                display = d
-                inject(step, now)
-            }
+            for ((display, step) in fingers.liftAll(on)) inject(display, step, now)
         }
 
-        private fun inject(step: MultiTouch.Step, now: Long) {
+        private fun inject(display: Int, step: MultiTouch.Step, now: Long) {
             val lifting = when (step.actionMasked) {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> step.actionIndex
                 else -> -1
@@ -3422,13 +3498,13 @@ object InputServer {
                 InputDevice.SOURCE_TOUCHSCREEN, 0,
             )
             try {
-                send(event)
+                send(display, event)
             } finally {
                 event.recycle()
             }
         }
 
-        private fun scroll(x: Float, y: Float, dx: Float, dy: Float) {
+        private fun scroll(display: Int, x: Float, y: Float, dx: Float, dy: Float) {
             val now = SystemClock.uptimeMillis()
             val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE })
             val coords = arrayOf(
@@ -3443,18 +3519,19 @@ object InputServer {
             val event = MotionEvent.obtain(
                 now, now, MotionEvent.ACTION_SCROLL, 1, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0,
             )
-            send(event)
+            send(display, event)
             event.recycle()
         }
 
-        fun pressKey(code: Int) = key(code)
+        /** Presses [code] on the phone's own screen, whatever else is being sent where. */
+        fun pressKey(code: Int) = key(-1, code)
 
-        private fun key(code: Int) {
+        private fun key(display: Int, code: Int) {
             // Injected, not through a virtual keyboard: adding one changes the phone's
             // configuration, which restarts apps that don't handle that (Snapchat).
             val now = SystemClock.uptimeMillis()
             for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-                send(KeyEvent(now, now, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+                send(display, KeyEvent(now, now, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
             }
         }
 
@@ -3462,18 +3539,18 @@ object InputServer {
          * A key with modifiers (`Y <code> <meta>`), Ctrl+A say. A helper from
          * before this ignores the line.
          */
-        private fun shortcut(code: Int, meta: Int) {
+        private fun shortcut(display: Int, code: Int, meta: Int) {
             val now = SystemClock.uptimeMillis()
             for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-                send(KeyEvent(now, now, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+                send(display, KeyEvent(now, now, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
             }
         }
 
-        private fun type(text: String) {
+        private fun type(display: Int, text: String) {
             val map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
             // What the keyboard map can't type (most non-Latin letters, emoji) is skipped.
             for (c in text) {
-                map.getEvents(charArrayOf(c))?.forEach { send(it) }
+                map.getEvents(charArrayOf(c))?.forEach { send(display, it) }
             }
         }
 
@@ -3482,7 +3559,7 @@ object InputServer {
          * through `/dev/uhid` when writable and injects Android gamepad/joystick
          * events (`SOURCE_GAMEPAD` + `SOURCE_JOYSTICK`).
          */
-        private fun gamepad(rest: String) {
+        private fun gamepad(display: Int, rest: String) {
             val tokens = rest.trim().split(' ')
             if (tokens.size < 7) return
             val buttons = tokens[0].toIntOrNull() ?: return
@@ -3506,6 +3583,7 @@ object InputServer {
                 if ((changed and mask) != 0) {
                     val action = if ((buttons and mask) != 0) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
                     send(
+                        display,
                         KeyEvent(
                             now,
                             now,
@@ -3560,59 +3638,8 @@ object InputServer {
                 InputDevice.SOURCE_JOYSTICK or InputDevice.SOURCE_GAMEPAD,
                 0,
             )
-            send(motion)
+            send(display, motion)
             motion.recycle()
-        }
-
-        private fun setHotspot(enable: Boolean) {
-            if (ShellTethering.set(enable)) return
-            // Older Android or ROMs without the tethering service.
-            val candidates = if (enable) {
-                listOf(
-                    arrayOf("cmd", "connectivity", "start-tethering", "wifi"),
-                    arrayOf("cmd", "wifi", "start-softap"),
-                    arrayOf("svc", "wifi", "tether", "enable"),
-                )
-            } else {
-                listOf(
-                    arrayOf("cmd", "connectivity", "stop-tethering", "wifi"),
-                    arrayOf("cmd", "wifi", "stop-softap"),
-                    arrayOf("svc", "wifi", "tether", "disable"),
-                )
-            }
-            for (cmd in candidates) {
-                val ok = runCatching {
-                    val proc = Runtime.getRuntime().exec(cmd)
-                    proc.waitFor() == 0
-                }.getOrDefault(false)
-                if (ok) break
-            }
-        }
-
-        private fun allowedCommand(cmd: String): Boolean = isAllowedCommand(cmd)
-
-        /**
-         * Turns NectarLink's notification access off and on for Android user [user]
-         * ([listenerReconnectCommands]), only while it's on: never grants access the user
-         * didn't give. On again even when off didn't work. One at a time.
-         */
-        private fun reconnectListener(user: Int) = synchronized(listenerReconnectLock) {
-            val granted = runCatching {
-                val proc = Runtime.getRuntime().exec(
-                    arrayOf("settings", "--user", user.toString(), "get", "secure", "enabled_notification_listeners"),
-                )
-                val enabled = proc.inputStream.bufferedReader().readText()
-                proc.waitFor()
-                enabled.split(':').any { it.trim().startsWith("$PKG/") }
-            }.getOrDefault(false)
-            if (!granted) {
-                diag("notification listener: access isn't on, left as it is")
-                return@synchronized
-            }
-            val exits = listenerReconnectCommands(user).map { cmd ->
-                runCatching { Runtime.getRuntime().exec(cmd).waitFor() }.getOrDefault(-1)
-            }
-            diag("notification listener: turned access off and on again, exits ${exits.joinToString(" ")}")
         }
 
         /**
@@ -3692,6 +3719,8 @@ object InputServer {
         private const val UHID_INPUT2 = 12
         private const val UHID_EVENT_SIZE = 4380
         private const val BUS_USB = 0x03
+        private const val GAMEPAD_UNUSED_MS = 60_000L
+        private const val GAMEPAD_CHECK_MS = 10_000L
 
         // 13-byte HID gamepad report (see GamepadMapping for the button order):
         // [buttonsLo, buttonsHi, hat (low 4 bits), lxLo, lxHi, lyLo, lyHi, rxLo, rxHi, ryLo, ryHi, lt, rt]
@@ -3744,6 +3773,9 @@ object InputServer {
 
         @Volatile private var gamepadFd: java.io.RandomAccessFile? = null
         @Volatile private var gamepadAttempted = false
+        /** When the last state came, and whether it had nothing held or tilted. */
+        private var lastReportAt = 0L
+        private var atRest = true
 
         private fun openDevice(name: String, product: Int, rd: ByteArray): java.io.RandomAccessFile? = runCatching {
             val raf = java.io.RandomAccessFile("/dev/uhid", "rw")
@@ -3793,6 +3825,7 @@ object InputServer {
             if (!gamepadAttempted) {
                 gamepadAttempted = true
                 gamepadFd = openDevice("NectarLink Virtual Gamepad", 0x4EE8, GAMEPAD_RD)
+                if (gamepadFd != null) removeWhenUnused()
             }
             val fd = gamepadFd ?: return false
             val report = java.nio.ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
@@ -3805,13 +3838,42 @@ object InputServer {
                 put(lt.coerceIn(0, 255).toByte())
                 put(rt.coerceIn(0, 255).toByte())
             }.array()
+            lastReportAt = SystemClock.uptimeMillis()
+            atRest = buttons == 0 && lx == 0 && ly == 0 && rx == 0 && ry == 0 && lt == 0 && rt == 0
             return writeInputReport(fd, report)
+        }
+
+        /**
+         * Takes the gamepad off the phone after a minute without use, or games go on
+         * showing a controller's buttons. The next state from the PC adds it again.
+         */
+        private fun removeWhenUnused() {
+            lastReportAt = SystemClock.uptimeMillis()
+            val mine = gamepadFd
+            thread(isDaemon = true, name = "gamepad-unused") {
+                while (true) {
+                    Thread.sleep(GAMEPAD_CHECK_MS)
+                    synchronized(this@UhidBridge) {
+                        if (gamepadFd !== mine) return@thread
+                        if (atRest && SystemClock.uptimeMillis() - lastReportAt >= GAMEPAD_UNUSED_MS) {
+                            closeGamepad()
+                            return@thread
+                        }
+                    }
+                }
+            }
+        }
+
+        private fun closeGamepad() {
+            gamepadFd?.let(::destroy)
+            gamepadFd = null
+            // The app comes back, or the PC's gamepad is used again: tried again then.
+            gamepadAttempted = false
         }
 
         @Synchronized
         fun closeAll() {
-            gamepadFd?.let(::destroy)
-            gamepadFd = null
+            closeGamepad()
             closeMouse()
         }
 
