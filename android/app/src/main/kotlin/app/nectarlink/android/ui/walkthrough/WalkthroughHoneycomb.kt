@@ -3,7 +3,6 @@ package app.nectarlink.android.ui.walkthrough
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,12 +29,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
-import app.nectarlink.android.ui.theme.liquidGlassCard
+import app.nectarlink.android.ui.kit.nectarCard
+import app.nectarlink.android.ui.theme.Motion
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Fixed-height (128.dp) vector Honeycomb Cell stage shown at the top of every walkthrough step.
+ * The picture of the steps, over them or beside them ([stagePlace]).
  * Combines the 5-cell step honeycomb cluster on the left with the active step's honeycomb motif on the right.
  */
 @Composable
@@ -45,7 +45,6 @@ internal fun HoneycombCellStage(
     hasPairedPc: Boolean,
     activeTierIndex: Int,
     hideElevated: Boolean,
-    isGlass: Boolean,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -62,7 +61,7 @@ internal fun HoneycombCellStage(
 
     val pairJoinProgress by animateFloatAsState(
         targetValue = if (hasPairedPc) 1f else 0f,
-        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 320),
+        animationSpec = if (reducedMotion) snap() else Motion.gentle(),
         label = "pair_hex_join",
     )
 
@@ -70,12 +69,7 @@ internal fun HoneycombCellStage(
 
     Box(
         modifier = modifier
-            .liquidGlassCard(
-                cornerRadius = 24.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) outlineVariant else Color.Transparent,
-            )
+            .nectarCard()
             .semantics { contentDescription = stageDesc }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
