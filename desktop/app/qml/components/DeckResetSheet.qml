@@ -24,7 +24,7 @@ Sheet {
             spacing: 8
             Button { variant: "text"; text: qsTranslate("DeckPage", "Cancel"); onClicked: resetConfirmSheet.close() }
             Button {
-                variant: "fill"
+                variant: "danger"
                 text: qsTranslate("DeckPage", "Reset")
                 onClicked: {
                     DeckController.resetDefault()

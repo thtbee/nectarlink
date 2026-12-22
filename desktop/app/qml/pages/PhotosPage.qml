@@ -689,35 +689,15 @@ Item {
         || (Photos.status === "offline" && Photos.count === 0 && page.albums.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: page.phoneOffline && !page.showingFiles
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.photo
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Photos")
-                : qsTr("%1 isn't connected").arg(page.deviceName)
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0
-                ? qsTr("Pair your phone to browse photos and albums.")
-                : qsTr("Connect %1 to view photos.").arg(page.deviceName)
-        }
+        iconPath: Icons.photo
+        title: page.deviceId.length === 0 ? qsTr("Photos")
+            : qsTr("%1 isn't connected").arg(page.deviceName)
+        body: page.deviceId.length === 0
+            ? qsTr("Pair your phone to browse photos and albums.")
+            : qsTr("Connect %1 to view photos.").arg(page.deviceName)
+        offline: page.deviceId.length > 0
     }
 
     // ---- Left pane: Albums list ----
@@ -1029,78 +1009,36 @@ Item {
             }
 
             // Permission / toggle / error state.
-            Column {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 400)
-                spacing: 10
+            EmptyState {
                 visible: Photos.count === 0 && Photos.status !== "loading" && Photos.status !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.photo
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 16
-                    text: Photos.status === "off" ? qsTr("Photos are off for %1").arg(page.deviceName)
-                        : Photos.status === "unsupported" ? qsTr("Allow photos on %1").arg(page.deviceName)
-                        : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load photos")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: Photos.status === "off"
-                        ? qsTr("Enable Photos in Settings.")
-                        : Photos.status === "unsupported"
-                          ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
-                          : Photos.status === "offline"
-                            ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
-                            : qsTr("Unable to load photos.")
-                }
+                iconPath: Icons.photo
+                title: Photos.status === "off" ? qsTr("Photos are off for %1").arg(page.deviceName)
+                    : Photos.status === "unsupported" ? qsTr("Allow photos on %1").arg(page.deviceName)
+                    : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load photos")
+                body: Photos.status === "off"
+                    ? qsTr("Enable Photos in Settings.")
+                    : Photos.status === "unsupported"
+                      ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
+                      : Photos.status === "offline"
+                        ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
+                        : qsTr("Unable to load photos.")
+                offline: Photos.status === "offline"
+                actionText: Photos.status === "failed" ? qsTr("Try again") : ""
+                onAction: Photos.refresh()
                 LockChip {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: label.length > 0
+                    maxWidth: 360
                     feature: page.photosFeature
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: Photos.status === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: Photos.refresh()
                 }
             }
 
             // Empty album / library state.
-            Column {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 360)
-                spacing: 8
+            EmptyState {
                 visible: Photos.status === "ready" && Photos.count === 0
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.photo
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    role: "title"
-                    size: 15
-                    text: qsTr("No photos or videos")
-                }
+                iconPath: Icons.photo
+                title: qsTr("No photos or videos")
             }
 
             // Virtualized thumbnail grid grouped by day.

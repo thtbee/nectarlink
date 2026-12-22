@@ -37,6 +37,10 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
 - Graphite's mono capitals are for labels of one or two words: a section's name, a button, a
   chip. Sentences and captions are Figtree 12 in sentence case, and a name someone chose never
   changes case (`verbatim` on `Txt` and `Chip`).
+- Desktop pages share one frame: `PageColumn` (22 px from the edge, 1040 px wide at most, never
+  centered), `EmptyState` (icon, title, one line, one button) and `Sheet` (dims the whole window;
+  long ones keep their buttons in `footer`). The button that can't be undone is `danger`, and
+  Cancel is `text`.
 - Windows' high contrast wins over the picked theme: its own colors only, a hairline round every
   card and button, no transparency.
 - No sloppy decoration: every texture, shadow and annotation must survive a 9-hour workday.

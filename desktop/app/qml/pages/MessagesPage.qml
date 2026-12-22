@@ -697,47 +697,22 @@ Item {
     }
 
     // ---- No phone, or messages not available ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: !list.visible && (page.deviceId.length === 0 || Messages.status !== "loading")
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.messages
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Text from your PC")
-                : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
-                : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
-                : qsTr("Couldn't load messages")
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
-                : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
-                : Messages.status === "off" ? qsTr("Enable Messages in Settings.")
-                : Messages.status === "unsupported" ? qsTr("Grant SMS permission on %1.").arg(page.deviceName)
-                : qsTr("Unable to load messages.")
-        }
-        Button {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: page.deviceId.length > 0 && Messages.status === "failed"
-            variant: "tonal"
-            text: qsTr("Try again")
-            onClicked: page.load()
-        }
+        iconPath: Icons.messages
+        title: page.deviceId.length === 0 ? qsTr("Text from your PC")
+            : Messages.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+            : Messages.status === "off" ? qsTr("Messages are off for %1").arg(page.deviceName)
+            : Messages.status === "unsupported" ? qsTr("Allow texting on %1").arg(page.deviceName)
+            : qsTr("Couldn't load messages")
+        body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
+            : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
+            : Messages.status === "off" ? qsTr("Enable Messages in Settings.")
+            : Messages.status === "unsupported" ? qsTr("Grant SMS permission on %1.").arg(page.deviceName)
+            : qsTr("Unable to load messages.")
+        offline: page.deviceId.length > 0 && Messages.status === "offline"
+        actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
+        onAction: page.load()
     }
 
     Spinner {
@@ -1209,12 +1184,14 @@ Item {
             }
         }
 
-        Txt {
-            anchors.centerIn: parent
+        EmptyState {
             visible: !page.openThread && !page.composing && list.visible
-            role: "body"
-            muted: true
-            text: qsTr("Select a conversation")
+            iconPath: Icons.messages
+            title: qsTr("Select a conversation")
+            body: page.ready ? qsTr("Or start a new one.") : ""
+            actionText: page.ready ? qsTr("New message") : ""
+            actionIcon: Icons.plus
+            onAction: page.startNew()
         }
 
         MessagesChatHeader {

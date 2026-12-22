@@ -46,6 +46,24 @@ Item {
             }
         }
     }
+    // The one empty state every page uses.
+    EmptyState {
+        id: empty
+        parent: root
+        z: -1
+        iconPath: Icons.photo
+        title: "No photos"
+        body: "Nothing here yet."
+        onAction: root.actions++
+    }
+    property int actions: 0
+    // The column every page's content stands in.
+    Item {
+        id: wide
+        width: 1400
+        height: 10
+        PageColumn { id: pageColumn }
+    }
     Sheet {
         id: nested
         Button { id: nestedButton; text: "Back" }
@@ -146,6 +164,37 @@ Item {
             hosted.close()
             tryVerify(() => !hosted.visible, 2000)
             hostWindow.hide()
+        }
+
+        function test_an_empty_state_offers_one_thing_to_do() {
+            const reconnect = findChild(empty, "emptyReconnect")
+            const action = findChild(empty, "emptyAction")
+            verify(!reconnect.visible && !action.visible)
+            empty.actionText = "Try again"
+            verify(action.visible)
+            action.clicked()
+            compare(root.actions, 1)
+            const calls = AppController.syncNowCalls
+            empty.offline = true
+            verify(reconnect.visible && !action.visible)
+            reconnect.clicked()
+            compare(AppController.syncNowCalls, calls + 1)
+            empty.offline = false
+            empty.actionText = ""
+            const content = findChild(empty, "emptyStateContent")
+            verify(content.y < (empty.height - content.height) / 2, "a little above the middle")
+        }
+
+        function test_every_page_starts_at_the_same_edge() {
+            compare(pageColumn.x, Theme.contentPadding)
+            compare(pageColumn.width, 1040)
+            wide.width = 700
+            compare(pageColumn.width, 700 - Theme.contentPadding * 2)
+            wide.width = 1400
+            wide.LayoutMirroring.enabled = true
+            wide.LayoutMirroring.childrenInherit = true
+            compare(pageColumn.x + pageColumn.width, 1400 - Theme.contentPadding)
+            wide.LayoutMirroring.enabled = false
         }
 
         function test_palette_over_sheet() {

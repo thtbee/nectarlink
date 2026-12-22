@@ -173,34 +173,14 @@ Item {
             && page.callLog.length === 0 && page.contacts.length === 0)
 
     // ---- No phone paired, or phone offline with nothing cached ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: page.phoneOffline
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.call
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Call from your PC")
-                : qsTr("%1 isn't connected").arg(page.deviceName)
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
-                : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
-        }
+        iconPath: Icons.call
+        title: page.deviceId.length === 0 ? qsTr("Call from your PC")
+            : qsTr("%1 isn't connected").arg(page.deviceName)
+        body: page.deviceId.length === 0 ? qsTr("Pair your phone to view calls and contacts.")
+            : qsTr("Connect %1 to view calls and contacts.").arg(page.deviceName)
+        offline: page.deviceId.length > 0
     }
 
     // ---- Left pane: Recent calls and Contacts ----
@@ -314,48 +294,20 @@ Item {
             }
 
             // Permission / toggle / error state for call log.
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 40
-                spacing: 10
+            EmptyState {
                 visible: page.callLog.length === 0 && PhoneCall.logStatus !== "loading" && PhoneCall.logStatus !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.call
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 15
-                    text: PhoneCall.logStatus === "off" ? qsTr("Calls are off for %1").arg(page.deviceName)
-                        : PhoneCall.logStatus === "unsupported" ? qsTr("Allow call log on %1").arg(page.deviceName)
-                        : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load recent calls")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: PhoneCall.logStatus === "off" ? qsTr("Enable Calls in Settings.")
-                        : PhoneCall.logStatus === "unsupported" ? qsTr("Grant call log permission on %1.").arg(page.deviceName)
-                        : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
-                        : qsTr("Unable to load call log.")
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: PhoneCall.logStatus === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: PhoneCall.refresh()
-                }
+                iconPath: Icons.call
+                title: PhoneCall.logStatus === "off" ? qsTr("Calls are off for %1").arg(page.deviceName)
+                    : PhoneCall.logStatus === "unsupported" ? qsTr("Allow call log on %1").arg(page.deviceName)
+                    : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load recent calls")
+                body: PhoneCall.logStatus === "off" ? qsTr("Enable Calls in Settings.")
+                    : PhoneCall.logStatus === "unsupported" ? qsTr("Grant call log permission on %1.").arg(page.deviceName)
+                    : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
+                    : qsTr("Unable to load call log.")
+                offline: PhoneCall.logStatus === "offline"
+                actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
+                onAction: PhoneCall.refresh()
             }
 
             ScrollRail { flick: recentList }
@@ -405,48 +357,20 @@ Item {
             }
 
             // Permission / toggle / error state for contacts.
-            Column {
-                anchors.centerIn: parent
-                width: parent.width - 40
-                spacing: 10
+            EmptyState {
                 visible: page.contacts.length === 0 && PhoneCall.contactsStatus !== "loading" && PhoneCall.contactsStatus !== "ready"
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    size: 40
-                    name: Icons.person
-                    stroke: 1.5
-                    color: Theme.surfaceContentVariant
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "title"
-                    size: 15
-                    text: PhoneCall.contactsStatus === "off" ? qsTr("Contacts are off for %1").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
-                        : qsTr("Couldn't load contacts")
-                }
-                Txt {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    role: "bodySmall"
-                    muted: true
-                    text: PhoneCall.contactsStatus === "off" ? qsTr("Enable Contacts in Settings.")
-                        : PhoneCall.contactsStatus === "unsupported" ? qsTr("Grant contacts permission on %1.").arg(page.deviceName)
-                        : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
-                        : qsTr("Unable to load contacts.")
-                }
-                Button {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    visible: PhoneCall.contactsStatus === "failed"
-                    variant: "tonal"
-                    size: "sm"
-                    text: qsTr("Try again")
-                    onClicked: PhoneCall.refresh()
-                }
+                iconPath: Icons.person
+                title: PhoneCall.contactsStatus === "off" ? qsTr("Contacts are off for %1").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
+                    : qsTr("Couldn't load contacts")
+                body: PhoneCall.contactsStatus === "off" ? qsTr("Enable Contacts in Settings.")
+                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Grant contacts permission on %1.").arg(page.deviceName)
+                    : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
+                    : qsTr("Unable to load contacts.")
+                offline: PhoneCall.contactsStatus === "offline"
+                actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
+                onAction: PhoneCall.refresh()
             }
 
             ListView {

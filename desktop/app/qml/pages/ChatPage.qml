@@ -192,32 +192,12 @@ Item {
         height: parent.height
 
         // ---- No notes yet ----
-        Column {
-            anchors.centerIn: noteList
-            width: Math.min(parent.width - 48, 420)
-            spacing: 12
+        EmptyState {
+            anchors.fill: noteList
             visible: ChatModel.count === 0
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                size: 40
-                name: Icons.messages
-                stroke: 1.5
-                color: Theme.surfaceContentVariant
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                role: "title"
-                text: qsTr("No notes yet")
-            }
-            Txt {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                role: "body"
-                muted: true
-                text: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)
-            }
+            iconPath: Icons.messages
+            title: qsTr("No notes yet")
+            body: qsTr("What you write here shows on %1, and the other way round.").arg(page.name)
         }
 
         ScrollRail { flick: noteList; wheel: false }

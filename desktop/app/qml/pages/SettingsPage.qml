@@ -1052,7 +1052,8 @@ Item {
         Column {
             id: column
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
-            x: Math.max(Theme.contentPadding, Math.round((contentFlickable.width - width) / 2))
+            // At the same edge as every page's column (PageColumn).
+            x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
             y: Theme.contentPadding
             spacing: page.onePage ? 0 : Theme.gutter
             transform: Translate { id: sectionTranslate; y: 0 }

@@ -24,7 +24,7 @@ Card {
                     wrapMode: Text.WordWrap
                     role: "bodySmall"
                     muted: true
-                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Drag to reorder · click to edit.")
+                    text: page.onMac ? page.macNote : qsTranslate("DeckPage", "Click a tile to run it. The pencil edits it, and dragging moves it.")
                 }
             }
             Row {
@@ -32,7 +32,7 @@ Card {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 Button {
-                    variant: "outline"
+                    variant: "text"
                     size: "sm"
                     iconPath: Icons.refresh
                     text: qsTranslate("DeckPage", "Reset defaults")

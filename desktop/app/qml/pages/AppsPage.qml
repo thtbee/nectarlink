@@ -264,38 +264,18 @@ Item {
     }
 
     // ---- No phone, or opening apps isn't available yet ----
-    Column {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - Theme.contentPadding * 2, 420)
-        spacing: 12
+    EmptyState {
         visible: page.deviceId.length === 0 || !page.available
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            size: 40
-            name: Icons.apps
-            stroke: 1.5
-            color: Theme.surfaceContentVariant
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "title"
-            text: page.deviceId.length === 0 ? qsTr("Phone apps")
-                : qsTr("Open %1's apps here").arg(page.deviceName)
-        }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            role: "body"
-            muted: true
-            text: page.deviceId.length === 0
-                ? qsTr("Pair your phone to open its apps in windows on this PC.")
-                : page.whyNoWindows
-        }
+        iconPath: Icons.apps
+        title: page.deviceId.length === 0 ? qsTr("Phone apps")
+            : qsTr("Open %1's apps here").arg(page.deviceName)
+        body: page.deviceId.length === 0
+            ? qsTr("Pair your phone to open its apps in windows on this PC.")
+            : page.whyNoWindows
         LockChip {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: page.deviceId.length > 0 && label.length > 0
+            maxWidth: 360
             feature: page.feature
         }
     }
