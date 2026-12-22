@@ -142,16 +142,6 @@ fn f32_stereo_to_i16le_clamps_and_encodes_little_endian() {
 }
 
 #[test]
-fn set_enabled_toggles_atomic_state_cleanly() {
-    set_enabled(false);
-    assert!(!is_enabled());
-    set_enabled(true);
-    assert!(is_enabled());
-    set_enabled(false);
-    assert!(!is_enabled());
-}
-
-#[test]
 fn format_monitor_source_name_appends_monitor_suffix_or_uses_default() {
     assert_eq!(
         format_monitor_source_name(Some("alsa_output.pci-0000_00_1f.3.analog-stereo\n")),

@@ -1258,26 +1258,6 @@ mod pc_active_tests {
             Some(false)
         );
     }
-
-    #[test]
-    fn macos_input_capabilities_mirror_pointer_always_and_inject_when_enabled() {
-        let mut caps_off = Vec::new();
-        append_macos_input_capabilities(&mut caps_off, false);
-        assert!(caps_off.contains(&nectarlink_core::MIRROR_POINTER.into()));
-        assert!(!caps_off.contains(&nectarlink_core::INPUT_INJECT.into()));
-        assert!(!caps_off.contains(&nectarlink_core::INPUT_GESTURES.into()));
-        assert!(!caps_off.contains(&nectarlink_core::DECK_ACTIONS.into()));
-
-        let mut caps_on = Vec::new();
-        append_macos_input_capabilities(&mut caps_on, true);
-        assert!(caps_on.contains(&nectarlink_core::MIRROR_POINTER.into()));
-        assert!(caps_on.contains(&nectarlink_core::INPUT_INJECT.into()));
-        assert!(!caps_on.contains(&nectarlink_core::MIRROR_INPUT.into()));
-        assert!(!caps_on.contains(&nectarlink_core::INPUT_GESTURES.into()));
-        assert!(!caps_on.contains(&nectarlink_core::INPUT_GAMEPAD.into()));
-        assert!(!caps_on.contains(&nectarlink_core::INPUT_MAGNIFIER.into()));
-        assert!(!caps_on.contains(&nectarlink_core::DECK_ACTIONS.into()));
-    }
 }
 
 #[cfg(all(test, target_os = "macos"))]

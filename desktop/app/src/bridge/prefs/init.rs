@@ -2,7 +2,7 @@
 //! `Preferences::initialize` in steps: the settings read at startup set onto
 //! the properties, then the change handlers connected one settings area at a
 //! time. Every property is set before any handler is connected, so loading
-//! runs no handler and rewrites nothing. `init_pin.rs` pins the order of both.
+//! runs no handler and rewrites nothing (`tests.rs` checks both steps).
 
 use std::pin::Pin;
 

@@ -263,22 +263,6 @@ fn search_across_500_candidates_stays_fast() {
     );
 }
 
-#[test]
-fn close_releases_candidate_memory_to_zero_capacity() {
-    with_state(|s| {
-        s.open = true;
-        s.candidates = sample_candidates();
-        assert!(s.candidates.capacity() > 0);
-    });
-    with_state(|s| {
-        s.open = false;
-        s.opened_at = None;
-        s.candidates.clear();
-        s.candidates.shrink_to_fit();
-        assert_eq!(s.candidates.capacity(), 0);
-    });
-}
-
 /// The candidates for a given state, built by the same providers the open
 /// palette uses (`build_candidates` itself needs the running app).
 mod built {

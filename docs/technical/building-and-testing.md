@@ -266,18 +266,6 @@ cargo test --locked --release -p nectarlink-core --features perf-tests --test tr
 # Reconnect time after a path change, a drop and return, and a restart, over
 # loopback (NECTARLINK_RECONNECT_CYCLES sets the cycles per case, 5 by default)
 cargo test -p nectarlink-core --test two_devices reconnect_times -- --ignored --nocapture
-
-# Home's notification preview over feeds of 100, 1,000 and 10,000
-# (NECTARLINK_BENCH_RUNS sets the runs per case, 200 by default)
-cargo test -p nectarlink-desktop --release notification_preview_cost -- --ignored --nocapture
-
-# A clipboard history update, the old JSON way and the list model
-# (NECTARLINK_BENCH_CLIPS, NECTARLINK_BENCH_UPDATES, NECTARLINK_BENCH_PREVIEW_KB
-# and NECTARLINK_BENCH_IMAGE_EVERY change the tape)
-cargo test -p nectarlink-desktop --release clipboard_history_update_cost -- --ignored --nocapture
-
-# QML's side of the same (not a tst_ file, so qml-tests.ps1 skips it)
-qmltestrunner -platform offscreen -input desktop/app/tests/qml/bench/bench_clipboard_history.qml
 ```
 
 On Android, `PcMirrorDecoderTest` counts the PC mirror's output drainer

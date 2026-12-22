@@ -72,6 +72,8 @@ mod pins;
 pub mod prefs;
 #[allow(unsafe_code)]
 pub mod prompts;
+#[cfg(test)]
+mod qml_names;
 #[allow(unsafe_code)]
 pub mod report;
 pub(crate) use nectarlink_desktop_logic::rows;

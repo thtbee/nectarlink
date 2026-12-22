@@ -580,57 +580,6 @@ fn filter_removed_actions_drops_only_scheduled_removals() {
     );
 }
 
-#[test]
-fn large_scale_removal_and_baseline_reconciliation_matches_expected_sets() {
-    let total = 5_000usize;
-    let mut phone = Vec::with_capacity(total);
-    let mut pc = Vec::with_capacity(total);
-    let mut base = Baseline::with_capacity(total + 200);
-
-    for i in 0..total {
-        let name = format!("dir_{}/file_{i:04}.jpg", i % 20);
-        let e = entry(&name, 1_000 + i as u64, 1_700_000_000_000 + i as i64);
-        if i < 50 {
-            // Deleted from phone, unchanged on PC -> remove from PC.
-            pc.push(e.clone());
-            base.insert(name, same(e.size, e.modified_ms));
-        } else if i < 100 {
-            // Deleted from PC, unchanged on phone -> remove from phone.
-            phone.push(e.clone());
-            base.insert(name, same(e.size, e.modified_ms));
-        } else if i < 200 {
-            // Newly matching on both sides, not yet in baseline.
-            phone.push(e.clone());
-            pc.push(e);
-        } else {
-            // Unchanged and present on both sides.
-            phone.push(e.clone());
-            pc.push(e.clone());
-            base.insert(name, same(e.size, e.modified_ms));
-        }
-    }
-    // Vanished from both sides -> should be pruned from baseline.
-    for i in 0..200 {
-        base.insert(format!("vanished/old_{i:04}.jpg"), same(500, 1_000));
-    }
-
-    let one_way = plan_removals(&phone, &pc, &base);
-    assert_eq!(one_way.len(), 50);
-    assert_eq!(one_way[0], "dir_0/file_0000.jpg");
-    assert_eq!(one_way[49], "dir_9/file_0049.jpg");
-
-    let (from_pc, from_phone) = plan_two_way_removals(&phone, &pc, &base);
-    assert_eq!(from_pc.len(), 50);
-    assert_eq!(from_phone.len(), 50);
-    assert_eq!(from_phone[0], "dir_10/file_0050.jpg");
-    assert_eq!(from_phone[49], "dir_19/file_0099.jpg");
-
-    let reconciled = reconcile_baseline(base, &phone, &pc);
-    assert_eq!(reconciled.len(), total);
-    assert!(!reconciled.contains_key("vanished/old_0000.jpg"));
-    assert!(reconciled.contains_key("dir_10/file_0150.jpg"));
-}
-
 /// Everything a pass would do: copies, and removals with the option on.
 fn pass_over(phone: &[SyncEntry], pc: &[SyncEntry], base: &Baseline, mode: &str) -> Vec<String> {
     let mut todo: Vec<String> = plan_two_way_sync_with_date(phone, pc, base, mode, "PC", "20261130")

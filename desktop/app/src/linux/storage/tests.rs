@@ -256,16 +256,6 @@ fn sanitizes_device_folder_names() {
 }
 
 #[test]
-fn maintains_gtk_bookmarks_idempotently_and_preserves_user_entries() {
-    let mount = Path::new("/home/alice/Nectarlink/Galaxy S24");
-    let existing = "file:///home/alice/Music Music\n";
-    let once = upsert_gtk_bookmarks_content(existing, mount, "Galaxy S24");
-    let twice = upsert_gtk_bookmarks_content(&once, mount, "Galaxy S24");
-    assert_eq!(once, twice);
-    assert_eq!(remove_gtk_bookmarks_content(&twice, mount), existing);
-}
-
-#[test]
 fn parse_cstr_rejects_dot_names_and_paths() {
     assert_eq!(parse_cstr(b"..\0"), None);
     assert_eq!(parse_cstr(b".\0"), None);

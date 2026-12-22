@@ -2321,7 +2321,4 @@ impl qobject::Preferences {
 }
 
 #[cfg(test)]
-mod init_pin;
-
-#[cfg(test)]
 mod tests;
