@@ -2,6 +2,28 @@
 package app.nectarlink.android.elevated
 
 /**
+ * How long the helper has been without the app. One that stays when the app's
+ * connection ends doesn't stay for good: after [limitMs] with no app, and
+ * nobody still trying to bring it back ([AppWatchdog]), it ends. That covers an
+ * app that was force-stopped, whose data was cleared (it no longer knows this
+ * helper's token) or that never came back; it starts a new helper when it's
+ * opened. Times count sleep too (`elapsedRealtime`).
+ */
+internal class AppAbsence(startedAt: Long, private val limitMs: Long = LIMIT_MS) {
+    private var since = startedAt
+
+    /** Whether to end now, asked now and then: the app is [connected], or [awaited] by a watchdog still trying. */
+    fun over(now: Long, connected: Boolean, awaited: Boolean): Boolean {
+        if (connected || awaited) since = now
+        return now - since >= limitMs
+    }
+
+    companion object {
+        const val LIMIT_MS = 60 * 60_000L
+    }
+}
+
+/**
  * Brings NectarLink's connection service back when Android or a phone's battery manager closes the
  * app in the background while the Elevated helper is running (#1165).
  *
@@ -12,9 +34,10 @@ package app.nectarlink.android.elevated
  * It never fights the user:
  * - Turning off the setting, turning off "Run in the background", turning on "USB only", or
  *   quitting NectarLink disarms it (and Quit/Stop ends the helper with [InputServer.QUIT]).
- * - Force-stopping NectarLink in Android Settings leaves the shell helper running, but sets
- *   `stopped=true` on User 0's package state; the watchdog checks that before restarting and
- *   stops trying if the app was force-stopped.
+ * - Force-stopping NectarLink in Android Settings sets `stopped=true` on User 0's package state;
+ *   the watchdog checks that before restarting and stops trying if the app was force-stopped.
+ *   The shell helper itself goes on for an hour ([AppAbsence]): some phones force-stop apps by
+ *   themselves, and an app opened again soon finds its helper.
  * - Swiping the app away from Recents on phones where that kills the process is not Quit and
  *   does not set `stopped=true`, so the watchdog brings it back.
  * - Restarts back off (5 s, 30 s, 2 min, then every 10 min) up to [MAX_ATTEMPTS], resetting only
