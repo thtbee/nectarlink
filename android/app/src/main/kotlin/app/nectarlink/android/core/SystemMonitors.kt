@@ -158,12 +158,12 @@ internal fun modelName(manufacturer: String, model: String): String {
     return if (maker.isEmpty() || name.startsWith(maker, ignoreCase = true)) name else "$maker $name"
 }
 
-/** How this phone presents itself to PCs. */
 /** The phone's name in Android's settings (its model when it has none). */
 fun systemDeviceName(context: Context): String =
     Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
         ?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
+/** How this phone presents itself to PCs. */
 fun deviceInfo(context: Context, activeMediaColor: UInt? = null): DeviceInfo {
     // The name the user gave it in NectarLink, else Android's (#648).
     val phoneName = app.nectarlink.android.ui.Preferences.ownName(context).trim().takeIf { it.isNotEmpty() }

@@ -857,11 +857,6 @@ object InputServer {
     @Volatile private var clipService: Pair<Any, Method>? = null
     @Volatile private var clipGet: Method? = null
 
-    /**
-     * Puts a PC's text on the clipboard as the shell, marked to suppress the
-     * clipboard overlay: SystemUI (Samsung's copy toast too) honours that
-     * only for clips the shell sets, so the copy doesn't pop up on the phone.
-     */
     /** Empties the clipboard if the text (base64) is still what's on it. */
     private fun clearClipboard(rest: String) {
         val (service, set) = clipService ?: return
@@ -877,6 +872,10 @@ object InputServer {
     }
 
     /**
+     * Puts a PC's text on the clipboard as the shell, marked to suppress the
+     * clipboard overlay: SystemUI (Samsung's copy toast too) honours that
+     * only for clips the shell sets, so the copy doesn't pop up on the phone.
+     *
      * [deviceId]: the clipboard to set. 0 is the phone's own; an app window's
      * display is on a virtual device with a clipboard of its own, which the
      * app there pastes from (#713). The helper owns that device, so Android

@@ -65,14 +65,14 @@ import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
 import app.nectarlink.core.WebcamOptions
 
-/**
- * What the core asks of the phone: ring it, and act on its notifications
- * for a PC (dismiss, reply, run an action).
- */
 /** How long the owner has to agree to enrolling, and to an unlock (inside the core's 90 s and 30 s). */
 private const val ENROLL_WAIT_MS = 85_000L
 private const val UNLOCK_WAIT_MS = 28_000L
 
+/**
+ * What the core asks of the phone: ring it, and act on its notifications
+ * for a PC (dismiss, reply, run an action).
+ */
 internal class PhonePlatform(
     context: Context,
     private val ringer: Ringer,
@@ -753,8 +753,5 @@ internal class PhonePlatform(
 
         /** The phone's own screen's mirroring session. */
         internal const val SCREEN = 0u
-
-        /** An Android package name, as the core checks it too. */
-        private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
     }
 }
