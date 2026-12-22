@@ -194,6 +194,14 @@ cat > "${BUNDLE_DIR}/uninstall.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The app takes out what it put in the home folder itself (starting at login,
+# the file managers' "Send to phone", phone apps in the menu), and quits.
+if command -v nectarlink-desktop >/dev/null 2>&1; then
+    timeout 30 nectarlink-desktop --uninstall </dev/null >/dev/null 2>&1 || true
+elif [[ -x "${HOME}/.local/bin/nectarlink-desktop" ]]; then
+    timeout 30 "${HOME}/.local/bin/nectarlink-desktop" --uninstall </dev/null >/dev/null 2>&1 || true
+fi
+
 if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     rm -rf /opt/nectarlink
     rm -f /usr/local/bin/nectarlink-desktop
