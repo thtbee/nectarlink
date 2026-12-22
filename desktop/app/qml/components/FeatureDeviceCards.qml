@@ -106,6 +106,7 @@ Column {
                         width: parent.width - 48
                         Txt { width: parent.width; text: card.deviceName; role: "title"; elide: Text.ElideRight }
                         Row {
+                            anchors.left: parent.left
                             spacing: 6
                             StatusDot {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -141,7 +142,7 @@ Column {
                             if (!block) return ""
                             if (asked) return qsTr("Sent. Finish on %1.").arg(card.deviceName)
                             if (block.ask.length > 0 && card.online && !card.perms.canAsk)
-                                return block.text + " " + qsTr("Open NectarLink on %1 to allow it.").arg(card.deviceName)
+                                return block.text + " · " + qsTr("Open NectarLink on %1 to allow it.").arg(card.deviceName)
                             return block.text
                         }
                         width: parent.width
