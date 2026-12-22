@@ -27,7 +27,8 @@ A few things that keep translations consistent:
 - Name each language in its own language in pickers ("Deutsch", "简体中文").
 - Keep the product name "NectarLink" as it is.
 - Keep feature names in English too: Elevated, Assist, Deck, Shelf, Nectar
-  Island, Timeline, and the update channels Stable, Nightly and Canary. Leave
+  Island, Timeline, the themes (Bloom, Glass, Hive, Graphite and the others), and the
+  update channels Stable, Nightly and Canary. Leave
   the name undeclined and fit the words around it instead ("die Timeline",
   "tryb Elevated", "в Timeline"). Where the English uses the word in its
   ordinary sense ("a stable connection"), translate it as usual.

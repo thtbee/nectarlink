@@ -99,7 +99,7 @@
     <string name="start_without_asking_toggle">Mulai kamera dan mikrofon tanpa bertanya</string>
     <string name="start_without_asking_hint">Saat PC ini meminta, keduanya langsung menyala tanpa ketukan di ponsel. Memerlukan Elevated. Tanpa itu, ponsel bertanya seperti biasa.</string>
     <string name="mirror_ask_toggle">Tanya sebelum membagikan layar saya</string>
-    <string name="mirror_ask_hint">Setiap kali PC ini ingin melihat layar Anda, ia menunggu ketukan Anda. Tanpa ini, Elevated langsung membagikannya.</string>
+    <string name="mirror_ask_hint">Setiap kali PC ini ingin melihat layar Anda atau membuka aplikasi di jendela, ia menunggu ketukan Anda. Tanpa ini, Elevated langsung membagikannya.</string>
     <string name="manage_apps_toggle">Kelola aplikasi dari PC ini</string>
     <string name="manage_apps_hint">Memungkinkan PC ini menghapus penyimpanan aplikasi, menonaktifkan atau mengaktifkan aplikasi, serta menghapus atau memulihkannya. Perlu Elevated. Info aplikasi dan Paksa berhenti tetap bisa tanpa ini.</string>
     <string name="clip_share_toggle">Bagikan papan klip saya kepadanya</string>
@@ -133,11 +133,6 @@
     <string name="error_timed_out">PC tidak menjawab tepat waktu.</string>
     <string name="error_unsupported">Aplikasi di PC belum mendukung itu.</string>
     <string name="error_generic">Terjadi kesalahan.</string>
-    <string name="transfer_requested_from_size">%1$s ingin mengirim berkas · %2$s</string>
-    <string name="transfer_sending_progress">Mengirim ke %1$s · %2$s / %3$s</string>
-    <string name="transfer_receiving_progress">Menerima dari %1$s · %2$s / %3$s</string>
-    <string name="clipboard_history_meta">%1$s · %2$s</string>
-    <string name="clipboard_history_meta_pinned">%1$s · %2$s · Disematkan</string>
     <string name="handoff_map_from">Peta dari %1$s</string>
     <string name="handoff_video_from">Video dari %1$s</string>
     <string name="handoff_action_continue_video">Lanjut menonton</string>
@@ -151,16 +146,14 @@
     <string name="mirror_allow_pc_control">Izinkan kendali mouse PC</string>
     <string name="permissions_setup_title">Izin &amp; penyiapan (%1$d tersisa)</string>
     <string name="permissions_setup_subtitle">Notifikasi, panggilan, pesan teks, foto, dan akses latar belakang</string>
+    <string name="permissions_setup_optional_title">Izin opsional</string>
+    <string name="permissions_setup_optional">Opsional</string>
     <string name="permissions_setup_hide">Sembunyikan kartu penyiapan</string>
     <string name="permissions_setup_hidden_snackbar">Kartu penyiapan disembunyikan. Anda tetap bisa memberikan setiap izin di Pengaturan.</string>
-    <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Tampilkan</string>
     <string name="clipboard_preview_hide">Sembunyikan</string>
-    <string name="pair_link_title">Pasangkan dengan %1$s?</string>
-    <string name="pair_link_body">Tautan pemasangan dibuka. Pasangkan hanya jika Anda baru saja memindai atau membuka kode perangkat ini sendiri. Perangkat yang dipasangkan dapat menerima notifikasi dan pesan ponsel ini.</string>
     <string name="pair_link_confirm">Pasangkan</string>
     <string name="pair_link_cancel">Batal</string>
-    <string name="pair_link_unknown_pc">perangkat ini</string>
     <string name="usb_only_tile_label">Hanya USB</string>
     <string name="power_tile_on">Aktif</string>
     <string name="power_tile_off">Nonaktif</string>
@@ -194,6 +187,7 @@
     <string name="whats_new_in_this_version">Di versi ini</string>
     <string name="whats_new_more">dan %1$d lainnya</string>
     <string name="whats_new_empty">Tidak ada yang dicantumkan untuk build ini.</string>
+    <string name="whats_new_on_pc">Di PC Anda</string>
     <string name="whats_new_release_notes">Catatan rilis di GitHub</string>
     <string name="app_call_channel">Panggilan dari PC Anda</string>
     <string name="app_call_title">Telepon %1$s di %2$s</string>
@@ -222,7 +216,7 @@
     <string name="your_reports_on_github">Di GitHub</string>
     <string name="your_reports_load_failed">Jawaban tidak dapat dimuat. Periksa koneksi dan coba lagi.</string>
     <string name="your_reports_no_answers">Belum ada jawaban. Anda akan mendapat notifikasi saat ada.</string>
-    <string name="your_reports_reply_on_github">Laporan ini dikirim sebelum ada balasan dari NectarLink, jadi jawablah di GitHub.</string>
+    <string name="your_reports_reply_on_github">Laporan ini tidak bisa dibalas dari NectarLink, jadi jawablah di GitHub.</string>
     <string name="your_reports_reply_sent">Terkirim. Sudah masuk ke laporan.</string>
     <string name="your_reports_sending">Mengirim</string>
     <string name="your_reports_send">Kirim</string>
@@ -251,6 +245,8 @@
     <string name="links_off_on_pc">Membuka tautan dinonaktifkan untuk ponsel ini di %1$s.</string>
     <string name="share_confirm_link">Buka tautan ini di %1$s?</string>
     <string name="share_confirm_text">Salin teks ini ke %1$s?</string>
+    <string name="share_pick_text">Salin teks ini ke PC mana?</string>
+    <string name="share_to_all">Semuanya</string>
     <string name="share_confirm_send">Kirim</string>
     <!-- Updates, settings, relays, problem reports -->
     <string name="update_title">NectarLink %1$s tersedia</string>
@@ -263,6 +259,7 @@
     <string name="update_damaged">Unduhan rusak sehingga tidak diinstal. Coba lagi.</string>
     <string name="update_offline">Pembaruan tidak dapat diunduh. Coba lagi saat Anda online.</string>
     <string name="update_install_failed">Android tidak menginstal pembaruan. Coba lagi.</string>
+    <string name="update_withdrawn">Versi ini sudah tidak tersedia.</string>
     <string name="update_whats_new">Yang baru</string>
     <string name="update_check">Periksa pembaruan</string>
     <string name="update_checking">Memeriksa pembaruan…</string>
@@ -323,7 +320,7 @@
     <string name="update_done_title">NectarLink diperbarui ke %1$s</string>
     <string name="update_done_text">Ketuk untuk membukanya. PC Anda tersambung kembali dengan sendirinya.</string>
     <string name="update_auto_title">Instal pembaruan otomatis</string>
-    <string name="update_auto_text">Versi baru dari GitHub diinstal di latar belakang.</string>
+    <string name="update_auto_text">Versi baru dari GitHub dipasang di latar belakang lewat Wi-Fi. Saat memakai data seluler, Anda diberi tahu lewat notifikasi.</string>
     <string name="update_check_auto_title">Periksa pembaruan otomatis</string>
     <string name="update_check_auto_text">Mencari versi baru di GitHub sekali sehari, atau setiap jam di Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
@@ -353,20 +350,21 @@
     <string name="settings_theme_artwork_body">Sinkronkan warna aplikasi &amp; kaca dengan sampul media yang diputar</string>
     <string name="relay_waiting">Menunggu layanan koneksi…</string>
     <string name="relay_away_hint">Aktifkan Hubungkan lewat data seluler untuk memakai relay yang Anda aktifkan.</string>
-    <string name="relay_selection_hint">Sakelar ini mengatur server mana yang dapat dipilih iroh sebagai relay utama untuk perangkat ini.</string>
-    <string name="relay_home">Relay utama</string>
-    <string name="relay_home_empty">Tidak ada relay utama yang dipilih</string>
+    <string name="relay_selection_hint">Dipakai saat ponsel dan PC Anda tidak berada di jaringan yang sama. Ponsel memilih yang tercepat di antara yang aktif. Relay tidak dapat membaca yang diteruskannya.</string>
+    <string name="relay_home">Sedang dipakai</string>
+    <string name="relay_home_empty">Tidak ada</string>
     <string name="relay_home_connected">Terhubung · %1$s</string>
     <string name="relay_home_failed">Koneksi gagal · %1$s</string>
     <string name="relay_home_connecting">Menghubungkan · %1$s</string>
-    <string name="relay_device_routes">Lalu lintas perangkat lewat relay</string>
-    <string name="relay_routes_empty">Tidak ada lalu lintas perangkat yang melewati relay</string>
+    <string name="relay_device_routes">Perangkat yang lewat relay</string>
+    <string name="relay_routes_empty">Tidak ada</string>
     <string name="relay_route">%1$s lewat %2$s</string>
     <string name="relay_check_all">Periksa semua relay</string>
     <string name="relay_checking">Memeriksa relay…</string>
     <string name="relay_checking_short">Memeriksa…</string>
     <string name="relay_not_checked">Belum diperiksa</string>
     <string name="relay_rtt">%1$d md</string>
+    <string name="relay_show_addresses">Tampilkan alamat</string>
     <string name="relay_timed_out">Waktu habis</string>
     <string name="relay_unreachable">Tidak terjangkau</string>
     <string name="relay_address">Alamat relay kustom</string>
@@ -396,7 +394,6 @@
     <string name="report_what_hint">Apa yang Anda lakukan, apa yang Anda harapkan, dan apa yang terjadi sebaliknya.</string>
     <string name="report_just_now">Baru saja terjadi</string>
     <string name="report_next">Berikutnya</string>
-    <string name="report_back">Kembali</string>
     <string name="report_public">Ini adalah seluruh isi laporan. Laporan akan bersifat publik di GitHub. Isinya tidak memuat nama, pesan, berkas, nomor, atau alamat dari NectarLink, hanya apa yang Anda tulis di atas.</string>
     <string name="report_contact_warning">Tulisan Anda tampaknya memuat alamat email atau nomor telepon. Laporan bersifat publik, jadi kembali dan hapus kecuali Anda memang ingin membagikannya.</string>
     <string name="report_part_devices">Tentang perangkat</string>
@@ -404,6 +401,7 @@
     <string name="report_part_health">Kinerja fitur selama ini</string>
     <string name="report_part_crashes">Crash</string>
     <string name="report_part_log">Log aktivitas</string>
+    <string name="report_not_made">Laporan tidak bisa dibuat. Kembali dan coba lagi.</string>
     <string name="report_copy">Salin</string>
     <string name="report_open_github">Buka di GitHub</string>
     <string name="report_send">Kirim</string>
@@ -440,7 +438,6 @@
     <string name="report_reply_action">Balas</string>
     <string name="report_reply_hint">Balasan Anda</string>
     <string name="report_who_you">Anda</string>
-    <string name="report_who_other">Seseorang dengan masalah yang sama</string>
     <string name="report_reply_not_sent">Balasan Anda tidak terkirim</string>
     <string name="report_reply_limited">Itu batas balasan untuk hari ini. Coba lagi besok.</string>
     <string name="report_reply_refused">Laporan ini tidak dapat menerima balasan lagi.</string>
@@ -512,10 +509,10 @@
     <string name="guide_apps_limits">Memerlukan Elevated untuk membuat layar virtual di Android.</string>
     <string name="guide_webcam_title">Ponsel sebagai webcam</string>
     <string name="guide_webcam_summary">Siarkan kamera depan atau belakang ponsel ke PC Anda hingga 4K atau 60 fps.</string>
-    <string name="guide_webcam_where">Beranda › Kartu PC terpasang › Webcam</string>
+    <string name="guide_webcam_where">Beranda › Gunakan ponsel ini sebagai › Webcam</string>
     <string name="guide_webcam_needs">Izin kamera, PC terpasang yang daring</string>
     <string name="guide_webcam_need_1">Izin kamera di Android dan PC terpasang yang daring.</string>
-    <string name="guide_webcam_phone_1">Di Beranda, ketuk Webcam pada kartu PC terpasang Anda, pilih resolusi dan lensa, lalu ketuk Mulai webcam.</string>
+    <string name="guide_webcam_phone_1">Di Beranda, ketuk Webcam di bawah Gunakan ponsel ini sebagai, pilih resolusi dan lensa, lalu ketuk Mulai webcam.</string>
     <string name="guide_webcam_pc_1">Lihat atau rekam siaran kamera langsung di NectarLink pada PC Anda.</string>
     <string name="guide_webcam_opt_1">Balik kamera / Senter / Zoom / Resolusi (720p, 1080p, 4K): Kontrol kamera langsung.</string>
     <string name="guide_webcam_privacy">Tidak pernah mulai diam-diam; menampilkan notifikasi berkelanjutan selama menyiarkan.</string>
@@ -532,10 +529,10 @@
     <string name="guide_continuity_limits">Permintaan kamera kedaluwarsa setelah 2 menit jika tidak dijawab.</string>
     <string name="guide_recorder_title">Perekam suara</string>
     <string name="guide_recorder_summary">Rekam catatan suara dengan penanda waktu untuk dikirim ke PC Anda, dengan antrean luring otomatis.</string>
-    <string name="guide_recorder_where">Beranda › Kartu PC terpasang › Rekam</string>
+    <string name="guide_recorder_where">Beranda › Gunakan ponsel ini sebagai › Rekam</string>
     <string name="guide_recorder_needs">Izin mikrofon, PC terpasang</string>
     <string name="guide_recorder_need_1">Izin mikrofon di Android dan PC terpasang.</string>
-    <string name="guide_recorder_phone_1">Di Beranda, ketuk Rekam pada kartu PC terpasang Anda lalu ketuk Mulai merekam.</string>
+    <string name="guide_recorder_phone_1">Di Beranda, ketuk Rekam di bawah Gunakan ponsel ini sebagai, lalu ketuk Mulai merekam.</string>
     <string name="guide_recorder_phone_2">Ketuk Tambah penanda untuk menandai momen; rekaman terkirim atau diantrekan setelah selesai.</string>
     <string name="guide_recorder_pc_1">Rekaman selesai tiba di folder Unduhan PC Anda dan Timeline.</string>
     <string name="guide_recorder_opt_1">Tambah penanda / Kirim lagi / Hapus: Kelola penanda dan rekaman tersimpan.</string>
@@ -545,11 +542,11 @@
     <!-- Features guide: input and control -->
     <string name="guide_remote_title">Kendalikan PC</string>
     <string name="guide_remote_summary">Gunakan ponsel Anda sebagai touchpad, papan ketik, mikrofon dikte suara, air mouse, atau remote presentasi untuk PC Anda.</string>
-    <string name="guide_remote_where">Beranda › Kartu PC terpasang › Kendalikan PC</string>
+    <string name="guide_remote_where">Beranda › Kartu PC Anda › Kendalikan PC</string>
     <string name="guide_remote_needs">PC terpasang yang daring dengan kendali jarak jauh diizinkan</string>
     <string name="guide_remote_need_1">PC terpasang yang daring dengan kendali diizinkan untuk ponsel ini.</string>
-    <string name="guide_remote_phone_1">Di Beranda, ketuk Kendalikan PC pada kartu PC terpasang Anda.</string>
-    <string name="guide_remote_phone_2">Beralih antara Touchpad, Air mouse, Presentasi, Papan ketik, dan Dikte.</string>
+    <string name="guide_remote_phone_1">Di Beranda, ketuk Kendalikan PC pada kartu PC Anda.</string>
+    <string name="guide_remote_phone_2">Beralih antara Touchpad, Air mouse, Slide, Layar, dan Papan ketik.</string>
     <string name="guide_remote_pc_1">Setujui kendali jarak jauh di PC Anda saat diminta.</string>
     <string name="guide_remote_opt_1">Kecepatan touchpad: Atur sensitivitas di Pengaturan › Layar dan kontrol.</string>
     <string name="guide_remote_privacy">Peristiwa input melintas lewat aliran QUIC terenkripsi ke PC yang dipasangkan.</string>
@@ -577,20 +574,20 @@
     <string name="guide_elevated_limits">Pemasangan Wireless debugging pertama kali memerlukan Wi-Fi.</string>
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Gunakan ponsel Anda sebagai kisi ubin pintasan, tombol media, penggeser volume, dan pengukur sistem PC secara langsung.</string>
-    <string name="guide_deck_where">Beranda › Kartu PC terpasang › Deck</string>
+    <string name="guide_deck_where">Beranda › Gunakan ponsel ini sebagai › Deck</string>
     <string name="guide_deck_needs">PC terpasang yang daring</string>
     <string name="guide_deck_need_1">PC terpasang yang daring.</string>
-    <string name="guide_deck_phone_1">Di Beranda, ketuk Deck pada kartu PC terpasang Anda lalu ketuk ubin mana pun untuk menjalankan aksinya.</string>
+    <string name="guide_deck_phone_1">Di Beranda, ketuk Deck di bawah Gunakan ponsel ini sebagai, lalu ketuk ubin mana pun untuk menjalankan aksinya.</string>
     <string name="guide_deck_pc_1">Sesuaikan halaman dan ubin Deck di NectarLink pada PC Anda.</string>
     <string name="guide_deck_opt_1">Layar penuh: Memperluas kisi Deck ke seluruh layar ponsel Anda.</string>
     <string name="guide_deck_privacy">Tata letak Deck dan statistik sistem hanya berada di antara ponsel dan PC yang dipasangkan.</string>
     <string name="guide_deck_limits">Ubin perintah shell memerlukan Jalankan perintah shell Deck diaktifkan untuk ponsel ini di Pengaturan PC › Kontrol.</string>
     <string name="guide_desk_title">Mode meja</string>
     <string name="guide_desk_summary">Jam meja OLED yang selalu menyala dengan status koneksi PC langsung, kontrol media, dan aksi cepat.</string>
-    <string name="guide_desk_where">Beranda › Kartu PC terpasang › Jam meja</string>
+    <string name="guide_desk_where">Beranda › Gunakan ponsel ini sebagai › Jam meja</string>
     <string name="guide_desk_needs">PC terpasang</string>
     <string name="guide_desk_need_1">PC terpasang.</string>
-    <string name="guide_desk_phone_1">Di Beranda, ketuk Jam meja pada kartu PC terpasang Anda dan letakkan ponsel di dudukan atau pengisi daya.</string>
+    <string name="guide_desk_phone_1">Di Beranda, ketuk Jam meja di bawah Gunakan ponsel ini sebagai, dan letakkan ponsel di dudukan atau pengisi daya.</string>
     <string name="guide_desk_pc_1">Pemutaran media PC dan statusnya diperbarui langsung di layar Mode meja.</string>
     <string name="guide_desk_opt_1">Perlindungan burn-in OLED: Menggeser piksel tata letak secara berkala untuk melindungi layar OLED.</string>
     <string name="guide_desk_privacy">Dirender secara lokal di ponsel Anda dari kondisi PC langsung.</string>
@@ -599,11 +596,11 @@
     <!-- Features guide: power and network -->
     <string name="guide_wake_title">Bangunkan PC</string>
     <string name="guide_wake_summary">Bangunkan PC terpasang yang sedang tidur lewat jaringan lokal memakai Wake-on-LAN.</string>
-    <string name="guide_wake_where">Beranda › Kartu PC terpasang › Bangunkan</string>
+    <string name="guide_wake_where">Beranda › Kartu PC Anda › Bangunkan PC</string>
     <string name="guide_wake_needs">PC terpasang dengan Wake-on-LAN aktif di BIOS dan adaptor jaringan</string>
     <string name="guide_wake_need_1">PC terpasang pernah terhubung lewat LAN setidaknya sekali agar NectarLink mengenali alamat MAC-nya.</string>
     <string name="guide_wake_need_2">Wake-on-LAN diaktifkan di setelan adaptor jaringan Windows dan BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Saat PC terpasang Anda luring di Beranda, ketuk Bangunkan pada kartunya.</string>
+    <string name="guide_wake_phone_1">Saat PC Anda offline, ketuk Bangunkan PC pada kartunya di Beranda.</string>
     <string name="guide_wake_pc_1">Aktifkan bangun lewat paket Wake-on-LAN di Device Manager › Network adapters › Power Management.</string>
     <string name="guide_wake_opt_1">Bangunkan: Mengirim paket Wake-on-LAN di jaringan lokal.</string>
     <string name="guide_wake_privacy">Memakai alamat MAC yang dipelajari selama sesi LAN terautentikasi sebelumnya.</string>
@@ -615,7 +612,7 @@
     <string name="guide_quick_need_1">Bunyikan PC, Kunci PC, Tidur, dan senter ponsel berfungsi tanpa izin tambahan.</string>
     <string name="guide_quick_need_2">Jangan Ganggu dan mode senyap memerlukan akses Jangan Ganggu.</string>
     <string name="guide_quick_need_3">Kontrol kecerahan ponsel memerlukan izin Kecerahan layar atau Elevated.</string>
-    <string name="guide_quick_phone_1">Gunakan Bunyikan PC, Kunci PC, dan Tidur pada kartu PC terpasang Anda di Beranda atau tambahkan widget PC sekilas atau Aksi cepat.</string>
+    <string name="guide_quick_phone_1">Gunakan Kunci PC, Buka kunci PC, dan Daya di Beranda, dan Bunyikan PC di bawah File dan obrolan, atau tambahkan widget PC sekilas atau Aksi cepat.</string>
     <string name="guide_quick_pc_1">Alihkan Jangan Ganggu, nada dering, senter, volume, dan kecerahan ponsel dari NectarLink di PC Anda.</string>
     <string name="guide_quick_opt_1">Jangan Ganggu / Kecerahan layar: Berikan di Pengaturan › Layar dan kontrol.</string>
     <string name="guide_quick_privacy">Perintah diautentikasi per perangkat lewat TLS 1.3.</string>
@@ -640,9 +637,12 @@
     <string name="guide_doctor_phone_1">Buka Pengaturan › Baterai dan latar belakang dan izinkan penggunaan baterai tanpa batasan.</string>
     <string name="guide_doctor_phone_2">Ikuti panduan baterai OEM jika vendor ponsel Anda membatasi aplikasi latar belakang.</string>
     <string name="guide_doctor_pc_1">Buka Connection Doctor di PC Anda untuk memeriksa latensi transport, port, dan kesehatan tautan.</string>
-    <string name="guide_doctor_opt_1">Bangunkan saat PC berada di dekat: Menghubungkan PC Anda agar Android membangunkan NectarLink saat dalam jangkauan BLE.</string>
+    <string name="guide_doctor_opt_1">Bangunkan saat PC berada di dekat: Android membangunkan NectarLink saat PC Anda dalam jangkauan Bluetooth.</string>
     <string name="guide_doctor_privacy">Diagnostik berjalan lokal antara ponsel dan PC yang dipasangkan.</string>
     <string name="guide_doctor_limits">Penghemat baterai di beberapa merek ponsel harus diatur ke Tanpa batasan.</string>
+    <string name="pair_link_ask_title">Pasangkan dari tautan?</string>
+    <string name="pair_link_ask_body">Lanjutkan hanya jika Anda baru saja memindai atau membuka kode dari perangkat Anda sendiri. PC yang dipasangkan dapat memakai notifikasi, pesan teks, panggilan, kontak, foto, dan layar ponsel ini. Selanjutnya, kedua perangkat menampilkan kode untuk dibandingkan.</string>
+    <string name="pair_link_ask_name">Tautan itu menamai perangkatnya “%1$s”.</string>
 
     <!-- PC power and files -->
     <string name="pc_unlock_unavailable">Kunci PC, lalu coba lagi saat terhubung ke jaringan yang sama.</string>
@@ -667,7 +667,7 @@
     <string name="pc_files_loading">Memuat file…</string>
     <string name="pc_files_downloading">Mengunduh %1$s…</string>
     <string name="pc_files_failed">Tidak dapat mengunduh %1$s</string>
-    <string name="pc_files_not_shared">Aktifkan “PC Anda di saku Anda” di Pengaturan NectarLink pada %1$s.</string>
+    <string name="pc_files_not_shared">Di %1$s, buka Pengaturan › Berkas di NectarLink. Aktifkan “PC Anda di saku Anda”, lalu “Lihat folder PC ini” untuk ponsel ini.</string>
     <string name="pc_files_offline">%1$s tidak terhubung.</string>
     <string name="pc_files_update">Perbarui NectarLink di %1$s untuk menelusuri filenya.</string>
     <string name="pc_files_not_found">Folder ini sudah tidak ada di %1$s.</string>
@@ -725,7 +725,7 @@
     <!-- Remote control -->
     <string name="remote_mode_touchpad">Touchpad</string>
     <string name="remote_mode_air">Air mouse</string>
-    <string name="remote_mode_presentation">Presentasi</string>
+    <string name="remote_mode_slides">Slide</string>
     <string name="remote_mode_screen">Layar</string>
     <string name="remote_touchpad_hint">Seret untuk menggerakkan · Ketuk untuk klik · Dua jari untuk klik kanan atau gulir · Ketuk dua kali lalu tahan untuk menyeret</string>
     <string name="remote_magnifier">Zoom layar</string>
@@ -854,8 +854,15 @@
     <string name="recorder_status_recording">Merekam untuk %1$s</string>
     <string name="recorder_status_paused">Dijeda</string>
     <string name="recorder_start">Mulai merekam</string>
+    <string name="recorder_screen_title">Perekam</string>
     <string name="recorder_pause">Jeda</string>
     <string name="recorder_resume">Lanjutkan</string>
+    <string name="recorder_no_microphone">Mikrofon tidak tersedia. Mungkin sedang digunakan aplikasi lain.</string>
+    <string name="recorder_silenced">Aplikasi lain atau panggilan sedang menggunakan mikrofon</string>
+    <string name="recorder_ended_early">Rekaman berakhir lebih awal. Semua yang terekam sampai saat itu tersimpan.</string>
+    <string name="recorder_not_saved">Rekaman tidak dapat diselesaikan. Kosongkan sebagian ruang di ponsel ini: NectarLink akan mencoba lagi saat dimulai berikutnya.</string>
+    <string name="recorder_deleted">Rekaman dihapus</string>
+    <string name="recorder_name">Rekaman, %1$s</string>
     <string name="recorder_marker_hint">Label penanda (opsional)</string>
     <string name="recorder_add_marker">Tambah penanda</string>
     <string name="recorder_marker_default">Penanda %1$d</string>
@@ -918,6 +925,10 @@
     <string name="pc_audio_use_phone_speaker">Pakai ponsel sebagai speaker</string>
     <string name="pc_audio_use_phone_speaker_sub">Putar audio PC di ponsel ini</string>
     <string name="pc_audio_use_phone_speaker_on">Menyiarkan audio PC ke ponsel ini</string>
+    <string name="pc_sound_muted_title">Suara PC Anda disenyapkan</string>
+    <string name="pc_sound_muted_text">Headphone dicabut. Ketuk untuk memutarnya lewat speaker.</string>
+    <string name="pc_sound_play_aloud">Putar lewat speaker</string>
+    <string name="pc_sound_muted_chip">Senyap. Ketuk untuk memutar lewat speaker</string>
     <string name="pc_audio_use_phone_mic">Pakai ponsel sebagai mikrofon</string>
     <string name="pc_audio_use_phone_mic_sub">Kirim mikrofon ponsel ini ke PC</string>
     <string name="pc_audio_use_phone_mic_on">PC mendengar mikrofon ponsel ini</string>
@@ -929,7 +940,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">File, klip, tautan, foto, dan sesi yang dibagikan dengan PC Anda.</string>
     <string name="timeline_search">Cari di Timeline</string>
     <string name="timeline_empty">Timeline Anda masih kosong.</string>
     <string name="timeline_no_match">Tidak ada yang cocok dengan “%1$s”.</string>
@@ -940,7 +950,7 @@
     <string name="timeline_filter_photos">Foto</string>
     <string name="timeline_filter_recordings">Rekaman</string>
     <string name="timeline_filter_sessions">Sesi</string>
-    <string name="timeline_filter_notes">Catatan</string>
+    <string name="timeline_filter_notes">Pesan</string>
     <string name="timeline_action_open">Buka</string>
     <string name="timeline_action_folder">Tampilkan di folder</string>
     <string name="timeline_action_copy">Salin</string>
@@ -950,6 +960,11 @@
     <string name="timeline_action_load_more">Muat lebih banyak</string>
     <string name="timeline_today">Hari ini</string>
     <string name="timeline_yesterday">Kemarin</string>
+    <string name="timeline_all_devices">Semua perangkat</string>
+    <string name="timeline_none_of_kind">Belum ada yang jenis ini.</string>
+    <string name="timeline_clear_title">Bersihkan Timeline?</string>
+    <string name="timeline_clear_text">Daftar di ponsel ini dibersihkan. File tetap di tempatnya, dan pesan obrolan tetap ada di obrolannya.</string>
+    <string name="history_row_options">Opsi untuk %1$s</string>
 
     <!-- Desk mode -->
     <string name="desk_customize">Sesuaikan</string>
@@ -1016,15 +1031,15 @@
     <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">File, klip, tautan, foto, rekaman, dan sesi · hingga 5.000 item</string>
     <string name="data_messages_title">Cache pesan</string>
-    <string name="data_messages_subtitle">Notifikasi SMS dan obrolan dibaca langsung dari Android; file sementara MMS disimpan hingga 5 menit (PC menyimpan cache percakapan selama 90 hari)</string>
+    <string name="data_messages_subtitle">Pesan teks dan notifikasi aplikasi obrolan dibaca dari Android saat diperlukan. Gambar yang sedang dikirim disimpan hingga 5 menit. PC Anda menyimpan percakapan selama 90 hari.</string>
     <string name="data_photos_title">Thumbnail foto &amp; cache kamera</string>
-    <string name="data_photos_subtitle">Foto dibaca langsung dari MediaStore saat diminta; hasil Continuity Camera sementara disimpan hingga 24 jam</string>
+    <string name="data_photos_subtitle">Foto dibaca saat PC Anda memintanya. Gambar yang Anda ambil untuk PC disimpan di sini hingga 24 jam.</string>
     <string name="data_received_files_title">Riwayat file yang diterima</string>
     <string name="data_received_files_subtitle">Log transfer disimpan bersama Timeline (file yang tersimpan di Unduhan tidak pernah dihapus)</string>
-    <string name="data_clear_everything_hint">Menghapus riwayat papan klip, Timeline, catatan transfer, dan cache. PC yang dipasangkan dan pengaturan tetap disimpan.</string>
+    <string name="data_clear_everything_hint">Menghapus riwayat papan klip, Timeline, pesan obrolan, catatan transfer, dan cache di ponsel ini. Perangkat yang dipasangkan dan pengaturan tetap disimpan.</string>
     <string name="data_clear_everything_button">Hapus semuanya…</string>
     <string name="data_clear_everything_dialog_title">Hapus semua data lokal?</string>
-    <string name="data_clear_everything_dialog_body">Menghapus riwayat papan klip, Timeline, catatan file yang diterima, dan cache di ponsel ini. PC yang dipasangkan dan pengaturan tetap disimpan.</string>
+    <string name="data_clear_everything_dialog_body">Menghapus riwayat papan klip, Timeline, pesan obrolan Anda, catatan file yang diterima, dan cache di ponsel ini. Perangkat yang dipasangkan dan pengaturan tetap disimpan.</string>
     <string name="data_clear_everything_confirm">Hapus semuanya</string>
     <string name="data_cleared_everything_toast">Semua data lokal di ponsel ini telah dihapus.</string>
     <string name="data_clear_failed">Sebagian riwayat tidak dapat dihapus. Coba lagi.</string>
@@ -1050,16 +1065,20 @@
     <string name="continuity_camera_preview_desc">Pratinjau hasil tangkapan</string>
     <string name="continuity_camera_corners_desc">Seret sudut untuk mengatur tepi dokumen</string>
     <string name="continuity_camera_permission_denied">Izin kamera ditolak di ponsel</string>
+    <string name="continuity_camera_not_sent">Gambar tidak terkirim</string>
+    <string name="continuity_camera_kept">%1$s tidak menerima gambarnya. Gambar disimpan di ponsel ini, di Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">%1$s tidak menerima gambarnya, dan gambar tidak dapat disimpan di ponsel ini.</string>
+    <string name="camera_unavailable">Kamera tidak tersedia. Mungkin sedang digunakan aplikasi lain.</string>
+    <string name="camera_busy_webcam">Kamera sedang digunakan sebagai webcam. Hentikan webcam untuk menggunakannya di sini.</string>
     <string name="continuity_camera_cancelled">Dibatalkan di ponsel</string>
 
     <!-- Companion wake -->
     <string name="companion_wake_title">Bangunkan saat PC berada di dekat (Companion Device)</string>
     <string name="companion_wake_on">Terhubung · Android membangunkan NectarLink saat PC Anda berada di dekat</string>
-    <string name="companion_wake_off">Hubungkan PC Anda agar Android membangunkan NectarLink saat beacon BLE-nya dalam jangkauan</string>
+    <string name="companion_wake_off">Izinkan Android membangunkan NectarLink saat PC Anda di dekat.</string>
     <string name="companion_wake_associate">Hubungkan</string>
 
     <!-- Setup walkthrough -->
-    <string name="walkthrough_step_progress">Langkah %1$d dari %2$d</string>
     <string name="walkthrough_stage_desc">Tahap penyiapan sarang lebah, langkah %1$d dari %2$d</string>
     <string name="walkthrough_action_skip">Lewati penyiapan</string>
     <string name="walkthrough_action_back">Kembali</string>
@@ -1071,12 +1090,12 @@
     <string name="walkthrough_welcome_title">Hubungkan ponsel dan PC Anda</string>
     <string name="walkthrough_welcome_subtitle">Notifikasi, panggilan, pesan, file, papan klip, kamera, dan layar, dibagikan dengan PC Anda.</string>
     <string name="walkthrough_welcome_card_heading">Privat sejak dirancang</string>
-    <string name="walkthrough_welcome_tls_title">Dienkripsi ujung ke ujung (TLS 1.3)</string>
-    <string name="walkthrough_welcome_tls_body">Setiap koneksi memakai sertifikat perangkat yang diverifikasi kedua pihak.</string>
+    <string name="walkthrough_welcome_tls_title">Hanya perangkat Anda yang dapat membacanya</string>
+    <string name="walkthrough_welcome_tls_body">Semua yang lewat antara ponsel dan PC Anda dienkripsi dari satu ke yang lain.</string>
     <string name="walkthrough_welcome_lan_title">Langsung lewat Wi-Fi, Ethernet, atau USB</string>
-    <string name="walkthrough_welcome_lan_body">Lalu lintas tetap di jaringan Anda. Relay hanya dipakai saat Hubungkan lewat data seluler aktif.</string>
-    <string name="walkthrough_welcome_local_title">Tanpa akun atau penyimpanan cloud</string>
-    <string name="walkthrough_welcome_local_body">Kunci perangkat dilindungi Windows DPAPI dan Android Keystore.</string>
+    <string name="walkthrough_welcome_lan_body">Lewat Wi-Fi, Ethernet, atau USB. Relay hanya dipakai saat Anda mengaktifkan Hubungkan lewat data seluler.</string>
+    <string name="walkthrough_welcome_local_title">Tanpa akun</string>
+    <string name="walkthrough_welcome_local_body">Tidak perlu mendaftar, dan tidak ada yang disimpan di cloud.</string>
     <string name="walkthrough_permissions_title">Izin</string>
     <string name="walkthrough_permissions_subtitle">Berikan hanya yang Anda pakai. Ubah izin apa pun nanti di Pengaturan.</string>
     <string name="walkthrough_permissions_granted_badge">%1$d dari %2$d diberikan</string>
@@ -1168,12 +1187,10 @@
     <string name="walkthrough_done_try_1">1. Salin teks dan ketuk ubin Kirim papan klip untuk menempelkannya di PC Anda.</string>
     <string name="walkthrough_done_try_2">2. Bagikan file atau tautan apa pun ke NectarLink lewat Bagikan Android.</string>
     <!-- Features guide: general -->
-    <string name="guide_back">Kembali</string>
     <string name="guide_open_walkthrough">Panduan penyiapan</string>
     <string name="guide_title">Panduan fitur</string>
     <string name="guide_subtitle">Periksa kesiapan fitur di ponsel ini atau langsung menuju kontrolnya.</string>
     <string name="guide_search_placeholder">Cari fitur atau izin</string>
-    <string name="guide_search_desc">Cari fitur</string>
     <string name="guide_connect_pc_banner">Hubungkan PC Anda untuk melihat fitur mana yang siap</string>
     <string name="guide_empty_title">Tidak ada fitur yang cocok</string>
     <string name="guide_empty_body">Coba kata kunci lain atau pilih Semua.</string>
@@ -1251,11 +1268,11 @@
     <!-- Features guide: media -->
     <string name="guide_media_title">Sedang diputar</string>
     <string name="guide_media_summary">Kendalikan pemutaran media ponsel dan PC, atur volume PC, atau siarkan audio PC ke speaker ponsel.</string>
-    <string name="guide_media_where">Beranda › Kartu PC terpasang › Audio PC</string>
+    <string name="guide_media_where">Beranda › Suara</string>
     <string name="guide_media_needs">Akses notifikasi untuk media ponsel, PC terpasang yang daring untuk audio PC</string>
     <string name="guide_media_need_1">Akses Notifikasi di Android untuk membaca sesi media aktif.</string>
     <string name="guide_media_need_2">PC terpasang yang daring.</string>
-    <string name="guide_media_phone_1">Di Beranda, buka Audio PC pada kartu PC terpasang Anda.</string>
+    <string name="guide_media_phone_1">Di Beranda, gunakan kartu Suara untuk memutar suara PC Anda di sini atau mengatur volumenya.</string>
     <string name="guide_media_phone_2">Atur penggeser volume PC atau nyalakan Pakai ponsel sebagai speaker.</string>
     <string name="guide_media_pc_1">Kendalikan pemutaran di ponsel dengan Putar, Jeda, Berikutnya, dan Sebelumnya di PC Anda.</string>
     <string name="guide_media_opt_1">Pakai ponsel sebagai speaker: Menyiarkan audio dari PC ke ponsel Anda dengan latensi rendah.</string>
@@ -1307,10 +1324,10 @@
     <string name="guide_tile_limits">Dipakai saat sinkronisasi papan klip latar belakang Elevated tidak aktif.</string>
     <string name="guide_files_title">Kirim file</string>
     <string name="guide_files_summary">Transfer file atau folder antara ponsel dan PC lewat Wi-Fi, Ethernet, atau USB dengan jeda dan lanjutkan.</string>
-    <string name="guide_files_where">Beranda › Kartu PC terpasang › Kirim file / Kirim folder</string>
+    <string name="guide_files_where">Beranda › Kartu PC Anda › Kirim file, dan Beranda › File dan obrolan</string>
     <string name="guide_files_needs">PC terpasang</string>
     <string name="guide_files_need_1">PC terpasang (file saat luring menunggu di Antrean kirim hingga 7 hari).</string>
-    <string name="guide_files_phone_1">Di Beranda, ketuk Kirim file atau Kirim folder pada kartu PC terpasang Anda.</string>
+    <string name="guide_files_phone_1">Di Beranda, ketuk Kirim file pada kartu PC Anda, atau Kirim folder di bawah File dan obrolan.</string>
     <string name="guide_files_phone_2">Jeda, lanjutkan, atau batalkan transfer aktif di kartu Transfer pada Beranda.</string>
     <string name="guide_files_pc_1">Seret file ke jendela NectarLink atau pulau tepi atas di PC Anda.</string>
     <string name="guide_files_opt_1">Kirim file / Kirim folder: Mentransfer file satuan atau seluruh pohon folder.</string>
@@ -1354,11 +1371,11 @@
     <string name="guide_storage_limits">Android memblokir akses ke direktori aplikasi privat di /Android/data.</string>
     <string name="guide_pc_files_title">Telusuri file PC</string>
     <string name="guide_pc_files_summary">Telusuri folder yang dibagikan PC Anda dari ponsel dan unduh file ke Unduhan.</string>
-    <string name="guide_pc_files_where">Beranda › Kartu PC terpasang › Telusuri file PC</string>
+    <string name="guide_pc_files_where">Beranda › File dan obrolan › File PC</string>
     <string name="guide_pc_files_needs">PC terpasang yang daring dengan berbagi penyimpanan aktif</string>
     <string name="guide_pc_files_need_1">PC terpasang yang daring dan membagikan foldernya (PC Anda di saku Anda).</string>
-    <string name="guide_pc_files_phone_1">Di Beranda, ketuk Telusuri file PC pada kartu PC terpasang Anda lalu ketuk file mana pun untuk mengunduh.</string>
-    <string name="guide_pc_files_pc_1">Nyalakan PC Anda di saku Anda di Pengaturan NectarLink pada PC Anda.</string>
+    <string name="guide_pc_files_phone_1">Di Beranda, ketuk File PC di bawah File dan obrolan, lalu ketuk file mana pun untuk mengunduhnya.</string>
+    <string name="guide_pc_files_pc_1">Di NectarLink pada PC Anda, buka Pengaturan › Berkas, lalu aktifkan “PC Anda di saku Anda” dan “Lihat folder PC ini” untuk ponsel ini.</string>
     <string name="guide_pc_files_opt_1">Lembar Telusuri file PC: Jelajahi folder PC dan unduh file ke Unduhan.</string>
     <string name="guide_pc_files_privacy">File yang diunduh disimpan secara lokal di folder Unduhan ponsel Anda.</string>
     <string name="guide_pc_files_limits">Memerlukan PC terpasang dalam keadaan daring.</string>
@@ -1370,6 +1387,8 @@
     <string name="pair_show_qr_desc">Kode pemasangan untuk ponsel atau tablet lain</string>
     <string name="action_show_code">Pasangkan ponsel atau tablet saja</string>
     <string name="pair_scan_hint">Di PC Anda, buka NectarLink. Arahkan kamera ke kode yang ditampilkan. Ponsel atau tablet lain menampilkan kodenya di menu Pasangkan ponsel atau tablet.</string>
+    <string name="pair_code_failed">Tidak bisa membuat kode.</string>
+    <string name="pair_camera_failed">Tidak bisa membuka kamera. Anda bisa memakai Pasangkan di sekitar sebagai gantinya.</string>
     <string name="pair_nearby_title">Pasangkan di sekitar</string>
     <string name="pair_nearby_hint">Di PC Anda, buka NectarLink dan biarkan layar pemasangannya tetap terbuka. Perangkat akan muncul di sini.</string>
     <string name="pair_looking">Mencari PC…</string>
@@ -1377,9 +1396,17 @@
     <string name="pair_connecting">Menghubungkan ke %1$s…</string>
     <string name="pair_waiting">Menunggu %1$s…</string>
     <string name="pair_check_code">Periksa kode</string>
-    <string name="pair_compare_hint">Pastikan %1$s menampilkan kode yang sama. Ini mencegah pihak lain menyusup saat pemasangan.</string>
+    <string name="pair_compare_hint">Pastikan %1$s menampilkan kode yang sama di layarnya sendiri. Ini mencegah orang lain memasangkan di tengah jalan.</string>
     <string name="pair_done_title">Terpasang</string>
     <string name="pair_done">%1$s telah dipasangkan dengan ponsel ini.</string>
+    <string name="pair_done_as_pc">Dipasangkan sebagai PC</string>
+    <string name="pair_done_as_phone">Dipasangkan sebagai ponsel atau tablet</string>
+    <string name="pair_kind_pc">Perangkat ini mengaku sebagai PC. PC yang dipasangkan dapat memakai notifikasi, pesan teks, panggilan, kontak, foto, dan layar ponsel ini. Anda dapat menonaktifkan masing-masing di halamannya di Pengaturan.</string>
+    <string name="pair_kind_phone">Perangkat ini mengaku sebagai ponsel atau tablet. Setelah dipasangkan, perangkat ini dapat mengirim berkas dan tautan ke sini, berbagi papan klip, dan menampilkan notifikasi ponsel ini.</string>
+    <string name="pair_ask_title">%1$s ingin memasangkan</string>
+    <string name="pair_ask_unnamed">Perangkat lain</string>
+    <string name="pair_ask_compare">Bandingkan kode</string>
+    <string name="pair_ask_ignore">Abaikan</string>
     <string name="pair_failed_title">Pemasangan gagal</string>
     <string name="pair_failed_rejected">Kode tidak cocok, jadi tidak ada perangkat yang dipasangkan.</string>
     <string name="pair_failed_declined">Pemasangan ditolak di salah satu perangkat.</string>
@@ -1417,7 +1444,8 @@
     <!-- Settings -->
     <string name="settings_title">Pengaturan</string>
     <string name="settings_search">Cari pengaturan</string>
-    <string name="settings_search_none">Tidak ada pengaturan yang cocok.</string>
+    <string name="settings_search_none_for">Tidak ada yang cocok dengan “%1$s”.</string>
+    <string name="settings_search_open_guide">Cari di Panduan fitur</string>
     <string name="settings_appearance">Tampilan</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mode</string>
@@ -1523,6 +1551,10 @@
         <item quantity="other">%1$d aplikasi terbuka di jendela pada PC</item>
     </plurals>
     <string name="app_windows_text">Ditampilkan di %1$s. Aplikasi tetap berjalan di sini di samping tampilan layar Anda.</string>
+    <string name="app_window_ask_title">%1$s ingin membuka %2$s</string>
+    <string name="app_window_ask_text">Ketuk untuk menampilkannya di jendela pada PC.</string>
+    <string name="pc_input_own_screen">Layar NectarLink sendiri hanya menerima ketukan di ponsel. Tekan Kembali atau Beranda untuk keluar.</string>
+    <string name="pc_input_answer_here">Ketuk ini langsung di ponsel.</string>
     <string name="app_window_locked">Ponsel terkunci. Buka kuncinya, lalu buka aplikasinya lagi.</string>
     <string name="action_close_all">Tutup semua</string>
     <string name="sms_title">SMS dari PC Anda</string>
@@ -1541,11 +1573,19 @@
     <string name="transfers_clear_description">Hapus transfer yang selesai</string>
     <string name="transfer_sending">Mengirim ke %1$s</string>
     <string name="transfer_receiving">Menerima dari %1$s</string>
+    <string name="transfer_to">Ke %1$s</string>
+    <string name="transfer_done_of">%1$s dari %2$s</string>
+    <string name="transfer_left_seconds">sekitar %1$d dtk</string>
+    <string name="transfer_left_minutes">sekitar %1$d mnt</string>
+    <string name="transfer_pause_named">Jeda %1$s</string>
+    <string name="transfer_resume_named">Lanjutkan %1$s</string>
+    <string name="transfer_cancel_named">Batalkan %1$s</string>
     <string name="transfer_waiting">Menunggu %1$s</string>
-    <string name="transfer_pause">Jeda</string>
-    <string name="transfer_resume">Lanjutkan</string>
     <string name="transfer_paused_progress">Dijeda · %1$s / %2$s</string>
     <string name="transfer_received_from">Dari %1$s · di Download/Nectarlink</string>
+    <string name="transfer_unsaved">Sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
+    <string name="transfer_unsaved_some">%1$d dari %2$d file sudah tiba, tetapi tidak bisa disimpan ke Download.</string>
+    <string name="transfer_unsaved_no_space">Ponsel terlalu penuh. Kosongkan sedikit ruang, lalu coba lagi.</string>
     <string name="transfer_app_received_from">Dari %1$s · ketuk untuk memasang</string>
     <string name="transfer_install">Pasang</string>
     <string name="transfer_sent_to">Terkirim ke %1$s</string>
@@ -1574,7 +1614,6 @@
     <string name="clip_nothing_shared">Tidak ada teks untuk dikirim.</string>
     <string name="clipboard_history_title">Riwayat clipboard</string>
     <string name="clipboard_history_subtitle">50 klip terakhir dengan PC Anda, ditambah yang Anda sematkan, disimpan terenkripsi di ponsel ini.</string>
-    <string name="clipboard_history_just_now">baru saja</string>
     <string name="clipboard_history_empty">Belum ada. Klip yang dibagikan dengan PC Anda muncul di sini.</string>
     <string name="clipboard_history_search">Cari riwayat clipboard</string>
     <string name="clipboard_history_no_match">Tidak ada yang cocok dengan “%1$s”.</string>
@@ -1587,6 +1626,10 @@
     <string name="clipboard_history_unpin">Lepas sematan</string>
     <string name="clipboard_history_delete">Hapus</string>
     <string name="clipboard_history_clear">Bersihkan riwayat</string>
+    <string name="clipboard_history_pinned">Disematkan</string>
+    <string name="clipboard_clear_title">Bersihkan riwayat papan klip?</string>
+    <string name="clipboard_clear_text">Klip di ponsel ini dihapus, termasuk yang disematkan. PC Anda tetap menyimpan klipnya sendiri.</string>
+    <string name="clip_hidden">Teks yang disalin</string>
     <string name="clipboard_history_done">Selesai</string>
     <string name="settings_clipboard_title">Clipboard</string>
     <string name="settings_clipboard_passwords">Sinkronkan kata sandi yang disalin</string>
@@ -1636,7 +1679,7 @@
     <string name="star_title">Suka dengan NectarLink?</string>
     <string name="star_text">Ketuk untuk memberi bintang di GitHub agar lebih banyak orang menemukannya.</string>
     <string name="support_title">Dukung NectarLink</string>
-    <string name="support_body">NectarLink gratis dan open source. Jika membantu keseharian Anda, Anda bisa ikut mendukung pengembangannya. Terima kasih!</string>
+    <string name="support_body">NectarLink gratis dan open source. Jika membantu keseharian Anda, Anda bisa ikut mendukung kelangsungannya. Terima kasih.</string>
     <string name="support_action">Dukung</string>
     <string name="settings_comb_motion">Sarang beranimasi</string>
     <string name="settings_comb_motion_hint">Sarang lebah bergerak pelan dan berdenyut. Diam saat Hapus animasi atau penghemat baterai aktif.</string>
@@ -1650,15 +1693,17 @@
     <string name="action_codes_match">Kodenya cocok</string>
     <string name="action_codes_differ">Kodenya tidak cocok</string>
     <string name="action_try_again">Coba lagi</string>
+    <string name="start_failed_microphone">Tidak dapat memulai mikrofon. Coba lagi.</string>
+    <string name="start_failed_camera">Tidak dapat memulai kamera. Coba lagi.</string>
     <string name="action_cancel">Batal</string>
     <string name="action_allow_camera">Izinkan kamera</string>
+    <string name="permission_in_settings">Android tidak akan bertanya lagi. Anda bisa mengizinkannya di sini, di bagian Izin.</string>
     <string name="action_ring_pc">Bunyikan PC</string>
     <string name="action_stop_ringing">Hentikan bunyi</string>
     <string name="action_stop_service">Matikan</string>
     <string name="action_turn_on">Nyalakan</string>
     <string name="action_ring_device">Bunyikan</string>
     <string name="action_unpair">Putuskan pasangan</string>
-    <string name="action_pair_new">Pasangkan PC lain</string>
     <string name="action_refresh">Segarkan</string>
     <string name="action_update">Perbarui</string>
     <string name="action_lock_pc">Kunci PC</string>
@@ -1684,7 +1729,6 @@
     <string name="action_accept">Terima</string>
     <string name="action_decline">Tolak</string>
     <string name="action_dismiss">Tutup</string>
-    <string name="action_browse_pc_files">Telusuri file PC</string>
     <string name="action_open_controls">Kontrol</string>
     <string name="action_done">Selesai</string>
     <string name="action_chat">Obrolan</string>
@@ -1723,10 +1767,7 @@
     <string name="webcam_pc_camera_stop">Berhenti melihat</string>
     <string name="webcam_camera_back">Belakang</string>
     <string name="webcam_camera_front">Depan</string>
-    <string name="webcam_switch_to_front">Beralih ke kamera depan</string>
-    <string name="webcam_switch_to_back">Beralih ke kamera belakang</string>
-    <string name="webcam_turn_torch_on">Nyalakan senter</string>
-    <string name="webcam_turn_torch_off">Matikan senter</string>
+    <string name="webcam_front_camera">Kamera depan</string>
     <string name="webcam_switch_camera">Balik kamera</string>
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolusi</string>
@@ -1749,6 +1790,11 @@
     <string name="widget_actions_description">Kirim papan klip atau file, bunyikan PC, atau kunci, tidurkan, dan matikan.</string>
     <string name="widget_from_pc_title">Dari PC Anda</string>
     <string name="widget_from_pc_description">Klip dan file terakhir yang dikirim PC Anda, untuk disalin atau dibuka.</string>
+    <string name="widget_sample_pc">PC meja</string>
+    <string name="widget_sample_state">Di jaringan Anda · 82%</string>
+    <string name="widget_sample_song">Judul lagu</string>
+    <string name="widget_sample_artist">Artis</string>
+    <string name="widget_sample_clip">Sampai jumpa di stasiun jam enam</string>
     <string name="widget_from_pc_empty">Klip dan file yang dikirim PC Anda muncul di sini.</string>
     <string name="widget_media_on_pc">Di %1$s</string>
     <string name="widget_media_nothing">Tidak ada yang diputar</string>
@@ -1757,13 +1803,11 @@
     <string name="widget_battery_charging">Baterai %1$d%% · mengisi daya</string>
     <string name="widget_link_lan">Di jaringan Anda</string>
     <string name="widget_seen">Terlihat %1$s</string>
-    <string name="widget_pc_send_clipboard">Kirim papan klip</string>
+    <string name="widget_pc_send_clipboard">Papan klip</string>
     <string name="widget_power">Daya</string>
     <string name="widget_power_lock">Kunci</string>
-    <string name="widget_power_suspend">Tangguhkan</string>
-    <string name="widget_power_off">Matikan</string>
-    <string name="widget_power_off_title">Matikan %1$s?</string>
     <string name="widget_choose_pc">Pilih PC</string>
+    <string name="widget_app_off">NectarLink mati. Buka untuk menyalakannya.</string>
     <string name="widget_power_offline">Opsi daya muncul selama %1$s terhubung.</string>
     <string name="widget_pc_no_pc">Belum ada PC yang dipasangkan</string>
     <string name="widget_pc_tap_to_pair">Ketuk untuk membuka NectarLink dan memasangkan PC</string>
@@ -1817,13 +1861,18 @@
     <string name="send_queue_full_items">Antrean kirim sudah memiliki %1$d item yang menunggu (batas %2$d). Tunggu sampai selesai atau bersihkan sebelum mengirim lagi.</string>
     <string name="send_queue_full_clipboard_image">Gambar papan klip ini berukuran %1$s, melebihi batas antrean luring %2$s.</string>
     <string name="send_queue_dropped_unpair">%1$d item antrean untuk %2$s dibuang (perangkat diputus pasangannya).</string>
+    <string name="walkthrough_step_named">Langkah %1$d dari %2$d, %3$s</string>
 
     <!-- Home -->
-    <string name="home_guide_title">Panduan</string>
     <string name="home_whats_new_guide">Yang baru: Panduan fitur</string>
     <string name="home_guide_card_body">Jelajahi setiap fitur NectarLink, periksa izin secara langsung, atau ketuk Tunjukkan untuk langsung menuju kontrol mana pun.</string>
     <string name="home_no_pc_paired">Belum ada PC yang dipasangkan</string>
-    <string name="home_no_pc_body">Buka NectarLink di PC Windows, Mac, atau Linux Anda untuk memasangkan lewat kode QR atau penemuan lokal, atau buka kembali panduan penyiapan.</string>
+    <string name="home_no_pc_body">Buka NectarLink di PC Windows, Mac, atau Linux Anda, lalu pasangkan di sini.</string>
+    <string name="home_pair_pc">Pasangkan PC</string>
+    <string name="home_pair_device">Pasangkan perangkat</string>
+    <string name="device_paired_on">dipasangkan %1$s</string>
+    <string name="core_failed_title">NectarLink tidak dapat dimulai</string>
+    <string name="core_failed_text">Tutup aplikasi lalu buka lagi. Jika tidak membantu, mulai ulang ponsel Anda. Perangkat yang dipasangkan dan riwayat Anda tetap disimpan.</string>
     <string name="home_background_clipboard_title">Papan klip latar belakang &amp; kendali penuh</string>
     <string name="home_background_clipboard_body">Sinkronkan papan klip di latar belakang dan aktifkan kontrol sentuh lewat Wireless Debugging.</string>
 
@@ -1861,26 +1910,30 @@
 
     <!-- Chat -->
     <string name="chat_you">Anda</string>
-    <string name="chat_empty">Ketik catatan dan catatan itu muncul di %1$s.</string>
-    <string name="chat_composer_hint">Catatan</string>
-    <string name="chat_composer_label">Catatan untuk %1$s</string>
+    <string name="chat_empty">Ketik pesan dan pesan itu muncul di %1$s.</string>
+    <string name="chat_composer_hint">Kirim pesan ke %1$s</string>
+    <string name="chat_composer_label">Pesan untuk %1$s</string>
     <string name="chat_send">Kirim</string>
     <string name="chat_save">Simpan</string>
-    <string name="chat_editing">Mengedit catatan</string>
-    <string name="chat_offline">Hubungkan ke %1$s untuk mengirim catatan.</string>
-    <string name="chat_too_old">Perbarui NectarLink di %1$s untuk mengirim catatan.</string>
-    <string name="chat_too_long">Satu catatan maksimal %1$d karakter.</string>
+    <string name="chat_editing">Mengedit pesan</string>
+    <string name="chat_offline">Hubungkan ke %1$s untuk mengirim pesan.</string>
+    <string name="chat_too_old">Perbarui NectarLink di %1$s untuk mengirim pesan.</string>
+    <string name="chat_too_long">Satu pesan maksimal %1$d karakter.</string>
     <string name="chat_not_connected">%1$s tidak terhubung.</string>
     <string name="chat_action_copy">Salin</string>
     <string name="chat_action_edit">Edit</string>
     <string name="chat_action_delete">Hapus</string>
-    <string name="chat_delete_title">Hapus catatan ini?</string>
+    <string name="chat_delete_title">Hapus pesan ini?</string>
     <string name="chat_delete_text">Catatan juga dihapus di %1$s.</string>
     <string name="chat_delete_text_offline">%1$s tidak terhubung, jadi catatan tetap ada di sana.</string>
     <string name="chat_note_mine">Anda, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Opsi catatan</string>
-    <string name="chat_earlier">Catatan sebelumnya</string>
+    <string name="chat_note_options">Opsi pesan</string>
+    <string name="chat_earlier">Pesan sebelumnya</string>
+    <string name="chat_new_below">Pesan baru</string>
+    <string name="chat_clear">Kosongkan chat</string>
+    <string name="chat_clear_title">Kosongkan obrolan ini?</string>
+    <string name="chat_clear_text">Pesan dihapus di ponsel ini. %1$s tetap menyimpan pesannya, dan file tetap ada.</string>
     <string name="chat_attach">Lampirkan</string>
     <string name="chat_attach_media">Foto dan video</string>
     <string name="chat_attach_files">File</string>
@@ -1901,7 +1954,7 @@
     <string name="app_quit_confirm_action">Keluar</string>
     <string name="proximity_section_title">Saat kamu jauh dari %1$s</string>
     <string name="proximity_notify_title">Sembunyikan notifikasi saat saya pergi</string>
-    <string name="proximity_notify_hint">%1$s menerima notifikasi kamu hanya saat ponsel ini berada di dekatnya. Yang masuk selama itu muncul di riwayatnya saat kamu kembali, tanpa pop-up.</string>
+    <string name="proximity_notify_hint">%1$s menerima notifikasi, pesan teks baru, panggilan, dan foto Anda hanya saat ponsel ini berada di dekatnya. Yang masuk selama itu muncul di sana saat Anda kembali, tanpa pop-up.</string>
     <string name="proximity_control_title">Pencerminan dan kontrol hanya saat saya dekat</string>
     <string name="proximity_control_hint">Pencerminan, jendela aplikasi, kontrol dari %1$s, dan menelusuri file memerlukan ponsel ini di dekatnya. Jika kamu menjauh, semuanya berhenti. Temukan ponsel saya tetap berfungsi.</string>
     <string name="proximity_clipboard_title">Sinkronkan papan klip hanya saat saya dekat</string>
@@ -1933,6 +1986,9 @@
     <string name="proximity_ask_camera">%1$s ingin memakai kamera kamu, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="proximity_ask_microphone">%1$s ingin memakai mikrofon kamu, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="proximity_ask_storage">%1$s ingin menelusuri file kamu, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
+    <string name="proximity_ask_photos">%1$s ingin membuka foto Anda, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
+    <string name="proximity_ask_texts">%1$s ingin mengirim atau menghapus pesan teks, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
+    <string name="proximity_ask_dial">%1$s ingin melakukan panggilan, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="proximity_ask_photo_delete">%1$s ingin menghapus foto, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="proximity_ask_phone_toggle">%1$s ingin mengubah pengaturan ponsel ini, tetapi ponsel ini tidak tahu apakah sedang dekat. Izinkan sekali?</string>
     <string name="channel_proximity_asks">Permintaan untuk mengubah batasan saat pergi</string>
@@ -1959,9 +2015,9 @@
     <string name="home_size_large">Besar</string>
     <string name="home_make_smaller">Perkecil</string>
     <string name="home_make_larger">Perbesar</string>
-    <string name="home_move_up">Pindah ke atas</string>
-    <string name="home_move_down">Pindah ke bawah</string>
     <string name="home_hide">Sembunyikan</string>
+    <string name="home_move_card_up">Pindahkan %1$s ke atas</string>
+    <string name="home_move_card_down">Pindahkan %1$s ke bawah</string>
     <string name="home_hide_from_home">Sembunyikan dari Beranda</string>
     <string name="home_add">Tambah</string>
     <string name="home_choose_items">Pilih yang ditampilkan</string>
@@ -1973,17 +2029,25 @@
     <string name="home_gallery_on_home">Di Beranda</string>
     <string name="home_gallery_all_added">Semua kartu sudah ada di Beranda.</string>
     <string name="home_card_new">Baru</string>
+    <string name="home_card_desc_pc">PC Anda, dengan yang paling sering Anda lakukan: Kendalikan PC, Kirim file, dan Kirim clipboard.</string>
+    <string name="home_pc_options">Opsi untuk %1$s</string>
+    <string name="home_wake_pc">Bangunkan PC</string>
+    <string name="home_send_later">Kirim nanti</string>
+    <string name="home_tile_pc_files">File PC</string>
+    <string name="home_tile_power">Daya</string>
+    <string name="home_status_battery">Baterai %1$d%%</string>
+    <string name="home_status_battery_charging">Baterai %1$d%%, mengisi daya</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Perangkat</string>
-    <string name="home_card_control">Kontrol</string>
-    <string name="home_card_send">Kirim</string>
+    <string name="home_card_control">Gunakan ponsel ini sebagai</string>
+    <string name="home_card_send">File dan obrolan</string>
     <string name="home_card_sound">Suara</string>
     <string name="home_card_system_power">Sistem &amp; daya</string>
     <string name="home_card_desc_now_playing">Putar, jeda, dan pilih perangkat pemutar media.</string>
-    <string name="home_card_desc_control">Kontrol PC, Deck, Jam meja, dan Webcam.</string>
-    <string name="home_card_desc_send">Kirim file, folder, papan klip, jelajahi file PC, dan Obrolan.</string>
+    <string name="home_card_desc_control">Deck, jam meja, webcam, dan perekam untuk PC Anda.</string>
+    <string name="home_card_desc_send">Kirim folder, lihat file PC, mengobrol, dan bunyikan PC Anda.</string>
     <string name="home_card_desc_sound">Ponsel sebagai speaker, mikrofon, dan volume PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, memo suara, Deringkan PC, Kunci, dan daya.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, kunci, buka kunci, dan daya.</string>
     <string name="home_card_desc_localsend">Kirim file ke perangkat LocalSend di sekitar.</string>
     <string name="home_card_desc_clipboard">Hal yang kamu salin di kedua perangkat.</string>
     <string name="home_card_desc_timeline">Yang baru dipindahkan antar perangkatmu.</string>
@@ -2156,6 +2220,25 @@
     <string name="settings_away_page_title">Saat Anda jauh</string>
     <string name="settings_away_intro">Untuk %1$s. Ponsel menentukan kapan Anda dekat dan menjaga batas ini.</string>
     <string name="settings_device_intro">Yang boleh dilakukan %1$s di ponsel ini.</string>
+    <string name="settings_device_access">Yang dapat dipakainya</string>
+    <string name="device_use_notifications">Notifikasi</string>
+    <string name="device_use_notifications_hint">Menampilkan notifikasi ponsel ini di sana, untuk dibaca, dibalas, dan dihapus.</string>
+    <string name="device_use_messages">Pesan teks</string>
+    <string name="device_use_messages_hint">Membaca dan mengirim pesan teks ponsel ini, termasuk kode masuk.</string>
+    <string name="device_use_calls">Panggilan</string>
+    <string name="device_use_calls_hint">Menampilkan panggilan dan riwayatnya, serta memulai, menjawab, dan mengakhiri panggilan.</string>
+    <string name="device_use_contacts">Kontak</string>
+    <string name="device_use_contacts_hint">Membaca nama, nomor, dan gambar.</string>
+    <string name="device_use_photos">Foto dan video</string>
+    <string name="device_use_photos_hint">Menampilkan dan menyalin galeri serta wallpaper, dan dapat memindahkan foto ke sampah ponsel ini.</string>
+    <string name="device_use_screen">Layar dan jendela aplikasi</string>
+    <string name="device_use_screen_hint">PC dapat menampilkan layar dan aplikasi ponsel ini, memutar suaranya, dan mengendalikannya.</string>
+    <string name="device_use_camera">Kamera</string>
+    <string name="device_use_camera_hint">Memakai ponsel ini sebagai webcam. Ponsel bertanya setiap kali, kecuali Anda memilih lain di bawah.</string>
+    <string name="device_use_quick_settings">Pengaturan cepat</string>
+    <string name="device_use_quick_settings_hint">Menampilkan dan mengubah volume, Jangan Ganggu, kecerahan, dan semacamnya.</string>
+    <string name="device_use_media">Media</string>
+    <string name="device_use_media_hint">Setiap perangkat menampilkan yang diputar di perangkat lainnya dan dapat mengendalikannya.</string>
     <string name="settings_device_files">File</string>
     <string name="settings_device_mic_camera">Mikrofon dan kamera</string>
     <string name="settings_device_clipboard_links">Clipboard dan tautan</string>

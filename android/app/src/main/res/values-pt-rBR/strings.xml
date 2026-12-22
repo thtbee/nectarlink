@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Código de pareamento para outro celular ou tablet</string>
     <string name="action_show_code">Parear um celular ou tablet</string>
     <string name="pair_scan_hint">No PC, abra o NectarLink e aponte a câmera para o código exibido. No outro celular ou tablet, o código aparece em Parear um celular ou tablet.</string>
+    <string name="pair_code_failed">Não foi possível criar um código.</string>
+    <string name="pair_camera_failed">Não foi possível abrir a câmera. Você pode usar Parear com um dispositivo próximo.</string>
     <string name="pair_nearby_title">Parear com um dispositivo próximo</string>
     <string name="pair_nearby_hint">Abra o NectarLink no PC e deixe a tela de pareamento aberta. Ele vai aparecer aqui.</string>
     <string name="pair_looking">Procurando PCs…</string>
@@ -17,9 +19,17 @@
     <string name="pair_connecting">Conectando a %1$s…</string>
     <string name="pair_waiting">Aguardando %1$s…</string>
     <string name="pair_check_code">Confira o código</string>
-    <string name="pair_compare_hint">Confira se %1$s mostra o mesmo código. Assim, outra pessoa não consegue parear antes de você.</string>
+    <string name="pair_compare_hint">Confira se %1$s mostra o mesmo código na própria tela. Assim, ninguém mais consegue parear antes de você.</string>
     <string name="pair_done_title">Pareado</string>
     <string name="pair_done">%1$s está pareado com este celular.</string>
+    <string name="pair_done_as_pc">Pareado como PC</string>
+    <string name="pair_done_as_phone">Pareado como celular ou tablet</string>
+    <string name="pair_kind_pc">Ele diz que é um PC. Um PC pareado pode usar as notificações, mensagens, chamadas, contatos, fotos e a tela deste celular. Você pode desativar cada item na página dele em Configurações.</string>
+    <string name="pair_kind_phone">Ele diz que é um celular ou tablet. Depois de pareado, pode enviar arquivos e links para cá, compartilhar a área de transferência e mostrar as notificações deste celular.</string>
+    <string name="pair_ask_title">%1$s quer parear</string>
+    <string name="pair_ask_unnamed">Outro dispositivo</string>
+    <string name="pair_ask_compare">Comparar códigos</string>
+    <string name="pair_ask_ignore">Ignorar</string>
     <string name="pair_failed_title">Não foi possível parear</string>
     <string name="pair_failed_rejected">Os códigos não conferiram, então nada foi pareado.</string>
     <string name="pair_failed_declined">Um dos dispositivos recusou o pareamento.</string>
@@ -57,7 +67,8 @@
     <!-- Settings -->
     <string name="settings_title">Configurações</string>
     <string name="settings_search">Pesquisar configurações</string>
-    <string name="settings_search_none">Nenhuma configuração corresponde.</string>
+    <string name="settings_search_none_for">Nada encontrado para “%1$s”.</string>
+    <string name="settings_search_open_guide">Procurar no Guia de recursos</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Modo</string>
@@ -159,6 +170,10 @@
         <item quantity="other">%1$d apps estão abertos em janelas em um PC</item>
     </plurals>
     <string name="app_windows_text">Aparecem em %1$s, mas rodam aqui, ao lado do que está na sua tela.</string>
+    <string name="app_window_ask_title">%1$s quer abrir %2$s</string>
+    <string name="app_window_ask_text">Toque para mostrar em uma janela no PC.</string>
+    <string name="pc_input_own_screen">As telas do próprio NectarLink só respondem a toques no celular. Use Voltar ou Início para sair delas.</string>
+    <string name="pc_input_answer_here">Toque nisto no próprio celular.</string>
     <string name="app_window_locked">O celular está bloqueado. Desbloqueie e abra o app de novo.</string>
     <string name="action_close_all">Fechar tudo</string>
     <string name="sms_title">Mensagens pelo PC</string>
@@ -177,11 +192,19 @@
     <string name="transfers_clear_description">Limpar transferências concluídas</string>
     <string name="transfer_sending">Enviando para %1$s</string>
     <string name="transfer_receiving">Recebendo de %1$s</string>
+    <string name="transfer_to">Para %1$s</string>
+    <string name="transfer_done_of">%1$s de %2$s</string>
+    <string name="transfer_left_seconds">cerca de %1$d s</string>
+    <string name="transfer_left_minutes">cerca de %1$d min</string>
+    <string name="transfer_pause_named">Pausar %1$s</string>
+    <string name="transfer_resume_named">Retomar %1$s</string>
+    <string name="transfer_cancel_named">Cancelar %1$s</string>
     <string name="transfer_waiting">Aguardando %1$s</string>
-    <string name="transfer_pause">Pausar</string>
-    <string name="transfer_resume">Retomar</string>
     <string name="transfer_paused_progress">Pausado · %1$s / %2$s</string>
     <string name="transfer_received_from">De %1$s · em Download/Nectarlink</string>
+    <string name="transfer_unsaved">Chegou, mas não foi possível salvar em Downloads.</string>
+    <string name="transfer_unsaved_some">%1$d de %2$d arquivos chegaram, mas não foi possível salvar em Downloads.</string>
+    <string name="transfer_unsaved_no_space">O celular está cheio demais. Libere espaço e tente de novo.</string>
     <string name="transfer_app_received_from">De %1$s · toque para instalar</string>
     <string name="transfer_install">Instalar</string>
     <string name="transfer_sent_to">Enviado para %1$s</string>
@@ -210,7 +233,6 @@
     <string name="clip_nothing_shared">Não há texto para enviar.</string>
     <string name="clipboard_history_title">Histórico da área de transferência</string>
     <string name="clipboard_history_subtitle">Os últimos 50 itens trocados com seus PCs, mais os que você fixar, guardados com criptografia neste celular.</string>
-    <string name="clipboard_history_just_now">agora mesmo</string>
     <string name="clipboard_history_empty">Nada por aqui ainda. O que for compartilhado com seus PCs aparece aqui.</string>
     <string name="clipboard_history_search">Buscar no histórico da área de transferência</string>
     <string name="clipboard_history_no_match">Nada encontrado para “%1$s”.</string>
@@ -223,6 +245,10 @@
     <string name="clipboard_history_unpin">Desafixar</string>
     <string name="clipboard_history_delete">Excluir</string>
     <string name="clipboard_history_clear">Limpar histórico</string>
+    <string name="clipboard_history_pinned">Fixados</string>
+    <string name="clipboard_clear_title">Limpar o histórico da área de transferência?</string>
+    <string name="clipboard_clear_text">Os itens deste celular são excluídos, até os fixados. Seus PCs mantêm os deles.</string>
+    <string name="clip_hidden">Texto copiado</string>
     <string name="clipboard_history_done">Concluído</string>
     <string name="settings_clipboard_title">Área de transferência</string>
     <string name="settings_clipboard_passwords">Sincronizar senhas copiadas</string>
@@ -272,7 +298,7 @@
     <string name="star_title">Está curtindo o NectarLink?</string>
     <string name="star_text">Toque para dar uma estrela no GitHub. Isso ajuda outras pessoas a encontrar o app.</string>
     <string name="support_title">Apoiar o NectarLink</string>
-    <string name="support_body">O NectarLink é gratuito e de código aberto. Se ele deixa seus dias um pouco mais fáceis, você pode ajudar a mantê-lo. Obrigado!</string>
+    <string name="support_body">O NectarLink é gratuito e de código aberto. Se ele deixa seus dias um pouco mais fáceis, você pode ajudar a mantê-lo. Agradecemos.</string>
     <string name="support_action">Apoiar</string>
     <string name="settings_comb_motion">Favo animado</string>
     <string name="settings_comb_motion_hint">O favo respira e pulsa. Ele fica parado quando Remover animações ou a Economia de bateria estão ativadas.</string>
@@ -293,8 +319,11 @@
     <string name="action_codes_match">Os códigos conferem</string>
     <string name="action_codes_differ">Os códigos não conferem</string>
     <string name="action_try_again">Tentar de novo</string>
+    <string name="start_failed_microphone">Não foi possível iniciar o microfone. Tente de novo.</string>
+    <string name="start_failed_camera">Não foi possível iniciar a câmera. Tente de novo.</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_allow_camera">Permitir câmera</string>
+    <string name="permission_in_settings">O Android não vai perguntar de novo. Você pode permitir aqui, em Permissões.</string>
     <string name="action_ring_pc">Fazer o PC tocar</string>
     <string name="action_stop_ringing">Parar de tocar</string>
     <string name="action_stop_service">Desligar</string>
@@ -303,7 +332,6 @@
     <string name="peer_kind_phone">Celular</string>
     <string name="peer_kind_tablet">Tablet</string>
     <string name="action_unpair">Desparear</string>
-    <string name="action_pair_new">Parear outro PC</string>
     <string name="action_refresh">Atualizar</string>
     <string name="action_update">Atualizar</string>
     <string name="update_title">O NectarLink %1$s está disponível</string>
@@ -316,6 +344,7 @@
     <string name="update_damaged">O arquivo baixado foi corrompido e não foi instalado. Tente de novo.</string>
     <string name="update_offline">Não foi possível baixar a atualização. Tente de novo quando estiver conectado à internet.</string>
     <string name="update_install_failed">O Android não instalou a atualização. Tente de novo.</string>
+    <string name="update_withdrawn">Esta versão não está mais disponível.</string>
     <string name="update_whats_new">Novidades</string>
     <string name="update_check">Verificar atualizações</string>
     <string name="update_checking">Verificando atualizações…</string>
@@ -462,7 +491,7 @@
     <string name="settings_stylus_pressure_firm">Firme</string>
     <string name="remote_mode_touchpad">Touchpad</string>
     <string name="remote_mode_air">Mouse aéreo</string>
-    <string name="remote_mode_presentation">Apresentação</string>
+    <string name="remote_mode_slides">Slides</string>
     <string name="remote_touchpad_hint">Arraste para mover · toque para clicar · use dois dedos para clicar com o botão direito ou rolar · toque duas vezes e mantenha pressionado para arrastar</string>
     <string name="remote_magnifier">Zoom da tela</string>
     <string name="remote_zoom_in">Aumentar zoom</string>
@@ -614,7 +643,7 @@
     <string name="start_without_asking_toggle">Iniciar a câmera e o microfone sem pedir confirmação</string>
     <string name="start_without_asking_hint">Quando este PC pedir, eles ligam na hora, sem precisar tocar no celular. Precisa do Elevated. Sem ele, o celular pergunta como sempre.</string>
     <string name="mirror_ask_toggle">Perguntar antes de compartilhar a tela</string>
-    <string name="mirror_ask_hint">Sempre que este PC quiser ver sua tela, ele espera seu toque. Sem isso, o Elevated compartilha na hora.</string>
+    <string name="mirror_ask_hint">Sempre que este PC quiser ver sua tela ou abrir um app em uma janela, ele espera seu toque. Sem isso, o Elevated compartilha na hora.</string>
     <string name="manage_apps_toggle">Gerenciar apps a partir deste PC</string>
     <string name="manage_apps_hint">Permite que este PC limpe o armazenamento de um app, desative ou ative apps e os remova ou restaure. Precisa do Elevated. Informações do app e Forçar parada funcionam sem isto.</string>
     <string name="clip_share_toggle">Compartilhar minha área de transferência</string>
@@ -631,8 +660,15 @@
     <string name="recorder_status_recording">Gravando para %1$s</string>
     <string name="recorder_status_paused">Pausada</string>
     <string name="recorder_start">Iniciar gravação</string>
+    <string name="recorder_screen_title">Gravador</string>
     <string name="recorder_pause">Pausar</string>
     <string name="recorder_resume">Retomar</string>
+    <string name="recorder_no_microphone">O microfone não está disponível. Outro app pode estar usando.</string>
+    <string name="recorder_silenced">Outro app ou uma chamada está usando o microfone</string>
+    <string name="recorder_ended_early">A gravação terminou antes da hora. Tudo até aquele momento está salvo.</string>
+    <string name="recorder_not_saved">Não foi possível concluir a gravação. Libere espaço neste celular: o NectarLink tenta de novo na próxima vez que iniciar.</string>
+    <string name="recorder_deleted">Gravação excluída</string>
+    <string name="recorder_name">Gravação, %1$s</string>
     <string name="recorder_marker_hint">Nome do marcador (opcional)</string>
     <string name="recorder_add_marker">Adicionar marcador</string>
     <string name="recorder_marker_default">Marcador %1$d</string>
@@ -671,6 +707,10 @@
     <string name="pc_audio_use_phone_speaker">Usar o celular como alto-falante</string>
     <string name="pc_audio_use_phone_speaker_sub">Reproduzir o áudio do PC neste celular</string>
     <string name="pc_audio_use_phone_speaker_on">Transmitindo áudio do PC para este celular</string>
+    <string name="pc_sound_muted_title">O som do PC está silenciado</string>
+    <string name="pc_sound_muted_text">Os fones de ouvido foram desconectados. Toque para reproduzir no alto-falante.</string>
+    <string name="pc_sound_play_aloud">Reproduzir no alto-falante</string>
+    <string name="pc_sound_muted_chip">Silenciado. Toque para reproduzir no alto-falante</string>
     <string name="pc_audio_use_phone_mic">Usar o celular como microfone</string>
     <string name="pc_audio_use_phone_mic_sub">Enviar o microfone deste celular para o PC</string>
     <string name="pc_audio_use_phone_mic_on">O PC está ouvindo o microfone deste celular</string>
@@ -711,10 +751,7 @@
     <string name="webcam_pc_camera_stop">Parar de ver</string>
     <string name="webcam_camera_back">Traseira</string>
     <string name="webcam_camera_front">Frontal</string>
-    <string name="webcam_switch_to_front">Mudar para a câmera frontal</string>
-    <string name="webcam_switch_to_back">Mudar para a câmera traseira</string>
-    <string name="webcam_turn_torch_on">Ligar a lanterna</string>
-    <string name="webcam_turn_torch_off">Desligar a lanterna</string>
+    <string name="webcam_front_camera">Câmera frontal</string>
     <string name="webcam_switch_camera">Trocar câmera</string>
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolução</string>
@@ -723,7 +760,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">Arquivos, itens copiados, links, fotos e sessões compartilhados com seus PCs.</string>
     <string name="timeline_search">Buscar na Timeline</string>
     <string name="timeline_empty">Nada na sua Timeline ainda.</string>
     <string name="timeline_no_match">Nada encontrado para “%1$s”.</string>
@@ -743,6 +779,11 @@
     <string name="timeline_action_load_more">Carregar mais</string>
     <string name="timeline_today">Hoje</string>
     <string name="timeline_yesterday">Ontem</string>
+    <string name="timeline_all_devices">Todos os dispositivos</string>
+    <string name="timeline_none_of_kind">Nada deste tipo ainda.</string>
+    <string name="timeline_clear_title">Limpar a Timeline?</string>
+    <string name="timeline_clear_text">A lista neste celular é apagada. Os arquivos ficam onde estão, e as mensagens continuam nos chats.</string>
+    <string name="history_row_options">Opções para %1$s</string>
 
     <!-- Data & storage -->
     <string name="data_action_clear">Limpar</string>
@@ -757,15 +798,15 @@
     <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Arquivos, itens copiados, links, fotos, gravações e sessões · até 5.000 itens</string>
     <string name="data_messages_title">Cache de mensagens</string>
-    <string name="data_messages_subtitle">SMS e notificações de conversa são lidos do Android em tempo real; os arquivos temporários de MMS ficam guardados por até 5 minutos (os PCs guardam as conversas em cache por 90 dias)</string>
+    <string name="data_messages_subtitle">As mensagens e as notificações dos apps de conversa são lidas do Android quando necessário. As imagens a caminho ficam guardadas por até 5 minutos. O PC guarda as conversas por 90 dias.</string>
     <string name="data_photos_title">Miniaturas de fotos e cache da câmera</string>
-    <string name="data_photos_subtitle">As fotos são lidas direto do MediaStore quando necessário; as capturas temporárias da Câmera de Continuidade ficam guardadas por até 24 horas</string>
+    <string name="data_photos_subtitle">As fotos são lidas quando o PC pede. As imagens que você tira para o PC ficam guardadas aqui por até 24 horas.</string>
     <string name="data_received_files_title">Histórico de arquivos recebidos</string>
     <string name="data_received_files_subtitle">Registro de transferências guardado com a Timeline (os arquivos salvos em Downloads nunca são apagados)</string>
-    <string name="data_clear_everything_hint">Apaga o histórico da área de transferência, a Timeline, os registros de transferência e os caches. Os PCs pareados e as configurações são mantidos.</string>
+    <string name="data_clear_everything_hint">Apaga o histórico da área de transferência, a Timeline, as mensagens do chat, os registros de transferência e os caches deste celular. Os dispositivos pareados e as configurações são mantidos.</string>
     <string name="data_clear_everything_button">Limpar tudo…</string>
     <string name="data_clear_everything_dialog_title">Limpar todos os dados locais?</string>
-    <string name="data_clear_everything_dialog_body">Apaga o histórico da área de transferência, a Timeline, os registros de arquivos recebidos e os caches deste celular. Os PCs pareados e as configurações são mantidos.</string>
+    <string name="data_clear_everything_dialog_body">Apaga o histórico da área de transferência, a Timeline, suas mensagens do chat, os registros de arquivos recebidos e os caches deste celular. Os dispositivos pareados e as configurações são mantidos.</string>
     <string name="data_clear_everything_confirm">Limpar tudo</string>
     <string name="data_cleared_everything_toast">Todos os dados locais foram apagados deste celular.</string>
 
@@ -802,6 +843,11 @@
     <string name="continuity_camera_preview_desc">Prévia da captura</string>
     <string name="continuity_camera_corners_desc">Arraste os cantos para ajustar as bordas do documento</string>
     <string name="continuity_camera_permission_denied">Permissão da câmera negada no celular</string>
+    <string name="continuity_camera_not_sent">Imagem não enviada</string>
+    <string name="continuity_camera_kept">%1$s não recebeu a imagem. Ela está salva neste celular, em Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">%1$s não recebeu a imagem, e não foi possível salvá-la neste celular.</string>
+    <string name="camera_unavailable">A câmera não está disponível. Outro app pode estar usando.</string>
+    <string name="camera_busy_webcam">A câmera está transmitindo como webcam. Pare a webcam para usá-la aqui.</string>
     <string name="continuity_camera_cancelled">Cancelado no celular</string>
 
     <!-- Task notifications -->
@@ -881,11 +927,6 @@
     <string name="webcam_zoom_preset">%1$d×</string>
 
     <!-- Formatted status & metadata phrases -->
-    <string name="transfer_requested_from_size">%1$s quer enviar arquivos · %2$s</string>
-    <string name="transfer_sending_progress">Enviando para %1$s · %2$s / %3$s</string>
-    <string name="transfer_receiving_progress">Recebendo de %1$s · %2$s / %3$s</string>
-    <string name="clipboard_history_meta">%1$s · %2$s</string>
-    <string name="clipboard_history_meta_pinned">%1$s · %2$s · Fixado</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -907,6 +948,11 @@
     <string name="widget_actions_description">Envie a área de transferência ou arquivos, toque o PC, ou bloqueie, suspenda ou desligue.</string>
     <string name="widget_from_pc_title">Do seu PC</string>
     <string name="widget_from_pc_description">O último clipe e arquivo que o seu PC enviou, para copiar ou abrir.</string>
+    <string name="widget_sample_pc">PC da mesa</string>
+    <string name="widget_sample_state">Na sua rede · 82%</string>
+    <string name="widget_sample_song">Título da música</string>
+    <string name="widget_sample_artist">Artista</string>
+    <string name="widget_sample_clip">Até logo, na estação às seis</string>
     <string name="widget_from_pc_empty">Clipes e arquivos que o seu PC envia aparecem aqui.</string>
     <string name="widget_media_on_pc">No %1$s</string>
     <string name="widget_media_nothing">Nada tocando</string>
@@ -915,13 +961,11 @@
     <string name="widget_battery_charging">Bateria %1$d%% · carregando</string>
     <string name="widget_link_lan">Na sua rede</string>
     <string name="widget_seen">Visto %1$s</string>
-    <string name="widget_pc_send_clipboard">Enviar área de transferência</string>
+    <string name="widget_pc_send_clipboard">Área de transferência</string>
     <string name="widget_power">Energia</string>
     <string name="widget_power_lock">Bloquear</string>
-    <string name="widget_power_suspend">Suspender</string>
-    <string name="widget_power_off">Desligar</string>
-    <string name="widget_power_off_title">Desligar %1$s?</string>
     <string name="widget_choose_pc">Escolha um PC</string>
+    <string name="widget_app_off">O NectarLink está desligado. Abra-o para ligar.</string>
     <string name="widget_power_offline">As opções de energia aparecem enquanto %1$s estiver conectado.</string>
     <string name="widget_pc_no_pc">Nenhum PC pareado</string>
     <string name="widget_pc_tap_to_pair">Toque para abrir o NectarLink e parear um PC</string>
@@ -940,7 +984,7 @@
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Ativar quando o PC estiver por perto (dispositivo complementar)</string>
     <string name="companion_wake_on">Associado · o Android ativa o NectarLink quando seu PC está por perto</string>
-    <string name="companion_wake_off">Associe seu PC para que o Android ative o NectarLink quando o sinal BLE dele estiver ao alcance</string>
+    <string name="companion_wake_off">Deixe o Android ativar o NectarLink quando seu PC estiver por perto.</string>
     <string name="companion_wake_associate">Associar</string>
 
     <!-- Flick to Send sheet -->
@@ -948,7 +992,6 @@
     <!-- PC notifications & Browse PC files -->
     <string name="channel_pc_notifications">Notificações do PC</string>
     <string name="channel_peer_notifications">Notificações do outro celular ou tablet</string>
-    <string name="action_browse_pc_files">Explorar arquivos do PC</string>
     <string name="pc_files_title">Arquivos em %1$s</string>
     <string name="pc_files_root">Início</string>
     <string name="pc_files_up">Subir um nível</string>
@@ -956,7 +999,7 @@
     <string name="pc_files_loading">Carregando arquivos…</string>
     <string name="pc_files_downloading">Baixando %1$s…</string>
     <string name="pc_files_failed">Não foi possível baixar %1$s</string>
-    <string name="pc_files_not_shared">Ative “Seu PC no bolso” em NectarLink › Configurações no %1$s.</string>
+    <string name="pc_files_not_shared">Em %1$s, abra Configurações › Arquivos no NectarLink. Ative “Seu PC no bolso” e, para este celular, “Ver as pastas deste PC”.</string>
     <string name="pc_files_offline">%1$s não está conectado.</string>
     <string name="pc_files_update">Atualize o NectarLink em %1$s para navegar pelos arquivos dele.</string>
     <string name="pc_files_not_found">Esta pasta não está mais em %1$s.</string>
@@ -977,9 +1020,10 @@
     <string name="remote_input_requested_text">Ative “NectarLink: controle pelo PC” em Acessibilidade para usar o mouse e o teclado do PC neste celular.</string>
     <string name="permissions_setup_title">Permissões e configuração (faltam %1$d)</string>
     <string name="permissions_setup_subtitle">Notificações, chamadas, mensagens, fotos e acesso em segundo plano</string>
+    <string name="permissions_setup_optional_title">Permissões opcionais</string>
+    <string name="permissions_setup_optional">Opcional</string>
     <string name="permissions_setup_hide">Ocultar o cartão de configuração</string>
     <string name="permissions_setup_hidden_snackbar">Cartão de configuração oculto. Você ainda pode dar cada permissão em Configurações.</string>
-    <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Mostrar</string>
     <string name="clipboard_preview_hide">Ocultar</string>
 
@@ -1021,9 +1065,9 @@
     <string name="send_queue_full_items">A fila de envio já tem %1$d itens aguardando (limite de %2$d). Espere que terminem ou limpe-os antes de enviar mais.</string>
     <string name="send_queue_full_clipboard_image">Esta imagem da área de transferência tem %1$s, o que excede o limite de %2$s da fila offline.</string>
     <string name="send_queue_dropped_unpair">%1$d item(ns) na fila para %2$s descartado(s) (dispositivo despareado).</string>
+    <string name="walkthrough_step_named">Passo %1$d de %2$d, %3$s</string>
 
     <!-- Setup Walkthrough -->
-    <string name="walkthrough_step_progress">Etapa %1$d de %2$d</string>
     <string name="walkthrough_stage_desc">Etapa %1$d de %2$d da configuração do favo</string>
     <string name="walkthrough_action_skip">Pular configuração</string>
     <string name="walkthrough_action_back">Voltar</string>
@@ -1036,12 +1080,12 @@
     <string name="walkthrough_welcome_title">Conecte seu celular ao PC</string>
     <string name="walkthrough_welcome_subtitle">Notificações, chamadas, mensagens, arquivos, área de transferência, câmera e tela, compartilhados com o PC.</string>
     <string name="walkthrough_welcome_card_heading">Feito para ser privado</string>
-    <string name="walkthrough_welcome_tls_title">Criptografado de ponta a ponta (TLS 1.3)</string>
-    <string name="walkthrough_welcome_tls_body">Toda conexão usa certificados de dispositivo verificados pelos dois lados.</string>
+    <string name="walkthrough_welcome_tls_title">Só seus dispositivos podem ler</string>
+    <string name="walkthrough_welcome_tls_body">Tudo entre o celular e o PC é criptografado de um ao outro.</string>
     <string name="walkthrough_welcome_lan_title">Conexão direta por Wi-Fi, Ethernet ou USB</string>
-    <string name="walkthrough_welcome_lan_body">O tráfego fica na sua rede. O retransmissor só é usado quando Conectar usando dados móveis está ativado.</string>
-    <string name="walkthrough_welcome_local_title">Sem conta e sem nuvem</string>
-    <string name="walkthrough_welcome_local_body">As chaves dos dispositivos ficam protegidas pelo Windows DPAPI e pelo Android Keystore.</string>
+    <string name="walkthrough_welcome_lan_body">Por Wi-Fi, Ethernet ou USB. Um retransmissor só é usado quando você ativa Conectar usando dados móveis.</string>
+    <string name="walkthrough_welcome_local_title">Sem conta</string>
+    <string name="walkthrough_welcome_local_body">Não é preciso se cadastrar, e nada fica guardado na nuvem.</string>
 
     <string name="walkthrough_permissions_title">Permissões</string>
     <string name="walkthrough_permissions_subtitle">Conceda só o que você usa. Dá para mudar qualquer permissão depois em Configurações.</string>
@@ -1144,12 +1188,10 @@
     <string name="walkthrough_done_try_2">2. Compartilhe qualquer arquivo ou link com o NectarLink pelo menu Compartilhar do Android.</string>
 
     <!-- Features Guide Chrome -->
-    <string name="guide_back">Voltar</string>
     <string name="guide_open_walkthrough">Passo a passo de configuração</string>
     <string name="guide_title">Guia de recursos</string>
     <string name="guide_subtitle">Confira se os recursos estão prontos neste celular ou abra direto os controles.</string>
     <string name="guide_search_placeholder">Buscar recursos ou permissões</string>
-    <string name="guide_search_desc">Buscar recursos</string>
     <string name="guide_connect_pc_banner">Conecte seu PC para ver quais recursos estão prontos</string>
     <string name="guide_empty_title">Nenhum recurso encontrado</string>
     <string name="guide_empty_body">Tente outra palavra-chave ou selecione Tudo.</string>
@@ -1234,11 +1276,11 @@
     <!-- 3. Now playing -->
     <string name="guide_media_title">Tocando agora</string>
     <string name="guide_media_summary">Controle a reprodução de mídia no celular e no PC, ajuste o volume do PC ou transmita o áudio do PC para o alto-falante do celular.</string>
-    <string name="guide_media_where">Início › cartão do PC pareado › Áudio do PC</string>
+    <string name="guide_media_where">Início › Som</string>
     <string name="guide_media_needs">Acesso a notificações para controlar a mídia do celular; PC pareado conectado para usar o áudio do PC</string>
     <string name="guide_media_need_1">Acesso a notificações do Android para ler as sessões de mídia ativas.</string>
     <string name="guide_media_need_2">PC pareado e conectado.</string>
-    <string name="guide_media_phone_1">Na tela Início, expanda Áudio do PC no cartão do PC pareado.</string>
+    <string name="guide_media_phone_1">Na tela Início, use o cartão Som para reproduzir aqui o som do PC ou ajustar o volume dele.</string>
     <string name="guide_media_phone_2">Ajuste o controle de volume do PC ou ative Usar o celular como alto-falante.</string>
     <string name="guide_media_pc_1">Controle a reprodução do celular com Reproduzir, Pausar, Próximo e Anterior no PC.</string>
     <string name="guide_media_opt_1">Usar o celular como alto-falante: transmite o áudio do PC para o celular com baixa latência.</string>
@@ -1294,10 +1336,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Enviar arquivos</string>
     <string name="guide_files_summary">Transfira arquivos ou pastas entre o celular e o PC por Wi-Fi, Ethernet ou USB, com suporte para pausar e retomar.</string>
-    <string name="guide_files_where">Início › cartão do PC pareado › Enviar arquivos / Enviar uma pasta</string>
+    <string name="guide_files_where">Início › Cartão do PC › Enviar arquivos e Início › Arquivos e chat</string>
     <string name="guide_files_needs">PC pareado</string>
     <string name="guide_files_need_1">PC pareado (se estiver desconectado, os arquivos aguardam na fila de envios por até 7 dias).</string>
-    <string name="guide_files_phone_1">Na tela Início, toque em Enviar arquivos ou Enviar uma pasta no cartão do PC pareado.</string>
+    <string name="guide_files_phone_1">Na tela Início, toque em Enviar arquivos no cartão do PC, ou em Enviar uma pasta em Arquivos e chat.</string>
     <string name="guide_files_phone_2">Pause, retome ou cancele transferências no cartão Transferências da tela Início.</string>
     <string name="guide_files_pc_1">Arraste arquivos para a janela do NectarLink ou para a Nectar Island, no topo da tela do PC.</string>
     <string name="guide_files_opt_1">Enviar arquivos / Enviar uma pasta: transfere arquivos individuais ou pastas inteiras com seu conteúdo.</string>
@@ -1349,11 +1391,11 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Explorar arquivos do PC</string>
     <string name="guide_pc_files_summary">Explore pelo celular as pastas que o PC compartilhou e baixe arquivos para Downloads.</string>
-    <string name="guide_pc_files_where">Início › cartão do PC pareado › Explorar arquivos do PC</string>
+    <string name="guide_pc_files_where">Início › Arquivos e chat › Arquivos do PC</string>
     <string name="guide_pc_files_needs">PC pareado e conectado, com o compartilhamento de armazenamento ativado</string>
     <string name="guide_pc_files_need_1">PC pareado e conectado que compartilha as pastas (Seu PC no bolso).</string>
-    <string name="guide_pc_files_phone_1">Na tela Início, toque em Explorar arquivos do PC no cartão do PC pareado e toque em um arquivo para baixar.</string>
-    <string name="guide_pc_files_pc_1">Ative Seu PC no bolso nas Configurações do NectarLink no PC.</string>
+    <string name="guide_pc_files_phone_1">Na tela Início, toque em Arquivos do PC em Arquivos e chat e depois em qualquer arquivo para baixá-lo.</string>
+    <string name="guide_pc_files_pc_1">No NectarLink do PC, abra Configurações › Arquivos e ative “Seu PC no bolso” e, para este celular, “Ver as pastas deste PC”.</string>
     <string name="guide_pc_files_opt_1">Tela Explorar arquivos do PC: navegue pelas pastas do PC e baixe arquivos para Downloads.</string>
     <string name="guide_pc_files_privacy">Os arquivos baixados são salvos localmente na pasta Downloads do celular.</string>
     <string name="guide_pc_files_limits">Requer que o PC pareado esteja online.</string>
@@ -1424,10 +1466,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Celular como webcam</string>
     <string name="guide_webcam_summary">Transmita a câmera frontal ou traseira do celular para o PC em até 4K ou 60 fps.</string>
-    <string name="guide_webcam_where">Início › cartão do PC pareado › Webcam</string>
+    <string name="guide_webcam_where">Início › Usar este celular como › Webcam</string>
     <string name="guide_webcam_needs">Permissão da câmera e PC pareado conectado</string>
     <string name="guide_webcam_need_1">Permissão da câmera no Android e um PC pareado conectado.</string>
-    <string name="guide_webcam_phone_1">Na tela Início, toque em Webcam no cartão do PC pareado, escolha a resolução e a câmera e toque em Iniciar webcam.</string>
+    <string name="guide_webcam_phone_1">Na tela Início, toque em Webcam em Usar este celular como, escolha a resolução e a câmera e toque em Iniciar webcam.</string>
     <string name="guide_webcam_pc_1">Veja ou grave a transmissão ao vivo da câmera no NectarLink do PC.</string>
     <string name="guide_webcam_opt_1">Trocar câmera / Lanterna / Zoom / Resolução (720p, 1080p, 4K): controles da câmera ao vivo.</string>
     <string name="guide_webcam_privacy">A câmera nunca é ativada sem avisar: uma notificação persistente aparece durante a transmissão.</string>
@@ -1448,10 +1490,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Gravador de voz</string>
     <string name="guide_recorder_summary">Grave notas de voz com marcadores de tempo para enviar ao PC. Se estiver desconectado, as gravações entram na fila automaticamente.</string>
-    <string name="guide_recorder_where">Início › cartão do PC pareado › Gravar</string>
+    <string name="guide_recorder_where">Início › Usar este celular como › Gravar</string>
     <string name="guide_recorder_needs">Permissão do microfone e PC pareado</string>
     <string name="guide_recorder_need_1">Permissão do microfone no Android e um PC pareado.</string>
-    <string name="guide_recorder_phone_1">Na tela Início, toque em Gravar no cartão do PC pareado e depois em Iniciar gravação.</string>
+    <string name="guide_recorder_phone_1">Na tela Início, toque em Gravar em Usar este celular como e depois em Iniciar gravação.</string>
     <string name="guide_recorder_phone_2">Toque em Adicionar marcador para marcar um momento. Ao terminar, a gravação é enviada ou colocada na fila.</string>
     <string name="guide_recorder_pc_1">As gravações concluídas chegam à pasta Downloads do PC e à Timeline.</string>
     <string name="guide_recorder_opt_1">Adicionar marcador / Enviar de novo / Excluir: gerencie marcadores e gravações salvas.</string>
@@ -1461,11 +1503,11 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Controlar o PC</string>
     <string name="guide_remote_summary">Use o celular como touchpad, teclado, microfone para ditado, mouse aéreo ou controle de apresentação do PC.</string>
-    <string name="guide_remote_where">Início › cartão do PC pareado › Controlar o PC</string>
+    <string name="guide_remote_where">Início › Cartão do PC › Controlar o PC</string>
     <string name="guide_remote_needs">PC pareado e conectado com o controle remoto permitido</string>
     <string name="guide_remote_need_1">PC pareado e conectado, com o controle permitido para este celular.</string>
-    <string name="guide_remote_phone_1">Na tela Início, toque em Controlar o PC no cartão do PC pareado.</string>
-    <string name="guide_remote_phone_2">Alterne entre Touchpad, Mouse aéreo, Apresentação, Teclado e Ditar.</string>
+    <string name="guide_remote_phone_1">Na tela Início, toque em Controlar o PC no cartão do PC.</string>
+    <string name="guide_remote_phone_2">Alterne entre Touchpad, Mouse aéreo, Slides, Tela e Teclado.</string>
     <string name="guide_remote_pc_1">Aprove o controle remoto no PC quando solicitado.</string>
     <string name="guide_remote_opt_1">Velocidade do touchpad: ajuste a sensibilidade em Configurações › Tela e controle.</string>
     <string name="guide_remote_privacy">Os comandos são enviados ao PC pareado por conexões QUIC criptografadas.</string>
@@ -1499,10 +1541,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Use o celular como uma grade de botões de atalho, teclas de mídia, controles deslizantes de volume e indicadores ao vivo do sistema do PC.</string>
-    <string name="guide_deck_where">Início › cartão do PC pareado › Deck</string>
+    <string name="guide_deck_where">Início › Usar este celular como › Deck</string>
     <string name="guide_deck_needs">PC pareado e conectado</string>
     <string name="guide_deck_need_1">PC pareado e conectado.</string>
-    <string name="guide_deck_phone_1">Na tela Início, toque em Deck no cartão do PC pareado e depois em qualquer botão para executar a ação.</string>
+    <string name="guide_deck_phone_1">Na tela Início, toque em Deck em Usar este celular como e depois em qualquer botão para executar a ação.</string>
     <string name="guide_deck_pc_1">Personalize as páginas e os botões do Deck no NectarLink do PC.</string>
     <string name="guide_deck_opt_1">Tela inteira: amplia a grade do Deck para ocupar a tela do celular.</string>
     <string name="guide_deck_privacy">Os layouts do Deck e as estatísticas do sistema são compartilhados somente entre este celular e o PC pareado.</string>
@@ -1511,10 +1553,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Modo de mesa</string>
     <string name="guide_desk_summary">Relógio de mesa OLED sempre ligado, status da conexão com o PC em tempo real, controles de mídia e ações rápidas.</string>
-    <string name="guide_desk_where">Início › cartão do PC pareado › Relógio de mesa</string>
+    <string name="guide_desk_where">Início › Usar este celular como › Relógio de mesa</string>
     <string name="guide_desk_needs">PC pareado</string>
     <string name="guide_desk_need_1">PC pareado.</string>
-    <string name="guide_desk_phone_1">Na tela Início, toque em Relógio de mesa no cartão do PC pareado e coloque o celular em um suporte ou no carregador.</string>
+    <string name="guide_desk_phone_1">Na tela Início, toque em Relógio de mesa em Usar este celular como e coloque o celular em um suporte ou no carregador.</string>
     <string name="guide_desk_pc_1">A reprodução de mídia e o status do PC são atualizados ao vivo no Modo de mesa.</string>
     <string name="guide_desk_opt_1">Proteção contra retenção de imagem OLED: o layout se desloca alguns pixels de tempos em tempos para evitar marcas na tela.</string>
     <string name="guide_desk_privacy">A tela é renderizada localmente no celular com base no estado atual do PC.</string>
@@ -1523,11 +1565,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Acordar o PC</string>
     <string name="guide_wake_summary">Acorde um PC pareado em suspensão pela rede local com o Wake-on-LAN.</string>
-    <string name="guide_wake_where">Início › cartão do PC pareado › Acordar</string>
+    <string name="guide_wake_where">Início › Cartão do PC › Acordar o PC</string>
     <string name="guide_wake_needs">PC pareado com Wake-on-LAN ativado na BIOS e no adaptador de rede</string>
     <string name="guide_wake_need_1">O PC pareado precisa ter se conectado pela rede local pelo menos uma vez, para o NectarLink aprender o endereço MAC dele.</string>
     <string name="guide_wake_need_2">Wake-on-LAN ativado nas configurações do adaptador de rede do Windows e na BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Quando o PC pareado aparecer offline na tela Início, toque em Acordar no cartão dele.</string>
+    <string name="guide_wake_phone_1">Quando o PC estiver offline, toque em Acordar o PC no cartão dele na tela Início.</string>
     <string name="guide_wake_pc_1">Ative o despertar por pacote Wake-on-LAN em Gerenciador de Dispositivos › Adaptadores de rede › Gerenciamento de Energia.</string>
     <string name="guide_wake_opt_1">Acordar: envia um pacote Wake-on-LAN pela rede local.</string>
     <string name="guide_wake_privacy">Usa o endereço MAC aprendido numa sessão autenticada anterior na rede local.</string>
@@ -1541,7 +1583,7 @@
     <string name="guide_quick_need_1">Fazer o PC tocar, Bloquear PC, Suspender e controlar a lanterna do celular não exigem permissões extras.</string>
     <string name="guide_quick_need_2">Não perturbe e o modo silencioso exigem acesso ao Não perturbe.</string>
     <string name="guide_quick_need_3">O controle de brilho do celular exige a permissão de Brilho da tela ou o Elevated.</string>
-    <string name="guide_quick_phone_1">Use Fazer o PC tocar, Bloquear PC ou Suspender no cartão do PC pareado na tela Início ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
+    <string name="guide_quick_phone_1">Use Bloquear PC, Desbloquear PC e Energia na tela Início, e Fazer o PC tocar em Arquivos e chat, ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
     <string name="guide_quick_pc_1">Alterne o Não perturbe, o toque, a lanterna, o volume e o brilho do celular pelo NectarLink no PC.</string>
     <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: conceda as permissões em Configurações › Tela e controle.</string>
     <string name="guide_quick_privacy">Os comandos são autenticados por dispositivo usando TLS 1.3.</string>
@@ -1570,14 +1612,14 @@
     <string name="guide_doctor_phone_1">Abra Configurações › Bateria e segundo plano e permita o uso da bateria sem restrições.</string>
     <string name="guide_doctor_phone_2">Se o fabricante do celular restringe apps em segundo plano, siga o guia de bateria da marca.</string>
     <string name="guide_doctor_pc_1">Abra Diagnóstico de conexão no PC para conferir a latência, as portas e o estado da conexão.</string>
-    <string name="guide_doctor_opt_1">Ativar quando o PC estiver por perto: associa o PC para que o Android ative o NectarLink quando ele estiver ao alcance do BLE.</string>
+    <string name="guide_doctor_opt_1">Ativar quando o PC estiver por perto: o Android ativa o NectarLink quando o PC está ao alcance do Bluetooth.</string>
     <string name="guide_doctor_privacy">Os diagnósticos rodam localmente entre o celular e o PC pareado.</string>
     <string name="guide_doctor_limits">A economia de bateria de alguns fabricantes precisa ficar em Sem restrições.</string>
-    <string name="pair_link_title">Parear com %1$s?</string>
-    <string name="pair_link_body">Foi aberto um link de pareamento. Só pareie se você acabou de escanear ou abrir o código deste dispositivo. Um dispositivo pareado pode receber as notificações e mensagens deste celular.</string>
+    <string name="pair_link_ask_title">Parear por um link?</string>
+    <string name="pair_link_ask_body">Continue só se você acabou de escanear ou abrir um código do seu próprio dispositivo. Um PC pareado pode usar as notificações, mensagens, chamadas, contatos, fotos e a tela deste celular. Em seguida, os dois dispositivos mostram um código para comparar.</string>
+    <string name="pair_link_ask_name">O link chama o dispositivo de “%1$s”.</string>
     <string name="pair_link_confirm">Parear</string>
     <string name="pair_link_cancel">Cancelar</string>
-    <string name="pair_link_unknown_pc">este dispositivo</string>
     <string name="data_clear_failed">Não foi possível apagar parte do histórico. Tente de novo.</string>
     <string name="channel_updates">Atualizações</string>
     <string name="channel_update_available">Atualização disponível</string>
@@ -1587,7 +1629,7 @@
     <string name="update_done_title">O NectarLink foi atualizado para a versão %1$s</string>
     <string name="update_done_text">Toque para abrir. Seus PCs vão se reconectar automaticamente.</string>
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
-    <string name="update_auto_text">Novas versões do GitHub são instaladas em segundo plano.</string>
+    <string name="update_auto_text">Novas versões do GitHub são instaladas em segundo plano pelo Wi-Fi. Nos dados móveis, uma notificação avisa você.</string>
     <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
     <string name="update_check_auto_text">Procura uma nova versão no GitHub uma vez por dia, ou a cada hora no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
@@ -1598,11 +1640,15 @@
     <string name="update_channel_stable_text">Versões oficiais, testadas e menos frequentes.</string>
     <string name="update_channel_nightly_text">A versão mais nova, gerada a cada poucas horas, com as últimas correções e recursos, e às vezes bugs novos. Ao voltar para Stable, este celular mantém a versão atual até sair uma versão estável mais nova.</string>
 
-    <string name="home_guide_title">Guia</string>
     <string name="home_whats_new_guide">Novidade: Guia de recursos</string>
     <string name="home_guide_card_body">Explore todos os recursos do NectarLink, confira as permissões ao vivo ou toque em Mostrar para ir direto a qualquer controle.</string>
     <string name="home_no_pc_paired">Nenhum PC pareado ainda</string>
-    <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows, Mac ou Linux para parear por código QR ou pela rede local, ou reabra o passo a passo de configuração.</string>
+    <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows, Mac ou Linux e pareie-o aqui.</string>
+    <string name="home_pair_pc">Parear um PC</string>
+    <string name="home_pair_device">Parear um dispositivo</string>
+    <string name="device_paired_on">pareado %1$s</string>
+    <string name="core_failed_title">Não foi possível iniciar o NectarLink</string>
+    <string name="core_failed_text">Feche o app e abra de novo. Se não ajudar, reinicie o celular. Seus pareamentos e seu histórico são mantidos.</string>
     <string name="home_background_clipboard_title">Área de transferência em segundo plano e controle completo</string>
     <string name="home_background_clipboard_body">Sincronize a área de transferência em segundo plano e ative o controle por toque pela Depuração por Wi-Fi.</string>
     <string name="settings_usb_only_title">Somente USB</string>
@@ -1732,20 +1778,21 @@
 
     <string name="relay_waiting">Aguardando o serviço de conexão…</string>
     <string name="relay_away_hint">Ative “Conectar usando dados móveis” para usar os retransmissores ativados.</string>
-    <string name="relay_selection_hint">As chaves definem quais servidores o iroh pode escolher como retransmissor principal deste dispositivo.</string>
-    <string name="relay_home">Retransmissores principais</string>
-    <string name="relay_home_empty">Nenhum retransmissor principal selecionado</string>
+    <string name="relay_selection_hint">Usados quando o celular e o PC não estão na mesma rede. O celular escolhe o mais rápido entre os ativados. Os retransmissores não conseguem ler o que repassam.</string>
+    <string name="relay_home">Em uso agora</string>
+    <string name="relay_home_empty">Nenhum</string>
     <string name="relay_home_connected">Conectado · %1$s</string>
     <string name="relay_home_failed">Falha na conexão · %1$s</string>
     <string name="relay_home_connecting">Conectando · %1$s</string>
-    <string name="relay_device_routes">Tráfego dos dispositivos via retransmissor</string>
-    <string name="relay_routes_empty">Nenhum dispositivo está usando um retransmissor</string>
+    <string name="relay_device_routes">Dispositivos que passam por um retransmissor</string>
+    <string name="relay_routes_empty">Nenhum</string>
     <string name="relay_route">%1$s via %2$s</string>
     <string name="relay_check_all">Verificar todos os retransmissores</string>
     <string name="relay_checking">Verificando retransmissores…</string>
     <string name="relay_checking_short">Verificando…</string>
     <string name="relay_not_checked">Não verificado</string>
     <string name="relay_rtt">%1$d ms</string>
+    <string name="relay_show_addresses">Mostrar endereços</string>
     <string name="relay_timed_out">Tempo esgotado</string>
     <string name="relay_unreachable">Inacessível</string>
     <string name="relay_address">Endereço do retransmissor personalizado</string>
@@ -1775,7 +1822,6 @@
     <string name="report_what_hint">O que você fez, o que esperava e o que aconteceu no lugar.</string>
     <string name="report_just_now">Aconteceu agora mesmo</string>
     <string name="report_next">Avançar</string>
-    <string name="report_back">Voltar</string>
     <string name="report_public">Isto é tudo o que vai no relatório. Ele será público no GitHub. Não tem nomes, mensagens, arquivos, números nem endereços do NectarLink, só o que você escreveu acima.</string>
     <string name="report_contact_warning">O que você escreveu parece ter um e-mail ou número de telefone. Os relatórios são públicos, então volte e remova, a menos que queira compartilhar.</string>
     <string name="report_part_devices">Sobre os dispositivos</string>
@@ -1783,6 +1829,7 @@
     <string name="report_part_health">Como os recursos têm funcionado</string>
     <string name="report_part_crashes">Falhas</string>
     <string name="report_part_log">Registro de atividade</string>
+    <string name="report_not_made">Não foi possível criar o relatório. Volte e tente de novo.</string>
     <string name="report_copy">Copiar</string>
     <string name="report_open_github">Abrir no GitHub</string>
     <string name="report_send">Enviar</string>
@@ -1851,6 +1898,7 @@
     <string name="whats_new_in_this_version">Nesta versão</string>
     <string name="whats_new_more">e mais %1$d</string>
     <string name="whats_new_empty">Nada a listar para esta compilação.</string>
+    <string name="whats_new_on_pc">No seu PC</string>
     <string name="whats_new_release_notes">Notas da versão no GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Chamadas do seu PC</string>
@@ -1887,7 +1935,6 @@
     <string name="report_reply_action">Responder</string>
     <string name="report_reply_hint">Sua resposta</string>
     <string name="report_who_you">Você</string>
-    <string name="report_who_other">Alguém com o mesmo problema</string>
     <string name="report_reply_not_sent">Sua resposta não foi enviada</string>
     <string name="report_reply_limited">Esse é o máximo de respostas por hoje. Tente amanhã.</string>
     <string name="report_reply_refused">Este relatório não aceita mais respostas.</string>
@@ -1903,7 +1950,7 @@
     <string name="your_reports_on_github">No GitHub</string>
     <string name="your_reports_load_failed">Não foi possível carregar as respostas. Verifique a conexão e tente de novo.</string>
     <string name="your_reports_no_answers">Ainda sem respostas. Você receberá uma notificação quando houver.</string>
-    <string name="your_reports_reply_on_github">Este relatório foi enviado antes das respostas pelo NectarLink, então responda no GitHub.</string>
+    <string name="your_reports_reply_on_github">Este relatório não aceita respostas pelo NectarLink, então responda no GitHub.</string>
     <string name="your_reports_reply_sent">Enviado. Já está no relatório.</string>
     <string name="your_reports_sending">Enviando</string>
     <string name="your_reports_send">Enviar</string>
@@ -1941,26 +1988,30 @@
     <string name="action_chat">Chat</string>
     <string name="channel_chat">Chat</string>
     <string name="chat_you">Você</string>
-    <string name="chat_empty">Digite uma nota e ela aparece em %1$s.</string>
-    <string name="chat_composer_hint">Nota</string>
-    <string name="chat_composer_label">Nota para %1$s</string>
+    <string name="chat_empty">Digite uma mensagem e ela aparece em %1$s.</string>
+    <string name="chat_composer_hint">Mensagem para %1$s</string>
+    <string name="chat_composer_label">Mensagem para %1$s</string>
     <string name="chat_send">Enviar</string>
     <string name="chat_save">Salvar</string>
-    <string name="chat_editing">Editando nota</string>
-    <string name="chat_offline">Conecte %1$s para enviar notas.</string>
-    <string name="chat_too_old">Atualize o NectarLink em %1$s para enviar notas.</string>
-    <string name="chat_too_long">Uma nota pode ter até %1$d caracteres.</string>
+    <string name="chat_editing">Editando mensagem</string>
+    <string name="chat_offline">Conecte %1$s para enviar mensagens.</string>
+    <string name="chat_too_old">Atualize o NectarLink em %1$s para enviar mensagens.</string>
+    <string name="chat_too_long">Uma mensagem pode ter até %1$d caracteres.</string>
     <string name="chat_not_connected">%1$s não está conectado.</string>
     <string name="chat_action_copy">Copiar</string>
     <string name="chat_action_edit">Editar</string>
     <string name="chat_action_delete">Excluir</string>
-    <string name="chat_delete_title">Excluir esta nota?</string>
+    <string name="chat_delete_title">Excluir esta mensagem?</string>
     <string name="chat_delete_text">Ela também é excluída em %1$s.</string>
     <string name="chat_delete_text_offline">%1$s não está conectado, então ela continua lá.</string>
     <string name="chat_note_mine">Você, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Opções da nota</string>
-    <string name="chat_earlier">Notas anteriores</string>
+    <string name="chat_note_options">Opções da mensagem</string>
+    <string name="chat_earlier">Mensagens anteriores</string>
+    <string name="chat_new_below">Novas mensagens</string>
+    <string name="chat_clear">Limpar chat</string>
+    <string name="chat_clear_title">Limpar este chat?</string>
+    <string name="chat_clear_text">As mensagens são excluídas deste celular. %1$s mantém as próprias, e os arquivos ficam.</string>
     <string name="chat_attach">Anexar</string>
     <string name="chat_attach_media">Fotos e vídeos</string>
     <string name="chat_attach_files">Arquivos</string>
@@ -1975,12 +2026,14 @@
     <string name="chat_action_open_with">Abrir com</string>
     <string name="chat_viewer_cant_show">Esta imagem não pode ser mostrada aqui. Use Abrir com para ver em outro app.</string>
     <string name="chat_video_cant_play">Este vídeo não pode ser reproduzido aqui. Use Abrir com para assistir em outro app.</string>
-    <string name="timeline_filter_notes">Notas</string>
+    <string name="timeline_filter_notes">Mensagens</string>
     <string name="links_device_toggle">Abrir os links dele aqui</string>
     <string name="links_device_toggle_hint">Os links enviados de %1$s abrem no navegador deste celular.</string>
     <string name="links_off_on_pc">Abrir links está desativado para este celular em %1$s.</string>
     <string name="share_confirm_link">Abrir este link em %1$s?</string>
     <string name="share_confirm_text">Copiar este texto para %1$s?</string>
+    <string name="share_pick_text">Copiar este texto para qual PC?</string>
+    <string name="share_to_all">Todos</string>
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
     <string name="settings_open_shared_files_hint">Uma foto ou documento que o PC passa para cá abre assim que chega. Desativado, toque na notificação para abrir.</string>
@@ -1994,7 +2047,7 @@
     <string name="app_quit_confirm_action">Sair</string>
     <string name="proximity_section_title">Quando você está longe de %1$s</string>
     <string name="proximity_notify_title">Ocultar notificações enquanto estou longe</string>
-    <string name="proximity_notify_hint">%1$s recebe suas notificações só enquanto este celular está por perto. O que chegar nesse meio-tempo aparece no histórico quando você voltar, sem pop-ups.</string>
+    <string name="proximity_notify_hint">%1$s recebe suas notificações, novas mensagens, chamadas e fotos só enquanto este celular está por perto. O que chegar nesse meio-tempo aparece lá quando você voltar, sem pop-ups.</string>
     <string name="proximity_control_title">Espelhamento e controle só quando estou por perto</string>
     <string name="proximity_control_hint">Espelhamento, janelas de apps, controle pelo %1$s e navegação de arquivos precisam deste celular por perto. Se você se afastar, eles param. Localizar meu celular continua funcionando.</string>
     <string name="proximity_clipboard_title">Sincronizar a área de transferência só quando estou por perto</string>
@@ -2026,6 +2079,9 @@
     <string name="proximity_ask_camera">%1$s quer usar sua câmera, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="proximity_ask_microphone">%1$s quer usar seu microfone, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="proximity_ask_storage">%1$s quer navegar pelos seus arquivos, mas este celular não sabe se está por perto. Permitir uma vez?</string>
+    <string name="proximity_ask_photos">%1$s quer abrir suas fotos, mas este celular não sabe se está por perto. Permitir uma vez?</string>
+    <string name="proximity_ask_texts">%1$s quer enviar ou apagar mensagens, mas este celular não sabe se está por perto. Permitir uma vez?</string>
+    <string name="proximity_ask_dial">%1$s quer fazer uma chamada, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="proximity_ask_photo_delete">%1$s quer apagar fotos, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="proximity_ask_phone_toggle">%1$s quer mudar as configurações deste celular, mas este celular não sabe se está por perto. Permitir uma vez?</string>
     <string name="channel_proximity_asks">Pedidos para mudar os limites quando você está longe</string>
@@ -2052,9 +2108,9 @@
     <string name="home_size_large">Grande</string>
     <string name="home_make_smaller">Diminuir</string>
     <string name="home_make_larger">Aumentar</string>
-    <string name="home_move_up">Mover para cima</string>
-    <string name="home_move_down">Mover para baixo</string>
     <string name="home_hide">Ocultar</string>
+    <string name="home_move_card_up">Mover %1$s para cima</string>
+    <string name="home_move_card_down">Mover %1$s para baixo</string>
     <string name="home_hide_from_home">Ocultar do Início</string>
     <string name="home_add">Adicionar</string>
     <string name="home_choose_items">Escolher o que mostrar</string>
@@ -2066,17 +2122,25 @@
     <string name="home_gallery_on_home">No Início</string>
     <string name="home_gallery_all_added">Todos os cartões já estão no Início.</string>
     <string name="home_card_new">Novo</string>
+    <string name="home_card_desc_pc">Seu PC, com o que você mais faz: Controlar o PC, Enviar arquivos e Enviar item copiado.</string>
+    <string name="home_pc_options">Opções para %1$s</string>
+    <string name="home_wake_pc">Acordar o PC</string>
+    <string name="home_send_later">Enviar depois</string>
+    <string name="home_tile_pc_files">Arquivos do PC</string>
+    <string name="home_tile_power">Energia</string>
+    <string name="home_status_battery">%1$d%% de bateria</string>
+    <string name="home_status_battery_charging">%1$d%% de bateria, carregando</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Dispositivo</string>
-    <string name="home_card_control">Controle</string>
-    <string name="home_card_send">Enviar</string>
+    <string name="home_card_control">Usar este celular como</string>
+    <string name="home_card_send">Arquivos e chat</string>
     <string name="home_card_sound">Som</string>
     <string name="home_card_system_power">Sistema e energia</string>
     <string name="home_card_desc_now_playing">Reproduza, pause e troque onde a mídia toca.</string>
-    <string name="home_card_desc_control">Controlar PC, Deck, Relógio de mesa e Webcam.</string>
-    <string name="home_card_desc_send">Enviar arquivos, pastas, área de transferência, ver arquivos do PC e Chat.</string>
+    <string name="home_card_desc_control">Deck, relógio de mesa, webcam e gravador para o PC.</string>
+    <string name="home_card_desc_send">Envie uma pasta, veja os arquivos do PC, converse e faça o PC tocar.</string>
     <string name="home_card_desc_sound">Celular como alto-falante, microfone e volume do PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, nota de voz, tocar PC, bloquear e energia.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, bloquear, desbloquear e energia.</string>
     <string name="home_card_desc_localsend">Envie arquivos para dispositivos LocalSend por perto.</string>
     <string name="home_card_desc_clipboard">Itens copiados em qualquer um dos dispositivos.</string>
     <string name="home_card_desc_timeline">O que passou entre seus dispositivos recentemente.</string>
@@ -2245,6 +2309,25 @@
     <string name="settings_away_page_title">Quando você está longe</string>
     <string name="settings_away_intro">Para %1$s. O celular decide quando você está perto e mantém estes limites.</string>
     <string name="settings_device_intro">O que %1$s pode fazer neste celular.</string>
+    <string name="settings_device_access">O que ele pode usar</string>
+    <string name="device_use_notifications">Notificações</string>
+    <string name="device_use_notifications_hint">Mostra lá as notificações deste celular, para ler, responder e limpar.</string>
+    <string name="device_use_messages">Mensagens</string>
+    <string name="device_use_messages_hint">Lê e envia as mensagens de texto deste celular, inclusive códigos de login.</string>
+    <string name="device_use_calls">Chamadas</string>
+    <string name="device_use_calls_hint">Mostra as chamadas e o histórico, e inicia, atende e encerra chamadas.</string>
+    <string name="device_use_contacts">Contatos</string>
+    <string name="device_use_contacts_hint">Lê nomes, números e imagens.</string>
+    <string name="device_use_photos">Fotos e vídeos</string>
+    <string name="device_use_photos_hint">Mostra e copia a galeria e o papel de parede, e pode mover fotos para a lixeira deste celular.</string>
+    <string name="device_use_screen">Tela e janelas de apps</string>
+    <string name="device_use_screen_hint">Ele pode mostrar a tela e os apps deste celular, reproduzir o som e controlar tudo isso.</string>
+    <string name="device_use_camera">Câmera</string>
+    <string name="device_use_camera_hint">Usa este celular como webcam. O celular pergunta toda vez, a menos que você escolha outra opção abaixo.</string>
+    <string name="device_use_quick_settings">Configurações rápidas</string>
+    <string name="device_use_quick_settings_hint">Mostra e altera o volume, o Não perturbe, o brilho e outros.</string>
+    <string name="device_use_media">Mídia</string>
+    <string name="device_use_media_hint">Cada dispositivo mostra o que está tocando no outro e pode controlar.</string>
     <string name="settings_device_files">Arquivos</string>
     <string name="settings_device_mic_camera">Microfone e câmera</string>
     <string name="settings_device_clipboard_links">Área de transferência e links</string>

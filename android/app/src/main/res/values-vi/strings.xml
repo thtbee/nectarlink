@@ -9,6 +9,8 @@
 <string name="pair_show_qr_desc">Mã ghép nối cho điện thoại hoặc máy tính bảng khác</string>
 <string name="action_show_code">Ghép nối điện thoại hoặc máy tính bảng thay vào đó</string>
 <string name="pair_scan_hint">Trên PC, mở NectarLink. Hướng camera vào mã nó hiển thị. Điện thoại hoặc máy tính bảng khác hiển thị mã của nó trong mục Ghép nối điện thoại hoặc máy tính bảng.</string>
+    <string name="pair_code_failed">Không tạo được mã.</string>
+    <string name="pair_camera_failed">Không mở được máy ảnh. Bạn có thể dùng Ghép nối lân cận thay thế.</string>
 <string name="pair_nearby_title">Ghép nối lân cận</string>
 <string name="pair_nearby_hint">Trên PC, mở NectarLink và giữ màn hình ghép nối của nó mở. Nó sẽ xuất hiện ở đây.</string>
 <string name="pair_looking">Đang tìm PC…</string>
@@ -16,9 +18,17 @@
 <string name="pair_connecting">Đang kết nối tới %1$s…</string>
 <string name="pair_waiting">Đang chờ %1$s…</string>
 <string name="pair_check_code">Kiểm tra mã</string>
-<string name="pair_compare_hint">Hãy đảm bảo %1$s hiển thị cùng một mã. Điều này ngăn người khác ghép nối chen ngang.</string>
+    <string name="pair_compare_hint">Hãy đảm bảo %1$s hiển thị cùng một mã trên màn hình của chính nó. Điều này ngăn người khác ghép nối xen vào.</string>
 <string name="pair_done_title">Đã ghép nối</string>
 <string name="pair_done">%1$s đã được ghép nối với điện thoại này.</string>
+    <string name="pair_done_as_pc">Đã ghép nối dưới dạng PC</string>
+    <string name="pair_done_as_phone">Đã ghép nối dưới dạng điện thoại hoặc máy tính bảng</string>
+    <string name="pair_kind_pc">Thiết bị cho biết đây là PC. PC đã ghép nối có thể dùng thông báo, tin nhắn, cuộc gọi, danh bạ, ảnh và màn hình của điện thoại này. Bạn có thể tắt từng mục trên trang của PC đó trong Cài đặt.</string>
+    <string name="pair_kind_phone">Thiết bị cho biết đây là điện thoại hoặc máy tính bảng. Sau khi ghép nối, thiết bị có thể gửi tệp và liên kết đến đây, chia sẻ bảng nhớ tạm và hiện thông báo của điện thoại này.</string>
+    <string name="pair_ask_title">%1$s muốn ghép nối</string>
+    <string name="pair_ask_unnamed">Thiết bị khác</string>
+    <string name="pair_ask_compare">So sánh mã</string>
+    <string name="pair_ask_ignore">Bỏ qua</string>
 <string name="pair_failed_title">Ghép nối không thành công</string>
 <string name="pair_failed_rejected">Các mã không khớp nên không có gì được ghép nối.</string>
 <string name="pair_failed_declined">Một trong hai thiết bị đã từ chối ghép nối.</string>
@@ -54,7 +64,8 @@
 <!-- Settings -->
 <string name="settings_title">Cài đặt</string>
 <string name="settings_search">Tìm trong cài đặt</string>
-<string name="settings_search_none">Không có cài đặt nào khớp.</string>
+    <string name="settings_search_none_for">Không có mục nào khớp với “%1$s”.</string>
+    <string name="settings_search_open_guide">Tìm trong Hướng dẫn tính năng</string>
 <string name="settings_appearance">Giao diện</string>
 <string name="settings_theme">Chủ đề</string>
 <string name="settings_mode">Chế độ</string>
@@ -156,6 +167,10 @@
         <item quantity="other">%1$d ứng dụng đang mở trong các cửa sổ trên PC</item>
     </plurals>
 <string name="app_windows_text">Được hiển thị trên %1$s. Chúng chạy ở đây, bên cạnh những gì trên màn hình của bạn.</string>
+    <string name="app_window_ask_title">%1$s muốn mở %2$s</string>
+    <string name="app_window_ask_text">Chạm để hiện trong cửa sổ trên PC.</string>
+    <string name="pc_input_own_screen">Các màn hình của chính NectarLink chỉ nhận thao tác chạm trên điện thoại. Nhấn Quay lại hoặc Màn hình chính để thoát.</string>
+    <string name="pc_input_answer_here">Hãy chạm vào đây ngay trên điện thoại.</string>
 <string name="app_window_locked">Điện thoại đang khóa. Hãy mở khóa rồi mở lại ứng dụng.</string>
 <string name="action_close_all">Đóng tất cả</string>
 <string name="sms_title">Nhắn tin từ PC của bạn</string>
@@ -174,11 +189,19 @@
     <string name="transfers_clear_description">Xóa các lần chuyển đã xong</string>
 <string name="transfer_sending">Đang gửi tới %1$s</string>
 <string name="transfer_receiving">Đang nhận từ %1$s</string>
+    <string name="transfer_to">Đến %1$s</string>
+    <string name="transfer_done_of">%1$s trên %2$s</string>
+    <string name="transfer_left_seconds">khoảng %1$d giây</string>
+    <string name="transfer_left_minutes">khoảng %1$d phút</string>
+    <string name="transfer_pause_named">Tạm dừng %1$s</string>
+    <string name="transfer_resume_named">Tiếp tục %1$s</string>
+    <string name="transfer_cancel_named">Hủy %1$s</string>
 <string name="transfer_waiting">Đang chờ %1$s</string>
-<string name="transfer_pause">Tạm dừng</string>
-<string name="transfer_resume">Tiếp tục</string>
 <string name="transfer_paused_progress">Đã tạm dừng · %1$s / %2$s</string>
 <string name="transfer_received_from">Từ %1$s · trong Download/Nectarlink</string>
+    <string name="transfer_unsaved">Đã nhận nhưng không lưu được vào Tệp đã tải xuống.</string>
+    <string name="transfer_unsaved_some">Đã nhận %1$d trên %2$d tệp nhưng không lưu được vào Tệp đã tải xuống.</string>
+    <string name="transfer_unsaved_no_space">Điện thoại đã quá đầy. Hãy giải phóng bớt dung lượng rồi thử lại.</string>
 <string name="transfer_app_received_from">Từ %1$s · nhấn để cài đặt</string>
 <string name="transfer_install">Cài đặt</string>
 <string name="transfer_sent_to">Đã gửi tới %1$s</string>
@@ -207,7 +230,6 @@
 <string name="clip_nothing_shared">Không có văn bản nào để gửi.</string>
 <string name="clipboard_history_title">Lịch sử bảng nhớ tạm</string>
 <string name="clipboard_history_subtitle">50 mục sao chép gần nhất với các PC của bạn, cùng các mục bạn ghim, được giữ ở dạng mã hóa trên điện thoại này.</string>
-<string name="clipboard_history_just_now">vừa xong</string>
 <string name="clipboard_history_empty">Chưa có gì. Các mục sao chép với PC của bạn sẽ xuất hiện ở đây.</string>
 <string name="clipboard_history_search">Tìm trong lịch sử bảng nhớ tạm</string>
 <string name="clipboard_history_no_match">Không có gì khớp với “%1$s”.</string>
@@ -220,6 +242,10 @@
 <string name="clipboard_history_unpin">Bỏ ghim</string>
 <string name="clipboard_history_delete">Xóa</string>
 <string name="clipboard_history_clear">Xóa lịch sử</string>
+    <string name="clipboard_history_pinned">Đã ghim</string>
+    <string name="clipboard_clear_title">Xóa lịch sử bảng nhớ tạm?</string>
+    <string name="clipboard_clear_text">Các mục trên điện thoại này sẽ bị xóa, kể cả mục đã ghim. PC của bạn giữ lại các mục của chúng.</string>
+    <string name="clip_hidden">Văn bản đã sao chép</string>
 <string name="clipboard_history_done">Xong</string>
 <string name="settings_clipboard_title">Bảng nhớ tạm</string>
 <string name="settings_clipboard_passwords">Đồng bộ mật khẩu đã sao chép</string>
@@ -269,7 +295,7 @@
 <string name="star_title">Thích NectarLink?</string>
 <string name="star_text">Chạm để gắn sao trên GitHub. Nó giúp nhiều người khác tìm thấy.</string>
 <string name="support_title">Ủng hộ NectarLink</string>
-<string name="support_body">NectarLink miễn phí và mã nguồn mở. Nếu nó giúp ngày của bạn dễ dàng hơn một chút, bạn có thể ủng hộ để nó tiếp tục phát triển. Cảm ơn bạn!</string>
+    <string name="support_body">NectarLink miễn phí và mã nguồn mở. Nếu nó giúp ngày của bạn dễ dàng hơn một chút, bạn có thể ủng hộ để nó tiếp tục phát triển. Cảm ơn bạn.</string>
 <string name="support_action">Ủng hộ</string>
 <string name="settings_comb_motion">Tổ ong động</string>
 <string name="settings_comb_motion_hint">Tổ ong thở và đập. Nó sẽ đứng yên khi bật Loại bỏ hiệu ứng động hoặc trình tiết kiệm pin.</string>
@@ -290,8 +316,11 @@
 <string name="action_codes_match">Mã đã khớp</string>
 <string name="action_codes_differ">Không khớp</string>
 <string name="action_try_again">Thử lại</string>
+    <string name="start_failed_microphone">Không thể khởi động micrô. Hãy thử lại.</string>
+    <string name="start_failed_camera">Không thể khởi động máy ảnh. Hãy thử lại.</string>
 <string name="action_cancel">Hủy</string>
 <string name="action_allow_camera">Cho phép máy ảnh</string>
+    <string name="permission_in_settings">Android sẽ không hỏi lại. Bạn có thể cho phép tại đây, trong mục Quyền.</string>
 <string name="action_ring_pc">Đổ chuông PC</string>
 <string name="action_stop_ringing">Ngừng đổ chuông</string>
 <string name="action_stop_service">Tắt</string>
@@ -300,7 +329,6 @@
 <string name="peer_kind_phone">Điện thoại</string>
 <string name="peer_kind_tablet">Máy tính bảng</string>
 <string name="action_unpair">Hủy ghép nối</string>
-<string name="action_pair_new">Ghép nối PC khác</string>
 <string name="action_refresh">Làm mới</string>
 <string name="action_update">Cập nhật</string>
 <string name="update_title">NectarLink %1$s đã có sẵn</string>
@@ -313,6 +341,7 @@
 <string name="update_damaged">Bản tải xuống bị hỏng nên chưa được cài đặt. Hãy thử lại.</string>
 <string name="update_offline">Không thể tải bản cập nhật. Hãy thử lại khi bạn có mạng.</string>
 <string name="update_install_failed">Android không cài đặt được bản cập nhật. Hãy thử lại.</string>
+    <string name="update_withdrawn">Phiên bản này không còn nữa.</string>
 <string name="update_whats_new">Có gì mới</string>
 <string name="update_check">Kiểm tra cập nhật</string>
 <string name="update_checking">Đang kiểm tra cập nhật…</string>
@@ -455,7 +484,7 @@
     <string name="settings_stylus_pressure_firm">Mạnh</string>
 <string name="remote_mode_touchpad">Touchpad</string>
 <string name="remote_mode_air">Air Mouse</string>
-<string name="remote_mode_presentation">Trình chiếu</string>
+    <string name="remote_mode_slides">Trang chiếu</string>
 <string name="remote_touchpad_hint">Kéo để di chuyển · Chạm để nhấp · Dùng hai ngón để nhấp chuột phải hoặc cuộn · Chạm đúp và giữ để kéo</string>
     <string name="remote_magnifier">Thu phóng màn hình</string>
     <string name="remote_zoom_in">Phóng to</string>
@@ -505,7 +534,7 @@
 <string name="remote_dictate_error">Nhận dạng giọng nói không hoàn tất được. Chạm hoặc giữ Nhập giọng nói để thử lại.</string>
 <string name="remote_dictate_permission_needed">NectarLink cần quyền truy cập micrô để nhập giọng nói vào %1$s.</string>
 <string name="remote_denied_title">Cho phép điều khiển trên %1$s</string>
-<string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Điều khiển › Chuột, bàn phím và Deck từ xa.</string>
+    <string name="remote_denied_text">Trên %1$s, hãy cho phép điều khiển từ điện thoại này trong lời nhắc của NectarLink hoặc trong Cài đặt › Điều khiển › Chuột, bàn phím và Deck từ xa.</string>
 <string name="remote_offline_text">%1$s hiện chưa kết nối.</string>
 <string name="remote_unsupported_text">Cập nhật NectarLink trên %1$s để điều khiển từ điện thoại này.</string>
 <string name="remote_slide_next">Trang tiếp theo</string>
@@ -606,7 +635,7 @@
 <string name="start_without_asking_toggle">Bật máy ảnh và micrô mà không cần hỏi</string>
 <string name="start_without_asking_hint">Khi PC này yêu cầu, chúng sẽ bật ngay mà không cần chạm trên điện thoại. Cần quyền Elevated. Nếu không có, điện thoại sẽ hỏi như thường lệ.</string>
     <string name="mirror_ask_toggle">Hỏi trước khi chia sẻ màn hình</string>
-    <string name="mirror_ask_hint">Mỗi lần PC này muốn xem màn hình, nó sẽ chờ bạn chạm. Nếu tắt, Elevated chia sẻ ngay.</string>
+    <string name="mirror_ask_hint">Mỗi lần PC này muốn xem màn hình hoặc mở ứng dụng trong cửa sổ, nó sẽ chờ bạn chạm. Nếu tắt, Elevated chia sẻ ngay.</string>
     <string name="manage_apps_toggle">Quản lý ứng dụng từ PC này</string>
     <string name="manage_apps_hint">Cho phép PC này xóa bộ nhớ của ứng dụng, tắt hoặc bật ứng dụng, và gỡ hoặc khôi phục ứng dụng. Cần Elevated. Thông tin ứng dụng và Buộc dừng vẫn dùng được khi tắt mục này.</string>
     <string name="clip_share_toggle">Chia sẻ bộ nhớ tạm của tôi</string>
@@ -623,8 +652,15 @@
 <string name="recorder_status_recording">Đang ghi âm cho %1$s</string>
 <string name="recorder_status_paused">Tạm dừng</string>
 <string name="recorder_start">Bắt đầu ghi âm</string>
+    <string name="recorder_screen_title">Máy ghi âm</string>
 <string name="recorder_pause">Tạm dừng</string>
 <string name="recorder_resume">Tiếp tục</string>
+    <string name="recorder_no_microphone">Micrô không khả dụng. Có thể ứng dụng khác đang dùng.</string>
+    <string name="recorder_silenced">Ứng dụng khác hoặc cuộc gọi đang dùng micrô</string>
+    <string name="recorder_ended_early">Bản ghi kết thúc sớm. Mọi thứ đến lúc đó đã được lưu.</string>
+    <string name="recorder_not_saved">Không thể hoàn tất bản ghi. Hãy giải phóng dung lượng trên điện thoại này: NectarLink sẽ thử lại vào lần khởi động tiếp theo.</string>
+    <string name="recorder_deleted">Đã xóa bản ghi</string>
+    <string name="recorder_name">Bản ghi, %1$s</string>
 <string name="recorder_marker_hint">Nhãn mốc (tùy chọn)</string>
 <string name="recorder_add_marker">Thêm mốc</string>
 <string name="recorder_marker_default">Mốc %1$d</string>
@@ -662,6 +698,10 @@
 <string name="pc_audio_use_phone_speaker">Dùng điện thoại làm loa</string>
 <string name="pc_audio_use_phone_speaker_sub">Phát âm thanh của PC trên điện thoại này</string>
 <string name="pc_audio_use_phone_speaker_on">Đang phát trực tuyến âm thanh PC tới điện thoại này</string>
+    <string name="pc_sound_muted_title">Âm thanh của PC đang tắt tiếng</string>
+    <string name="pc_sound_muted_text">Tai nghe đã bị rút ra. Chạm để phát qua loa.</string>
+    <string name="pc_sound_play_aloud">Phát qua loa</string>
+    <string name="pc_sound_muted_chip">Tắt tiếng. Chạm để phát qua loa</string>
 <string name="pc_audio_use_phone_mic">Dùng điện thoại làm micrô</string>
 <string name="pc_audio_use_phone_mic_sub">Gửi micrô của điện thoại này đến PC</string>
 <string name="pc_audio_use_phone_mic_on">PC đang nghe micrô của điện thoại này</string>
@@ -700,10 +740,7 @@
 <string name="webcam_pc_camera_stop">Dừng xem</string>
 <string name="webcam_camera_back">Sau</string>
 <string name="webcam_camera_front">Trước</string>
-<string name="webcam_switch_to_front">Chuyển sang máy ảnh trước</string>
-<string name="webcam_switch_to_back">Chuyển sang máy ảnh sau</string>
-<string name="webcam_turn_torch_on">Bật đèn pin</string>
-<string name="webcam_turn_torch_off">Tắt đèn pin</string>
+    <string name="webcam_front_camera">Máy ảnh trước</string>
 <string name="webcam_switch_camera">Đổi máy ảnh</string>
 <string name="webcam_zoom_label">Thu phóng %1$.1f×</string>
 <string name="webcam_resolution_label">Độ phân giải</string>
@@ -711,7 +748,6 @@
 <string name="webcam_offline_hint">Kết nối %1$s trong cùng mạng để bắt đầu phát trực tuyến máy ảnh của bạn.</string>
 <!-- Timeline -->
 <string name="timeline_title">Timeline</string>
-<string name="timeline_subtitle">Tệp, clip, liên kết, ảnh và phiên đã chia sẻ với các PC của bạn.</string>
 <string name="timeline_search">Tìm trong Timeline</string>
 <string name="timeline_empty">Timeline của bạn chưa có gì.</string>
 <string name="timeline_no_match">Không có mục nào khớp với “%1$s”.</string>
@@ -731,6 +767,11 @@
 <string name="timeline_action_load_more">Tải thêm</string>
 <string name="timeline_today">Hôm nay</string>
 <string name="timeline_yesterday">Hôm qua</string>
+    <string name="timeline_all_devices">Tất cả thiết bị</string>
+    <string name="timeline_none_of_kind">Chưa có gì thuộc loại này.</string>
+    <string name="timeline_clear_title">Xóa Timeline?</string>
+    <string name="timeline_clear_text">Danh sách trên điện thoại này sẽ bị xóa. Tệp vẫn ở nguyên chỗ, và tin nhắn vẫn nằm trong cuộc trò chuyện của chúng.</string>
+    <string name="history_row_options">Tùy chọn cho %1$s</string>
 <!-- Data & storage -->
 <string name="data_action_clear">Xóa</string>
 <string name="data_notifications_title">Lịch sử thông báo</string>
@@ -744,16 +785,16 @@
 <string name="data_timeline_title">Timeline</string>
 <string name="data_timeline_subtitle">Tệp, clip, liên kết, ảnh, bản ghi âm và phiên · tối đa 5,000 mục</string>
 <string name="data_messages_title">Bộ nhớ đệm tin nhắn</string>
-<string name="data_messages_subtitle">Thông báo SMS và trò chuyện được đọc trực tiếp từ Android; các tệp tạm của MMS được giữ tối đa 5 phút (PC lưu đệm các chuỗi trò chuyện trong 90 ngày)</string>
+    <string name="data_messages_subtitle">Tin nhắn và thông báo của ứng dụng trò chuyện được đọc từ Android khi cần. Hình ảnh đang gửi được giữ tối đa 5 phút. PC của bạn giữ các cuộc trò chuyện trong 90 ngày.</string>
 <string name="data_photos_title">Ảnh thu nhỏ &amp; bộ nhớ đệm máy ảnh</string>
-<string name="data_photos_subtitle">Ảnh được đọc trực tiếp từ MediaStore khi cần; các ảnh chụp tạm từ Continuity Camera được giữ tối đa 24 giờ</string>
+    <string name="data_photos_subtitle">Ảnh được đọc khi PC yêu cầu. Ảnh bạn chụp cho PC được giữ ở đây tối đa 24 giờ.</string>
 <string name="data_received_files_title">Lịch sử tệp đã nhận</string>
 <string name="data_received_files_subtitle">Nhật ký chuyển được lưu cùng Timeline (các tệp đã lưu trong thư mục Downloads không bao giờ bị xóa)</string>
-<string name="data_clear_everything_hint">Xóa lịch sử bảng nhớ tạm, Timeline, bản ghi chuyển và bộ nhớ đệm. Các PC đã ghép nối và cài đặt vẫn được giữ lại.</string>
+    <string name="data_clear_everything_hint">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện, bản ghi chuyển và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_button">Xóa mọi thứ…</string>
 <string name="data_clear_everything_dialog_title">Xóa toàn bộ dữ liệu cục bộ?</string>
 
-<string name="data_clear_everything_dialog_body">Xóa lịch sử bảng nhớ tạm, Timeline, bản ghi tệp đã nhận và bộ nhớ đệm trên điện thoại này. Các PC đã ghép nối và cài đặt được giữ lại.</string>
+    <string name="data_clear_everything_dialog_body">Xóa lịch sử bảng nhớ tạm, Timeline, tin nhắn trò chuyện của bạn, bản ghi tệp đã nhận và bộ nhớ đệm trên điện thoại này. Các thiết bị đã ghép nối và cài đặt được giữ lại.</string>
 <string name="data_clear_everything_confirm">Xóa mọi thứ</string>
 <string name="data_cleared_everything_toast">Đã xóa toàn bộ dữ liệu cục bộ trên điện thoại này.</string>
 <!-- LocalSend -->
@@ -788,6 +829,11 @@
 <string name="continuity_camera_preview_desc">Ảnh xem trước đã chụp</string>
 <string name="continuity_camera_corners_desc">Kéo các góc để điều chỉnh cạnh tài liệu</string>
 <string name="continuity_camera_permission_denied">Quyền máy ảnh bị từ chối trên điện thoại</string>
+    <string name="continuity_camera_not_sent">Chưa gửi được ảnh</string>
+    <string name="continuity_camera_kept">%1$s chưa nhận được ảnh. Ảnh được lưu trên điện thoại này, trong Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">%1$s chưa nhận được ảnh và không thể lưu ảnh trên điện thoại này.</string>
+    <string name="camera_unavailable">Máy ảnh không khả dụng. Có thể ứng dụng khác đang dùng.</string>
+    <string name="camera_busy_webcam">Máy ảnh đang phát dưới dạng webcam. Hãy tắt webcam để dùng máy ảnh ở đây.</string>
 <string name="continuity_camera_cancelled">Đã hủy trên điện thoại</string>
 <!-- Task notifications -->
 <string name="task_default_label">Tác vụ</string>
@@ -860,11 +906,6 @@
 <string name="webcam_res_4k">4K</string>
 <string name="webcam_zoom_preset">%1$d×</string>
 <!-- Formatted status & metadata phrases -->
-<string name="transfer_requested_from_size">%1$s muốn gửi tệp · %2$s</string>
-<string name="transfer_sending_progress">Đang gửi tới %1$s · %2$s / %3$s</string>
-<string name="transfer_receiving_progress">Đang nhận từ %1$s · %2$s / %3$s</string>
-<string name="clipboard_history_meta">%1$s · %2$s</string>
-<string name="clipboard_history_meta_pinned">%1$s · %2$s · Đã ghim</string>
 <string name="recorder_marker_chip">%1$s · %2$s</string>
 <!-- Rich Handoff -->
 <string name="handoff_map_from">Bản đồ từ %1$s</string>
@@ -883,6 +924,11 @@
 <string name="widget_actions_description">Gửi bộ nhớ tạm hoặc tệp, đổ chuông máy tính, hoặc khóa, cho ngủ hay tắt máy.</string>
 <string name="widget_from_pc_title">Từ máy tính</string>
 <string name="widget_from_pc_description">Đoạn sao chép và tệp mới nhất máy tính gửi, để sao chép hoặc mở.</string>
+    <string name="widget_sample_pc">PC trên bàn</string>
+    <string name="widget_sample_state">Trong mạng của bạn · 82%</string>
+    <string name="widget_sample_song">Tên bài hát</string>
+    <string name="widget_sample_artist">Nghệ sĩ</string>
+    <string name="widget_sample_clip">Hẹn gặp bạn ở nhà ga lúc sáu giờ</string>
 <string name="widget_from_pc_empty">Đoạn sao chép và tệp máy tính gửi sẽ hiện ở đây.</string>
 <string name="widget_media_on_pc">Trên %1$s</string>
 <string name="widget_media_nothing">Không có gì đang phát</string>
@@ -891,13 +937,11 @@
 <string name="widget_battery_charging">Pin %1$d%% · đang sạc</string>
 <string name="widget_link_lan">Trong mạng của bạn</string>
 <string name="widget_seen">Thấy lần cuối %1$s</string>
-<string name="widget_pc_send_clipboard">Gửi bộ nhớ tạm</string>
+    <string name="widget_pc_send_clipboard">Bảng nhớ tạm</string>
 <string name="widget_power">Nguồn</string>
 <string name="widget_power_lock">Khóa</string>
-<string name="widget_power_suspend">Tạm ngưng</string>
-<string name="widget_power_off">Tắt nguồn</string>
-<string name="widget_power_off_title">Tắt nguồn %1$s?</string>
 <string name="widget_choose_pc">Chọn máy tính</string>
+    <string name="widget_app_off">NectarLink đang tắt. Hãy mở ứng dụng để bật.</string>
 <string name="widget_power_offline">Tùy chọn nguồn sẽ hiện khi %1$s được kết nối.</string>
 <string name="widget_pc_no_pc">Chưa ghép nối PC nào</string>
 <string name="widget_pc_tap_to_pair">Chạm để mở NectarLink và ghép nối PC</string>
@@ -915,13 +959,12 @@
 <!-- Companion Device Manager proximity wake -->
 <string name="companion_wake_title">Đánh thức khi PC ở gần (Companion Device)</string>
 <string name="companion_wake_on">Đã liên kết · Android đánh thức NectarLink khi PC của bạn ở gần</string>
-<string name="companion_wake_off">Liên kết PC của bạn để Android đánh thức NectarLink khi beacon BLE của nó nằm trong phạm vi</string>
+    <string name="companion_wake_off">Cho phép Android đánh thức NectarLink khi PC ở gần.</string>
 <string name="companion_wake_associate">Liên kết</string>
 <!-- Flick to Send sheet -->
 <!-- PC notifications & Browse PC files -->
 <string name="channel_pc_notifications">Thông báo PC</string>
 <string name="channel_peer_notifications">Thông báo từ điện thoại hoặc máy tính bảng khác của bạn</string>
-<string name="action_browse_pc_files">Duyệt tệp trên PC</string>
 <string name="pc_files_title">Tệp trên %1$s</string>
 <string name="pc_files_root">Trang chủ</string>
 <string name="pc_files_up">Lên</string>
@@ -929,7 +972,7 @@
 <string name="pc_files_loading">Đang tải tệp…</string>
 <string name="pc_files_downloading">Đang tải xuống %1$s…</string>
 <string name="pc_files_failed">Không tải xuống được %1$s</string>
-<string name="pc_files_not_shared">Bật “Your PC in your pocket” trong phần Cài đặt của NectarLink trên %1$s.</string>
+    <string name="pc_files_not_shared">Trên %1$s, hãy mở Cài đặt › Tệp trong NectarLink. Bật “PC trong túi của bạn”, rồi bật “Xem thư mục của PC này” cho điện thoại này.</string>
 <string name="pc_files_offline">%1$s chưa kết nối.</string>
 <string name="pc_files_update">Cập nhật NectarLink trên %1$s để duyệt tệp trên đó.</string>
 <string name="pc_files_not_found">Thư mục này không còn trên %1$s nữa.</string>
@@ -949,9 +992,10 @@
 <string name="remote_input_requested_text">Bật “NectarLink: control from your PC” trong Trợ năng để dùng chuột và bàn phím của PC trên điện thoại này.</string>
 <string name="permissions_setup_title">Quyền &amp; thiết lập (còn %1$d)</string>
 <string name="permissions_setup_subtitle">Thông báo, cuộc gọi, tin nhắn, ảnh và truy cập nền</string>
+    <string name="permissions_setup_optional_title">Quyền tùy chọn</string>
+    <string name="permissions_setup_optional">Tùy chọn</string>
     <string name="permissions_setup_hide">Ẩn thẻ thiết lập</string>
     <string name="permissions_setup_hidden_snackbar">Đã ẩn thẻ thiết lập. Bạn vẫn có thể cấp từng quyền trong Cài đặt.</string>
-<string name="clipboard_preview_hidden">••••••••••••</string>
 <string name="clipboard_preview_reveal">Hiện</string>
 <string name="clipboard_preview_hide">Ẩn</string>
 <!-- Send queue -->
@@ -992,8 +1036,8 @@
 <string name="send_queue_full_items">Hàng đợi gửi đã có %1$d mục đang chờ (giới hạn %2$d). Hãy chờ hoàn tất hoặc xóa bớt trước khi gửi thêm.</string>
 <string name="send_queue_full_clipboard_image">Hình ảnh bảng nhớ tạm này có dung lượng %1$s, vượt quá giới hạn %2$s của hàng đợi ngoại tuyến.</string>
 <string name="send_queue_dropped_unpair">Đã loại bỏ %1$d mục xếp hàng cho %2$s (thiết bị đã hủy ghép nối).</string>
+    <string name="walkthrough_step_named">Bước %1$d trên %2$d, %3$s</string>
 <!-- Setup Walkthrough -->
-<string name="walkthrough_step_progress">Bước %1$d trên %2$d</string>
 <string name="walkthrough_stage_desc">Giai đoạn thiết lập Honeycomb, bước %1$d trên %2$d</string>
 <string name="walkthrough_action_skip">Bỏ qua thiết lập</string>
 <string name="walkthrough_action_back">Quay lại</string>
@@ -1005,12 +1049,12 @@
 <string name="walkthrough_welcome_title">Liên kết điện thoại và PC của bạn</string>
 <string name="walkthrough_welcome_subtitle">Thông báo, cuộc gọi, tin nhắn, tệp, bảng nhớ tạm, máy ảnh và màn hình, được chia sẻ với PC của bạn.</string>
 <string name="walkthrough_welcome_card_heading">Riêng tư ngay từ thiết kế</string>
-<string name="walkthrough_welcome_tls_title">Mã hóa đầu cuối (TLS 1.3)</string>
-<string name="walkthrough_welcome_tls_body">Mọi kết nối đều dùng chứng chỉ thiết bị được xác minh lẫn nhau.</string>
+    <string name="walkthrough_welcome_tls_title">Chỉ thiết bị của bạn đọc được</string>
+    <string name="walkthrough_welcome_tls_body">Mọi thứ giữa điện thoại và PC đều được mã hóa từ đầu này đến đầu kia.</string>
 <string name="walkthrough_welcome_lan_title">Trực tiếp qua Wi-Fi, Ethernet hoặc USB</string>
-<string name="walkthrough_welcome_lan_body">Lưu lượng ở lại trong mạng của bạn. Máy chủ chuyển tiếp chỉ được dùng khi “Connect over mobile data” đang bật.</string>
-<string name="walkthrough_welcome_local_title">Không cần tài khoản hay lưu trữ đám mây</string>
-<string name="walkthrough_welcome_local_body">Khóa thiết bị được bảo vệ bởi Windows DPAPI và Android Keystore.</string>
+    <string name="walkthrough_welcome_lan_body">Qua Wi-Fi, Ethernet hoặc USB. Máy chủ chuyển tiếp chỉ được dùng khi bạn bật “Kết nối qua dữ liệu di động”.</string>
+    <string name="walkthrough_welcome_local_title">Không cần tài khoản</string>
+    <string name="walkthrough_welcome_local_body">Không cần đăng ký và không có gì được lưu trên đám mây.</string>
 <string name="walkthrough_permissions_title">Quyền</string>
 <string name="walkthrough_permissions_subtitle">Chỉ cấp những quyền bạn dùng. Bạn có thể thay đổi bất kỳ quyền nào sau này trong Cài đặt.</string>
 <string name="walkthrough_permissions_granted_badge">Đã cấp %1$d trên %2$d</string>
@@ -1103,12 +1147,10 @@
 <string name="walkthrough_done_try_1">1. Sao chép văn bản rồi chạm vào ô Gửi bảng nhớ tạm để dán trên PC.</string>
 <string name="walkthrough_done_try_2">2. Chia sẻ bất kỳ tệp hoặc liên kết nào đến NectarLink từ bảng Chia sẻ của Android.</string>
 <!-- Features Guide Chrome -->
-<string name="guide_back">Quay lại</string>
 <string name="guide_open_walkthrough">Hướng dẫn thiết lập</string>
 <string name="guide_title">Hướng dẫn tính năng</string>
 <string name="guide_subtitle">Kiểm tra tính năng nào đã sẵn sàng trên điện thoại này, hoặc đi thẳng tới phần điều khiển.</string>
 <string name="guide_search_placeholder">Tìm tính năng hoặc quyền</string>
-<string name="guide_search_desc">Tìm tính năng</string>
 <string name="guide_connect_pc_banner">Kết nối PC của bạn để xem tính năng nào sẵn sàng</string>
 <string name="guide_empty_title">Không có tính năng phù hợp</string>
 <string name="guide_empty_body">Thử từ khóa khác hoặc chọn Tất cả.</string>
@@ -1186,11 +1228,11 @@
 <!-- 3. Now playing -->
 <string name="guide_media_title">Đang phát</string>
 <string name="guide_media_summary">Điều khiển phát media trên điện thoại và PC, chỉnh âm lượng PC hoặc phát âm thanh PC qua loa điện thoại.</string>
-<string name="guide_media_where">Home › Thẻ PC đã ghép nối › Âm thanh PC</string>
+    <string name="guide_media_where">Trang chủ › Âm thanh</string>
 <string name="guide_media_needs">Quyền truy cập thông báo cho media trên điện thoại, PC đã ghép nối trực tuyến cho âm thanh PC</string>
 <string name="guide_media_need_1">Quyền truy cập thông báo trên Android để đọc các phiên media đang hoạt động.</string>
 <string name="guide_media_need_2">PC đã ghép nối đang trực tuyến.</string>
-<string name="guide_media_phone_1">Trong Home, mở rộng Âm thanh PC trên thẻ PC đã ghép nối.</string>
+    <string name="guide_media_phone_1">Trên Trang chủ, dùng thẻ Âm thanh để phát âm thanh của PC tại đây hoặc chỉnh âm lượng của PC.</string>
 <string name="guide_media_phone_2">Điều chỉnh thanh âm lượng PC hoặc bật Dùng điện thoại làm loa.</string>
 <string name="guide_media_pc_1">Điều khiển phát trên điện thoại với Phát, Tạm dừng, Tiếp theo và Trước đó trên PC.</string>
 <string name="guide_media_opt_1">Dùng điện thoại làm loa: Truyền phát âm thanh từ PC đến điện thoại với độ trễ thấp.</string>
@@ -1242,10 +1284,10 @@
 <!-- 7. Send files -->
 <string name="guide_files_title">Gửi tệp</string>
 <string name="guide_files_summary">Chuyển tệp hoặc thư mục giữa điện thoại và PC qua Wi-Fi, Ethernet hoặc USB, có tạm dừng và tiếp tục.</string>
-<string name="guide_files_where">Home › Thẻ PC đã ghép nối › Gửi tệp / Gửi một thư mục</string>
+    <string name="guide_files_where">Trang chủ › Thẻ PC của bạn › Gửi tệp và Trang chủ › Tệp và trò chuyện</string>
 <string name="guide_files_needs">PC đã ghép nối</string>
 <string name="guide_files_need_1">PC đã ghép nối (tệp khi ngoại tuyến chờ trong Hàng chờ gửi tối đa 7 ngày).</string>
-<string name="guide_files_phone_1">Trong Home, chạm Gửi tệp hoặc Gửi một thư mục trên thẻ PC đã ghép nối.</string>
+    <string name="guide_files_phone_1">Trên Trang chủ, chạm Gửi tệp trên thẻ PC, hoặc Gửi một thư mục trong Tệp và trò chuyện.</string>
 <string name="guide_files_phone_2">Tạm dừng, tiếp tục hoặc hủy các lượt chuyển đang hoạt động trong thẻ Chuyển trong Home.</string>
 <string name="guide_files_pc_1">Kéo tệp thả vào cửa sổ NectarLink hoặc Nectar Island ở cạnh trên trên PC của bạn.</string>
 <string name="guide_files_opt_1">Gửi tệp / Gửi một thư mục: Chuyển từng tệp riêng lẻ hoặc toàn bộ cây thư mục.</string>
@@ -1293,11 +1335,11 @@
 <!-- 11. Browse PC files -->
 <string name="guide_pc_files_title">Duyệt tệp PC</string>
 <string name="guide_pc_files_summary">Duyệt các thư mục được PC chia sẻ từ điện thoại và tải tệp xuống Downloads.</string>
-<string name="guide_pc_files_where">Home › Thẻ PC đã ghép nối › Duyệt tệp PC</string>
+    <string name="guide_pc_files_where">Trang chủ › Tệp và trò chuyện › Tệp PC</string>
 <string name="guide_pc_files_needs">PC đã ghép nối đang trực tuyến có chia sẻ lưu trữ</string>
 <string name="guide_pc_files_need_1">PC đã ghép nối đang trực tuyến chia sẻ thư mục của nó (Your PC in your pocket).</string>
-<string name="guide_pc_files_phone_1">Trong Home, chạm Duyệt tệp PC trên thẻ PC đã ghép nối và chạm vào bất kỳ tệp nào để tải xuống.</string>
-<string name="guide_pc_files_pc_1">Bật Your PC in your pocket trong Cài đặt của NectarLink trên PC.</string>
+    <string name="guide_pc_files_phone_1">Trên Trang chủ, chạm Tệp PC trong Tệp và trò chuyện, rồi chạm vào bất kỳ tệp nào để tải xuống.</string>
+    <string name="guide_pc_files_pc_1">Trong NectarLink trên PC, hãy mở Cài đặt › Tệp, bật “PC trong túi của bạn”, rồi bật “Xem thư mục của PC này” cho điện thoại này.</string>
 <string name="guide_pc_files_opt_1">Bảng Duyệt tệp PC: Điều hướng các thư mục PC và tải tệp vào Downloads.</string>
 <string name="guide_pc_files_privacy">Các tệp đã tải xuống được lưu cục bộ trong thư mục Downloads của điện thoại.</string>
 <string name="guide_pc_files_limits">Yêu cầu PC đã ghép nối đang trực tuyến.</string>
@@ -1363,10 +1405,10 @@
 <!-- 17. Phone as webcam -->
 <string name="guide_webcam_title">Điện thoại làm webcam</string>
 <string name="guide_webcam_summary">Truyền camera trước hoặc sau của điện thoại đến PC với độ phân giải tới 4K hoặc 60 fps.</string>
-<string name="guide_webcam_where">Trang chủ › Thẻ PC đã ghép nối › Webcam</string>
+    <string name="guide_webcam_where">Trang chủ › Dùng điện thoại này làm › Webcam</string>
 <string name="guide_webcam_needs">Quyền máy ảnh, PC đã ghép nối và trực tuyến</string>
 <string name="guide_webcam_need_1">Quyền máy ảnh trên Android và một PC đã ghép nối đang trực tuyến.</string>
-<string name="guide_webcam_phone_1">Trên Trang chủ, chạm Webcam trên thẻ PC đã ghép nối, chọn độ phân giải và ống kính, rồi chạm Bắt đầu webcam.</string>
+    <string name="guide_webcam_phone_1">Trên Trang chủ, chạm Webcam trong Dùng điện thoại này làm, chọn độ phân giải và ống kính, rồi chạm Bật webcam.</string>
 <string name="guide_webcam_pc_1">Xem hoặc ghi hình luồng camera trực tiếp trong NectarLink trên PC.</string>
 <string name="guide_webcam_opt_1">Lật camera / Đèn pin / Thu phóng / Độ phân giải (720p, 1080p, 4K): Điều khiển camera trực tiếp.</string>
 <string name="guide_webcam_privacy">Không bao giờ tự khởi động ngầm; hiển thị thông báo liên tục khi đang truyền.</string>
@@ -1385,10 +1427,10 @@
 <!-- 19. Voice recorder -->
 <string name="guide_recorder_title">Ghi âm</string>
 <string name="guide_recorder_summary">Ghi chú thoại kèm dấu thời gian để gửi đến PC, với hàng đợi ngoại tuyến tự động.</string>
-<string name="guide_recorder_where">Trang chủ › Thẻ PC đã ghép nối › Ghi âm</string>
+    <string name="guide_recorder_where">Trang chủ › Dùng điện thoại này làm › Ghi âm</string>
 <string name="guide_recorder_needs">Quyền micrô, PC đã ghép nối</string>
 <string name="guide_recorder_need_1">Quyền micrô trên Android và một PC đã ghép nối.</string>
-<string name="guide_recorder_phone_1">Trên Trang chủ, chạm Ghi âm trên thẻ PC đã ghép nối rồi chạm Bắt đầu ghi.</string>
+    <string name="guide_recorder_phone_1">Trên Trang chủ, chạm Ghi âm trong Dùng điện thoại này làm, rồi chạm Bắt đầu ghi âm.</string>
 <string name="guide_recorder_phone_2">Chạm Thêm dấu mốc để đánh dấu các khoảnh khắc; bản ghi sẽ được gửi hoặc xếp hàng khi hoàn tất.</string>
 <string name="guide_recorder_pc_1">Bản ghi hoàn tất sẽ đến thư mục Tải xuống và Timeline trên PC.</string>
 <string name="guide_recorder_opt_1">Thêm dấu mốc / Gửi lại / Xóa: Quản lý dấu mốc và các bản ghi đã lưu.</string>
@@ -1397,11 +1439,11 @@
 <!-- 20. Control PC -->
 <string name="guide_remote_title">Điều khiển PC</string>
 <string name="guide_remote_summary">Dùng điện thoại làm bàn di chuột, bàn phím, mic đọc chính tả bằng giọng nói, air mouse hoặc remote thuyết trình cho PC.</string>
-<string name="guide_remote_where">Trang chủ › Thẻ PC đã ghép nối › Điều khiển PC</string>
+    <string name="guide_remote_where">Trang chủ › Thẻ PC của bạn › Điều khiển PC</string>
 <string name="guide_remote_needs">PC đã ghép nối và trực tuyến với quyền điều khiển từ xa được cho phép</string>
 <string name="guide_remote_need_1">PC đã ghép nối và trực tuyến với quyền điều khiển được cấp cho điện thoại này.</string>
-<string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC trên thẻ PC đã ghép nối.</string>
-<string name="guide_remote_phone_2">Chuyển giữa Bàn di chuột, Air mouse, Trình chiếu, Bàn phím và Đọc chính tả.</string>
+    <string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC trên thẻ PC.</string>
+    <string name="guide_remote_phone_2">Chuyển giữa Touchpad, Air Mouse, Trang chiếu, Màn hình và Bàn phím.</string>
 <string name="guide_remote_pc_1">Phê duyệt điều khiển từ xa trên PC khi được yêu cầu.</string>
 <string name="guide_remote_opt_1">Tốc độ bàn di chuột: Chỉnh độ nhạy trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_remote_privacy">Sự kiện nhập liệu truyền qua các luồng QUIC được mã hóa đến PC đã ghép nối.</string>
@@ -1432,10 +1474,10 @@
 <!-- 23. Deck -->
 <string name="guide_deck_title">Deck</string>
 <string name="guide_deck_summary">Dùng điện thoại làm lưới các ô phím tắt, phím media, thanh trượt âm lượng và đồng hồ hệ thống PC trực tiếp.</string>
-<string name="guide_deck_where">Trang chủ › Thẻ PC đã ghép nối › Deck</string>
+    <string name="guide_deck_where">Trang chủ › Dùng điện thoại này làm › Deck</string>
 <string name="guide_deck_needs">PC đã ghép nối và trực tuyến</string>
 <string name="guide_deck_need_1">PC đã ghép nối và trực tuyến.</string>
-<string name="guide_deck_phone_1">Trên Trang chủ, chạm Deck trên thẻ PC đã ghép nối và chạm bất kỳ ô nào để kích hoạt hành động của nó.</string>
+    <string name="guide_deck_phone_1">Trên Trang chủ, chạm Deck trong Dùng điện thoại này làm, rồi chạm bất kỳ ô nào để kích hoạt hành động của nó.</string>
 <string name="guide_deck_pc_1">Tùy chỉnh các trang và ô Deck trong NectarLink trên PC.</string>
 <string name="guide_deck_opt_1">Toàn màn hình: Mở rộng lưới Deck trên khắp màn hình điện thoại.</string>
 <string name="guide_deck_privacy">Bố cục Deck và thông số hệ thống chỉ nằm giữa điện thoại và PC đã ghép nối.</string>
@@ -1443,10 +1485,10 @@
 <!-- 24. Desk Mode -->
 <string name="guide_desk_title">Chế độ bàn làm việc</string>
 <string name="guide_desk_summary">Đồng hồ bàn OLED luôn bật với trạng thái kết nối PC trực tiếp, điều khiển media và thao tác nhanh.</string>
-<string name="guide_desk_where">Trang chủ › Thẻ PC đã ghép nối › Đồng hồ bàn</string>
+    <string name="guide_desk_where">Trang chủ › Dùng điện thoại này làm › Đồng hồ để bàn</string>
 <string name="guide_desk_needs">PC đã ghép nối</string>
 <string name="guide_desk_need_1">PC đã ghép nối.</string>
-<string name="guide_desk_phone_1">Trên Trang chủ, chạm Đồng hồ bàn trên thẻ PC đã ghép nối và đặt điện thoại lên giá đỡ hoặc sạc.</string>
+    <string name="guide_desk_phone_1">Trên Trang chủ, chạm Đồng hồ để bàn trong Dùng điện thoại này làm, và đặt điện thoại lên giá đỡ hoặc sạc.</string>
 <string name="guide_desk_pc_1">Phát media và trạng thái PC cập nhật trực tiếp trên màn hình Chế độ bàn làm việc.</string>
 <string name="guide_desk_opt_1">Bảo vệ chống lưu ảnh OLED: Định kỳ dịch chuyển pixel bố cục để bảo vệ màn hình OLED.</string>
 <string name="guide_desk_privacy">Hiển thị cục bộ trên điện thoại từ trạng thái PC trực tiếp.</string>
@@ -1454,11 +1496,11 @@
 <!-- 25. Wake PC -->
 <string name="guide_wake_title">Đánh thức PC</string>
 <string name="guide_wake_summary">Đánh thức PC đã ghép nối đang ngủ qua mạng cục bộ bằng Wake-on-LAN.</string>
-<string name="guide_wake_where">Trang chủ › Thẻ PC đã ghép nối › Đánh thức</string>
+    <string name="guide_wake_where">Trang chủ › Thẻ PC của bạn › Đánh thức PC</string>
 <string name="guide_wake_needs">PC đã ghép nối với Wake-on-LAN được bật trong BIOS và card mạng</string>
 <string name="guide_wake_need_1">PC đã ghép nối kết nối qua LAN ít nhất một lần để NectarLink ghi nhận địa chỉ MAC.</string>
 <string name="guide_wake_need_2">Đã bật Wake-on-LAN trong cài đặt card mạng Windows và BIOS/UEFI.</string>
-<string name="guide_wake_phone_1">Khi PC đã ghép nối ngoại tuyến trên Trang chủ, chạm Đánh thức trên thẻ của nó.</string>
+    <string name="guide_wake_phone_1">Khi PC ngoại tuyến, chạm Đánh thức PC trên thẻ của nó ở Trang chủ.</string>
 <string name="guide_wake_pc_1">Bật gói đánh thức Wake-on-LAN trong Device Manager › Network adapters › Power Management.</string>
 <string name="guide_wake_opt_1">Đánh thức: Gửi gói Wake-on-LAN trên mạng cục bộ.</string>
 <string name="guide_wake_privacy">Dùng địa chỉ MAC học được trong phiên LAN đã xác thực trước đó.</string>
@@ -1471,7 +1513,7 @@
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
 <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
-<string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC và Ngủ PC trên thẻ PC đã ghép nối ở Trang chủ hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
+    <string name="guide_quick_phone_1">Dùng Khóa PC, Mở khóa PC và Nguồn trên Trang chủ, và Đổ chuông PC trong Tệp và trò chuyện, hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
 <string name="guide_quick_pc_1">Bật/tắt DND, chuông, đèn pin, âm lượng và độ sáng điện thoại từ NectarLink trên PC.</string>
 <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cấp trong Cài đặt › Màn hình và điều khiển.</string>
 <string name="guide_quick_privacy">Lệnh được xác thực theo từng thiết bị qua TLS 1.3.</string>
@@ -1498,14 +1540,14 @@
 <string name="guide_doctor_phone_1">Mở Cài đặt › Pin và chạy nền và cho phép sử dụng pin không bị hạn chế.</string>
 <string name="guide_doctor_phone_2">Làm theo hướng dẫn pin của nhà sản xuất nếu hãng điện thoại của bạn hạn chế ứng dụng nền.</string>
 <string name="guide_doctor_pc_1">Mở Connection Doctor trên PC để kiểm tra độ trễ truyền, cổng và tình trạng liên kết.</string>
-<string name="guide_doctor_opt_1">Đánh thức khi PC ở gần: Liên kết PC để Android đánh thức NectarLink khi nằm trong phạm vi BLE.</string>
+    <string name="guide_doctor_opt_1">Đánh thức khi PC ở gần: Android đánh thức NectarLink khi PC nằm trong phạm vi Bluetooth.</string>
 <string name="guide_doctor_privacy">Chẩn đoán chạy cục bộ giữa điện thoại và PC đã ghép nối.</string>
 <string name="guide_doctor_limits">Một số chế độ tiết kiệm pin của hãng điện thoại phải được đặt thành Không hạn chế.</string>
-<string name="pair_link_title">Ghép nối với %1$s?</string>
-<string name="pair_link_body">Một liên kết ghép nối vừa được mở. Chỉ ghép nối nếu bạn vừa quét hoặc tự mở mã của thiết bị này. Thiết bị đã ghép nối có thể nhận thông báo và tin nhắn của điện thoại này.</string>
+    <string name="pair_link_ask_title">Ghép nối từ liên kết?</string>
+    <string name="pair_link_ask_body">Chỉ tiếp tục nếu bạn vừa quét hoặc mở mã từ thiết bị của chính mình. PC đã ghép nối có thể dùng thông báo, tin nhắn, cuộc gọi, danh bạ, ảnh và màn hình của điện thoại này. Tiếp theo, cả hai thiết bị sẽ hiện mã để so sánh.</string>
+    <string name="pair_link_ask_name">Liên kết gọi thiết bị là “%1$s”.</string>
 <string name="pair_link_confirm">Ghép nối</string>
 <string name="pair_link_cancel">Hủy</string>
-<string name="pair_link_unknown_pc">thiết bị này</string>
 <string name="data_clear_failed">Không thể xóa một phần lịch sử. Vui lòng thử lại.</string>
 <string name="channel_updates">Cập nhật</string>
 <string name="channel_update_available">Có bản cập nhật</string>
@@ -1515,7 +1557,7 @@
 <string name="update_done_title">NectarLink đã được cập nhật lên %1$s</string>
 <string name="update_done_text">Chạm để mở. Các PC của bạn sẽ tự kết nối lại.</string>
 <string name="update_auto_title">Tự động cài đặt cập nhật</string>
-<string name="update_auto_text">Các phiên bản mới từ GitHub được cài đặt ở chế độ nền.</string>
+    <string name="update_auto_text">Phiên bản mới từ GitHub được cài trong nền qua Wi-Fi. Khi dùng dữ liệu di động, bạn sẽ nhận được thông báo.</string>
 <string name="update_check_auto_title">Tự động kiểm tra cập nhật</string>
 <string name="update_check_auto_text">Tìm phiên bản mới trên GitHub mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
 <string name="update_nightly">Nightly %1$d</string>
@@ -1525,12 +1567,16 @@
 <string name="update_channel_nightly">Nightly</string>
 <string name="update_channel_stable_text">Các bản phát hành, đã được kiểm thử và ít thường xuyên hơn.</string>
 <string name="update_channel_nightly_text">Bản dựng mới nhất cứ mỗi vài giờ, với các bản sửa lỗi và tính năng mới nhất, đôi khi kèm lỗi mới. Khi quay lại Stable, điện thoại này vẫn giữ bản dựng của mình cho đến khi bản phát hành tiếp theo mới hơn.</string>
-<string name="home_guide_title">Hướng dẫn</string>
 <string name="home_whats_new_guide">Có gì mới: Hướng dẫn tính năng</string>
 <string name="home_guide_card_body">Khám phá mọi tính năng của NectarLink, kiểm tra quyền theo thời gian thực, hoặc chạm Cho tôi xem để nhảy thẳng đến bất kỳ điều khiển nào.</string>
 <string name="home_no_pc_paired">Chưa ghép nối PC nào</string>
 
-<string name="home_no_pc_body">Mở NectarLink trên máy tính Windows, Mac hoặc Linux của bạn để ghép nối bằng mã QR hoặc tự động phát hiện trong mạng nội bộ, hoặc mở lại hướng dẫn thiết lập.</string>
+    <string name="home_no_pc_body">Mở NectarLink trên PC Windows, Mac hoặc Linux của bạn, rồi ghép nối ở đây.</string>
+    <string name="home_pair_pc">Ghép nối PC</string>
+    <string name="home_pair_device">Ghép nối thiết bị</string>
+    <string name="device_paired_on">ghép nối %1$s</string>
+    <string name="core_failed_title">NectarLink không thể khởi động</string>
+    <string name="core_failed_text">Hãy đóng ứng dụng rồi mở lại. Nếu không được, hãy khởi động lại điện thoại. Các thiết bị đã ghép nối và lịch sử của bạn được giữ lại.</string>
 <string name="home_background_clipboard_title">Bảng nhớ tạm nền &amp; toàn quyền điều khiển</string>
 <string name="home_background_clipboard_body">Đồng bộ bảng nhớ tạm ở chế độ nền và bật điều khiển cảm ứng qua Gỡ lỗi không dây.</string>
 <string name="settings_usb_only_title">Chỉ USB</string>
@@ -1658,20 +1704,21 @@
 
 <string name="relay_waiting">Đang chờ dịch vụ kết nối…</string>
 <string name="relay_away_hint">Bật “Kết nối qua dữ liệu di động” để sử dụng các máy chủ chuyển tiếp đã bật.</string>
-<string name="relay_selection_hint">Các công tắc xác định máy chủ mà Iroh có thể chọn làm máy chủ chuyển tiếp chính cho thiết bị này.</string>
-<string name="relay_home">Máy chủ chuyển tiếp chính</string>
-<string name="relay_home_empty">Chưa chọn máy chủ chuyển tiếp chính</string>
+    <string name="relay_selection_hint">Được dùng khi điện thoại và PC không ở cùng một mạng. Điện thoại chọn máy chủ nhanh nhất đang bật. Máy chủ chuyển tiếp không đọc được những gì chúng chuyển.</string>
+    <string name="relay_home">Đang dùng</string>
+    <string name="relay_home_empty">Không có</string>
 <string name="relay_home_connected">Đã kết nối · %1$s</string>
 <string name="relay_home_failed">Kết nối thất bại · %1$s</string>
 <string name="relay_home_connecting">Đang kết nối · %1$s</string>
-<string name="relay_device_routes">Lưu lượng thiết bị qua máy chủ chuyển tiếp</string>
-<string name="relay_routes_empty">Không có thiết bị nào đang dùng máy chủ chuyển tiếp</string>
+    <string name="relay_device_routes">Thiết bị đi qua máy chủ chuyển tiếp</string>
+    <string name="relay_routes_empty">Không có</string>
 <string name="relay_route">%1$s qua %2$s</string>
 <string name="relay_check_all">Kiểm tra tất cả máy chủ chuyển tiếp</string>
 <string name="relay_checking">Đang kiểm tra các máy chủ chuyển tiếp…</string>
 <string name="relay_checking_short">Đang kiểm tra…</string>
 <string name="relay_not_checked">Chưa kiểm tra</string>
 <string name="relay_rtt">%1$d ms</string>
+    <string name="relay_show_addresses">Hiện địa chỉ</string>
 <string name="relay_timed_out">Hết thời gian chờ</string>
 <string name="relay_unreachable">Không thể truy cập</string>
 <string name="relay_address">Địa chỉ máy chủ chuyển tiếp tùy chỉnh</string>
@@ -1701,7 +1748,6 @@
     <string name="report_what_hint">Bạn đã làm gì, bạn mong đợi gì và thực tế đã xảy ra gì.</string>
     <string name="report_just_now">Vừa mới xảy ra</string>
     <string name="report_next">Tiếp</string>
-    <string name="report_back">Quay lại</string>
     <string name="report_public">Đây là toàn bộ nội dung báo cáo. Báo cáo sẽ công khai trên GitHub. Nó không có tên, tin nhắn, tệp, số điện thoại hay địa chỉ từ NectarLink, chỉ có những gì bạn viết ở trên.</string>
     <string name="report_contact_warning">Có vẻ như nội dung bạn viết có địa chỉ email hoặc số điện thoại. Báo cáo là công khai, vì vậy hãy quay lại và xóa đi trừ khi bạn muốn chia sẻ.</string>
     <string name="report_part_devices">Về các thiết bị</string>
@@ -1709,6 +1755,7 @@
     <string name="report_part_health">Các tính năng hoạt động thế nào</string>
     <string name="report_part_crashes">Sự cố treo</string>
     <string name="report_part_log">Nhật ký hoạt động</string>
+    <string name="report_not_made">Không tạo được báo cáo. Hãy quay lại và thử lại.</string>
     <string name="report_copy">Sao chép</string>
     <string name="report_open_github">Mở trên GitHub</string>
     <string name="report_send">Gửi</string>
@@ -1777,6 +1824,7 @@
     <string name="whats_new_in_this_version">Trong phiên bản này</string>
     <string name="whats_new_more">và %1$d mục khác</string>
     <string name="whats_new_empty">Không có gì để hiển thị cho bản dựng này.</string>
+    <string name="whats_new_on_pc">Trên PC</string>
     <string name="whats_new_release_notes">Ghi chú phát hành trên GitHub</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Cuộc gọi từ máy tính</string>
@@ -1813,7 +1861,6 @@
     <string name="report_reply_action">Trả lời</string>
     <string name="report_reply_hint">Câu trả lời của bạn</string>
     <string name="report_who_you">Bạn</string>
-    <string name="report_who_other">Một người gặp cùng vấn đề</string>
     <string name="report_reply_not_sent">Câu trả lời của bạn chưa được gửi</string>
     <string name="report_reply_limited">Đã đạt số câu trả lời tối đa hôm nay. Hãy thử lại vào ngày mai.</string>
     <string name="report_reply_refused">Báo cáo này không còn nhận câu trả lời.</string>
@@ -1829,7 +1876,7 @@
     <string name="your_reports_on_github">Trên GitHub</string>
     <string name="your_reports_load_failed">Không tải được phản hồi. Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="your_reports_no_answers">Chưa có phản hồi. Bạn sẽ nhận thông báo khi có.</string>
-    <string name="your_reports_reply_on_github">Báo cáo này được gửi trước khi có tính năng trả lời từ NectarLink, nên hãy trả lời trên GitHub.</string>
+    <string name="your_reports_reply_on_github">Báo cáo này không nhận trả lời từ NectarLink, nên hãy trả lời trên GitHub.</string>
     <string name="your_reports_reply_sent">Đã gửi. Câu trả lời đã có trong báo cáo.</string>
     <string name="your_reports_sending">Đang gửi</string>
     <string name="your_reports_send">Gửi</string>
@@ -1867,26 +1914,30 @@
     <string name="action_chat">Trò chuyện</string>
     <string name="channel_chat">Trò chuyện</string>
     <string name="chat_you">Bạn</string>
-    <string name="chat_empty">Nhập ghi chú và nó sẽ hiện trên %1$s.</string>
-    <string name="chat_composer_hint">Ghi chú</string>
-    <string name="chat_composer_label">Ghi chú gửi %1$s</string>
+    <string name="chat_empty">Nhập tin nhắn và nó sẽ hiện trên %1$s.</string>
+    <string name="chat_composer_hint">Nhắn tin cho %1$s</string>
+    <string name="chat_composer_label">Tin nhắn gửi %1$s</string>
     <string name="chat_send">Gửi</string>
     <string name="chat_save">Lưu</string>
-    <string name="chat_editing">Đang sửa ghi chú</string>
-    <string name="chat_offline">Kết nối với %1$s để gửi ghi chú.</string>
-    <string name="chat_too_old">Cập nhật NectarLink trên %1$s để gửi ghi chú.</string>
-    <string name="chat_too_long">Ghi chú có tối đa %1$d ký tự.</string>
+    <string name="chat_editing">Đang sửa tin nhắn</string>
+    <string name="chat_offline">Kết nối với %1$s để gửi tin nhắn.</string>
+    <string name="chat_too_old">Cập nhật NectarLink trên %1$s để gửi tin nhắn.</string>
+    <string name="chat_too_long">Tin nhắn có tối đa %1$d ký tự.</string>
     <string name="chat_not_connected">%1$s chưa được kết nối.</string>
     <string name="chat_action_copy">Sao chép</string>
     <string name="chat_action_edit">Sửa</string>
     <string name="chat_action_delete">Xóa</string>
-    <string name="chat_delete_title">Xóa ghi chú này?</string>
+    <string name="chat_delete_title">Xóa tin nhắn này?</string>
     <string name="chat_delete_text">Ghi chú cũng bị xóa trên %1$s.</string>
     <string name="chat_delete_text_offline">%1$s chưa được kết nối nên ghi chú vẫn còn ở đó.</string>
     <string name="chat_note_mine">Bạn, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Tùy chọn ghi chú</string>
-    <string name="chat_earlier">Ghi chú trước đó</string>
+    <string name="chat_note_options">Tùy chọn tin nhắn</string>
+    <string name="chat_earlier">Tin nhắn trước đó</string>
+    <string name="chat_new_below">Tin nhắn mới</string>
+    <string name="chat_clear">Xóa cuộc trò chuyện</string>
+    <string name="chat_clear_title">Xóa nội dung cuộc trò chuyện này?</string>
+    <string name="chat_clear_text">Tin nhắn trên điện thoại này sẽ bị xóa. %1$s giữ lại tin nhắn của nó, và các tệp vẫn còn.</string>
     <string name="chat_attach">Đính kèm</string>
     <string name="chat_attach_media">Ảnh và video</string>
     <string name="chat_attach_files">Tệp</string>
@@ -1901,12 +1952,14 @@
     <string name="chat_action_open_with">Mở bằng</string>
     <string name="chat_viewer_cant_show">Không thể hiển thị ảnh này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
     <string name="chat_video_cant_play">Không thể phát video này ở đây. Chọn Mở bằng để xem trong ứng dụng khác.</string>
-    <string name="timeline_filter_notes">Ghi chú</string>
+    <string name="timeline_filter_notes">Tin nhắn</string>
     <string name="links_device_toggle">Mở liên kết của thiết bị đó tại đây</string>
     <string name="links_device_toggle_hint">Liên kết gửi từ %1$s sẽ mở trong trình duyệt của điện thoại này.</string>
     <string name="links_off_on_pc">Việc mở liên kết từ điện thoại này đã tắt trên %1$s.</string>
     <string name="share_confirm_link">Mở liên kết này trên %1$s?</string>
     <string name="share_confirm_text">Sao chép văn bản này sang %1$s?</string>
+    <string name="share_pick_text">Sao chép văn bản này sang PC nào?</string>
+    <string name="share_to_all">Tất cả</string>
     <string name="share_confirm_send">Gửi</string>
     <string name="settings_open_shared_files">Mở tệp được chia sẻ từ PC</string>
     <string name="settings_open_shared_files_hint">Ảnh hoặc tài liệu PC chuyển sang sẽ mở ngay khi đến. Khi tắt, chạm vào thông báo để mở.</string>
@@ -1920,7 +1973,7 @@
     <string name="app_quit_confirm_action">Thoát</string>
     <string name="proximity_section_title">Khi bạn không ở gần %1$s</string>
     <string name="proximity_notify_title">Ẩn thông báo khi tôi đi vắng</string>
-    <string name="proximity_notify_hint">%1$s chỉ nhận thông báo của bạn khi điện thoại này ở gần. Những gì đến trong lúc đó sẽ hiện trong nguồn tin khi bạn quay lại, không có cửa sổ bật lên.</string>
+    <string name="proximity_notify_hint">%1$s chỉ nhận thông báo, tin nhắn mới, cuộc gọi và ảnh của bạn khi điện thoại này ở gần. Những gì đến trong lúc đó sẽ hiện ở đó khi bạn quay lại, không có cửa sổ bật lên.</string>
     <string name="proximity_control_title">Chỉ phản chiếu và điều khiển khi tôi ở gần</string>
     <string name="proximity_control_hint">Phản chiếu màn hình, cửa sổ ứng dụng, điều khiển từ %1$s và duyệt tệp cần điện thoại này ở gần. Nếu bạn đi xa, chúng sẽ dừng. Tìm điện thoại vẫn hoạt động.</string>
     <string name="proximity_clipboard_title">Chỉ đồng bộ bộ nhớ tạm khi tôi ở gần</string>
@@ -1952,6 +2005,9 @@
     <string name="proximity_ask_camera">%1$s muốn dùng camera của bạn, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="proximity_ask_microphone">%1$s muốn dùng micrô của bạn, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="proximity_ask_storage">%1$s muốn duyệt tệp của bạn, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
+    <string name="proximity_ask_photos">%1$s muốn mở ảnh của bạn, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
+    <string name="proximity_ask_texts">%1$s muốn gửi hoặc xóa tin nhắn, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
+    <string name="proximity_ask_dial">%1$s muốn gọi điện, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="proximity_ask_photo_delete">%1$s muốn xóa ảnh, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="proximity_ask_phone_toggle">%1$s muốn thay đổi cài đặt của điện thoại này, nhưng điện thoại này không biết mình có ở gần không. Cho phép một lần?</string>
     <string name="channel_proximity_asks">Yêu cầu thay đổi giới hạn khi vắng mặt</string>
@@ -1978,9 +2034,9 @@
     <string name="home_size_large">Lớn</string>
     <string name="home_make_smaller">Thu nhỏ</string>
     <string name="home_make_larger">Phóng lớn</string>
-    <string name="home_move_up">Chuyển lên</string>
-    <string name="home_move_down">Chuyển xuống</string>
     <string name="home_hide">Ẩn</string>
+    <string name="home_move_card_up">Chuyển %1$s lên</string>
+    <string name="home_move_card_down">Chuyển %1$s xuống</string>
     <string name="home_hide_from_home">Ẩn khỏi Trang chủ</string>
     <string name="home_add">Thêm</string>
     <string name="home_choose_items">Chọn mục hiển thị</string>
@@ -1992,17 +2048,25 @@
     <string name="home_gallery_on_home">Trên Trang chủ</string>
     <string name="home_gallery_all_added">Tất cả thẻ đã có trên Trang chủ.</string>
     <string name="home_card_new">Mới</string>
+    <string name="home_card_desc_pc">PC của bạn, cùng những việc bạn làm nhiều nhất: Điều khiển PC, Gửi tệp và Gửi bảng nhớ tạm.</string>
+    <string name="home_pc_options">Tùy chọn cho %1$s</string>
+    <string name="home_wake_pc">Đánh thức PC</string>
+    <string name="home_send_later">Gửi sau</string>
+    <string name="home_tile_pc_files">Tệp PC</string>
+    <string name="home_tile_power">Nguồn</string>
+    <string name="home_status_battery">Pin %1$d%%</string>
+    <string name="home_status_battery_charging">Pin %1$d%%, đang sạc</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Thiết bị</string>
-    <string name="home_card_control">Điều khiển</string>
-    <string name="home_card_send">Gửi</string>
+    <string name="home_card_control">Dùng điện thoại này làm</string>
+    <string name="home_card_send">Tệp và trò chuyện</string>
     <string name="home_card_sound">Âm thanh</string>
     <string name="home_card_system_power">Hệ thống &amp; nguồn</string>
     <string name="home_card_desc_now_playing">Phát, tạm dừng và chọn nơi phát nhạc.</string>
-    <string name="home_card_desc_control">Điều khiển PC, Deck, Đồng hồ để bàn và Webcam.</string>
-    <string name="home_card_desc_send">Gửi tệp, thư mục, bảng nhớ tạm, duyệt tệp PC và Trò chuyện.</string>
+    <string name="home_card_desc_control">Deck, đồng hồ để bàn, webcam và máy ghi âm cho PC.</string>
+    <string name="home_card_desc_send">Gửi một thư mục, xem tệp trên PC, trò chuyện và đổ chuông PC.</string>
     <string name="home_card_desc_sound">Điện thoại làm loa, micrô và âm lượng PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, ghi âm, Đổ chuông PC, Khóa và nguồn.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, khóa, mở khóa và nguồn.</string>
     <string name="home_card_desc_localsend">Gửi tệp tới thiết bị LocalSend ở gần.</string>
     <string name="home_card_desc_clipboard">Những gì bạn sao chép trên hai thiết bị.</string>
     <string name="home_card_desc_timeline">Những gì mới chia sẻ giữa các thiết bị.</string>
@@ -2171,6 +2235,25 @@
     <string name="settings_away_page_title">Khi bạn rời đi</string>
     <string name="settings_away_intro">Cho %1$s. Điện thoại tự biết khi bạn ở gần và giữ các giới hạn này.</string>
     <string name="settings_device_intro">Những gì %1$s được làm trên điện thoại này.</string>
+    <string name="settings_device_access">Những gì PC có thể dùng</string>
+    <string name="device_use_notifications">Thông báo</string>
+    <string name="device_use_notifications_hint">Hiện thông báo của điện thoại này ở đó để đọc, trả lời và xóa.</string>
+    <string name="device_use_messages">Tin nhắn</string>
+    <string name="device_use_messages_hint">Đọc và gửi tin nhắn văn bản của điện thoại này, kể cả mã đăng nhập.</string>
+    <string name="device_use_calls">Cuộc gọi</string>
+    <string name="device_use_calls_hint">Hiện cuộc gọi và nhật ký cuộc gọi, đồng thời gọi, trả lời và kết thúc cuộc gọi.</string>
+    <string name="device_use_contacts">Danh bạ</string>
+    <string name="device_use_contacts_hint">Đọc tên, số điện thoại và ảnh.</string>
+    <string name="device_use_photos">Ảnh và video</string>
+    <string name="device_use_photos_hint">Hiện và sao chép thư viện ảnh và hình nền, đồng thời có thể chuyển ảnh vào thùng rác của điện thoại này.</string>
+    <string name="device_use_screen">Màn hình và cửa sổ ứng dụng</string>
+    <string name="device_use_screen_hint">PC có thể hiện màn hình và ứng dụng của điện thoại này, phát âm thanh và điều khiển chúng.</string>
+    <string name="device_use_camera">Máy ảnh</string>
+    <string name="device_use_camera_hint">Dùng điện thoại này làm webcam. Điện thoại sẽ hỏi mỗi lần, trừ khi bạn chọn khác ở bên dưới.</string>
+    <string name="device_use_quick_settings">Cài đặt nhanh</string>
+    <string name="device_use_quick_settings_hint">Hiện và thay đổi âm lượng, Không làm phiền, độ sáng và các mục tương tự.</string>
+    <string name="device_use_media">Media</string>
+    <string name="device_use_media_hint">Mỗi thiết bị hiện nội dung đang phát trên thiết bị kia và có thể điều khiển nó.</string>
     <string name="settings_device_files">Tệp</string>
     <string name="settings_device_mic_camera">Micrô và camera</string>
     <string name="settings_device_clipboard_links">Bảng nhớ tạm và liên kết</string>
