@@ -79,12 +79,36 @@ impl Node {
         crate::storage::start_save(&self.shared, &session, path.into(), save_dir, max_size).await
     }
 
-    /// Active and recent background storage-save transfers, newest first.
+    /// Copies the file `path` on a connected device into the local file `dest`,
+    /// which is there only when all of it arrived.
+    pub async fn storage_download(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        dest: std::path::PathBuf,
+    ) -> Result<crate::StorageReadMeta> {
+        let session = self.connected(&peer)?;
+        crate::storage::download(&self.shared, &session, path.into(), dest).await
+    }
+
+    /// Starts copying the local file `source` to `path` on a connected phone in
+    /// the background, reported and controlled like [`Node::storage_save`].
+    pub async fn storage_upload(
+        &self,
+        peer: DeviceId,
+        path: impl Into<String>,
+        source: std::path::PathBuf,
+    ) -> Result<crate::StorageSaveStarted> {
+        let session = self.connected(&peer)?;
+        crate::storage::start_upload(&self.shared, &session, path.into(), source).await
+    }
+
+    /// Active and recent background storage copies, both ways, newest first.
     pub fn storage_save_transfers(&self) -> Vec<crate::Transfer> {
         self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).saves()
     }
 
-    /// One active or recent background storage-save transfer by ID.
+    /// One active or recent background storage copy by ID.
     pub fn storage_save_transfer(&self, id: &str) -> Option<crate::Transfer> {
         self.shared.storage.lock().unwrap_or_else(|e| e.into_inner()).save(id)
     }
@@ -119,6 +143,7 @@ impl Node {
             crate::FileSource::Path(source.to_path_buf()),
             None,
             stop_after,
+            None,
         )
         .await
     }

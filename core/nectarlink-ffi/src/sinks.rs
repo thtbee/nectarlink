@@ -741,6 +741,9 @@ impl core::Platform for PlatformAdapter {
         let outgoing = file_to_send(file.source).map_err(|e| core::StorageError::Failed(e.to_string()))?;
         Ok(core::StorageReadFile { source: outgoing.source, size: file.size, modified: file.modified })
     }
+    fn storage_staging_dir(&self, path: &str) -> Option<std::path::PathBuf> {
+        self.0.storage_staging_dir(path.to_owned()).map(Into::into)
+    }
     fn storage_write(
         &self,
         path: &str,

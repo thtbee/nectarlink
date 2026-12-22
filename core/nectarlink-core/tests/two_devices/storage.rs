@@ -75,6 +75,39 @@ async fn a_read_that_breaks_off_isnt_taken_for_a_whole_file() {
     assert_eq!(bytes.len(), 40);
 }
 
+/// A whole file, or nothing at the place it was to go.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_downloads_a_pcs_file_whole() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_READ]).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    let shared = tempfile::tempdir().unwrap();
+    let payload = data(3 * 1024 * 1024 + 17, 5);
+    std::fs::write(shared.path().join("big.bin"), &payload).unwrap();
+    std::fs::write(shared.path().join("empty.txt"), b"").unwrap();
+    *pc.platform.storage.lock().unwrap() = Some(FolderStorage::new(shared.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let pc_id = pc.node.device_id();
+    pc.node.set_device_toggle(phone.node.device_id(), "pc_folders", true).unwrap();
+
+    let into = tempfile::tempdir().unwrap();
+    let dest = into.path().join("new folder").join("big.bin");
+    with_timeout("download", phone.node.storage_download(pc_id, "big.bin", dest.clone())).await.unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), payload);
+    let empty = into.path().join("empty.txt");
+    with_timeout("empty", phone.node.storage_download(pc_id, "empty.txt", empty.clone())).await.unwrap();
+    assert_eq!(std::fs::read(&empty).unwrap(), b"");
+
+    let missing = into.path().join("missing.bin");
+    assert!(phone.node.storage_download(pc_id, "missing.bin", missing.clone()).await.is_err());
+    assert!(!missing.exists());
+    pc.platform.storage_missing.store(60, std::sync::atomic::Ordering::Relaxed);
+    let cut = into.path().join("cut.bin");
+    assert!(phone.node.storage_download(pc_id, "big.bin", cut.clone()).await.is_err());
+    assert!(!cut.exists(), "no part of a file is left as the file");
+}
+
 /// Each device needs its own switch on the PC, and the app hears once about
 /// one that asked without it.
 #[tokio::test(flavor = "multi_thread")]

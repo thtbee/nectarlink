@@ -58,6 +58,9 @@ const CHUNK_SIZE: usize = 64 * 1024;
 /// The code a `storage/read` stream is reset with when it ends before the
 /// length its meta promised.
 const READ_BROKE_OFF: u32 = 1;
+/// How much of a file is gathered before it's written: the network brings a
+/// packet at a time, and each write is a trip to a blocking thread.
+const WRITE_PIECE: usize = 1024 * 1024;
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
@@ -96,7 +99,8 @@ pub struct StorageReadFile {
     pub modified: i64,
 }
 
-/// A background copy of a phone shared-storage file started by [`crate::Node::storage_save`].
+/// A background copy of a file from or to a phone's shared storage, started by
+/// [`crate::Node::storage_save`] or [`crate::Node::storage_upload`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StorageSaveStarted {
     pub transfer_id: String,
@@ -829,7 +833,15 @@ impl Writing {
 
 impl Drop for Writing {
     fn drop(&mut self) {
-        WRITING.lock().unwrap_or_else(|e| e.into_inner()).retain(|p| *p != self.0);
+        let mut writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+        writing.retain(|p| *p != self.0);
+        // The staging folders go with the last file in them. Taking a file
+        // comes before making its folder, so none in use is removed.
+        for dir in self.0.ancestors().skip(1).take(2) {
+            if writing.iter().any(|p| p.starts_with(dir)) || std::fs::remove_dir(dir).is_err() {
+                break;
+            }
+        }
     }
 }
 
@@ -845,7 +857,7 @@ fn staging_id(id: &str) -> String {
     out
 }
 
-fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
+fn staging_file_path(staging: &Path, peer: &DeviceId, offer: &StorageWriteOffer) -> PathBuf {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     offer.path.hash(&mut hasher);
@@ -853,11 +865,13 @@ fn staging_file_path(shared: &Shared, peer: &DeviceId, offer: &StorageWriteOffer
     offer.modified.hash(&mut hasher);
     offer.blake3.as_deref().unwrap_or("").hash(&mut hasher);
     let path_hash = hasher.finish();
-    shared
-        .incoming_dir()
-        .join("storage")
-        .join(peer.to_string())
-        .join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
+    staging.join(peer.to_string()).join(format!("{}-{path_hash:016x}.part", staging_id(&offer.id)))
+}
+
+/// Writes what arrived but wasn't written yet, so a retry goes on after it.
+async fn keep_piece(file: &mut tokio::fs::File, piece: &[u8]) {
+    let _ = file.write_all(piece).await;
+    let _ = file.flush().await;
 }
 
 /// Serves an incoming `storage/write` stream on the phone (`docs/protocol/storage.md` §4.2).
@@ -903,7 +917,16 @@ pub(crate) async fn serve_write(
         return;
     }
 
-    let part_path = staging_file_path(&shared, &peer, &offer);
+    // Beside where it goes when the platform knows a place there: putting the
+    // file in its place is a rename then, and needs no room for a second copy.
+    let platform = shared.platform.clone();
+    let path = offer.path.clone();
+    let staging = tokio::task::spawn_blocking(move || platform.storage_staging_dir(&path))
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| shared.incoming_dir().join("storage"));
+    let part_path = staging_file_path(&staging, &peer, &offer);
     // Held to the end: resuming, writing, checking and saving are one.
     let Some(_writing) = Writing::take(&part_path) else {
         let reply = Envelope::error(ErrorCode::Busy, "this file is already being written").reply_to(env.id);
@@ -962,11 +985,15 @@ pub(crate) async fn serve_write(
         return;
     }
 
+    // The digest is worked out as the file arrives. One that goes on from an
+    // earlier try is read whole at the end instead.
+    let mut hasher = (have == 0 && offer.blake3.is_some()).then(blake3::Hasher::new);
+    let mut piece: Vec<u8> = Vec::new();
     let mut received = have;
     while received < offer.size {
         let read = tokio::select! {
             () = active.cancel.cancelled() => {
-                let _ = file.flush().await;
+                keep_piece(&mut file, &piece).await;
                 return;
             }
             read = tokio::time::timeout(STREAM_TIMEOUT, recv.read_chunk(CHUNK_SIZE)) => read,
@@ -986,18 +1013,29 @@ pub(crate) async fn serve_write(
                     let _ = send.finish();
                     return;
                 }
-                if file.write_all(&chunk).await.is_err() {
+                piece.extend_from_slice(&chunk);
+                received = next;
+                if piece.len() < WRITE_PIECE && received < offer.size {
+                    continue;
+                }
+                if let Some(hasher) = hasher.as_mut() {
+                    hasher.update(&piece);
+                }
+                if file.write_all(&piece).await.is_err() {
                     let _ = file.flush().await;
                     let reply = Envelope::error(ErrorCode::Busy, "write failed");
                     let _ = write_frame(&mut send, &reply.to_cbor()).await;
                     let _ = send.finish();
                     return;
                 }
-                received = next;
+                piece.clear();
             }
-            Ok(Ok(None)) => break,
+            Ok(Ok(None)) => {
+                keep_piece(&mut file, &piece).await;
+                break;
+            }
             _ => {
-                let _ = file.flush().await;
+                keep_piece(&mut file, &piece).await;
                 return;
             }
         }
@@ -1014,16 +1052,20 @@ pub(crate) async fn serve_write(
     }
 
     if let Some(expected) = offer.blake3.clone() {
-        let check_path = part_path.clone();
-        let ok = tokio::task::spawn_blocking(move || {
-            std::fs::File::open(&check_path)
-                .and_then(crate::transfer::hash_whole_file)
-                .map(|(_, _, actual)| actual.eq_ignore_ascii_case(&expected))
-        })
-        .await
-        .ok()
-        .and_then(std::result::Result::ok)
-        .unwrap_or(false);
+        let ok = if let Some(hasher) = hasher {
+            hasher.finalize().to_hex().eq_ignore_ascii_case(&expected)
+        } else {
+            let check_path = part_path.clone();
+            tokio::task::spawn_blocking(move || {
+                std::fs::File::open(&check_path)
+                    .and_then(crate::transfer::hash_whole_file)
+                    .map(|(_, _, actual)| actual.eq_ignore_ascii_case(&expected))
+            })
+            .await
+            .ok()
+            .and_then(std::result::Result::ok)
+            .unwrap_or(false)
+        };
         if !ok {
             let _ = tokio::fs::remove_file(&part_path).await;
             let reply = Envelope::error(ErrorCode::BadMessage, "blake3 integrity check failed");
