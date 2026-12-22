@@ -29,8 +29,9 @@ use tokio::io::{AsyncWrite, AsyncWriteExt};
 use super::{STALL_TIMEOUT, copy_inspected};
 
 /// Files and folders one folder may hold to be offered; past this it would
-/// take long to walk and longer to unpack on a phone.
-pub(super) const MAX_ENTRIES: usize = 100_000;
+/// take long to walk and longer to unpack on a phone. Fewer in tests, which
+/// make a folder past it.
+pub(super) const MAX_ENTRIES: usize = if cfg!(test) { 200 } else { 100_000 };
 /// The most a folder holds, all files together, to be read for its CRCs
 /// before it's sent.
 pub(super) const SMALL_FOLDER: u64 = 1 << 30;

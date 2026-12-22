@@ -327,9 +327,19 @@ async fn a_get_after_a_head_reuses_the_zip_while_nothing_changed() {
 #[test]
 fn folders_too_big_to_walk_are_said_so() {
     let dir = tempfile::tempdir().unwrap();
-    let (scanned, rejected) = scan(&[dir.path().join("nowhere")]);
-    assert!(scanned.is_empty());
-    assert_eq!(rejected[0].why, NotOffered::Unreadable);
+    let (big, fits) = (dir.path().join("big"), dir.path().join("fits"));
+    for (folder, files) in [(&big, MAX_FOLDER_ENTRIES + 1), (&fits, MAX_FOLDER_ENTRIES / 2)] {
+        std::fs::create_dir(folder).unwrap();
+        for i in 0..files {
+            std::fs::write(folder.join(i.to_string()), b"").unwrap();
+        }
+    }
+    let (scanned, rejected) = scan(&[big, dir.path().join("nowhere"), fits]);
+    assert_eq!(scanned.len(), 1, "a smaller folder is offered");
+    assert_eq!(
+        rejected.iter().map(|r| r.why).collect::<Vec<_>>(),
+        [NotOffered::TooMany, NotOffered::Unreadable]
+    );
 }
 
 #[test]
