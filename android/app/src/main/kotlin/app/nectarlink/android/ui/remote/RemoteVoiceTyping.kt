@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 
@@ -243,10 +242,8 @@ internal fun VoiceTypingBar(
         }
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
+    val permissionLauncher = rememberPermissionRequest { grants ->
+        if (grants[Manifest.permission.RECORD_AUDIO] == true) {
             startRecognition()
         } else {
             state = DictateState.Error(DictateError.PermissionNeeded)
@@ -355,7 +352,7 @@ internal fun VoiceTypingBar(
                             ) {
                                 startRecognition()
                             } else {
-                                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                permissionLauncher.ask(Manifest.permission.RECORD_AUDIO)
                             }
                             true
                         }
@@ -384,7 +381,7 @@ internal fun VoiceTypingBar(
                                         val ev = awaitPointerEvent()
                                         if (ev.changes.none { it.pressed }) break
                                     }
-                                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    permissionLauncher.ask(Manifest.permission.RECORD_AUDIO)
                                 } else {
                                     startRecognition()
                                     while (true) {

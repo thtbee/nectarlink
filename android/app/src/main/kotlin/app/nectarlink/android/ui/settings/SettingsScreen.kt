@@ -232,7 +232,7 @@ internal fun SettingsScreen(
     var confirmQuit by remember { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var renamed by remember { mutableIntStateOf(0) }
-    val permissions = rememberPermissionRequests(onAccessChanged)
+    val permissions = rememberPermissionRequests()
     val elevatedState by Elevated.state.collectAsStateWithLifecycle()
     val elevatedRunning = state.elevated || state.hideElevated
     val rowContext = rememberRowContext(state)

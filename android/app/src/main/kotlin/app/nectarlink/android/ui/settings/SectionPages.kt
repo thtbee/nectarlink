@@ -51,7 +51,8 @@ import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.PcPenPrefs
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.PermissionPrompts
+import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 
 /** A page of Settings, by what it is: a section, a device, or a page of its own. */
@@ -238,11 +239,8 @@ private fun ClipboardPage(env: SettingsEnv) {
 private fun SettingsCardScope.ScreenshotsRow(env: SettingsEnv) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(PhoneClipboard.screenshotSyncSince(context) != Long.MAX_VALUE) }
-    var hasAccess by remember(env.state.photoAccess, env.state.photoPartialAccess) { mutableStateOf(RecentPhotos.hasImageAccess(context)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        hasAccess = RecentPhotos.hasImageAccess(context)
-        env.onAccessChanged()
-    }
+    val answers by PermissionPrompts.answers.collectAsStateWithLifecycle()
+    val hasAccess = remember(env.state.photoAccess, env.state.photoPartialAccess, answers) { RecentPhotos.hasImageAccess(context) }
     SwitchRow(
         key = SettingRow.CLIP_SCREENSHOTS.key,
         title = stringResource(R.string.settings_clipboard_screenshots),
@@ -251,12 +249,12 @@ private fun SettingsCardScope.ScreenshotsRow(env: SettingsEnv) {
         onCheckedChange = {
             enabled = it
             PhoneClipboard.setScreenshotSync(context, it)
-            if (it && !hasAccess) ask.launchDisclosed(context, RecentPhotos.imagePermissions)
+            if (it && !hasAccess) askDisclosed(context, RecentPhotos.imagePermissions)
         },
         note = if (enabled && !hasAccess) {
             {
                 NeedsPermissionLine(stringResource(R.string.settings_needs_photos))
-                TextButton(onClick = { ask.launchDisclosed(context, RecentPhotos.imagePermissions) }) {
+                TextButton(onClick = { askDisclosed(context, RecentPhotos.imagePermissions) }) {
                     Text(stringResource(R.string.action_allow))
                 }
             }

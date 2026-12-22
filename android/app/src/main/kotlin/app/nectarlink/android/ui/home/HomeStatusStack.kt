@@ -2,8 +2,6 @@
 package app.nectarlink.android.ui.home
 
 import android.text.format.DateUtils
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +33,7 @@ import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.proximity.ProximityPrompts
 import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
 import app.nectarlink.android.usb.AdbState
 import app.nectarlink.android.webcam.WebcamRequest
@@ -429,15 +428,11 @@ internal fun LazyListScope.homeSetupStack(
     }
     if (!ui.access.localNetwork) {
         item(key = "local_network_setup", contentType = "setup") {
-            val context = LocalContext.current
-            val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                onAccessChanged()
-                if (!granted) openAppDetailsSettings(context)
-            }
+            val ask = rememberPermissionRequest { onAccessChanged() }
             SetupCard(
                 stringResource(R.string.local_network_title),
                 stringResource(R.string.local_network_text),
-            ) { ask.launch(LocalNetwork.PERMISSION) }
+            ) { ask.ask(LocalNetwork.PERMISSION) }
         }
     }
     if (ui.access.remoteInputRequested && !ui.access.inputAccess && !ui.access.elevated && !ui.access.assistBlocked) {

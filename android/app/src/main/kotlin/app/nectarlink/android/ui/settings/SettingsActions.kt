@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +19,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.Disclosures
-import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.askDisclosed
 
 internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -111,18 +109,11 @@ internal class PermissionRequests(
     }
 }
 
-/**
- * [PermissionRequests] for this screen. A prompt Android won't show again (every answer
- * no) opens the app's own page in Android's settings instead.
- */
+/** [PermissionRequests] for this screen. */
 @Composable
-internal fun rememberPermissionRequests(onAccessChanged: () -> Unit): PermissionRequests {
+internal fun rememberPermissionRequests(): PermissionRequests {
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        onAccessChanged()
-        if (grants.isNotEmpty() && grants.values.none { it }) openAppInfoSettings(context)
-    }
-    return androidx.compose.runtime.remember(context, launcher) {
-        PermissionRequests(context) { permissions -> launcher.launchDisclosed(context, permissions) }
+    return androidx.compose.runtime.remember(context) {
+        PermissionRequests(context) { permissions -> askDisclosed(context, permissions) }
     }
 }

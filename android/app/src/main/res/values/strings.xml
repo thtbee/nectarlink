@@ -14,6 +14,8 @@
     <string name="pair_show_qr_desc">Pairing code for another phone or tablet</string>
     <string name="action_show_code">Pair a phone or tablet instead</string>
     <string name="pair_scan_hint">On your PC, open NectarLink. Point the camera at the code it shows. Another phone or tablet shows its code under Pair a phone or tablet.</string>
+    <string name="pair_code_failed">Couldn\'t make a code.</string>
+    <string name="pair_camera_failed">Couldn\'t open the camera. You can use Pair nearby instead.</string>
     <string name="pair_nearby_title">Pair nearby</string>
     <string name="pair_nearby_hint">On your PC, open NectarLink and keep its pairing screen open. It shows up here.</string>
     <string name="pair_looking">Looking for PCs…</string>
@@ -308,6 +310,7 @@
     <string name="action_try_again">Try again</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_allow_camera">Allow camera</string>
+    <string name="permission_in_settings">Android won\'t ask again. You can allow it here, under Permissions.</string>
     <string name="action_ring_pc">Ring PC</string>
     <string name="action_stop_ringing">Stop ringing</string>
     <string name="action_stop_service">Turn off</string>

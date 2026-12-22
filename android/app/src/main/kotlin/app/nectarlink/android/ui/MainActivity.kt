@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                     )
                     // What's shared, before Android's own prompt for it (Google Play build).
                     disclosure?.let { DisclosureHost(it) }
+                    PermissionPromptHost(core::refreshNotificationAccess)
                     if (prompt == StartupPrompt.DailyCount) {
                         PrivacyChoice(R.string.settings_daily_count_title, R.string.settings_daily_count_body) {
                             Reports.setDailyCount(this@MainActivity, it)

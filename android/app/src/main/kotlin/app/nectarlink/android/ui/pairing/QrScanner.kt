@@ -3,8 +3,6 @@ package app.nectarlink.android.ui.pairing
 
 import android.Manifest
 import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -37,9 +35,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.rememberPermissionRequest
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -66,8 +66,13 @@ fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
         )
     }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    LaunchedEffect(Unit) { if (!granted) request.launch(Manifest.permission.CAMERA) }
+    val request = rememberPermissionRequest { granted = it[Manifest.permission.CAMERA] == true }
+    LaunchedEffect(Unit) { if (!granted) request.askQuietly(Manifest.permission.CAMERA) }
+    // Allowed in Android's settings, which Allow camera opens once Android stopped asking.
+    LifecycleResumeEffect(Unit) {
+        granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        onPauseOrDispose {}
+    }
 
     if (granted) {
         CameraPreview(onLink, modifier)
@@ -84,7 +89,7 @@ fun QrScanner(onLink: (String) -> Unit, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            Button(onClick = { request.launch(Manifest.permission.CAMERA) }, modifier = Modifier.padding(top = 12.dp)) {
+            Button(onClick = { request.ask(Manifest.permission.CAMERA) }, modifier = Modifier.padding(top = 12.dp)) {
                 Text(stringResource(R.string.action_allow_camera))
             }
         }
@@ -96,6 +101,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnLink by rememberUpdatedState(onLink)
+    var failed by remember { mutableStateOf(false) }
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
     DisposableEffect(lifecycleOwner) {
@@ -109,7 +115,11 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
             if (disposed.get()) return@addListener
-            val provider = runCatching { providerFuture.get() }.getOrNull() ?: return@addListener
+            val provider = runCatching { providerFuture.get() }.getOrNull()
+            if (provider == null) {
+                failed = true
+                return@addListener
+            }
             if (disposed.get()) return@addListener
             val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
             val analysis = ImageAnalysis.Builder()
@@ -135,6 +145,7 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
             }.recoverCatching {
                 provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
             }
+            failed = bound.isFailure
             if (bound.isSuccess) {
                 boundProvider = provider
                 boundPreview = preview
@@ -158,8 +169,16 @@ private fun CameraPreview(onLink: (String) -> Unit, modifier: Modifier) {
         }
     }
 
-    Box(modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         AndroidView(factory = { previewView.detached() }, modifier = Modifier.fillMaxSize())
+        if (failed) {
+            Text(
+                stringResource(R.string.pair_camera_failed),
+                modifier = Modifier.padding(24.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
