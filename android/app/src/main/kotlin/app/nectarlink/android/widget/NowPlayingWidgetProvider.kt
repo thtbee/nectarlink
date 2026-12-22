@@ -30,6 +30,14 @@ class NowPlayingWidgetProvider : BloomWidget() {
             views.setOnClickPendingIntent(R.id.np_source, Widgets.pcPicker(context, id))
             views.setContentDescription(R.id.np_source, context.getString(R.string.widget_choose_pc))
         }
+        // A finger's height around the small line that picks the PC, where there's room for it.
+        val pad = when {
+            !several -> 0
+            Widgets.heightDp(options) >= ROOMY_DP -> 16
+            else -> 6
+        }
+        val padPx = (pad * context.resources.displayMetrics.density).toInt()
+        views.setViewPadding(R.id.np_source, 0, padPx, 0, padPx)
         val media = if (pc?.online == true) {
             (context.applicationContext as? NectarlinkApplication)?.core?.pcMedia?.summaries?.value?.get(pc.id)
         } else {
@@ -114,5 +122,8 @@ class NowPlayingWidgetProvider : BloomWidget() {
         /** The art well's size in the layout. */
         const val ART_DP = 72f
         const val ART_PX = 216
+
+        /** From this height the text column has room for a 48dp line. */
+        const val ROOMY_DP = 160
     }
 }

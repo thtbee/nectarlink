@@ -2792,7 +2792,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Locks a PC, or puts it to sleep; says how it went. */
-    fun pcPower(id: String, sleep: Boolean) {
+    fun pcPower(id: String, sleep: Boolean, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2803,7 +2803,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -2824,7 +2824,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Shuts a PC down (D372); says how it went. */
-    fun pcShutdown(id: String) {
+    fun pcShutdown(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2835,7 +2835,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -2872,7 +2872,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Hibernates a PC that can (#355); says how it went. */
-    fun pcHibernate(id: String) {
+    fun pcHibernate(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -2883,7 +2883,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
