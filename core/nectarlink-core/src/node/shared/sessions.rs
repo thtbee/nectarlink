@@ -249,12 +249,18 @@ impl Shared {
     }
 
     pub(in crate::node) fn start_supervisor(self: &Arc<Self>, peer: DeviceId) {
+        self.start_supervisor_after(peer, false);
+    }
+
+    /// Starts keeping `peer` connected, after a change on this device alone
+    /// (`own_change`, [`DialView::own_change`]) or on both.
+    pub(in crate::node) fn start_supervisor_after(self: &Arc<Self>, peer: DeviceId, own_change: bool) {
         let mut supervisors = lock(&self.supervisors);
         if supervisors.contains_key(&peer) {
             return;
         }
         let wake = Arc::new(Notify::new());
-        let own_change = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let own_change = Arc::new(std::sync::atomic::AtomicBool::new(own_change));
         let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let cancel = self.cancel.child_token();
         supervisors.insert(
