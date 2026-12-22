@@ -3,6 +3,7 @@ package app.nectarlink.android.media
 
 import android.media.MediaDataSource
 import java.io.IOException
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -68,6 +69,9 @@ class ChunkedReader(
             }
         } catch (e: RejectedExecutionException) {
             return -1
+        } catch (e: CancellationException) {
+            // Closed while waiting.
+            return -1
         } catch (e: ExecutionException) {
             forget(index)
             throw IOException("can't read the PC's file", e.cause)
@@ -90,10 +94,17 @@ class ChunkedReader(
         synchronized(chunks) { chunks.remove(index) }
     }
 
+    /**
+     * Lets go of whoever waits in [readAt], at once: a read already asking the PC can't be
+     * interrupted, and one behind it never starts any more, so neither would answer.
+     */
     fun close() {
         closed = true
         pool.shutdownNow()
-        synchronized(chunks) { chunks.clear() }
+        synchronized(chunks) {
+            chunks.values.forEach { it.cancel(true) }
+            chunks.clear()
+        }
     }
 
     companion object {
