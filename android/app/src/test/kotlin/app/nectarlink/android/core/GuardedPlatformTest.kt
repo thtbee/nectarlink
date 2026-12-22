@@ -5,7 +5,12 @@ import app.nectarlink.core.LinuxUnlockAttempt
 import app.nectarlink.core.MediaAction
 import app.nectarlink.core.MediaFailure
 import app.nectarlink.core.NotificationFailure
+import app.nectarlink.core.PhotoAlbum
+import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.Platform
+import app.nectarlink.core.ReadFailure
+import app.nectarlink.core.SmsMessage
+import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
@@ -45,6 +50,10 @@ class GuardedPlatformTest {
             override fun storageDelete(path: String, confirmed: Boolean): Unit = throw error
             override fun storageRemoveEmptyFolder(path: String): Unit = throw error
             override fun storageThumb(path: String): ByteArray = throw error
+            override fun photoAlbums(): List<PhotoAlbum> = throw error
+            override fun photoList(album: String?, before: Long?, beforeId: String, limit: UInt): List<PhotoItem> = throw error
+            override fun smsThreads(limit: UInt): List<SmsThread> = throw error
+            override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> = throw error
         }
     }
 
@@ -153,6 +162,25 @@ class GuardedPlatformTest {
     }
 
     @Test
+    fun `photos and texts that can't be read are an error, not an empty list`() {
+        val recorded = mutableListOf<String>()
+        val guarded = GuardedPlatform(platformThrowing(IllegalStateException("Anna's text"))) { what, _ ->
+            recorded += what
+        }
+        val errors = listOf(
+            runCatching { guarded.photoAlbums() }.exceptionOrNull(),
+            runCatching { guarded.photoList(null, null, "", 10u) }.exceptionOrNull(),
+            runCatching { guarded.smsThreads(10u) }.exceptionOrNull(),
+            runCatching { guarded.smsMessages("1", null, 10u) }.exceptionOrNull(),
+        )
+        for (err in errors) {
+            assertTrue(err is ReadFailure.Failed)
+            assertFalse((err as ReadFailure.Failed).reason.contains("Anna"))
+        }
+        assertEquals(listOf("photoAlbums", "photoList", "smsThreads", "smsMessages"), recorded)
+    }
+
+    @Test
     fun `storage IOExceptions map to StorageFailure Failed without recording crash`() {
         val recorded = mutableListOf<String>()
         val guarded = GuardedPlatform(platformThrowing(IOException("disk full: /storage/emulated/0/secret"))) { what, _ ->
@@ -230,13 +258,13 @@ class GuardedPlatformTest {
 
         guarded.startRinging()
         assertFalse(guarded.setClipboard("hello"))
-        assertEquals(emptyList<Any>(), guarded.photoAlbums())
+        assertEquals(emptyList<Any>(), guarded.phoneApps(false))
         guarded.linuxUnlockForget("pc", null)
         // "Allow once?" that fails to ask refuses (#862).
         assertFalse(guarded.proximityAllowOnce("pc", "Desk", "mirror"))
 
         assertEquals(
-            listOf("startRinging", "setClipboard", "photoAlbums", "linuxUnlockForget", "proximityAllowOnce"),
+            listOf("startRinging", "setClipboard", "phoneApps", "linuxUnlockForget", "proximityAllowOnce"),
             recorded,
         )
     }

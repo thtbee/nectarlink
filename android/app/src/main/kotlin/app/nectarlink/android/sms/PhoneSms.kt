@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.core.CallSim
+import app.nectarlink.core.ReadFailure
 import app.nectarlink.core.SmsAttachment
 import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPart
@@ -76,7 +77,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
     // ---- Conversations ----
 
-    fun threads(limit: Int): List<SmsThread> = guarded(emptyList()) {
+    fun threads(limit: Int): List<SmsThread> = reading {
         val addresses = canonicalAddresses()
         val contacts = Contacts()
         val uri = Uri.parse("content://mms-sms/conversations?simple=true")
@@ -92,7 +93,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
         // A phone whose provider doesn't know the count still lists every conversation.
         val cursor = runCatching { resolver.query(uri, columns, null, null, "${Telephony.Threads.DATE} DESC") }
             .getOrElse { resolver.query(uri, columns.dropLast(1).toTypedArray(), null, null, "${Telephony.Threads.DATE} DESC") }
-        cursor?.use { c ->
+        (cursor ?: throw ReadFailure.Failed("no answer")).use { c ->
             val counted = c.columnCount == columns.size
             buildList {
                 while (size < limit && c.moveToNext()) {
@@ -122,7 +123,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                     )
                 }
             }
-        }.orEmpty()
+        }
     }
 
     /**
@@ -205,8 +206,8 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
     // ---- Messages ----
 
-    fun messages(thread: String, before: Long?, limit: Int): List<SmsMessage> = guarded(emptyList()) {
-        val threadId = thread.toLongOrNull() ?: return@guarded emptyList()
+    fun messages(thread: String, before: Long?, limit: Int): List<SmsMessage> = reading {
+        val threadId = thread.toLongOrNull() ?: return@reading emptyList()
         (sms(threadId, before, limit) + mms(threadId, before, limit))
             .sortedByDescending { it.date }
             .take(limit)
@@ -419,6 +420,14 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             Log.w(TAG, "can't list the SIMs: ${it.javaClass.name}")
             emptyList()
         }
+    }
+
+    /** For lists a PC asks for: one that can't be read is an error, as an empty one says there's nothing. */
+    private inline fun <T> reading(block: () -> T): T = try {
+        block()
+    } catch (e: Exception) {
+        Log.w(TAG, "can't read messages: ${e.javaClass.name}")
+        throw e as? ReadFailure ?: ReadFailure.Failed(e.javaClass.name)
     }
 
     private inline fun <T> guarded(fallback: T, block: () -> T): T = try {

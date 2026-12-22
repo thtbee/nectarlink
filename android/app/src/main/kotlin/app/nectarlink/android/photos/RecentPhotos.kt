@@ -24,6 +24,7 @@ import app.nectarlink.core.Photo
 import app.nectarlink.core.PhotoAlbum
 import app.nectarlink.core.PhotoItem
 import app.nectarlink.core.PhotoThumb
+import app.nectarlink.core.ReadFailure
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -74,10 +75,12 @@ internal class RecentPhotos(
     @Synchronized
     private fun checkNow() {
         onChanged()
-        val lastSeen = prefs.getLong(LAST_SEEN, System.currentTimeMillis() / 1000)
+        val nowSeconds = System.currentTimeMillis() / 1000
+        val lastSeen = prefs.getLong(LAST_SEEN, nowSeconds)
         val lastId = prefs.getLong(LAST_ID, Long.MAX_VALUE)
-        var newest = lastSeen
-        var newestId = lastId
+        val window = newSince(lastSeen, lastId, nowSeconds)
+        var newest = window.after
+        var newestId = window.afterId
         val columns = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -91,8 +94,9 @@ internal class RecentPhotos(
             context.contentResolver.query(
                 IMAGES_URI,
                 columns,
-                "(${MediaStore.Images.Media.DATE_ADDED} > ? OR (${MediaStore.Images.Media.DATE_ADDED} = ? AND ${MediaStore.Images.Media._ID} > ?))$pending",
-                arrayOf(lastSeen.toString(), lastSeen.toString(), lastId.toString()),
+                "(${MediaStore.Images.Media.DATE_ADDED} > ? OR (${MediaStore.Images.Media.DATE_ADDED} = ? AND ${MediaStore.Images.Media._ID} > ?)) " +
+                    "AND ${MediaStore.Images.Media.DATE_ADDED} <= ?$pending",
+                arrayOf(window.after.toString(), window.after.toString(), window.afterId.toString(), window.until.toString()),
                 "${MediaStore.Images.Media.DATE_ADDED} ASC, ${MediaStore.Images.Media._ID} ASC",
             )?.use { cursor ->
                 buildList {
@@ -112,13 +116,13 @@ internal class RecentPhotos(
             Log.w(TAG, "can't look for new photos", it)
             return
         }
-        if (newest > lastSeen || newestId != lastId) {
+        if (newest != lastSeen || newestId != lastId) {
             prefs.edit {
                 putLong(LAST_SEEN, newest)
                 putLong(LAST_ID, newestId)
             }
         }
-        val report = found.filterNot { isIgnoredMediaId(it.id) }
+        val report = found.filterNot { isIgnoredMediaId(it.id) || it.id == lastId }
         val now = System.currentTimeMillis()
         report.mapNotNull { photo ->
             val taken = photo.taken ?: return@mapNotNull null
@@ -153,6 +157,8 @@ internal class RecentPhotos(
         private const val IMAGE_PREFIX = "media:"
         private const val VIDEO_PREFIX = "video:"
         private const val SETTLE_MS = 1500L
+        /** How far back a check looks when it can't go on from the last photo, in seconds. */
+        private const val LOOK_BACK_S = 10L
         private const val MAX_PER_CHECK = 3
         private const val PREVIEW_PX = 512
         private const val MAX_PREVIEW_BYTES = 96 * 1024
@@ -252,8 +258,8 @@ internal class RecentPhotos(
             }
             val buckets = LinkedHashMap<String, Bucket>()
             for ((uri, prefix) in listOf(IMAGES_URI to IMAGE_PREFIX, VIDEOS_URI to VIDEO_PREFIX)) {
-                runCatching {
-                    context.contentResolver.query(
+                reading("albums") {
+                    val answer = context.contentResolver.query(
                         uri,
                         arrayOf(
                             MediaStore.MediaColumns._ID,
@@ -265,7 +271,8 @@ internal class RecentPhotos(
                         notPending(),
                         null,
                         null,
-                    )?.use { cursor ->
+                    ) ?: throw ReadFailure.Failed("no answer")
+                    answer.use { cursor ->
                         while (cursor.moveToNext()) {
                             val id = cursor.getLong(0)
                             val bucketId = cursor.getString(1)?.takeIf { it.isNotBlank() } ?: continue
@@ -280,7 +287,7 @@ internal class RecentPhotos(
                             }
                         }
                     }
-                }.onFailure { Log.w(TAG, "can't list albums", it) }
+                }
             }
             return buckets.values
                 .sortedWith(
@@ -336,7 +343,7 @@ internal class RecentPhotos(
                         args += before.toString()
                     }
                 }
-                runCatching {
+                reading("gallery items") {
                     val selection = clauses.joinToString(" AND ").ifEmpty { null }
                     val selectionArgs = args.toTypedArray().ifEmpty { null }
                     val queryArgs = Bundle().apply {
@@ -348,12 +355,13 @@ internal class RecentPhotos(
                         )
                         putInt(ContentResolver.QUERY_ARG_LIMIT, max + 1)
                     }
-                    context.contentResolver.query(
+                    val answer = context.contentResolver.query(
                         uri,
                         columns,
                         queryArgs,
                         null,
-                    )?.use { cursor ->
+                    ) ?: throw ReadFailure.Failed("no answer")
+                    answer.use { cursor ->
                         var count = 0
                         while (count < max && cursor.moveToNext()) {
                             val id = cursor.getLong(0)
@@ -371,11 +379,39 @@ internal class RecentPhotos(
                             count += 1
                         }
                     }
-                }.onFailure { Log.w(TAG, "can't list gallery items", it) }
+                }
             }
             return out.sortedWith(compareByDescending<Pair<PhotoItem, Long>> { it.first.date }.thenByDescending { it.second })
                 .take(max)
                 .map { it.first }
+        }
+
+        /** Photos count as new when added after [after] (or then, with an ID above [afterId]), up to [until]. */
+        internal data class NewSince(val after: Long, val afterId: Long, val until: Long)
+
+        /**
+         * Which photos a check at [now] (Unix seconds) looks for, given the last one seen. One
+         * saved while the phone's clock was ahead has a date still to come: waiting for that
+         * would leave out every photo taken until then. The check then looks at the last few
+         * seconds instead, and goes on from there.
+         */
+        internal fun newSince(lastSeen: Long, lastId: Long, now: Long): NewSince =
+            if (lastSeen <= now) NewSince(lastSeen, lastId, now + LOOK_BACK_S)
+            else NewSince(now - LOOK_BACK_S, Long.MAX_VALUE, now + LOOK_BACK_S)
+
+        /**
+         * Runs a query for a PC. A phone that can't answer says so: an empty list would tell
+         * the PC there's nothing. A kind of media the app wasn't given has nothing to list.
+         */
+        private inline fun reading(what: String, block: () -> Unit) {
+            try {
+                block()
+            } catch (e: SecurityException) {
+                Log.w(TAG, "not allowed to list $what", e)
+            } catch (e: Exception) {
+                Log.w(TAG, "can't list $what", e)
+                throw e as? ReadFailure ?: ReadFailure.Failed(e.javaClass.name)
+            }
         }
 
         /** Only finished files (Android 10+ marks ones still being written as pending). */
