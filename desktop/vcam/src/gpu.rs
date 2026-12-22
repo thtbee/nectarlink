@@ -447,6 +447,12 @@ impl Drop for GpuPublisher {
 /// up on them and the app sends its frames through memory.
 const OPEN_TRIES: u32 = 5;
 
+/// Textures one reader has opened, of one set on one device.
+struct OpenedTextures {
+    of: (u32, u64, usize),
+    slots: [Option<ID3D11Texture2D>; 3],
+}
+
 /// One reader per media source stream. No source pixels are read while another
 /// process may write them; only the reader-owned GPU snapshot is sampled.
 pub struct GpuReader {
@@ -457,6 +463,9 @@ pub struct GpuReader {
     /// The textures (their process and epoch) that didn't open, and how often
     /// in a row.
     unopened: Option<((u32, u64), u32)>,
+    /// The published textures opened so far, by slot, and the set (process and
+    /// epoch) and device they're of: opened once each, not for every frame.
+    opened: Option<OpenedTextures>,
     descriptor: Option<Descriptor>,
     snapshot: Option<ID3D11Texture2D>,
     staging: Option<ID3D11Texture2D>,
@@ -489,6 +498,7 @@ impl GpuReader {
             device: None,
             unshareable_device: None,
             unopened: None,
+            opened: None,
             descriptor: None,
             snapshot: None,
             staging: None,
@@ -503,16 +513,38 @@ impl GpuReader {
     }
     pub fn disable(&mut self) {
         self.mapping.fail_control();
+        self.opened = None;
         self.descriptor = None;
         self.snapshot = None;
     }
     pub fn disable_with_error(&mut self, error: &windows::core::Error) {
         self.mapping.fail_control_code(error.code().0);
+        self.opened = None;
         self.descriptor = None;
         self.snapshot = None;
     }
     pub fn active_device(&mut self) -> windows::core::Result<Option<ID3D11Device>> {
         if self.refresh(None)? { Ok(self.device.clone()) } else { Ok(None) }
+    }
+    /// The texture `next` names, on `device`.
+    #[allow(unsafe_code)]
+    fn open(&mut self, device: &ID3D11Device, next: Descriptor) -> windows::core::Result<ID3D11Texture2D> {
+        let of = (next.pid, next.epoch, device.as_raw() as usize);
+        if self.opened.as_ref().is_none_or(|opened| opened.of != of) {
+            self.opened = Some(OpenedTextures { of, slots: Default::default() });
+        }
+        let known = self.opened.as_mut().and_then(|opened| opened.slots.get_mut(next.slot as usize));
+        if let Some(Some(texture)) = &known {
+            return Ok(texture.clone());
+        }
+        // SAFETY: opens a named texture; the name is a valid string.
+        let texture: ID3D11Texture2D = unsafe {
+            device.cast::<ID3D11Device1>()?.OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)?
+        };
+        if let Some(slot) = known {
+            *slot = Some(texture.clone());
+        }
+        Ok(texture)
     }
     /// What the published textures say now, if they're being shared.
     fn published(&self) -> Option<Descriptor> {
@@ -540,6 +572,7 @@ impl GpuReader {
         }
         let Some((_, bytes)) = self.mapping.read_control() else { return Ok(self.snapshot.is_some()) };
         if bytes.is_empty() {
+            self.opened = None;
             self.descriptor = None;
             self.snapshot = None;
             self.cpu_frame = None;
@@ -569,10 +602,7 @@ impl GpuReader {
         }
         let mut device = self.device.as_ref().unwrap().clone();
         unsafe {
-            let shared: ID3D11Texture2D = match device
-                .cast::<ID3D11Device1>()?
-                .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
-            {
+            let shared: ID3D11Texture2D = match self.open(&device, next) {
                 Ok(shared) => shared,
                 Err(error) if preferred_id == Some(device.as_raw() as usize) => {
                     self.unshareable_device = preferred_id;
@@ -581,10 +611,7 @@ impl GpuReader {
                     self.snapshot = None;
                     self.staging = None;
                     self.descriptor = None;
-                    match device
-                        .cast::<ID3D11Device1>()?
-                        .OpenSharedResourceByName(&next.name(&self.channel_id), ACCESS)
-                    {
+                    match self.open(&device, next) {
                         Ok(shared) => shared,
                         Err(_) => return self.not_opened(next, error),
                     }
