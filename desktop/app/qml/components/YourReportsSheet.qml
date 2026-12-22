@@ -12,6 +12,12 @@ Sheet {
 
     // The report a reply is being written to, for its status line.
     property string replyRid: ""
+    // Replies being written, by report. A plain map: nothing is bound to it.
+    property var drafts: ({})
+    // The reply on its way, until Report says what became of it.
+    property string sendingRid: ""
+    property string sendingText: ""
+    signal replySent(string rid)
     readonly property var conversations: {
         let list = []
         try { list = JSON.parse(Report.conversations || "[]") } catch (e) { list = [] }
@@ -26,7 +32,6 @@ Sheet {
         switch (answer.who) {
         case "team": return qsTr("NectarLink")
         case "you": return qsTr("You")
-        case "other": return qsTr("Someone with the same problem")
         default: return answer.login
         }
     }
@@ -39,6 +44,30 @@ Sheet {
     }
 
     onOpenedChanged: if (opened) { replyRid = ""; Report.loadConversations() }
+
+    // One card a report, kept when the answers are read again: a reply being
+    // written stays in its field.
+    SyncModel { id: cards }
+    function syncCards() {
+        cards.sync(conversations.map((c) => Object.assign({ id: c.rid }, c)))
+    }
+    onConversationsChanged: syncCards()
+    Component.onCompleted: syncCards()
+
+    Connections {
+        target: Report
+        function onReplyStateChanged() {
+            const state = Report.replyState
+            if (sheet.sendingRid === "" || state === "" || state === "sending")
+                return
+            const rid = sheet.sendingRid
+            sheet.sendingRid = ""
+            if (state === "sent" && sheet.drafts[rid] === sheet.sendingText) {
+                sheet.drafts[rid] = ""
+                sheet.replySent(rid)
+            }
+        }
+    }
 
     Column {
         width: parent.width
@@ -86,16 +115,18 @@ Sheet {
         }
 
         Repeater {
-            model: sheet.conversations
+            model: cards
             delegate: Rectangle {
                 id: conv
-                required property var modelData
-                readonly property bool replying: sheet.replyRid === modelData.rid
+                required property string rid
+                required property string json
+                readonly property var report: JSON.parse(json)
+                readonly property bool replying: sheet.replyRid === rid
                 width: parent.width
                 height: convCol.implicitHeight + 28
                 radius: Theme.radiusMd
                 color: Theme.surfaceContainerHigh
-                border.width: modelData.rid === Report.focusRid ? 2 : 0
+                border.width: rid === Report.focusRid ? 2 : 0
                 border.color: Theme.primary
 
                 Column {
@@ -118,39 +149,39 @@ Sheet {
                             Txt {
                                 anchors.left: parent.left
                                 role: "title"
-                                text: conv.modelData.issue > 0
-                                    ? (conv.modelData.closed ? qsTr("Report #%1 · closed") : qsTr("Report #%1")).arg(conv.modelData.issue)
+                                text: conv.report.issue > 0
+                                    ? (conv.report.closed ? qsTr("Report #%1 · closed") : qsTr("Report #%1")).arg(conv.report.issue)
                                     : qsTr("Waiting to be filed")
                             }
                             Txt {
                                 anchors.left: parent.left
                                 role: "bodySmall"
                                 muted: true
-                                text: qsTr("Sent %1").arg(sheet.sentOn(conv.modelData.at))
+                                text: qsTr("Sent %1").arg(sheet.sentOn(conv.report.at))
                             }
                         }
                         Button {
                             id: onGithub
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: conv.modelData.issue > 0
+                            visible: conv.report.issue > 0
                             variant: "text"
                             size: "sm"
                             iconPath: Icons.openExternal
                             text: qsTr("On GitHub")
-                            onClicked: Links.openIssue(conv.modelData.issue)
+                            onClicked: Links.openIssue(conv.report.issue)
                         }
                     }
 
                     Txt {
-                        visible: conv.modelData.issue > 0 && conv.modelData.loaded && conv.modelData.answers.length === 0
+                        visible: conv.report.issue > 0 && conv.report.loaded && conv.report.answers.length === 0
                         width: parent.width
                         wrapMode: Text.WordWrap
                         muted: true
                         text: qsTr("No answers yet. You'll get a notification when there is one.")
                     }
                     Txt {
-                        visible: conv.modelData.issue > 0 && !conv.modelData.loaded && !Report.conversationsBusy
+                        visible: conv.report.issue > 0 && !conv.report.loaded && !Report.conversationsBusy
                         width: parent.width
                         wrapMode: Text.WordWrap
                         muted: true
@@ -158,7 +189,7 @@ Sheet {
                     }
 
                     Repeater {
-                        model: conv.modelData.answers
+                        model: conv.report.answers
                         delegate: Rectangle {
                             id: bubble
                             required property var modelData
@@ -199,17 +230,17 @@ Sheet {
                     }
 
                     Txt {
-                        visible: conv.modelData.issue > 0 && !conv.modelData.canReply
+                        visible: conv.report.issue > 0 && !conv.report.canReply
                         width: parent.width
                         wrapMode: Text.WordWrap
                         role: "bodySmall"
                         muted: true
-                        text: qsTr("This report was sent before replies from NectarLink, so answer it on GitHub.")
+                        text: qsTr("This report can't take replies from NectarLink, so answer it on GitHub.")
                     }
 
                     // The reply field.
                     Column {
-                        visible: conv.modelData.canReply
+                        visible: conv.report.canReply
                         width: parent.width
                         spacing: 8
                         Rectangle {
@@ -235,6 +266,7 @@ Sheet {
                                 }
                                 TextEdit {
                                     id: replyText
+                                    objectName: "replyText:" + conv.rid
                                     width: replyScroll.width
                                     color: Theme.surfaceContent
                                     font.family: Theme.fontUi
@@ -243,8 +275,13 @@ Sheet {
                                     renderType: Theme.textRenderType
                                     wrapMode: TextEdit.Wrap
                                     selectByMouse: true
-                                    Accessible.name: qsTr("Reply to report %1").arg(conv.modelData.issue)
-                                    onTextChanged: if (text.length > 2000) remove(2000, text.length)
+                                    Accessible.name: qsTr("Reply to report %1").arg(conv.report.issue)
+                                    Component.onCompleted: text = sheet.drafts[conv.rid] || ""
+                                    onTextChanged: {
+                                        if (text.length > 2000)
+                                            remove(2000, text.length)
+                                        sheet.drafts[conv.rid] = text
+                                    }
                                 }
                             }
                         }
@@ -276,17 +313,20 @@ Sheet {
                                 id: sendReply
                                 anchors.right: parent.right
                                 text: qsTr("Send")
-                                enabled: replyText.text.trim().length > 0 && !(conv.replying && Report.replyState === "sending")
+                                objectName: "replySend:" + conv.rid
+                                enabled: replyText.text.trim().length > 0 && sheet.sendingRid === ""
                                 onClicked: {
-                                    sheet.replyRid = conv.modelData.rid
-                                    Report.sendReply(conv.modelData.rid, replyText.text)
+                                    sheet.replyRid = conv.rid
+                                    sheet.sendingRid = conv.rid
+                                    sheet.sendingText = replyText.text
+                                    Report.sendReply(conv.rid, replyText.text)
                                 }
                             }
                         }
                         Connections {
-                            target: Report
-                            function onReplyStateChanged() {
-                                if (conv.replying && Report.replyState === "sent")
+                            target: sheet
+                            function onReplySent(rid) {
+                                if (rid === conv.rid)
                                     replyText.text = ""
                             }
                         }
