@@ -1096,8 +1096,8 @@
     <string name="send_queue_dismiss">Dismiss</string>
     <string name="send_queue_offline_toast">%1$s is offline. Will send when it\'s back.</string>
     <string name="send_queue_undo">Undo</string>
-    <string name="send_queue_full_title">Couldn\'t add it to what waits to be sent</string>
-    <string name="send_queue_full_bytes">You picked %1$s. Copied files that wait can be %2$s in all. Send them in smaller groups.</string>
+    <string name="send_queue_full_title">Couldn\'t add it to Waiting to send</string>
+    <string name="send_queue_full_bytes">You picked %1$s, but copied files waiting to be sent can take up %2$s at most. Send them in smaller groups.</string>
     <string name="send_queue_full_bytes_with_used">You picked %1$s, but only %2$s of copied files can wait to be sent, and %3$s already does. Wait for those or cancel them, then try again.</string>
     <string name="send_queue_full_items">%1$d items already wait to be sent, and %2$d is the most. Wait for them or cancel some before sending more.</string>
     <string name="send_queue_full_clipboard_image">This picture is %1$s. Only pictures up to %2$s can wait for an offline device.</string>

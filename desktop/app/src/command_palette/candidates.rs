@@ -855,8 +855,8 @@ fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], m
         ),
         (
             "deck",
-            "Go to Media and Deck",
-            tr!("CommandPalette", "Go to Media and Deck"),
+            "Go to Deck",
+            tr!("CommandPalette", "Go to Deck"),
             tr!("CommandPalette", "Now Playing controls and audio output switcher"),
             "deck",
         ),

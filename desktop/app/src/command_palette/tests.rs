@@ -520,7 +520,7 @@ mod built {
             ("calls", "Go to Calls"),
             ("photos", "Go to Photos"),
             ("apps", "Go to Apps and Mirroring"),
-            ("deck", "Go to Media and Deck"),
+            ("deck", "Go to Deck"),
             ("timeline", "Go to Timeline"),
             ("guide", "Go to Features guide"),
             ("settings", "Go to Settings"),
