@@ -55,7 +55,7 @@ fn main() -> ExitCode {
         _ => {
             eprintln!(
                 "usage: cargo xtask tokens [--check] | strings [--check] | icons [--check] | hicolor <dir> \
-                 | capabilities [--check] | notices <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
+                 | capabilities [--check] | notices [--cli] <out> [--target <triple>]... [--qt <dir> --shipped <dir>]"
             );
             return ExitCode::from(2);
         }
