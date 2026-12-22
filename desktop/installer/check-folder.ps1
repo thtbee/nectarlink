@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing)
+# Only Windows' own modules.
+$env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
 $trusted = @(
     'S-1-5-18', 'S-1-5-32-544',

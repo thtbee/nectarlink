@@ -7,7 +7,8 @@
 #![allow(unsafe_code)]
 
 use std::{
-    path::{Path, PathBuf},
+    ffi::OsString,
+    path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -327,22 +328,62 @@ fn manifest_name(manifest: &str) -> Option<String> {
 
 /// Windows PowerShell 5.1 from the Windows folder, never whatever `powershell.exe` comes first
 /// on PATH: the package registration can run elevated.
-fn powershell_exe() -> std::io::Result<PathBuf> {
-    super::admin_folder::windows_dir()
-        .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
-        .ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))
+fn powershell_exe(windows: &Path) -> PathBuf {
+    windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
+}
+
+/// The whole environment [`powershell`] runs in, the same on every PC:
+/// Windows' own folders, and where the profile and temporary files are.
+fn powershell_env(
+    windows: &Path,
+    inherited: impl Fn(&'static str) -> Option<OsString>,
+) -> Vec<(&'static str, OsString)> {
+    const KEPT: [&str; 8] = [
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "TEMP",
+        "TMP",
+        "USERNAME",
+        "USERDOMAIN",
+        "PROCESSOR_ARCHITECTURE",
+    ];
+    let system = windows.join("System32");
+    let mut path = OsString::from(&system);
+    path.push(";");
+    path.push(windows);
+    let mut env = vec![
+        ("SystemRoot", OsString::from(windows)),
+        ("windir", OsString::from(windows)),
+        ("ComSpec", OsString::from(system.join("cmd.exe"))),
+        ("PATH", path),
+        ("PATHEXT", OsString::from(".COM;.EXE;.BAT;.CMD")),
+    ];
+    if let Some(Component::Prefix(drive)) = windows.components().next() {
+        env.push(("SystemDrive", drive.as_os_str().to_owned()));
+    }
+    env.extend(KEPT.into_iter().filter_map(|name| Some((name, inherited(name)?))));
+    env
 }
 
 /// Runs `script` in a hidden Windows PowerShell. Its stdout is UTF-8 (without
 /// a byte order mark): left alone, PowerShell writes redirected output in the
 /// console code page (CP866 on Russian Windows, for one), and Windows' error
-/// messages came out garbled in the log.
+/// messages came out garbled in the log. Every command comes from Windows' own
+/// modules.
 fn powershell(script: &str, dir: Option<&Path>, name: Option<&str>) -> std::io::Result<std::process::Output> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let script = format!("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; {script}");
-    let mut command = std::process::Command::new(powershell_exe()?);
+    let script = format!(
+        "$env:PSModulePath = \"$PSHOME\\Modules\"; \
+         [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; {script}"
+    );
+    let windows = super::admin_folder::windows_dir()
+        .ok_or_else(|| std::io::Error::other("Windows didn't say where it is"))?;
+    let mut command = std::process::Command::new(powershell_exe(&windows));
     command
+        .env_clear()
+        .envs(powershell_env(&windows, std::env::var_os))
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
         .stdin(std::process::Stdio::null())
         .creation_flags(CREATE_NO_WINDOW);
@@ -693,9 +734,45 @@ mod tests {
 
     #[test]
     fn powershell_comes_from_the_windows_folder() {
-        let exe = powershell_exe().unwrap();
+        let windows = super::super::admin_folder::windows_dir().unwrap();
+        let exe = powershell_exe(&windows);
         assert!(exe.is_absolute() && exe.is_file(), "{}", exe.display());
-        assert!(exe.starts_with(super::super::admin_folder::windows_dir().unwrap()));
+        assert!(exe.starts_with(windows));
+    }
+
+    #[test]
+    fn powershell_gets_only_the_variables_it_needs() {
+        // Whatever the account sets, only the profile's folders come along.
+        let env = powershell_env(Path::new(r"C:\Windows"), |name| Some(format!("mine {name}").into()));
+        let names: Vec<&str> = env.iter().map(|(name, _)| *name).collect();
+        for name in ["PSModulePath", "COR_PROFILER", "COR_ENABLE_PROFILING", "APPDOMAIN_MANAGER_ASM"] {
+            assert!(!names.contains(&name), "{name}");
+        }
+        let value = |name: &str| env.iter().find(|(n, _)| *n == name).map(|(_, v)| v.to_str().unwrap());
+        assert_eq!(value("SystemRoot"), Some(r"C:\Windows"));
+        assert_eq!(value("SystemDrive"), Some("C:"));
+        assert_eq!(value("PATH"), Some(r"C:\Windows\System32;C:\Windows"));
+        assert_eq!(value("LOCALAPPDATA"), Some("mine LOCALAPPDATA"));
+        assert_eq!(names.len(), names.iter().collect::<std::collections::HashSet<_>>().len());
+    }
+
+    #[test]
+    fn powershell_takes_its_commands_from_windows() {
+        let out = powershell(
+            "$env:PSModulePath; (Get-Command Add-AppxPackage).Name; [string](Test-Path env:CARGO_MANIFEST_DIR)",
+            None,
+            None,
+        )
+        .unwrap();
+        assert!(out.status.success());
+        let text = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        let modules = powershell_exe(&super::super::admin_folder::windows_dir().unwrap())
+            .with_file_name("Modules")
+            .to_string_lossy()
+            .to_lowercase();
+        assert_eq!(lines[0].to_lowercase(), modules);
+        assert_eq!(lines[1..], ["Add-AppxPackage", "False"], "cargo test's own variables stay out");
     }
 
     #[test]
