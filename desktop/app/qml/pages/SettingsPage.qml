@@ -2540,7 +2540,24 @@ Item {
             refresh()
             open()
         }
-        function refresh() { text = Diagnostics.readLog(logFilter.text) }
+        // Not while some of it is selected, to be copied: new text would drop that.
+        function refresh() {
+            if (logText.selectedText.length === 0)
+                Diagnostics.findLog(logFilter.text)
+        }
+        Connections {
+            target: Diagnostics
+            function onLogFound(filter, text) {
+                if (filter === logFilter.text && logText.selectedText.length === 0)
+                    sheet.text = text
+            }
+        }
+        // A moment after the last letter, not at each.
+        Timer {
+            id: filterDelay
+            interval: 150
+            onTriggered: Diagnostics.findLog(logFilter.text)
+        }
 
         // New lines come in while it's open.
         Timer {
@@ -2577,7 +2594,10 @@ Item {
                         anchors.rightMargin: 14
                         verticalAlignment: TextInput.AlignVCenter
                         Accessible.name: qsTr("Show only lines with")
-                            onTextChanged: sheet.refresh()
+                            onTextChanged: {
+                                logText.deselect()
+                                filterDelay.restart()
+                            }
                         hint: qsTr("Only lines with…")
                     }
                 }

@@ -32,7 +32,8 @@ QtObject {
     function pairOverBluetooth() { pairOverBluetoothCalls++ }
     function recheckBluetoothLink() {}
     function logsUrl() { return "" }
-    function readLog(filter) { return "" }
+    signal logFound(string filter, string text)
+    function findLog(filter) { logFound(filter, "") }
     // How many times Storage and privacy asked for its counts again.
     property int refreshDataRetentionCalls: 0
     function refreshDataRetention() { refreshDataRetentionCalls++ }

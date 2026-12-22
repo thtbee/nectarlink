@@ -82,8 +82,8 @@ pub mod qobject {
         fn logs_url(self: &Diagnostics) -> QString;
         /// The end of the app's log, for the log viewer: the lines holding `filter`.
         #[qinvokable]
-        #[cxx_name = "readLog"]
-        fn read_log(self: &Diagnostics, filter: &QString) -> QString;
+        #[cxx_name = "findLog"]
+        fn find_log(self: &Diagnostics, filter: &QString);
         /// Recomputes `data_retention_summary` from local stores and disk caches.
         #[qinvokable]
         fn refresh_data_retention(self: Pin<&mut Diagnostics>);
@@ -113,6 +113,10 @@ pub mod qobject {
         #[qinvokable]
         fn clear_everything(self: Pin<&mut Diagnostics>);
 
+        /// The log's last lines with `filter` in them, for `findLog`.
+        #[qsignal]
+        #[cxx_name = "logFound"]
+        fn log_found(self: Pin<&mut Diagnostics>, filter: QString, text: QString);
         /// Show the Connection Doctor.
         #[qsignal]
         fn doctor_requested(self: Pin<&mut Diagnostics>);
@@ -401,8 +405,14 @@ impl qobject::Diagnostics {
         });
     }
 
-    pub fn read_log(&self, filter: &QString) -> QString {
-        QString::from(&crate::logging::tail(&String::from(filter)))
+    pub fn find_log(&self, filter: &QString) {
+        // Up to 4 MB of files: not on the GUI thread.
+        let qt = self.qt_thread();
+        let filter = String::from(filter);
+        nectarlink_core::threads::spawn("log-viewer", move || {
+            let text = crate::logging::tail(&filter);
+            let _ = qt.queue(move |object| object.log_found(QString::from(&filter), QString::from(&text)));
+        });
     }
 
     pub fn logs_url(&self) -> QString {

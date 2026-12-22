@@ -534,7 +534,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "checkForUpdates()",
     "installUpdate()",
     "logsUrl() -> QString",
-    "readLog(&QString) -> QString",
+    "findLog(&QString)",
     "openPhoneStorage(&QString)",
     "watchHomeSummary(&QString)",
     "watchBadges(&QString)",
@@ -578,6 +578,7 @@ pub(super) const BEFORE_SPLIT_SIGNALS: &[&str] = &[
     "islandPanelToggled()",
     "islandPanelDismissed()",
     "doctorRequested()",
+    "logFound(QString, QString)",
     "webShareRequested()",
     "whatsNewRequested()",
     "filePickerRequested()",
@@ -616,8 +617,8 @@ fn the_split_keeps_every_member_qml_uses() {
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland,
-        // startIncognito (#1611), contrastColors, tintTitleBars and wifiNetworksFound.
-        (94, 143, 22)
+        // startIncognito (#1611), contrastColors, tintTitleBars, wifiNetworksFound and logFound.
+        (94, 143, 23)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");
