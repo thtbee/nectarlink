@@ -131,6 +131,7 @@ const QML: &[&str] = &[
     "qml/components/RailDeviceStack.qml",
     "qml/components/RailNavList.qml",
     "qml/components/RailPagesSheet.qml",
+    "qml/components/RailTip.qml",
     "qml/components/RoundedImage.qml",
     "qml/components/Segmented.qml",
     "qml/components/ScrollRail.qml",

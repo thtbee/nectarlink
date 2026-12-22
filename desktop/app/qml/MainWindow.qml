@@ -247,8 +247,20 @@ NativeWindow {
         return total
     }
 
-    minimumWidth: Theme.layout.minWindow[0]
-    minimumHeight: Theme.layout.minWindow[1]
+    // Never larger than the screen has room for: at 200 % a 1080p screen is
+    // 960 x 540, less the taskbar.
+    property size workRoom: Qt.size(Theme.layout.minWindow[0], Theme.layout.minWindow[1])
+    minimumWidth: Math.min(Theme.layout.minWindow[0], workRoom.width)
+    minimumHeight: Math.min(Theme.layout.minWindow[1], workRoom.height)
+    // The room on the screen a rectangle is on, without the taskbar.
+    function readWorkRoom(x, y, w, h) {
+        let area = []
+        try { area = JSON.parse(ClipboardOverlays.shelfWorkArea(Math.round(x), Math.round(y), Math.round(w), Math.round(h))) } catch (e) { area = [] }
+        if (area.length === 4 && area[2] >= 320 && area[3] >= 320)
+            workRoom = Qt.size(area[2], area[3])
+    }
+    readonly property string screenShape: Screen.name + " " + Screen.width + "x" + Screen.height + "@" + Screen.devicePixelRatio
+    onScreenShapeChanged: if (visible) readWorkRoom(x, y, width, height)
     property string normalScreen: Preferences.windowScreen
     property int normalWidth: Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
     property int normalHeight: Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
@@ -372,8 +384,9 @@ NativeWindow {
         const targetScreen = savedScreen ? savedScreen : primaryScreen()
         const sx = screenOriginX(targetScreen)
         const sy = screenOriginY(targetScreen)
-        const availW = screenAvailWidth(targetScreen)
-        const availH = screenAvailHeight(targetScreen)
+        readWorkRoom(sx, sy, screenAvailWidth(targetScreen), screenAvailHeight(targetScreen))
+        const availW = Math.min(screenAvailWidth(targetScreen), Math.max(minimumWidth, workRoom.width))
+        const availH = Math.min(screenAvailHeight(targetScreen), Math.max(minimumHeight, workRoom.height))
 
         const desiredW = Math.max(minimumWidth, Preferences.windowWidth > 0 ? Preferences.windowWidth : 1120)
         const desiredH = Math.max(minimumHeight, Preferences.windowHeight > 0 ? Preferences.windowHeight : 740)
