@@ -18,11 +18,11 @@ ModalLayer {
     signal dismissed
 
     // How far in it is, 0 to 1.
-    property real shown: 0
+    property real entrance: 0
     NumberAnimation {
         id: move
         target: sheet
-        property: "shown"
+        property: "entrance"
     }
     function follow() {
         move.stop()
@@ -130,7 +130,7 @@ ModalLayer {
         id: scrim
         anchors.fill: parent
         color: Theme.scrim
-        opacity: sheet.shown
+        opacity: sheet.entrance
         // Only taps outside the card: a tap on the card (or a button in it)
         // reaches this handler too.
         TapHandler {
@@ -173,9 +173,9 @@ ModalLayer {
             : Theme.surface
         border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
-        opacity: sheet.shown
+        opacity: sheet.entrance
         // Only on the way in: it leaves as a plain fade.
-        scale: sheet.opened && !Theme.reduceMotion ? 0.97 + 0.03 * sheet.shown : 1
+        scale: sheet.opened && !Theme.reduceMotion ? 0.97 + 0.03 * sheet.entrance : 1
         clip: true
 
         GlassRim {

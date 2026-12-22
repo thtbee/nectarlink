@@ -2406,33 +2406,7 @@ Item {
 
     OnDemand {
         id: languageSheet
-        Sheet {
-            id: sheet
-        cardWidth: 400
-        Column {
-            width: parent.width
-            spacing: 12
-            Txt { width: parent.width; text: qsTr("Language"); role: "headline"; wrapMode: Text.WordWrap }
-            Repeater {
-                model: page.languages
-                delegate: Button {
-                    required property var modelData
-                    width: parent.width
-                    variant: modelData.code === Preferences.language ? "tonal" : "text"
-                    iconPath: modelData.code === Preferences.language ? Icons.check : Icons.globe
-                    text: modelData.name
-                    onClicked: {
-                        Preferences.language = modelData.code
-                            sheet.close()
-                    }
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                    Button { variant: "text"; text: qsTr("Close"); onClicked: sheet.close() }
-                }
-            }
-        }
+        LanguageSheet { languages: page.languages }
     }
 
     // #733: every installed font with the letters for the app's language,

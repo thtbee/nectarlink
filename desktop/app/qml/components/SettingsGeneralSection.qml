@@ -48,7 +48,7 @@ SettingsSection {
                             if (v === "" || v === "en")
                                 Preferences.language = v
                             else
-                                languageSheet.open()
+                                languageSheet.load().show()
                         }
                     }
                 }
