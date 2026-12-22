@@ -143,13 +143,15 @@ if ($FolderMatrix) {
     Check 'user entries exist' ((Get-ItemProperty $run).Nectarlink -and (Test-Path $sendTo))
     Remove-ItemProperty $reg -Name InstallDir
 }
+$removing = [Diagnostics.Stopwatch]::StartNew()
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList "/S /PROGRESS=$progressFile" -Wait
 $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $dir) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 # What the camera service still has loaded is deleted at the next restart.
 $pending = @((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction SilentlyContinue).PendingFileRenameOperations |
     Where-Object { $_ } | ForEach-Object { $_ -replace '^(\*\d+)?\\\?\?\\', '' })
-$left = @(Get-ChildItem $dir -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $pending -notcontains $_.FullName } | ForEach-Object { $_.Name })
+$left = @(Get-ChildItem -LiteralPath $dir -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $pending -notcontains $_.FullName } | ForEach-Object { $_.Name })
+Check "uninstalling takes seconds, not minutes ($([int]$removing.Elapsed.TotalSeconds) s)" ($removing.Elapsed.TotalSeconds -lt 90)
 Check "it uninstalls after the update$(if ($left) { " (left: $($left -join ', '))" })" ($left.Count -eq 0)
 Check 'removal finished without errors' ((Get-Content $progressFile) -contains 'done' -and
     -not (Select-String -Path $progressFile -Pattern '^error ' -Quiet) -and -not (Test-Path $uninstallKey))
