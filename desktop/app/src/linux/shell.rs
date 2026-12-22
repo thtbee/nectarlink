@@ -963,8 +963,11 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
 
     let files_dir = trash_dir.join("files");
     let info_dir = trash_dir.join("info");
-    fs::create_dir_all(&files_dir).map_err(|e| e.to_string())?;
-    fs::create_dir_all(&info_dir).map_err(|e| e.to_string())?;
+    for dir in [&files_dir, &info_dir] {
+        use std::os::unix::fs::DirBuilderExt;
+        // Deleted files are nobody else's to read, wherever they were.
+        fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).map_err(|e| e.to_string())?;
+    }
 
     let base_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("trashed_item");
     let mut chosen_name = base_name.to_owned();
@@ -1009,7 +1012,11 @@ fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {
     if let Err(e) = fs::rename(path, &dest_file) {
         if e.raw_os_error() == Some(libc::EXDEV) {
             if let Err(copy_err) = move_across_filesystems(path, &dest_file) {
-                let _ = fs::remove_file(&dest_info);
+                // A folder whose original won't go is whole in the Trash, and
+                // maybe only there: its record stays, to restore it with.
+                if dest_file.symlink_metadata().is_err() {
+                    let _ = fs::remove_file(&dest_info);
+                }
                 return Err(copy_err.to_string());
             }
         } else {
@@ -1100,6 +1107,11 @@ mod tests {
         recycle_file_in(&trash, &file).unwrap();
         assert!(!file.exists());
         assert!(trash.join("files").join("my note #1.txt").is_file());
+        use std::os::unix::fs::PermissionsExt;
+        for dir in ["files", "info"] {
+            let mode = trash.join(dir).metadata().unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700, "{dir}");
+        }
         let info_path = trash.join("info").join("my note #1.txt.trashinfo");
         assert!(info_path.is_file());
 
