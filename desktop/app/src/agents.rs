@@ -773,6 +773,23 @@ fn close_all(a: &Agents) {
     }
 }
 
+/// Lets agents kept to the device `old` use `new`, the same one paired again.
+/// Without agents there's no database, and none is made for this.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    if !agents_dir(&core_host::host().data_dir).join("agents.db").exists() {
+        return false;
+    }
+    let Some(a) = agents() else { return false };
+    let moved = a.gateway.store().move_device(&old.to_string(), &new.to_string()).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "can't move an agent's devices");
+        false
+    });
+    if moved {
+        core_host::host().hub.changed(Changes::AGENTS);
+    }
+    moved
+}
+
 pub fn clients() -> Vec<Client> {
     agents().and_then(|a| a.gateway.store().clients().ok()).unwrap_or_default()
 }

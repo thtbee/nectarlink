@@ -42,6 +42,12 @@ impl Settings {
             new.clone_into(&mut self.phone_beside);
             moved = true;
         }
+        for rule in &mut self.automation_rules {
+            if rule.device.as_deref() == Some(old) {
+                rule.device = Some(new.to_owned());
+                moved = true;
+            }
+        }
         moved | crate::folder_sync::move_rules(&mut self.folder_sync_rules, old, new)
     }
 }
@@ -80,6 +86,15 @@ mod tests {
             folder_sync_rules: vec![rule("a", "old"), rule("b", "other")],
             ..Settings::default()
         };
+        s.automation_rules = ["old", "other"]
+            .into_iter()
+            .filter_map(|phone| {
+                let rule = serde_json::json!({
+                    "trigger": "phone_connected", "actionKind": "lock_pc", "device": phone,
+                });
+                crate::automations::rule_from_editor(&rule.to_string(), phone.to_uppercase())
+            })
+            .collect();
         s.device_nicknames = [("old".into(), "Mine".into()), ("other".into(), "Work".into())].into();
         s.pinned_apps = [("old".into(), vec!["a".into()]), ("new".into(), vec!["b".into()])].into();
         s.hidden_apps = [("old".into(), vec!["c".into()])].into();
@@ -99,6 +114,8 @@ mod tests {
         assert!(s.home_layouts.layouts.contains_key("new"));
         let phones: Vec<&str> = s.folder_sync_rules.iter().map(|r| r.phone_id.as_str()).collect();
         assert_eq!(phones, ["new", "other"]);
+        let phones: Vec<_> = s.automation_rules.iter().map(|r| r.device.as_deref()).collect();
+        assert_eq!(phones, [Some("new"), Some("other")]);
         let json = serde_json::to_string(&s).unwrap();
         assert!(!json.contains("\"old\""), "nothing is left under the old one: {json}");
         assert!(!s.move_device("old", "new"), "once");

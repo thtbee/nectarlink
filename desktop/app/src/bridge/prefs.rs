@@ -1191,6 +1191,14 @@ impl qobject::Preferences {
             self.as_mut().set_folder_sync_rules_json(rules);
             self.as_mut().save();
         }
+        // And an automation rule's.
+        let rules = QString::from(
+            &serde_json::to_string(&crate::settings::automation_rules()).unwrap_or_else(|_| "[]".into()),
+        );
+        if *self.automation_rules_json() != rules {
+            self.as_mut().set_automation_rules_json(rules);
+            self.as_mut().save();
+        }
         // Only read: writing this snapshot back could undo a save that came
         // in between.
     }

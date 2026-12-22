@@ -280,6 +280,25 @@ impl Store {
         Ok(Some(client))
     }
 
+    /// Lets the clients kept to the device `old` use `new` instead, the same
+    /// device paired again. Whether any were.
+    pub fn move_device(&self, old: &str, new: &str) -> Result<bool, StoreError> {
+        let mut moved = false;
+        for client in self.clients()? {
+            if client.devices.is_some_and(|devices| devices.contains(old)) {
+                self.change_client(&client.id, |c| {
+                    if let Some(devices) = c.devices.as_mut()
+                        && devices.remove(old)
+                    {
+                        devices.insert(new.to_owned());
+                        moved = true;
+                    }
+                })?;
+            }
+        }
+        Ok(moved)
+    }
+
     /// Saves the settings a user can change on a client, all of them.
     pub fn update_client(&self, c: &Client) -> Result<(), StoreError> {
         save_client(&self.lock(), c)
@@ -453,6 +472,26 @@ mod tests {
         assert_eq!(back, c);
         assert!(store.delete_client(&c.id).unwrap());
         assert!(store.client(&c.id).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_device_limit_follows_a_device_that_was_paired_again() {
+        let store = Store::in_memory().unwrap();
+        let make = |label: &str, devices: Option<&[&str]>| {
+            let (client, _) = store.create_client(label, label, "cli", &BTreeSet::new()).unwrap();
+            let devices = devices.map(|d| d.iter().map(|d| (*d).to_owned()).collect());
+            store.change_client(&client.id, |c| c.devices = devices).unwrap();
+            client.id
+        };
+        let kept = make("kept", Some(&["old", "other"]));
+        let another = make("another", Some(&["other"]));
+        let all = make("all", None);
+        assert!(store.move_device("old", "new").unwrap());
+        let devices = |id: &str| store.client(id).unwrap().unwrap().devices;
+        assert_eq!(devices(&kept), Some(["new".to_owned(), "other".to_owned()].into()));
+        assert_eq!(devices(&another), Some(["other".to_owned()].into()), "it never had this one");
+        assert_eq!(devices(&all), None);
+        assert!(!store.move_device("old", "new").unwrap(), "once");
     }
 
     fn row(client: &str, action: &str) -> Activity {
