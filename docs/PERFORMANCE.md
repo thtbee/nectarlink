@@ -64,17 +64,6 @@ This document records the release performance budgets, root-cause regression aud
 
 ---
 
-### 2.3 Persistent Send Queue Idle CPU Overhead (`nectarlink-desktop.exe`)
-
-Measured over a 10-second steady-state window on 12 logical cores (`release` build, window open on `HomePage`):
-
-| State | 10s Process CPU Delta | Normalized Total CPU (`12` cores) | Working Set Memory | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Without a send queue (`0` items waiting)** | `0.078 s` | **`0.07%`** | `153.6 MB` | `queue_notify` awaits `std::future::pending()` when no items are waiting (zero background timers). |
-| **With a send queue (`3` items waiting in `send_queue`)** | `0.062 s` | **`0.05%`** | `157.3 MB` | Event-driven `tokio::sync::Notify` + `tokio::time::sleep_until` next expiry/retry timestamp; zero polling loops. |
-
----
-
 ### 2.2 Windows Desktop (`nectarlink-desktop.exe --data-dir <test-data-dir>`)
 
 | Metric | BEFORE (post-redesign baseline) | AFTER (with all §1 & §2 fixes) | Improvement |
@@ -101,6 +90,15 @@ Measured over a 10-second steady-state window on 12 logical cores (`release` bui
 3. **Full-Window `MultiEffect` Blur in `MainWindow.qml` & Eager Page Instantiation (`HomePage.qml`)**:
    - **Root Cause**: `MainWindow.qml` ran a `MultiEffect` (`blurMax: 52`) over `glassColorMesh`, and `HomePage.qml` eagerly instantiated all non-Home subpages and ran a `Canvas` (`batteryArcCanvas`) inside the miniature phone illustration.
    - **Fix**: Replaced `glassColorMesh` + `MultiEffect` with a zero-FBO 3-stop `LinearGradient`, replaced `batteryArcCanvas` in `HomePage.qml` with a hardware-accelerated `Shape` / `ShapePath` (`PathAngleArc`), and fixed the `activeMediaRow` width binding loop during window resize.
+
+### 2.3 Persistent Send Queue Idle CPU Overhead (`nectarlink-desktop.exe`)
+
+Measured over a 10-second steady-state window on 12 logical cores (`release` build, window open on `HomePage`):
+
+| State | 10s Process CPU Delta | Normalized Total CPU (`12` cores) | Working Set Memory | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Without a send queue (`0` items waiting)** | `0.078 s` | **`0.07%`** | `153.6 MB` | `queue_notify` awaits `std::future::pending()` when no items are waiting (zero background timers). |
+| **With a send queue (`3` items waiting in `send_queue`)** | `0.062 s` | **`0.05%`** | `157.3 MB` | Event-driven `tokio::sync::Notify` + `tokio::time::sleep_until` next expiry/retry timestamp; zero polling loops. |
 
 ---
 
@@ -161,11 +159,13 @@ One row for each horizon of the refactor's performance program (H1 to H15, and H
 
 ### Horizons
 
+The verdicts are kept up to date in [Performance budgets](technical/performance-budgets.md#refactor-scorecard-december-2026); this table has the targets and how each was measured.
+
 | ID | What | Target | Base | After | Method | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **H1** | File transfer throughput | `+10%` throughput or `-15%` CPU per GiB | to measure | to measure | `transfer_bench` (500 MiB, 1,000 small files, text under bulk), LAN and USB | **not attempted** (see `P-XFER`) |
 | **H2** | Reconnect, scripted fault cycles | Replaced by H13 | n/a | n/a | The 100 scripted fault cycles stay as H13's guard | **not attempted** (replaced by H13) |
-| **H3** | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups; the final frame always shown | to measure | to measure | See `P-DECODER` | pending |
+| **H3** | PC mirror decoder wake-ups on a still screen | `>= 90%` fewer idle drainer wake-ups; the final frame always shown | See `P-DECODER` | See `P-DECODER` | See `P-DECODER` | met on the fake codec; phone check pending |
 | **H4** | Mirror packet allocations | Only if allocation is `>= 5%` of the receive or sender thread's CPU; then `>= 25%` fewer bytes allocated per frame or `-10%` CPU | to measure | n/a | `perf_benches` (`bench=mirror_rx`), then a WPR or `perf` profile | **not attempted** (see `P-MIRROR-POOL`) |
 | **H5** | Lists sent to QML as JSON, and Home's notification preview | `-30%` preview CPU or allocations; `-80%` bytes per change; no full model reset on a single edit | Clipboard history, per update: **`5.06 ms`**, **`4.16 MB`** (whole history as JSON). Preview: see `P-NOTIF` | Clipboard history list model, per update: **`3.14 ms`**, **`16.5 KB`**, **`1.5`** row edits (Shelf read `0.67 ms`). QML's side, per change: parsing **`16 ms`** to **`0.044 ms`**, rebuilding the delegates **`58 ms`** to **`0.012 ms`** | `clipboard_history_update_cost`, 500 clips, 200 updates; release build, `6c9dd6dd0`. QML: `bench_clipboard_history.qml`, `qmltestrunner -platform offscreen`, after the benches were fixed to change a value on every call | **met** |
 | **H6** | Android Home recompositions | `>= 50%` fewer recompositions from changes Home doesn't show; `< 5%` jank; PSS `< 110 MB` | to measure | to measure | Compose tracing, `dumpsys gfxinfo`, Perfetto (100 unrelated events, 30 transfers) | pending |
@@ -176,9 +176,9 @@ One row for each horizon of the refactor's performance program (H1 to H15, and H
 | **H10** | Build time, binary sizes, CI | `-10%` on the slowest build or CI path, or `-3%` artifact size; flag growth over `2%` | to measure | to measure | `cargo build --timings`, Gradle `--profile`, 5 matched CI runs | pending |
 | **H11** | `two_devices` test time and flakes | `>= 25%` faster; no flakes; no new ignored tests | **`23.45 s`**, **`29.67 s`**, **`24.78 s`** (`df195e50d`, before the series) | **`24.76 s`**, **`23.06 s`**, **`25.84 s`**: no measurable change. The suite is bound by `a_quiet_session_sends_no_pings_after_the_first`, which runs 21.2 s on its own and stays. The changed tests ran 20 times in a row with no failure | `two_devices`, Windows, debug build, before and after binaries back to back, three runs each (`0ed5f2a45`, after `ce200a68f` and `54b77ddbb`) | **target missed; kept for determinism** (`P-SLEEPS`, tests only: fixed sleeps replaced by waits) |
 | **H12** | Phone battery while connected and idle | Measure only; no keepalive change in this program | to measure | n/a | `phone-battery-idle.py`, physical phone, 1 hour screen off, PC awake and asleep | measure only |
-| **H13** | Reconnect after real events | `-30%` median, or fix any case over `10 s` | to measure | to measure | See `P-RECON` | pending |
-| **H14** | Crash and hang classes | Fix the top 3 in code the refactor touches, each with a test | to measure | to measure | `crash-classes.py`, last 30 days | pending |
-| **H15** | Flaky CI and CI time | Fix or delete each flaky test; record the CI critical path | to measure | to measure | `ci-flakes.py`, last 50 `main` runs | pending |
+| **H13** | Reconnect after real events | `-30%` median, or fix any case over `10 s` | See `P-RECON` | See `P-RECON` | See `P-RECON` | met over loopback; real-network check pending |
+| **H14** | Crash and hang classes | Fix the top 3 in code the refactor touches, each with a test | [`refactor-results.md`](technical/refactor-results.md) | n/a | `crash-classes.py`, last 30 days | nothing to fix in touched code |
+| **H15** | Flaky CI and CI time | Fix or delete each flaky test; record the CI critical path | [`refactor-results.md`](technical/refactor-results.md) | n/a | `ci-flakes.py`, last 50 `main` runs | measured, not fixed |
 
 ### Steps
 
