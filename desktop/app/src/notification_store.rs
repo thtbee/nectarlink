@@ -129,6 +129,10 @@ fn load_unread(dir: &Path, unread: &mut Unread, state: &mut AppState, wait: bool
     if unread.history && !unread.rules {
         if state.history_enabled {
             let mut history: Vec<HistoryEntry> = read(&dir.join(HISTORY_FILE), &mut unread.history, wait);
+            // An earlier version may have kept one-time codes in it.
+            for entry in &mut history {
+                crate::state::hide_codes(&mut entry.notification);
+            }
             history.append(&mut state.history);
             state.history = history;
             state.prune_history(unix_ms(SystemTime::now()));

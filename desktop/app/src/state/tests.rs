@@ -600,6 +600,33 @@ fn history_lasts_as_long_as_chosen() {
 }
 
 #[test]
+fn a_kept_notification_has_no_one_time_code() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState { history_enabled: true, ..AppState::default() };
+    let mut code = note("code", 10);
+    code.title = Some("Your verification code".into());
+    code.text = Some("482913 expires in 10 minutes".into());
+    code.actions = vec![nectarlink_core::NotificationAction {
+        id: "0".into(),
+        title: "Copy \"482913\"".into(),
+        reply: false,
+    }];
+    code.image = Some(vec![1]);
+    let mut plain = note("plain", 20);
+    plain.text = Some("See you at 1830".into());
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![code, plain] });
+    assert!(s.notifications.iter().any(|n| n.notification.text.as_deref().unwrap().contains("482913")));
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() });
+
+    let kept = |key: &str| s.history.iter().find(|h| h.notification.key == key).unwrap().notification.clone();
+    let code = kept("code");
+    assert!(!serde_json::to_string(&code).unwrap().contains("482913"));
+    assert_eq!(code.text.as_deref(), Some("•••••• expires in 10 minutes"));
+    assert_eq!((code.sub, code.image), (None, None));
+    assert_eq!(kept("plain").text.as_deref(), Some("See you at 1830"));
+}
+
+#[test]
 fn gone_notifications_are_kept_for_a_day() {
     let phone = DeviceId([1; 32]);
     let mut s = AppState { history_enabled: true, ..AppState::default() };
