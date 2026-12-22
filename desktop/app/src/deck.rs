@@ -152,7 +152,8 @@ pub fn init(data_dir: &Path) {
     let wire_layout = phone_layout(&config, platform::shell::can_screen_off());
     {
         let mut guard = lock(&DECK);
-        *guard = Some(RuntimeState { config, state: initial_state, path: Some(path), last_mtime: mtime, unread });
+        *guard =
+            Some(RuntimeState { config, state: initial_state, path: Some(path), last_mtime: mtime, unread });
     }
     core_host::host().hub.update(|_| Changes::DECK);
 
