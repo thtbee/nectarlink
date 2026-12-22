@@ -44,6 +44,17 @@ Item {
             compare(field.problem, "")
         }
 
+        function test_a_shortcut_with_no_keys_says_so() {
+            const field = make()
+            const none = findChild(field, "hotkeyNone")
+            verify(!none.visible)
+            keyClick(Qt.Key_Backspace)
+            compare(field.value, "")
+            verify(none.visible)
+            keyClick(Qt.Key_K, Qt.ControlModifier | Qt.AltModifier)
+            verify(!none.visible)
+        }
+
         function test_leaves_typing_and_editing_keys_to_the_apps_data() {
             return [
                 { tag: "Ctrl+B", key: Qt.Key_B, mods: Qt.ControlModifier },

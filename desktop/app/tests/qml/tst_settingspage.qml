@@ -1026,6 +1026,50 @@ Item {
             tryVerify(() => !findChild(page, "desktopShortcut:shelf"))
         }
 
+        function test_lock_phone_is_off_on_the_desktop_until_turned_on() {
+            Preferences.lockPhoneHotkey = ""
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            Preferences.desktopShortcutsJson = JSON.stringify({ keys: { "lock-phone": "Meta+P" }, canChange: true })
+            const toggle = findChild(page, "desktopShortcutToggle:lock-phone")
+            verify(toggle && !toggle.checked)
+            verify(!findChild(page, "desktopShortcutToggle:shelf").visible, "the others are always on")
+            verify(!findChild(page, "desktopShortcut:lock-phone").visible, "a key the desktop kept does nothing")
+            toggle.toggled(true)
+            verify(Preferences.lockPhoneHotkey.length > 0, "asked for with a key")
+            compare(findChild(page, "desktopShortcut:lock-phone").text, "Meta+P", "the desktop's counts")
+            toggle.toggled(false)
+            compare(Preferences.lockPhoneHotkey, "")
+            Preferences.desktopShortcutsJson = ""
+        }
+
+        function test_shortcuts_for_the_phone_beside_the_pc() {
+            if (Qt.platform.os === "osx")
+                skip("macOS has no global shortcuts")
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const lock = findChild(page, "lockPhoneHotkey")
+            compare(lock.value, "", "no keys until they're set")
+            verify(findChild(lock, "hotkeyNone").visible)
+            Preferences.shelfHotkey = "Ctrl+Alt+S"
+            lock.recorded("Ctrl+Alt+S")
+            compare(Preferences.lockPhoneHotkey, "Ctrl+Alt+S")
+            verify(lock.problem.indexOf("Shelf") >= 0, lock.problem)
+            verify(findChild(page, "shelfHotkey").problem.indexOf("Lock phone") >= 0, "both rows say so")
+            lock.recorded("Ctrl+Alt+K")
+            compare(lock.problem, "")
+            // The rest only where the mouse goes to a phone.
+            const switchField = findChild(page, "besideSwitchHotkey")
+            compare(switchField.parent.parent.visible, Qt.platform.os === "windows")
+            Preferences.besideSwitchHotkey = "Ctrl+Alt+K"
+            compare(lock.problem.length > 0, Qt.platform.os === "windows")
+            Preferences.besideSwitchHotkey = ""
+            Preferences.lockPhoneHotkey = ""
+            Preferences.shelfHotkey = ""
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([

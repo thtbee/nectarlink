@@ -223,6 +223,10 @@ fn portal_shortcut_mapping_and_triggers_work() {
     assert_eq!(parse_portal_shortcut_id("scan-document"), Some(TrayEvent::ScanDocument));
     assert_eq!(parse_portal_shortcut_id("command-palette"), Some(TrayEvent::CommandPalette));
     assert_eq!(parse_portal_shortcut_id("shelf"), Some(TrayEvent::Shelf));
+    assert_eq!(
+        parse_portal_shortcut_id("lock-phone"),
+        Some(TrayEvent::Beside(crate::beside_shortcuts::Action::Lock))
+    );
     assert_eq!(parse_portal_shortcut_id("unknown"), None);
 
     assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+C").as_deref(), Some("CTRL+ALT+c"));
@@ -233,9 +237,17 @@ fn portal_shortcut_mapping_and_triggers_work() {
 
 #[test]
 fn only_shortcuts_with_a_key_go_to_the_portal() {
-    let specs =
-        ("Ctrl+Alt+C".to_owned(), String::new(), "Ctrl+Alt+Space".to_owned(), "Ctrl+Alt+S".to_owned());
+    let mut specs = (
+        "Ctrl+Alt+C".to_owned(),
+        String::new(),
+        "Ctrl+Alt+Space".to_owned(),
+        "Ctrl+Alt+S".to_owned(),
+        String::new(),
+    );
     assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf"]);
+    // Off until the user turns it on, so a desktop doesn't ask about it on its own.
+    specs.4 = "Ctrl+Alt+P".to_owned();
+    assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf", "lock-phone"]);
 }
 
 #[test]

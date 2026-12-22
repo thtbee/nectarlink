@@ -67,6 +67,7 @@ const QML: &[&str] = &[
     "qml/components/PageColumn.qml",
     "qml/components/HeldValue.qml",
     "qml/components/HotkeyField.qml",
+    "qml/components/ShortcutRow.qml",
     "qml/components/PageHost.qml",
     "qml/components/DoctorSheet.qml",
     "qml/components/WebShareSheet.qml",

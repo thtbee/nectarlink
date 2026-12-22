@@ -742,6 +742,15 @@ pub struct Settings {
     pub type_otp_hotkey_on: bool,
     /// Its keys (e.g. `"Ctrl+Alt+O"`).
     pub type_otp_hotkey: String,
+    /// Global hotkey that takes the mouse to the phone beside this PC, or back
+    /// (#1411; Windows). Empty, as are the next three, until the user sets one.
+    pub beside_switch_hotkey: String,
+    /// Global hotkey that turns Beside this PC on or off on the left (Windows).
+    pub beside_left_hotkey: String,
+    /// The same on the right.
+    pub beside_right_hotkey: String,
+    /// Global hotkey that locks the phone (#1633; Windows and Linux).
+    pub lock_phone_hotkey: String,
     /// Whether the localhost HTTP/JSON automation API (`127.0.0.1:<local_api_port>`) is enabled (off by default).
     #[serde(default, alias = "local_api_enabled")]
     pub local_api_enabled: bool,
@@ -833,6 +842,9 @@ pub struct Settings {
     /// Which side of the PC it's on: "left" or "right".
     #[serde(default, skip_serializing_if = "String::is_empty", alias = "phone_beside_side")]
     pub phone_beside_side: String,
+    /// The last phone beside it, for the shortcuts that turn that on again.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub phone_beside_last: String,
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
@@ -1163,6 +1175,10 @@ impl Default for Settings {
             shelf_hotkey: "Ctrl+Alt+S".into(),
             type_otp_hotkey_on: false,
             type_otp_hotkey: DEFAULT_TYPE_OTP_HOTKEY.into(),
+            beside_switch_hotkey: String::new(),
+            beside_left_hotkey: String::new(),
+            beside_right_hotkey: String::new(),
+            lock_phone_hotkey: String::new(),
             local_api_enabled: false,
             local_api_port: default_local_api_port(),
             local_api_private: false,
@@ -1190,6 +1206,7 @@ impl Default for Settings {
             flow_follow_clipboard: true,
             phone_beside: String::new(),
             phone_beside_side: String::new(),
+            phone_beside_last: String::new(),
             hide_cursor_on_phone: true,
             beside_options: std::collections::HashMap::new(),
             folder_sync_rules: Vec::new(),

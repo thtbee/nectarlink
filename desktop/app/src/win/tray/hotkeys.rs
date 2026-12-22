@@ -100,55 +100,80 @@ pub fn update_hotkeys(photo_spec: &str, scan_spec: &str, palette_spec: &str, she
             shelf_spec.trim().to_owned(),
         );
     }
+    apply_soon();
+}
+
+/// Wakes the tray's thread to register the shortcuts as they are now.
+fn apply_soon() {
     let raw = TRAY_HWND.load(Ordering::Acquire);
     if raw != 0 {
         // SAFETY: Posting WM_UPDATE_HOTKEYS to the tray window wakes the tray thread to apply hotkeys.
         unsafe {
             let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_HOTKEYS, WPARAM(0), LPARAM(0));
         }
+    }
+}
+
+/// Sets the keys of the shortcuts for the phone beside the PC.
+pub fn set_beside_hotkeys(keys: crate::beside_shortcuts::Keys) {
+    *BESIDE_HOTKEYS.lock().unwrap_or_else(|e| e.into_inner()) = Some(keys);
+    apply_soon();
+}
+
+/// The shortcut with this ID was pressed where Windows doesn't see its keys
+/// (`pointer_hooks`): it does what Windows' own message for it does.
+pub fn shortcut_pressed(id: i32) {
+    let raw = TRAY_HWND.load(Ordering::Acquire);
+    if raw != 0 {
+        // SAFETY: a posted message without pointers, for this app's own window.
+        let _ = unsafe { PostMessageW(Some(HWND(raw as *mut _)), WM_HOTKEY, WPARAM(id as usize), LPARAM(0)) };
     }
 }
 
 /// Sets the keys that type the newest one-time code (`""` turns it off).
 pub fn set_type_otp_hotkey(spec: &str) {
     *OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()) = spec.trim().to_owned();
-    let raw = TRAY_HWND.load(Ordering::Acquire);
-    if raw != 0 {
-        // SAFETY: Posting WM_UPDATE_HOTKEYS to the tray window wakes the tray thread to apply hotkeys.
-        unsafe {
-            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_UPDATE_HOTKEYS, WPARAM(0), LPARAM(0));
-        }
-    }
+    apply_soon();
 }
 
 pub(super) unsafe fn apply_hotkeys_on_window(hwnd: HWND) {
     let (photo_spec, scan_spec, palette_spec, shelf_spec) =
         HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let otp_spec = OTP_HOTKEY.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let beside = BESIDE_HOTKEYS.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_default();
     // SAFETY: Unregistering and registering hotkeys on the thread that owns `hwnd`.
     unsafe {
-        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PHOTO_ID);
-        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SCAN_ID);
-        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_PALETTE_ID);
-        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_SHELF_ID);
-        let _ = UnregisterHotKey(Some(hwnd), HOTKEY_OTP_ID);
+        for id in HOTKEY_IDS {
+            let _ = UnregisterHotKey(Some(hwnd), id);
+        }
     }
     let mut taken = Vec::new();
+    // Those the keyboard hook looks for while the mouse is on the phone.
+    let mut on_phone = Vec::new();
     for (id, name, spec) in [
         (HOTKEY_PHOTO_ID, "take photo", photo_spec),
         (HOTKEY_SCAN_ID, "scan document", scan_spec),
         (HOTKEY_PALETTE_ID, "command palette", palette_spec),
         (HOTKEY_SHELF_ID, "shelf", shelf_spec),
         (HOTKEY_OTP_ID, "type code", otp_spec),
+        (HOTKEY_SWITCH_ID, "mouse to the phone", beside.switch),
+        (HOTKEY_LOCK_PHONE_ID, "lock phone", beside.lock),
+        (HOTKEY_BESIDE_LEFT_ID, "beside on the left", beside.left),
+        (HOTKEY_BESIDE_RIGHT_ID, "beside on the right", beside.right),
     ] {
         let Some((mods, vk)) = parse_hotkey(&spec) else { continue };
+        let vk = layout_vk(vk);
         // SAFETY: on the thread that owns `hwnd`, as above.
-        let registered = unsafe { RegisterHotKey(Some(hwnd), id, HOT_KEY_MODIFIERS(mods), layout_vk(vk)) };
+        let registered = unsafe { RegisterHotKey(Some(hwnd), id, HOT_KEY_MODIFIERS(mods), vk) };
         if let Err(e) = registered {
             tracing::debug!(hotkey = %spec, action = name, error = %e, "could not register a global shortcut");
             taken.push(spec);
+        } else if id >= HOTKEY_SWITCH_ID {
+            let mods = mods & !MOD_NOREPEAT.0;
+            on_phone.push(crate::pointer_flow::Shortcut { mods, code: vk, id });
         }
     }
+    crate::platform::pointer_hooks::set_shortcuts(on_phone);
     // Settings says so beside the shortcut.
     if crate::hotkey_keys::set_taken(taken)
         && let Some(host) = crate::core_host::try_host()

@@ -283,11 +283,21 @@ pub fn set_hide_cursor_on_phone(on: bool) {
 /// Sets the phone beside the PC (#107): the mouse goes over to it at that
 /// side. An unknown device or side, or an empty one, turns it off.
 pub fn set_phone_beside(device: &str, side: &str) {
-    let target = device.parse::<nectarlink_core::DeviceId>().ok().zip(crate::pointer_flow::Side::parse(side));
+    let device = device.parse::<nectarlink_core::DeviceId>().ok();
+    if let Some(device) = device {
+        change_runtime(|s| s.phone_beside_last = device.to_string());
+    }
+    let target = device.zip(crate::pointer_flow::Side::parse(side));
     #[cfg(windows)]
     crate::platform::pointer_hooks::configure(target);
     #[cfg(not(windows))]
     let _ = target;
+}
+
+/// The last phone set beside the PC, for the shortcuts that turn that on
+/// again; empty when there never was one.
+pub fn phone_beside_last() -> String {
+    read_runtime(|s| s.phone_beside_last.clone())
 }
 
 /// Per-device Beside this PC options (#1462), keyed by device ID.
@@ -1003,6 +1013,7 @@ impl Settings {
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_beside_options_all(self.beside_options.clone());
+        change_runtime(|s| s.phone_beside_last.clone_from(&self.phone_beside_last));
         set_phone_beside(&self.phone_beside, &self.phone_beside_side);
         set_folder_sync_rules(self.folder_sync_rules.clone());
         set_folder_sync_interval_secs(self.folder_sync_interval_secs);

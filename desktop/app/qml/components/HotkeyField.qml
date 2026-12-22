@@ -180,7 +180,7 @@ Row {
             clip: true
             text: field.value
             Accessible.name: field.label
-            Accessible.description: field.problem
+            Accessible.description: field.problem || (noKey.visible ? noKey.text : "")
             // Pasted, cut, or typed with an input method.
             onTextEdited: field.take(text)
             onActiveFocusChanged: if (!activeFocus) field._refusal = ""
@@ -212,6 +212,16 @@ Row {
                 event.accepted = true
                 field.take(field.comboOf(event) || "?")
             }
+        }
+        Txt {
+            id: noKey
+            objectName: "hotkeyNone"
+            anchors.centerIn: parent
+            visible: Theme.hintShown(input)
+            text: qsTranslate("DesktopShortcutRows", "No key")
+            role: "caption"
+            muted: true
+            Accessible.ignored: true
         }
     }
 }

@@ -275,6 +275,13 @@ pub mod qobject {
         #[qproperty(bool, type_otp_hotkey_on, cxx_name = "typeOtpHotkeyOn")]
         /// Its keys (e.g. `"Ctrl+Alt+O"`).
         #[qproperty(QString, type_otp_hotkey, cxx_name = "typeOtpHotkey")]
+        /// The global hotkeys for the phone beside this PC (`beside_shortcuts`),
+        /// empty until set: the mouse to it and back, that side on or off
+        /// (Windows), and locking the phone (Windows and Linux).
+        #[qproperty(QString, beside_switch_hotkey, cxx_name = "besideSwitchHotkey")]
+        #[qproperty(QString, beside_left_hotkey, cxx_name = "besideLeftHotkey")]
+        #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
+        #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
         /// The global shortcuts Windows refused because another app has
         /// them, one a line. Not a setting.
         #[qproperty(QString, taken_hotkeys)]
@@ -981,6 +988,10 @@ pub struct PreferencesRust {
     shelf_geometry: QString,
     type_otp_hotkey_on: bool,
     type_otp_hotkey: QString,
+    beside_switch_hotkey: QString,
+    beside_left_hotkey: QString,
+    beside_right_hotkey: QString,
+    lock_phone_hotkey: QString,
     taken_hotkeys: QString,
     agent_access_enabled: bool,
     agent_read_only: bool,
@@ -1110,6 +1121,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         let started = self.current_settings();
         self.as_mut().rust_mut().saved_base = Some(started);
         super::subscribe(self.qt_thread(), crate::state::Changes::PREFS, Self::refresh_runtime_flags);
+        #[cfg(windows)]
+        {
+            *PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.qt_thread());
+        }
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
         nectarlink_core::threads::spawn("update-channel-shared", move || {
@@ -1133,7 +1148,44 @@ fn sync_clash(
     clash.is_some()
 }
 
+/// The Settings object's thread, for a shortcut that changes a setting.
+#[cfg(windows)]
+static PREFERENCES: std::sync::Mutex<Option<cxx_qt::CxxQtThread<qobject::Preferences>>> =
+    std::sync::Mutex::new(None);
+
+/// Beside this PC on or off on `side` ("left" or "right"), from any thread
+/// (#1411).
+#[cfg(windows)]
+pub fn toggle_beside(side: &'static str) {
+    let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(qt) = qt {
+        let _ = qt.queue(move |p| p.toggle_beside_on(side));
+    }
+}
+
 impl qobject::Preferences {
+    /// Off when a device is on that side now. Otherwise on there: the device
+    /// on the other side moves over, or the last one comes back.
+    #[cfg(windows)]
+    fn toggle_beside_on(mut self: Pin<&mut Self>, side: &str) {
+        let beside = self.phone_beside().to_string();
+        let side = QString::from(side);
+        if !beside.is_empty() && *self.phone_beside_side() == side {
+            self.set_phone_beside(QString::default());
+            return;
+        }
+        let device = if beside.is_empty() {
+            crate::beside_shortcuts::device_to_put_beside().map(|d| d.to_string())
+        } else {
+            Some(beside)
+        };
+        let Some(device) = device else { return crate::beside_shortcuts::say_beside_is_off() };
+        self.as_mut().set_phone_beside_side(side);
+        self.as_mut().set_phone_beside(QString::from(&device));
+        // The edge lights up for a moment, as in Settings: it's on.
+        self.preview_beside_zone();
+    }
+
     fn refresh_runtime_flags(mut self: Pin<&mut Self>) {
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
@@ -2360,6 +2412,10 @@ impl qobject::Preferences {
             shelf_hotkey: String::from(&p.shelf_hotkey),
             type_otp_hotkey_on: p.type_otp_hotkey_on,
             type_otp_hotkey: String::from(&p.type_otp_hotkey).trim().to_owned(),
+            beside_switch_hotkey: String::from(&p.beside_switch_hotkey),
+            beside_left_hotkey: String::from(&p.beside_left_hotkey),
+            beside_right_hotkey: String::from(&p.beside_right_hotkey),
+            lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
             agent_access_enabled: p.agent_access_enabled,
             agent_read_only: p.agent_read_only,
             local_api_enabled: p.local_api_enabled,
@@ -2420,6 +2476,7 @@ impl qobject::Preferences {
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
             phone_beside: p.phone_beside.to_string(),
             phone_beside_side: p.phone_beside_side.to_string(),
+            phone_beside_last: crate::settings::phone_beside_last(),
             hide_cursor_on_phone: p.hide_cursor_on_phone,
             beside_options: crate::settings::beside_options_all(),
             away_mode: p.away_mode,

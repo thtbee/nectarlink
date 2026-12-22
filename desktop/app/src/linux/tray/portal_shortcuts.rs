@@ -32,9 +32,8 @@ const CONFIGURE_SINCE: u32 = 2;
 /// Before a session the portal closed is opened again.
 const REOPEN_AFTER: Duration = Duration::from_secs(5);
 
-const SHORTCUT_IDS: [&str; 4] = ["take-photo", "scan-document", "command-palette", "shelf"];
+const SHORTCUT_IDS: [&str; 5] = ["take-photo", "scan-document", "command-palette", "shelf", "lock-phone"];
 
-type Specs = (String, String, String, String);
 type Options<'a> = HashMap<&'static str, Value<'a>>;
 type Response = HashMap<String, OwnedValue>;
 
@@ -112,7 +111,7 @@ pub(super) struct App<'a> {
     pub stop: &'a AtomicBool,
     pub wake: &'a Notify,
     pub configure: &'a AtomicBool,
-    pub specs: &'a dyn Fn() -> Specs,
+    pub specs: &'a dyn Fn() -> HotkeySpecs,
     pub emit: &'a dyn Fn(TrayEvent),
     pub show: &'a dyn Fn(Option<Keys>),
 }
@@ -385,14 +384,19 @@ impl<'a> Portal<'a> {
 
     /// Asks for the shortcuts of `specs`, with their keys as a suggestion. The
     /// desktop may ask the user first, so the answer comes whenever it does.
-    async fn bind(&mut self, session: &OwnedObjectPath, specs: &Specs) -> zbus::Result<OwnedObjectPath> {
-        let (photo, scan, palette, shelf) = specs;
+    async fn bind(
+        &mut self,
+        session: &OwnedObjectPath,
+        specs: &HotkeySpecs,
+    ) -> zbus::Result<OwnedObjectPath> {
+        let (photo, scan, palette, shelf, lock_phone) = specs;
         // The desktop lists these in its shortcut settings, in the app's language.
         let shortcuts = [
             ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo),
             ("scan-document", crate::i18n::tr!("Shortcuts", "Scan document with phone"), scan),
             ("command-palette", crate::i18n::tr!("Shortcuts", "Open Command Palette"), palette),
             ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf),
+            ("lock-phone", crate::i18n::tr!("Shortcuts", "Lock phone"), lock_phone),
         ];
         let shortcuts: Vec<(&str, Options<'_>)> = shortcuts
             .into_iter()
@@ -576,8 +580,8 @@ mod tests {
         }
     }
 
-    fn specs(palette: &str, shelf: &str) -> Specs {
-        (String::new(), String::new(), palette.to_owned(), shelf.to_owned())
+    fn specs(palette: &str, shelf: &str) -> HotkeySpecs {
+        (String::new(), String::new(), palette.to_owned(), shelf.to_owned(), String::new())
     }
 
     /// Waits for `ready`, a few seconds at most.

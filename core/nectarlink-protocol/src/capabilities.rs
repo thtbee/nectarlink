@@ -286,6 +286,10 @@ pub const MIRROR_LISTEN: &str = "mirror.listen";
 /// pc/windows, pc/linux, pc/macos. Needed by mirroring.sound_from_phone: desktop.
 pub const MIRROR_LISTEN_ASK: &str = "mirror.listen.ask";
 
+/// Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's
+/// mirrored or has the PC's mouse. Sent by phone/android.
+pub const MIRROR_LOCK: &str = "mirror.lock";
+
 /// Opens a notification's own screen in its app's window when it's clicked on the PC
 /// (`notification_key`, `mirror.open_notification`). Sent by phone/android.
 pub const MIRROR_NOTIFICATION_LINK: &str = "mirror.notification_link";
@@ -642,6 +646,7 @@ pub const ALL: &[&str] = &[
     MIRROR_INPUT,
     MIRROR_LISTEN,
     MIRROR_LISTEN_ASK,
+    MIRROR_LOCK,
     MIRROR_NOTIFICATION_LINK,
     MIRROR_PACE,
     MIRROR_PEN,

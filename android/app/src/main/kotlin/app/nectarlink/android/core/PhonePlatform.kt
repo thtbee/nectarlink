@@ -402,7 +402,8 @@ internal class PhonePlatform(
         Elevated.pointerWhere()?.let { (x, y) -> PointerPosition(x, y) }
 
     override fun pointerLeave(pcId: String) {
-        PcInput.pointerLeft(pcId)
+        // A PC lost while it dragged with a finger never lifts it.
+        if (PcInput.pointerLeft(pcId)) Elevated.liftFingers(null)
         app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(pcId)
         app.nectarlink.android.banking.AssistOnDemand.pointer(context, pcId, false)
         Elevated.pointerStop()

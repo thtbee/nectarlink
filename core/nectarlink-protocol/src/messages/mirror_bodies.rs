@@ -101,6 +101,10 @@ pub mod mirror {
     /// (`pointer` on a `mirror.input` touch, #739): only with the Elevated
     /// shell helper, which injects them as one multi-touch gesture.
     pub const TOUCH_MULTI: &str = "mirror.touch.multi";
+    /// Offered by phones that take the `lock` key while mirroring is on for
+    /// the PC, though it doesn't show their screen and its mouse isn't there
+    /// (#1633). Others drop it then.
+    pub const LOCK: &str = "mirror.lock";
     /// The highest finger a `mirror.input` touch may name (ten in all).
     pub const MAX_POINTER: u8 = 9;
     /// Offered by PCs that take the stylus of a phone viewing their screen

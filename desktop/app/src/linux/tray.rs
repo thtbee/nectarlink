@@ -39,6 +39,8 @@ pub enum TrayEvent {
     CommandPalette,
     Shelf,
     ShelfDismiss,
+    /// A shortcut for the phone beside the PC: here, only locking it.
+    Beside(crate::beside_shortcuts::Action),
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -92,8 +94,11 @@ static LAST_EXTERNAL_WINDOW: Mutex<Option<(isize, String)>> = Mutex::new(None);
 /// The IDs of windows that aren't numbers (KWin's), by their handle.
 static WINDOW_ID_MAP: OnceLock<Mutex<HashMap<isize, String>>> = OnceLock::new();
 const MAX_WINDOW_IDS: usize = 256;
-static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
-    Mutex::new((String::new(), String::new(), String::new(), String::new()));
+/// The keys to take a photo, scan a document, open the Command Palette and
+/// the Shelf, and lock the phone.
+type HotkeySpecs = (String, String, String, String, String);
+static HOTKEY_SPECS: Mutex<HotkeySpecs> =
+    Mutex::new((String::new(), String::new(), String::new(), String::new(), String::new()));
 static HOTKEY_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 fn window_id_map() -> &'static Mutex<HashMap<isize, String>> {

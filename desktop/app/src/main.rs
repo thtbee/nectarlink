@@ -16,6 +16,9 @@ mod app_shortcuts;
 mod automations;
 mod badges;
 mod battery;
+// Only Windows moves its mouse to a phone, and the Mac has no global shortcuts yet.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod beside_shortcuts;
 // The Mac carries no Bluetooth link yet: only Settings' buttons use it there.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod bluetooth_link;
@@ -627,6 +630,7 @@ fn main() -> ExitCode {
         &settings.shelf_hotkey,
     );
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
+    platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).

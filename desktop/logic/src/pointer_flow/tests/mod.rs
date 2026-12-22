@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod keys;
 mod motion;
 mod watch;
 mod zone;

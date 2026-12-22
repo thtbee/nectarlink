@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The global shortcuts for a phone beside the PC (#1411, #1633): the mouse to
+//! it and back, Beside this PC on or off on either side, and locking the
+//! phone. None has keys until the user sets them in Settings › Shortcuts and
+//! rules.
+//!
+//! The platform's tray registers them with the app's other shortcuts and
+//! hands them to [`run`]. Only Windows moves its mouse to a phone
+//! (`win::pointer_hooks`), so Linux has only the one that locks the phone,
+//! and macOS has no global shortcuts yet.
+
+use nectarlink_core::{DeviceId, Error, FeatureState, LinkState, MirrorInput};
+
+use crate::{core_host, i18n::tr, mirror, settings::Settings};
+
+/// What a shortcut does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// The mouse to the device beside the PC, or back.
+    Switch,
+    /// Locks the phone, wherever the mouse is.
+    Lock,
+    /// Beside this PC on the left, or off.
+    Left,
+    /// The same on the right.
+    Right,
+}
+
+/// The keys of each, as Settings writes them (`"Ctrl+Alt+P"`); empty for none.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Keys {
+    pub switch: String,
+    pub lock: String,
+    pub left: String,
+    pub right: String,
+}
+
+impl Keys {
+    pub fn of(settings: &Settings) -> Self {
+        Keys {
+            switch: settings.beside_switch_hotkey.clone(),
+            lock: settings.lock_phone_hotkey.clone(),
+            left: settings.beside_left_hotkey.clone(),
+            right: settings.beside_right_hotkey.clone(),
+        }
+    }
+}
+
+/// A shortcut was pressed.
+pub fn run(action: Action) {
+    match action {
+        Action::Lock => lock_phone(),
+        #[cfg(windows)]
+        Action::Switch => crate::platform::pointer_hooks::switch(),
+        #[cfg(windows)]
+        Action::Left => crate::bridge::prefs::toggle_beside("left"),
+        #[cfg(windows)]
+        Action::Right => crate::bridge::prefs::toggle_beside("right"),
+        #[cfg(not(windows))]
+        Action::Switch | Action::Left | Action::Right => {}
+    }
+}
+
+/// The device the main window shows.
+fn selected() -> Option<DeviceId> {
+    let row = usize::try_from(crate::bridge::app::current_device()).ok()?;
+    core_host::try_host()?.hub.read(|s| s.devices.get(row).map(|d| d.id))
+}
+
+/// Which device a shortcut puts beside the PC: the last one that was, while
+/// it's paired, or else the phone the app shows or the only one there is.
+pub fn device_to_put_beside() -> Option<DeviceId> {
+    let last = crate::settings::phone_beside_last().parse::<DeviceId>().ok();
+    let selected = selected();
+    core_host::try_host()?.hub.read(|s| {
+        if let Some(last) = s.devices.iter().find(|d| Some(d.id) == last) {
+            return Some(last.id);
+        }
+        let mut phones = s.devices.iter().filter(|d| !d.is_pc());
+        s.the_phone(selected.as_ref())
+            .or_else(|| phones.next().filter(|_| phones.next().is_none()))
+            .map(|d| d.id)
+    })
+}
+
+/// Locks the phone the mouse is on, or the one beside the PC, or else the one
+/// the app shows.
+fn lock_phone() {
+    #[cfg(windows)]
+    if crate::platform::pointer_hooks::lock_phone_there() {
+        return;
+    }
+    #[cfg(windows)]
+    let beside = crate::platform::pointer_hooks::beside();
+    #[cfg(not(windows))]
+    let beside = None;
+    let selected = selected();
+    let phone = core_host::try_host().and_then(|host| {
+        host.hub.read(|s| {
+            let beside = s
+                .devices
+                .iter()
+                .find(|d| Some(d.id) == beside && !d.is_pc() && matches!(d.link, LinkState::Online { .. }));
+            beside.or_else(|| s.the_phone(selected.as_ref())).map(|d| d.id)
+        })
+    });
+    match phone {
+        Some(phone) => lock(phone),
+        None => say(crate::bridge::app::describe(&Error::Offline)),
+    }
+}
+
+/// Why a phone can't be locked from here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CantLock {
+    /// It doesn't take this PC's input: no Assist or Elevated, or mirroring
+    /// is off for this PC.
+    NoControl,
+    /// It takes the key only while it's mirrored or has this PC's mouse
+    /// (from before `mirror.lock`).
+    TooOld,
+}
+
+/// Whether a phone takes the lock key now. `hdc`: its input goes through HDC;
+/// `controlled`: it takes this PC's input; `offers_lock`: without being
+/// mirrored too; `mirrored`: this PC shows its screen.
+fn can_lock(hdc: bool, controlled: bool, offers_lock: bool, mirrored: bool) -> Result<(), CantLock> {
+    match (controlled, offers_lock || mirrored) {
+        _ if hdc => Ok(()),
+        (true, true) => Ok(()),
+        (true, false) => Err(CantLock::TooOld),
+        (false, _) => Err(CantLock::NoControl),
+    }
+}
+
+/// Locks `phone`, or says why it can't.
+pub fn lock(phone: DeviceId) {
+    let window = mirror::Window::screen(phone);
+    let controlled = core_host::try_host().is_some_and(|host| {
+        host.hub.read(|s| {
+            let control = s.matrices.get(&phone).and_then(|m| m.state("mirroring.control"));
+            control == Some(FeatureState::Available)
+        })
+    });
+    let offers_lock =
+        core_host::node().is_some_and(|node| node.peer_offers(phone, nectarlink_core::MIRROR_LOCK));
+    let mirrored = mirror::phase(&window) == Some(mirror::Phase::Showing);
+    match can_lock(crate::hdc::controls(&window), controlled, offers_lock, mirrored) {
+        Ok(()) => mirror::input(window, MirrorInput::Key { key: nectarlink_core::mirror_keys::LOCK.into() }),
+        Err(CantLock::NoControl) => say(tr!(
+            "Shortcuts",
+            "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."
+        )),
+        Err(CantLock::TooOld) => {
+            say(tr!("Shortcuts", "Update NectarLink on the phone to lock it from this PC."))
+        }
+    }
+}
+
+/// Beside this PC is off, so there's nowhere for the mouse to go.
+pub fn say_beside_is_off() {
+    say(tr!("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."));
+}
+
+/// The device beside the PC couldn't take the mouse.
+pub fn say_cant_go_over(error: &Error) {
+    say(match error {
+        Error::Unsupported => {
+            tr!("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on.")
+        }
+        other => crate::bridge::app::describe(other),
+    });
+}
+
+fn say(message: String) {
+    crate::bridge::app::show_message(message);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_phone_is_locked_only_where_it_takes_the_key() {
+        assert_eq!(can_lock(false, true, true, false), Ok(()));
+        assert_eq!(can_lock(false, true, false, true), Ok(()), "an older phone, while it's mirrored");
+        assert_eq!(can_lock(false, true, false, false), Err(CantLock::TooOld));
+        assert_eq!(can_lock(false, false, true, true), Err(CantLock::NoControl));
+        assert_eq!(can_lock(true, false, false, false), Ok(()), "a HarmonyOS phone through HDC");
+    }
+
+    #[test]
+    fn no_shortcut_has_keys_until_the_user_sets_them() {
+        assert_eq!(Keys::of(&Settings::default()), Keys::default());
+    }
+}

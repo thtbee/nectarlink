@@ -189,6 +189,10 @@ impl qobject::Preferences {
         ));
         self.as_mut().set_type_otp_hotkey_on(settings.type_otp_hotkey_on);
         self.as_mut().set_type_otp_hotkey(QString::from(&settings.type_otp_hotkey));
+        self.as_mut().set_beside_switch_hotkey(QString::from(&settings.beside_switch_hotkey));
+        self.as_mut().set_beside_left_hotkey(QString::from(&settings.beside_left_hotkey));
+        self.as_mut().set_beside_right_hotkey(QString::from(&settings.beside_right_hotkey));
+        self.as_mut().set_lock_phone_hotkey(QString::from(&settings.lock_phone_hotkey));
         self.as_mut().set_taken_hotkeys(QString::from(&crate::hotkey_keys::taken().join("\n")));
         crate::otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
         self.as_mut().set_agent_access_enabled(settings.agent_access_enabled);
@@ -285,6 +289,7 @@ impl qobject::Preferences {
             &settings.command_palette_hotkey,
             &settings.shelf_hotkey,
         );
+        crate::platform::tray::set_beside_hotkeys(crate::beside_shortcuts::Keys::of(&settings));
         crate::recordings::init(&settings);
     }
 
@@ -839,8 +844,24 @@ impl qobject::Preferences {
             .release();
     }
 
+    /// Registers the shortcuts for the phone beside the PC as they are now,
+    /// and saves them.
+    fn beside_hotkeys_changed(self: Pin<&mut Self>) {
+        crate::platform::tray::set_beside_hotkeys(crate::beside_shortcuts::Keys {
+            switch: String::from(&self.beside_switch_hotkey),
+            lock: String::from(&self.lock_phone_hotkey),
+            left: String::from(&self.beside_left_hotkey),
+            right: String::from(&self.beside_right_hotkey),
+        });
+        self.save();
+    }
+
     /// The global shortcuts.
     pub(super) fn connect_hotkeys(mut self: Pin<&mut Self>) {
+        self.as_mut().on_beside_switch_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_beside_left_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_beside_right_hotkey_changed(Self::beside_hotkeys_changed).release();
+        self.as_mut().on_lock_phone_hotkey_changed(Self::beside_hotkeys_changed).release();
         self.as_mut()
             .on_continuity_photo_hotkey_changed(|p| {
                 crate::platform::tray::update_hotkeys(

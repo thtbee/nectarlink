@@ -37,6 +37,7 @@ fn with_everything() -> Settings {
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
+        phone_beside_last: "abc".into(),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("c2VjcmV0".into()),
         own_name: "Desk".into(),
@@ -358,6 +359,10 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("continuityScanHotkey", json!("Ctrl++"), json!("")),
         ("shelfHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+`")),
         ("typeOtpHotkey", json!("Ctrl+Alt+Nope"), json!("none")),
+        ("besideSwitchHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+M")),
+        ("besideLeftHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+[")),
+        ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
+        ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
     ]
 }
 

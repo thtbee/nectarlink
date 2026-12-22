@@ -17,8 +17,9 @@ import app.nectarlink.core.TouchPhase
 /**
  * When this phone's own screen takes a PC's taps and keys: while the phone shows it that
  * screen, while the PC's mouse is over here, or, for typing only, while "Typing from" that
- * PC shows with its Stop typing. App windows on the PC are displays of their own and aren't
- * judged here.
+ * PC shows with its Stop typing. Locking the phone it may do at any time (#1633): that shows
+ * and opens nothing, and the core lets it through only while mirroring is on for that PC.
+ * App windows on the PC are displays of their own and aren't judged here.
  *
  * NectarLink's own screens and questions are for whoever holds the phone. A PC may leave
  * them (Back, Home), but not tap or type in them, and an answer that comes right after a
@@ -52,8 +53,11 @@ internal object PcInput {
         pointerFrom = pcId
     }
 
-    fun pointerLeft(pcId: String) {
-        if (pointerFrom == pcId) pointerFrom = null
+    /** The mouse of [pcId] went back, or that PC is gone; whether its mouse was here. */
+    fun pointerLeft(pcId: String): Boolean {
+        if (pointerFrom != pcId) return false
+        pointerFrom = null
+        return true
     }
 
     /** Whether [input] from [pcId] goes to the phone's screen now; [typing]: "Typing from" that PC shows. */
@@ -103,6 +107,7 @@ internal object PcInput {
         if (input is MirrorInputEvent.Touch && input.action == TouchPhase.UP && fingerDown) return Verdict.TAKE
         // These say when typing starts and stops: "Typing from" shows or goes with them.
         if (input is MirrorInputEvent.Key && (input.key == "keyboard_on" || input.key == "keyboard_off")) return Verdict.TAKE
+        if (input is MirrorInputEvent.Key && input.key == "lock") return Verdict.TAKE
         val allowed = shared || pointer || (typing && types(input))
         return when {
             !allowed -> Verdict.NOT_SHARED

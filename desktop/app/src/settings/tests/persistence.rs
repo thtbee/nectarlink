@@ -400,6 +400,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
+        phone_beside_last: "abc".into(),
         beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),
             BesideDeviceOptions {

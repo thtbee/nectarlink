@@ -73,6 +73,7 @@ use windows::{
 
 use super::tray_hook;
 use crate::{
+    beside_shortcuts::Action,
     settings::TrayClickAction,
     tray_clicks::{self, Click},
 };
@@ -96,6 +97,8 @@ pub enum TrayEvent {
     ShelfDismiss,
     /// Type the newest one-time code into the field in use (its shortcut).
     TypeOtp,
+    /// A shortcut for the phone beside the PC.
+    Beside(Action),
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -160,6 +163,21 @@ const HOTKEY_SCAN_ID: i32 = 102;
 const HOTKEY_PALETTE_ID: i32 = 103;
 const HOTKEY_SHELF_ID: i32 = 104;
 const HOTKEY_OTP_ID: i32 = 105;
+const HOTKEY_SWITCH_ID: i32 = 106;
+const HOTKEY_LOCK_PHONE_ID: i32 = 107;
+const HOTKEY_BESIDE_LEFT_ID: i32 = 108;
+const HOTKEY_BESIDE_RIGHT_ID: i32 = 109;
+const HOTKEY_IDS: [i32; 9] = [
+    HOTKEY_PHOTO_ID,
+    HOTKEY_SCAN_ID,
+    HOTKEY_PALETTE_ID,
+    HOTKEY_SHELF_ID,
+    HOTKEY_OTP_ID,
+    HOTKEY_SWITCH_ID,
+    HOTKEY_LOCK_PHONE_ID,
+    HOTKEY_BESIDE_LEFT_ID,
+    HOTKEY_BESIDE_RIGHT_ID,
+];
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
@@ -193,6 +211,8 @@ static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
     Mutex::new((String::new(), String::new(), String::new(), String::new()));
 /// The keys that type the newest one-time code; empty while that's off.
 static OTP_HOTKEY: Mutex<String> = Mutex::new(String::new());
+/// The keys of the shortcuts for the phone beside the PC.
+static BESIDE_HOTKEYS: Mutex<Option<crate::beside_shortcuts::Keys>> = Mutex::new(None);
 
 thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
@@ -384,11 +404,9 @@ impl Drop for Tray {
             }
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
-            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PHOTO_ID);
-            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SCAN_ID);
-            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_PALETTE_ID);
-            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_SHELF_ID);
-            let _ = UnregisterHotKey(Some(self.hwnd), HOTKEY_OTP_ID);
+            for id in HOTKEY_IDS {
+                let _ = UnregisterHotKey(Some(self.hwnd), id);
+            }
             let hook = FG_HOOK.with(|h| h.replace(HWINEVENTHOOK::default()));
             if !hook.is_invalid() {
                 let _ = UnhookWinEvent(hook);
@@ -604,6 +622,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_PALETTE_ID => emit(TrayEvent::CommandPalette),
                 HOTKEY_SHELF_ID => emit(TrayEvent::Shelf),
                 HOTKEY_OTP_ID => emit(TrayEvent::TypeOtp),
+                HOTKEY_SWITCH_ID => emit(TrayEvent::Beside(Action::Switch)),
+                HOTKEY_LOCK_PHONE_ID => emit(TrayEvent::Beside(Action::Lock)),
+                HOTKEY_BESIDE_LEFT_ID => emit(TrayEvent::Beside(Action::Left)),
+                HOTKEY_BESIDE_RIGHT_ID => emit(TrayEvent::Beside(Action::Right)),
                 _ => {}
             }
             LRESULT(0)

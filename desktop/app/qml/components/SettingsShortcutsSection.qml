@@ -8,6 +8,9 @@ SettingsSection {
     required property Item page
     required property SettingsLogic settingsLogic
 
+    // Only Windows moves its mouse to a phone beside it so far.
+    readonly property bool besidePhone: Qt.platform.os === "windows"
+
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
         return [
@@ -15,7 +18,11 @@ SettingsSection {
             { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf") },
             { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo") },
             { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document") },
-            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn }
+            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn },
+            { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone") },
+            { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: !besidePhone },
+            { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: !besidePhone },
+            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
     }
 
@@ -228,6 +235,61 @@ SettingsSection {
                             onToggled: (on) => Preferences.typeOtpHotkeyOn = on
                         }
                     }
+                }
+            }
+        }
+
+        // The phone beside the PC (#1411, #1633): none has keys until they're set.
+        Card {
+            id: besideShortcuts
+            readonly property bool platformExcluded: page.onMac || desktopShortcuts.shown
+            visible: !platformExcluded
+            width: parent.width
+            Column {
+                width: parent.width
+                ShortcutRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.lock
+                    title: qsTranslate("SettingsPage", "Lock phone")
+                    description: qsTranslate("SettingsPage", "Works from any app.")
+                    setting: "lockPhoneHotkey"
+                    label: qsTranslate("SettingsPage", "Lock phone shortcut")
+                    others: shortcuts.except("lockPhoneHotkey")
+                }
+                Divider { width: parent.width; visible: shortcuts.besidePhone }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsPointer
+                    title: qsTranslate("SettingsPage", "Mouse to the phone and back")
+                    description: qsTranslate("SettingsPage", "Goes straight to the phone beside this PC, without the screen edge.")
+                    setting: "besideSwitchHotkey"
+                    label: qsTranslate("SettingsPage", "Mouse to the phone and back shortcut")
+                    others: shortcuts.except("besideSwitchHotkey")
+                }
+                Divider { width: parent.width; visible: shortcuts.besidePhone }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.desktop
+                    title: qsTranslate("SettingsPage", "Beside this PC: left")
+                    description: qsTranslate("SettingsPage", "Turns the left edge on or off.")
+                    setting: "besideLeftHotkey"
+                    label: qsTranslate("SettingsPage", "Beside this PC: left shortcut")
+                    others: shortcuts.except("besideLeftHotkey")
+                }
+                ShortcutRow {
+                    readonly property bool platformExcluded: !shortcuts.besidePhone
+                    visible: !platformExcluded
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Beside this PC: right")
+                    description: qsTranslate("SettingsPage", "Turns the right edge on or off.")
+                    setting: "besideRightHotkey"
+                    label: qsTranslate("SettingsPage", "Beside this PC: right shortcut")
+                    others: shortcuts.except("besideRightHotkey")
                 }
             }
         }

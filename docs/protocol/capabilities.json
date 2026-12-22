@@ -418,6 +418,11 @@
       "needed_by": ["mirroring.sound_from_phone: desktop"]
     },
     {
+      "id": "mirror.lock",
+      "doc": "Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's mirrored or has the PC's mouse",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.notification_link",
       "doc": "Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`)",
       "sent_by": ["phone/android"]

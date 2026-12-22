@@ -14,10 +14,12 @@
 //! keeps the furthest from that edge the pointer could be (#892). This file is
 //! the arithmetic; `win::pointer_hooks` takes the mouse and keyboard.
 
+mod keys;
 mod motion;
 mod watch;
 mod zone;
 
+pub use keys::*;
 pub use motion::*;
 pub use watch::*;
 pub use zone::*;

@@ -2735,6 +2735,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
+            // A PC's shortcut that locks the phone without showing its screen (#1633). Assist
+            // can lock it from Android 9.
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
+                    (InputService.running && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)) {
+                listOf(CapabilityIds.MIRROR_LOCK)
+            } else {
+                emptyList()
+            }) +
             // Another phone's touchpad and keyboard here (#651): a pointer of this
             // device's own, which needs the Elevated helper.
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW) &&

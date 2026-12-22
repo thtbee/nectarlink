@@ -36,6 +36,21 @@ class PcInputTest {
     }
 
     @Test
+    fun aPcCanAlwaysLockThePhone() {
+        assertEquals(Verdict.TAKE, verdict(key("lock")))
+        assertEquals(Verdict.TAKE, verdict(key("lock"), ownScreen = true))
+        assertFalse("it presses nothing", PcInput.presses(key("lock")))
+    }
+
+    @Test
+    fun onlyThePcWhoseMouseIsHereTakesItAway() {
+        PcInput.pointerEntered("a")
+        assertFalse(PcInput.pointerLeft("b"))
+        assertTrue(PcInput.pointerLeft("a"))
+        assertFalse("once", PcInput.pointerLeft("a"))
+    }
+
+    @Test
     fun aSharedScreenAndTheMouseOverHereTakeEverything() {
         for (input in listOf(tap, scroll, text, key("enter"), key("notifications"))) {
             assertEquals("$input", Verdict.TAKE, verdict(input, shared = true))

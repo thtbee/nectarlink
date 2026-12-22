@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::platform::wake::Waker;
+use crate::{beside_shortcuts::Action, platform::wake::Waker};
 
 /// Parses a hotkey string such as `"Ctrl+Alt+C"`, `"Ctrl+Alt+Space"`, `"Ctrl+Shift+F9"` or
 /// ``"Ctrl+`"`` into `(HOT_KEY_MODIFIERS bits including MOD_NOREPEAT, virtual_key_code)`.
@@ -85,13 +85,19 @@ pub fn parse_hotkey(spec: &str) -> Option<(u32, u32)> {
 /// (`photo_spec`, `scan_spec`, `palette_spec`, and `shelf_spec`).
 pub fn update_hotkeys(photo_spec: &str, scan_spec: &str, palette_spec: &str, shelf_spec: &str) {
     let mut specs = HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner());
-    *specs = (
-        photo_spec.trim().to_owned(),
-        scan_spec.trim().to_owned(),
-        palette_spec.trim().to_owned(),
-        shelf_spec.trim().to_owned(),
-    );
+    specs.0 = photo_spec.trim().to_owned();
+    specs.1 = scan_spec.trim().to_owned();
+    specs.2 = palette_spec.trim().to_owned();
+    specs.3 = shelf_spec.trim().to_owned();
     drop(specs);
+    HOTKEY_GENERATION.fetch_add(1, Ordering::Release);
+    wake_listeners();
+}
+
+/// Sets the keys that lock the phone. The mouse doesn't go to a phone here, so
+/// the other shortcuts for one beside the PC do nothing.
+pub fn set_beside_hotkeys(keys: crate::beside_shortcuts::Keys) {
+    HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).4 = keys.lock.trim().to_owned();
     HOTKEY_GENERATION.fetch_add(1, Ordering::Release);
     wake_listeners();
 }
@@ -238,13 +244,14 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
         while !stop.load(Ordering::Acquire) {
             let current_gen = HOTKEY_GENERATION.load(Ordering::Acquire);
             if current_gen != applied_gen {
-                let (photo, scan, palette, shelf) =
+                let (photo, scan, palette, shelf, lock_phone) =
                     HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let targets = [
                     (photo.as_str(), TrayEvent::TakePhoto),
                     (scan.as_str(), TrayEvent::ScanDocument),
                     (palette.as_str(), TrayEvent::CommandPalette),
                     (shelf.as_str(), TrayEvent::Shelf),
+                    (lock_phone.as_str(), TrayEvent::Beside(Action::Lock)),
                 ];
 
                 let _ = with_x11_error_guard(x_set_error_handler, x_sync, dpy, || {
@@ -343,6 +350,7 @@ pub(crate) fn parse_portal_shortcut_id(id: &str) -> Option<TrayEvent> {
         "scan-document" => Some(TrayEvent::ScanDocument),
         "command-palette" => Some(TrayEvent::CommandPalette),
         "shelf" => Some(TrayEvent::Shelf),
+        "lock-phone" => Some(TrayEvent::Beside(Action::Lock)),
         _ => None,
     }
 }
@@ -390,18 +398,24 @@ pub(crate) fn hotkey_to_portal_trigger(spec: &str) -> Option<String> {
 }
 
 /// The hotkeys as [`update_hotkeys`] last set them.
-pub(super) fn hotkey_specs() -> (String, String, String, String) {
+pub(super) fn hotkey_specs() -> HotkeySpecs {
     HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// The portal shortcut IDs NectarLink binds for `specs` (those with a key).
-pub(super) fn portal_shortcut_ids(specs: &(String, String, String, String)) -> Vec<&'static str> {
-    let (photo, scan, palette, shelf) = specs;
-    [("take-photo", photo), ("scan-document", scan), ("command-palette", palette), ("shelf", shelf)]
-        .into_iter()
-        .filter(|(_, spec)| hotkey_to_portal_trigger(spec).is_some_and(|t| !t.is_empty()))
-        .map(|(id, _)| id)
-        .collect()
+pub(super) fn portal_shortcut_ids(specs: &HotkeySpecs) -> Vec<&'static str> {
+    let (photo, scan, palette, shelf, lock_phone) = specs;
+    [
+        ("take-photo", photo),
+        ("scan-document", scan),
+        ("command-palette", palette),
+        ("shelf", shelf),
+        ("lock-phone", lock_phone),
+    ]
+    .into_iter()
+    .filter(|(_, spec)| hotkey_to_portal_trigger(spec).is_some_and(|t| !t.is_empty()))
+    .map(|(id, _)| id)
+    .collect()
 }
 
 pub(super) fn spawn_wayland_global_shortcuts_listener(stop: Arc<AtomicBool>, handler: Arc<SharedHandler>) {

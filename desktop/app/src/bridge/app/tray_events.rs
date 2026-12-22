@@ -268,6 +268,8 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
         }
         #[cfg(windows)]
         tray::TrayEvent::TypeOtp => crate::otp::type_latest(),
+        #[cfg(any(windows, target_os = "linux"))]
+        tray::TrayEvent::Beside(action) => crate::beside_shortcuts::run(action),
         tray::TrayEvent::TakePhoto => crate::continuity_camera::start("photo"),
         tray::TrayEvent::ScanDocument => crate::continuity_camera::start("scan"),
         tray::TrayEvent::OpenLinkOnPhone => crate::links::open_copied_link_on_phone(),

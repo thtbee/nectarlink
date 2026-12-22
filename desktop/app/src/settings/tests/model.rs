@@ -297,6 +297,10 @@ fn round_trips_and_defaults() {
         shelf_hotkey: "Ctrl+Alt+E".into(),
         type_otp_hotkey_on: true,
         type_otp_hotkey: "Ctrl+Shift+F9".into(),
+        beside_switch_hotkey: "Ctrl+Alt+M".into(),
+        beside_left_hotkey: "Ctrl+Alt+[".into(),
+        beside_right_hotkey: "Ctrl+Alt+]".into(),
+        lock_phone_hotkey: "Ctrl+Alt+K".into(),
         local_api_enabled: true,
         local_api_port: 54321,
         local_api_private: true,
@@ -323,6 +327,7 @@ fn round_trips_and_defaults() {
         flow_follow_clipboard: false,
         phone_beside: String::new(),
         phone_beside_side: String::new(),
+        phone_beside_last: "abc".into(),
         hide_cursor_on_phone: false,
         beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),

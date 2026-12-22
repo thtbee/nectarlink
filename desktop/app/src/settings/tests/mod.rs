@@ -13,7 +13,7 @@ mod tray;
 /// Every key the settings file holds, as saved. Settings keys are never
 /// renamed (a file from an older or newer build must still read), so a
 /// change to this list is a change to the file format.
-const ALWAYS_SAVED_KEYS: [&str; 168] = [
+const ALWAYS_SAVED_KEYS: [&str; 172] = [
     "agentAccessEnabled",
     "agentReadOnly",
     "amoled",
@@ -27,6 +27,9 @@ const ALWAYS_SAVED_KEYS: [&str; 168] = [
     "batteryFullThreshold",
     "batteryLowThreshold",
     "batteryOnDevices",
+    "besideLeftHotkey",
+    "besideRightHotkey",
+    "besideSwitchHotkey",
     "bluetoothLink",
     "boostPhoneSpeaker",
     "callMedia",
@@ -73,6 +76,7 @@ const ALWAYS_SAVED_KEYS: [&str; 168] = [
     "localApiPort",
     "localApiPrivate",
     "localContactsSystem",
+    "lockPhoneHotkey",
     "markReadOnPhone",
     "mediaActiveAtBottom",
     "mediaLayout",
@@ -183,7 +187,7 @@ const ALWAYS_SAVED_KEYS: [&str; 168] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 32] = [
+const SAVED_WHEN_SET_KEYS: [&str; 33] = [
     "appsHideOff",
     "automationRules",
     "besideOptions",
@@ -200,6 +204,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 32] = [
     "mediaPlayerCustomOrder",
     "pcAudioPhones",
     "phoneBeside",
+    "phoneBesideLast",
     "phoneBesideSide",
     "phoneMicOutput",
     "pinnedApps",

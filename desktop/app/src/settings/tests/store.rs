@@ -108,6 +108,7 @@ fn every_field_set() -> Settings {
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
+        phone_beside_last: "abc".into(),
         beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),
             BesideDeviceOptions {

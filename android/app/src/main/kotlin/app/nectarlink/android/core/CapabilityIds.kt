@@ -415,6 +415,12 @@ object CapabilityIds {
     const val MIRROR_LISTEN_ASK = "mirror.listen.ask"
 
     /**
+     * Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while
+     * it's mirrored or has the PC's mouse. Sent by phone/android.
+     */
+    const val MIRROR_LOCK = "mirror.lock"
+
+    /**
      * Opens a notification's own screen in its app's window when it's clicked on the PC
      * (`notification_key`, `mirror.open_notification`). Sent by phone/android.
      */
@@ -896,6 +902,7 @@ object CapabilityIds {
         MIRROR_INPUT,
         MIRROR_LISTEN,
         MIRROR_LISTEN_ASK,
+        MIRROR_LOCK,
         MIRROR_NOTIFICATION_LINK,
         MIRROR_PACE,
         MIRROR_PEN,

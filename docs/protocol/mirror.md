@@ -19,6 +19,7 @@ windows of their own (§6).
 | `mirror.decode.hevc` | PC or phone | Decodes H.265 screen-mirroring streams |
 | `mirror.pace` | PC or phone | Reports video packets as they arrive, and paces what it sends by those reports (§3) |
 | `mirror.input` | phone | Takes the PC's mouse and keyboard while mirrored (Assist: an accessibility service the user turns on; Elevated: injected input) |
+| `mirror.lock` | phone | Takes the `lock` key while mirroring is on for the PC, even when it isn't mirrored (§4) |
 | `mirror.audio.playback` | phone | Shares the sound of apps that allow it while mirrored (Android 10+) |
 | `mirror.audio` | phone | Shares all its sound while mirrored (planned, Elevated) |
 | `mirror.sound` | phone | Shares its sound on its own, without the screen (`sound_only`, §5) |
@@ -304,7 +305,10 @@ A phone takes `mirror.input` for `session` 0 only:
 - while it streams its screen to that PC (not just its sound);
 - between an accepted `pointer.enter` from that PC and `pointer.leave`;
 - `text`, and every `key` but `notifications` and `recents`, between
-  `keyboard_on` and `keyboard_off`, while the phone shows that this PC types.
+  `keyboard_on` and `keyboard_off`, while the phone shows that this PC types;
+- `key` `lock` at any time, on a phone that offers `mirror.lock`. The PC's
+  shortcut for it sends it to a phone without that only while one of the
+  above holds.
 
 While one of NectarLink's own screens is in front on the phone, only `back`,
 `home`, `recents`, `lock`, `keyboard_on` and `keyboard_off` go through, and
@@ -356,7 +360,8 @@ t = "pointer.leave"          b = {}
   phone as `mirror.input` `scroll`, one notch after another at the pointer.
 - A PC places its cursor rather than nudging it (`scale` 1), so its pointer
   speed doesn't change the distances counted, and lets go of any held button
-  on `pointer.leave` or when the session ends.
+  on `pointer.leave` or when the session ends. A phone does too, and lifts any
+  finger that PC had down.
 
 ### 4.2 A phone's stylus as the PC's pen (`mirror.pen`)
 
