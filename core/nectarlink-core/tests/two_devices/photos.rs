@@ -658,3 +658,41 @@ async fn a_capture_the_pc_never_asked_for_isnt_saved() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_phone_hears_when_the_pc_cant_save_its_picture() {
+    use nectarlink_core::{CameraCaptureMode, CameraCaptureResultMeta};
+
+    let mut pc = device_with("pc", DeviceKind::Desktop, &["camera.continuity"]).await;
+    let mut phone = device_with("phone", DeviceKind::Phone, &["camera.capture"]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    // A file where the folder for received files should be.
+    let received = pc.dir.path().join("received");
+    let _ = std::fs::remove_dir_all(&received);
+    std::fs::write(&received, b"in the way").unwrap();
+
+    pc.node.request_camera_capture(phone_id, "req-no-room".into(), CameraCaptureMode::Photo).await.unwrap();
+    let picture = vec![0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 0xFF, 0xD9];
+    let meta = CameraCaptureResultMeta {
+        request_id: "req-no-room".into(),
+        mode: CameraCaptureMode::Photo,
+        file_name: "photo.jpg".into(),
+        mime: "image/jpeg".into(),
+        size: picture.len() as u64,
+        width: 1,
+        height: 1,
+    };
+    let sent =
+        with_timeout("send a capture", phone.node.send_camera_capture_result(pc_id, meta, picture)).await;
+    assert!(sent.is_err(), "so the phone keeps it");
+    let saved = wait_for(&mut pc, "the picture, for the clipboard", |e| match e {
+        NodeEvent::CameraCaptureReceived { saved_path, .. } => Some(saved_path.clone()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(saved, None);
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
