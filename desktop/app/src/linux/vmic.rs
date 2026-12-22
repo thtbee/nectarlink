@@ -325,19 +325,9 @@ impl VirtualMic {
 
     /// Writes incoming `s16le` PCM frames to the pipe FIFO if the virtual source
     /// or FIFO handle is active, upmixing mono to stereo when
-    /// `input_channels == 1 && output_channels == 2`. Returns the frames' RMS level.
-    pub fn push_pcm(&mut self, pcm: &[u8]) -> Result<f32, String> {
+    /// `input_channels == 1 && output_channels == 2`.
+    pub fn push_pcm(&mut self, pcm: &[u8]) {
         let sample_count = pcm.len() / 2;
-        let rms = if sample_count == 0 {
-            0.0
-        } else {
-            let mut sum_sq = 0.0_f64;
-            for chunk in pcm.as_chunks::<2>().0 {
-                let norm = f64::from(i16::from_le_bytes([chunk[0], chunk[1]])) / 32768.0;
-                sum_sq += norm * norm;
-            }
-            ((sum_sq / (sample_count as f64)).sqrt() as f32).clamp(0.0, 1.0)
-        };
         if (self.module_id.is_some() || self.fifo_file.is_some()) && sample_count > 0 {
             let aligned = &pcm[..sample_count * 2];
             if self.input_channels == 1 && self.output_channels == 2 {
@@ -347,7 +337,6 @@ impl VirtualMic {
                 let _ = self.write_pcm_s16le(aligned);
             }
         }
-        Ok(rms)
     }
 }
 
@@ -391,8 +380,7 @@ mod tests {
         for _ in 0..32 {
             raw.extend_from_slice(&8192i16.to_le_bytes());
         }
-        let rms = vmic.push_pcm(&raw).expect("push_pcm should not block without reader");
-        assert!(rms > 0.2 && rms < 0.3, "expected ~0.25 RMS, got {rms}");
+        vmic.push_pcm(&raw);
 
         let mut reader = open_fifo_nonblocking(&fifo_path).unwrap();
         let mut buf = vec![0u8; raw.len()];

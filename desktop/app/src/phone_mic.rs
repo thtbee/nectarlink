@@ -375,7 +375,7 @@ impl MicSink for Sink {
         #[cfg(target_os = "linux")]
         if let Some(vmic) = self.vmic.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
             amplify(&mut data, gain());
-            let _ = vmic.push_pcm(&data);
+            vmic.push_pcm(&data);
             return;
         }
         if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
