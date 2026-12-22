@@ -689,6 +689,8 @@ Item {
             Preferences.hiveInviteDismissed = false
             Appearance.reduceMotion = false
             try {
+                // A first phone comes before an invitation to another look.
+                addPhone("bluetooth")
                 const page = make()
                 const comb = findChild(page, "hiveSampleComb")
                 const awake = findChild(page, "hiveSampleAwake")
