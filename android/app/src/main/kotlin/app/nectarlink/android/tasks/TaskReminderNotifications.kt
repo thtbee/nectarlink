@@ -91,6 +91,9 @@ internal object TaskReminderNotifications {
             .setDeleteIntent(stop)
             .setOngoing(rings)
             .setSilent(silent)
+            // Apart from the other reminders: Android 16 groups them by itself otherwise, and
+            // then mutes one that comes while another still shows.
+            .setGroup(TAG + task.id)
         task.due?.let { builder.setWhen(it.epoch(ZoneId.systemDefault())).setShowWhen(true) }
         if (rings) {
             // Play keeps full-screen notifications to calling and alarm apps: there it rings

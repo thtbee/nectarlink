@@ -119,8 +119,8 @@ class TaskRemindersTest {
         assertNull(store.tasks.value.single().snoozedUntil)
     }
 
-    private fun build(rings: Boolean): Notification {
-        val task = DeskTask("a", "Therapy", due = soon, ring = rings, alerting = true, ringingSince = if (rings) 1L else null)
+    private fun build(rings: Boolean, id: String = "a"): Notification {
+        val task = DeskTask(id, "Therapy", due = soon, ring = rings, alerting = true, ringingSince = if (rings) 1L else null)
         return TaskReminderNotifications.build(app, task, rings = rings, late = false, silent = false)
     }
 
@@ -136,6 +136,12 @@ class TaskRemindersTest {
         assertEquals(app.getString(R.string.action_stop), ringing.actions.first().title)
         // Play keeps full-screen notifications to calling and alarm apps.
         assertEquals(!BuildConfig.PLAY, ringing.fullScreenIntent != null)
+    }
+
+    @Test
+    fun oneThatComesWhileAnotherShowsIsNotMutedInItsGroup() {
+        val groups = listOf("a", "b").map { build(rings = true, id = it).group }
+        assertEquals(2, groups.filterNotNull().distinct().size)
     }
 
     @Test
