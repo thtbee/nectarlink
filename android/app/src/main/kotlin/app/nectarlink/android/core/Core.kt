@@ -1871,28 +1871,34 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** One save at a time, in the order the switches were tapped. */
     private val toggleSaves = Mutex()
 
+    /** The newest tap on each device's switch: only that one says what shows in the end. */
+    private val toggleTaps = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, Any>()
+
     /**
      * Saves a device's switch in the core, which is what applies. When it can't be saved,
      * [show] puts the switch back to what the core has, and the user is told.
      */
-    private fun saveToggle(deviceId: String, toggle: String, on: Boolean, show: (CoreState, Boolean) -> CoreState): Job =
+    private fun saveToggle(deviceId: String, toggle: String, on: Boolean, show: (CoreState, Boolean) -> CoreState): Job {
+        val key = deviceId to toggle
+        val tap = Any().also { toggleTaps[key] = it }
         // Undispatched: it takes its place in line before the next tap can.
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        return scope.launch(start = CoroutineStart.UNDISPATCHED) {
             toggleSaves.withLock {
                 withContext(Dispatchers.IO) {
                     startJob?.join()
                     val running = node
-                    runCatching { checkNotNull(running) { "the core isn't running" }.setDeviceToggle(deviceId, toggle, on) }
-                        .onFailure {
-                            Log.w(TAG, "can't change a device's switch", it)
-                            val kept = runCatching { running?.deviceToggles(deviceId) }.getOrNull()
-                                ?.find { t -> t.name == toggle }?.enabled
-                            _state.update { state -> show(state, kept ?: !on) }
-                            _messages.tryEmit(context.getString(R.string.error_generic))
-                        }
+                    val failed = runCatching {
+                        checkNotNull(running) { "the core isn't running" }.setDeviceToggle(deviceId, toggle, on)
+                    }.exceptionOrNull() ?: return@withContext
+                    Log.w(TAG, "can't change a device's switch", failed)
+                    _messages.tryEmit(context.getString(R.string.error_generic))
+                    if (toggleTaps[key] !== tap) return@withContext
+                    val kept = runCatching { running?.deviceToggles(deviceId) }.getOrNull()?.find { it.name == toggle }?.enabled
+                    _state.update { show(it, kept ?: !on) }
                 }
             }
         }
+    }
 
     /**
      * Lets [deviceId] open web links in this phone's browser, or not (on by default).
