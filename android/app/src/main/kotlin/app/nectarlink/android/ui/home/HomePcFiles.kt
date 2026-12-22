@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import android.net.Uri
 import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +27,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -51,11 +50,9 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.PcFolder
-import app.nectarlink.android.files.ReceivedFiles
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
-import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
@@ -82,7 +79,7 @@ private fun parentRemotePath(path: String): String {
 internal fun PcFilesSheet(
     device: Device,
     onListFiles: (path: String, onResult: (PcFolder) -> Unit) -> Unit,
-    onDownloadFile: (remotePath: String, fileName: String, onSaved: (Uri?) -> Unit) -> Unit,
+    onDownloadFile: (remotePath: String, onStarted: (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -93,20 +90,34 @@ internal fun PcFilesSheet(
     var currentPath by remember(device.id) { mutableStateOf("") }
     var entries by remember(device.id) { mutableStateOf<List<RemoteStorageEntry>>(emptyList()) }
     var loading by remember(device.id) { mutableStateOf(false) }
-    var downloadingPath by remember(device.id) { mutableStateOf<String?>(null) }
+    // Asked for, not on their way yet. From then on Home and a notification show them.
+    var starting by remember(device.id) { mutableStateOf(emptySet<String>()) }
     var refreshTick by remember(device.id) { mutableStateOf(0) }
     var problem by remember(device.id) { mutableStateOf<Int?>(null) }
 
+    fun open(path: String) {
+        if (path == currentPath) return
+        // The last folder's files don't stand under this one's name while it loads.
+        entries = emptyList()
+        problem = null
+        currentPath = path
+    }
+
     LaunchedEffect(device.id, currentPath, refreshTick) {
         loading = true
-        onListFiles(currentPath) { folder ->
-            problem = folder.problem
-            // The list's keys come from the PC, and a repeated key crashes the app.
-            entries = folder.entries.distinctBy { it.listKey() }.sortedWith(
-                compareBy<RemoteStorageEntry> { !it.isDirectoryEntry() }
-                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
-            )
-            loading = false
+        val askedPath = currentPath
+        val askedTick = refreshTick
+        onListFiles(askedPath) { folder ->
+            // Another folder may be open by now: only its own answer counts.
+            if (askedPath == currentPath && askedTick == refreshTick) {
+                problem = folder.problem
+                // The list's keys come from the PC, and a repeated key crashes the app.
+                entries = folder.entries.distinctBy { it.listKey() }.sortedWith(
+                    compareBy<RemoteStorageEntry> { !it.isDirectoryEntry() }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+                )
+                loading = false
+            }
         }
     }
 
@@ -124,6 +135,8 @@ internal fun PcFilesSheet(
         containerColor = glassModalContainerColor(),
         scrimColor = glassModalScrimColor(),
     ) {
+        // Back goes up a folder first, then closes.
+        BackHandler(enabled = currentPath.isNotEmpty()) { open(parentRemotePath(currentPath)) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -154,7 +167,7 @@ internal fun PcFilesSheet(
                     )
                 }
                 if (currentPath.isNotEmpty()) {
-                    OutlinedButton(onClick = { currentPath = parentRemotePath(currentPath) }) {
+                    OutlinedButton(onClick = { open(parentRemotePath(currentPath)) }) {
                         Text(stringResource(R.string.pc_files_up))
                     }
                     Spacer(Modifier.width(4.dp))
@@ -177,13 +190,13 @@ internal fun PcFilesSheet(
                 quickFolders.forEach { (folderPath, label) ->
                     FilterChip(
                         selected = currentPath.equals(folderPath, ignoreCase = true),
-                        onClick = { currentPath = folderPath },
+                        onClick = { open(folderPath) },
                         label = { Text(label) },
                     )
                 }
             }
 
-            if (loading || downloadingPath != null) {
+            if (loading) {
                 if (LocalReducedMotion.current) {
                     LinearProgressIndicator(progress = { 0.5f }, modifier = Modifier.fillMaxWidth())
                 } else {
@@ -223,7 +236,7 @@ internal fun PcFilesSheet(
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(role = Role.Button) { currentPath = folderPath },
+                                    .clickable(role = Role.Button) { open(folderPath) },
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -268,9 +281,7 @@ internal fun PcFilesSheet(
                             val resolvedPath = entry.path.ifEmpty {
                                 if (currentPath.isEmpty()) entry.name else "$currentPath/${entry.name}"
                             }
-                            val isDownloading = downloadingPath == resolvedPath
-                            val savedMessage = stringResource(R.string.pc_files_saved, entry.name)
-                            val openActionLabel = stringResource(R.string.timeline_action_open)
+                            val downloadingMessage = stringResource(R.string.pc_files_downloading, entry.name)
                             val failedMessage = stringResource(R.string.pc_files_failed, entry.name)
                             Surface(
                                 shape = MaterialTheme.shapes.large,
@@ -278,31 +289,20 @@ internal fun PcFilesSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable(
-                                        enabled = downloadingPath == null,
+                                        enabled = resolvedPath !in starting,
                                         role = Role.Button,
                                     ) {
                                         if (isDir) {
-                                            currentPath = resolvedPath
+                                            open(resolvedPath)
                                         } else {
-                                            downloadingPath = resolvedPath
-                                            onDownloadFile(resolvedPath, entry.name) { savedUri ->
-                                                downloadingPath = null
+                                            starting = starting + resolvedPath
+                                            onDownloadFile(resolvedPath) { started ->
+                                                starting = starting - resolvedPath
                                                 scope.launch {
-                                                    if (savedUri != null) {
-                                                        val res = snackbarHostState.showSnackbar(
-                                                            message = savedMessage,
-                                                            actionLabel = openActionLabel,
-                                                            duration = SnackbarDuration.Short,
-                                                        )
-                                                        if (res == SnackbarResult.ActionPerformed) {
-                                                            openSavedPcFile(context, savedUri, entry.name)
-                                                        }
-                                                    } else {
-                                                        snackbarHostState.showSnackbar(
-                                                            message = failedMessage,
-                                                            duration = SnackbarDuration.Short,
-                                                        )
-                                                    }
+                                                    snackbarHostState.showSnackbar(
+                                                        message = if (started) downloadingMessage else failedMessage,
+                                                        duration = SnackbarDuration.Short,
+                                                    )
                                                 }
                                             }
                                         }
@@ -322,9 +322,7 @@ internal fun PcFilesSheet(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
-                                        val meta = if (isDownloading) {
-                                            stringResource(R.string.pc_files_downloading, entry.name)
-                                        } else if (!isDir) {
+                                        val meta = if (!isDir) {
                                             Formatter.formatShortFileSize(context, entry.size.toLong())
                                         } else {
                                             null
@@ -357,15 +355,5 @@ internal fun PcFilesSheet(
 
             SnackbarHost(hostState = snackbarHostState)
         }
-    }
-}
-
-private fun openSavedPcFile(context: android.content.Context, uri: Uri, fileName: String) {
-    runCatching {
-        val mime = ReceivedFiles.mimeOf(fileName)
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(Intent.createChooser(view, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
