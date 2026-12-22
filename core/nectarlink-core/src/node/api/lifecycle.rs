@@ -66,7 +66,7 @@ impl Node {
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
-        let usb_only = Arc::new(std::sync::atomic::AtomicBool::new(config.usb_only));
+        let path_choice = crate::path_choice::PathChoice::new(config.usb_only);
         // Right after a restart the previous process may still be letting go
         // of the ports, so try them for a moment before taking others.
         let mut bound = bind_endpoint(
@@ -75,7 +75,7 @@ impl Node {
             wanted,
             relay_map.clone(),
             proxy,
-            &usb_only,
+            &path_choice,
             #[cfg(feature = "test-support")]
             pin_first_path.clone(),
         )
@@ -91,7 +91,7 @@ impl Node {
                 wanted,
                 relay_map.clone(),
                 proxy,
-                &usb_only,
+                &path_choice,
                 #[cfg(feature = "test-support")]
                 pin_first_path.clone(),
             )
@@ -107,7 +107,7 @@ impl Node {
                     None,
                     relay_map.clone(),
                     proxy,
-                    &usb_only,
+                    &path_choice,
                     #[cfg(feature = "test-support")]
                     pin_first_path.clone(),
                 )
@@ -176,7 +176,7 @@ impl Node {
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
-            usb_only,
+            usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets: Default::default(),
@@ -225,7 +225,7 @@ impl Node {
             private_clip_lifetime: config.private_clip_lifetime,
             localsend,
             usb_listener_port: std::sync::atomic::AtomicU16::new(0),
-            usb_bridge_ports: Arc::new(Mutex::new(HashMap::new())),
+            usb_bridge_ports: path_choice.tunnels,
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
             bt_bridge_ports: Arc::new(Mutex::new(std::collections::HashSet::new())),
@@ -340,6 +340,7 @@ impl Node {
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
+            .incoming_filter(incoming_filter(Arc::downgrade(&shared)))
             .spawn();
 
         if let Some(preferred_port) = config.usb_port {
@@ -705,4 +706,19 @@ impl Node {
     pub fn bluetooth_wanted(&self) -> Vec<(DeviceId, String)> {
         crate::bluetooth::wanted(&self.shared)
     }
+}
+
+/// Leaves a connection alone that [`Shared::waits_for_the_cable`].
+fn incoming_filter(shared: Weak<Shared>) -> iroh::protocol::IncomingFilter {
+    use iroh::{endpoint::IncomingAddr, protocol::IncomingFilterOutcome};
+    Arc::new(move |incoming| {
+        let addr = match incoming.remote_addr() {
+            IncomingAddr::Ip(addr) => Some(addr),
+            _ => None,
+        };
+        match shared.upgrade() {
+            Some(shared) if shared.waits_for_the_cable(addr) => IncomingFilterOutcome::Ignore,
+            _ => IncomingFilterOutcome::Accept,
+        }
+    })
 }

@@ -8,14 +8,16 @@
 //! every other case this chooses exactly as iroh does.
 
 use std::{
+    collections::HashMap,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
 };
 
 use iroh::endpoint::transports::{FourTuple, PathSelection, PathSelectionContext, PathSelector};
+use nectarlink_protocol::DeviceId;
 
 /// How much faster IPv4 has to be to win over IPv6, as in iroh.
 const IPV6_ADVANTAGE: Duration = Duration::from_millis(3);
@@ -35,24 +37,30 @@ enum Kind {
     Relay,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct PathChoice {
-    usb_only: Arc<AtomicBool>,
+    pub(crate) usb_only: Arc<AtomicBool>,
+    /// The local ports of the tunnels; one over Bluetooth is closed while only the cable is wanted.
+    pub(crate) tunnels: Arc<Mutex<HashMap<u16, DeviceId>>>,
 }
 
 impl PathChoice {
-    pub(crate) fn new(usb_only: Arc<AtomicBool>) -> Self {
-        Self { usb_only }
+    pub(crate) fn new(usb_only: bool) -> Self {
+        Self { usb_only: Arc::new(AtomicBool::new(usb_only)), tunnels: Arc::default() }
+    }
+
+    fn is_tunnel(&self, path: &FourTuple) -> bool {
+        // A tunnel's near end is on this device.
+        matches!(path, FourTuple::Ip { remote, .. } if remote.ip().to_canonical().is_loopback()
+            && self.tunnels.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&remote.port()))
     }
 }
 
-fn rank(path: &FourTuple, rtt: Duration, usb_only: bool) -> Rank {
+/// `on_cable`: the path is a cable's tunnel and nothing else is wanted.
+fn rank(path: &FourTuple, rtt: Duration, on_cable: bool) -> Rank {
     let rtt = rtt.as_nanos() as i128;
     match path {
-        // A tunnel's near end is on this device; no other device has such an address.
-        FourTuple::Ip { remote, .. } if usb_only && remote.ip().to_canonical().is_loopback() => {
-            (Kind::Cable, rtt)
-        }
+        _ if on_cable => (Kind::Cable, rtt),
         FourTuple::Ip { remote, .. } if remote.is_ipv6() => {
             (Kind::Direct, rtt - IPV6_ADVANTAGE.as_nanos() as i128)
         }
@@ -75,7 +83,8 @@ impl PathSelector for PathChoice {
         for path in ctx.paths() {
             // Closed just now.
             let Some(stats) = path.stats() else { continue };
-            let rank = rank(path.network_path(), stats.rtt, usb_only);
+            let on_cable = usb_only && self.is_tunnel(path.network_path());
+            let rank = rank(path.network_path(), stats.rtt, on_cable);
             if Some(path.network_path()) == ctx.current() && current.is_none_or(|c| rank < c) {
                 current = Some(rank);
             }
@@ -110,8 +119,16 @@ mod tests {
         let (slow, fast) = (rank(&cable, ms(20), false), rank(&wifi, ms(2), false));
         assert!(fast < slow && moves(Some(slow), fast));
         // USB only: the cable, however slow, and it's never left for Wi-Fi.
-        let (cable, wifi) = (rank(&cable, ms(20), true), rank(&wifi, ms(2), true));
+        let (cable, wifi) = (rank(&cable, ms(20), true), rank(&wifi, ms(2), false));
         assert!(cable < wifi && moves(Some(wifi), cable));
+    }
+
+    #[test]
+    fn only_a_tunnels_own_port_is_the_cable() {
+        let choice = PathChoice::new(true);
+        choice.tunnels.lock().unwrap().insert(4000, DeviceId([7; 32]));
+        assert!(choice.is_tunnel(&ip("127.0.0.1:4000")) && choice.is_tunnel(&ip("[::ffff:127.0.0.1]:4000")));
+        assert!(!choice.is_tunnel(&ip("127.0.0.1:4001")) && !choice.is_tunnel(&ip("192.168.1.5:4000")));
     }
 
     #[test]

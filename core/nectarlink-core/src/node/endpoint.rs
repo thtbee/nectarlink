@@ -32,6 +32,13 @@ impl Ports {
         Some(Ports { v4, v6 })
     }
 
+    /// The IPv6 socket to bind, and whether the start fails without it. With no port saved
+    /// (the last start was without mobile data, which binds IPv4 only, or there is no IPv6
+    /// here) any port will do, and none is no reason to stop.
+    pub(super) fn v6_socket(self) -> (SocketAddr, bool) {
+        (SocketAddr::from(([0u16; 8], self.v6.unwrap_or(0))), self.v6.is_some())
+    }
+
     pub(super) fn save(self, dir: &std::path::Path) {
         let text = match self.v6 {
             Some(v6) => format!("{} {v6}", self.v4),
@@ -50,7 +57,7 @@ pub(super) async fn bind_endpoint(
     ports: Option<Ports>,
     relay_map: RelayMap,
     proxy: Option<&url::Url>,
-    usb_only: &Arc<std::sync::atomic::AtomicBool>,
+    path_choice: &crate::path_choice::PathChoice,
     #[cfg(feature = "test-support")] pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Endpoint> {
     let tuning = config.transport;
@@ -86,7 +93,7 @@ pub(super) async fn bind_endpoint(
         .crypto_provider(crate::tls::provider())
         .secret_key(secret)
         .alpns(vec![ALPN_SESSION.to_vec(), ALPN_PAIR.to_vec()])
-        .path_selector(Arc::new(crate::path_choice::PathChoice::new(usb_only.clone())))
+        .path_selector(Arc::new(path_choice.clone()))
         // Keep a relay transport even in LAN mode, so it can be enabled later.
         .relay_mode(RelayMode::Custom(relay_map))
         .transport_config(transport);
@@ -119,16 +126,10 @@ pub(super) async fn bind_endpoint(
             .map_err(crate::error::net)?;
     } else if let Some(ports) = ports {
         builder = builder.bind_addr(SocketAddr::from(([0, 0, 0, 0], ports.v4))).map_err(crate::error::net)?;
-        builder = match ports.v6 {
-            Some(v6) => builder.bind_addr(SocketAddr::from(([0u16; 8], v6))),
-            // None saved: the last start was without mobile data, which binds IPv4 only,
-            // or there is no IPv6 here. Any port will do, and none is no reason to stop.
-            None => builder.bind_addr_with_opts(
-                SocketAddr::from(([0u16; 8], 0)),
-                iroh::endpoint::BindOpts::default().set_is_required(false),
-            ),
-        }
-        .map_err(crate::error::net)?;
+        let (v6, required) = ports.v6_socket();
+        builder = builder
+            .bind_addr_with_opts(v6, iroh::endpoint::BindOpts::default().set_is_required(required))
+            .map_err(crate::error::net)?;
     }
     builder.bind().await.map_err(crate::error::net)
 }

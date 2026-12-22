@@ -81,6 +81,23 @@ impl Shared {
         })
     }
 
+    /// USB only, with a cable in: whether a connection that begins from `addr` is left
+    /// alone. A device sends its greeting to every address it knows, and the answer over
+    /// Wi-Fi is often the first, which puts the connection there. Unanswered, the same
+    /// greeting's copy through the cable opens it. With no cable in, the other device is
+    /// told instead ([`Shared::is_connection_allowed`]), so it needn't wait for nothing.
+    pub(crate) fn waits_for_the_cable(&self, addr: Option<SocketAddr>) -> bool {
+        if !self.usb_only() {
+            return false;
+        }
+        let cable_in = lock(&self.usb_bridge_ports).keys().any(|port| !self.is_bt_port(*port));
+        cable_in
+            && !addr.is_some_and(|addr| {
+                (self.is_usb_addr(&addr) && !self.is_bt_port(addr.port()))
+                    || self.local_nets.on_usb_network(addr)
+            })
+    }
+
     /// USB only: whether `conn`'s data goes through the cable, its tunnel or the phone's
     /// USB tethering. Having a cable in isn't enough: a session over Wi-Fi goes on over
     /// Wi-Fi beside it. While iroh hasn't picked a path (as a connection opens, or after

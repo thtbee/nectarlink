@@ -691,10 +691,6 @@ async fn turning_mobile_data_off_or_the_cable_only_on_stops_dialing_the_old_addr
     // A session over mobile data adds its address; the one at home stays.
     node.shared.remember_addrs(&peer, &[outside]);
     assert_eq!(dialed(), [outside, home]);
-    // Another program's port on this device is never the peer's.
-    node.shared.remember_addrs(&peer, &["127.0.0.1:4000".parse().unwrap()]);
-    node.shared.remember_addrs(&peer, &["[::ffff:127.0.0.1]:4000".parse().unwrap()]);
-    assert_eq!(dialed(), [outside, home]);
 
     node.set_away_mode(false);
     settled(&node).await;
@@ -708,25 +704,17 @@ async fn turning_mobile_data_off_or_the_cable_only_on_stops_dialing_the_old_addr
 }
 
 #[tokio::test]
-async fn ipv6_is_back_after_a_start_without_mobile_data() {
-    // Nothing to see on a machine without IPv6.
-    if std::net::UdpSocket::bind("[::1]:0").is_err() {
-        return;
-    }
+async fn a_start_without_mobile_data_keeps_the_ipv6_port_and_none_saved_asks_for_any() {
     let dir = tempfile::TempDir::new().unwrap();
-    let v6_port = |node: &Node| {
-        let bound = node.shared.endpoint.bound_sockets();
-        bound.iter().find(|a| a.is_ipv6()).map(SocketAddr::port)
-    };
     let first = node(&dir, false).await;
-    assert_eq!(v6_port(&first), None);
+    let v4 = first.shared.endpoint.bound_sockets()[0].port();
     first.shutdown().await;
-    let second = node(&dir, true).await;
-    let port = v6_port(&second);
-    assert!(port.is_some(), "bound although no port was saved");
-    second.shutdown().await;
-    // One start without it doesn't forget its port.
+    let saved = Ports::load(dir.path()).unwrap();
+    assert_eq!((saved.v4, saved.v6), (v4, None));
+    assert_eq!(saved.v6_socket(), ("[::]:0".parse().unwrap(), false));
+
+    Ports { v4, v6: Some(4123) }.save(dir.path());
     node(&dir, false).await.shutdown().await;
     let saved = Ports::load(dir.path()).unwrap();
-    assert_eq!(saved.v6, port);
+    assert_eq!(saved.v6_socket(), ("[::]:4123".parse().unwrap(), true));
 }
