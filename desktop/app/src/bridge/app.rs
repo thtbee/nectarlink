@@ -1556,8 +1556,6 @@ fn next_selection(
     if rows[row].1 || !came_online || (picked && !gone) { row as i32 } else { 0 }
 }
 
-/// The phone selected in the app. A taskbar task shows no name, so it acts
-/// on this one and never on another that happens to be online.
 impl qobject::AppController {
     /// Notes which phone the selected row is, so a reorder can't swap it for another.
     fn remember_selected(mut self: Pin<&mut Self>) {

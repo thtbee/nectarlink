@@ -1356,7 +1356,15 @@ impl qobject::Preferences {
         let port = u16::try_from(port).ok().filter(|&p| p >= 1024).unwrap_or(current_port);
         let protected = if replace_password {
             let password = String::from(password);
-            if password.is_empty() { None } else { crate::settings::protect_obs_password(&password) }
+            if password.is_empty() {
+                None
+            } else if let Some(sealed) = crate::settings::protect_obs_password(&password) {
+                Some(sealed)
+            } else {
+                // The one from before stays: better than none, without a word.
+                crate::bridge::app::show_message(tr!("Prefs", "Couldn't save the password."));
+                current_password
+            }
         } else {
             current_password
         };
