@@ -264,14 +264,8 @@ async fn the_pc_broadcasts_for_a_local_phone_judging_by_its_beacon_only() {
     assert_eq!(pc.node.beacon_frame(), None, "not for a phone that's gone");
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
-    use nectarlink_core::{ProximityLevel, ProximitySettings};
-    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
-    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
-    pair_qr(&mut pc, &mut phone).await;
-    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
-    let options = nectarlink_core::MirrorStart {
+fn screen_options() -> nectarlink_core::MirrorStart {
+    nectarlink_core::MirrorStart {
         max_size: 1280,
         fps: 30,
         bitrate: 4_000_000,
@@ -288,7 +282,17 @@ async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
         no_prompt: false,
         notification_key: None,
         camera: false,
-    };
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mirroring_needs_the_phone_near_and_stops_when_it_moves_away() {
+    use nectarlink_core::{ProximityLevel, ProximitySettings};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let options = screen_options();
 
     let control_room = ProximitySettings { control: true, ..Default::default() };
     phone.node.set_proximity_settings(pc_id, control_room).unwrap();
@@ -393,4 +397,27 @@ async fn sending_calling_and_photos_need_the_phone_near() {
     pc_hears_proximity(&mut pc, phone_id, "near", |v| v.state == ProximityState::Near).await;
     with_timeout("send", pc.node.sms_send(phone_id, to, "hi".into())).await.unwrap();
     with_timeout("photos", pc.node.photo_list(phone_id, None, None, 5)).await.unwrap();
+}
+
+/// Unpairing ends a mirroring as a lost connection does, and the limits set
+/// for the PC go with it at once, not at the next start.
+#[tokio::test(flavor = "multi_thread")]
+async fn unpairing_stops_the_mirroring_and_forgets_the_limits() {
+    use nectarlink_core::{ProximityLevel, ProximitySettings, ProximityState};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::MIRROR_CAPTURE]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let limits = ProximitySettings { control: true, level: ProximityLevel::Network, ..Default::default() };
+    phone.node.set_proximity_settings(pc_id, limits).unwrap();
+    pc_hears_proximity(&mut pc, phone_id, "near", |v| v.gates.control && v.state == ProximityState::Near)
+        .await;
+    with_timeout("start", pc.node.mirror_start(phone_id, screen_options())).await.expect("starts");
+
+    with_timeout("unpair", phone.node.unpair(pc_id)).await.unwrap();
+    until("the phone stops capturing", || {
+        phone.platform.mirror_asks.lock().unwrap().contains(&"stop 0".to_owned())
+    })
+    .await;
+    assert_eq!(phone.node.proximity_settings(pc_id), ProximitySettings::default());
 }

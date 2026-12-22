@@ -320,6 +320,13 @@ impl Hub {
         self.wake.notify_one();
     }
 
+    /// `pc` was unpaired: paired again, it starts from what's stored.
+    pub(crate) fn forget(&self, pc: &DeviceId) {
+        let mut st = self.lock();
+        st.pcs.remove(pc);
+        st.dirty.remove(pc);
+    }
+
     /// A PC's beacon key changed: make the frames again.
     pub(crate) fn keys_changed(&self) {
         self.lock().frames = None;

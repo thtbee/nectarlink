@@ -274,16 +274,23 @@ impl Shared {
                 .unwrap_or(u32::MAX)
             })
             .unwrap_or(0);
-        let active_transfer_ids: Vec<String> = lock(&self.transfers)
-            .iter()
-            .filter(|(_, ctrl)| &ctrl.peer == peer)
-            .map(|(id, ctrl)| {
-                ctrl.cancel.cancel();
-                id.clone()
-            })
-            .collect();
-        for id in active_transfer_ids {
-            lock(&self.transfers).remove(&id);
+        // A receive that runs reports its own end. One that's paused or waiting
+        // has nobody left to, so its row and partial files end here.
+        let mut unfinished: Vec<transfer::Transfer> = Vec::new();
+        lock(&self.transfers).retain(|_, ctrl| {
+            if &ctrl.peer != peer {
+                return true;
+            }
+            ctrl.cancel.cancel();
+            if ctrl.direction == transfer::Direction::Incoming && !ctrl.running {
+                unfinished.extend(ctrl.paused_transfer.take().or_else(|| ctrl.last.take()));
+            }
+            false
+        });
+        for mut stopped in unfinished {
+            self.remove_incoming_staging_for(*peer, &stopped.id).await;
+            stopped.state = transfer::TransferState::Cancelled;
+            self.emit(NodeEvent::Transfer(stopped));
         }
         lock(&self.cancelled_transfers).retain(|(p, _)| p != peer);
         // One transaction: an error leaves both the device and its queue.
@@ -317,26 +324,16 @@ impl Shared {
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
         lock(&self.remote).remove_peer(peer);
-        lock(&self.pens).remove_peer(peer);
-        lock(&self.storage).remove_peer(peer);
+        // The session was taken out above, so `on_session_end` leaves this
+        // here: a one-time "show my screen", say, must not outlive the pairing.
+        self.forget_session_state(peer);
+        self.proximity.forget(peer);
         lock(&self.storage).forget_saves(peer);
-        self.toggles.remove_peer(peer);
-        self.deck.remove_peer(peer);
         self.shown_calls.forget(peer);
-        self.clear_remote_ring(*peer, None);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;
         self.notifications.clear_peer(peer);
-        self.stop_webcam(peer);
-        // The session was removed above, so `on_session_end` won't clear these:
-        // a one-time "show my screen" must not outlive the pairing.
-        lock(&self.pc_mirror_sessions).remove(peer);
-        lock(&self.pc_camera_sessions).remove(peer);
-        lock(&self.pc_camera_views).remove(peer);
-        lock(&self.watch_offers).remove(peer);
-        self.stop_mic(peer);
-        self.stop_showing_all(peer);
-        self.take_outgoing_mirror_sessions(peer);
+        self.stop_session_streams(peer);
         // Unpaired, it's a LocalSend device like any other again.
         if lock(&self.paired_localsend).remove(peer).is_some() {
             self.emit(NodeEvent::LocalSendChanged);

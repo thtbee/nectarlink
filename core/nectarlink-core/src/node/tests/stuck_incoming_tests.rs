@@ -481,6 +481,21 @@ async fn paused_then_cancelled_by_the_sender_ends_the_row() {
 }
 
 #[tokio::test]
+async fn unpairing_ends_the_rows_of_what_was_waiting() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir).await;
+    let partial = part_dir(&node, "t9");
+    let _ = attempt_ended(&node, "t9", TransferState::Waiting);
+
+    let mut events = node.events();
+    node.shared.forget_peer(&SENDER).await.unwrap();
+    assert_eq!(next_state(&mut events, "t9").await, Some(TransferState::Cancelled));
+    assert!(!has_record(&node, "t9"));
+    assert!(!partial.exists());
+    node.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_cancel_for_a_transfer_with_no_record_ends_a_row_still_shown() {
     let dir = tempfile::TempDir::new().unwrap();
     let node = node(&dir).await;
