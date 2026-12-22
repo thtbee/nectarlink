@@ -20,7 +20,9 @@ use crate::{Error, NodeEvent, Result, error::net, node::Shared, session::Session
 /// Per-device toggle that gates Continuity Camera along with photo sharing.
 pub const TOGGLE: &str = "photos";
 
-const RESULT_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a picture on its way may stand still. A slow link takes as long as
+/// it needs: a scan can be megabytes, and a relay over mobile data is slow.
+const STALLED: Duration = Duration::from_secs(20);
 const CHUNK_BYTES: usize = 64 * 1024;
 
 /// How long a capture this device asked for may take: the phone's user
@@ -36,6 +38,17 @@ fn asked() -> std::sync::MutexGuard<'static, Vec<(DeviceId, String, std::time::I
     let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
     asked.retain(|(_, _, at)| at.elapsed() < CAPTURE_WAIT);
     asked
+}
+
+/// Whether `request_id` to `peer` is outstanding. The picture is coming: it
+/// stays asked for until it's all here, so one cut off can be sent again.
+fn expects(peer: &DeviceId, request_id: &str) -> bool {
+    let mut asked = asked();
+    let Some(entry) = asked.iter_mut().find(|(p, id, _)| p == peer && id == request_id) else {
+        return false;
+    };
+    entry.2 = std::time::Instant::now();
+    true
 }
 
 /// Takes the outstanding request `request_id` to `peer`, if there is one.
@@ -228,20 +241,23 @@ pub(crate) async fn send_result(
     let safe_name = crate::transfer::safe_file_name(&meta.file_name);
     let clean_meta = CameraCaptureResultMeta { file_name: safe_name.clone(), ..meta };
 
-    let exchange = async {
+    let sent = async {
         let (mut send, mut recv) = session.open_bi().await?;
         let header = StreamHeader {
             svc: continuity_camera::SERVICE.into(),
             op: continuity_camera::OP_RESULT.into(),
             v: continuity_camera::VERSION,
         };
-        write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
-        write_frame(&mut send, &Envelope::new(continuity_camera::RESULT_META, &clean_meta)?.to_cbor())
-            .await?;
+        moving(write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor())).await??;
+        moving(write_frame(
+            &mut send,
+            &Envelope::new(continuity_camera::RESULT_META, &clean_meta)?.to_cbor(),
+        ))
+        .await??;
         for chunk in bytes.chunks(CHUNK_BYTES) {
-            if let Err(e) = send.write_all(chunk).await {
+            if let Err(e) = moving(send.write_all(chunk)).await? {
                 let _ = send.finish();
-                if let Ok(Some(reply_bytes)) = read_frame(&mut recv).await
+                if let Ok(Ok(Some(reply_bytes))) = moving(read_frame(&mut recv)).await
                     && let Ok(env) = Envelope::from_cbor(&reply_bytes)
                 {
                     env.expect(types::OK)?;
@@ -250,12 +266,16 @@ pub(crate) async fn send_result(
             }
         }
         let _ = send.finish();
-        let reply = read_frame(&mut recv).await?.ok_or(Error::Offline)?;
+        // The last megabytes are still on their way. The PC says so when they stall,
+        // and a lost connection ends this too, so this limit is only a last resort.
+        let reply = tokio::time::timeout(CAPTURE_WAIT, read_frame(&mut recv))
+            .await
+            .map_err(|_| Error::Timeout)??
+            .ok_or(Error::Offline)?;
         Envelope::from_cbor(&reply)?.expect(types::OK)?;
         Ok::<(), Error>(())
     };
-
-    tokio::time::timeout(RESULT_TIMEOUT, exchange).await.map_err(|_| Error::Timeout)??;
+    sent.await?;
 
     let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
         kind: crate::TimelineKind::Photo,
@@ -274,6 +294,31 @@ pub(crate) async fn send_result(
     Ok(())
 }
 
+/// One step of a transfer, which may take [`STALLED`] at most.
+async fn moving<T>(step: impl Future<Output = T>) -> Result<T> {
+    tokio::time::timeout(STALLED, step).await.map_err(|_| Error::Timeout)
+}
+
+/// Reads all `size` bytes of a picture, however slowly they come.
+async fn read_picture(
+    recv: &mut (impl tokio::io::AsyncRead + Unpin),
+    size: usize,
+    stalled: Duration,
+) -> std::result::Result<Vec<u8>, (ErrorCode, &'static str)> {
+    use tokio::io::AsyncReadExt;
+    let mut data = Vec::with_capacity(size.min(CHUNK_BYTES));
+    let mut buf = vec![0u8; CHUNK_BYTES];
+    while data.len() < size {
+        let want = (size - data.len()).min(buf.len());
+        match tokio::time::timeout(stalled, recv.read(&mut buf[..want])).await {
+            Ok(Ok(n)) if n > 0 => data.extend_from_slice(&buf[..n]),
+            Err(_) => return Err((ErrorCode::Internal, "continuity camera transfer timed out")),
+            _ => return Err((ErrorCode::BadMessage, "continuity camera stream ended early")),
+        }
+    }
+    Ok(data)
+}
+
 /// Receives a Continuity Camera capture result stream on the PC.
 pub(crate) async fn receive_result(
     shared: Arc<Shared>,
@@ -281,10 +326,9 @@ pub(crate) async fn receive_result(
     mut send: SendStream,
     mut recv: RecvStream,
 ) {
-    let reply = match tokio::time::timeout(RESULT_TIMEOUT, take_result(&shared, peer, &mut recv)).await {
-        Ok(Ok(())) => Envelope::empty(types::OK),
-        Ok(Err((code, msg))) => Envelope::error(code, msg),
-        Err(_) => Envelope::error(ErrorCode::Internal, "continuity camera transfer timed out"),
+    let reply = match take_result(&shared, peer, &mut recv).await {
+        Ok(()) => Envelope::empty(types::OK),
+        Err((code, msg)) => Envelope::error(code, msg),
     };
     if reply.t != types::OK {
         let _ = recv.stop(0u32.into());
@@ -299,10 +343,10 @@ async fn take_result(
     peer: DeviceId,
     recv: &mut RecvStream,
 ) -> std::result::Result<(), (ErrorCode, &'static str)> {
-    let meta = read_frame(recv)
+    let meta = moving(read_frame(recv))
         .await
         .ok()
-        .flatten()
+        .and_then(|frame| frame.ok().flatten())
         .and_then(|bytes| Envelope::from_cbor(&bytes).ok())
         .and_then(|env| env.expect_body::<CameraCaptureResultMeta>(continuity_camera::RESULT_META).ok())
         .ok_or((ErrorCode::BadMessage, "invalid continuity camera metadata"))?;
@@ -319,19 +363,15 @@ async fn take_result(
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err((ErrorCode::Denied, "photos sharing is turned off"));
     }
-    if !take_asked(&peer, &meta.request_id) {
+    if !expects(&peer, &meta.request_id) {
         return Err((ErrorCode::Denied, "no capture was asked for"));
     }
 
     let size = usize::try_from(meta.size).map_err(|_| (ErrorCode::BadMessage, "image too large"))?;
-    let mut data = Vec::with_capacity(size.min(CHUNK_BYTES));
-    let mut buf = vec![0u8; CHUNK_BYTES];
-    while data.len() < size {
-        let want = (size - data.len()).min(buf.len());
-        match recv.read(&mut buf[..want]).await {
-            Ok(Some(n)) if n > 0 => data.extend_from_slice(&buf[..n]),
-            _ => return Err((ErrorCode::BadMessage, "continuity camera stream ended early")),
-        }
+    let data = read_picture(recv, size, STALLED).await?;
+    // Cancelled meanwhile, or sent twice at once.
+    if !take_asked(&peer, &meta.request_id) {
+        return Err((ErrorCode::Denied, "no capture was asked for"));
     }
 
     let default_ext = if meta.mime == "image/png" { "png" } else { "jpg" };
@@ -357,20 +397,23 @@ async fn take_result(
         }
     };
 
-    let target = saved_path.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
-        kind: crate::TimelineKind::Photo,
-        device_id: peer,
-        device_name: shared.peer_name(&peer),
-        incoming: true,
-        timestamp: crate::now_unix(),
-        title: safe_name.clone(),
-        detail: detail_for_mode(meta.mode).into(),
-        target,
-        size_bytes: meta.size,
-        duration_secs: 0,
-        ref_id: None,
-    });
+    // Without a file there's nothing for the timeline to open.
+    if let Some(path) = &saved_path {
+        let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
+            kind: crate::TimelineKind::Photo,
+            device_id: peer,
+            device_name: shared.peer_name(&peer),
+            incoming: true,
+            timestamp: crate::now_unix(),
+            title: safe_name.clone(),
+            detail: detail_for_mode(meta.mode).into(),
+            target: path.to_string_lossy().into_owned(),
+            size_bytes: meta.size,
+            duration_secs: 0,
+            ref_id: None,
+        });
+    }
+    let saved = saved_path.is_some();
 
     shared.emit(NodeEvent::CameraCaptureReceived {
         device: peer,
@@ -384,7 +427,8 @@ async fn take_result(
         saved_path,
     });
 
-    Ok(())
+    // It's on the clipboard here, but kept nowhere: the phone keeps it then.
+    if saved { Ok(()) } else { Err((ErrorCode::Internal, "can't save continuity camera capture")) }
 }
 
 /// Writes a capture into `dir` under a free name, never over a file already
@@ -415,6 +459,41 @@ mod tests {
         assert!(!valid_request_id(""));
         assert!(!valid_request_id("bad\nid"));
         assert!(!valid_request_id(&"x".repeat(continuity_camera::MAX_ID_BYTES + 1)));
+    }
+
+    #[tokio::test]
+    async fn a_slow_picture_arrives_and_a_stalled_one_doesnt() {
+        use tokio::io::AsyncWriteExt;
+        let stalled = Duration::from_millis(400);
+        let (mut phone, mut pc) = tokio::io::duplex(1024);
+        let slow = tokio::spawn(async move {
+            // Longer than the limit in all, but never still for that long.
+            for n in 0..10u8 {
+                tokio::time::sleep(Duration::from_millis(60)).await;
+                phone.write_all(&[n; 100]).await.unwrap();
+            }
+            phone
+        });
+        assert_eq!(read_picture(&mut pc, 1000, stalled).await.unwrap().len(), 1000);
+
+        let mut phone = slow.await.unwrap();
+        phone.write_all(&[1; 100]).await.unwrap();
+        let error = read_picture(&mut pc, 1000, stalled).await.unwrap_err();
+        assert_eq!(error.1, "continuity camera transfer timed out");
+        drop(phone);
+        let error = read_picture(&mut pc, 1000, stalled).await.unwrap_err();
+        assert_eq!(error.1, "continuity camera stream ended early");
+    }
+
+    #[test]
+    fn a_picture_cut_off_on_the_way_can_be_sent_again() {
+        let pc_asked = DeviceId([77; 32]);
+        asked().push((pc_asked, "req".into(), std::time::Instant::now()));
+        assert!(expects(&pc_asked, "req"));
+        assert!(expects(&pc_asked, "req"), "still wanted after a first try");
+        assert!(!expects(&pc_asked, "other"));
+        assert!(take_asked(&pc_asked, "req"));
+        assert!(!expects(&pc_asked, "req"), "but only once it has all arrived");
     }
 
     #[test]
