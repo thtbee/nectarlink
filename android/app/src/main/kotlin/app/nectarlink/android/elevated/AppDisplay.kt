@@ -587,7 +587,10 @@ class AppDisplay(
         }
     }
 
-    /** Stops the stream when the app on [display] finishes its last activity. */
+    /**
+     * Stops the stream when the app on [display] finishes its last activity, and
+     * puts the app back to full screen once if something shrank it ([BackToFullScreen]).
+     */
     private fun watchActivities(display: Int) {
         Thread({
             try {
@@ -595,8 +598,16 @@ class AppDisplay(
                 var seen = false
                 var emptyCount = 0
                 var ticks = 0
+                val fullScreen = BackToFullScreen()
                 while (running) {
-                    if (hasActivityOnDisplay(display)) {
+                    val shown = visibleTasks(display)
+                    val sized = shown.orEmpty().map { BackToFullScreen.Shown(it, BackToFullScreen.windowingMode(it)) }
+                    if (fullScreen.check(sized)) {
+                        InputServer.diag("app window: the app was in a small window; asked for full screen, once")
+                    }
+                    // When Android can't tell, the window stays open: closing
+                    // someone's window by mistake is worse than a stale picture.
+                    if (shown == null || shown.isNotEmpty()) {
                         seen = true
                         emptyCount = 0
                     } else if (seen || ticks >= 15) {
@@ -620,25 +631,20 @@ class AppDisplay(
         }
     }
 
-    /**
-     * Whether the display still has a visible task, asked of the activity
-     * manager (Android 12+). When it can't tell, the window stays open:
-     * closing someone's window by mistake is worse than a stale picture.
-     */
+    /** The display's visible tasks, asked of the activity manager (Android 12+); null when it can't tell. */
     @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun hasActivityOnDisplay(display: Int): Boolean = runCatching {
+    private fun visibleTasks(display: Int): List<Any>? = runCatching {
         val service = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)
-            ?: return@runCatching true
+            ?: return@runCatching null
         val tasks = service.javaClass
             .getMethod("getAllRootTaskInfosOnDisplay", Int::class.javaPrimitiveType)
             .invoke(service, display) as List<*>
-        tasks.any { task ->
-            if (task == null) return@any false
+        tasks.filterNotNull().filter { task ->
             val visible = runCatching { task.javaClass.getField("visible").getBoolean(task) }.getOrDefault(true)
             val children = runCatching { (task.javaClass.getField("childTaskIds").get(task) as IntArray).size }.getOrDefault(1)
             visible && children > 0
         }
-    }.getOrDefault(true)
+    }.getOrNull()
 
     companion object {
         /**
