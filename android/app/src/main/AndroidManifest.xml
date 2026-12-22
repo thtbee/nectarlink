@@ -522,6 +522,11 @@
             android:name=".camera.ContinuityCameraDeclineReceiver"
             android:exported="false" />
 
+        <!-- Play aloud, after unplugged headphones muted the PC's sound here. -->
+        <receiver
+            android:name=".audio.PcSoundAloudReceiver"
+            android:exported="false" />
+
         <!-- Allow once or Not now when a PC asks while the phone can't tell if it's near (#862). -->
         <receiver
             android:name=".proximity.ProximityAnswerReceiver"

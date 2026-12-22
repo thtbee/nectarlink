@@ -704,6 +704,10 @@
     <string name="pc_audio_use_phone_speaker">Use phone as speaker</string>
     <string name="pc_audio_use_phone_speaker_sub">Play PC audio on this phone</string>
     <string name="pc_audio_use_phone_speaker_on">Streaming PC audio to this phone</string>
+    <string name="pc_sound_muted_title">Your PC\'s sound is muted</string>
+    <string name="pc_sound_muted_text">The headphones were unplugged. Tap to play it aloud.</string>
+    <string name="pc_sound_play_aloud">Play aloud</string>
+    <string name="pc_sound_muted_chip">Muted. Tap to play aloud</string>
     <string name="pc_audio_use_phone_mic">Use phone as microphone</string>
     <string name="pc_audio_use_phone_mic_sub">Send this phone\'s microphone to the PC</string>
     <string name="pc_audio_use_phone_mic_on">The PC hears this phone\'s microphone</string>

@@ -102,6 +102,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
+import app.nectarlink.android.audio.PcSoundMutedChip
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.core.Core
@@ -1562,6 +1563,9 @@ internal fun PcMirrorView(
                         onEnterFullScreen = { enterFullScreen(fromButton = true) },
                         onExitFullScreen = { exitFullScreen(fromManualCollapse = true) },
                     )
+                    if (watch != null || withSound) {
+                        PcSoundMutedChip(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                    }
                 }
 
                 // Keyboard input bar: sits below the weight(1f) video container inside the center
