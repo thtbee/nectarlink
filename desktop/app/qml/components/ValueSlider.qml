@@ -27,6 +27,8 @@ FocusScope {
     Accessible.role: Accessible.Slider
     Accessible.name: label
     Accessible.description: valueText
+    Accessible.onIncreaseAction: stepped(value + step)
+    Accessible.onDecreaseAction: stepped(value - step)
 
     function stepped(next) {
         const clamped = Math.max(from, Math.min(to, Math.round(next / step) * step))
@@ -76,6 +78,7 @@ FocusScope {
     // Fluent: WinUI's thumb, a raised disc with an accent dot that grows under
     // the pointer and shrinks while dragged.
     Rectangle {
+        id: fluentThumb
         visible: Theme.fluent
         x: Math.max(0, Math.min(slider.width - width, fill.width - width / 2))
         anchors.verticalCenter: parent.verticalCenter
@@ -100,13 +103,26 @@ FocusScope {
         anchors.verticalCenter: parent.verticalCenter
         width: 16; height: 16; radius: 8
         color: Theme.graphite ? Theme.surfaceContent : Theme.primary
-        border.width: Theme.focusVisible(slider) ? 2 : 0
-        border.color: Theme.surface
         scale: drag.pressed ? 1.15 : 1.0
         Behavior on scale {
             enabled: !Theme.reduceMotion
             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
         }
+    }
+
+    // The keyboard's focus: a ring round the handle, in every theme.
+    Rectangle {
+        objectName: "sliderFocusRing"
+        readonly property Item thumb: Theme.fluent ? fluentThumb : handle
+        visible: Theme.focusVisible(slider)
+        x: thumb.x - 3
+        y: thumb.y - 3
+        width: thumb.width + 6
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.primary
     }
 
     MouseArea {

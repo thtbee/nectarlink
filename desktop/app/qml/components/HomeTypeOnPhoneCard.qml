@@ -11,34 +11,10 @@ HomeCardFrame {
     readonly property bool inputReady: remoteInputFeature.state === "available"
     readonly property bool canStart: home.online
     readonly property bool activeHere: Mirror.keyboardDevice === home.deviceId
-    property string lastSent: ""
-    // What's been typed lately, shown as it would read rather than key by key.
-    property string typed: ""
-
-    function sentText(text) {
-        typed = (typed + text).slice(-40)
-        lastSent = typed
-    }
-    function sentKey(name) {
-        if (name === "backspace" && typed.length > 0) {
-            const chars = Array.from(typed)
-            chars.pop()
-            typed = chars.join("")
-            if (typed.length > 0) {
-                lastSent = typed
-                return
-            }
-        }
-        typed = ""
-        lastSent = name
-    }
-
-    onActiveHereChanged: {
-        if (!activeHere) {
-            lastSent = ""
-            typed = ""
-        }
-    }
+    // Something was typed since it started. What it was isn't shown: it may be
+    // a password, and the phone's own screen shows it where it isn't.
+    property bool sent: false
+    onActiveHereChanged: if (!activeHere) sent = false
     headerActions: [
         Button {
             id: typeToggleBtn
@@ -52,7 +28,7 @@ HomeCardFrame {
                     Mirror.stopKeyboard()
                 } else {
                     Mirror.toggleKeyboard(home.deviceId)
-                    remoteKeyCapture.forceActiveFocus()
+                    keys.forceActiveFocus()
                 }
             }
         }
@@ -70,8 +46,8 @@ HomeCardFrame {
             muted: true
             elide: Text.ElideRight
             text: typeOnPhoneCard.activeHere
-                ? (typeOnPhoneCard.lastSent.length > 0
-                    ? qsTranslate("HomePage", "Sent: %1").arg(typeOnPhoneCard.lastSent)
+                ? (typeOnPhoneCard.sent
+                    ? qsTranslate("HomePage", "Sent to %1").arg(home.name)
                     : qsTranslate("HomePage", "Tap a text box on the phone, then type"))
                 : !typeOnPhoneCard.canStart ? qsTranslate("HomePage", "When connected")
                 : qsTranslate("HomePage", "Keys you type here go to %1").arg(home.name)
@@ -91,87 +67,100 @@ HomeCardFrame {
             height: typeOnPhoneCard.activeHere ? 54 : 0
             visible: height > 0
             clip: true
-            Behavior on height {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
+            // The room is there at once and the box fades in: the cards below move only once.
+            opacity: typeOnPhoneCard.activeHere ? 1 : 0
+            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
             radius: Theme.radiusMd
             color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
-            border.width: activeFocus ? 2 : 1
-            border.color: activeFocus ? Theme.primary : Theme.outlineVariant
-            activeFocusOnTab: typeOnPhoneCard.activeHere
-            // Screen readers can find and focus the box the keys go through.
-            Accessible.role: Accessible.EditableText
-            Accessible.name: qsTranslate("HomePage", "Type on phone")
-            Accessible.focusable: true
+            border.width: keys.activeFocus ? 2 : 1
+            border.color: keys.activeFocus ? Theme.primary : Theme.outlineVariant
+            onVisibleChanged: if (visible) keys.forceActiveFocus()
 
-            onVisibleChanged: {
-                if (visible) forceActiveFocus()
-            }
-
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Escape) {
-                    Mirror.stopKeyboard()
-                    event.accepted = true
-                    return
+            // Takes the keys. A text box, so an input method (Chinese,
+            // Japanese, Korean, the emoji panel) can write in it: what it
+            // finishes goes to the phone, and nothing stays here.
+            TextInput {
+                id: keys
+                objectName: "typeOnPhoneKeys"
+                anchors.fill: parent
+                opacity: 0
+                activeFocusOnTab: typeOnPhoneCard.activeHere
+                // Screen readers can find and focus the box the keys go through.
+                Accessible.role: Accessible.EditableText
+                Accessible.name: qsTranslate("HomePage", "Type on phone")
+                Accessible.focusable: true
+                onTextEdited: {
+                    const written = text
+                    if (written.length === 0)
+                        return
+                    clear()
+                    Mirror.keyboardText(home.deviceId, written)
+                    typeOnPhoneCard.sent = true
                 }
-                if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) {
-                    Mirror.keyboardPaste(home.deviceId)
-                    typeOnPhoneCard.lastSent = qsTranslate("HomePage", "Clipboard")
-                    event.accepted = true
-                    return
-                }
-                // Enter sends messages (#1191): as in a mirroring window, a plain
-                // Enter presses the app's Send; with Shift or Ctrl, a new line.
-                if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-                        && !(event.modifiers & Qt.AltModifier)) {
-                    if (event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) {
-                        Mirror.keyboardText(home.deviceId, "\n")
-                        typeOnPhoneCard.sentKey("enter")
-                    } else {
-                        Mirror.keyboardPress(home.deviceId, "send")
-                        typeOnPhoneCard.sentKey("send")
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Escape) {
+                        Mirror.stopKeyboard()
+                        event.accepted = true
+                        return
                     }
-                    event.accepted = true
-                    return
-                }
-                let keyName = ""
-                switch (event.key) {
-                case Qt.Key_Return:
-                case Qt.Key_Enter: keyName = "enter"; break
-                case Qt.Key_Backspace: keyName = "backspace"; break
-                case Qt.Key_Delete: keyName = "delete"; break
-                case Qt.Key_Left: keyName = "left"; break
-                case Qt.Key_Right: keyName = "right"; break
-                case Qt.Key_Up: keyName = "up"; break
-                case Qt.Key_Down: keyName = "down"; break
-                case Qt.Key_Tab: keyName = "tab"; break
-                default: break
-                }
-                if (keyName.length > 0) {
-                    Mirror.keyboardPress(home.deviceId, keyName)
-                    typeOnPhoneCard.sentKey(keyName)
-                    event.accepted = true
-                    return
-                }
-                const edit = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
-                    === Qt.ControlModifier
-                    ? ({ [Qt.Key_C]: "copy", [Qt.Key_X]: "cut", [Qt.Key_A]: "select_all" })[event.key] : undefined
-                if (edit !== undefined) {
-                    Mirror.keyboardPress(home.deviceId, edit)
-                    event.accepted = true
-                    return
-                }
-                if (event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32
-                        && (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
-                            // AltGr (@ on a French keyboard, say) arrives as Ctrl+Alt on Windows.
-                            // A plain letter, digit or space with Ctrl+Alt is a shortcut:
-                            // Qt gives Ctrl+Alt+2 the text "2" even without AltGr.
-                            || ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.AltModifier)
-                                && !/^[A-Za-z0-9 ]$/.test(event.text)))) {
-                    Mirror.keyboardText(home.deviceId, event.text)
-                    typeOnPhoneCard.sentText(event.text)
-                    event.accepted = true
+                    if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_V) {
+                        Mirror.keyboardPaste(home.deviceId)
+                        typeOnPhoneCard.sent = true
+                        event.accepted = true
+                        return
+                    }
+                    // Enter sends messages (#1191): as in a mirroring window, a plain
+                    // Enter presses the app's Send; with Shift or Ctrl, a new line.
+                    if (Preferences.enterSends && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                            && !(event.modifiers & Qt.AltModifier)) {
+                        if (event.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) {
+                            Mirror.keyboardText(home.deviceId, "\n")
+                            typeOnPhoneCard.sent = true
+                        } else {
+                            Mirror.keyboardPress(home.deviceId, "send")
+                            typeOnPhoneCard.sent = true
+                        }
+                        event.accepted = true
+                        return
+                    }
+                    let keyName = ""
+                    switch (event.key) {
+                    case Qt.Key_Return:
+                    case Qt.Key_Enter: keyName = "enter"; break
+                    case Qt.Key_Backspace: keyName = "backspace"; break
+                    case Qt.Key_Delete: keyName = "delete"; break
+                    case Qt.Key_Left: keyName = "left"; break
+                    case Qt.Key_Right: keyName = "right"; break
+                    case Qt.Key_Up: keyName = "up"; break
+                    case Qt.Key_Down: keyName = "down"; break
+                    case Qt.Key_Tab: keyName = "tab"; break
+                    default: break
+                    }
+                    if (keyName.length > 0) {
+                        Mirror.keyboardPress(home.deviceId, keyName)
+                        typeOnPhoneCard.sent = true
+                        event.accepted = true
+                        return
+                    }
+                    const edit = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))
+                        === Qt.ControlModifier
+                        ? ({ [Qt.Key_C]: "copy", [Qt.Key_X]: "cut", [Qt.Key_A]: "select_all" })[event.key] : undefined
+                    if (edit !== undefined) {
+                        Mirror.keyboardPress(home.deviceId, edit)
+                        event.accepted = true
+                        return
+                    }
+                    if (event.text && event.text.length > 0 && event.text.charCodeAt(0) >= 32
+                            && (!(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                                // AltGr (@ on a French keyboard, say) arrives as Ctrl+Alt on Windows.
+                                // A plain letter, digit or space with Ctrl+Alt is a shortcut:
+                                // Qt gives Ctrl+Alt+2 the text "2" even without AltGr.
+                                || ((event.modifiers & Qt.ControlModifier) && (event.modifiers & Qt.AltModifier)
+                                    && !/^[A-Za-z0-9 ]$/.test(event.text)))) {
+                        Mirror.keyboardText(home.deviceId, event.text)
+                        typeOnPhoneCard.sent = true
+                        event.accepted = true
+                    }
                 }
             }
 
@@ -190,8 +179,8 @@ HomeCardFrame {
                         role: "bodySmall"
                         weight: 600
                         elide: Text.ElideRight
-                        color: remoteKeyCapture.activeFocus ? Theme.primary : Theme.surfaceContent
-                        text: remoteKeyCapture.activeFocus
+                        color: keys.activeFocus ? Theme.primary : Theme.surfaceContent
+                        text: keys.preeditText.length > 0 ? keys.preeditText : keys.activeFocus
                             ? qsTranslate("HomePage", "Type here: keys go to %1").arg(home.name)
                             : qsTranslate("HomePage", "Click to focus keyboard")
                     }
@@ -200,7 +189,7 @@ HomeCardFrame {
                         role: "caption"
                         muted: true
                         elide: Text.ElideRight
-                        text: qsTranslate("HomePage", "Ctrl+V pastes · Esc stops")
+                        text: qsTranslate("HomePage", "%1 pastes · Esc stops").arg(Format.keys("Ctrl+V"))
                     }
                 }
                 Button {
@@ -212,13 +201,13 @@ HomeCardFrame {
                     text: qsTranslate("HomePage", "Paste")
                     onClicked: {
                         Mirror.keyboardPaste(home.deviceId)
-                        typeOnPhoneCard.lastSent = qsTranslate("HomePage", "Clipboard")
-                        remoteKeyCapture.forceActiveFocus()
+                        typeOnPhoneCard.sent = true
+                        keys.forceActiveFocus()
                     }
                 }
             }
             TapHandler {
-                onTapped: remoteKeyCapture.forceActiveFocus()
+                onTapped: keys.forceActiveFocus()
             }
         }
     }

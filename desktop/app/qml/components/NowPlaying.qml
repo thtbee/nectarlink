@@ -159,10 +159,6 @@ Card {
 
     implicitHeight: contentCol.implicitHeight + padding * 2
     height: implicitHeight
-    Behavior on implicitHeight {
-        enabled: !Theme.reduceMotion && card.activelyRendered && !card.windowResizing
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
 
     // Rounded-masked internal blurred album-art glow inside the media player card (zero rectangular corner bleed!)
     Item {
@@ -238,6 +234,8 @@ Card {
 
     // Smoothly animate title/artist when the track or active media source changes.
     onTitleChanged: {
+        // Another track starts at its own place.
+        seekPlace.drop()
         if (!Theme.reduceMotion && card.activelyRendered)
             trackInfo.trackSwitchAnim.restart()
     }
@@ -258,8 +256,8 @@ Card {
     readonly property real elapsed: position < 0 ? 0
         : Math.min(duration > 0 ? duration : Infinity, position + (playing ? Math.max(0, now - positionAt) : 0))
     // While dragging, the bar shows where the user is pointing.
-    property real dragTo: -1
-    readonly property real shown: dragTo >= 0 ? dragTo : elapsed
+    readonly property HeldValue seekPlace: HeldValue { actual: card.elapsed; tolerance: 2000 }
+    readonly property real shown: seekPlace.shown
     // Quantized to 1Hz seconds so timestamp text never re-layouts 60-120 times per second.
     readonly property int shownSeconds: Math.floor(Math.max(0, card.shown) / 1000)
     readonly property int remainingSeconds: Math.floor(Math.max(0, card.duration - card.shown) / 1000)
@@ -267,10 +265,13 @@ Card {
     readonly property bool isLocalPc: card.deviceId === "local"
     readonly property bool canOpenSourceApp: card.isLocalPc && MediaList.canOpenApp && card.playerId.length > 0
     readonly property string openAppLabel: card.app.length > 0 ? qsTr("Open %1").arg(card.app) : qsTr("Open app")
-    property int dragVolume: -1
-    readonly property int currentVolume: dragVolume >= 0
-        ? dragVolume
-        : (isLocalPc ? DeckController.volume : card.phoneVolume)
+    readonly property HeldValue volume: HeldValue { actual: card.isLocalPc ? DeckController.volume : card.phoneVolume }
+    readonly property int currentVolume: Math.round(volume.shown)
+    function setVolume(level) {
+        const next = Math.max(0, Math.min(100, level))
+        volume.set(next)
+        send("volume", next)
+    }
     readonly property bool currentMuted: isLocalPc ? DeckController.muted : (currentVolume <= 0)
 
     function send(action, to) { MediaList.command(deviceId, playerId, action, to === undefined ? 0 : to) }
@@ -283,6 +284,7 @@ Card {
     function skipBy(deltaMs) {
         if (!card.canSeek || card.duration <= 0) return
         const target = Math.round(Math.max(0, Math.min(card.duration, card.shown + deltaMs)))
+        card.seekPlace.set(target)
         card.send("seek", target)
     }
     function clockFromSec(s) {

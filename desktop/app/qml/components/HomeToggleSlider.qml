@@ -12,22 +12,21 @@ Column {
     property int phoneValue: 0
     property var feature: ({})
     readonly property bool available: feature.state === "available"
-    property int dragValue: -1
-    readonly property int shownValue: dragValue >= 0 ? dragValue : Math.max(0, Math.min(100, phoneValue))
+    readonly property HeldValue level: HeldValue { actual: Math.max(0, Math.min(100, slider.phoneValue)) }
+    readonly property int shownValue: Math.round(level.shown)
+    function set(value) {
+        const next = Math.max(0, Math.min(100, value))
+        level.set(next)
+        AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(next))
+    }
 
     spacing: 4
 
     Timer {
         id: sendDebounce
         interval: 100
-        onTriggered: if (slider.dragValue >= 0) {
-            AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(slider.dragValue))
-        }
-    }
-    Timer {
-        id: settle
-        interval: 400
-        onTriggered: if (!dragArea.pressed) slider.dragValue = -1
+        onTriggered: if (slider.level.dragging)
+            AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(slider.shownValue))
     }
 
     Item {
@@ -67,25 +66,16 @@ Column {
         Accessible.role: Accessible.Slider
         Accessible.name: slider.title
         Accessible.description: qsTranslate("HomePage", "%1%").arg(slider.shownValue)
-        Accessible.onPressAction: if (slider.available) {
-            const next = slider.shownValue >= 80 ? 25 : slider.shownValue + 20
-            slider.dragValue = next
-            settle.restart()
-            AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(next))
-        }
+        Accessible.onIncreaseAction: if (slider.available) slider.set(slider.shownValue + 5)
+        Accessible.onDecreaseAction: if (slider.available) slider.set(slider.shownValue - 5)
+        Accessible.onPressAction: if (slider.available) slider.set(slider.shownValue >= 80 ? 25 : slider.shownValue + 20)
         Keys.onPressed: (event) => {
             if (!slider.available) return
             if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
-                const next = Math.max(0, slider.shownValue - 5)
-                slider.dragValue = next
-                settle.restart()
-                AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(next))
+                slider.set(slider.shownValue - 5)
                 event.accepted = true
             } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) {
-                const next = Math.min(100, slider.shownValue + 5)
-                slider.dragValue = next
-                settle.restart()
-                AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(next))
+                slider.set(slider.shownValue + 5)
                 event.accepted = true
             }
         }
@@ -153,26 +143,22 @@ Column {
                 return Math.round(Math.max(0, Math.min(1, (x - 4) / barScope.width)) * 100)
             }
             onPressed: (mouse) => {
-                settle.stop()
-                slider.dragValue = levelAt(mouse.x)
+                slider.level.drag(levelAt(mouse.x))
                 if (!sendDebounce.running) sendDebounce.start()
             }
             onPositionChanged: (mouse) => {
                 if (pressed) {
-                    slider.dragValue = levelAt(mouse.x)
+                    slider.level.drag(levelAt(mouse.x))
                     if (!sendDebounce.running) sendDebounce.start()
                 }
             }
             onReleased: (mouse) => {
                 sendDebounce.stop()
-                const finalVal = levelAt(mouse.x)
-                slider.dragValue = finalVal
-                AppController.setPhoneToggle(slider.deviceId, slider.toggleId, String(finalVal))
-                settle.restart()
+                slider.set(levelAt(mouse.x))
             }
             onCanceled: {
                 sendDebounce.stop()
-                slider.dragValue = -1
+                slider.level.drop()
             }
         }
     }

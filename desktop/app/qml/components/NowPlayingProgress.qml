@@ -24,6 +24,9 @@ Column {
         activeFocusOnTab: card.canSeek
         Accessible.role: Accessible.Slider
         Accessible.name: qsTranslate("NowPlaying", "Playback position")
+        Accessible.description: card.clockFromSec(card.shownSeconds)
+        Accessible.onIncreaseAction: card.skipBy(5000)
+        Accessible.onDecreaseAction: card.skipBy(-5000)
         Keys.onPressed: (event) => {
             if (!card.canSeek || card.duration <= 0) return
             if (event.key === Qt.Key_Left) {
@@ -46,7 +49,7 @@ Column {
             color: Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, Theme.dark ? 0.16 : 0.12)
             Behavior on height {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 150; easing.type: Easing.OutBack }
+                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
             }
 
             Rectangle {
@@ -72,7 +75,7 @@ Column {
             border.color: Theme.surface
             Behavior on scale {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 150; easing.type: Easing.OutBack }
+                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
             }
             Behavior on opacity {
                 enabled: !Theme.reduceMotion
@@ -98,13 +101,14 @@ Column {
             hoverEnabled: true
             cursorShape: card.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
             function at(x) { return Math.max(0, Math.min(1, (x - 4) / bar.width)) * card.duration }
-            onPressed: (mouse) => card.dragTo = at(mouse.x)
-            onPositionChanged: (mouse) => { if (pressed) card.dragTo = at(mouse.x) }
+            onPressed: (mouse) => card.seekPlace.drag(at(mouse.x))
+            onPositionChanged: (mouse) => { if (pressed) card.seekPlace.drag(at(mouse.x)) }
             onReleased: (mouse) => {
-                card.send("seek", Math.round(at(mouse.x)))
-                card.dragTo = -1
+                const target = Math.round(at(mouse.x))
+                card.seekPlace.set(target)
+                card.send("seek", target)
             }
-            onCanceled: card.dragTo = -1
+            onCanceled: card.seekPlace.drop()
         }
     }
 
@@ -129,6 +133,23 @@ Column {
             Accessible.role: Accessible.Button
             Accessible.name: qsTranslate("NowPlaying", "Time shown: %1. Click to switch").arg(text)
             Accessible.onPressAction: timeText.next()
+            activeFocusOnTab: true
+            Keys.onPressed: (event) => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                event.accepted = true
+                if (!event.isAutoRepeat)
+                    timeText.next()
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -3
+                radius: Theme.radiusXs + 3
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.primary
+                visible: Theme.focusVisible(timeText)
+            }
             function next() {
                 Preferences.mediaTime = mode === "remaining" ? "total" : mode === "total" ? "both" : "remaining"
             }
