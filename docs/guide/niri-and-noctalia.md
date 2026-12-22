@@ -28,7 +28,7 @@ NectarLink knows it's on Niri when `NIRI_SOCKET` is set, as Niri does for the ap
 
 ## Noctalia
 
-[NectarLink for Noctalia](https://github.com/vladikchi/nectarlink-plugins) is a community plugin by @vladikchi. It puts your phone's battery in the Noctalia bar, and opens a panel with the phone's notifications, Messages, Calls, Photos and Apps, your Deck, its switches (Do Not Disturb, ringer, flashlight, Wi-Fi, Bluetooth, hotspot), ringing it, and starting screen mirroring, the webcam, the phone's sound, sending the PC's sound and typing on it. It's not made by NectarLink: questions and problems with the plugin go to [its repository](https://github.com/vladikchi/nectarlink-plugins).
+[NectarLink for Noctalia](https://noctalia.dev/plugins/community/nectarlink) is a community plugin by @vladikchi, in Noctalia's own plugin store. It puts your phone's battery in the Noctalia bar, and opens a panel with the phone's notifications, Messages, Calls, Photos and Apps, your Deck, its switches (Do Not Disturb, ringer, flashlight, Wi-Fi, Bluetooth, hotspot), ringing it, and starting screen mirroring, the webcam, the phone's sound, sending the PC's sound and typing on it. It's not made by NectarLink: questions and problems with the plugin go to [Noctalia's community plugins](https://github.com/noctalia-dev/community-plugins/tree/main/nectarlink).
 
 From NectarLink 0.1.7, the plugin works with NectarLink as it comes; it talks to the app through the [local API](../api.md) (level 2).
 
@@ -36,7 +36,7 @@ To set it up:
 
 1. In NectarLink, turn on **Local automation API** in **Settings › Connection**.
 2. For the phone's notifications, messages, call history and photos in the panel, turn on **Notifications and messages** right below it. Apps you hide in NectarLink stay hidden in the panel too.
-3. Install and enable the plugin in Noctalia as its README says, and add its widget to your bar.
+3. In Noctalia, open **Settings › Plugins › Plugin Store**, turn on **NectarLink** from the **community** source, and add its widget to your bar.
 4. Run NectarLink and Noctalia as the same user, with NectarLink's usual data folder: the plugin reads the API's key from `~/.local/share/Nectarlink/api-token.json`.
 5. If Noctalia runs with an HTTP proxy set, add `127.0.0.1` to `no_proxy`. The plugin won't send NectarLink's key through a proxy.
 

@@ -5,7 +5,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 - **PowerToys Command Palette / PowerToys Run** (an [example](guide/examples/powertoys/README.md) in Rust)
 - **AutoHotkey / Raycast for Windows / Flow Launcher**
 - **PowerShell & CLI scripts**
-- **Desktop shell panels**, such as the community [NectarLink plugin for Noctalia](https://github.com/vladikchi/nectarlink-plugins) by @vladikchi (see [Niri and Noctalia](guide/niri-and-noctalia.md))
+- **Desktop shell panels**, such as the community [NectarLink plugin for Noctalia](https://noctalia.dev/plugins/community/nectarlink) by @vladikchi (see [Niri and Noctalia](guide/niri-and-noctalia.md))
 
 ### API level
 
