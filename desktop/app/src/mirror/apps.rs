@@ -266,6 +266,13 @@ pub(super) fn sort_apps(apps: &mut [App]) {
     apps.sort_by_cached_key(|a| (crate::search::sort_key(&a.label), a.user_id.unwrap_or(0)));
 }
 
+/// Whether a clone's name already tells it from the app itself: the one given
+/// on the phone, or its number (#1513).
+pub fn told_apart(app: &App, apps: &[App]) -> bool {
+    app.user_id.is_some()
+        && apps.iter().any(|a| a.user_id.is_none() && a.pkg == app.pkg && a.label != app.label)
+}
+
 pub(super) fn saved_apps_path(data_dir: &Path, device: &DeviceId) -> PathBuf {
     data_dir.join("cache").join("apps").join(format!("{device}.json"))
 }

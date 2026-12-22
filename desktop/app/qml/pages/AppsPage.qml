@@ -631,9 +631,11 @@ Item {
         readonly property bool isOff: app.off === true
         // Shown while hidden apps are, to unhide it (#1606).
         readonly property bool isHidden: page.isHidden(app)
+        // A clone whose name doesn't tell it from the app (#1513).
+        readonly property bool plainClone: (app.profileKind === "clone" || app.cloned === true) && app.named !== true
         readonly property string profileLabel: app.profileKind === "work"
             ? qsTr("%1 (Work)").arg(app.label || "")
-            : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone)").arg(app.label || "") : (app.label || ""))
+            : (plainClone ? qsTr("%1 (Clone)").arg(app.label || "") : (app.label || ""))
         height: grid.cellHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -644,7 +646,7 @@ Item {
             : isOpen
             ? (app.profileKind === "work"
                 ? qsTr("%1 (Work), open").arg(app.label || "")
-                : (app.profileKind === "clone" || app.cloned === true ? qsTr("%1 (Clone), open").arg(app.label || "") : qsTr("%1, open").arg(app.label || "")))
+                : (plainClone ? qsTr("%1 (Clone), open").arg(app.label || "") : qsTr("%1, open").arg(app.label || "")))
             : profileLabel
         Accessible.onPressAction: page.activate(app)
         Keys.onReturnPressed: page.activate(app)

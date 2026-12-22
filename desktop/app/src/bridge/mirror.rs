@@ -46,7 +46,7 @@ pub mod qobject {
         #[qproperty(QString, keep_screen_off_phones, cxx_name = "keepScreenOffPhones")]
         /// The phone whose apps [`apps`] lists.
         #[qproperty(QString, apps_device, cxx_name = "appsDevice")]
-        /// Its apps, as JSON: `[{ key, pkg, userId, profileKind, cloned, label,
+        /// Its apps, as JSON: `[{ key, pkg, userId, profileKind, cloned, named, label,
         /// icon, off }]` (icon: a file URL or ""; off: turned off on the phone,
         /// #762).
         #[qproperty(QString, apps)]
@@ -348,6 +348,7 @@ fn recent_apps_json(recent_pkgs: &[String], apps: &[App]) -> QString {
                 "userId": a.user_id.unwrap_or(0),
                 "profileKind": a.profile_kind.as_deref().unwrap_or(""),
                 "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
+                "named": mirror::told_apart(a, apps),
                 "label": a.label,
                 "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
             })
@@ -502,7 +503,7 @@ impl qobject::Mirror {
                 self.as_mut().set_recent_apps(recent_qstr);
             }
             let apps_json: Vec<serde_json::Value> = apps
-                .into_iter()
+                .iter()
                 .map(|a| {
                     serde_json::json!({
                         "key": a.key(),
@@ -510,6 +511,7 @@ impl qobject::Mirror {
                         "userId": a.user_id.unwrap_or(0),
                         "profileKind": a.profile_kind.as_deref().unwrap_or(""),
                         "cloned": a.user_id.is_some() && a.profile_kind.as_deref() != Some("work"),
+                        "named": mirror::told_apart(a, &apps),
                         "label": a.label,
                         "icon": a.icon.as_deref().map(crate::icons::file_url).unwrap_or_default(),
                         "off": a.off,

@@ -674,6 +674,18 @@ class AppWindows(
                 }
             }
 
+            // An app's clones carry its name: told apart by the one given on the phone, or a number (#1513).
+            val clones = apps.filter { it.userId != null && it.profileKind == "clone" }
+                .associateBy { CloneNames.Clone(it.pkg, it.userId!!.toInt(), it.label) }
+            val numbers = CloneNames.numbers(clones.keys.toList()) { pkg ->
+                found.filter { it.activityInfo.packageName == pkg }
+                    .mapTo(HashSet()) { it.activityInfo.loadLabel(manager).toString().trim() }
+            }
+            for ((clone, entry) in clones) {
+                val number = numbers[clone] ?: continue
+                entry.label = context.getString(R.string.app_clone_label, entry.label.take(MAX_CLONED_LABEL), number)
+            }
+
             // All the icons in one answer have a budget: past it, the core
             // drops the icons of the apps listed last (#1223). Over it, the
             // biggest are drawn smaller until all fit.
@@ -710,7 +722,7 @@ class AppWindows(
         /** An app on its way into the list, with where its icon comes from. */
         private class Listed(
             val pkg: String,
-            val label: String,
+            var label: String,
             val source: IconSource,
             val userId: UInt? = null,
             val profileKind: String? = null,
@@ -775,6 +787,9 @@ class AppWindows(
         private val NO_ICON = ByteArray(0)
 
         private const val MAX_APP_USER = 100_000
+
+        /** A PC keeps 100 characters of a name: room for a clone's number after it. */
+        private const val MAX_CLONED_LABEL = 70
 
         /** The first of [source]'s icons that draws within [maxBytes], at the biggest size that does. */
         private fun iconWithin(source: IconSource, maxBytes: Int, used: MutableSet<String>): ByteArray? {

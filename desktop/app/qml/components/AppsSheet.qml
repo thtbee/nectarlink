@@ -149,7 +149,7 @@ Sheet {
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.profileKind === "work"
                             ? qsTr("%1 (Work)").arg(modelData.label)
-                            : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
+                            : ((modelData.profileKind === "clone" || modelData.cloned === true) && modelData.named !== true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                         Accessible.onPressAction: sheet.launch(modelData)
                         Keys.onReturnPressed: sheet.launch(modelData)
                         Keys.onEnterPressed: sheet.launch(modelData)
@@ -265,7 +265,7 @@ Sheet {
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.profileKind === "work"
                     ? qsTr("%1 (Work)").arg(modelData.label)
-                    : (modelData.profileKind === "clone" || modelData.cloned === true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
+                    : ((modelData.profileKind === "clone" || modelData.cloned === true) && modelData.named !== true ? qsTr("%1 (Clone)").arg(modelData.label) : modelData.label)
                 Accessible.onPressAction: sheet.launch(modelData)
                 Keys.onReturnPressed: sheet.launch(modelData)
                 Keys.onEnterPressed: sheet.launch(modelData)

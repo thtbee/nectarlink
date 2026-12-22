@@ -181,7 +181,7 @@ fn decoder_accepts_a_keyframe_at_the_gap_and_wrapping_sequences() {
 use super::{
     App, GamepadState, LEFT_THUMB_DEADZONE, RIGHT_THUMB_DEADZONE, TRIGGER_THRESHOLD, apk_paths,
     dropped_paths, listed_apps, merge_recent_apps, normalize_gamepad_state, save_apps, saved_apps,
-    saved_apps_path, saved_label, sort_apps,
+    saved_apps_path, saved_label, sort_apps, told_apart,
 };
 
 #[test]
@@ -287,6 +287,27 @@ fn only_apps_go_to_the_phones_installer() {
     let mut only_photo = QList::<QString>::default();
     only_photo.append(file_url(&photo));
     assert!(apk_paths(&QStringList::from(&only_photo)).is_empty());
+}
+
+/// A clone the phone named or numbered isn't called "(Clone)" on top (#1513).
+#[test]
+fn a_clone_with_a_name_of_its_own_is_told_apart() {
+    let app = |pkg: &str, label: &str, user_id: Option<u32>| App {
+        pkg: pkg.into(),
+        label: label.into(),
+        icon: None,
+        user_id,
+        profile_kind: user_id.map(|_| "clone".into()),
+        off: false,
+    };
+    let apps = [
+        app("com.chat", "Chat", None),
+        app("com.chat", "Chat", Some(10)),
+        app("com.chat", "Chat (Clone 3)", Some(11)),
+        app("com.only", "Only", Some(10)),
+    ];
+    let apart: Vec<bool> = apps.iter().map(|a| told_apart(a, &apps)).collect();
+    assert_eq!(apart, [false, false, true, false]);
 }
 
 #[test]

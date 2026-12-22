@@ -165,6 +165,8 @@
     <string name="elevated_wrong_code">That code didn\'t work. Check it and type it again.</string>
     <string name="channel_mirroring">Screen sharing</string>
     <string name="channel_mirror_requests">Screen sharing requests</string>
+    <!-- One of several clones of an app in the PC's list: "WhatsApp (Clone 2)". The app itself is the first. -->
+    <string name="app_clone_label">%1$s (Clone %2$d)</string>
     <string name="mirror_request_title">%1$s wants to see your screen</string>
     <string name="mirror_request_title_both">Share your screen and sound with %1$s?</string>
     <string name="mirror_request_text_both">The PC gets your screen and the sound playing on this phone, not your microphone. Tap Stop in the notification to end sharing.</string>

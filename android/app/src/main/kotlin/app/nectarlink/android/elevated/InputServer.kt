@@ -3075,25 +3075,36 @@ object InputServer {
             .filter { PACKAGE.matches(it) }
             .toSet()
 
-    /** Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked secondary profiles. */
+    /**
+     * Lists `<userId>\t<kind>\t<pkg>\t<label>` lines for launchable apps in owned unlocked
+     * secondary profiles. The label is empty where it's the app's own name, which the app
+     * knows in its own language: one that's there is a name given to the clone (#1513), or
+     * the only name of an app the owner doesn't have.
+     */
     private fun listSecondaryApps(out: java.io.OutputStream, ownerUserId: Int) {
         val allow = HashSet<Pair<Int, String>>()
         val writer = java.io.OutputStreamWriter(out, Charsets.UTF_8)
-        for (profile in activeSecondaryProfiles(ownerUserId)) {
-            val apps = querySecondaryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId)
+        val listed = activeSecondaryProfiles(ownerUserId).map { profile ->
+            profile to (queryUserAppsViaBinder(profile.userId) ?: querySecondaryUserAppsViaCmd(profile.userId))
+        }
+        val cloned = listed.flatMapTo(HashSet()) { (_, apps) -> apps.map { it.first } }
+        val own = if (cloned.isEmpty()) emptySet() else queryUserAppsViaBinder(ownerUserId, cloned).orEmpty().toSet()
+        for ((profile, apps) in listed) {
             val seen = HashSet<String>()
             for ((pkg, label) in apps) {
                 if (pkg == PKG || !PACKAGE.matches(pkg) || !seen.add(pkg)) continue
                 allow += profile.userId to pkg
-                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$label\n")
+                val given = if ((pkg to label) in own) "" else label
+                writer.write("${profile.userId}\t${profile.kind}\t$pkg\t$given\n")
             }
         }
         lastSecondaryAppList = SecondaryAppList(ownerUserId, allow)
         writer.flush()
     }
 
+    /** Android user [userId]'s launcher entries as package and name, all or [only] some packages'; null when it can't be read. */
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
-    private fun querySecondaryUserAppsViaBinder(userId: Int): List<Pair<String, String>>? = runCatching {
+    private fun queryUserAppsViaBinder(userId: Int, only: Set<String>? = null): List<Pair<String, String>>? = runCatching {
         val binder = Class.forName("android.os.ServiceManager")
             .getMethod("getService", String::class.java)
             .invoke(null, "package") as? android.os.IBinder ?: return@runCatching null
@@ -3112,6 +3123,7 @@ object InputServer {
         items.mapNotNull { item ->
             val info = item as? android.content.pm.ResolveInfo ?: return@mapNotNull null
             val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            if (only != null && pkg !in only) return@mapNotNull null
             val label = if (pm != null) {
                 runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
             } else {
