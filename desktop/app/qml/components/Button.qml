@@ -20,6 +20,9 @@ FocusScope {
     // this set, or arm() is called, so a click or a key meant for what was
     // there a moment ago can't answer a question. 0: ready at once.
     property int armAfterMs: 0
+    // Given less room than its words need, goes on on a second line instead
+    // of ending in "…": for a sentence that has to be read whole.
+    property bool wraps: false
     signal clicked
 
     readonly property bool small: size === "sm"
@@ -90,12 +93,14 @@ FocusScope {
         return Theme.surfaceContent
     }
 
-    implicitHeight: Theme.fluent ? (small ? 28 : 32) : (small ? 32 : 40)
+    readonly property real lineHeight: Theme.fluent ? (small ? 28 : 32) : (small ? 32 : 40)
+    implicitHeight: wraps ? Math.max(lineHeight, label.contentHeight + 12) : lineHeight
     // Around the label, inside the pill.
     readonly property real padding: variant === "text" ? 20 : (Theme.fluent ? 24 : (small ? 26 : 36))
-    // The spinner or the icon before the label, with the gap after it.
+    // The spinner or the icon before the label, with the gap after it. The
+    // same while the button is hidden, so what makes room for it can ask.
     readonly property real lead: busy ? 16 + row.spacing
-        : (glyph.visible ? glyph.width + row.spacing : 0)
+        : (iconPath.length > 0 ? glyph.width + row.spacing : 0)
     // From the label's full width, not the Row's, so a button given less
     // room than this ends its label in "…" instead of growing past it.
     implicitWidth: lead + label.implicitWidth + padding
@@ -218,7 +223,9 @@ FocusScope {
                 size: label.overline ? 11 : (button.small ? 13 : 14)
                 weight: Theme.fluent ? 400 : (label.overline ? Theme.labelStyle.weight : Theme.typography.label.weight)
                 font.underline: Theme.graphite && button.variant === "text"
-                maximumLineCount: 1
+                maximumLineCount: button.wraps ? 2 : 1
+                wrapMode: button.wraps ? Text.WordWrap : Text.NoWrap
+                horizontalAlignment: button.wraps ? Text.AlignHCenter : Text.AlignLeft
                 elide: Text.ElideRight
             }
         }
