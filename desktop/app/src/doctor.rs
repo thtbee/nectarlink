@@ -76,6 +76,8 @@ pub struct Facts {
     pub vpn: Option<String>,
     /// Connected networks: name, and whether it's private or domain.
     pub networks: Vec<(String, bool)>,
+    /// See [`only_public_networks`].
+    pub only_public: bool,
     /// `None` when the firewall couldn't be read.
     pub firewall: Option<windows_checks::Firewall>,
     /// Paired devices: link and discovery diagnostics.
@@ -128,6 +130,7 @@ pub fn gather() -> Facts {
         local_address: adapters.local_address,
         vpn: adapters.vpn,
         networks,
+        only_public: only_public_networks(),
         firewall,
         devices,
         adb,
@@ -146,6 +149,9 @@ pub enum PairingBlocker {
     NoNetwork,
     /// The firewall is on, and lets NectarLink in nowhere on this network.
     Firewall,
+    /// The same, because Windows has the network as a public one, where
+    /// NectarLink's rule doesn't count.
+    PublicNetwork,
 }
 
 impl PairingBlocker {
@@ -153,6 +159,7 @@ impl PairingBlocker {
         match self {
             PairingBlocker::NoNetwork => "network",
             PairingBlocker::Firewall => "firewall",
+            PairingBlocker::PublicNetwork => "public",
         }
     }
 }
@@ -162,18 +169,33 @@ impl PairingBlocker {
 pub fn pairing_reach() -> (Option<PairingBlocker>, Option<String>) {
     let adapters = windows_checks::adapters();
     let firewall = std::env::current_exe().ok().and_then(|exe| windows_checks::firewall(&exe).ok());
-    (pairing_blocker(adapters.local_address, firewall), adapters.vpn)
+    (pairing_blocker(adapters.local_address, firewall, only_public_networks()), adapters.vpn)
 }
 
 /// What can't be read blocks nothing, as in [`diagnose`].
 fn pairing_blocker(
     local_address: bool,
     firewall: Option<windows_checks::Firewall>,
+    only_public: bool,
 ) -> Option<PairingBlocker> {
     if !local_address {
         return Some(PairingBlocker::NoNetwork);
     }
-    firewall.is_some_and(|f| f.on && (f.blocked || !f.allowed)).then_some(PairingBlocker::Firewall)
+    let firewall = firewall.filter(|f| f.on && (f.blocked || !f.allowed))?;
+    // A rule that blocks NectarLink goes first: it would on a private network too.
+    Some(if only_public && !firewall.blocked {
+        PairingBlocker::PublicNetwork
+    } else {
+        PairingBlocker::Firewall
+    })
+}
+
+/// Whether Windows has every network this PC is on as a public one, where
+/// NectarLink's firewall rule never lets devices in. The rules on Linux go by
+/// address instead, so it's never so there.
+fn only_public_networks() -> bool {
+    cfg!(windows)
+        && windows_checks::networks().is_ok_and(|list| !list.is_empty() && list.iter().all(|n| !n.trusted))
 }
 
 /// A network's name as people say it. While Windows is still identifying
@@ -369,6 +391,9 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             );
             checks.push(check("firewall", Outcome::Fail, title, detail, Some("firewall")));
         }
+        // NectarLink's rule doesn't count on public networks, and the warning
+        // about the network above says what to do.
+        Some(f) if !f.allowed && facts.only_public => {}
         Some(f) if !f.allowed => {
             #[cfg(target_os = "linux")]
             let title = tr!("Doctor", "NectarLink isn't allowed through the firewall");
@@ -765,7 +790,10 @@ pub fn fix(id: &str) -> bool {
                 return windows_checks::open_firewall_settings();
             };
             let fixed = match windows_checks::fix_firewall(&exe) {
-                Ok(true) => windows_checks::firewall(&exe).map(|f| f.allowed && !f.blocked).unwrap_or(true),
+                // On a public network the rule is there but doesn't count.
+                Ok(true) => windows_checks::firewall(&exe)
+                    .map(|f| !f.blocked && (f.allowed || only_public_networks()))
+                    .unwrap_or(true),
                 Ok(false) => false,
                 Err(e) => {
                     tracing::warn!(error = %e, "can't change the firewall");
@@ -827,6 +855,7 @@ mod tests {
             local_address: true,
             vpn: None,
             networks: vec![("Home".into(), true)],
+            only_public: false,
             firewall: Some(windows_checks::Firewall { on: true, allowed: true, blocked: false }),
             devices: vec![device_fact("Pixel", LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 })],
             adb: None,
@@ -1112,15 +1141,25 @@ mod tests {
     #[test]
     fn the_pairing_screen_says_what_keeps_phones_out() {
         let firewall = |on, allowed, blocked| Some(windows_checks::Firewall { on, allowed, blocked });
-        assert_eq!(pairing_blocker(true, firewall(true, true, false)), None);
+        assert_eq!(pairing_blocker(true, firewall(true, true, false), false), None);
         // No rule for this network's profile (setup's covers private ones), or
         // someone cancelled Windows' prompt, which wins over an allow rule.
-        assert_eq!(pairing_blocker(true, firewall(true, false, false)), Some(PairingBlocker::Firewall));
-        assert_eq!(pairing_blocker(true, firewall(true, true, true)), Some(PairingBlocker::Firewall));
+        assert_eq!(
+            pairing_blocker(true, firewall(true, false, false), false),
+            Some(PairingBlocker::Firewall)
+        );
+        assert_eq!(pairing_blocker(true, firewall(true, true, true), false), Some(PairingBlocker::Firewall));
         // Off, or unknown: nothing to blame.
-        assert_eq!(pairing_blocker(true, firewall(false, false, true)), None);
-        assert_eq!(pairing_blocker(true, None), None);
-        assert_eq!(pairing_blocker(false, None), Some(PairingBlocker::NoNetwork));
+        assert_eq!(pairing_blocker(true, firewall(false, false, true), false), None);
+        assert_eq!(pairing_blocker(true, None, false), None);
+        assert_eq!(pairing_blocker(false, None, false), Some(PairingBlocker::NoNetwork));
+        // On a public network the rule never counts: allowing NectarLink again
+        // wouldn't help, but taking away a rule that blocks it does.
+        let public = |firewall| pairing_blocker(true, firewall, true);
+        assert_eq!(public(firewall(true, false, false)), Some(PairingBlocker::PublicNetwork));
+        assert_eq!(public(firewall(true, false, true)), Some(PairingBlocker::Firewall));
+        assert_eq!(public(firewall(false, false, false)), None);
+        assert_eq!(public(firewall(true, true, false)), None, "a rule of the user's own");
     }
 
     #[test]
@@ -1132,6 +1171,21 @@ mod tests {
         assert_eq!(checks[0].title, "This PC isn't on a network");
         assert_eq!(checks[1].outcome, Outcome::Warn);
         assert_eq!(checks[1].fix, Some("firewall"));
+    }
+
+    #[test]
+    fn a_public_network_is_to_be_made_private_not_opened() {
+        let mut f = facts();
+        f.networks = vec![("Cafe".into(), false)];
+        f.only_public = true;
+        f.firewall = Some(windows_checks::Firewall { on: true, allowed: false, blocked: false });
+        let checks = diagnose(&f, 0);
+        assert_eq!(checks[0].id, "profile");
+        assert_eq!(checks[0].fix, Some("network-settings"));
+        assert!(!checks.iter().any(|c| c.fix == Some("firewall")), "{checks:?}");
+        // A rule that blocks NectarLink can still be taken away.
+        f.firewall = Some(windows_checks::Firewall { on: true, allowed: false, blocked: true });
+        assert!(diagnose(&f, 0).iter().any(|c| c.fix == Some("firewall")));
     }
 
     #[test]
