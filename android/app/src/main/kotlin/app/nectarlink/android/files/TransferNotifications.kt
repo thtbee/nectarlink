@@ -131,6 +131,9 @@ internal object TransferNotifications {
 
     private fun idOf(transfer: Transfer) = transfer.id.hashCode()
 
+    /** A PC picks its transfers' IDs, so they're kept apart from the app's other notifications. */
+    private const val TAG = "transfer"
+
     private fun title(context: Context, transfer: Transfer): String = transferTitle(context.resources, transfer)
 
     /** Shows or updates a running transfer, or removes it once it ended. */
@@ -140,7 +143,7 @@ internal object TransferNotifications {
         if (status !is TransferStatus.Running && status !is TransferStatus.Waiting && status !is TransferStatus.Paused) {
             lastPosted.remove(transfer.id)
             if (context.getSystemService(NotificationManager::class.java) != null) {
-                runCatching { NotificationManagerCompat.from(context).cancel(idOf(transfer)) }
+                runCatching { NotificationManagerCompat.from(context).cancel(TAG, idOf(transfer)) }
             }
             if (status is TransferStatus.Failed) failed(context, transfer, pcName)
             if (status is TransferStatus.Done && transfer.direction == TransferDirection.OUTGOING && !transfer.recording) {
@@ -428,7 +431,7 @@ internal object TransferNotifications {
         // drops this one notification instead of crashing.
         runCatching {
             createChannels(context, manager)
-            NotificationManagerCompat.from(context).notify(id, notification)
+            NotificationManagerCompat.from(context).notify(TAG, id, notification)
         }
     }
 

@@ -524,7 +524,6 @@
             android:exported="false"
             android:foregroundServiceType="camera" />
 
-        <!-- Continuity Camera: takes a photo or scans a document for a paired PC. -->
         <!-- Play on phone: a PC player's picture and sound, full screen. -->
         <activity
             android:name=".ui.watch.WatchActivity"
@@ -533,6 +532,7 @@
             android:launchMode="singleTop"
             android:theme="@style/Theme.Nectarlink" />
 
+        <!-- Continuity Camera: takes a photo or scans a document for a paired PC. -->
         <activity
             android:name=".camera.ContinuityCameraActivity"
             android:exported="false"
@@ -549,6 +549,11 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- The buttons on that service's notifications (stop it, stop ringing). -->
+        <receiver
+            android:name=".service.ConnectionService$ButtonReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".service.UsbWakeReceiver"
