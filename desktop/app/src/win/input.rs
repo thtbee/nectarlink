@@ -485,14 +485,20 @@ pub fn wait_for_modifiers_released(limit: Duration) -> bool {
     true
 }
 
+/// The keyboard layout in use: the one of the window being typed into.
+/// Windows keeps one for each thread.
+pub(super) fn foreground_layout() -> HKL {
+    // SAFETY: plain Win32 queries; a missing window gives thread 0, which means this one.
+    unsafe { GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), None)) }
+}
+
 /// The keyboard layout of the window being typed into, and whether Caps Lock is on;
 /// `None` when an input method there is on (it would turn keys into its own text).
 fn typing_layout() -> Option<(HKL, bool)> {
     // SAFETY: plain Win32 queries; a missing window gives a null handle, which they accept.
     unsafe {
         let window = GetForegroundWindow();
-        let thread = GetWindowThreadProcessId(window, None);
-        let layout = GetKeyboardLayout(thread);
+        let layout = foreground_layout();
         let ime = ImmGetDefaultIMEWnd(window);
         if !ime.is_invalid() {
             // IMC_GETOPENSTATUS. No answer counts as on: the old way is always safe.
