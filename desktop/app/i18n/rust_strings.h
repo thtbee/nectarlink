@@ -14,7 +14,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Agents", "Tile"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's screen"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "%1 is viewing this PC's webcam"), // desktop/app/src/sharing_sign.rs
-    QT_TRANSLATE_NOOP("App", "%1 · %2 waiting"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "%1 · %2 waiting"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "%1 · %2%, charging"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "Already on clipboard."), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Cancel transfer"), // desktop/app/src/bridge/app.rs
@@ -32,11 +32,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Mobile signal %1/4"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors"), // desktop/app/src/bridge/appearance.rs
     QT_TRANSLATE_NOOP("App", "My phone's colors (%1)"), // desktop/app/src/bridge/appearance.rs
-    QT_TRANSLATE_NOOP("App", "NectarLink · %1"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "NectarLink · %1 devices connected"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "NectarLink · 1 device connected"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "NectarLink · no devices paired"), // desktop/app/src/bridge/app.rs
-    QT_TRANSLATE_NOOP("App", "NectarLink · not connected"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "NectarLink · %1"), // desktop/app/src/bridge/app/tray_events.rs
+    QT_TRANSLATE_NOOP("App", "NectarLink · %1 devices connected"), // desktop/app/src/bridge/app/tray_events.rs
+    QT_TRANSLATE_NOOP("App", "NectarLink · 1 device connected"), // desktop/app/src/bridge/app/tray_events.rs
+    QT_TRANSLATE_NOOP("App", "NectarLink · no devices paired"), // desktop/app/src/bridge/app/tray_events.rs
+    QT_TRANSLATE_NOOP("App", "NectarLink · not connected"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · sharing the screen with %1"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "NectarLink · sharing the webcam with %1"), // desktop/app/src/sharing_sign.rs
     QT_TRANSLATE_NOOP("App", "No paired phone is connected."), // desktop/app/src/bridge/app/jump_tasks.rs
@@ -337,6 +337,16 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Wake-on-LAN is ready on %1 (phones can wake this PC)."), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Wi-Fi turned off"), // desktop/app/src/command_palette/execute.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Wi-Fi turned on"), // desktop/app/src/command_palette/execute.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Contacts that couldn't be read: %1. The next backup tries them again."), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Contacts: %1"), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Couldn't save the file in Documents. It tries again later."), // desktop/app/src/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Not backed up yet"), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Off. Turn on Back up contacts for %1 above."), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Reading contacts, %1 so far"), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "The last backup didn't finish. It tries again later."), // desktop/app/src/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "The phone doesn't let NectarLink read its contacts."), // desktop/app/src/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "There are no contacts on %1"), // desktop/app/src/bridge/contacts_backup.rs
+    QT_TRANSLATE_NOOP("ContactsBackup", "Waiting for %1"), // desktop/app/src/bridge/contacts_backup.rs
     QT_TRANSLATE_NOOP("ContinuityCamera", "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your photo from %2 and click Paste into active window, or press %3 anywhere."), // desktop/app/src/continuity_camera.rs
     QT_TRANSLATE_NOOP("ContinuityCamera", "\"%1\" is no longer open, so NectarLink didn't paste automatically. Switch to the window where you want your scanned document from %2 and click Paste into active window, or press %3 anywhere."), // desktop/app/src/continuity_camera.rs
     QT_TRANSLATE_NOOP("ContinuityCamera", "%1 can't take photos for this PC yet. Update NectarLink on it."), // desktop/app/src/continuity_camera.rs
@@ -1078,10 +1088,15 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Uninstalling needs your permission. Nothing was changed."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Updates here will ask for your permission each time."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Waiting for permission"), // desktop/app/src/bridge/setup.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Beside this PC is off. Pick your phone's side in Settings › Control."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Lock phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Open Command Palette"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Open File Shelf"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/spool.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files are waiting for %2"), // desktop/app/src/storage/imp/win.rs

@@ -8,6 +8,22 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **Ring, notification and alarm volume and automatic brightness from the PC,** in **Sound and
+  display** ([#1447](https://github.com/thtbee/nectarlink/issues/1447)).
+- **Put pinned apps in your own order** on the Apps page: drag them, or pick **Move left** or **Move
+  right** in an app's menu. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1623](https://github.com/thtbee/nectarlink/issues/1623)).
+- **See the battery of every connected device** on its sidebar button and in the tray. Turn it off in
+  **Settings › Appearance**. Thanks to [@jed84](https://github.com/jed84) for the idea
+  ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
+- **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
+  phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
+  for the idea ([#1591](https://github.com/thtbee/nectarlink/issues/1591)).
+- **Shortcuts for the phone beside your PC:** take the mouse there and back, turn a side on or off, or
+  lock the phone. Set them in **Settings › Shortcuts and rules**; **Page Up** and **Page Down** scroll
+  the phone. Thanks to [@hichamb1](https://github.com/hichamb1) for the idea
+  ([#1411](https://github.com/thtbee/nectarlink/issues/1411),
+  [#1633](https://github.com/thtbee/nectarlink/issues/1633)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
@@ -233,6 +249,19 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **App clones show their own name or a number,** so two copies of an app are easy to tell apart. Thanks
+  to [@yiriyangguang](https://github.com/yiriyangguang) for the idea
+  ([#1513](https://github.com/thtbee/nectarlink/issues/1513)).
+- **The phone says when it's Android that asks** before sharing its screen, and Assist rests while no PC
+  uses the phone ([#1420](https://github.com/thtbee/nectarlink/issues/1420)).
+- **The Shelf opens with less work:** it builds only the clips near the screen. Thanks to
+  [@jed84](https://github.com/jed84) for asking
+  ([#1391](https://github.com/thtbee/nectarlink/issues/1391)).
+- **Synced folders can be checked every 5 seconds.** It uses more of the phone's battery, and slows down
+  for big folders and on battery saver. Thanks to [@liuyixin0302](https://github.com/liuyixin0302) for
+  the idea ([#1599](https://github.com/thtbee/nectarlink/issues/1599)).
+- **After Wake, the phone says when the PC may be waiting for sign-in**
+  ([#1291](https://github.com/thtbee/nectarlink/issues/1291)).
 - **The call card says why there's no On PC button** when a phone doesn't let apps reach a call's sound
   ([#1431](https://github.com/thtbee/nectarlink/issues/1431)).
 - **Fewer questions on the phone.** Android's own prompts for notifications and your local network come
@@ -281,6 +310,9 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **An app window goes back to full screen when a phone mod shrinks it,** once per start. Thanks to
+  [@yibanm](https://github.com/yibanm) for the report
+  ([#1624](https://github.com/thtbee/nectarlink/issues/1624)).
 - **Closing a mirror window on Windows no longer clicks what's under it**
   ([#1653](https://github.com/thtbee/nectarlink/issues/1653)).
 - **On Linux and macOS, NectarLink keeps running when the terminal it was started from closes**

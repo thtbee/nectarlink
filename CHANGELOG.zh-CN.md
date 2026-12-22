@@ -15,6 +15,11 @@ missing.
 
 ### New
 
+- Ring, notification and alarm volume and automatic brightness from the PC
+- Put pinned apps in your own order
+- See the battery of every connected device
+- Back up a phone's contacts
+- Shortcuts for the phone beside your PC
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself
@@ -108,6 +113,11 @@ missing.
 
 ### Changed
 
+- App clones show their own name or a number
+- The phone says when it's Android that asks
+- The Shelf opens with less work
+- Synced folders can be checked every 5 seconds
+- After Wake, the phone says when the PC may be waiting for sign-in
 - The call card says why there's no On PC button
   通话声音无法转到电脑时，通话卡片会说明原因
 - Fewer questions on the phone
@@ -161,6 +171,7 @@ missing.
 
 ### Fixed
 
+- An app window goes back to full screen when a phone mod shrinks it
 - Closing a mirror window on Windows no longer clicks what's under it
   修复在 Windows 上关闭镜像窗口时误点到下方内容的问题
 - On Linux and macOS, NectarLink keeps running when the terminal it was started from closes
