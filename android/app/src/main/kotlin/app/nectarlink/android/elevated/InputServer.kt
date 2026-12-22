@@ -103,6 +103,9 @@ object InputServer {
     private const val APK_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
     private const val MANAGE_TIMEOUT_MS = 15_000L
+    /** How long one grant may take as the helper starts, and all of them together. */
+    private const val GRANT_MS = 5_000L
+    private const val GRANTS_MS = 10_000L
     /** What the helper reads of a `MANAGE` command's output, at most. */
     private const val MANAGE_OUTPUT_CHARS = 8 * 1024
     /** What the helper reads of `dumpsys package` output when checking for force-stop. */
@@ -372,7 +375,11 @@ object InputServer {
     }
 
     /** Runs [command] (arguments, no shell) and gives its exit code and output, or null if it didn't end in time. */
-    private fun runForResult(command: List<String>, maxChars: Int = MANAGE_OUTPUT_CHARS): Pair<Int, String>? = runCatching {
+    private fun runForResult(
+        command: List<String>,
+        maxChars: Int = MANAGE_OUTPUT_CHARS,
+        timeoutMs: Long = MANAGE_TIMEOUT_MS,
+    ): Pair<Int, String>? = runCatching {
         val proc = ProcessBuilder(command).redirectErrorStream(true).start()
         var output = ""
         val reader = thread(isDaemon = true, name = "manage-output") {
@@ -390,7 +397,7 @@ object InputServer {
                 }
             }.getOrDefault("")
         }
-        if (!proc.waitFor(MANAGE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+        if (!proc.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
             proc.destroy()
             return@runCatching null
         }
@@ -797,20 +804,21 @@ object InputServer {
      * (`Elevated.grants`, `Elevated.grantSecureSettings`).
      */
     private fun grantAppOps() {
-        val commands = startGrants(app.nectarlink.android.BuildConfig.PLAY, android.os.Build.VERSION.SDK_INT)
-        for (cmd in commands) {
-            runCatching { Runtime.getRuntime().exec(cmd).waitFor() }
+        // The app waits for "ready", which comes after these: one that hangs doesn't hold it up for long.
+        val until = SystemClock.uptimeMillis() + GRANTS_MS
+        fun runGrant(cmd: Array<String>): String? {
+            val left = (until - SystemClock.uptimeMillis()).coerceAtMost(GRANT_MS)
+            if (left <= 0) return null
+            val (_, output) = runForResult(cmd.asList(), timeoutMs = left) ?: return null.also {
+                System.err.println("a grant took too long: ${cmd.joinToString(" ")}")
+            }
+            return output
         }
+        startGrants(app.nectarlink.android.BuildConfig.PLAY, android.os.Build.VERSION.SDK_INT).forEach { runGrant(it) }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            runCatching {
-                val proc = Runtime.getRuntime().exec(arrayOf("settings", "get", "secure", "enabled_notification_listeners"))
-                val enabled = proc.inputStream.bufferedReader().readText()
-                proc.waitFor()
-                if (enabled.contains("$PKG/")) {
-                    Runtime.getRuntime().exec(
-                        arrayOf("cmd", "notification", "allow_listener", "$PKG/app.nectarlink.android.notifications.NotificationListener"),
-                    ).waitFor()
-                }
+            val enabled = runGrant(arrayOf("settings", "get", "secure", "enabled_notification_listeners"))
+            if (enabled?.contains("$PKG/") == true) {
+                runGrant(arrayOf("cmd", "notification", "allow_listener", "$PKG/$LISTENER"))
             }
         }
     }
@@ -1562,7 +1570,7 @@ object InputServer {
             }
             // Its own connection, so a slow `pm` never holds up input.
             if (first.startsWith("MANAGE ")) {
-                val answer = if (app.nectarlink.android.BuildConfig.PLAY) MANAGE_REFUSED else manageAnswer(first, run = ::runForResult)
+                val answer = if (app.nectarlink.android.BuildConfig.PLAY) MANAGE_REFUSED else manageAnswer(first) { runForResult(it) }
                 client.getOutputStream().apply {
                     write("$answer\n".toByteArray(Charsets.UTF_8))
                     flush()

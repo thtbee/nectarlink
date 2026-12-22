@@ -609,7 +609,8 @@ object Elevated {
 
         init {
             setApi(Build.VERSION.SDK_INT)
-            setHostAddress("127.0.0.1")
+            setHostAddress(LoopbackAdb.HOST)
+            setTimeout(CONNECT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
         }
 
         override fun getPrivateKey() = key.privateKey
@@ -654,19 +655,49 @@ object Elevated {
     }
 
     /**
+     * Connects to what listens on [port] of this phone and checks that it's
+     * wireless debugging ([AdbGate]) and that it runs commands as this phone's
+     * shell ([ShellCheck]); only then is anything started through it. Leaves
+     * no connection open otherwise. adbd not knowing this phone any more goes
+     * to the caller.
+     */
+    private fun connectToShell(port: Int): Boolean {
+        discardConnection()
+        val adb = connection()
+        val gate = AdbGate(port)
+        val shell = try {
+            gate.start()
+            within(CONNECT_MS, giveUp = { gate.close() }) { adb.connect(LoopbackAdb.HOST, gate.port) } &&
+                ShellCheck.onThisPhone(context) { run(adb, it) }.passes().also { ShellCheck.log(TAG, it) } != null
+        } catch (e: AdbPairingRequiredException) {
+            gate.close()
+            discardConnection()
+            throw e
+        } catch (e: Exception) {
+            Log.i(TAG, "no wireless debugging on port $port", e)
+            false
+        }
+        if (!shell) {
+            gate.close()
+            discardConnection()
+        }
+        return shell
+    }
+
+    /**
      * Connects to wireless debugging found on 127.0.0.1 (Android 17 and later,
      * see [LoopbackAdb], and earlier when mDNS finds nothing), waiting a moment
      * for it to start listening.
      */
-    private suspend fun connectOverLoopback(adb: Connection): Boolean {
+    private suspend fun connectOverLoopback(): Boolean {
         // With wireless debugging off nothing listens: no need to look through
         // every port for 10 seconds on each retry.
         if (!wirelessDebuggingOn()) return false
-        val deadline = System.currentTimeMillis() + CONNECT_MS
+        val started = now()
         while (true) {
-            val port = LoopbackAdb.connectPort(LoopbackAdb.openPorts())
-            if (port != null) return adb.connect(LoopbackAdb.HOST, port)
-            if (System.currentTimeMillis() >= deadline) return false
+            val ports = LoopbackAdb.connectPorts(LoopbackAdb.openPorts())
+            if (LoopbackAdb.firstThatIs(ports) { now() - started < CONNECT_ANY_MS && connectToShell(it) }) return true
+            if (now() - started >= CONNECT_MS) return false
             delay(LOOPBACK_RETRY_MS)
         }
     }
@@ -677,10 +708,10 @@ object Elevated {
      * listens on this phone either way. A pairing adbd forgot is still
      * reported, so the user is asked to pair again.
      */
-    private suspend fun connectFoundOrLoopback(adb: Connection): Boolean =
+    private suspend fun connectFoundOrLoopback(): Boolean =
         LoopbackAdb.foundOrLoopback(
-            found = { adb.connectTls(context, CONNECT_MS) },
-            loopback = { connectOverLoopback(adb) },
+            found = { discover(AdbMdns.SERVICE_TYPE_TLS_CONNECT)?.let(::connectToShell) ?: throw java.io.IOException("nothing announced") },
+            loopback = { connectOverLoopback() },
             onMissed = { Log.i(TAG, "wireless debugging wasn't found on the network; trying this phone directly", it) },
         )
 
@@ -693,9 +724,9 @@ object Elevated {
         val deadline = System.currentTimeMillis() + DISCOVERY_MS
         while (true) {
             val open = LoopbackAdb.openPorts()
-            val connectPort = LoopbackAdb.connectPort(open)
+            val connectPorts = LoopbackAdb.connectPorts(open)
             val helperPort = helper?.first
-            val candidates = open.filter { it != connectPort && it != helperPort }
+            val candidates = open.filter { it !in connectPorts && it != helperPort }
             if (candidates.isNotEmpty()) {
                 return LoopbackAdb.anySucceeds(candidates, PAIR_MS) { port -> pairOnPort(port, code) }
             }
@@ -836,9 +867,8 @@ object Elevated {
         // A connection from before is stale once the helper stopped
         // (wireless debugging went off with the old network): start fresh.
         discardConnection()
-        val adb = connection()
         val connected = try {
-            if (LoopbackAdb.preferred()) connectOverLoopback(adb) else connectFoundOrLoopback(adb)
+            if (LoopbackAdb.preferred()) connectOverLoopback() else connectFoundOrLoopback()
         } catch (e: AdbPairingRequiredException) {
             // adbd forgot us (the user revoked the authorizations).
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(PAIRED, false) }
@@ -852,7 +882,7 @@ object Elevated {
             discardConnection()
             return null
         }
-        return runCatching { launch(adb) }.onFailure {
+        return runCatching { launch(connection()) }.onFailure {
             Log.w(TAG, "the input helper didn't start", it)
             stopLocked()
             discardConnection()
@@ -910,7 +940,7 @@ object Elevated {
                 }
             }.apply { isDaemon = true }.also { it.start() }
             val output = proc.inputStream.bufferedReader()
-            val first = output.readLine().orEmpty()
+            val first = within(READY_MS, giveUp = { proc.destroyForcibly() }) { output.readLine().orEmpty() }
             val port = first.removePrefix("ready ").toIntOrNull()
             check(first.startsWith("ready ") && port != null) {
                 "root helper said ${first.ifEmpty { "nothing" }}"
@@ -1049,7 +1079,10 @@ object Elevated {
                     flush()
                 }
             }
-        }.onFailure { Log.i(TAG, "the helper kept running had stopped", it) }
+        }.onFailure {
+            // Stopped, or left by an install before this one: that ends by itself, with its APK gone.
+            Log.i(TAG, "the helper kept running had stopped", it)
+        }
         if (wasShizuku) ShizukuElevated.stop(context)
     }
 
@@ -1324,15 +1357,20 @@ object Elevated {
     }
 
     private fun launch(adb: Connection) {
-        grants().forEach { run(adb, it) }
+        grants().forEach { grant ->
+            // One that hangs or fails is asked for again at the next start; the helper gives most of them too.
+            runCatching { run(adb, grant) }.onFailure { Log.i(TAG, "\"$grant\" didn't finish", it) }
+        }
         val token = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val apk = context.applicationInfo.sourceDir
         val command = "trap '' HUP; CLASSPATH=$apk exec app_process /system/bin ${InputServer::class.java.name} $token ${InputServer.STAY}"
-        val stream = adb.openStream("shell:$command")
-        shell = stream
         // The helper says "ready <port>" once it listens on loopback.
-        val output = stream.openInputStream().bufferedReader()
-        val first = output.readLine().orEmpty()
+        val (stream, output, first) = within(READY_MS, giveUp = { adb.disconnect() }) {
+            val stream = adb.openStream("shell:$command")
+            val output = stream.openInputStream().bufferedReader()
+            Triple(stream, output, output.readLine().orEmpty())
+        }
+        shell = stream
         val port = first.removePrefix("ready ").toIntOrNull()
         check(first.startsWith("ready ") && port != null) { "the helper said ${first.ifEmpty { "nothing" }}" }
         connectSocketLocked(port, token)
@@ -1499,23 +1537,21 @@ object Elevated {
         }
     }
 
-    /** Runs a shell command to its end; returns what it printed. */
-    private fun run(adb: Connection, command: String): String {
-        val out = java.io.ByteArrayOutputStream()
-        adb.openStream("shell:$command").use { stream ->
-            val input = stream.openInputStream()
-            val buffer = ByteArray(4096)
-            // The library reports the end of a command's output as "Stream closed".
-            try {
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    out.write(buffer, 0, n)
+    /** Runs a shell command to its end, or for [COMMAND_MS]: then it fails and the command is left behind. */
+    private fun run(adb: Connection, command: String) {
+        val opened = java.util.concurrent.atomic.AtomicReference<AdbStream?>()
+        within(COMMAND_MS, giveUp = { opened.get()?.close() }) {
+            adb.openStream("shell:$command").use { stream ->
+                opened.set(stream)
+                val input = stream.openInputStream()
+                val buffer = ByteArray(4096)
+                // The library reports the end of a command's output as "Stream closed".
+                try {
+                    while (input.read(buffer) >= 0) Unit
+                } catch (_: java.io.IOException) {
                 }
-            } catch (_: java.io.IOException) {
             }
         }
-        return out.toString(Charsets.UTF_8.name())
     }
 
     /**
@@ -2820,6 +2856,12 @@ object Elevated {
     private const val LOOPBACK_RETRY_MS = 700L
     private const val PAIR_MS = 6_000L
     private const val CONNECT_MS = 10_000L
+    /** How long to go on trying ports that answer like wireless debugging, one after another. */
+    private const val CONNECT_ANY_MS = 30_000L
+    /** How long one command may take on an adb connection, or one grant. */
+    private const val COMMAND_MS = 10_000L
+    /** How long the helper may take to say it's ready; its own grants come before that. */
+    private const val READY_MS = 20_000L
     /** How long a `su` command may take; the first one waits for the root manager's prompt. */
     private const val SU_WAIT_S = 30L
     /** How many of the root helper's first stderr lines are kept, to tell why it stopped. */
