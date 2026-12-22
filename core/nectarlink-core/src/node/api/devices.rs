@@ -222,6 +222,14 @@ impl Node {
             .collect())
     }
 
+    /// Devices paired again after a reinstall gave them a new identity, as the
+    /// old one and the one each has now. What an app keeps by device ID has to
+    /// move along. It's known before [`NodeEvent::DeviceRemoved`] goes out for
+    /// the old one, and stays known, so an app that missed that can catch up.
+    pub fn replaced_devices(&self) -> Result<Vec<(DeviceId, DeviceId)>> {
+        self.shared.store.replaced_devices()
+    }
+
     /// Unpairs a device, telling it if it's connected.
     pub async fn unpair(&self, peer: DeviceId) -> Result<()> {
         if !self.shared.store.is_paired(&peer)? {

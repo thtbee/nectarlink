@@ -354,6 +354,13 @@ impl Shelf {
         out
     }
 
+    fn move_device(&mut self, old: &str, new: &str) -> bool {
+        let Some(local) = self.kept.devices.remove(old) else { return false };
+        self.kept.devices.entry(new.to_owned()).or_default().merge(local);
+        self.save();
+        true
+    }
+
     fn forget(&mut self, device: &str) {
         if !self.read {
             self.forgotten.insert(device.to_owned());
@@ -388,6 +395,12 @@ pub fn read(device: DeviceId) -> Local {
 /// Changes what was done on `device`, and keeps it if `f` changed anything.
 pub fn update<T>(device: DeviceId, f: impl FnOnce(&mut Local) -> T) -> T {
     shelf(|s| s.update(&device.to_string(), f))
+}
+
+/// What was done on `old` goes to `new`, the same phone paired again: its
+/// conversations are the same ones. Whether there was anything.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    shelf(|s| s.move_device(&old.to_string(), &new.to_string()))
 }
 
 /// A phone was unpaired: what was done to its conversations goes with it.

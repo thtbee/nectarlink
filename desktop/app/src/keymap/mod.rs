@@ -48,6 +48,15 @@ fn store() -> Store {
     Store::new(&crate::core_host::host().data_dir)
 }
 
+/// The profiles made for `old` go to `new`, the same phone paired again.
+/// Whether there were any.
+pub fn move_profiles(old: nectarlink_core::DeviceId, new: nectarlink_core::DeviceId) -> bool {
+    store().move_phone(&old, &new).unwrap_or_else(|error| {
+        tracing::warn!(%error, "can't move a phone's key mapping profiles");
+        false
+    })
+}
+
 /// Milliseconds since the first call: the engine's clock.
 fn now_ms() -> u64 {
     static START: OnceLock<Instant> = OnceLock::new();

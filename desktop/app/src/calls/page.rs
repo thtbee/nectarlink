@@ -158,18 +158,13 @@ fn sims_file() -> PathBuf {
 }
 
 pub(super) fn load_chosen(path: &Path) -> HashMap<DeviceId, String> {
-    std::fs::read(path)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<HashMap<String, String>>(&b).ok())
-        .map(|m| m.into_iter().filter_map(|(k, v)| Some((k.parse().ok()?, v))).collect())
-        .unwrap_or_default()
+    let kept: HashMap<String, String> = nectarlink_core::state_file::read(path).or_default();
+    kept.into_iter().filter_map(|(k, v)| Some((k.parse().ok()?, v))).collect()
 }
 
 pub(super) fn save_chosen(path: &Path, chosen: &HashMap<DeviceId, String>) -> std::io::Result<()> {
     let plain: HashMap<String, &String> = chosen.iter().map(|(k, v)| (k.to_string(), v)).collect();
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec(&plain).map_err(std::io::Error::other)?)?;
-    std::fs::rename(&tmp, path)
+    nectarlink_core::state_file::write_json(path, &plain)
 }
 
 fn chosen_sim(device: DeviceId) -> Option<String> {
@@ -202,6 +197,18 @@ pub fn choose_sim(device: DeviceId, sim: String) {
         }
     }
     page_changed();
+}
+
+/// The SIM picked for `old` goes to `new`, the same phone paired again.
+pub fn move_chosen_sim(old: DeviceId, new: DeviceId) -> bool {
+    let mut guard = CHOSEN_SIMS.lock().unwrap_or_else(|e| e.into_inner());
+    let chosen = guard.get_or_insert_with(|| load_chosen(&sims_file()));
+    let Some(sim) = chosen.remove(&old) else { return false };
+    chosen.entry(new).or_insert(sim);
+    if let Err(e) = save_chosen(&sims_file(), chosen) {
+        tracing::warn!(error = %e, "can't save the SIM choice");
+    }
+    true
 }
 
 fn load_sims() {

@@ -32,18 +32,13 @@ fn file() -> PathBuf {
 }
 
 fn load(path: &Path) -> HashMap<DeviceId, String> {
-    std::fs::read(path)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<HashMap<String, String>>(&b).ok())
-        .map(|m| m.into_iter().filter_map(|(k, v)| Some((k.parse().ok()?, v))).collect())
-        .unwrap_or_default()
+    let kept: HashMap<String, String> = nectarlink_core::state_file::read(path).or_default();
+    kept.into_iter().filter_map(|(k, v)| Some((k.parse().ok()?, v))).collect()
 }
 
 fn save(path: &Path, networks: &HashMap<DeviceId, String>) -> std::io::Result<()> {
     let plain: HashMap<String, &String> = networks.iter().map(|(k, v)| (k.to_string(), v)).collect();
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec(&plain).map_err(std::io::Error::other)?)?;
-    std::fs::rename(&tmp, path)
+    nectarlink_core::state_file::write_json(path, &plain)
 }
 
 fn with_networks<T>(f: impl FnOnce(&mut HashMap<DeviceId, String>) -> T) -> T {
@@ -70,6 +65,16 @@ pub fn set_network(device: DeviceId, network: Option<String>) {
         tracing::warn!(error = %e, "can't save the hotspot networks");
     }
     core_host::host().hub.changed(Changes::DEVICES);
+}
+
+/// The network set for `old` goes to `new`, the same phone paired again.
+pub fn move_network(old: DeviceId, new: DeviceId) -> bool {
+    let Some(network) = network_for(old) else { return false };
+    if network_for(new).is_none() {
+        set_network(new, Some(network));
+    }
+    set_network(old, None);
+    true
 }
 
 /// What the PC needs from Wi-Fi, so joining can be tested without changing networks.

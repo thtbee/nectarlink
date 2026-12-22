@@ -148,6 +148,27 @@ pub fn set_phone(id: &str, phone: DeviceId) {
     replace_rules(rules, id);
 }
 
+/// Rules of the phone `old` go on with `new`, the same phone paired again.
+/// Their records stay: the files on it are the same ones. A rule the user
+/// already made again for `new` takes the old one's place. Whether any moved.
+pub fn move_rules(rules: &mut Vec<FolderSyncRule>, old: &str, new: &str) -> bool {
+    let made_again: Vec<(String, String)> = rules
+        .iter()
+        .filter(|r| r.phone_id == new)
+        .map(|r| (r.phone_folder.clone(), r.pc_folder.clone()))
+        .collect();
+    let before = rules.len();
+    rules.retain(|r| {
+        r.phone_id != old || !made_again.contains(&(r.phone_folder.clone(), r.pc_folder.clone()))
+    });
+    let mut moved = rules.len() != before;
+    for rule in rules.iter_mut().filter(|r| r.phone_id == old) {
+        new.clone_into(&mut rule.phone_id);
+        moved = true;
+    }
+    moved
+}
+
 pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {
     rules.iter().any(|r| {
         r.id == rule.id
@@ -159,9 +180,8 @@ pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> 
 
 pub(super) fn baselines() -> &'static Mutex<RuleBaselineMap> {
     LAST_SYNCED.get_or_init(|| {
-        let saved: Option<RuleBaselineMap> =
-            std::fs::read(baselines_path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
-        Mutex::new(saved.map(keyed).unwrap_or_default())
+        // Without it, every file is compared again: slow, but nothing is lost.
+        Mutex::new(keyed(state_file::read(&baselines_path()).or_default()))
     })
 }
 
@@ -194,14 +214,7 @@ fn baselines_path() -> PathBuf {
 /// recognised as removed rather than as one that was never synced.
 pub(super) fn save_baselines(map: &std::sync::MutexGuard<'_, RuleBaselineMap>) {
     // Keep the map locked from snapshot through rename so saves cannot overtake one another.
-    let bytes = serde_json::to_vec(&**map);
-    let path = baselines_path();
-    let tmp = path.with_extension("json.tmp");
-    let saved = bytes
-        .map_err(std::io::Error::other)
-        .and_then(|bytes| std::fs::write(&tmp, bytes))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    if let Err(error) = saved {
+    if let Err(error) = state_file::write_json(&baselines_path(), &**map) {
         tracing::warn!(%error, "can't save what folder sync last synced");
     }
 }

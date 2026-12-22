@@ -140,6 +140,15 @@ impl Store {
         saved
     }
 
+    /// Moves the profiles of `old` to `new`, unless `new` has its own.
+    pub fn move_phone(&self, old: &DeviceId, new: &DeviceId) -> io::Result<bool> {
+        let (from, to) = (self.phone_dir(old), self.phone_dir(new));
+        if !from.is_dir() || to.exists() {
+            return Ok(false);
+        }
+        std::fs::rename(from, to).map(|()| true)
+    }
+
     pub fn load(&self, phone: &DeviceId, file: &str) -> Option<Profile> {
         let path = self.path(phone, file)?;
         let bytes = read_capped(&path).ok()?;

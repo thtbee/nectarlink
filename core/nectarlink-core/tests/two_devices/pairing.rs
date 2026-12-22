@@ -378,6 +378,7 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
         removed |= matches!(event, NodeEvent::DeviceRemoved(device) if device == old_id);
     }
     assert!(removed, "the old entry is announced as removed");
+    assert_eq!(pc.node.replaced_devices().unwrap(), [(old_id, new_id)], "and who it is now");
     let ids: Vec<nectarlink_core::DeviceId> =
         pc.node.paired_devices().unwrap().into_iter().map(|d| d.id).collect();
     assert_eq!(ids, vec![new_id]);
