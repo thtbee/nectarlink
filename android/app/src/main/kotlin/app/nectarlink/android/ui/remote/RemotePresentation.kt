@@ -40,7 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
-import kotlin.math.hypot
 import kotlinx.coroutines.delay
 
 @Composable
@@ -67,8 +66,14 @@ internal fun PresentationView(
 ) {
     val context = LocalContext.current
     var laserHeld by remember { mutableStateOf(false) }
+    val aim = remember { LaserAim() }
     val laserXState = remember { mutableFloatStateOf(0.5f) }
     val laserYState = remember { mutableFloatStateOf(0.5f) }
+    fun showLaser() {
+        laserXState.floatValue = aim.x
+        laserYState.floatValue = aim.y
+        core.remoteLaser(pcId, true, aim.x, aim.y)
+    }
     LaunchedEffect(pageActive) {
         if (!pageActive && laserHeld) {
             laserHeld = false
@@ -103,8 +108,6 @@ internal fun PresentationView(
         val rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
             ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
-        var baseYaw: Float? = null
-        var basePitch: Float? = null
         val rotationMatrix = FloatArray(9)
         val orientation = FloatArray(3)
 
@@ -112,22 +115,7 @@ internal fun PresentationView(
             override fun onSensorChanged(event: SensorEvent) {
                 SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
                 SensorManager.getOrientation(rotationMatrix, orientation)
-                val yaw = orientation[0]
-                val pitch = orientation[1]
-                val bYaw = baseYaw ?: yaw.also { baseYaw = it }
-                val bPitch = basePitch ?: pitch.also { basePitch = it }
-
-                // ~35 degrees (~0.6 rad) full sweep across the screen
-                var dYaw = yaw - bYaw
-                if (dYaw > Math.PI.toFloat()) dYaw -= (2.0 * Math.PI).toFloat()
-                if (dYaw < -Math.PI.toFloat()) dYaw += (2.0 * Math.PI).toFloat()
-                val dPitch = pitch - bPitch
-
-                val nx = (0.5f + dYaw / 0.65f).coerceIn(0f, 1f)
-                val ny = (0.5f + dPitch / 0.50f).coerceIn(0f, 1f)
-                laserXState.floatValue = nx
-                laserYState.floatValue = ny
-                core.remoteLaser(pcId, true, nx, ny)
+                if (aim.tilt(yaw = orientation[0], pitch = orientation[1])) showLaser()
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -240,29 +228,27 @@ internal fun PresentationView(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val w = size.width.coerceAtLeast(1).toFloat()
                         val h = size.height.coerceAtLeast(1).toFloat()
-                        val initX = (down.position.x / w).coerceIn(0f, 1f)
-                        val initY = (down.position.y / h).coerceIn(0f, 1f)
-                        laserXState.floatValue = initX
-                        laserYState.floatValue = initY
+                        aim.press(down.position.x / w, down.position.y / h)
                         laserHeld = true
-                        core.remoteLaser(pcId, true, initX, initY)
+                        showLaser()
 
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val active = event.changes.firstOrNull { it.pressed } ?: break
-                            val d = active.positionChange()
-                            if (hypot(d.x, d.y) > 0.5f) {
-                                val nx = (active.position.x / w).coerceIn(0f, 1f)
-                                val ny = (active.position.y / h).coerceIn(0f, 1f)
-                                laserXState.floatValue = nx
-                                laserYState.floatValue = ny
-                                core.remoteLaser(pcId, true, nx, ny)
-                                active.consume()
+                        try {
+                            var dragging = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val active = event.changes.firstOrNull { it.pressed } ?: break
+                                val moved = (active.position - down.position).getDistance()
+                                dragging = dragging || moved > viewConfiguration.touchSlop
+                                if (dragging && active.positionChanged()) {
+                                    aim.drag(active.position.x / w, active.position.y / h)
+                                    showLaser()
+                                    active.consume()
+                                }
                             }
+                        } finally {
+                            laserHeld = false
+                            core.remoteLaser(pcId, false)
                         }
-
-                        laserHeld = false
-                        core.remoteLaser(pcId, false)
                     }
                 },
         ) {

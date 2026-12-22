@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +83,14 @@ import kotlinx.coroutines.delay
 
 enum class RemoteMode { Touchpad, AirMouse, Presentation, Screen }
 
+/** Whether the phone's volume buttons turn slides: only on the Presentation page, which says so. */
+internal fun volumeKeysTurnSlides(
+    mode: RemoteMode,
+    pageActive: Boolean,
+    online: Boolean,
+    access: Core.RemoteAccess,
+): Boolean = mode == RemoteMode.Presentation && pageActive && online && access == Core.RemoteAccess.Allowed
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RemoteScreen(
@@ -100,6 +109,7 @@ fun RemoteScreen(
     onOpenGamepadOverlay: (() -> Unit)? = null,
     onBusyChange: (Boolean) -> Unit = {},
     onSwipeLockChange: (Boolean) -> Unit = {},
+    onVolumeKeysChange: (turnSlides: Boolean) -> Unit = {},
 ) {
     val view = LocalView.current
     val context = LocalContext.current
@@ -212,6 +222,13 @@ fun RemoteScreen(
     }
 
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
+
+    val turnSlides = volumeKeysTurnSlides(mode, pageActive, device.online, access)
+    val reportVolumeKeys by rememberUpdatedState(onVolumeKeysChange)
+    DisposableEffect(turnSlides) {
+        reportVolumeKeys(turnSlides)
+        onDispose { reportVolumeKeys(false) }
+    }
 
     Column(
         modifier = modifier
