@@ -20,7 +20,7 @@ fn clearing_a_phone_folder_keeps_files_that_never_reached_the_phone() {
     let root = dir.path().join("Pixel");
     std::fs::create_dir_all(root.join("DCIM").join("empty")).unwrap();
     std::fs::write(root.join("DCIM").join("mine.txt"), b"not on the phone").unwrap();
-    cleanup_sync_root_dir(&root);
+    assert_eq!(cleanup_sync_root_dir(&root), 1);
     assert_eq!(std::fs::read(root.join("DCIM").join("mine.txt")).unwrap(), b"not on the phone");
     assert!(!root.join("DCIM").join("empty").exists(), "empty folders go");
 

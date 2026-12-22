@@ -547,11 +547,13 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
 fn remove_device_root(device: DeviceId, known_folder: Option<&str>) {
     let removed = active_roots().as_mut().and_then(|m| m.remove(&device));
     let mut folder_to_clean: Option<PathBuf> = None;
+    let mut shown_as = None;
     if let Some(root) = removed {
         root.stop_watcher.store(true, Ordering::Relaxed);
         // SAFETY: connection_key was obtained from CfConnectSyncRoot.
         let _ = unsafe { CfDisconnectSyncRoot(root.connection_key) };
         folder_to_clean = Some(root.root_path.clone());
+        shown_as = Some(root.name.clone());
     } else if let Some(folder) = known_folder
         && let Some(base) = base_sync_dir()
     {
@@ -562,19 +564,51 @@ fn remove_device_root(device: DeviceId, known_folder: Option<&str>) {
     let _ = StorageProviderSyncRootManager::Unregister(&id);
 
     if let Some(path) = folder_to_clean {
-        cleanup_sync_root_dir(&path);
+        let kept = cleanup_sync_root_dir(&path);
+        // It was open until now (unpaired, turned off, or the phone has a new
+        // name): what never left it is easily forgotten there.
+        if kept > 0
+            && let Some(name) = shown_as
+        {
+            tell_kept(device, &name, kept, &path);
+        }
     }
     if let Some(base) = base_sync_dir() {
         let _ = std::fs::remove_dir(&base);
     }
 }
 
+/// Says where files are that never reached the phone.
+#[cfg(windows)]
+fn tell_kept(device: DeviceId, name: &str, kept: usize, folder: &Path) {
+    platform::toast::remove(crate::transfers::TOAST_GROUP, &format!("storage-waiting-{device}"));
+    platform::toast::show(platform::toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: format!("storage-kept-{device}"),
+        title: if kept == 1 {
+            tr!("Storage", "1 file never reached %1", name)
+        } else {
+            tr!("Storage", "%1 files never reached %2", kept, name)
+        },
+        body: tr!("Storage", "Still on this PC, in %1.", folder.display()),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
 /// Clears the phone's folder: its placeholders go, but a file that never
 /// reached the phone (copied in, or changed and not uploaded) is the
 /// user's own and stays where it is, and so does one Windows can't say
-/// anything about.
+/// anything about. Returns how many stay.
 #[cfg(windows)]
-fn cleanup_sync_root_dir(path: &Path) {
+fn cleanup_sync_root_dir(path: &Path) -> usize {
     fn clear(dir: &Path) -> usize {
         let mut kept = 0;
         for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -591,7 +625,7 @@ fn cleanup_sync_root_dir(path: &Path) {
         kept
     }
     if !path.exists() {
-        return;
+        return 0;
     }
     let kept = clear(path);
     if kept > 0 {
@@ -599,6 +633,7 @@ fn cleanup_sync_root_dir(path: &Path) {
     } else {
         let _ = std::fs::remove_dir(path);
     }
+    kept
 }
 
 #[cfg(windows)]
