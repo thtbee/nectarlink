@@ -198,7 +198,7 @@ Item {
               enabled: page.menuReady && page.canCopy(page.menuIds), hint: copyShortcut.nativeText },
             { separator: true },
             { key: "save", label: qsTr("Save"), icon: Icons.download, enabled: page.menuConnected },
-            { key: "move", label: qsTr("Move"), icon: Icons.send, enabled: page.menuConnected },
+            { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected },
             { key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
             { key: "share", label: qsTr("Share"), icon: Icons.share, enabled: page.menuConnected && share },
             { separator: true },
@@ -208,6 +208,25 @@ Item {
             photoMenu.openAt(anchor, 0, anchor.height, entries, true)
         else
             photoMenu.openAt(source || page, x || 0, y || 0, entries, false)
+    }
+    // The viewer's "…": what its bar has no button for.
+    function showViewerMenu(anchor) {
+        if (!viewedItem || page.actionDialogOpen)
+            return
+        page.menuIds = [viewedItem.id]
+        page.menuPhone = page.deviceId
+        const entries = []
+        if (stage.zoomable) {
+            entries.push({ key: "rotateLeft", label: qsTr("Rotate left"), icon: Icons.rotateLeft,
+                           enabled: true, hint: rotateLeftShortcut.nativeText },
+                         { key: "rotateRight", label: qsTr("Rotate right"), icon: Icons.rotateRight,
+                           enabled: true, hint: rotateRightShortcut.nativeText },
+                         { separator: true },
+                         { key: "open", label: qsTr("Open in Photos"), icon: Icons.openExternal, enabled: page.menuReady })
+        }
+        entries.push({ key: "saveToFolder", label: qsTr("Save to folder…"), icon: Icons.folder, enabled: page.menuConnected },
+                     { key: "move", label: qsTr("Move"), icon: Icons.photo, enabled: page.menuConnected })
+        photoMenu.openAt(anchor, 0, anchor.height, entries, true)
     }
     function viewerRotationTurns(ids) {
         if (viewerIndex < 0 || !viewedItem || viewedItem.isVideo)
@@ -235,6 +254,8 @@ Item {
         const ids = page.menuIds
         switch (key) {
         case "open": Photos.openItem(ids[0]); break
+        case "rotateLeft": stage.stageImage.rotateLeft(); break
+        case "rotateRight": stage.stageImage.rotateRight(); break
         case "copy": page.copyPhotoIds(ids); break
         case "save": page.savePhotoIds(ids, ""); break
         case "move": moveSheet.ask(ids); break
@@ -944,9 +965,9 @@ Item {
 
                 Button {
                     visible: page.selectedCount > 0
-                    variant: "fill"
+                    variant: "tonal"
                     size: "sm"
-                    iconPath: Icons.send
+                    iconPath: Icons.photo
                     text: qsTr("Move")
                     enabled: page.canTransfer
                     onClicked: moveSheet.ask(page.selectedIds)
@@ -983,7 +1004,7 @@ Item {
                     }
                 }
 
-                // Save to folder and the rest of the photo menu (#1104).
+                // Rotate, move, save to a folder, open in the PC's photos app.
                 ToolbarIconButton {
                     id: gridMore
                     objectName: "gridMore"
@@ -1310,49 +1331,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(naturalWidth, viewerBar.width - 132)
 
-                ToolbarIconButton {
-                    id: viewerRotateLeft
-                    objectName: "viewerRotateLeft"
-                    visible: stage.zoomable
-                    iconPath: Icons.rotateLeft
-                    label: qsTr("Rotate left")
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        stage.stageImage.rotateLeft()
-                    }
-                }
-
-                ToolbarIconButton {
-                    id: viewerRotateRight
-                    objectName: "viewerRotateRight"
-                    visible: stage.zoomable
-                    iconPath: Icons.rotateRight
-                    label: qsTr("Rotate right")
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        stage.stageImage.rotateRight()
-                    }
-                }
-
+                // A video plays in the PC's own player.
                 Button {
-                    objectName: "viewerCopy"
-                    visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
+                    objectName: "viewerPlay"
+                    visible: page.viewedItem !== null && page.viewedItem.isVideo
                     variant: "tonal"
                     size: "sm"
-                    iconPath: Icons.copy
-                    text: qsTr("Copy")
-                    enabled: !Photos.saving
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) page.copyPhotoIds([page.viewedItem.id])
-                    }
-                }
-
-                Button {
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: page.viewedItem && page.viewedItem.isVideo ? Icons.play : Icons.openExternal
-                    text: page.viewedItem && page.viewedItem.isVideo ? qsTr("Play video") : qsTr("Open in Photos")
+                    iconPath: Icons.play
+                    text: qsTr("Play video")
                     enabled: !Photos.saving
                     onClicked: {
                         page.confirmViewerDelete = false
@@ -1360,14 +1346,39 @@ Item {
                     }
                 }
 
-                Button {
+                ToolbarIconButton {
+                    objectName: "viewerCopy"
+                    visible: page.viewedItem !== null && (page.fileClipboard || !page.viewedItem.isVideo)
+                    iconPath: Icons.copy
+                    label: qsTr("Copy")
+                    enabled: !Photos.saving
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) page.copyPhotoIds([page.viewedItem.id])
+                    }
+                }
+
+                ToolbarIconButton {
+                    objectName: "viewerShare"
+                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+                    iconPath: Icons.share
+                    label: qsTr("Share")
+                    enabled: page.canTransfer
+                    onClicked: {
+                        page.confirmViewerDelete = false
+                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
+                    }
+                }
+
+                // Its question in words once pressed, in the error color.
+                ToolbarIconButton {
                     id: viewerDeleteButton
                     objectName: "viewerDelete"
                     visible: page.viewedItem !== null
-                    variant: page.confirmViewerDelete ? "fill" : "tonal"
-                    size: "sm"
+                    danger: page.confirmViewerDelete
                     iconPath: Icons.trash
-                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : qsTr("Delete")
+                    text: page.confirmViewerDelete ? qsTr("Move to the phone's trash?") : ""
+                    label: page.confirmViewerDelete ? "" : qsTr("Delete")
                     Accessible.description: page.confirmViewerDelete ? page.viewerDeletePrompt : ""
                     enabled: !Photos.saving
                     onClicked: page.deleteViewed()
@@ -1387,29 +1398,7 @@ Item {
                     }
                 }
 
-                Button {
-                    variant: "fill"
-                    size: "sm"
-                    iconPath: Icons.send
-                    text: qsTr("Move")
-                    enabled: page.viewedItem !== null && page.canTransfer
-                    onClicked: if (page.viewedItem) moveSheet.ask([page.viewedItem.id])
-                }
-
-                Button {
-                    visible: page.viewedItem !== null && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
-                    variant: "tonal"
-                    size: "sm"
-                    iconPath: Icons.share
-                    text: qsTr("Share")
-                    enabled: page.canTransfer
-                    onClicked: {
-                        page.confirmViewerDelete = false
-                        if (page.viewedItem) Photos.shareItems([page.viewedItem.id])
-                    }
-                }
-
-                // Save to folder and the rest of the photo menu (#1104).
+                // Rotate, move, save to a folder, open in the PC's photos app.
                 ToolbarIconButton {
                     id: viewerMore
                     objectName: "viewerMore"
@@ -1418,7 +1407,7 @@ Item {
                     label: qsTr("More")
                     onClicked: {
                         page.confirmViewerDelete = false
-                        page.showPhotoMenu(page.actionIds, viewerMore)
+                        page.showViewerMenu(viewerMore)
                     }
                 }
             }
