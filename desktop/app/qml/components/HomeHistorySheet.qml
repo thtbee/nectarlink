@@ -33,7 +33,9 @@ Sheet {
             role: "bodySmall"
             muted: true
             text: NotificationHistory.count > 0
-                  ? qsTranslate("HomePage", "Dismissed notifications from the last %n days.", "", Preferences.notificationHistoryDays)
+                  ? (Preferences.notificationHistoryDays === 1
+                     ? qsTranslate("HomePage", "Dismissed notifications from the last 24 hours.")
+                     : qsTranslate("HomePage", "Dismissed notifications from the last %n days.", "", Preferences.notificationHistoryDays))
                   : qsTranslate("HomePage", "No recent notifications.")
         }
         // Search: by app, title or text, ignoring case.

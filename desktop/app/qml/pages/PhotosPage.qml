@@ -821,7 +821,7 @@ Item {
                     muted: true
                     text: Photos.more
                         ? qsTr("%1+ items").arg(Photos.photoCount)
-                        : (Photos.photoCount === 1 ? qsTr("1 item") : qsTr("%1 items").arg(Photos.photoCount))
+                        : (Photos.photoCount === 1 ? qsTr("1 item") : qsTr("%n items", "", Photos.photoCount))
                 }
             }
 
@@ -858,8 +858,8 @@ Item {
                     size: 15
                     text: page.selectedCount > 0
                         ? (page.selectedCount === page.selectionLimit
-                            ? qsTr("%1 selected · limit reached").arg(page.selectionLimit)
-                            : qsTr("%1 selected").arg(page.selectedCount))
+                            ? qsTr("%n selected · limit reached", "", page.selectionLimit)
+                            : qsTr("%n selected", "", page.selectedCount))
                         : (gridPane.compactBar ? qsTr("Select items") : qsTr("Click items to select"))
                 }
                 Button {

@@ -108,8 +108,8 @@ Rectangle {
                             }
                             return transferCard.job.total === 1
                                 ? (transferCard.job.moving ? qsTranslate("PhotosPage", "Moving 1 item") : qsTranslate("PhotosPage", "Saving 1 item"))
-                                : transferCard.job.moving ? qsTranslate("PhotosPage", "Moving %1 items").arg(transferCard.job.total)
-                                                          : qsTranslate("PhotosPage", "Saving %1 items").arg(transferCard.job.total)
+                                : transferCard.job.moving ? qsTranslate("PhotosPage", "Moving %n items", "", transferCard.job.total)
+                                                          : qsTranslate("PhotosPage", "Saving %n items", "", transferCard.job.total)
                         }
                     }
                     Txt {

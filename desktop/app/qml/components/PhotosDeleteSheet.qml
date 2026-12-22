@@ -23,7 +23,7 @@ Sheet {
             wrapMode: Text.Wrap
             text: deleteSheet.ids.length === 1
                 ? qsTranslate("PhotosPage", "Move the selected item to the phone's trash.")
-                : qsTranslate("PhotosPage", "Move %1 selected items to the phone's trash.").arg(deleteSheet.ids.length)
+                : qsTranslate("PhotosPage", "Move %n selected items to the phone's trash.", "", deleteSheet.ids.length)
         }
         Row {
             anchors.right: parent.right

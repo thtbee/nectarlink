@@ -76,15 +76,16 @@ SettingsSection {
                     description: {
                         const count = Number(page.retentionSummary.clipboardItems || 0)
                         const size = Format.bytes(page.retentionSummary.clipboardBytes)
+                        const clips = count === 1 ? qsTranslate("SettingsPage", "1 clip") : qsTranslate("SettingsPage", "%n clips", "", count)
                         const seconds = Number(page.clipboardPolicy.seconds)
                         if (seconds === 0)
-                            return qsTranslate("SettingsPage", "%1 clips · %2 · kept until deleted").arg(count).arg(size)
+                            return qsTranslate("SettingsPage", "%1 · %2 · kept until deleted").arg(clips).arg(size)
                         const kept = seconds === 3600 ? qsTranslate("SettingsPage", "kept 1 hour")
                             : seconds === 86400 ? qsTranslate("SettingsPage", "kept 1 day")
                             : seconds === 2592000 ? qsTranslate("SettingsPage", "kept 30 days")
                             : seconds > 0 && seconds !== 604800 ? qsTranslate("SettingsPage", "kept %1 days").arg(Math.max(1, Math.round(seconds / 86400)))
                             : qsTranslate("SettingsPage", "kept 7 days")
-                        return qsTranslate("SettingsPage", "%1 clips · %2 · %3").arg(count).arg(size).arg(kept)
+                        return qsTranslate("SettingsPage", "%1 · %2 · %3").arg(clips).arg(size).arg(kept)
                     }
                     Row {
                         spacing: 8
@@ -141,7 +142,7 @@ SettingsSection {
                     description: {
                         const count = Number(page.retentionSummary.notificationHistory || 0)
                         const size = Format.bytes(page.retentionSummary.notificationImageBytes)
-                        return qsTranslate("SettingsPage", "%1 alerts · %2").arg(count).arg(size)
+                        return (count === 1 ? qsTranslate("SettingsPage", "1 alert") : qsTranslate("SettingsPage", "%n alerts", "", count)) + " · " + size
                     }
                     Row {
                         spacing: 8
@@ -206,7 +207,7 @@ SettingsSection {
                     const count = Number(page.retentionSummary.timelineItems || 0)
                     return count === 1
                         ? qsTranslate("SettingsPage", "1 item stored (max 5,000).")
-                        : qsTranslate("SettingsPage", "%1 items stored (max 5,000).").arg(count)
+                        : qsTranslate("SettingsPage", "%n items stored (max 5,000).", "", count)
                 }
                 Flow {
                     width: timelineRow.fullRoom
@@ -277,8 +278,8 @@ SettingsSection {
                     const totalMsgs = Number(page.retentionSummary.chatMessages || 0)
                                       + Number(page.retentionSummary.cachedSmsMessages || 0)
                     const size = Format.bytes(page.retentionSummary.messageAttachmentBytes)
-                    const convPart = convs === 1 ? qsTranslate("SettingsPage", "1 chat") : qsTranslate("SettingsPage", "%1 chats").arg(convs)
-                    const msgPart = totalMsgs === 1 ? qsTranslate("SettingsPage", "1 message") : qsTranslate("SettingsPage", "%1 messages").arg(totalMsgs)
+                    const convPart = convs === 1 ? qsTranslate("SettingsPage", "1 chat") : qsTranslate("SettingsPage", "%n chats", "", convs)
+                    const msgPart = totalMsgs === 1 ? qsTranslate("SettingsPage", "1 message") : qsTranslate("SettingsPage", "%n messages", "", totalMsgs)
                     return qsTranslate("SettingsPage", "%1 · %2 · %3 · kept 90 days")
                         .arg(convPart)
                         .arg(msgPart)
@@ -321,7 +322,7 @@ SettingsSection {
                     description: {
                         const files = Number(page.retentionSummary.photoThumbFiles || 0)
                         const size = Format.bytes(page.retentionSummary.photoThumbBytes)
-                        return qsTranslate("SettingsPage", "%1 cached · %2 · kept 30 days").arg(files).arg(size)
+                        return qsTranslate("SettingsPage", "%n cached · %1 · kept 30 days", "", files).arg(size)
                     }
                     Button {
                         variant: "text"
@@ -358,7 +359,8 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Transfer history")
                     description: {
                         const records = Number(page.retentionSummary.receivedFileRecords || 0)
-                        return qsTranslate("SettingsPage", "%1 records · kept with timeline").arg(records)
+                        return records === 1 ? qsTranslate("SettingsPage", "1 record · kept with timeline")
+                            : qsTranslate("SettingsPage", "%n records · kept with timeline", "", records)
                     }
                     Button {
                         variant: "text"

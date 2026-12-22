@@ -616,7 +616,7 @@ Item {
             compare(island.primaryLabel, "Sam")
             compare(island.secondaryLabel, "Signal")
             postAlert("Signal", "Sam", 3, 3)
-            compare(island.secondaryLabel, "Signal · 3 notification(s)")
+            compare(island.secondaryLabel, "Signal · 3 notifications")
             NotificationList.alertCount = 0
             NotificationList.count = 0
             NotificationList.latestApp = ""

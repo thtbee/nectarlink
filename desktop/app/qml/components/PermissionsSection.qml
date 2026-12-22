@@ -200,7 +200,7 @@ Column {
                         id: allowedRow
                         width: parent.width
                         iconPath: StrokeIcons.check
-                        title: parent.count === 1 ? qsTr("1 more allowed") : qsTr("%1 more allowed").arg(parent.count)
+                        title: parent.count === 1 ? qsTr("1 more allowed") : qsTr("%n more allowed", "", parent.count)
                         Button {
                             variant: "text"
                             size: "sm"

@@ -2089,7 +2089,7 @@ Window {
                                             elide: Text.ElideRight
                                             color: zoneDrop.containsDrag ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                                             text: zoneCard.modelData.all
-                                                ? qsTr("%1 devices").arg(shelfWin.dropTargetDevices.length)
+                                                ? qsTr("%n devices", "", shelfWin.dropTargetDevices.length)
                                                 : (zoneCard.modelData.online ? qsTr("Online") : qsTr("Offline"))
                                         }
                                     }

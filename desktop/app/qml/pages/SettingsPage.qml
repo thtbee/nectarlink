@@ -224,7 +224,7 @@ Item {
         const out = settingsLogic.sectionStatuses(page.chipRows)
         const n = settingsLogic.missingPermissions()
         out.permissions = n > 0
-            ? { kind: "need", text: n === 1 ? qsTr("1 to allow") : qsTr("%1 to allow").arg(n) }
+            ? { kind: "need", text: n === 1 ? qsTr("1 to allow") : qsTr("%n to allow", "", n) }
             : { kind: "", text: "" }
         return out
     }
@@ -655,7 +655,7 @@ Item {
             return
         }
         const title = doomed === 1 ? qsTr("Delete 1 chat note?")
-            : doomed > 1 ? qsTr("Delete %1 chat notes?").arg(doomed)
+            : doomed > 1 ? qsTr("Delete %n chat notes?", "", doomed)
             : qsTr("Delete older chat notes?")
         const detail = n === 1
             ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
@@ -689,7 +689,7 @@ Item {
             return
         }
         const title = doomed === 1 ? qsTr("Delete 1 clip?")
-            : doomed > 1 ? qsTr("Delete %1 clips?").arg(doomed)
+            : doomed > 1 ? qsTr("Delete %n clips?", "", doomed)
             : qsTr("Delete older clips?")
         clearOneSheet.load().ask(title,
             qsTr("Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay."),

@@ -775,8 +775,8 @@ Window {
         const b = Number(bytesPerSec) || 0
         if (b <= 0) return ""
         if (b < 1024 * 1024)
-            return Math.round(b / 1024) + " KB/s"
-        return Qt.locale().toString(b / (1024 * 1024), "f", 1) + " MB/s"
+            return qsTr("%1 KB/s").arg(Math.round(b / 1024))
+        return qsTr("%1 MB/s").arg(Qt.locale().toString(b / (1024 * 1024), "f", 1))
     }
 
     readonly property bool hasMediaCandidate: mediaTitle.length > 0 && (mediaPlaying || hasPlayingMedia || pausedKeep.running)
@@ -1803,7 +1803,8 @@ Window {
                 return transferFailed ? qsTr("Transfer failed") : qsTr("Transfer complete")
             return activeTransferTitle.length > 0
                 ? activeTransferTitle
-                : qsTr("Transferring %1 file(s)…").arg(TransferList.active)
+                : TransferList.active === 1 ? qsTr("Transferring 1 file…")
+                : qsTr("Transferring %n files…", "", TransferList.active)
         }
         if (mode === "media")
             return mediaTitle.length > 0 ? mediaTitle : (mediaApp.length > 0 ? mediaApp : qsTr("Now playing"))
@@ -1812,7 +1813,8 @@ Window {
                 ? NotificationList.latestTitle
                 : (NotificationList.latestApp.length > 0
                     ? NotificationList.latestApp
-                    : qsTr("%1 phone notification(s)").arg(NotificationList.alertCount))
+                    : NotificationList.alertCount === 1 ? qsTr("1 phone notification")
+                    : qsTr("%n phone notifications", "", NotificationList.alertCount))
         if (mode === "waiting")
             return qsTr("%1 waiting").arg(TransferList.waitingCount)
         // At rest: the phone and its battery.
@@ -1878,7 +1880,7 @@ Window {
             if (NotificationList.latestApp.length === 0)
                 return qsTr("Click to view in NectarLink")
             return NotificationList.alertCount > 1
-                ? qsTr("%1 · %n notification(s)", "", NotificationList.alertCount).arg(NotificationList.latestApp)
+                ? qsTr("%1 · %n notifications", "", NotificationList.alertCount).arg(NotificationList.latestApp)
                 : NotificationList.latestApp
         }
         if (mode === "waiting") {

@@ -31,7 +31,9 @@ Item {
         } else if (page.currentTiles.length > 0) {
             const target = page.currentPage
             deleteSheet.ask(qsTranslate("DeckPage", "Delete “%1”?").arg(target.name),
-                            qsTranslate("DeckPage", "Its %n tiles go too, here and on your phones.", "", target.tiles.length),
+                            target.tiles.length === 1
+                                ? qsTranslate("DeckPage", "Its tile goes too, here and on your phones.")
+                                : qsTranslate("DeckPage", "Its %n tiles go too, here and on your phones.", "", target.tiles.length),
                             () => DeckController.removePage(target.id),
                             qsTranslate("DeckPage", "Delete page"))
         } else {

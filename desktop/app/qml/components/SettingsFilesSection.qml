@@ -258,7 +258,7 @@ SettingsSection {
                             readonly property int ignoreCount: (syncRuleDelegate.rule.ignorePatterns || []).filter(p => String(p).trim().length > 0 && !String(p).trim().startsWith("#")).length
                             readonly property bool includesDotfiles: Boolean(syncRuleDelegate.rule.includeDotfiles)
                             description: baseDescription
-                                + (ignoreCount > 0 ? " · " + qsTranslate("SettingsPage", "%1 ignore pattern(s)").arg(ignoreCount) : "")
+                                + (ignoreCount > 0 ? " · " + (ignoreCount === 1 ? qsTranslate("SettingsPage", "1 ignore pattern") : qsTranslate("SettingsPage", "%n ignore patterns", "", ignoreCount)) : "")
                                 + (includesDotfiles ? " · " + qsTranslate("SettingsPage", "dotfiles included") : "")
                             reason: syncRuleDelegate.note.text || ""
                             reasonMuted: !syncRuleDelegate.note.warn
