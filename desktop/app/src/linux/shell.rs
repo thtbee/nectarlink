@@ -878,9 +878,9 @@ fn move_across_filesystems(src: &Path, dst: &Path) -> std::io::Result<()> {
 }
 
 /// Moves `path` to the FreeDesktop Trash (`~/.local/share/Trash/files/` + `.trashinfo`).
-pub fn recycle_file(path: &Path) -> Result<(), String> {
+pub fn recycle_file(path: &Path) -> Result<(), crate::folder_sync::NotRecycled> {
     let data_dir = dirs::data_local_dir().ok_or_else(|| "no XDG_DATA_HOME directory".to_owned())?;
-    recycle_file_in(&data_dir.join("Trash"), path)
+    recycle_file_in(&data_dir.join("Trash"), path).map_err(Into::into)
 }
 
 fn recycle_file_in(trash_dir: &Path, path: &Path) -> Result<(), String> {

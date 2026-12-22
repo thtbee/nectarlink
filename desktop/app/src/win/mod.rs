@@ -42,6 +42,7 @@ pub mod pen;
 pub mod player_window;
 pub mod pointer_hooks;
 pub mod radios;
+mod recycle;
 pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
