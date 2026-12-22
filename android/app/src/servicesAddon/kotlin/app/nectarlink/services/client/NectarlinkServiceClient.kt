@@ -209,6 +209,8 @@ class NectarlinkServiceClient(
         }
         bound = initiated
         if (!initiated) {
+            // Android keeps the connection either way.
+            runCatching { appContext.unbindService(connection) }
             _state.value = ConnectionState.Disconnected
             connectWaiter = null
             return false

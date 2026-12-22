@@ -262,6 +262,10 @@ object AssistOnDemand {
                 Log.i(TAG, "Assist on for a PC once Android lists it")
                 return
             }
+            if (!written) {
+                Log.w(TAG, "Android didn't turn Assist back on")
+                return
+            }
             prefs(context).edit(commit = true) { remove(OFF_BY_US) }
             Log.i(TAG, "Assist on for a PC")
         }.onFailure { Log.w(TAG, "couldn't turn Assist back on", it) }
@@ -280,7 +284,8 @@ object AssistOnDemand {
         AssistListing.reconcile(context)
     }
 
-    private fun write(context: Context, on: Boolean) {
+    /** Whether Android took the change. */
+    private fun write(context: Context, on: Boolean): Boolean {
         val resolver = context.contentResolver
         val ours = component(context)
         val others = AccessibilityServices.without(
@@ -288,7 +293,11 @@ object AssistOnDemand {
             ours,
         )
         val services = if (on) others + ours else others
-        Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, AccessibilityServices.join(services))
-        Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, if (services.isEmpty()) 0 else 1)
+        val taken = Settings.Secure.putString(
+            resolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            AccessibilityServices.join(services),
+        )
+        return Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, if (services.isEmpty()) 0 else 1) && taken
     }
 }
