@@ -527,10 +527,15 @@ mod connect {
     /// The first Discord pipe that answers.
     #[cfg(windows)]
     pub fn open() -> io::Result<Stream> {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
         let mut last = io::Error::from(io::ErrorKind::NotFound);
         for n in 0..10 {
             let name = format!(r"\\.\pipe\discord-ipc-{n}");
-            match std::fs::OpenOptions::new().read(true).write(true).open(&name) {
+            // Whoever made the pipe can see who opened it, and no more.
+            let mut options = std::fs::OpenOptions::new();
+            options.read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION.0);
+            match options.open(&name) {
                 Ok(file) => return Ok(Stream(file)),
                 Err(e) => last = e,
             }
@@ -538,11 +543,25 @@ mod connect {
         Err(last)
     }
 
+    /// Whether `path` is there and belongs to this user: anyone can make one
+    /// in `/tmp`, and Discord runs as the user.
+    #[cfg(unix)]
+    #[allow(unsafe_code)]
+    pub(super) fn is_own(path: &std::path::Path) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        // SAFETY: `geteuid` has no preconditions and can't fail.
+        let me = unsafe { libc::geteuid() };
+        std::fs::metadata(path).is_ok_and(|found| found.uid() == me)
+    }
+
     /// The first Discord socket that answers.
     #[cfg(unix)]
     pub fn open() -> io::Result<Stream> {
         let mut last = io::Error::from(io::ErrorKind::NotFound);
         for path in super::socket_paths(|key| std::env::var(key).ok()) {
+            if !is_own(&path) {
+                continue;
+            }
             match std::os::unix::net::UnixStream::connect(&path) {
                 Ok(stream) => {
                     stream.set_read_timeout(Some(super::ANSWER_WAIT))?;
