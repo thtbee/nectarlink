@@ -9,9 +9,8 @@ Item {
     id: page
     property bool active: true
     property bool confirmClearAll: false
-    property bool deviceMenuOpen: false
 
-    onActiveChanged: if (!active) deviceMenuOpen = false
+    onActiveChanged: if (!active) deviceMenu.close()
 
     visible: active
 
@@ -23,13 +22,8 @@ Item {
 
     Shortcut {
         sequence: "Esc"
-        enabled: page.active && !ModalStack.top(page.Window.window) && (page.deviceMenuOpen || page.confirmClearAll)
-        onActivated: {
-            if (page.deviceMenuOpen)
-                page.deviceMenuOpen = false
-            else if (page.confirmClearAll)
-                page.confirmClearAll = false
-        }
+        enabled: page.active && !ModalStack.top(page.Window.window) && !deviceMenu.opened && page.confirmClearAll
+        onActivated: page.confirmClearAll = false
     }
 
     readonly property var kindOptions: [
@@ -55,7 +49,7 @@ Item {
         function onHasAnyChanged() {
             if (!TimelineModel.hasAny) {
                 page.confirmClearAll = false
-                page.deviceMenuOpen = false
+                deviceMenu.close()
                 if (searchInput.text.length > 0)
                     searchInput.text = ""
                 if (TimelineModel.searchQuery.length > 0)
@@ -72,7 +66,7 @@ Item {
         target: DeviceList
         function onCountChanged() {
             if (DeviceList.count <= 1) {
-                page.deviceMenuOpen = false
+                deviceMenu.close()
                 if (TimelineModel.deviceFilter.length > 0)
                     TimelineModel.deviceFilter = ""
             }
@@ -125,8 +119,8 @@ Item {
             Rectangle {
                 id: searchBox
                 anchors.left: parent.left
-                anchors.right: clearBtn.visible ? clearBtn.left : parent.right
-                anchors.rightMargin: clearBtn.visible ? 10 : 0
+                anchors.right: deviceDropdownBtn.visible ? deviceDropdownBtn.left : (clearBtn.visible ? clearBtn.left : parent.right)
+                anchors.rightMargin: deviceDropdownBtn.visible || clearBtn.visible ? 10 : 0
                 height: 40
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
                 color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHigh)
@@ -151,20 +145,13 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: TimelineModel.searchQuery
                     onTextEdited: TimelineModel.searchQuery = text
+                    hint: qsTr("Search timeline…")
                     Accessible.name: qsTr("Search timeline")
                     Keys.onEscapePressed: (event) => {
                         event.accepted = text.length > 0
                         text = ""
                         TimelineModel.searchQuery = ""
                     }
-                }
-                Txt {
-                    anchors.left: searchInput.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Theme.hintShown(searchInput)
-                    role: "body"
-                    muted: true
-                    text: qsTr("Search timeline…")
                 }
                 IconButton {
                     id: clearSearchBtn
@@ -182,77 +169,43 @@ Item {
                 }
             }
 
-            Button {
-                id: clearBtn
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: TimelineModel.count > 0
-                    && TimelineModel.searchQuery.length === 0
-                    && TimelineModel.kindFilter.length === 0
-                    && TimelineModel.deviceFilter.length === 0
-                variant: "outline"
-                size: "sm"
-                iconPath: Icons.trash
-                text: qsTr("Clear all")
-                onClicked: page.confirmClearAll = true
-            }
-        }
-
-        // Single-line filter bar: kind chips on the left, compact device dropdown on the right
-        Item {
-            id: filterBar
-            width: parent.width
-            height: 30
-
-            Row {
-                id: kindRow
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Repeater {
-                    model: page.kindOptions
-                    delegate: Chip {
-                        required property var modelData
-                        interactive: true
-                        text: modelData.label
-                        iconPath: modelData.icon
-                        raised: true
-                        selected: TimelineModel.kindFilter === modelData.key
-                        onClicked: {
-                            page.deviceMenuOpen = false
-                            TimelineModel.kindFilter = modelData.key
-                        }
-                    }
-                }
-            }
-
             Rectangle {
                 id: deviceDropdownBtn
                 visible: DeviceList.count > 1
-                anchors.right: parent.right
+                anchors.right: clearBtn.visible ? clearBtn.left : parent.right
+                anchors.rightMargin: clearBtn.visible ? 10 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 height: 30
-                readonly property real maxAllowedWidth: Math.max(110, filterBar.width - kindRow.width - 12)
+                readonly property real maxAllowedWidth: Math.max(110, headerCol.width * 0.3)
                 width: Math.min(maxAllowedWidth, deviceBtnRow.implicitWidth + 22)
+                function openMenu(fromKeyboard) {
+                    const entries = [{ key: "", label: qsTr("All devices"), icon: Icons.phone, checked: TimelineModel.deviceFilter === "" }]
+                    for (let row = 0; row < DeviceList.count; row++) {
+                        const id = DeviceList.deviceIdAt(row)
+                        const pc = ["desktop", "laptop", "server"].indexOf(String(DeviceList.roleAt(row, "kind"))) >= 0
+                        entries.push({ key: id, label: DeviceList.deviceNameAt(row), icon: pc ? Icons.laptop : Icons.phone,
+                                       checked: TimelineModel.deviceFilter === id })
+                    }
+                    deviceMenu.openAt(deviceDropdownBtn, LayoutMirroring.enabled ? width : 0, height + 6, entries, fromKeyboard)
+                }
                 radius: Theme.pill(height)
                 activeFocusOnTab: true
                 readonly property bool filtered: TimelineModel.deviceFilter.length > 0
                 color: Theme.graphite
                     ? (filtered ? Theme.surfaceContent : "transparent")
                     : (filtered ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerHigh))
-                border.width: Theme.graphite || page.deviceMenuOpen ? 1 : 0
-                border.color: page.deviceMenuOpen
+                border.width: Theme.graphite || deviceMenu.opened ? 1 : 0
+                border.color: deviceMenu.opened
                     ? Theme.primary
                     : (filtered ? Theme.surfaceContent : Theme.outlineVariant)
                 Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
                 Accessible.role: Accessible.ComboBox
                 Accessible.name: qsTr("Device filter: %1").arg(page.selectedDeviceName)
-                Accessible.onPressAction: page.deviceMenuOpen = !page.deviceMenuOpen
+                Accessible.onPressAction: openMenu(true)
                 Keys.onPressed: (event) => {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                        page.deviceMenuOpen = !page.deviceMenuOpen
+                        openMenu(true)
                         event.accepted = true
                     }
                 }
@@ -298,7 +251,42 @@ Item {
                 }
 
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: page.deviceMenuOpen = !page.deviceMenuOpen }
+                TapHandler { onTapped: deviceDropdownBtn.openMenu(false) }
+            }
+
+            Button {
+                id: clearBtn
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: TimelineModel.count > 0
+                    && TimelineModel.searchQuery.length === 0
+                    && TimelineModel.kindFilter.length === 0
+                    && TimelineModel.deviceFilter.length === 0
+                variant: "outline"
+                size: "sm"
+                iconPath: Icons.trash
+                text: qsTr("Clear all")
+                onClicked: page.confirmClearAll = true
+            }
+        }
+
+        // What to show, on a second line where a language needs one.
+        Flow {
+            objectName: "timelineKinds"
+            width: parent.width
+            spacing: 6
+
+            Repeater {
+                model: page.kindOptions
+                delegate: Chip {
+                    required property var modelData
+                    interactive: true
+                    text: modelData.label
+                    iconPath: modelData.icon
+                    raised: true
+                    selected: TimelineModel.kindFilter === modelData.key
+                    onClicked: TimelineModel.kindFilter = modelData.key
+                }
             }
         }
 
@@ -346,9 +334,9 @@ Item {
                         size: "sm"
                         iconPath: Icons.trash
                         text: qsTr("Clear timeline")
+                        armAfterMs: 500
                         onClicked: {
                             page.confirmClearAll = false
-                            page.deviceMenuOpen = false
                             TimelineModel.clearAll()
                         }
                     }
@@ -621,166 +609,9 @@ Item {
         }
     }
 
-    // Device filter dropdown menu overlay
-    Item {
-        id: deviceMenuBackdrop
-        anchors.fill: parent
-        z: 49
-        visible: page.deviceMenuOpen && TimelineModel.hasAny && DeviceList.count > 1
-        TapHandler { onTapped: page.deviceMenuOpen = false }
-    }
-
-    Rectangle {
-        id: deviceMenuCard
-        z: 50
-        visible: page.deviceMenuOpen && TimelineModel.hasAny && DeviceList.count > 1
-        width: Math.max(deviceDropdownBtn.width, 200)
-        height: deviceMenuCol.height + 10
-        // Under the device button, at the header's end (its left end in a
-        // right-to-left language).
-        x: LayoutMirroring.enabled ? headerCol.x : headerCol.x + headerCol.width - width
-        y: headerCol.y + filterBar.y + filterBar.height + 6
-        radius: Theme.radiusMd
-        color: Theme.graphite ? Theme.surface : Theme.surfaceContainerHighest
-        border.width: 1
-        border.color: Theme.outlineVariant
-
-        Column {
-            id: deviceMenuCol
-            anchors.left: parent.left
-            anchors.leftMargin: 5
-            y: 5
-            width: parent.width - 10
-            spacing: 2
-
-            Rectangle {
-                id: allDevItem
-                width: parent.width
-                height: 32
-                radius: Theme.radiusSm
-                activeFocusOnTab: true
-                color: allDevHover.hovered ? Theme.surfaceContainerHigh : "transparent"
-                border.width: Theme.focusVisible(allDevItem) ? 2 : 0
-                border.color: Theme.primary
-                Accessible.role: Accessible.MenuItem
-                Accessible.name: qsTr("All devices")
-                Accessible.onPressAction: {
-                    TimelineModel.deviceFilter = ""
-                    page.deviceMenuOpen = false
-                }
-                Keys.onPressed: (event) => {
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                        TimelineModel.deviceFilter = ""
-                        page.deviceMenuOpen = false
-                        event.accepted = true
-                    }
-                }
-
-                Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 16
-                        name: Icons.phone
-                        color: TimelineModel.deviceFilter === "" ? Theme.primary : Theme.surfaceContentVariant
-                    }
-                    Txt {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: deviceMenuCol.width - 56
-                        elide: Text.ElideRight
-                        role: "bodySmall"
-                        weight: TimelineModel.deviceFilter === "" ? 600 : 400
-                        text: qsTr("All devices")
-                    }
-                }
-                Icon {
-                    visible: TimelineModel.deviceFilter === ""
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 16
-                    name: Icons.check
-                    color: Theme.primary
-                }
-                HoverHandler { id: allDevHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        TimelineModel.deviceFilter = ""
-                        page.deviceMenuOpen = false
-                    }
-                }
-            }
-
-            Repeater {
-                model: DeviceList.count > 1 ? DeviceList : null
-                delegate: Rectangle {
-                    id: devOptItem
-                    required property string deviceId
-                    required property string name
-                    required property string kind
-                    readonly property bool isCurrent: TimelineModel.deviceFilter === deviceId
-                    width: deviceMenuCol.width
-                    height: 32
-                    radius: Theme.radiusSm
-                    activeFocusOnTab: true
-                    color: devOptHover.hovered ? Theme.surfaceContainerHigh : "transparent"
-                    border.width: Theme.focusVisible(devOptItem) ? 2 : 0
-                    border.color: Theme.primary
-                    Accessible.role: Accessible.MenuItem
-                    Accessible.name: name
-                    Accessible.onPressAction: {
-                        TimelineModel.deviceFilter = deviceId
-                        page.deviceMenuOpen = false
-                    }
-                    Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            TimelineModel.deviceFilter = deviceId
-                            page.deviceMenuOpen = false
-                            event.accepted = true
-                        }
-                    }
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: 16
-                            name: kind === "desktop" || kind === "laptop" || kind === "server" ? Icons.laptop : Icons.phone
-                            color: isCurrent ? Theme.primary : Theme.surfaceContentVariant
-                        }
-                        Txt {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: deviceMenuCol.width - 56
-                            elide: Text.ElideRight
-                            role: "bodySmall"
-                            weight: isCurrent ? 600 : 400
-                            text: name
-                        }
-                    }
-                    Icon {
-                        visible: isCurrent
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 16
-                        name: Icons.check
-                        color: Theme.primary
-                    }
-                    HoverHandler { id: devOptHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: {
-                            TimelineModel.deviceFilter = deviceId
-                            page.deviceMenuOpen = false
-                        }
-                    }
-                }
-            }
-        }
+    // Which device's entries to show.
+    ContextMenu {
+        id: deviceMenu
+        onChosen: (key) => TimelineModel.deviceFilter = key
     }
 }
