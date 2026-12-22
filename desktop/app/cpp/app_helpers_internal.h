@@ -165,6 +165,8 @@ struct LinuxTrayState {
     std::mutex mutex;
     std::condition_variable cv;
     std::deque<std::string> actions;
+    // The tray is going away: nobody waits for an action any more.
+    bool closing = false;
 };
 
 LinuxTrayState &linuxTray();

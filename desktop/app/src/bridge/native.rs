@@ -234,6 +234,8 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_teardown();
 
+        /// The tray's next click or menu pick, or "" after `timeout_ms` without
+        /// one (`u32::MAX` waits as long as it takes) and once it's torn down.
         #[allow(dead_code)]
         fn linux_tray_wait_action(timeout_ms: u32) -> String;
 
