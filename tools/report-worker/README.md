@@ -28,6 +28,12 @@ Only the feature and result names in `src/usage.ts` are counted, the ones in
 `core/nectarlink-core/src/diag/health.rs`. A new name goes in both, and the
 service is deployed before the app that sends it.
 
+How features did is added up per day, platform and app version
+(`version_counts`, one row written per report). From each report the service
+also adds one to the day's devices that couldn't reach another to pair, that
+paired, and that did both, so the page can say how many people, not how many
+tries. Pairing codes that ran out aren't counted.
+
 `id` (0.1.7 and later; older apps send none) is 128 random bits, as 32
 lowercase hex, that the install made only for this count: it isn't derived
 from or linked to the device's key or anything it sends elsewhere, and a
@@ -38,11 +44,16 @@ holds nothing from the sender's address or from reports, and rows older
 than 30 days are deleted. Without `COUNT_KEY` the count works as before
 and no install is told apart.
 
-**The stats page** shows devices per day for the last 30 days, the 7- and
-30-day daily averages, the split by platform, version, OS and model, and
-what failed most in the last week. Distinct installs are shown per day and
-for the last 30 days, by platform and channel, from the hashes of their
-count IDs.
+**The stats page** starts with the day's devices, the phones that paired or
+couldn't, crashes in the newest release and the one before it, and what fails
+more than a week ago. Below are devices per day for the last 30 days, how each
+version did, why phones couldn't reach a PC, how PC runs ended without
+quitting, what failed most in the last week, the split by platform, version,
+OS and model, and distinct installs per day and for the last 30 days, from the
+hashes of their count IDs. How a version did shows only for days with 50 or
+more devices of it, so a rare build can't point at someone, and not for its
+first such day: a report has the counts of the day before, made by the version
+before.
 
 ## Replies from the app
 

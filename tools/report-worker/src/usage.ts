@@ -9,6 +9,22 @@
 // channel, in a table of its own with nothing else in it, for 30 days.
 
 import { readBody } from "./body";
+import {
+  type Count,
+  type Devices,
+  MIN_DEVICES,
+  NOT_FAILED,
+  UNREACHED,
+  type VersionDay,
+  crashesByRelease,
+  failed,
+  gotWorse,
+  per1000,
+  shiftDay,
+  split,
+  trend,
+  versionRates,
+} from "./glance";
 import type { Env } from "./index";
 import { hex, sha256, verify } from "./pow";
 
@@ -38,6 +54,8 @@ export const FEATURES = [
 export const CODES = [
   "ok", "lan", "usb", "relay", "bluetooth", "usbnet", "cancelled", "denied", "declined",
   "rejected", "expired", "unreachable", "no_space", "interrupted", "integrity", "queue_full", "other",
+  // Why a phone couldn't reach a PC to pair, and why a PC's app ended without quitting (0.1.8).
+  "no_network", "other_network", "shut_out", "no_answer", "shutdown", "update", "power",
 ];
 /** An install's count ID: 128 random bits, lowercase hex. */
 const ID = /^[0-9a-f]{32}$/;
@@ -171,34 +189,54 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
   // ten or more. On its own, after the rest, so the day's totals don't depend
   // on it.
   await env.DB.batch(statements);
-  const counts = featureCounts(ping.features);
+  const counts = { ...featureCounts(ping.features), ...pairingPeople(ping.features) };
   if (Object.keys(counts).length > 0) {
     await env.DB
       .prepare(
-        `INSERT INTO feature_counts (day, platform, counts) VALUES (?1, ?2, ?3)
-         ON CONFLICT (day, platform) DO UPDATE SET counts = (
+        `INSERT INTO version_counts (day, platform, app, counts) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (day, platform, app) DO UPDATE SET counts = (
            SELECT json_group_object(key, total) FROM (
              SELECT key, SUM(value) AS total FROM (
-               SELECT key, value FROM json_each(feature_counts.counts)
+               SELECT key, value FROM json_each(version_counts.counts)
                UNION ALL
                SELECT key, value FROM json_each(excluded.counts)
              ) GROUP BY key
            )
          )`,
       )
-      .bind(day, ping.platform, JSON.stringify(counts))
+      .bind(day, ping.platform, ping.app, JSON.stringify(counts))
       .run()
       .catch((e) => console.error("feature counts failed", e instanceof Error ? e.message : "unknown"));
   }
   return new Response(null, { status: 204 });
 }
 
-/** A report's feature counts as one flat object, "feature/code" to count, without zeros. */
+/**
+ * This device among the day's people: whether it couldn't reach a device to
+ * pair, whether it paired, and whether both. One device each, however often
+ * it tried.
+ */
+export function pairingPeople(features: Ping["features"]): Record<string, number> {
+  const pairing = features.pairing ?? {};
+  const unreached = Object.keys(UNREACHED).some((code) => (pairing[code] ?? 0) > 0);
+  const paired = (pairing.ok ?? 0) > 0;
+  const people: Record<string, number> = {};
+  if (unreached) people["people/unreached"] = 1;
+  if (paired) people["people/paired"] = 1;
+  if (unreached && paired) people["people/both"] = 1;
+  return people;
+}
+
+/**
+ * A report's feature counts as one flat object, "feature/code" to count,
+ * without zeros, and without pairing codes that ran out: those only mean a
+ * pairing screen was open for five minutes. Apps before 0.1.8 still send them.
+ */
 export function featureCounts(features: Ping["features"]): Record<string, number> {
   const flat: Record<string, number> = {};
   for (const [feature, codes] of Object.entries(features)) {
     for (const [code, n] of Object.entries(codes)) {
-      if (n > 0) flat[`${feature}/${code}`] = n;
+      if (n > 0 && !(feature === "pairing" && code === "expired")) flat[`${feature}/${code}`] = n;
     }
   }
   return flat;
@@ -213,6 +251,7 @@ export function sweepUsage(env: Env, now: number): D1PreparedStatement[] {
     env.DB.prepare("DELETE FROM usage WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM feature_day WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM feature_counts WHERE day < ?1").bind(oldest),
+    env.DB.prepare("DELETE FROM version_counts WHERE day < ?1").bind(oldest),
     env.DB.prepare("DELETE FROM installs WHERE day < ?1").bind(oldestInstall),
   ];
 }
@@ -238,14 +277,20 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   const all = async (sql: string, ...args: unknown[]) =>
     (await env.DB.prepare(sql).bind(...args).all<Row>()).results;
 
-  const daily = await all(
-    "SELECT day, platform, SUM(count) AS n FROM usage WHERE day >= ?1 GROUP BY day, platform ORDER BY day",
-    month,
-  );
+  const devices = (await env.DB
+    .prepare("SELECT day, platform, app, SUM(count) AS n FROM usage WHERE day >= ?1 GROUP BY day, platform, app ORDER BY day")
+    .bind(month)
+    .all<Devices>()).results;
+  const daily = new Map<string, Map<string, number>>();
+  for (const d of devices) {
+    const platforms = daily.get(d.day) ?? new Map<string, number>();
+    platforms.set(d.platform, (platforms.get(d.platform) ?? 0) + d.n);
+    daily.set(d.day, platforms);
+  }
   const average = async (from: string) =>
     (await all("SELECT SUM(count) AS n, COUNT(DISTINCT day) AS days FROM usage WHERE day >= ?1 AND day < ?2", from, today))[0];
   const [avg7, avg30] = [await average(week), await average(month)];
-  const latest = (await all("SELECT MAX(day) AS d FROM usage WHERE day < ?1", today))[0]?.d ?? yesterday;
+  const latest = String((await all("SELECT MAX(day) AS d FROM usage WHERE day < ?1", today))[0]?.d ?? yesterday);
   const by = (column: string) =>
     all(`SELECT ${column} AS name, SUM(count) AS n FROM usage WHERE day = ?1 GROUP BY ${column} ORDER BY n DESC LIMIT 25`, latest);
   const [platforms, versions, systems, hardware] = [await by("platform"), await by("app"), await by("os"), await by("hardware")];
@@ -269,7 +314,7 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   const installRows: Row[] = installsMonth.map((r) => ({
     platform: r.platform,
     channel: r.channel,
-    day: installsOn(String(latest), String(r.platform), String(r.channel)),
+    day: installsOn(latest, String(r.platform), String(r.channel)),
     month: r.n,
   }));
   const installDays: Row[] = Array.from(new Set(installsDaily.map((r) => String(r.day)))).map((d) => ({
@@ -281,23 +326,67 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
       .join(", "),
   }));
 
-  const failing = await all(
-    // Counts from before feature_counts are in feature_day; both are added up.
-    `SELECT platform, feature, code, SUM(count) AS n FROM (
-       SELECT platform, feature, code, count FROM feature_day WHERE day >= ?1
-       UNION ALL
-       SELECT f.platform, substr(j.key, 1, instr(j.key, '/') - 1) AS feature,
-              substr(j.key, instr(j.key, '/') + 1) AS code, j.value AS count
-       FROM feature_counts f, json_each(f.counts) j WHERE f.day >= ?1
-     )
-     WHERE code NOT IN ('ok', 'lan', 'usb', 'relay', 'cancelled')
-     GROUP BY platform, feature, code ORDER BY n DESC LIMIT 30`,
-    week,
-  );
+  // Two weeks of what features did, from the totals kept per version, per
+  // platform (before versions were kept apart) and per code (before that).
+  const counts = (await env.DB
+    .prepare(
+      `SELECT day, platform, key, SUM(n) AS n FROM (
+         SELECT v.day, v.platform, j.key AS key, j.value AS n FROM version_counts v, json_each(v.counts) j WHERE v.day >= ?1
+         UNION ALL
+         SELECT f.day, f.platform, j.key AS key, j.value AS n FROM feature_counts f, json_each(f.counts) j WHERE f.day >= ?1
+         UNION ALL
+         SELECT day, platform, feature || '/' || code AS key, count AS n FROM feature_day WHERE day >= ?1
+       ) GROUP BY day, platform, key`,
+    )
+    .bind(shiftDay(latest, -13))
+    .all<Count>()).results;
+  const versionDays = (await env.DB
+    .prepare(
+      `SELECT v.day, v.platform, v.app,
+              SUM(CASE WHEN j.key = 'crash/ok' THEN j.value ELSE 0 END) AS crashes,
+              SUM(CASE WHEN j.key = 'unclean_exit/ok' THEN j.value ELSE 0 END) AS unexplained,
+              SUM(CASE WHEN j.key NOT LIKE 'people/%'
+                        AND substr(j.key, instr(j.key, '/') + 1) NOT IN (${NOT_FAILED.map((c) => `'${c}'`).join(", ")})
+                       THEN j.value ELSE 0 END) AS failures
+       FROM version_counts v, json_each(v.counts) j WHERE v.day >= ?1 AND v.day <= ?2
+       GROUP BY v.day, v.platform, v.app`,
+    )
+    .bind(shiftDay(latest, -6), latest)
+    .all<VersionDay>()).results;
+  const rates = versionRates(devices, versionDays, month, shiftDay(latest, -6), latest);
+  const one = (n: number) => n.toFixed(1);
+  const versionRows: Row[] = rates.map((r) => ({
+    platform: r.platform,
+    app: r.app,
+    devices: Math.round(r.devices / r.days).toLocaleString("en"),
+    crashes: one(per1000(r.crashes, r.devices)),
+    unexplained: r.platform === "android" ? "" : one(per1000(r.unexplained, r.devices)),
+    failures: one(per1000(r.failures, r.devices)),
+  }));
 
-  const days = Array.from(new Set(daily.map((r) => String(r.day))));
-  const platformsSeen = Array.from(new Set(daily.map((r) => String(r.platform)))).sort();
-  const total = (d: string) => daily.filter((r) => r.day === d).reduce((s, r) => s + Number(r.n), 0);
+  const sum = (key: string, from: string, platform?: string, to = today) =>
+    counts
+      .filter((c) => c.key === key && c.day >= from && c.day <= to && (platform === undefined || c.platform === platform))
+      .reduce((s, c) => s + c.n, 0);
+  const reasonRows: Row[] = Object.entries(UNREACHED).map(([code, name]) => ({ name, n: sum(`pairing/${code}`, week) }));
+  reasonRows.push({ name: "In all", n: reasonRows.reduce((s, r) => s + Number(r.n), 0) });
+  const endings: [string, string][] = [
+    ["ok", "Unexplained"],
+    ["shutdown", "PC shut down, restarted or signed out"],
+    ["power", "PC went off"],
+    ["update", "Closed by an update"],
+  ];
+  const endRows: Row[] = endings.map(([code, name]) => ({
+    name,
+    windows: sum(`unclean_exit/${code}`, week, "windows"),
+    linux: sum(`unclean_exit/${code}`, week, "linux"),
+    macos: sum(`unclean_exit/${code}`, week, "macos"),
+  }));
+  const failing: Row[] = failed(counts, week);
+
+  const days = [...daily.keys()];
+  const platformsSeen = Array.from(new Set(devices.map((r) => r.platform))).sort();
+  const total = (d: string) => [...(daily.get(d)?.values() ?? [])].reduce((s, n) => s + n, 0);
   const peak = Math.max(1, ...days.map(total));
   const perDay = (r: Row | undefined) =>
     r && Number(r.days) > 0 ? Math.round(Number(r.n) / Number(r.days)).toLocaleString("en") : "–";
@@ -305,10 +394,45 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   const bars = days
     .map((d) => {
       const n = total(d);
-      const split = platformsSeen.map((p) => `${p} ${daily.find((r) => r.day === d && r.platform === p)?.n ?? 0}`).join(", ");
+      const split = platformsSeen.map((p) => `${p} ${daily.get(d)?.get(p) ?? 0}`).join(", ");
       return `<div class="bar" title="${esc(`${d}: ${n} (${split})`)}"><span style="height:${Math.max(2, (n / peak) * 100)}%"></span><em>${esc(d.slice(5))}</em></div>`;
     })
     .join("");
+
+  // The five lines at the top.
+  const before = shiftDay(latest, -7);
+  const phones = daily.get(latest)?.get("android") ?? 0;
+  const people = (key: string, d: string) => sum(`people/${key}`, d, "android", d);
+  const kept = (d: string) => counts.some((c) => c.day === d && c.platform === "android" && split(c.key)[0] === "people");
+  const change = (now: number, was: number | undefined) => {
+    const text = trend(now, was);
+    return text && ` <em>${text}</em>`;
+  };
+  const phonesLine = (key: string, words: string) =>
+    `<b>${people(key, latest).toLocaleString("en")}</b> ${words}${change(people(key, latest), kept(before) ? people(key, before) : undefined)}`;
+  const releases = crashesByRelease(rates);
+  const worse = gotWorse(counts, devices, latest);
+  const glance: [string, string][] = [
+    [`Devices on ${latest}`, `<b>${total(latest).toLocaleString("en")}</b>${change(total(latest), total(before) || undefined)}`],
+    [
+      "Phones pairing",
+      phones >= MIN_DEVICES && kept(latest)
+        ? `${phonesLine("paired", "paired")}<br>${phonesLine("unreached", "couldn't reach a PC")}<br><em>${people("both", latest).toLocaleString("en")} of them paired the same day</em>`
+        : "Not enough yet",
+    ],
+    [
+      "Crashes per 1,000 devices a day",
+      releases.length === 0
+        ? "Not enough yet"
+        : releases.map((r, i) => (i === 0 ? `<b>${one(r.rate)}</b> on ${esc(r.app)}` : `${one(r.rate)} on ${esc(r.app)}`)).join(", "),
+    ],
+    [
+      "What got worse this week",
+      worse === null
+        ? "Nothing"
+        : `<b>${esc(worse.feature)}</b> fails ${one(worse.now)} times a day per 1,000 devices, it was ${one(worse.before)}`,
+    ],
+  ];
 
   const table = (title: string, rows: Row[], columns: [string, string][]) => `
     <section><h2>${esc(title)}</h2>${
@@ -327,7 +451,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-
 main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
 .sub,.none,em{color:var(--muted)}.none{margin:0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
+.glance{border:1px solid var(--line);border-radius:12px;margin-top:20px;border-collapse:separate}.glance tr:last-child td,.glance tr:last-child th{border-bottom:0}
+.glance th{width:40%;vertical-align:top}.glance b{font-size:20px}em{font-style:normal}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
 .tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.tile b{display:block;font-size:26px}
 .chart{display:flex;align-items:flex-end;gap:3px;height:160px;border-bottom:1px solid var(--line);overflow-x:auto}
 .bar{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
@@ -339,17 +464,26 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{col
 </style></head><body><main>
 <h1>NectarLink stats</h1>
 <p class="sub">Installs that sent their daily count. Devices count once a day, and a week's numbers are a daily average. Installs are told apart by the random ID made for this count (0.1.7 and later), kept as a keyed hash for 30 days; a reinstall makes a new one.</p>
-<div class="tiles">
-  <div class="tile"><em>${esc(String(latest))}</em><b>${total(String(latest)).toLocaleString("en")}</b>devices</div>
-  <div class="tile"><em>Last 7 days</em><b>${perDay(avg7)}</b>a day on average</div>
-  <div class="tile"><em>Last 30 days</em><b>${perDay(avg30)}</b>a day on average</div>
-  <div class="tile"><em>Today so far</em><b>${total(today).toLocaleString("en")}</b>devices</div>
-  <div class="tile"><em>Installs on ${esc(String(latest))}</em><b>${installsOn(String(latest)).toLocaleString("en")}</b>distinct</div>
-  <div class="tile"><em>Installs, last ${INSTALL_DAYS} days</em><b>${installsMonthTotal.toLocaleString("en")}</b>distinct</div>
-</div>
+<table class="glance"><tbody>${glance.map(([label, text]) => `<tr><th>${esc(label)}</th><td>${text}</td></tr>`).join("")}</tbody></table>
 <h2>Devices a day, last 30 days</h2>
 <div class="chart">${bars || `<p class="none">Nothing yet.</p>`}</div>
 <p class="sub">Hover a bar for the split by platform.</p>
+${table("How each version did, last 7 days", versionRows, [["platform", "Platform"], ["app", "Version"], ["devices", "Devices a day"], ["crashes", "Crashes"], ["unexplained", "Ended, no reason known"], ["failures", "Failures"]])}
+<p class="sub">Per 1,000 devices a day. Only days with ${MIN_DEVICES} or more devices of a version, without its first: a report has the day before's counts, made before the update. Just after a release, some of the version before is still in it.</p>
+<div class="grid">
+${table("Why phones couldn't reach a PC to pair, last 7 days", reasonRows, [["name", "Reason"], ["n", "Times"]])}
+${table("Ended without quitting, last 7 days", endRows, [["name", "Why"], ["windows", "Windows"], ["linux", "Linux"], ["macos", "macOS"]])}
+</div>
+${table("What failed most, last 7 days", failing, [["platform", "Platform"], ["feature", "Feature"], ["code", "Outcome"], ["n", "Times"]])}
+<h2>Devices and installs</h2>
+<div class="tiles">
+  <div class="tile"><em>${esc(latest)}</em><b>${total(latest).toLocaleString("en")}</b>devices</div>
+  <div class="tile"><em>Last 7 days</em><b>${perDay(avg7)}</b>a day on average</div>
+  <div class="tile"><em>Last 30 days</em><b>${perDay(avg30)}</b>a day on average</div>
+  <div class="tile"><em>Today so far</em><b>${total(today).toLocaleString("en")}</b>devices</div>
+  <div class="tile"><em>Installs on ${esc(latest)}</em><b>${installsOn(latest).toLocaleString("en")}</b>distinct</div>
+  <div class="tile"><em>Installs, last ${INSTALL_DAYS} days</em><b>${installsMonthTotal.toLocaleString("en")}</b>distinct</div>
+</div>
 <div class="grid">
 ${table(`Platforms on ${latest}`, platforms, [["name", "Platform"], ["n", "Devices"]])}
 ${table(`Versions on ${latest}`, versions, [["name", "Version"], ["n", "Devices"]])}
@@ -360,7 +494,6 @@ ${table(`Phones and graphics on ${latest}`, hardware, [["name", "Model or GPU"],
 ${table(`Distinct installs by platform and channel`, installRows, [["platform", "Platform"], ["channel", "Channel"], ["day", `On ${latest}`], ["month", `Last ${INSTALL_DAYS} days`]])}
 ${table("Distinct installs a day", installDays, [["day", "Day"], ["n", "Installs"], ["split", "Platform and channel"]])}
 </div>
-${table("What failed most, last 7 days", failing, [["platform", "Platform"], ["feature", "Feature"], ["code", "Outcome"], ["n", "Times"]])}
 </main></body></html>`;
   return new Response(html, {
     headers: {

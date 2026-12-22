@@ -6,7 +6,8 @@ import { type GitHub } from "../src/github";
 import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
 import healthSource from "../../../core/nectarlink-core/src/diag/health.rs?raw";
-import { CODES, FEATURES, featureCounts, installHash, parsePing, senderNetwork } from "../src/usage";
+import { type Count, type Devices, compareVersions, crashesByRelease, failed, gotWorse, shiftDay, trend, versionRates } from "../src/glance";
+import { CODES, FEATURES, featureCounts, installHash, pairingPeople, parsePing, senderNetwork } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -60,7 +61,7 @@ async function stats(key: string | null, now = NOW): Promise<Response> {
 }
 
 beforeEach(async () => {
-  for (const t of ["usage", "feature_day", "feature_counts", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  for (const t of ["usage", "feature_day", "feature_counts", "version_counts", "pingers", "salts", "installs"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
 });
 
 describe("the daily count", () => {
@@ -73,7 +74,7 @@ describe("the daily count", () => {
       { platform: "android", count: 2 },
       { platform: "windows", count: 1 },
     ]);
-    const counts = await env.DB.prepare("SELECT counts FROM feature_counts WHERE platform = 'android'").first<{ counts: string }>();
+    const counts = await env.DB.prepare("SELECT counts FROM version_counts WHERE platform = 'android'").first<{ counts: string }>();
     expect(JSON.parse(counts!.counts)).toEqual({ "connect/lan": 6, "connect/unreachable": 2, "mirror/ok": 4 });
     const dump = JSON.stringify((await env.DB.prepare("SELECT * FROM pingers").all()).results);
     expect(dump).not.toContain("198.51.100.7");
@@ -84,8 +85,8 @@ describe("the daily count", () => {
     const many = { connect: { lan: 3, relay: 1, unreachable: 1 }, drop: { ok: 4 }, clipboard: { ok: 9 }, files: { ok: 2, failed: 1 } };
     expect((await send(ping({ id: A, features: many }))).status).toBe(204);
     const rows = async (t: string) => Number((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())!.n);
-    // One row each in pingers, usage, installs and feature_counts; nothing in the old per-code table.
-    expect([await rows("pingers"), await rows("usage"), await rows("installs"), await rows("feature_counts"), await rows("feature_day")]).toEqual([1, 1, 1, 1, 0]);
+    // One row each in pingers, usage, installs and version_counts; nothing in the tables from before.
+    expect([await rows("pingers"), await rows("usage"), await rows("installs"), await rows("version_counts"), await rows("feature_counts"), await rows("feature_day")]).toEqual([1, 1, 1, 1, 0, 0]);
     const index = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'installs_by_day'").first();
     expect(index).toBeNull();
   });
@@ -95,17 +96,20 @@ describe("the daily count", () => {
     await env.DB.prepare("INSERT INTO feature_day (day, platform, feature, code, count) VALUES (?1, 'android', 'connect', 'unreachable', 5)")
       .bind(today)
       .run();
+    await env.DB.prepare("INSERT INTO feature_counts (day, platform, counts) VALUES (?1, 'android', '{\"connect/unreachable\":10}')")
+      .bind(today)
+      .run();
     await send(ping());
-    await send(ping(), "203.0.113.10");
+    await send(ping({ app: "0.1.7" }), "203.0.113.10");
     const html = await (await stats("test-stats-key")).text();
-    expect(html).toContain("<td>connect</td><td>unreachable</td><td>7</td>");
+    expect(html).toContain("<td>connect</td><td>unreachable</td><td>17</td>");
   });
 
   it("counts only the names the apps send", async () => {
     const features = { connect: { lan: 1, made_up: 5 }, made_up: { ok: 2 }, constructor: { ok: 1 } };
     expect(parsePing(ping({ features }))).toMatchObject({ features: { connect: { lan: 1 } } });
     expect((await send(ping({ features }))).status).toBe(204);
-    const row = await env.DB.prepare("SELECT counts FROM feature_counts").first<{ counts: string }>();
+    const row = await env.DB.prepare("SELECT counts FROM version_counts").first<{ counts: string }>();
     expect(JSON.parse(row!.counts)).toEqual({ "connect/lan": 1 });
   });
 
@@ -123,10 +127,45 @@ describe("the daily count", () => {
 
   it("keeps the day's totals when the feature counts can't be saved", async () => {
     const today = new Date(NOW * 1000).toISOString().slice(0, 10);
-    await env.DB.prepare("INSERT INTO feature_counts (day, platform, counts) VALUES (?1, 'android', 'damaged')").bind(today).run();
+    await env.DB.prepare("INSERT INTO version_counts (day, platform, app, counts) VALUES (?1, 'android', '0.1.6', 'damaged')").bind(today).run();
     expect((await send(ping({ id: A }))).status).toBe(204);
     expect((await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>())?.count).toBe(1);
     expect(await installs()).toHaveLength(1);
+  });
+
+  it("keeps each version's counts apart", async () => {
+    await send(ping({ features: { crash: { ok: 1 } } }), "a");
+    await send(ping({ app: "0.1.7", features: { crash: { ok: 2 } } }), "b");
+    await send(ping({ app: "0.1.7", features: { crash: { ok: 1 } } }), "c");
+    const rows = (await env.DB.prepare("SELECT app, counts FROM version_counts ORDER BY app").all<{ app: string; counts: string }>()).results;
+    expect(rows.map((r) => [r.app, JSON.parse(r.counts)])).toEqual([
+      ["0.1.6", { "crash/ok": 1 }],
+      ["0.1.7", { "crash/ok": 3 }],
+    ]);
+  });
+
+  it("counts people pairing once each, however often they tried", async () => {
+    expect(pairingPeople({ pairing: { unreachable: 12 } })).toEqual({ "people/unreached": 1 });
+    expect(pairingPeople({ pairing: { no_answer: 2, shut_out: 1, ok: 3 } })).toEqual({ "people/unreached": 1, "people/paired": 1, "people/both": 1 });
+    expect(pairingPeople({ pairing: { ok: 0, declined: 4 } })).toEqual({});
+    expect(pairingPeople({ files: { unreachable: 3 } })).toEqual({});
+    await send(ping({ features: { pairing: { unreachable: 12 } } }), "a");
+    await send(ping({ features: { pairing: { no_network: 1, ok: 1 } } }), "b");
+    await send(ping({ features: { pairing: { ok: 1 } } }), "c");
+    const row = await env.DB.prepare("SELECT counts FROM version_counts").first<{ counts: string }>();
+    expect(JSON.parse(row!.counts)).toMatchObject({ "people/unreached": 2, "people/paired": 2, "people/both": 1 });
+    // An app can't send them itself.
+    expect(parsePing(ping({ features: { people: { ok: 5 } } }))).toMatchObject({ features: {} });
+  });
+
+  it("leaves out pairing codes that ran out, whichever app sends them", () => {
+    expect(featureCounts({ pairing: { expired: 40, ok: 1 } })).toEqual({ "pairing/ok": 1 });
+  });
+
+  it("forgets versions' counts with the other totals", async () => {
+    await send(ping());
+    await sweep(env, github, NOW + 401 * DAY);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM version_counts").first<{ n: number }>())?.n).toBe(0);
   });
 
   it("takes an IPv4 address whole and an IPv6 one by its network", () => {
@@ -293,5 +332,128 @@ describe("the stats page", () => {
     // A day's distinct installs.
     expect(html).toContain(`<tr><td>${yesterday}</td><td>3</td>`);
     for (const id of [A, B]) expect(html).not.toContain(id);
+  });
+});
+
+describe("how versions compare", () => {
+  const since = "2026-11-20";
+  const days = (app: string, n: Record<string, number>, platform = "windows"): Devices[] =>
+    Object.entries(n).map(([day, count]) => ({ day, platform, app, n: count }));
+  const crashed = (app: string, day: string, crashes: number, platform = "windows") => ({ day, platform, app, crashes, unexplained: 0, failures: crashes });
+  const [from, to] = ["2026-12-10", "2026-12-16"];
+
+  it("leaves out a version's first day and days with fewer than 50 devices", () => {
+    const devices = [
+      // Common since before the page looks back: no first day to leave out.
+      ...days("0.1.7", { "2026-11-20": 900, "2026-12-10": 1000 }),
+      // Two testers had it days before the release.
+      ...days("0.1.8", { "2026-12-08": 2, "2026-12-12": 300, "2026-12-13": 500, "2026-12-14": 49 }),
+      ...days("0.1.9-nightly.1", { "2026-12-12": 49, "2026-12-13": 49 }),
+    ];
+    const wrong = [
+      crashed("0.1.7", "2026-12-10", 4),
+      crashed("0.1.8", "2026-12-08", 2),
+      crashed("0.1.8", "2026-12-12", 90),
+      crashed("0.1.8", "2026-12-13", 1),
+      crashed("0.1.8", "2026-12-14", 1),
+      crashed("0.1.9-nightly.1", "2026-12-13", 7),
+    ];
+    expect(versionRates(devices, wrong, since, from, to)).toEqual([
+      { platform: "windows", app: "0.1.8", devices: 500, days: 1, crashes: 1, unexplained: 0, failures: 1 },
+      { platform: "windows", app: "0.1.7", devices: 1000, days: 1, crashes: 4, unexplained: 0, failures: 4 },
+    ]);
+  });
+
+  it("don't call a day without counts per version a day without crashes", () => {
+    const devices = days("0.1.7", { "2026-11-20": 900, "2026-12-10": 1000 });
+    expect(versionRates(devices, [], since, from, to)).toEqual([]);
+  });
+
+  it("put the newest release beside the one before it", () => {
+    expect(["0.1.10", "0.1.8", "0.1.8-nightly.3", "0.1.9"].sort(compareVersions)).toEqual(["0.1.8-nightly.3", "0.1.8", "0.1.9", "0.1.10"]);
+    const rate = (app: string, platform: string, devices: number, crashes: number) => ({ app, platform, devices, days: 1, crashes, unexplained: 0, failures: 0 });
+    expect(
+      crashesByRelease([
+        rate("0.1.6", "windows", 500, 9),
+        rate("0.1.7", "windows", 1000, 2),
+        rate("0.1.7", "android", 1000, 4),
+        rate("0.1.8", "windows", 1000, 1),
+        rate("0.1.9-nightly.2", "windows", 100, 9),
+      ]),
+    ).toEqual([
+      { app: "0.1.8", rate: 1 },
+      { app: "0.1.7", rate: 3 },
+    ]);
+  });
+});
+
+describe("what failed", () => {
+  const latest = "2026-12-16";
+  const count = (key: string, n: number, day = latest, platform = "android"): Count => ({ day, platform, key, n });
+
+  it("adds up every way of not reaching a PC, old name and new", () => {
+    const counts = [count("pairing/unreachable", 5), count("pairing/no_answer", 3), count("pairing/shut_out", 2), count("files/unreachable", 1)];
+    expect(failed(counts, latest)).toEqual([
+      { platform: "android", feature: "pairing", code: "unreachable", n: 10 },
+      { platform: "android", feature: "files", code: "unreachable", n: 1 },
+    ]);
+  });
+
+  it("isn't a way of connecting, an expired code, a shutdown or a person", () => {
+    const fine = ["connect/bluetooth", "connect/usbnet", "pairing/expired", "unclean_exit/shutdown", "unclean_exit/power", "people/unreached"];
+    expect(failed(fine.map((key) => count(key, 9)), latest)).toEqual([]);
+  });
+
+  it("names the feature that got worse, for more devices too", () => {
+    const devices = [0, 7].map((ago) => ({ day: shiftDay(latest, -ago), platform: "windows", app: "0.1.7", n: ago === 0 ? 2000 : 1000 }));
+    const week = (key: string, now: number, before: number) => [count(key, now), count(key, before, shiftDay(latest, -7))];
+    // Twice as many failures on twice as many devices is the same.
+    expect(gotWorse([...week("files/other", 200, 100)], devices, latest)).toBeNull();
+    expect(gotWorse([...week("files/other", 200, 100), ...week("crash/ok", 90, 5)], devices, latest)).toEqual({ feature: "crash", now: 45, before: 5 });
+    // A handful more is chance; a way of connecting is never worse.
+    expect(gotWorse([...week("webcam/other", 9, 0), ...week("connect/bluetooth", 900, 1)], devices, latest)).toBeNull();
+    expect(gotWorse(week("crash/ok", 90, 5), devices.slice(0, 1), latest)).toBeNull();
+  });
+
+  it("compares with the week before in words", () => {
+    expect(trend(110, 100)).toBe("▲ 10% in a week");
+    expect(trend(50, 100)).toBe("▼ 50% in a week");
+    expect(trend(100, 100)).toBe("same as a week before");
+    expect(trend(5, undefined)).toBe("");
+  });
+});
+
+describe("the top of the stats page", () => {
+  const key = "test-stats-key";
+  const date = (ago: number) => new Date((NOW - ago * DAY) * 1000).toISOString().slice(0, 10);
+
+  async function day(ago: number, platform: string, app: string, devices: number, counts: Record<string, number>): Promise<void> {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO usage (day, platform, app, channel, os, hardware, count) VALUES (?1, ?2, ?3, 'stable', 'x', '', ?4)").bind(date(ago), platform, app, devices),
+      env.DB.prepare("INSERT INTO version_counts (day, platform, app, counts) VALUES (?1, ?2, ?3, ?4)").bind(date(ago), platform, app, JSON.stringify(counts)),
+    ]);
+  }
+
+  it("says who paired, how releases crash and why PCs ended", async () => {
+    await day(3, "android", "0.1.8", 400, { "people/paired": 1 });
+    await day(8, "android", "0.1.8", 400, { "people/paired": 50, "people/unreached": 40 });
+    await day(1, "android", "0.1.8", 500, { "people/paired": 60, "people/unreached": 20, "people/both": 12, "crash/ok": 1, "pairing/no_answer": 30, "pairing/unreachable": 4 });
+    await day(1, "windows", "0.1.8", 90, { "unclean_exit/ok": 3, "unclean_exit/shutdown": 70 });
+    const html = await (await stats(key)).text();
+    expect(html).toContain("<b>60</b> paired <em>▲ 20% in a week</em>");
+    expect(html).toContain("<b>20</b> couldn't reach a PC <em>▼ 50% in a week</em>");
+    expect(html).toContain("12 of them paired the same day");
+    expect(html).toContain("on 0.1.8");
+    expect(html).toContain("<td>In all</td><td>34</td>");
+    expect(html).toContain("<td>PC shut down, restarted or signed out</td><td>70</td><td>0</td><td>0</td>");
+  });
+
+  it("says nothing about how a version with fewer than 50 devices did", async () => {
+    for (const ago of [1, 2, 3]) await day(ago, "android", "0.1.8", 49, { "people/unreached": 1, "crash/ok": 7 });
+    const html = await (await stats(key)).text();
+    expect(html).not.toContain("couldn't reach a PC <em>");
+    expect(html).not.toContain("of them paired the same day");
+    expect(html).not.toContain("on 0.1.8");
+    expect(html).toContain("<h2>How each version did, last 7 days</h2><p class=\"none\">Nothing yet.</p>");
   });
 });
