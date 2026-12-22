@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -14,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -85,6 +85,7 @@ internal fun PcVolumeSlider(
     onSet: (Int) -> Unit,
     modifier: Modifier = Modifier,
     live: Boolean = true,
+    colors: SliderColors = SliderDefaults.colors(),
 ) {
     val label = stringResource(R.string.pc_audio_volume)
     Slider(
@@ -98,6 +99,7 @@ internal fun PcVolumeSlider(
             if (!live && level != null) onSet(level)
         },
         valueRange = 0f..100f,
-        modifier = modifier.heightIn(min = 40.dp).semantics { contentDescription = label },
+        colors = colors,
+        modifier = modifier.semantics { contentDescription = label },
     )
 }

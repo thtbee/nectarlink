@@ -64,8 +64,8 @@ import org.json.JSONObject
  * What's new (#461), as on the PC: the changes since the last look, one short
  * line each, read from the changelog this build was made from, in Chinese where
  * it's translated (the core does that, and keeps what was seen). It never opens
- * by itself; a dot on Home's menu says an update brought something new, and
- * opening it clears the dot.
+ * by itself; a dot on Home's What's new button says an update brought something
+ * new, and opening it clears the dot.
  */
 internal object WhatsNew {
     private const val PREFS = "whats_new"

@@ -3,14 +3,16 @@ package app.nectarlink.android.ui.home
 
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -45,9 +47,6 @@ internal fun LazyListScope.homeCardsList(
      * opens, those under it move with its edge: a spring of their own would leave a hole.
      */
     slides: Boolean,
-    /** The card opened while arranging, or null. */
-    openedCardId: String?,
-    onToggleOpened: (cardId: String) -> Unit,
     soundPcs: List<PcSound>,
     soundOnPcId: String?,
     soundOnPcName: String?,
@@ -124,11 +123,11 @@ internal fun LazyListScope.homeCardsList(
         val headerAction: (@Composable () -> Unit)? = when (entry.id) {
             HomeCardIds.LOCAL_SEND -> {
                 {
-                    IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(48.dp)) {
+                    IconButton(onClick = onRefreshLocalSend, modifier = Modifier.size(28.dp)) {
                         Icon(
                             painterResource(NectarIcons.Refresh),
                             contentDescription = stringResource(R.string.action_refresh),
-                            modifier = Modifier.size(NectarIconSize.Md),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }
@@ -148,8 +147,15 @@ internal fun LazyListScope.homeCardsList(
             }
             HomeCardIds.TIMELINE -> {
                 {
-                    TextButton(onClick = onOpenTimeline, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                        Text(stringResource(R.string.home_card_view_all))
+                    TextButton(
+                        onClick = onOpenTimeline,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = 28.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.home_card_view_all),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
                 }
             }
@@ -198,21 +204,14 @@ internal fun LazyListScope.homeCardsList(
                 null
             },
             onEnterEdit = onEnterEdit,
-            opened = editing && openedCardId == entry.id,
-            onToggleOpened = { onToggleOpened(entry.id) },
             modifier = itemAnimModifier,
         ) {
             when (entry.id) {
-                HomeCardIds.PC -> PcHeroCardBody(
+                HomeCardIds.PC -> PcDeviceCardBody(
                     device = device,
                     size = entry.size,
-                    items = entry.items.orEmpty(),
-                    ringing = device.id in ui.devices.ringingDevices,
-                    actions = pcActions,
                     onWake = onWake,
                     onSetReconnect = onSetReconnect,
-                    onChooseItems = { onChooseItems(entry.id) },
-                    onEnterEdit = onEnterEdit,
                 )
                 HomeCardIds.PEER -> PeerDeviceCardBody(
                     device = device,

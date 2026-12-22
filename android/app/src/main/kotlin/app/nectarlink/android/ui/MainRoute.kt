@@ -4,6 +4,7 @@ package app.nectarlink.android.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.service.ConnectionService
+import app.nectarlink.android.ui.home.homePageColor
 import app.nectarlink.android.ui.kit.NectarSnackbarHost
 import app.nectarlink.android.ui.settings.SettingsScreen
 import app.nectarlink.android.ui.theme.Appearance
@@ -94,6 +97,14 @@ internal fun MainRoute(
     val selectTab: (Tab) -> Unit = { picked ->
         if (picked == Tab.Settings && nav.tab == Tab.Settings) nav.settingsReselect++ else nav.tab = picked
     }
+    // Home's page can have a tone of its own (HomeLook): it comes and goes with the tab.
+    val sharedPage = MaterialTheme.colorScheme.background
+    val homePage = homePageColor()
+    val page by animateColorAsState(
+        targetValue = if (nav.tab == Tab.Home) homePage else sharedPage,
+        animationSpec = Motion.orSnap(reducedMotion, Motion.fade()),
+        label = "main_page",
+    )
     Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
         if (atSide) {
             SideRail(
@@ -106,7 +117,8 @@ internal fun MainRoute(
         }
         Scaffold(
             modifier = Modifier.weight(1f),
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            // Where Home's is the same, the window's own background stays in sight.
+            containerColor = if (homePage == sharedPage) androidx.compose.ui.graphics.Color.Transparent else page,
             snackbarHost = { NectarSnackbarHost(snackbar) },
             bottomBar = {
                 androidx.compose.animation.AnimatedVisibility(
@@ -200,7 +212,7 @@ internal fun MainRoute(
                     enter = if (reducedMotion) EnterTransition.None else fadeIn(Motion.fade()),
                     exit = if (reducedMotion) ExitTransition.None else fadeOut(Motion.fade(Motion.FAST)),
                     modifier = Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom),
-                ) { DockFade() }
+                ) { DockFade(page) }
             }
         }
     }

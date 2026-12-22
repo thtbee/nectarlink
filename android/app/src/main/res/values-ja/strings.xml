@@ -198,6 +198,8 @@
     <string name="transfer_done_of">%1$s / %2$s</string>
     <string name="transfer_left_seconds">約 %1$d 秒</string>
     <string name="transfer_left_minutes">約 %1$d 分</string>
+    <string name="transfer_pause">一時停止</string>
+    <string name="transfer_resume">再開</string>
     <string name="transfer_pause_named">%1$s を一時停止</string>
     <string name="transfer_resume_named">%1$s を再開</string>
     <string name="transfer_cancel_named">%1$s をキャンセル</string>
@@ -1350,10 +1352,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">ファイルを送信</string>
     <string name="guide_files_summary">Wi-Fi、イーサネット、USB で、スマートフォンとPCの間でファイルやフォルダーを送れます。一時停止と再開もできます。</string>
-    <string name="guide_files_where">ホーム › PCのカード › ファイルを送信、ホーム › ファイルとチャット</string>
+    <string name="guide_files_where">ホーム › 送信</string>
     <string name="guide_files_needs">ペアリング済みのPC</string>
     <string name="guide_files_need_1">ペアリング済みのPC。オフラインの場合、ファイルは最大7日間待機します。</string>
-    <string name="guide_files_phone_1">ホーム画面で、PC のカードにある「ファイルを送信」、または「ファイルとチャット」の「フォルダーを送信」をタップします。</string>
+    <string name="guide_files_phone_1">ホーム画面で「送信」の「ファイルを送信」または「フォルダーを送信」をタップします。</string>
     <string name="guide_files_phone_2">ホームの「転送」カードで、転送を一時停止、再開、キャンセルできます。</string>
     <string name="guide_files_pc_1">PCの NectarLink のウィンドウまたは Shelf にファイルをドラッグします。</string>
     <string name="guide_files_opt_1">ファイルを送信 / フォルダーを送信：選んだファイル、またはフォルダーとその中身すべてを送信します。</string>
@@ -1405,10 +1407,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">PCのファイル</string>
     <string name="guide_pc_files_summary">PCが共有しているフォルダーを見て、ファイルをダウンロードできます。</string>
-    <string name="guide_pc_files_where">ホーム › ファイルとチャット › PCのファイル</string>
+    <string name="guide_pc_files_where">ホーム › 送信 › PCのファイルを閲覧する</string>
     <string name="guide_pc_files_needs">このスマートフォンとフォルダーを共有しているオンラインのPC</string>
     <string name="guide_pc_files_need_1">フォルダーを共有するオンラインのペアリング済みPC（ポケットの中のPC）。</string>
-    <string name="guide_pc_files_phone_1">ホーム画面で「ファイルとチャット」の「PCのファイル」をタップし、ダウンロードするファイルをタップします。</string>
+    <string name="guide_pc_files_phone_1">ホーム画面で「送信」の「PCのファイルを閲覧する」をタップし、ダウンロードするファイルをタップします。</string>
     <string name="guide_pc_files_pc_1">PCの NectarLink で 設定 › ファイル を開き、「ポケットの中のPC」と、このスマートフォンの「このPCのフォルダーを見る」をオンにしてください。</string>
     <string name="guide_pc_files_opt_1">PCのファイル：フォルダーをタップして開くか、ファイルをタップしてダウンロードします。</string>
     <string name="guide_pc_files_privacy">参照とダウンロードはできますが、PCの内容は変更できません。</string>
@@ -1480,10 +1482,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">スマートフォンをウェブカメラとして使用する</string>
     <string name="guide_webcam_summary">スマートフォンの前面または背面カメラを、最大4K/60fpsでPCにストリーミングできます。</string>
-    <string name="guide_webcam_where">ホーム › このスマートフォンの使い方 › ウェブカメラ</string>
+    <string name="guide_webcam_where">ホーム › 操作 › ウェブカメラ</string>
     <string name="guide_webcam_needs">カメラ権限、オンラインのペアリング済みPC</string>
     <string name="guide_webcam_need_1">Androidでのカメラ権限と、オンラインでペアリング済みのPC。</string>
-    <string name="guide_webcam_phone_1">ホーム画面で「このスマートフォンの使い方」の「ウェブカメラ」をタップし、解像度とレンズを選択して、「ウェブカメラを起動」をタップします。</string>
+    <string name="guide_webcam_phone_1">ホーム画面で「操作」の「ウェブカメラ」をタップし、解像度とレンズを選択して、「ウェブカメラを起動」をタップします。</string>
     <string name="guide_webcam_pc_1">ビデオ通話のカメラに NectarLink Webcam を選ぶか、PCの NectarLink で映像を見られます。</string>
     <string name="guide_webcam_opt_1">カメラを切り替え / ライト / ズーム / 解像度（720p、1080p、4K）：ウェブカメラの動作中に変更できます。</string>
     <string name="guide_webcam_privacy">ユーザーに知らせずひそかに起動することはなく、ストリーミング中は通知が表示され続けます。</string>
@@ -1504,10 +1506,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">ボイスレコーダー</string>
     <string name="guide_recorder_summary">タイムスタンプ付きの音声メモを録音してPCに送信でき、オフラインでの自動キューイングにも対応しています。</string>
-    <string name="guide_recorder_where">ホーム › このスマートフォンの使い方 › 録音</string>
+    <string name="guide_recorder_where">ホーム › システムと電源 › 録音</string>
     <string name="guide_recorder_needs">マイク権限、ペアリング済みPC</string>
     <string name="guide_recorder_need_1">Androidでのマイク権限、およびペアリング済みのPC。</string>
-    <string name="guide_recorder_phone_1">ホーム画面で「このスマートフォンの使い方」の「録音」をタップし、「録音開始」をタップします。</string>
+    <string name="guide_recorder_phone_1">ホーム画面で「システムと電源」の「録音」をタップし、「録音開始」をタップします。</string>
     <string name="guide_recorder_phone_2">「マーカーを追加」をタップすると、その時点に印を付けられます。「送信」をタップすると、録音がPCに送られます。</string>
     <string name="guide_recorder_pc_1">完了した録音データは、PCの「ダウンロード」フォルダーと Timeline に保存されます。</string>
     <string name="guide_recorder_opt_1">マーカー追加 / 再送信 / 削除：マーカーと保存済みの録音を管理します。</string>
@@ -1517,10 +1519,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PCの操作</string>
     <string name="guide_remote_summary">スマートフォンを、PCのタッチパッド、キーボード、音声入力用マイク、エアマウス、またはプレゼンテーション用リモコンとしてご利用いただけます。</string>
-    <string name="guide_remote_where">ホーム › PCのカード › PCの操作</string>
+    <string name="guide_remote_where">ホーム › 操作 › PCの操作</string>
     <string name="guide_remote_needs">オンラインのペアリング済みのPCでリモート操作が可能</string>
     <string name="guide_remote_need_1">このスマートフォンで操作可能な、オンラインのペアリング済みのPC。</string>
-    <string name="guide_remote_phone_1">ホーム画面で、PC のカードにある「PCの操作」をタップします。</string>
+    <string name="guide_remote_phone_1">ホーム画面で「操作」の「PCの操作」をタップします。</string>
     <string name="guide_remote_phone_2">タッチパッド、エアマウス、スライド、画面、キーボードを切り替えます。</string>
     <string name="guide_remote_pc_1">指示が表示されたら、PCでのリモート操作を許可してください。</string>
     <string name="guide_remote_opt_1">タッチパッドの速度：「設定」›「画面と操作」で感度を調整できます。</string>
@@ -1555,10 +1557,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">スマートフォンを、ショートカットタイルやメディアキー、音量スライダー、PCシステムのリアルタイムゲージが並ぶグリッドとして活用できます。</string>
-    <string name="guide_deck_where">ホーム › このスマートフォンの使い方 › Deck</string>
+    <string name="guide_deck_where">ホーム › 操作 › Deck</string>
     <string name="guide_deck_needs">オンラインのペアリング済みのPC</string>
     <string name="guide_deck_need_1">オンラインのペアリング済みPC。</string>
-    <string name="guide_deck_phone_1">ホーム画面で「このスマートフォンの使い方」の「Deck」をタップし、任意のタイルをタップしてそのアクションを実行します。</string>
+    <string name="guide_deck_phone_1">ホーム画面で「操作」の「Deck」をタップし、任意のタイルをタップしてそのアクションを実行します。</string>
     <string name="guide_deck_pc_1">PC版NectarLinkで、Deck のページやタイルをカスタマイズできます。</string>
     <string name="guide_deck_opt_1">全画面表示：Deck のグリッドをスマートフォンの画面に拡大表示します。</string>
     <string name="guide_deck_privacy">Deck のレイアウトやシステム統計情報は、スマートフォンとペアリング済みのPC間で共有されます。</string>
@@ -1567,10 +1569,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">デスクモード</string>
     <string name="guide_desk_summary">PCとの接続状態のリアルタイム表示、メディア操作、クイックアクションを備えた常時表示OLEDデスククロック。</string>
-    <string name="guide_desk_where">ホーム › このスマートフォンの使い方 › デスク時計</string>
+    <string name="guide_desk_where">ホーム › 操作 › デスク時計</string>
     <string name="guide_desk_needs">ペアリング済みのPC</string>
     <string name="guide_desk_need_1">ペアリング済みのPC。</string>
-    <string name="guide_desk_phone_1">ホーム画面で「このスマートフォンの使い方」の「デスク時計」をタップし、スマートフォンをスタンドや充電器に置いてください。</string>
+    <string name="guide_desk_phone_1">ホーム画面で「操作」の「デスク時計」をタップし、スマートフォンをスタンドや充電器に置いてください。</string>
     <string name="guide_desk_pc_1">PCのメディア再生やステータス更新が、デスクモードのディスプレイにリアルタイムで表示されます。</string>
     <string name="guide_desk_opt_1">OLED焼き付き防止：定期的にレイアウトピクセルを移動させ、OLED画面を保護します。</string>
     <string name="guide_desk_privacy">PCのリアルタイム状態をスマートフォン上でローカルに表示します。</string>
@@ -1579,11 +1581,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">PCを起動</string>
     <string name="guide_wake_summary">Wake-on-LANを使用して、ローカルネットワーク経由でペアリング済みのスリープ状態のPCを起動します。</string>
-    <string name="guide_wake_where">ホーム › PCのカード › PCを起動</string>
+    <string name="guide_wake_where">ホーム › PCのカード › 起動</string>
     <string name="guide_wake_needs">BIOSおよびネットワーク アダプターでWake-on-LANを有効にしたペアリング済みPC</string>
     <string name="guide_wake_need_1">NectarLinkがMACアドレスを認識できるよう、ペアリング済みのPCとLAN経由で少なくとも1回接続していること。</string>
     <string name="guide_wake_need_2">Windowsのネットワーク アダプター設定およびBIOS/UEFIでWake-on-LANが有効になっていること。</string>
-    <string name="guide_wake_phone_1">PC がオフラインのときは、ホーム画面のカードにある「PCを起動」をタップしてください。</string>
+    <string name="guide_wake_phone_1">PC がオフラインのときは、ホーム画面のカードにある「起動」をタップしてください。</string>
     <string name="guide_wake_pc_1">デバイス マネージャーで、ネットワーク アダプターの Wake on Magic Packet をオンにします。</string>
     <string name="guide_wake_opt_1">起動：ローカルネットワーク上でWake-on-LANパケットを送信します。</string>
     <string name="guide_wake_privacy">前回の認証済みLANセッションで取得したMACアドレスを使用します。</string>
@@ -1597,7 +1599,7 @@
     <string name="guide_quick_need_1">PCを鳴らす、PCのロック、スリープ、およびスマートフォンのライトは、追加の権限なしで動作します。</string>
     <string name="guide_quick_need_2">サイレント モードとマナーモードには、サイレント モードへのアクセスが必要です。</string>
     <string name="guide_quick_need_3">スマートフォンの輝度制御には、画面の明るさに関する権限または Elevated が必要です。</string>
-    <string name="guide_quick_phone_1">ホーム画面の「PCをロック」「PCのロックを解除」「電源」や、「ファイルとチャット」の「PCを鳴らす」を使用するか、「PCの概要」または「クイックアクション」ウィジェットを追加してください。</string>
+    <string name="guide_quick_phone_1">ホーム画面の「PCを鳴らす」「PCをロック」「PCのロックを解除」「スリープ」を使用するか、「PCの概要」または「クイックアクション」ウィジェットを追加してください。</string>
     <string name="guide_quick_pc_1">PCのホームから、このスマートフォンのサイレント モード、着信音、ライト、音量、明るさを変更できます。</string>
     <string name="guide_quick_opt_1">サイレント モード / 画面の明るさ：設定 › 画面と操作 で許可します。</string>
     <string name="guide_quick_privacy">ペアリング済みのデバイスだけが、暗号化された接続で操作できます。</string>
@@ -1660,6 +1662,8 @@
     <string name="home_no_pc_body">Windows、Mac、または Linux PC で NectarLink を開き、ここでペアリングしてください。</string>
     <string name="home_pair_pc">PCをペアリング</string>
     <string name="home_pair_device">デバイスをペアリング</string>
+    <string name="action_browse_pc_files">PCのファイルを閲覧する</string>
+    <string name="home_guide_title">ガイド</string>
     <string name="device_paired_on">ペアリング日: %1$s</string>
     <string name="core_failed_title">NectarLinkを起動できませんでした</string>
     <string name="core_failed_text">アプリを閉じて、もう一度開いてください。解決しない場合は、スマートフォンを再起動してください。ペアリングと履歴は保持されます。</string>
@@ -2165,6 +2169,8 @@
     <string name="home_size_large">大</string>
     <string name="home_make_smaller">小さくする</string>
     <string name="home_make_larger">大きくする</string>
+    <string name="home_move_up">上へ移動</string>
+    <string name="home_move_down">下へ移動</string>
     <string name="home_hide">非表示</string>
     <string name="home_move_card_up">%1$s を上へ移動</string>
     <string name="home_move_card_down">%1$s を下へ移動</string>
@@ -2179,25 +2185,17 @@
     <string name="home_gallery_on_home">ホームに表示中</string>
     <string name="home_gallery_all_added">すべてのカードがすでにホームにあります。</string>
     <string name="home_card_new">新着</string>
-    <string name="home_card_desc_pc">PC と、よく使う操作: PCの操作、ファイルを送信、クリップボードを送信。</string>
-    <string name="home_pc_options">%1$sのオプション</string>
-    <string name="home_wake_pc">PCを起動</string>
-    <string name="home_send_later">後で送信</string>
-    <string name="home_tile_pc_files">PCのファイル</string>
-    <string name="home_tile_power">電源</string>
-    <string name="home_status_battery">バッテリー %1$d%%</string>
-    <string name="home_status_battery_charging">バッテリー %1$d%%、充電中</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">デバイス</string>
-    <string name="home_card_control">このスマートフォンの使い方</string>
-    <string name="home_card_send">ファイルとチャット</string>
+    <string name="home_card_control">操作</string>
+    <string name="home_card_send">送信</string>
     <string name="home_card_sound">サウンド</string>
     <string name="home_card_system_power">システムと電源</string>
     <string name="home_card_desc_now_playing">再生・一時停止と再生先の切り替え。</string>
-    <string name="home_card_desc_control">PC 用の Deck、デスク時計、ウェブカメラ、レコーダー。</string>
-    <string name="home_card_desc_send">フォルダーの送信、PC のファイルの閲覧、チャット、PC を鳴らす。</string>
+    <string name="home_card_desc_control">PC 操作、Deck、デスク時計、ウェブカメラ。</string>
+    <string name="home_card_desc_send">ファイル、フォルダー、クリップボード、PC ファイル参照、チャット。</string>
     <string name="home_card_desc_sound">スマートフォンをスピーカーとして使用、マイク、PC 音量。</string>
-    <string name="home_card_desc_system_power">Wi-Fi、Bluetooth、ロック、ロック解除、電源。</string>
+    <string name="home_card_desc_system_power">Wi-Fi、Bluetooth、音声メモ、PC を鳴らす、ロックと電源。</string>
     <string name="home_card_desc_localsend">近くの LocalSend デバイスにファイルを送信。</string>
     <string name="home_card_desc_clipboard">どちらかのデバイスでコピーした履歴。</string>
     <string name="home_card_desc_timeline">最近デバイス間でやり取りした項目。</string>

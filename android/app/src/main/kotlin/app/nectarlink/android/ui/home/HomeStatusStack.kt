@@ -7,18 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import app.nectarlink.android.ui.kit.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import app.nectarlink.android.ui.kit.OutlinedButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,8 +37,6 @@ import app.nectarlink.android.proximity.allowOnceText
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
-import app.nectarlink.android.ui.kit.TextButton
-import app.nectarlink.android.ui.kit.nectarCard
 import app.nectarlink.android.usb.AdbState
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamSession
@@ -275,25 +272,20 @@ internal fun LazyListScope.homeStatusStack(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RequestCard(title: String, text: String, acceptLabel: String, onAccept: () -> Unit, onDecline: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .nectarCard(color = MaterialTheme.colorScheme.secondaryContainer)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAccept) { Text(acceptLabel) }
-                TextButton(
-                    onClick = onDecline,
-                    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-                ) { Text(stringResource(R.string.action_not_now)) }
+                OutlinedButton(onClick = onDecline) { Text(stringResource(R.string.action_not_now)) }
             }
         }
     }

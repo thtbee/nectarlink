@@ -2,16 +2,15 @@
 package app.nectarlink.android.ui.home
 
 import android.net.Uri
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,16 +19,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import app.nectarlink.android.clipboard.looksSecret
 import app.nectarlink.android.core.CapabilityIds
-import app.nectarlink.android.ui.kit.Button
-import app.nectarlink.android.ui.kit.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import app.nectarlink.android.ui.kit.OutlinedButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,7 +54,6 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.kit.panelRadius
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.ClipboardItemKind
 import app.nectarlink.core.DeviceKind
@@ -64,8 +61,8 @@ import app.nectarlink.core.LocalSendPeer
 import app.nectarlink.core.TimelineEntry
 
 /**
- * A PC card made of actions (Control, Send): the ticked ones as tiles, in their order. Any
- * action can sit on either card, so one that moved to the PC's own card can be ticked back.
+ * A PC card made of actions: Control (Control PC, Deck, Desk clock, Webcam) and Send (files, a
+ * folder, the clipboard, the PC's files, Chat), the ticked ones in their order.
  */
 @Composable
 internal fun PcActionsCardBody(
@@ -122,6 +119,11 @@ internal fun SoundCardBody(
         if (deckState != null) {
             PcVolumeRow(
                 deckState = deckState,
+                ink = MaterialTheme.colorScheme.onSurface,
+                sliderColors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                ),
                 onSetPcAudio = { volume, muted -> onSetPcAudio(device.id, volume, muted) },
             )
         } else if (phoneSoundButton) {
@@ -146,6 +148,7 @@ internal fun SoundCardBody(
                 pcId = device.id,
                 pcName = device.name,
                 deckState = deckState,
+                ink = MaterialTheme.colorScheme.onSurface,
                 onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
                 micAvailable = micOn || device.has("media.phone_mic"),
                 micOn = micOn,
@@ -169,8 +172,9 @@ internal fun SoundCardBody(
 }
 
 /**
- * System & power card: Wi-Fi and Bluetooth as switches, and Unlock, Lock, Power and whatever else
- * was ticked. It shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
+ * System & power card: Wi-Fi/Bluetooth radios, Record, Ring PC, Unlock, Lock, Sleep, Hibernate,
+ * Shutdown, Restart, Screen off. Supports S (icon row), M (full layout), and Choose item
+ * filtering/order: it shows the ticked items this PC can do ([systemPowerShown]), in the chosen order.
  */
 @Composable
 internal fun SystemPowerCardBody(
@@ -193,8 +197,9 @@ internal fun SystemPowerCardBody(
         val after = (if (radiosAt < 0) emptyList() else shown.drop(radiosAt + 1)).mapNotNull { tile(it) }
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ActionTiles(tiles = before, size = size)
-            // Named, so at Small too: an icon alone wouldn't say which is on.
-            if (radiosAt >= 0) {
+            // At Small only when there's nothing else: a row of icons has no place for named switches.
+            val noTiles = before.isEmpty() && after.isEmpty()
+            if (radiosAt >= 0 && (size == CardSize.M || noTiles)) {
                 PcRadioSwitches(
                     pcName = device.name,
                     state = device.deckState,
@@ -359,7 +364,10 @@ internal fun LocalSendCardBody(
     }
 }
 
-/** The last thing copied, with a way to see it when it looks secret. A tap opens the history. */
+/**
+ * Clipboard history card body inside [HomeCardFrame] supporting S (one-row strip) and M. Copied
+ * text that looks private stays hidden until it's shown. A tap opens the history.
+ */
 @Composable
 internal fun ClipboardCardBody(
     size: CardSize,
@@ -371,38 +379,77 @@ internal fun ClipboardCardBody(
         EmptyRow(stringResource(R.string.clipboard_history_empty), onOpen)
         return
     }
-    val context = LocalContext.current
     val hidden = remember(latest.id, latest.text) {
         latest.kind == ClipboardItemKind.TEXT && looksSecret(latest.text)
     }
     var revealed by remember(latest.id) { mutableStateOf(false) }
-    val text = when {
+    val preview = when {
         latest.kind == ClipboardItemKind.IMAGE -> stringResource(R.string.clipboard_history_image)
         hidden && !revealed -> stringResource(R.string.clip_hidden)
         else -> latest.text
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        HistoryRow(
-            icon = NectarIcons.Clipboard,
-            title = text,
-            meta = if (size == CardSize.S) {
-                null
-            } else {
-                "${clipDirection(latest.incoming, latest.deviceName)} · ${shortWhen(context, latest.timestamp)}"
-            },
-            titleLines = if (size == CardSize.S) 1 else 2,
-            onClick = onOpen,
-            modifier = Modifier.weight(1f),
+
+    if (size == CardSize.S) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(NectarIcons.Clipboard),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(NectarIconSize.Md),
+            )
+            Text(
+                text = preview,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onOpen),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = preview,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (hidden) {
-            TextButton(onClick = { revealed = !revealed }) {
-                Text(stringResource(if (revealed) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    onClick = { revealed = !revealed },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier.heightIn(min = 28.dp),
+                ) {
+                    Text(
+                        stringResource(if (revealed) R.string.clipboard_preview_hide else R.string.clipboard_preview_reveal),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
     }
 }
 
-/** The latest things that moved between the devices: one at Small, three at Medium. */
+/**
+ * Timeline card body inside [HomeCardFrame] supporting S (one item) and M (recent items). A tap
+ * opens the Timeline; on copied text that looks private the first one shows it.
+ */
 @Composable
 internal fun TimelineCardBody(
     size: CardSize,
@@ -413,24 +460,46 @@ internal fun TimelineCardBody(
         EmptyRow(stringResource(R.string.timeline_empty), onOpen)
         return
     }
-    val context = LocalContext.current
+    // The gap between two entries belongs to them, so every tap on the card does something.
+    val shown = entries.take(if (size == CardSize.S) 1 else 3)
     Column(modifier = Modifier.fillMaxWidth()) {
-        entries.take(if (size == CardSize.S) 1 else 3).forEach { entry ->
+        shown.forEachIndexed { index, entry ->
             val hidden = remember(entry.id, entry.title, entry.detail) { isSecretEntry(entry) }
             var revealed by remember(entry.id) { mutableStateOf(false) }
             val concealed = hidden && !revealed
-            HistoryRow(
-                icon = timelineIcon(entry),
-                title = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
-                meta = listOfNotNull(
-                    clipDirection(entry.incoming, entry.deviceName),
-                    shortWhen(context, entry.timestamp),
-                    entry.sizeBytes.toLong().takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-                    if (concealed) stringResource(R.string.clip_hidden_hint) else null,
-                ).joinToString(" · "),
-                titleLines = 1,
-                onClick = { if (concealed) revealed = true else onOpen() },
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { if (concealed) revealed = true else onOpen() }
+                    .padding(top = if (index == 0) 0.dp else 4.dp, bottom = if (index == shown.lastIndex) 0.dp else 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(timelineIcon(entry)),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(NectarIconSize.Md),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = listOfNotNull(
+                            clipDirection(entry.incoming, entry.deviceName),
+                            if (concealed) stringResource(R.string.clip_hidden_hint) else null,
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -439,58 +508,13 @@ internal fun TimelineCardBody(
 private fun EmptyRow(text: String, onOpen: () -> Unit) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onOpen)
-            .heightIn(min = 48.dp)
-            .wrapContentHeight(Alignment.CenterVertically),
-    )
-}
-
-@Composable
-private fun HistoryRow(
-    @DrawableRes icon: Int,
-    title: String,
-    meta: String?,
-    titleLines: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(NectarIconSize.Md),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = titleLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (meta != null) {
-                Text(
-                    text = meta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    )
 }
 
 /** Calm empty state shown under the PC/Device card when every hideable card is hidden. */
@@ -503,14 +527,13 @@ internal fun EmptyHomeCard(
     modifier: Modifier = Modifier,
 ) {
     val outlineColor = MaterialTheme.colorScheme.outlineVariant
-    val corner = panelRadius()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .drawWithCache {
                 val strokePx = 1.5.dp.toPx()
                 val half = strokePx * 0.5f
-                val radius = corner.toPx()
+                val radius = HOME_CARD_RADIUS.toPx()
                 val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
                 val stroke = Stroke(width = strokePx, pathEffect = dash)
                 onDrawBehind {

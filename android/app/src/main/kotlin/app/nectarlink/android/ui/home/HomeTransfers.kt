@@ -16,32 +16,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
-import app.nectarlink.android.ui.chat.AttachmentLook
-import app.nectarlink.android.ui.chat.lookOfFile
-import app.nectarlink.android.ui.icons.NectarIconSize
-import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import app.nectarlink.android.ui.kit.OutlinedButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,8 +43,10 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.isFinished
 import app.nectarlink.android.files.transferTitle
-import app.nectarlink.android.ui.kit.tileColor
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
+import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.core.Link
 import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
@@ -68,10 +63,37 @@ internal fun TransfersCard(
     /** Takes the finished ones off the card; the card goes once nothing is left. */
     onClearFinished: () -> Unit = {},
 ) {
-    TitledCard(
-        title = stringResource(R.string.transfers_title),
-        action = { TransfersClearButton(live = live, onClearFinished = onClearFinished) },
+    val isGlass = LocalGlassTheme.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassCard(
+                cornerRadius = HOME_CARD_RADIUS,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.surfaceContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
+            )
+            // Same insets and title as Home's cards, so the edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.transfers_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            // Its label ends on the card's inset edge, like the other cards' chevrons.
+            TransfersClearButton(live = live, onClearFinished = onClearFinished, modifier = Modifier.offset(x = 6.dp))
+        }
         TransferRows(
             live = live,
             limit = null,
@@ -94,10 +116,15 @@ internal fun TransfersClearButton(
     val clearDescription = stringResource(R.string.transfers_clear_description)
     TextButton(
         onClick = onClearFinished,
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = modifier.semantics { contentDescription = clearDescription },
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+        modifier = modifier
+            .heightIn(min = 28.dp)
+            .semantics { contentDescription = clearDescription },
     ) {
-        Text(stringResource(R.string.transfers_clear))
+        Text(
+            stringResource(R.string.transfers_clear),
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -136,8 +163,8 @@ internal fun TransferRows(
 }
 
 /**
- * One transfer. Its height stays the same while it runs: the name with its buttons, a bar across
- * the card and one line under it, whatever the numbers in it do.
+ * One transfer: its name, a bar and how far it is, with Pause and Cancel beside them (under them
+ * with large text). The line under the bar keeps its height while the numbers in it change.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -190,61 +217,44 @@ private fun TransferRow(
         }
     }
     val active = running || paused || waiting
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = if (active) 48.dp else 0.dp)) {
-            Icon(
-                painterResource(
-                    when (lookOfFile(title)) {
-                        AttachmentLook.Image -> NectarIcons.Camera
-                        AttachmentLook.Video -> NectarIcons.Videocam
-                        AttachmentLook.Audio -> NectarIcons.Music
-                        AttachmentLook.File -> NectarIcons.File
-                    },
-                ),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(NectarIconSize.Md),
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (active) {
-                TransferButton(
-                    icon = if (paused) NectarIcons.Play else NectarIcons.Pause,
-                    label = stringResource(if (paused) R.string.transfer_resume_named else R.string.transfer_pause_named, title),
-                    onClick = { if (paused) onResume(transfer.id) else onPause(transfer.id) },
-                )
-                TransferButton(
-                    icon = NectarIcons.Close,
-                    label = stringResource(R.string.transfer_cancel_named, title),
-                    onClick = { onCancel(transfer.id) },
-                    // Its cross ends on the card's inset edge.
-                    modifier = Modifier.offset(x = 14.dp),
+    val buttons: @Composable () -> Unit = {
+        val pauseLabel = stringResource(if (paused) R.string.transfer_resume_named else R.string.transfer_pause_named, title)
+        val cancelLabel = stringResource(R.string.transfer_cancel_named, title)
+        TextButton(
+            onClick = { if (paused) onResume(transfer.id) else onPause(transfer.id) },
+            modifier = Modifier.semantics { contentDescription = pauseLabel },
+        ) { Text(stringResource(if (paused) R.string.transfer_resume else R.string.transfer_pause)) }
+        TextButton(
+            onClick = { onCancel(transfer.id) },
+            modifier = Modifier.semantics { contentDescription = cancelLabel },
+        ) { Text(stringResource(R.string.action_cancel)) }
+    }
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                if (active) {
+                    Spacer(Modifier.height(6.dp))
+                    TransferBar(transfer, known, waiting || paused)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = if (running) 2 else 1,
+                    maxLines = if (running) 2 else 3,
+                    overflow = TextOverflow.Ellipsis,
+                    // Its end is said by itself; the numbers on the way aren't.
+                    modifier = if (active) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+            if (active && !largeText) buttons()
         }
-        if (active) TransferBar(transfer, known, waiting || paused)
-        Text(
-            detail,
-            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = if (active) 1 else 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(top = if (active) 6.dp else 2.dp)
-                // Its end is said by itself; the numbers on the way aren't.
-                .then(if (active) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
-        )
+        if (active && largeText) FlowRow { buttons() }
         if (status is TransferStatus.Requested) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { onAccept(transfer.id) }) { Text(stringResource(R.string.action_accept)) }
                 OutlinedButton(onClick = { onCancel(transfer.id) }) { Text(stringResource(R.string.action_decline)) }
             }
@@ -255,25 +265,19 @@ private fun TransferRow(
 /** How far it is, or, while nobody has said how much there is, a bar that only says it's going. */
 @Composable
 private fun TransferBar(transfer: Transfer, known: Boolean, quiet: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val color = scheme.primary.copy(alpha = if (quiet) 0.5f else 1f)
-    val bar = Modifier.fillMaxWidth().height(4.dp)
+    val alpha = if (quiet) 0.5f else 1f
+    val color = MaterialTheme.colorScheme.primary.copy(alpha = alpha)
+    val track = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = alpha)
+    val bar = Modifier.fillMaxWidth()
     when {
         known -> {
             val progress = (transfer.done.toDouble() / transfer.total.toDouble()).toFloat().coerceIn(0f, 1f)
-            LinearProgressIndicator(progress = { progress }, color = color, trackColor = tileColor(), drawStopIndicator = {}, modifier = bar)
+            LinearProgressIndicator(progress = { progress }, color = color, trackColor = track, modifier = bar)
         }
         // Nothing moves with reduced motion or while it waits: the line under it says what's going on.
         quiet || LocalReducedMotion.current ->
-            LinearProgressIndicator(progress = { 0f }, color = color, trackColor = tileColor(), drawStopIndicator = {}, modifier = bar.clearAndSetSemantics {})
-        else -> LinearProgressIndicator(color = color, trackColor = tileColor(), modifier = bar)
-    }
-}
-
-@Composable
-private fun TransferButton(icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
-        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(NectarIconSize.Md))
+            LinearProgressIndicator(progress = { 0f }, color = color, trackColor = track, modifier = bar.clearAndSetSemantics {})
+        else -> LinearProgressIndicator(color = color, trackColor = track, modifier = bar)
     }
 }
 

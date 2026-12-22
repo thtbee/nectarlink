@@ -199,6 +199,8 @@
     <string name="transfer_done_of">%1$s von %2$s</string>
     <string name="transfer_left_seconds">etwa %1$d Sek.</string>
     <string name="transfer_left_minutes">etwa %1$d Min.</string>
+    <string name="transfer_pause">Pause</string>
+    <string name="transfer_resume">Fortsetzen</string>
     <string name="transfer_pause_named">%1$s anhalten</string>
     <string name="transfer_resume_named">%1$s fortsetzen</string>
     <string name="transfer_cancel_named">%1$s abbrechen</string>
@@ -1359,10 +1361,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Dateien senden</string>
     <string name="guide_files_summary">Sende Dateien oder Ordner zwischen Telefon und PC über WLAN, Ethernet oder USB. Du kannst pausieren und fortsetzen.</string>
-    <string name="guide_files_where">Startseite › Karte deines PCs › Dateien senden und Startseite › Dateien und Chat</string>
+    <string name="guide_files_where">Startseite › Senden</string>
     <string name="guide_files_needs">Gekoppelter PC</string>
     <string name="guide_files_need_1">Gekoppelter PC. Ist er offline, warten Dateien bis zu 7 Tage.</string>
-    <string name="guide_files_phone_1">Tippe auf der Startseite auf der Karte deines PCs auf „Dateien senden“ oder unter „Dateien und Chat“ auf „Ordner senden“.</string>
+    <string name="guide_files_phone_1">Tippe auf der Startseite unter „Senden“ auf „Dateien senden“ oder „Ordner senden“.</string>
     <string name="guide_files_phone_2">Übertragungen auf der Startseite in der Karte „Übertragungen“ pausieren, fortsetzen oder abbrechen.</string>
     <string name="guide_files_pc_1">Zieh Dateien auf das NectarLink-Fenster oder dessen Shelf auf deinem PC.</string>
     <string name="guide_files_opt_1">Dateien senden / Ordner senden: Sendet die ausgewählten Dateien oder einen Ordner mit allem darin.</string>
@@ -1414,10 +1416,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">PC-Dateien</string>
     <string name="guide_pc_files_summary">Sieh dir die Ordner an, die dein PC freigibt, und lade Dateien daraus herunter.</string>
-    <string name="guide_pc_files_where">Startseite › Dateien und Chat › PC-Dateien</string>
+    <string name="guide_pc_files_where">Startseite › Senden › PC-Dateien durchsuchen</string>
     <string name="guide_pc_files_needs">Verbundener PC, der seine Ordner für dieses Telefon freigibt</string>
     <string name="guide_pc_files_need_1">Verbundener gekoppelter PC, der seine Ordner freigibt („Dein PC in deiner Tasche“).</string>
-    <string name="guide_pc_files_phone_1">Tippe auf der Startseite unter „Dateien und Chat“ auf „PC-Dateien“ und dann auf eine Datei, um sie herunterzuladen.</string>
+    <string name="guide_pc_files_phone_1">Tippe auf der Startseite unter „Senden“ auf „PC-Dateien durchsuchen“ und dann auf eine Datei, um sie herunterzuladen.</string>
     <string name="guide_pc_files_pc_1">Aktiviere in NectarLink auf deinem PC unter „Einstellungen › Dateien“ „Dein PC in deiner Tasche“ und dann „Ordner dieses PCs sehen“ für dieses Telefon.</string>
     <string name="guide_pc_files_opt_1">PC-Dateien: Tippe auf einen Ordner, um ihn zu öffnen, oder auf eine Datei, um sie herunterzuladen.</string>
     <string name="guide_pc_files_privacy">Du kannst ansehen und herunterladen, aber nichts auf dem PC ändern.</string>
@@ -1489,10 +1491,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon als Webcam</string>
     <string name="guide_webcam_summary">Streame die Front- oder Rückkamera deines Telefons mit bis zu 4K oder 60 fps an deinen PC.</string>
-    <string name="guide_webcam_where">Startseite › Dieses Telefon verwenden als › Webcam</string>
+    <string name="guide_webcam_where">Startseite › Steuerung › Webcam</string>
     <string name="guide_webcam_needs">Kameraberechtigung, verbundener gekoppelter PC</string>
     <string name="guide_webcam_need_1">Kameraberechtigung unter Android und ein verbundener gekoppelter PC.</string>
-    <string name="guide_webcam_phone_1">Tippe auf der Startseite unter „Dieses Telefon verwenden als“ auf „Webcam“, wähle Auflösung und Objektiv und tippe auf „Webcam starten“.</string>
+    <string name="guide_webcam_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Webcam“, wähle Auflösung und Objektiv und tippe auf „Webcam starten“.</string>
     <string name="guide_webcam_pc_1">Wähle in deinem Videoanruf NectarLink Webcam als Kamera aus oder sieh sie dir in NectarLink auf deinem PC an.</string>
     <string name="guide_webcam_opt_1">Kamera wechseln / Taschenlampe / Zoom / Auflösung (720p, 1080p, 4K): Ändere sie, während die Webcam läuft.</string>
     <string name="guide_webcam_privacy">Startet niemals heimlich im Hintergrund; zeigt während des Streamings eine laufende Benachrichtigung an.</string>
@@ -1513,10 +1515,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Sprachrekorder</string>
     <string name="guide_recorder_summary">Nimm Sprachnotizen mit Zeitmarken auf, um sie an deinen PC zu senden – inklusive automatischer Offline-Warteschlange.</string>
-    <string name="guide_recorder_where">Startseite › Dieses Telefon verwenden als › Aufnehmen</string>
+    <string name="guide_recorder_where">Startseite › System und Energie › Aufnehmen</string>
     <string name="guide_recorder_needs">Mikrofonberechtigung, gekoppelter PC</string>
     <string name="guide_recorder_need_1">Mikrofonberechtigung unter Android und ein gekoppelter PC.</string>
-    <string name="guide_recorder_phone_1">Tippe auf der Startseite unter „Dieses Telefon verwenden als“ auf „Aufnehmen“ und dann auf „Aufnahme starten“.</string>
+    <string name="guide_recorder_phone_1">Tippe auf der Startseite unter „System und Energie“ auf „Aufnehmen“ und dann auf „Aufnahme starten“.</string>
     <string name="guide_recorder_phone_2">Tippe auf „Markierung hinzufügen“, um einen Moment zu markieren. Die Aufnahme geht an deinen PC, wenn du auf „Senden“ tippst.</string>
     <string name="guide_recorder_pc_1">Abgeschlossene Aufnahmen landen im Downloads-Ordner deines PCs und in der Timeline.</string>
     <string name="guide_recorder_opt_1">Markierung setzen / Erneut senden / Löschen: Verwalte Markierungen und gespeicherte Aufnahmen.</string>
@@ -1526,10 +1528,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PC steuern</string>
     <string name="guide_remote_summary">Nutze dein Telefon als Touchpad, Tastatur, Diktiermikrofon, Air Mouse oder Präsentations-Fernbedienung für deinen PC.</string>
-    <string name="guide_remote_where">Startseite › Karte deines PCs › PC steuern</string>
+    <string name="guide_remote_where">Startseite › Steuerung › PC steuern</string>
     <string name="guide_remote_needs">Verbundener gekoppelter PC mit erlaubter Fernsteuerung</string>
     <string name="guide_remote_need_1">Verbundener gekoppelter PC, auf dem die Steuerung für dieses Telefon erlaubt ist.</string>
-    <string name="guide_remote_phone_1">Tippe auf der Startseite auf der Karte deines PCs auf „PC steuern“.</string>
+    <string name="guide_remote_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „PC steuern“.</string>
     <string name="guide_remote_phone_2">Wechsle zwischen Touchpad, Air-Maus, Folien, Bildschirm und Tastatur.</string>
     <string name="guide_remote_pc_1">Bestätige die Fernsteuerung auf deinem PC, wenn du dazu aufgefordert wirst.</string>
     <string name="guide_remote_opt_1">Touchpad-Geschwindigkeit: Passe die Empfindlichkeit unter Einstellungen › Bildschirm und Steuerung an.</string>
@@ -1564,10 +1566,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Nutze dein Telefon als Raster mit Kurzbefehl-Kacheln, Medientasten, Lautstärkereglern und Live-Systemanzeigen für deinen PC.</string>
-    <string name="guide_deck_where">Startseite › Dieses Telefon verwenden als › Deck</string>
+    <string name="guide_deck_where">Startseite › Steuerung › Deck</string>
     <string name="guide_deck_needs">Verbundener gekoppelter PC</string>
     <string name="guide_deck_need_1">Verbundener gekoppelter PC.</string>
-    <string name="guide_deck_phone_1">Tippe auf der Startseite unter „Dieses Telefon verwenden als“ auf „Deck“ und dann auf eine Kachel, um ihre Aktion auszulösen.</string>
+    <string name="guide_deck_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Deck“ und dann auf eine Kachel, um ihre Aktion auszulösen.</string>
     <string name="guide_deck_pc_1">Passe Deck-Seiten und -Kacheln in NectarLink auf deinem PC an.</string>
     <string name="guide_deck_opt_1">Vollbild: Erweitert das Deck-Raster über den gesamten Telefonbildschirm.</string>
     <string name="guide_deck_privacy">Deck-Layouts und Systemwerte bleiben ausschließlich zwischen deinem Telefon und deinem gekoppelten PC.</string>
@@ -1576,10 +1578,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tischmodus</string>
     <string name="guide_desk_summary">Always-on-OLED-Tischuhr mit Live-PC-Verbindungsstatus, Mediensteuerung und Schnellaktionen.</string>
-    <string name="guide_desk_where">Startseite › Dieses Telefon verwenden als › Tischuhr</string>
+    <string name="guide_desk_where">Startseite › Steuerung › Tischuhr</string>
     <string name="guide_desk_needs">Gekoppelter PC</string>
     <string name="guide_desk_need_1">Gekoppelter PC.</string>
-    <string name="guide_desk_phone_1">Tippe auf der Startseite unter „Dieses Telefon verwenden als“ auf „Tischuhr“ und stelle dein Telefon auf einen Ständer oder ein Ladegerät.</string>
+    <string name="guide_desk_phone_1">Tippe auf der Startseite unter „Steuerung“ auf „Tischuhr“ und stelle dein Telefon auf einen Ständer oder ein Ladegerät.</string>
     <string name="guide_desk_pc_1">Medienwiedergabe und Status deines PCs werden live auf dem Tischmodus-Bildschirm aktualisiert.</string>
     <string name="guide_desk_opt_1">OLED-Einbrennschutz: Verschiebt das Layout regelmäßig um wenige Pixel, um OLED-Bildschirme zu schonen.</string>
     <string name="guide_desk_privacy">Wird lokal auf deinem Telefon anhand des aktuellen PC-Status dargestellt.</string>
@@ -1588,11 +1590,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">PC aufwecken</string>
     <string name="guide_wake_summary">Wecke einen schlafenden gekoppelten PC über dein lokales Netzwerk per Wake-on-LAN auf.</string>
-    <string name="guide_wake_where">Startseite › Karte deines PCs › PC aufwecken</string>
+    <string name="guide_wake_where">Startseite › Karte deines PCs › Aufwecken</string>
     <string name="guide_wake_needs">Gekoppelter PC mit im BIOS und im Netzwerkadapter aktiviertem Wake-on-LAN</string>
     <string name="guide_wake_need_1">Gekoppelter PC, der mindestens einmal über das lokale Netzwerk verbunden war, damit NectarLink seine MAC-Adresse kennt.</string>
     <string name="guide_wake_need_2">Wake-on-LAN in den Windows-Netzwerkadaptereinstellungen und im BIOS/UEFI aktiviert.</string>
-    <string name="guide_wake_phone_1">Wenn dein PC offline ist, tippe auf der Startseite auf seiner Karte auf „PC aufwecken“.</string>
+    <string name="guide_wake_phone_1">Wenn dein PC offline ist, tippe auf der Startseite auf seiner Karte auf „Aufwecken“.</string>
     <string name="guide_wake_pc_1">Schalte „Wake on Magic Packet“ für den Netzwerkadapter im Geräte-Manager ein.</string>
     <string name="guide_wake_opt_1">Aufwecken: Sendet ein Wake-on-LAN-Paket im lokalen Netzwerk.</string>
     <string name="guide_wake_privacy">Verwendet die MAC-Adresse, die während einer früheren authentifizierten LAN-Sitzung gelernt wurde.</string>
@@ -1606,7 +1608,7 @@
     <string name="guide_quick_need_1">„PC anklingeln“, „PC sperren“, „Energiesparmodus“ und die Telefontaschenlampe funktionieren ohne zusätzliche Berechtigungen.</string>
     <string name="guide_quick_need_2">„Nicht stören“ und der Lautlos-Modus brauchen Zugriff auf „Nicht stören“.</string>
     <string name="guide_quick_need_3">Die Steuerung der Telefonhelligkeit erfordert die Berechtigung „Bildschirmhelligkeit“ oder Elevated.</string>
-    <string name="guide_quick_phone_1">Nutze „PC sperren“, „PC entsperren“ und „Ein/Aus“ auf der Startseite und „PC anklingeln“ unter „Dateien und Chat“ oder füge das Widget „PC auf einen Blick“ oder „Schnellaktionen“ hinzu.</string>
+    <string name="guide_quick_phone_1">Nutze „PC anklingeln“, „PC sperren“, „PC entsperren“ und „Energie sparen“ auf der Startseite oder füge das Widget „PC auf einen Blick“ oder „Schnellaktionen“ hinzu.</string>
     <string name="guide_quick_pc_1">Ändere „Nicht stören“, Klingelton, Taschenlampe, Lautstärke und Helligkeit dieses Telefons von der Startseite auf deinem PC aus.</string>
     <string name="guide_quick_opt_1">Nicht stören / Bildschirmhelligkeit: Erlaube sie in Einstellungen › Bildschirm und Steuerung.</string>
     <string name="guide_quick_privacy">Das können nur deine gekoppelten Geräte, über eine verschlüsselte Verbindung.</string>
@@ -1669,6 +1671,8 @@
     <string name="home_no_pc_body">Öffne NectarLink auf deinem Windows-, Mac- oder Linux-PC und kopple ihn dann hier.</string>
     <string name="home_pair_pc">PC koppeln</string>
     <string name="home_pair_device">Gerät koppeln</string>
+    <string name="action_browse_pc_files">PC-Dateien durchsuchen</string>
+    <string name="home_guide_title">Anleitung</string>
     <string name="device_paired_on">gekoppelt %1$s</string>
     <string name="core_failed_title">NectarLink konnte nicht gestartet werden</string>
     <string name="core_failed_text">Schließe die App und öffne sie wieder. Wenn das nicht hilft, starte dein Telefon neu. Deine Kopplungen und dein Verlauf bleiben erhalten.</string>
@@ -2178,6 +2182,8 @@
     <string name="home_size_large">Groß</string>
     <string name="home_make_smaller">Kleiner machen</string>
     <string name="home_make_larger">Größer machen</string>
+    <string name="home_move_up">Nach oben</string>
+    <string name="home_move_down">Nach unten</string>
     <string name="home_hide">Ausblenden</string>
     <string name="home_move_card_up">%1$s nach oben verschieben</string>
     <string name="home_move_card_down">%1$s nach unten verschieben</string>
@@ -2192,25 +2198,17 @@
     <string name="home_gallery_on_home">Auf der Startseite</string>
     <string name="home_gallery_all_added">Alle Karten sind bereits auf der Startseite.</string>
     <string name="home_card_new">Neu</string>
-    <string name="home_card_desc_pc">Dein PC mit dem, was du am häufigsten brauchst: PC steuern, Dateien senden und Zwischenablage senden.</string>
-    <string name="home_pc_options">Optionen für %1$s</string>
-    <string name="home_wake_pc">PC aufwecken</string>
-    <string name="home_send_later">Später senden</string>
-    <string name="home_tile_pc_files">PC-Dateien</string>
-    <string name="home_tile_power">Ein/Aus</string>
-    <string name="home_status_battery">%1$d%% Akku</string>
-    <string name="home_status_battery_charging">%1$d%% Akku, lädt</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Gerät</string>
-    <string name="home_card_control">Dieses Telefon verwenden als</string>
-    <string name="home_card_send">Dateien und Chat</string>
+    <string name="home_card_control">Steuerung</string>
+    <string name="home_card_send">Senden</string>
     <string name="home_card_sound">Ton</string>
     <string name="home_card_system_power">System und Energie</string>
     <string name="home_card_desc_now_playing">Wiedergabe steuern und Ausgabegerät wechseln.</string>
-    <string name="home_card_desc_control">Deck, Tischuhr, Webcam und Rekorder für deinen PC.</string>
-    <string name="home_card_desc_send">Einen Ordner senden, die Dateien deines PCs ansehen, chatten und deinen PC anklingeln.</string>
+    <string name="home_card_desc_control">PC steuern, Deck, Tischuhr und Webcam.</string>
+    <string name="home_card_desc_send">Dateien, Ordner, Zwischenablage, PC-Dateien und Chat.</string>
     <string name="home_card_desc_sound">Telefon als Lautsprecher, Mikrofon und PC-Lautstärke.</string>
-    <string name="home_card_desc_system_power">WLAN, Bluetooth, Sperren, Entsperren und Ein/Aus.</string>
+    <string name="home_card_desc_system_power">WLAN, Bluetooth, Sprachmemo, PC klingeln, Sperren und Energie.</string>
     <string name="home_card_desc_localsend">Dateien an nahe LocalSend-Geräte senden.</string>
     <string name="home_card_desc_clipboard">Inhalte, die auf beiden Geräten kopiert wurden.</string>
     <string name="home_card_desc_timeline">Was zuletzt zwischen deinen Geräten bewegt wurde.</string>

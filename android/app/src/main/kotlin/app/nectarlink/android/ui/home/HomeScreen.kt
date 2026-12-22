@@ -4,19 +4,22 @@ package app.nectarlink.android.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,7 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
@@ -43,7 +47,6 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.notifications.PermissionAsks
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.ui.Disclosures
@@ -369,10 +372,13 @@ fun HomeScreen(
                         onDone = ::finishEditMode,
                     )
                 } else {
+                    // What doesn't fit beside the title goes into More options (#1173).
                     HomeHeader(
                         canEdit = activeDevice != null,
+                        reducedMotion = reducedMotion,
                         onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
                         onEdit = ::enterEditMode,
+                        onOpenWhatsNew = actions.open.onOpenWhatsNew,
                         onRefresh = refresh::start,
                         onPairNew = actions.open.onPairNew,
                     )
@@ -385,7 +391,6 @@ fun HomeScreen(
                         devices = deviceCards,
                         selectedId = activeDevice?.id,
                         onSelect = host.onSelectDevice,
-                        onPairNew = actions.open.onPairNew,
                     )
                 }
             }
@@ -473,8 +478,6 @@ fun HomeScreen(
                     live = live,
                     editing = editState.editing,
                     slides = slides,
-                    openedCardId = editState.openedCardId,
-                    onToggleOpened = editState::toggleOpened,
                     soundPcs = soundPcs,
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,
@@ -569,24 +572,33 @@ fun HomeScreen(
                 setupStack?.invoke(this)
                 if (ui.localSend.enabled) {
                     item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
-                        TitledCard(
-                            title = stringResource(R.string.localsend_card_title),
-                            action = {
-                                IconButton(onClick = actions.files.onRefreshLocalSend, modifier = Modifier.offset(x = 14.dp).size(48.dp)) {
-                                    Icon(
-                                        painterResource(NectarIcons.Refresh),
-                                        contentDescription = stringResource(R.string.action_refresh),
-                                        modifier = Modifier.size(NectarIconSize.Md),
-                                    )
-                                }
-                            },
+                        Surface(
+                            shape = MaterialTheme.shapes.extraLarge,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            LocalSendCardBody(
-                                peers = ui.localSend.peers,
-                                pairedHidden = ui.localSend.pairedHidden,
-                                onSendFiles = actions.files.onSendFiles,
-                                onAllowUnencrypted = actions.files.onAllowUnencryptedLocalSend,
-                            )
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        stringResource(R.string.localsend_card_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.weight(1f).semantics { heading() },
+                                    )
+                                    IconButton(onClick = actions.files.onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
+                                        Icon(
+                                            painterResource(NectarIcons.Refresh),
+                                            contentDescription = stringResource(R.string.action_refresh),
+                                            modifier = Modifier.size(NectarIconSize.Md),
+                                        )
+                                    }
+                                }
+                                LocalSendCardBody(
+                                    peers = ui.localSend.peers,
+                                    pairedHidden = ui.localSend.pairedHidden,
+                                    onSendFiles = actions.files.onSendFiles,
+                                    onAllowUnencrypted = actions.files.onAllowUnencryptedLocalSend,
+                                )
+                            }
                         }
                     }
                 }
@@ -602,7 +614,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = sides,
-                    top = 4.dp,
+                    top = 16.dp,
                     end = sides,
                     bottom = bottomInset + when {
                         editState.editing -> 32.dp
@@ -698,7 +710,7 @@ fun HomeScreen(
 
 }
 
-/** Looking for the devices again: asked by pulling Home down or from its menu. */
+/** Looking for the devices again: asked by pulling Home down or with its button. */
 @Stable
 internal class HomeRefresh(private val scope: CoroutineScope, private val devices: () -> List<Device>, private val ask: () -> Unit) {
     var running by mutableStateOf(false)

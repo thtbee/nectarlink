@@ -199,6 +199,8 @@
     <string name="transfer_done_of">%1$s de %2$s</string>
     <string name="transfer_left_seconds">cerca de %1$d s</string>
     <string name="transfer_left_minutes">cerca de %1$d min</string>
+    <string name="transfer_pause">Pausar</string>
+    <string name="transfer_resume">Retomar</string>
     <string name="transfer_pause_named">Pausar %1$s</string>
     <string name="transfer_resume_named">Retomar %1$s</string>
     <string name="transfer_cancel_named">Cancelar %1$s</string>
@@ -1360,10 +1362,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Enviar arquivos</string>
     <string name="guide_files_summary">Envie arquivos ou pastas entre o celular e o PC por Wi-Fi, Ethernet ou USB. Você pode pausar e retomar.</string>
-    <string name="guide_files_where">Início › Cartão do PC › Enviar arquivos e Início › Arquivos e chat</string>
+    <string name="guide_files_where">Início › Enviar</string>
     <string name="guide_files_needs">PC pareado</string>
     <string name="guide_files_need_1">PC pareado. Se estiver offline, os arquivos esperam até 7 dias.</string>
-    <string name="guide_files_phone_1">Na tela Início, toque em Enviar arquivos no cartão do PC, ou em Enviar uma pasta em Arquivos e chat.</string>
+    <string name="guide_files_phone_1">Na tela Início, toque em Enviar arquivos ou Enviar uma pasta em Enviar.</string>
     <string name="guide_files_phone_2">Pause, retome ou cancele transferências no cartão Transferências na tela Início.</string>
     <string name="guide_files_pc_1">Arraste arquivos para a janela do NectarLink ou para o Shelf dele no PC.</string>
     <string name="guide_files_opt_1">Enviar arquivos / Enviar uma pasta: Envia os arquivos que você escolher ou uma pasta com tudo o que há nela.</string>
@@ -1415,10 +1417,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Arquivos do PC</string>
     <string name="guide_pc_files_summary">Veja as pastas que o PC compartilha e baixe arquivos delas.</string>
-    <string name="guide_pc_files_where">Início › Arquivos e chat › Arquivos do PC</string>
+    <string name="guide_pc_files_where">Início › Enviar › Explorar arquivos do PC</string>
     <string name="guide_pc_files_needs">PC online que compartilha as pastas com este celular</string>
     <string name="guide_pc_files_need_1">PC pareado e conectado que compartilha as pastas (Seu PC no bolso).</string>
-    <string name="guide_pc_files_phone_1">Na tela Início, toque em Arquivos do PC em Arquivos e chat e depois em qualquer arquivo para baixá-lo.</string>
+    <string name="guide_pc_files_phone_1">Na tela Início, toque em Explorar arquivos do PC em Enviar e depois em qualquer arquivo para baixá-lo.</string>
     <string name="guide_pc_files_pc_1">No NectarLink do PC, abra Configurações › Arquivos e ative “Seu PC no bolso” e, para este celular, “Ver as pastas deste PC”.</string>
     <string name="guide_pc_files_opt_1">Arquivos do PC: Toque em uma pasta para abri-la ou em um arquivo para baixá-lo.</string>
     <string name="guide_pc_files_privacy">Você pode ver e baixar, mas não alterar nada no PC.</string>
@@ -1490,10 +1492,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Celular como webcam</string>
     <string name="guide_webcam_summary">Transmita a câmera frontal ou traseira do celular para o PC em até 4K ou 60 fps.</string>
-    <string name="guide_webcam_where">Início › Usar este celular como › Webcam</string>
+    <string name="guide_webcam_where">Início › Controle › Webcam</string>
     <string name="guide_webcam_needs">Permissão da câmera e PC pareado conectado</string>
     <string name="guide_webcam_need_1">Permissão da câmera no Android e um PC pareado conectado.</string>
-    <string name="guide_webcam_phone_1">Na tela Início, toque em Webcam em Usar este celular como, escolha a resolução e a câmera e toque em Iniciar webcam.</string>
+    <string name="guide_webcam_phone_1">Na tela Início, toque em Webcam em Controle, escolha a resolução e a câmera e toque em Iniciar webcam.</string>
     <string name="guide_webcam_pc_1">Escolha NectarLink Webcam como câmera na sua videochamada, ou veja a imagem no NectarLink do PC.</string>
     <string name="guide_webcam_opt_1">Trocar câmera / Lanterna / Zoom / Resolução (720p, 1080p, 4K): Mude essas opções enquanto a webcam funciona.</string>
     <string name="guide_webcam_privacy">A câmera nunca é ativada sem avisar: uma notificação persistente aparece durante a transmissão.</string>
@@ -1514,10 +1516,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Gravador de voz</string>
     <string name="guide_recorder_summary">Grave notas de voz com marcadores de tempo para enviar ao PC. Se estiver desconectado, as gravações entram na fila automaticamente.</string>
-    <string name="guide_recorder_where">Início › Usar este celular como › Gravar</string>
+    <string name="guide_recorder_where">Início › Sistema e energia › Gravar</string>
     <string name="guide_recorder_needs">Permissão do microfone e PC pareado</string>
     <string name="guide_recorder_need_1">Permissão do microfone no Android e um PC pareado.</string>
-    <string name="guide_recorder_phone_1">Na tela Início, toque em Gravar em Usar este celular como e depois em Iniciar gravação.</string>
+    <string name="guide_recorder_phone_1">Na tela Início, toque em Gravar em Sistema e energia e depois em Iniciar gravação.</string>
     <string name="guide_recorder_phone_2">Toque em Adicionar marcador para marcar um momento. A gravação vai para o PC quando você toca em Enviar.</string>
     <string name="guide_recorder_pc_1">As gravações concluídas chegam à pasta Downloads do PC e à Timeline.</string>
     <string name="guide_recorder_opt_1">Adicionar marcador / Enviar de novo / Excluir: gerencie marcadores e gravações salvas.</string>
@@ -1527,10 +1529,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Controlar o PC</string>
     <string name="guide_remote_summary">Use o celular como touchpad, teclado, microfone para ditado, mouse aéreo ou controle de apresentação do PC.</string>
-    <string name="guide_remote_where">Início › Cartão do PC › Controlar o PC</string>
+    <string name="guide_remote_where">Início › Controle › Controlar o PC</string>
     <string name="guide_remote_needs">PC pareado e conectado com o controle remoto permitido</string>
     <string name="guide_remote_need_1">PC pareado e conectado, com o controle permitido para este celular.</string>
-    <string name="guide_remote_phone_1">Na tela Início, toque em Controlar o PC no cartão do PC.</string>
+    <string name="guide_remote_phone_1">Na tela Início, toque em Controlar o PC em Controle.</string>
     <string name="guide_remote_phone_2">Alterne entre Touchpad, Mouse aéreo, Slides, Tela e Teclado.</string>
     <string name="guide_remote_pc_1">Aprove o controle remoto no PC quando solicitado.</string>
     <string name="guide_remote_opt_1">Velocidade do touchpad: ajuste a sensibilidade em Configurações › Tela e controle.</string>
@@ -1565,10 +1567,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Use o celular como uma grade de botões de atalho, teclas de mídia, controles deslizantes de volume e indicadores ao vivo do sistema do PC.</string>
-    <string name="guide_deck_where">Início › Usar este celular como › Deck</string>
+    <string name="guide_deck_where">Início › Controle › Deck</string>
     <string name="guide_deck_needs">PC pareado e conectado</string>
     <string name="guide_deck_need_1">PC pareado e conectado.</string>
-    <string name="guide_deck_phone_1">Na tela Início, toque em Deck em Usar este celular como e depois em qualquer botão para executar a ação.</string>
+    <string name="guide_deck_phone_1">Na tela Início, toque em Deck em Controle e depois em qualquer botão para executar a ação.</string>
     <string name="guide_deck_pc_1">Personalize as páginas e os botões do Deck no NectarLink do PC.</string>
     <string name="guide_deck_opt_1">Tela inteira: amplia a grade do Deck para ocupar a tela do celular.</string>
     <string name="guide_deck_privacy">Os layouts do Deck e as estatísticas do sistema são compartilhados somente entre este celular e o PC pareado.</string>
@@ -1577,10 +1579,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Modo de mesa</string>
     <string name="guide_desk_summary">Relógio de mesa OLED sempre ligado, status da conexão com o PC em tempo real, controles de mídia e ações rápidas.</string>
-    <string name="guide_desk_where">Início › Usar este celular como › Relógio de mesa</string>
+    <string name="guide_desk_where">Início › Controle › Relógio de mesa</string>
     <string name="guide_desk_needs">PC pareado</string>
     <string name="guide_desk_need_1">PC pareado.</string>
-    <string name="guide_desk_phone_1">Na tela Início, toque em Relógio de mesa em Usar este celular como e coloque o celular em um suporte ou no carregador.</string>
+    <string name="guide_desk_phone_1">Na tela Início, toque em Relógio de mesa em Controle e coloque o celular em um suporte ou no carregador.</string>
     <string name="guide_desk_pc_1">A reprodução de mídia e o status do PC são atualizados ao vivo no Modo de mesa.</string>
     <string name="guide_desk_opt_1">Proteção contra retenção de imagem OLED: o layout se desloca alguns pixels de tempos em tempos para evitar marcas na tela.</string>
     <string name="guide_desk_privacy">A tela é renderizada localmente no celular com base no estado atual do PC.</string>
@@ -1589,11 +1591,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Acordar o PC</string>
     <string name="guide_wake_summary">Acorde um PC pareado em suspensão pela rede local com o Wake-on-LAN.</string>
-    <string name="guide_wake_where">Início › Cartão do PC › Acordar o PC</string>
+    <string name="guide_wake_where">Início › Cartão do PC › Acordar</string>
     <string name="guide_wake_needs">PC pareado com Wake-on-LAN ativado na BIOS e no adaptador de rede</string>
     <string name="guide_wake_need_1">O PC pareado precisa ter se conectado pela rede local pelo menos uma vez, para o NectarLink aprender o endereço MAC dele.</string>
     <string name="guide_wake_need_2">Wake-on-LAN ativado nas configurações do adaptador de rede do Windows e na BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Quando o PC estiver offline, toque em Acordar o PC no cartão dele na tela Início.</string>
+    <string name="guide_wake_phone_1">Quando o PC estiver offline, toque em Acordar no cartão dele na tela Início.</string>
     <string name="guide_wake_pc_1">Ative o Wake on Magic Packet do adaptador de rede no Gerenciador de Dispositivos.</string>
     <string name="guide_wake_opt_1">Acordar: envia um pacote Wake-on-LAN pela rede local.</string>
     <string name="guide_wake_privacy">Usa o endereço MAC aprendido numa sessão autenticada anterior na rede local.</string>
@@ -1607,7 +1609,7 @@
     <string name="guide_quick_need_1">Fazer o PC tocar, Bloquear PC, Suspender e controlar a lanterna do celular não exigem permissões extras.</string>
     <string name="guide_quick_need_2">O Não perturbe e o modo silencioso precisam de acesso ao Não perturbe.</string>
     <string name="guide_quick_need_3">O controle de brilho do celular exige a permissão de Brilho da tela ou o Elevated.</string>
-    <string name="guide_quick_phone_1">Use Bloquear PC, Desbloquear PC e Energia na tela Início, e Fazer o PC tocar em Arquivos e chat, ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
+    <string name="guide_quick_phone_1">Use Fazer o PC tocar, Bloquear PC, Desbloquear PC e Suspender na tela Início, ou adicione o widget Seu PC num relance ou Ações rápidas.</string>
     <string name="guide_quick_pc_1">Altere o Não perturbe, o toque, a lanterna, o volume e o brilho deste celular pelo Início no PC.</string>
     <string name="guide_quick_opt_1">Não perturbe / Brilho da tela: Permita em Configurações › Tela e controle.</string>
     <string name="guide_quick_privacy">Só seus dispositivos pareados podem fazer isso, por uma conexão criptografada.</string>
@@ -1670,6 +1672,8 @@
     <string name="home_no_pc_body">Abra o NectarLink no seu PC com Windows, Mac ou Linux e pareie-o aqui.</string>
     <string name="home_pair_pc">Parear um PC</string>
     <string name="home_pair_device">Parear um dispositivo</string>
+    <string name="action_browse_pc_files">Explorar arquivos do PC</string>
+    <string name="home_guide_title">Guia</string>
     <string name="device_paired_on">pareado %1$s</string>
     <string name="core_failed_title">Não foi possível iniciar o NectarLink</string>
     <string name="core_failed_text">Feche o app e abra de novo. Se não ajudar, reinicie o celular. Seus pareamentos e seu histórico são mantidos.</string>
@@ -2181,6 +2185,8 @@
     <string name="home_size_large">Grande</string>
     <string name="home_make_smaller">Diminuir</string>
     <string name="home_make_larger">Aumentar</string>
+    <string name="home_move_up">Mover para cima</string>
+    <string name="home_move_down">Mover para baixo</string>
     <string name="home_hide">Ocultar</string>
     <string name="home_move_card_up">Mover %1$s para cima</string>
     <string name="home_move_card_down">Mover %1$s para baixo</string>
@@ -2195,25 +2201,17 @@
     <string name="home_gallery_on_home">No Início</string>
     <string name="home_gallery_all_added">Todos os cartões já estão no Início.</string>
     <string name="home_card_new">Novo</string>
-    <string name="home_card_desc_pc">Seu PC, com o que você mais faz: Controlar o PC, Enviar arquivos e Enviar item copiado.</string>
-    <string name="home_pc_options">Opções para %1$s</string>
-    <string name="home_wake_pc">Acordar o PC</string>
-    <string name="home_send_later">Enviar depois</string>
-    <string name="home_tile_pc_files">Arquivos do PC</string>
-    <string name="home_tile_power">Energia</string>
-    <string name="home_status_battery">%1$d%% de bateria</string>
-    <string name="home_status_battery_charging">%1$d%% de bateria, carregando</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Dispositivo</string>
-    <string name="home_card_control">Usar este celular como</string>
-    <string name="home_card_send">Arquivos e chat</string>
+    <string name="home_card_control">Controle</string>
+    <string name="home_card_send">Enviar</string>
     <string name="home_card_sound">Som</string>
     <string name="home_card_system_power">Sistema e energia</string>
     <string name="home_card_desc_now_playing">Reproduza, pause e troque onde a mídia toca.</string>
-    <string name="home_card_desc_control">Deck, relógio de mesa, webcam e gravador para o PC.</string>
-    <string name="home_card_desc_send">Envie uma pasta, veja os arquivos do PC, converse e faça o PC tocar.</string>
+    <string name="home_card_desc_control">Controlar PC, Deck, Relógio de mesa e Webcam.</string>
+    <string name="home_card_desc_send">Enviar arquivos, pastas, área de transferência, ver arquivos do PC e Chat.</string>
     <string name="home_card_desc_sound">Celular como alto-falante, microfone e volume do PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, bloquear, desbloquear e energia.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, nota de voz, tocar PC, bloquear e energia.</string>
     <string name="home_card_desc_localsend">Envie arquivos para dispositivos LocalSend por perto.</string>
     <string name="home_card_desc_clipboard">Itens copiados em qualquer um dos dispositivos.</string>
     <string name="home_card_desc_timeline">O que passou entre seus dispositivos recentemente.</string>

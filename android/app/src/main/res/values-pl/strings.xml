@@ -201,6 +201,8 @@
     <string name="transfer_done_of">%1$s z %2$s</string>
     <string name="transfer_left_seconds">około %1$d s</string>
     <string name="transfer_left_minutes">około %1$d min</string>
+    <string name="transfer_pause">Wstrzymaj</string>
+    <string name="transfer_resume">Wznów</string>
     <string name="transfer_pause_named">Wstrzymaj: %1$s</string>
     <string name="transfer_resume_named">Wznów: %1$s</string>
     <string name="transfer_cancel_named">Anuluj: %1$s</string>
@@ -1374,10 +1376,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Wyślij pliki</string>
     <string name="guide_files_summary">Przesyłaj pliki lub foldery między telefonem a komputerem przez Wi-Fi, Ethernet lub USB. Możesz wstrzymywać i wznawiać.</string>
-    <string name="guide_files_where">Ekran główny › Karta komputera › Wyślij pliki oraz Ekran główny › Pliki i czat</string>
+    <string name="guide_files_where">Ekran główny › Wysyłanie</string>
     <string name="guide_files_needs">Sparowany komputer</string>
     <string name="guide_files_need_1">Sparowany komputer. Gdy jest offline, pliki czekają do 7 dni.</string>
-    <string name="guide_files_phone_1">Na ekranie głównym dotknij Wyślij pliki na karcie komputera albo Wyślij folder w sekcji Pliki i czat.</string>
+    <string name="guide_files_phone_1">Na ekranie głównym dotknij Wyślij pliki lub Wyślij folder w sekcji Wysyłanie.</string>
     <string name="guide_files_phone_2">Wstrzymuj, wznawiaj lub anuluj transfery na karcie „Przesyłanie plików” na ekranie głównym.</string>
     <string name="guide_files_pc_1">Przeciągnij pliki na okno NectarLink lub jego Shelf na komputerze.</string>
     <string name="guide_files_opt_1">Wyślij pliki / Wyślij folder: Wysyła wybrane pliki albo folder z całą zawartością.</string>
@@ -1429,10 +1431,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Pliki komputera</string>
     <string name="guide_pc_files_summary">Przeglądaj foldery udostępniane przez komputer i pobieraj z nich pliki.</string>
-    <string name="guide_pc_files_where">Ekran główny › Pliki i czat › Pliki komputera</string>
+    <string name="guide_pc_files_where">Ekran główny › Wysyłanie › Przeglądaj pliki na komputerze</string>
     <string name="guide_pc_files_needs">Komputer online, który udostępnia swoje foldery temu telefonowi</string>
     <string name="guide_pc_files_need_1">Sparowany komputer online, który udostępnia swoje foldery (Twój komputer w kieszeni).</string>
-    <string name="guide_pc_files_phone_1">Na ekranie głównym dotknij Pliki komputera w sekcji Pliki i czat, a następnie dotknij dowolnego pliku, aby go pobrać.</string>
+    <string name="guide_pc_files_phone_1">Na ekranie głównym dotknij Przeglądaj pliki na komputerze w sekcji Wysyłanie, a następnie dotknij dowolnego pliku, aby go pobrać.</string>
     <string name="guide_pc_files_pc_1">W NectarLink na komputerze otwórz Ustawienia › Pliki i włącz „Twój komputer w kieszeni”, a potem „Przeglądaj foldery tego komputera” dla tego telefonu.</string>
     <string name="guide_pc_files_opt_1">Pliki komputera: Dotknij folderu, aby go otworzyć, lub pliku, aby go pobrać.</string>
     <string name="guide_pc_files_privacy">Możesz przeglądać i pobierać, ale nie zmienisz niczego na komputerze.</string>
@@ -1504,10 +1506,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon jako kamera internetowa</string>
     <string name="guide_webcam_summary">Przesyłaj obraz z przedniego lub tylnego aparatu telefonu na komputer w rozdzielczości do 4K lub z szybkością do 60 kl./s.</string>
-    <string name="guide_webcam_where">Ekran główny › Użyj tego telefonu jako › Kamera telefonu</string>
+    <string name="guide_webcam_where">Ekran główny › Sterowanie › Kamera telefonu</string>
     <string name="guide_webcam_needs">Uprawnienie do aparatu, sparowany komputer online</string>
     <string name="guide_webcam_need_1">Uprawnienie do aparatu w systemie Android i sparowany komputer online.</string>
-    <string name="guide_webcam_phone_1">Na ekranie głównym dotknij Kamera telefonu w sekcji Użyj tego telefonu jako, wybierz rozdzielczość i obiektyw, a następnie dotknij Uruchom kamerę telefonu.</string>
+    <string name="guide_webcam_phone_1">Na ekranie głównym dotknij Kamera telefonu w sekcji Sterowanie, wybierz rozdzielczość i obiektyw, a następnie dotknij Uruchom kamerę telefonu.</string>
     <string name="guide_webcam_pc_1">Wybierz NectarLink Webcam jako kamerę w rozmowie wideo albo oglądaj obraz w NectarLink na komputerze.</string>
     <string name="guide_webcam_opt_1">Przełącz kamerę / Latarka / Powiększenie / Rozdzielczość (720p, 1080p, 4K): Zmieniaj je podczas działania kamery.</string>
     <string name="guide_webcam_privacy">Nigdy nie uruchamia się bez wiedzy użytkownika; podczas przesyłania obrazu wyświetla stałe powiadomienie.</string>
@@ -1528,10 +1530,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Dyktafon</string>
     <string name="guide_recorder_summary">Nagrywaj notatki głosowe ze znacznikami czasu i wysyłaj je na komputer; bez połączenia automatycznie trafiają do kolejki.</string>
-    <string name="guide_recorder_where">Ekran główny › Użyj tego telefonu jako › Nagrywaj</string>
+    <string name="guide_recorder_where">Ekran główny › System i zasilanie › Nagrywaj</string>
     <string name="guide_recorder_needs">Uprawnienie do mikrofonu telefonu, sparowany komputer</string>
     <string name="guide_recorder_need_1">Uprawnienie do mikrofonu telefonu w systemie Android i sparowany komputer.</string>
-    <string name="guide_recorder_phone_1">Na ekranie głównym dotknij Nagrywaj w sekcji Użyj tego telefonu jako, a następnie Rozpocznij nagrywanie.</string>
+    <string name="guide_recorder_phone_1">Na ekranie głównym dotknij Nagrywaj w sekcji System i zasilanie, a następnie Rozpocznij nagrywanie.</string>
     <string name="guide_recorder_phone_2">Dotknij „Dodaj znacznik”, aby zaznaczyć moment. Nagranie trafi na komputer, gdy dotkniesz „Wyślij”.</string>
     <string name="guide_recorder_pc_1">Gotowe nagrania trafiają do folderu Pobieranie na komputerze i do Timeline.</string>
     <string name="guide_recorder_opt_1">Dodaj znacznik / Wyślij ponownie / Usuń: zarządzaj znacznikami i zapisanymi nagraniami.</string>
@@ -1541,10 +1543,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Steruj komputerem</string>
     <string name="guide_remote_summary">Używaj telefonu jako touchpada, klawiatury, mikrofonu do dyktowania, myszy powietrznej lub pilota do prezentacji na komputerze.</string>
-    <string name="guide_remote_where">Ekran główny › Karta komputera › Steruj komputerem</string>
+    <string name="guide_remote_where">Ekran główny › Sterowanie › Steruj komputerem</string>
     <string name="guide_remote_needs">Sparowany komputer online z zezwoleniem na zdalne sterowanie</string>
     <string name="guide_remote_need_1">Sparowany komputer online z zezwoleniem na sterowanie z tego telefonu.</string>
-    <string name="guide_remote_phone_1">Na ekranie głównym dotknij Steruj komputerem na karcie komputera.</string>
+    <string name="guide_remote_phone_1">Na ekranie głównym dotknij Steruj komputerem w sekcji Sterowanie.</string>
     <string name="guide_remote_phone_2">Przełączaj między trybami Touchpad, Mysz powietrzna, Slajdy, Ekran i Klawiatura.</string>
     <string name="guide_remote_pc_1">Zatwierdź zdalne sterowanie na komputerze, gdy pojawi się monit.</string>
     <string name="guide_remote_opt_1">Szybkość touchpada: dostosuj czułość w Ustawienia › Ekran i sterowanie.</string>
@@ -1579,10 +1581,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Używaj telefonu jako panelu z kafelkami skrótów, przyciskami multimedialnymi, suwakami głośności i wskaźnikami stanu komputera na żywo.</string>
-    <string name="guide_deck_where">Ekran główny › Użyj tego telefonu jako › Deck</string>
+    <string name="guide_deck_where">Ekran główny › Sterowanie › Deck</string>
     <string name="guide_deck_needs">Sparowany komputer online</string>
     <string name="guide_deck_need_1">Sparowany komputer online.</string>
-    <string name="guide_deck_phone_1">Na ekranie głównym dotknij Deck w sekcji Użyj tego telefonu jako, a następnie dotknij dowolnego kafelka, aby wykonać przypisaną mu akcję.</string>
+    <string name="guide_deck_phone_1">Na ekranie głównym dotknij Deck w sekcji Sterowanie, a następnie dotknij dowolnego kafelka, aby wykonać przypisaną mu akcję.</string>
     <string name="guide_deck_pc_1">Dostosuj strony i kafelki Deck w NectarLink na komputerze.</string>
     <string name="guide_deck_opt_1">Pełny ekran: rozszerza siatkę Deck na cały ekran telefonu.</string>
     <string name="guide_deck_privacy">Układy Deck i statystyki systemu są wymieniane tylko między telefonem a sparowanym komputerem.</string>
@@ -1591,10 +1593,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tryb biurkowy</string>
     <string name="guide_desk_summary">Zawsze widoczny zegar biurkowy na ekranie OLED ze statusem połączenia z komputerem na żywo, sterowaniem multimediami i szybkimi akcjami.</string>
-    <string name="guide_desk_where">Ekran główny › Użyj tego telefonu jako › Zegar biurkowy</string>
+    <string name="guide_desk_where">Ekran główny › Sterowanie › Zegar biurkowy</string>
     <string name="guide_desk_needs">Sparowany komputer</string>
     <string name="guide_desk_need_1">Sparowany komputer.</string>
-    <string name="guide_desk_phone_1">Na ekranie głównym dotknij Zegar biurkowy w sekcji Użyj tego telefonu jako i umieść telefon na podstawce lub ładowarce.</string>
+    <string name="guide_desk_phone_1">Na ekranie głównym dotknij Zegar biurkowy w sekcji Sterowanie i umieść telefon na podstawce lub ładowarce.</string>
     <string name="guide_desk_pc_1">Informacje o odtwarzaniu multimediów i stanie komputera są aktualizowane na żywo na ekranie trybu biurkowego.</string>
     <string name="guide_desk_opt_1">Ochrona przed wypalaniem OLED: okresowo przesuwa elementy układu o kilka pikseli, aby chronić ekran OLED.</string>
     <string name="guide_desk_privacy">Obraz jest wyświetlany lokalnie na telefonie na podstawie bieżącego stanu komputera.</string>
@@ -1603,11 +1605,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Wybudź komputer</string>
     <string name="guide_wake_summary">Wybudź uśpiony sparowany komputer przez sieć lokalną za pomocą Wake-on-LAN.</string>
-    <string name="guide_wake_where">Ekran główny › Karta komputera › Wybudź komputer</string>
+    <string name="guide_wake_where">Ekran główny › Karta komputera › Wybudź</string>
     <string name="guide_wake_needs">Sparowany komputer z włączonym Wake-on-LAN w BIOS i ustawieniach karty sieciowej</string>
     <string name="guide_wake_need_1">Sparowany komputer połączony co najmniej raz przez sieć LAN, aby NectarLink mógł poznać jego adres MAC.</string>
     <string name="guide_wake_need_2">Wake-on-LAN włączone w ustawieniach karty sieciowej w Windows oraz w BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Gdy komputer jest offline, dotknij Wybudź komputer na jego karcie na ekranie głównym.</string>
+    <string name="guide_wake_phone_1">Gdy komputer jest offline, dotknij Wybudź na jego karcie na ekranie głównym.</string>
     <string name="guide_wake_pc_1">Włącz Wake on Magic Packet dla karty sieciowej w Menedżerze urządzeń.</string>
     <string name="guide_wake_opt_1">Wybudź: wysyła pakiet Wake-on-LAN w sieci lokalnej.</string>
     <string name="guide_wake_privacy">Używa adresu MAC poznanego podczas poprzedniej uwierzytelnionej sesji w sieci LAN.</string>
@@ -1621,7 +1623,7 @@
     <string name="guide_quick_need_1">Sygnał dźwiękowy na komputerze, blokowanie i usypianie komputera oraz latarka telefonu działają bez dodatkowych uprawnień.</string>
     <string name="guide_quick_need_2">Tryb Nie przeszkadzać i tryb cichy wymagają dostępu do trybu Nie przeszkadzać.</string>
     <string name="guide_quick_need_3">Sterowanie jasnością telefonu wymaga uprawnienia do zmiany jasności ekranu lub Elevated.</string>
-    <string name="guide_quick_phone_1">Użyj opcji Zablokuj komputer, Odblokuj komputer i Zasilanie na ekranie głównym oraz Włącz dzwonek na komputerze w sekcji Pliki i czat albo dodaj widżet Komputer w skrócie lub Szybkie działania.</string>
+    <string name="guide_quick_phone_1">Użyj opcji Włącz dzwonek na komputerze, Zablokuj komputer, Odblokuj komputer i Uśpij na ekranie głównym albo dodaj widżet Komputer w skrócie lub Szybkie działania.</string>
     <string name="guide_quick_pc_1">Zmieniaj tryb Nie przeszkadzać, dzwonek, latarkę, głośność i jasność tego telefonu z ekranu głównego na komputerze.</string>
     <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: Zezwól na nie w Ustawienia › Ekran i sterowanie.</string>
     <string name="guide_quick_privacy">Mogą to robić tylko Twoje sparowane urządzenia, przez zaszyfrowane połączenie.</string>
@@ -1684,6 +1686,8 @@
     <string name="home_no_pc_body">Otwórz NectarLink na komputerze z systemem Windows, macOS lub Linux, a potem sparuj go tutaj.</string>
     <string name="home_pair_pc">Sparuj komputer</string>
     <string name="home_pair_device">Sparuj urządzenie</string>
+    <string name="action_browse_pc_files">Przeglądaj pliki na komputerze</string>
+    <string name="home_guide_title">Przewodnik</string>
     <string name="device_paired_on">sparowano %1$s</string>
     <string name="core_failed_title">Nie udało się uruchomić NectarLink</string>
     <string name="core_failed_text">Zamknij aplikację i otwórz ją ponownie. Jeśli to nie pomoże, uruchom ponownie telefon. Sparowane urządzenia i historia zostają zachowane.</string>
@@ -2198,6 +2202,8 @@
     <string name="home_size_large">Duży</string>
     <string name="home_make_smaller">Zmniejsz</string>
     <string name="home_make_larger">Powiększ</string>
+    <string name="home_move_up">Przesuń w górę</string>
+    <string name="home_move_down">Przesuń w dół</string>
     <string name="home_hide">Ukryj</string>
     <string name="home_move_card_up">Przenieś w górę: %1$s</string>
     <string name="home_move_card_down">Przenieś w dół: %1$s</string>
@@ -2212,25 +2218,17 @@
     <string name="home_gallery_on_home">Na Ekranie głównym</string>
     <string name="home_gallery_all_added">Wszystkie karty są już na Ekranie głównym.</string>
     <string name="home_card_new">Nowość</string>
-    <string name="home_card_desc_pc">Twój komputer i to, co robisz najczęściej: Steruj komputerem, Wyślij pliki i Wyślij zawartość schowka.</string>
-    <string name="home_pc_options">Opcje dla %1$s</string>
-    <string name="home_wake_pc">Wybudź komputer</string>
-    <string name="home_send_later">Wyślij później</string>
-    <string name="home_tile_pc_files">Pliki komputera</string>
-    <string name="home_tile_power">Zasilanie</string>
-    <string name="home_status_battery">%1$d%% baterii</string>
-    <string name="home_status_battery_charging">%1$d%% baterii, ładowanie</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Urządzenie</string>
-    <string name="home_card_control">Użyj tego telefonu jako</string>
-    <string name="home_card_send">Pliki i czat</string>
+    <string name="home_card_control">Sterowanie</string>
+    <string name="home_card_send">Wysyłanie</string>
     <string name="home_card_sound">Dźwięk</string>
     <string name="home_card_system_power">System i zasilanie</string>
     <string name="home_card_desc_now_playing">Odtwarzaj, wstrzymuj i przełączaj wyjście dźwięku.</string>
-    <string name="home_card_desc_control">Deck, zegar biurkowy, kamera i rejestrator dla komputera.</string>
-    <string name="home_card_desc_send">Wyślij folder, przeglądaj pliki komputera, czatuj i włącz dzwonek na komputerze.</string>
+    <string name="home_card_desc_control">Sterowanie PC, Deck, Zegar biurkowy i Kamera.</string>
+    <string name="home_card_desc_send">Wysyłaj pliki, foldery, schowek, przeglądaj pliki PC i Czat.</string>
     <string name="home_card_desc_sound">Telefon jako głośnik, mikrofon i głośność komputera.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, blokowanie, odblokowywanie i zasilanie.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, notatka głosowa, Zadzwoń na PC, blokada i zasilanie.</string>
     <string name="home_card_desc_localsend">Wysyłaj pliki do pobliskich urządzeń LocalSend.</string>
     <string name="home_card_desc_clipboard">Rzeczy skopiowane na jednym z urządzeń.</string>
     <string name="home_card_desc_timeline">Ostatnie elementy przesłane między urządzeniami.</string>

@@ -21,7 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.Role
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,14 +33,12 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.cardBorder
-import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
 /**
- * Sheet for "Choose what it shows": lets the user toggle and reorder the actions on the PC's
- * own card, Control, Send, System & power, or a phone or tablet's card. At least one item always stays on.
+ * Sheet for "Choose what it shows": lets the user toggle and reorder items inside
+ * Control, Send, System & power, or Peer cards. At least one item always stays on.
  * Items the device can't do ([blockOf]) are listed last, greyed out with the reason.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,9 +97,8 @@ internal fun HomeChooseSheet(
                     val itemId = row.itemId
                     val label = stringResource(homeCardItemLabelRes(cardId, itemId))
                     Surface(
-                        shape = RoundedCornerShape(tileRadius()),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = cardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -155,23 +152,23 @@ internal fun HomeChooseSheet(
                                 IconButton(
                                     onClick = { if (row.canUp) onUpdateItems(moveAmongShown(order, itemId, up = true, shown)) },
                                     enabled = row.canUp,
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
                                         painter = painterResource(NectarIcons.ArrowUp),
                                         contentDescription = stringResource(R.string.home_move_card_up, label),
-                                        modifier = Modifier.size(NectarIconSize.Md),
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                                 IconButton(
                                     onClick = { if (row.canDown) onUpdateItems(moveAmongShown(order, itemId, up = false, shown)) },
                                     enabled = row.canDown,
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.size(34.dp),
                                 ) {
                                     Icon(
                                         painter = painterResource(NectarIcons.ArrowDown),
                                         contentDescription = stringResource(R.string.home_move_card_down, label),
-                                        modifier = Modifier.size(NectarIconSize.Md),
+                                        modifier = Modifier.size(NectarIconSize.Sm),
                                     )
                                 }
                             }

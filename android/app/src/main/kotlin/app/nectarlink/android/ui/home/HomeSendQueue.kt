@@ -10,19 +10,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
@@ -41,11 +43,11 @@ import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.isClipboard
 import androidx.compose.ui.draw.clip
-import app.nectarlink.android.ui.kit.cardBorder
-import app.nectarlink.android.ui.kit.tileColor
-import app.nectarlink.android.ui.kit.tileRadius
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.bentoWell
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
+import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.formatQueueItemTitle
 import app.nectarlink.core.FfiQueueKind
@@ -70,9 +72,8 @@ internal fun LocalSendPeerRow(
         if (uris.isNotEmpty()) onSendFiles(peer.id, uris)
     }
     Surface(
-        shape = RoundedCornerShape(tileRadius()),
-        color = tileColor(),
-        border = cardBorder(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -96,7 +97,7 @@ internal fun LocalSendPeerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            TextButton(
+            FilledTonalButton(
                 onClick = { if (peer.protocol == "http") asking = true else pickFiles.launch(arrayOf("*/*")) },
             ) {
                 Text(stringResource(R.string.action_send_files))
@@ -139,17 +140,36 @@ internal fun SendQueueCard(
     val queue = live.sendQueue.items
     val items = remember(queue) { sendQueueCardItems(queue) }
     if (items.isEmpty()) return
-    TitledCard(
-        title = stringResource(R.string.send_queue_title_count, items.size),
-        action = {
+    val isGlass = LocalGlassTheme.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassCard(
+                cornerRadius = HOME_CARD_RADIUS,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.surfaceContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
+            )
+            .padding(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.send_queue_title_count, items.size),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
             SendQueueActions(
                 live = live,
                 onCancel = onCancel,
                 onCancelAll = onCancelAll,
                 onClearFinished = onClearFinished,
             )
-        },
-    ) {
+        }
+        Spacer(Modifier.height(6.dp))
         SendQueueRows(live = live, limit = null, onCancel = onCancel, onRetry = onRetry)
     }
 }
@@ -183,17 +203,25 @@ internal fun SendQueueActions(
         if (hasActive) {
             TextButton(
                 onClick = cancelAll,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
             ) {
-                Text(stringResource(R.string.send_queue_cancel_all))
+                Text(
+                    stringResource(R.string.send_queue_cancel_all),
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
         if (hasFinished) {
             TextButton(
                 onClick = clearFinished,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.heightIn(min = 28.dp),
             ) {
-                Text(stringResource(R.string.send_queue_clear))
+                Text(
+                    stringResource(R.string.send_queue_clear),
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
@@ -395,13 +423,13 @@ private fun SendQueueRow(
                 is FfiQueueStatus.Waiting, is FfiQueueStatus.Sending -> {
                     IconButton(
                         onClick = onCancel,
-                        modifier = Modifier.offset(x = 14.dp).size(48.dp),
+                        modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
                             painter = painterResource(NectarIcons.Close),
                             contentDescription = stringResource(R.string.transfer_cancel_named, displayTitle),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(NectarIconSize.Md),
+                            modifier = Modifier.size(NectarIconSize.Sm),
                         )
                     }
                 }

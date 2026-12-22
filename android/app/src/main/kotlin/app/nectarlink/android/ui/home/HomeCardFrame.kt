@@ -13,8 +13,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +30,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +40,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,9 +51,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,6 +69,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -79,33 +88,48 @@ import androidx.compose.ui.unit.offset
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.TextButton
-import app.nectarlink.android.ui.kit.buttonShape
 import app.nectarlink.android.ui.kit.cardBorder
-import app.nectarlink.android.ui.kit.cardLine
-import app.nectarlink.android.ui.kit.cardTitleColor
-import app.nectarlink.android.ui.kit.labelStyle
-import app.nectarlink.android.ui.kit.labelText
-import app.nectarlink.android.ui.kit.nectarCard
-import app.nectarlink.android.ui.kit.panelRadius
 import app.nectarlink.android.ui.kit.ring
 import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
-import app.nectarlink.android.ui.theme.LocalGraphiteTheme
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalHomeCardColors
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.android.ui.theme.hiveAmoledEdge
+import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlinx.coroutines.delay
 
+/** The corners of Home's cards, the same in every look. */
+internal val HOME_CARD_RADIUS = 28.dp
+
+/** How far the title row's press highlight reaches past the title, each side. */
+private val HEADER_OUTSET = 8.dp
+
+/** Makes what follows [by] wider on each side than the place it takes. */
+private fun Modifier.outset(by: Dp): Modifier = layout { measurable, constraints ->
+    val room = by.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = room * 2))
+    layout((placeable.width - room * 2).coerceAtLeast(0), placeable.height) { placeable.place(-room, 0) }
+}
+
+/** How a card's body opens and closes: with the card's height, the content fading over it. */
+@Composable
+internal fun foldIn(): EnterTransition =
+    if (LocalReducedMotion.current) EnterTransition.None else expandVertically(Motion.standard(IntSize.VisibilityThreshold)) + fadeIn(Motion.fade(Motion.FAST))
+
+@Composable
+internal fun foldOut(): ExitTransition =
+    if (LocalReducedMotion.current) ExitTransition.None else shrinkVertically(Motion.standard(IntSize.VisibilityThreshold)) + fadeOut(Motion.fade(Motion.FAST))
+
 /**
- * The frame every card on Home sits in.
- * - Normally: the card with its title, which folds it at a tap and has the card's options on a
- *   long press (and as actions for TalkBack).
- * - Arranging Home ([editing]): one row with the card's name, its size and buttons to move it.
- *   A tap opens what else can be changed ([opened]). The card's content isn't there, so the
- *   whole Home fits on the screen and nothing on it can be tapped by accident.
+ * Shared frame for every customizable Home card:
+ * - Normal mode: calm surface (or PC hero surface), no permanent menu buttons; tap header to
+ *   fold/unfold, long-press header for the quick menu, plus TalkBack Hide / Edit actions.
+ * - Edit mode: dashed outline, grip, Move up/down buttons, overflow menu, S/M/L size chips,
+ *   Choose / Hide controls, live-but-inert body (no dimming), and full TalkBack custom actions.
  */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeCardFrame(
     entry: HomeCardEntry,
@@ -116,13 +140,12 @@ internal fun HomeCardFrame(
     editing: Boolean,
     heroSurface: Boolean = false,
     /**
-     * Whether the title row shows. The device card leaves it out: its name is its title. A
-     * folded card always shows it, so it can be unfolded.
+     * Whether the title row shows outside edit mode. The device card leaves it out: its name
+     * is its title. A folded card always shows it, so it can be unfolded.
      */
     showHeader: Boolean = true,
     highlighted: Boolean = false,
     flashTrigger: Int = 0,
-    /** Why the card isn't on Home right now, shown while arranging. */
     ghostNote: String? = null,
     foldedSummary: String? = null,
     headerAction: (@Composable () -> Unit)? = null,
@@ -136,30 +159,38 @@ internal fun HomeCardFrame(
     onChooseItems: (() -> Unit)? = null,
     onHide: (() -> Unit)? = null,
     onEnterEdit: () -> Unit,
-    opened: Boolean = false,
-    onToggleOpened: () -> Unit = {},
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val isGlass = LocalGlassTheme.current
     val reducedMotion = LocalReducedMotion.current
+    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     val scheme = MaterialTheme.colorScheme
     val customHero = if (heroSurface) LocalHomeCardColors.current else null
-    // Graphite's cards are all paper with a line; Bloom's main card keeps its own colour.
-    val tinted = heroSurface && !LocalGraphiteTheme.current
+    val hiveAmoled = LocalHiveAmoled.current
+
     val baseColor = when {
-        customHero != null -> customHero.background.copy(alpha = if (customHero.exact) 1f else scheme.primaryContainer.alpha)
-        tinted && LocalHiveAmoled.current -> HIVE_AMOLED_HERO
-        tinted -> scheme.primaryContainer
+        heroSurface && customHero != null ->
+            customHero.background.copy(alpha = if (customHero.exact) 1f else scheme.primaryContainer.alpha)
+        heroSurface && hiveAmoled -> HIVE_AMOLED_HERO
+        heroSurface -> scheme.primaryContainer
         else -> scheme.surfaceContainer
     }
-    val ink = when {
-        customHero != null -> customHero.ink
-        tinted -> scheme.onPrimaryContainer
+    // Hive AMOLED: a honey hairline on black, a little stronger on the big honey card.
+    val hiveEdge = hiveAmoledEdge(if (heroSurface) 0.24f else 0.16f)
+    val inkColor = when {
+        heroSurface && customHero != null -> customHero.ink
+        heroSurface -> scheme.onPrimaryContainer
         else -> scheme.onSurface
     }
-    // Hive AMOLED: a honey hairline on black, a little stronger on the big honey card.
-    val line = if (heroSurface && LocalHiveAmoled.current) hiveAmoledEdge(0.24f) else cardLine()
-    val radius = panelRadius()
+    val mutedColor = when {
+        heroSurface && customHero != null -> if (customHero.exact) customHero.ink else customHero.ink.copy(alpha = 0.78f)
+        heroSurface -> scheme.onPrimaryContainer.copy(alpha = 0.75f)
+        else -> scheme.onSurfaceVariant
+    }
+
+    var menuOpen by remember { mutableStateOf(false) }
 
     // Lights up once when it was added from Add cards.
     val flash = remember { Animatable(0f) }
@@ -170,235 +201,483 @@ internal fun HomeCardFrame(
         flash.animateTo(0f, Motion.fade(420))
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = if (editing && ghostNote != null) 0.72f else 1f }
-            .nectarCard(radius = radius, color = baseColor, line = line)
-            .ring(scheme.primary, radius) { if (highlighted) 1f else flash.value },
-    ) {
-        CompositionLocalProvider(LocalContentColor provides ink) {
-            if (editing) {
-                CardEditRow(
-                    entry = entry,
-                    spec = spec,
-                    title = title,
-                    position = position,
-                    totalVisible = totalVisible,
-                    note = ghostNote,
-                    ink = ink,
-                    canMoveUp = canMoveUp,
-                    canMoveDown = canMoveDown,
-                    onMoveUp = onMoveUp,
-                    onMoveDown = onMoveDown,
-                    onResize = onResize,
-                    onToggleAutoHide = onToggleAutoHide,
-                    onChooseItems = onChooseItems,
-                    onHide = onHide,
-                    opened = opened,
-                    onToggleOpened = onToggleOpened,
-                )
-            } else {
-                CardView(
-                    entry = entry,
-                    spec = spec,
-                    title = title,
-                    headerShown = showHeader || entry.folded,
-                    foldedSummary = foldedSummary,
-                    headerAction = headerAction,
-                    onResize = onResize,
-                    onToggleFold = onToggleFold,
-                    onToggleAutoHide = onToggleAutoHide,
-                    onChooseItems = onChooseItems,
-                    onHide = onHide,
-                    onEnterEdit = onEnterEdit,
-                    content = content,
-                )
-            }
-        }
-    }
-}
-
-/** How a card's body opens and closes: with the card's height, the content fading over it. */
-@Composable
-internal fun foldIn(): EnterTransition =
-    if (LocalReducedMotion.current) EnterTransition.None else expandVertically(Motion.standard(IntSize.VisibilityThreshold)) + fadeIn(Motion.fade(Motion.FAST))
-
-@Composable
-internal fun foldOut(): ExitTransition =
-    if (LocalReducedMotion.current) ExitTransition.None else shrinkVertically(Motion.standard(IntSize.VisibilityThreshold)) + fadeOut(Motion.fade(Motion.FAST))
-
-@Composable
-private fun CardView(
-    entry: HomeCardEntry,
-    spec: CardSpec,
-    title: String,
-    headerShown: Boolean,
-    foldedSummary: String?,
-    headerAction: (@Composable () -> Unit)?,
-    onResize: (CardSize) -> Unit,
-    onToggleFold: () -> Unit,
-    onToggleAutoHide: (() -> Unit)?,
-    onChooseItems: (() -> Unit)?,
-    onHide: (() -> Unit)?,
-    onEnterEdit: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        // The title row is 48 dp to the thumb and holds its words in the middle, so with 4 dp over
-        // it they sit where the 16 dp of the sides put them.
-        Modifier.padding(start = 16.dp, end = 16.dp, top = if (headerShown) 4.dp else 16.dp, bottom = if (entry.folded) 4.dp else 0.dp),
-    ) {
-        if (headerShown) {
-            CardHeader(
-                entry = entry,
-                spec = spec,
-                title = title,
-                foldedSummary = foldedSummary,
-                headerAction = headerAction,
-                onResize = onResize,
-                onToggleFold = onToggleFold,
-                onToggleAutoHide = onToggleAutoHide,
-                onChooseItems = onChooseItems,
-                onHide = onHide,
-                onEnterEdit = onEnterEdit,
-            )
-        }
-        AnimatedVisibility(visible = !entry.folded, enter = foldIn(), exit = foldOut()) {
-            Box(Modifier.fillMaxWidth().padding(bottom = 16.dp)) { content() }
-        }
-    }
-}
-
-/** How far the title row's press highlight reaches past the title, each side. */
-private val HEADER_OUTSET = 8.dp
-
-/** Makes what follows [by] wider on each side than the place it takes. */
-private fun Modifier.outset(by: Dp): Modifier = layout { measurable, constraints ->
-    val room = by.roundToPx()
-    val placeable = measurable.measure(constraints.offset(horizontal = room * 2))
-    layout((placeable.width - room * 2).coerceAtLeast(0), placeable.height) { placeable.place(-room, 0) }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CardHeader(
-    entry: HomeCardEntry,
-    spec: CardSpec,
-    title: String,
-    foldedSummary: String?,
-    headerAction: (@Composable () -> Unit)?,
-    onResize: (CardSize) -> Unit,
-    onToggleFold: () -> Unit,
-    onToggleAutoHide: (() -> Unit)?,
-    onChooseItems: (() -> Unit)?,
-    onHide: (() -> Unit)?,
-    onEnterEdit: () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    val view = LocalView.current
-    var menuOpen by remember { mutableStateOf(false) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val chevron = animateFloatAsState(
-        targetValue = if (entry.folded) (if (rtl) 90f else -90f) else 0f,
-        animationSpec = Motion.orSnap(LocalReducedMotion.current, Motion.standard()),
+    val chevronRotation = animateFloatAsState(
+        targetValue = if (entry.folded && !editing) (if (rtl) 90f else -90f) else 0f,
+        animationSpec = Motion.orSnap(reducedMotion, Motion.standard()),
         label = "card_fold_chevron",
     )
+
+    val sizeLabel = stringResource(cardSizeNameRes(entry.size))
+    val stateDesc = stringResource(R.string.home_card_state_position, position, totalVisible, sizeLabel)
+    val moveUpLabel = stringResource(R.string.home_move_card_up, title)
+    val moveDownLabel = stringResource(R.string.home_move_card_down, title)
+    val smallerLabel = stringResource(R.string.home_make_smaller)
+    val largerLabel = stringResource(R.string.home_make_larger)
+    val chooseLabel = stringResource(R.string.home_choose_items)
     val hideLabel = stringResource(R.string.home_hide_from_home)
-    val hiddenAnnouncement = stringResource(R.string.home_card_hidden_snackbar, title)
     val editLabel = stringResource(R.string.home_edit)
-    Box(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // The press highlight has room around the title, which stays in line with the card.
-                .outset(HEADER_OUTSET)
-                .clip(MaterialTheme.shapes.small)
-                .combinedClickable(
-                    role = Role.Button,
-                    onClick = onToggleFold,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                )
-                .semantics {
-                    heading()
-                    if (entry.folded) {
-                        expand { onToggleFold(); true }
-                    } else {
-                        collapse { onToggleFold(); true }
-                    }
-                    customActions = buildList {
-                        if (spec.hideable && onHide != null) {
-                            add(
-                                CustomAccessibilityAction(hideLabel) {
-                                    onHide()
-                                    @Suppress("DEPRECATION")
-                                    view.announceForAccessibility(hiddenAnnouncement)
-                                    true
-                                },
-                            )
-                        }
-                        add(CustomAccessibilityAction(editLabel) { onEnterEdit(); true })
+    val movedUpAnnouncement = stringResource(R.string.home_moved_to_position, (position - 1).coerceAtLeast(1))
+    val movedDownAnnouncement = stringResource(R.string.home_moved_to_position, (position + 1).coerceAtMost(totalVisible))
+    val hiddenAnnouncement = stringResource(R.string.home_card_hidden_snackbar, title)
+    val smallerSize = spec.sizes.getOrNull(spec.sizes.indexOf(entry.size) - 1)
+    val largerSize = spec.sizes.getOrNull(spec.sizes.indexOf(entry.size) + 1)
+    val smallerSizeAnnouncement = smallerSize?.let { stringResource(R.string.home_resized_to, stringResource(cardSizeNameRes(it))) }
+    val largerSizeAnnouncement = largerSize?.let { stringResource(R.string.home_resized_to, stringResource(cardSizeNameRes(it))) }
+
+    fun announce(message: String) {
+        @Suppress("DEPRECATION")
+        view.announceForAccessibility(message)
+    }
+
+    val headerShown = editing || showHeader || entry.folded
+    val viewActions = buildList {
+        if (spec.hideable && onHide != null) {
+            add(CustomAccessibilityAction(hideLabel) {
+                onHide()
+                announce(hiddenAnnouncement)
+                true
+            })
+        }
+        add(CustomAccessibilityAction(editLabel) {
+            onEnterEdit()
+            true
+        })
+    }
+    val dashedOutlineColor = if (heroSurface) inkColor.copy(alpha = 0.45f) else scheme.outline
+
+    val cardModifier = modifier
+        .fillMaxWidth()
+        .graphicsLayer {
+            alpha = if (editing && ghostNote != null) 0.72f else 1f
+        }
+        .liquidGlassCard(
+            cornerRadius = HOME_CARD_RADIUS,
+            isGlass = isGlass,
+            baseColor = baseColor,
+            outlineColor = if (isGlass) scheme.outlineVariant else hiveEdge,
+        )
+        .then(
+            if (editing) {
+                Modifier.drawWithCache {
+                    val strokePx = 1.5.dp.toPx()
+                    val half = strokePx * 0.5f
+                    val radius = HOME_CARD_RADIUS.toPx()
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+                    val stroke = Stroke(width = strokePx, pathEffect = dash)
+                    onDrawWithContent {
+                        drawContent()
+                        drawRoundRect(
+                            color = dashedOutlineColor,
+                            topLeft = Offset(half, half),
+                            size = Size((size.width - strokePx).coerceAtLeast(0f), (size.height - strokePx).coerceAtLeast(0f)),
+                            cornerRadius = CornerRadius(radius, radius),
+                            style = stroke,
+                        )
                     }
                 }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = HEADER_OUTSET),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val summary = foldedSummary?.takeIf { entry.folded && it.isNotBlank() }
-            Text(
-                text = labelText(title),
-                style = labelStyle(title, MaterialTheme.typography.titleSmall),
-                color = cardTitleColor(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (summary == null) Modifier.weight(1f) else Modifier,
-            )
-            if (summary != null) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (headerAction != null && !entry.folded) headerAction()
-            Icon(
-                painter = painterResource(NectarIcons.ExpandMore),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(NectarIconSize.Md).graphicsLayer { rotationZ = chevron.value },
-            )
-        }
-        CardOptionsMenu(
-            expanded = menuOpen,
-            onDismiss = { menuOpen = false },
-            entry = entry,
-            spec = spec,
-            onResize = onResize,
-            onToggleAutoHide = onToggleAutoHide,
-            onChooseItems = onChooseItems,
-            onHide = onHide,
-            onEnterEdit = onEnterEdit,
+            } else {
+                Modifier
+            },
         )
+        .ring(scheme.primary, HOME_CARD_RADIUS) { if (highlighted) 1f else flash.value }
+        .semantics {
+            if (editing) {
+                contentDescription = title
+                stateDescription = stateDesc
+                customActions = buildList {
+                    if (canMoveUp) {
+                        add(CustomAccessibilityAction(moveUpLabel) {
+                            onMoveUp()
+                            announce(movedUpAnnouncement)
+                            true
+                        })
+                    }
+                    if (canMoveDown) {
+                        add(CustomAccessibilityAction(moveDownLabel) {
+                            onMoveDown()
+                            announce(movedDownAnnouncement)
+                            true
+                        })
+                    }
+                    if (smallerSize != null && smallerSizeAnnouncement != null) {
+                        add(CustomAccessibilityAction(smallerLabel) {
+                            onResize(smallerSize)
+                            announce(smallerSizeAnnouncement)
+                            true
+                        })
+                    }
+                    if (largerSize != null && largerSizeAnnouncement != null) {
+                        add(CustomAccessibilityAction(largerLabel) {
+                            onResize(largerSize)
+                            announce(largerSizeAnnouncement)
+                            true
+                        })
+                    }
+                    if (onChooseItems != null && spec.defaultItems.isNotEmpty()) {
+                        add(CustomAccessibilityAction(chooseLabel) {
+                            onChooseItems()
+                            true
+                        })
+                    }
+                    if (spec.hideable && onHide != null) {
+                        add(CustomAccessibilityAction(hideLabel) {
+                            onHide()
+                            announce(hiddenAnnouncement)
+                            true
+                        })
+                    }
+                }
+            } else if (!headerShown) {
+                // With a title they're on its row, which TalkBack can stop at.
+                customActions = viewActions
+            }
+        }
+
+    CompositionLocalProvider(LocalContentColor provides inkColor) {
+        Column(
+            modifier = cardModifier.padding(horizontal = 18.dp, vertical = 14.dp),
+        ) {
+            // Card header row
+            if (headerShown) {
+                Box(Modifier.fillMaxWidth()) {
+                    val headerModifier = if (editing) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            // The press highlight has room around the title, which stays in line with the card.
+                            .outset(HEADER_OUTSET)
+                            .clip(RoundedCornerShape(10.dp))
+                            .combinedClickable(
+                                role = Role.Button,
+                                onClick = onToggleFold,
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    menuOpen = true
+                                },
+                            )
+                            .semantics {
+                                heading()
+                                if (entry.folded) {
+                                    expand { onToggleFold(); true }
+                                } else {
+                                    collapse { onToggleFold(); true }
+                                }
+                                customActions = viewActions
+                            }
+                            .padding(horizontal = HEADER_OUTSET, vertical = 2.dp)
+                    }
+
+                    Row(
+                        modifier = headerModifier.heightIn(min = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (editing) {
+                            Icon(
+                                painter = painterResource(NectarIcons.DragIndicator),
+                                contentDescription = null,
+                                tint = mutedColor,
+                                modifier = Modifier.size(NectarIconSize.Sm),
+                            )
+                        }
+                        val showFoldedSummary = !editing && entry.folded && !foldedSummary.isNullOrBlank()
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = mutedColor,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = if (showFoldedSummary) Modifier else Modifier.weight(1f),
+                        )
+                        if (showFoldedSummary && foldedSummary != null) {
+                            Text(
+                                text = foldedSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = inkColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 6.dp),
+                            )
+                        }
+                        if (editing) {
+                            IconButton(
+                                onClick = {
+                                    onMoveUp()
+                                    announce(movedUpAnnouncement)
+                                },
+                                enabled = canMoveUp,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.ArrowUp),
+                                    contentDescription = moveUpLabel,
+                                    tint = if (canMoveUp) inkColor else mutedColor.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    onMoveDown()
+                                    announce(movedDownAnnouncement)
+                                },
+                                enabled = canMoveDown,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.ArrowDown),
+                                    contentDescription = moveDownLabel,
+                                    tint = if (canMoveDown) inkColor else mutedColor.copy(alpha = 0.35f),
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(NectarIcons.MoreVertical),
+                                    contentDescription = stringResource(R.string.home_more_options),
+                                    tint = mutedColor,
+                                    modifier = Modifier.size(NectarIconSize.Sm),
+                                )
+                            }
+                        } else {
+                            if (headerAction != null && !entry.folded) {
+                                headerAction()
+                            }
+                            Icon(
+                                painter = painterResource(NectarIcons.ExpandMore),
+                                contentDescription = null,
+                                tint = mutedColor,
+                                modifier = Modifier
+                                    .size(NectarIconSize.Xs)
+                                    .graphicsLayer { rotationZ = chevronRotation.value },
+                            )
+                        }
+                    }
+
+                    // Header context menu (opened by long-press in normal mode or ⋮ in edit mode)
+                    CardOptionsMenu(
+                        expanded = menuOpen,
+                        onDismiss = { menuOpen = false },
+                        entry = entry,
+                        spec = spec,
+                        editing = editing,
+                        canMoveUp = canMoveUp,
+                        canMoveDown = canMoveDown,
+                        onMoveUp = {
+                            menuOpen = false
+                            onMoveUp()
+                            announce(movedUpAnnouncement)
+                        },
+                        onMoveDown = {
+                            menuOpen = false
+                            onMoveDown()
+                            announce(movedDownAnnouncement)
+                        },
+                        onResize = { size ->
+                            menuOpen = false
+                            onResize(size)
+                        },
+                        onToggleAutoHide = onToggleAutoHide?.let { toggle ->
+                            {
+                                menuOpen = false
+                                toggle()
+                            }
+                        },
+                        onChooseItems = onChooseItems?.let { choose ->
+                            {
+                                menuOpen = false
+                                choose()
+                            }
+                        },
+                        onHide = if (spec.hideable && onHide != null) {
+                            {
+                                menuOpen = false
+                                onHide()
+                            }
+                        } else {
+                            null
+                        },
+                        onEnterEdit = {
+                            menuOpen = false
+                            onEnterEdit()
+                        },
+                    )
+                }
+            }
+
+            // Inline size chips + Choose + Hide bar in edit mode
+            if (editing) {
+                // Large text puts what doesn't fit on a row of its own.
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (spec.sizes.size > 1) {
+                        SizeSegmentedControl(
+                            sizes = spec.sizes,
+                            selected = entry.size,
+                            heroSurface = heroSurface,
+                            inkColor = inkColor,
+                            onSelect = onResize,
+                        )
+                    }
+                    if (onChooseItems != null && spec.defaultItems.isNotEmpty()) {
+                        TextButton(
+                            onClick = onChooseItems,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(NectarIcons.Tune),
+                                contentDescription = null,
+                                tint = inkColor,
+                                modifier = Modifier.size(NectarIconSize.Xs),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.home_choose_short),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = inkColor,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (spec.hideable && onHide != null) {
+                        TextButton(
+                            onClick = onHide,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.heightIn(min = 32.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(NectarIcons.VisibilityOff),
+                                contentDescription = null,
+                                tint = mutedColor,
+                                modifier = Modifier.size(NectarIconSize.Xs),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.home_hide),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = mutedColor,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Card body (or ghost note when auto-hidden in edit mode)
+            if (editing && ghostNote != null) {
+                Text(
+                    text = ghostNote,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = mutedColor,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                )
+            } else {
+                AnimatedVisibility(
+                    visible = editing || !entry.folded,
+                    enter = foldIn(),
+                    exit = foldOut(),
+                ) {
+                    val bodyTop = when {
+                        editing -> 2.dp
+                        headerShown -> 8.dp
+                        else -> 0.dp
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = bodyTop)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(if (editing) Modifier.clearAndSetSemantics {} else Modifier),
+                        ) {
+                            content()
+                        }
+                        if (editing) {
+                            // Block taps on the content but leave drags to the Home list.
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .pointerInput(Unit) { detectTapGestures {} },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-/** A card while arranging Home: 64 dp with its name, and what can be changed once it's opened. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CardEditRow(
+private fun SizeSegmentedControl(
+    sizes: List<CardSize>,
+    selected: CardSize,
+    heroSurface: Boolean,
+    inkColor: Color,
+    onSelect: (CardSize) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val borderColor = if (heroSurface) inkColor.copy(alpha = 0.30f) else scheme.outlineVariant
+    val activeBg = if (heroSurface) inkColor.copy(alpha = 0.16f) else scheme.secondaryContainer
+    val activeInk = if (heroSurface) inkColor else scheme.onSecondaryContainer
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier.padding(2.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            sizes.forEach { size ->
+                val isSelected = size == selected
+                val shortLabel = stringResource(cardSizeShortRes(size))
+                val fullLabel = stringResource(cardSizeNameRes(size))
+                Surface(
+                    shape = RoundedCornerShape(13.dp),
+                    color = if (isSelected) activeBg else Color.Transparent,
+                    contentColor = if (isSelected) activeInk else inkColor,
+                    onClick = { onSelect(size) },
+                    modifier = Modifier
+                        .heightIn(min = 26.dp)
+                        .semantics {
+                            role = Role.RadioButton
+                            this.selected = isSelected
+                            contentDescription = fullLabel
+                        },
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = shortLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardOptionsMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
     entry: HomeCardEntry,
     spec: CardSpec,
-    title: String,
-    position: Int,
-    totalVisible: Int,
-    note: String?,
-    ink: Color,
+    editing: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
@@ -407,196 +686,48 @@ private fun CardEditRow(
     onToggleAutoHide: (() -> Unit)?,
     onChooseItems: (() -> Unit)?,
     onHide: (() -> Unit)?,
-    opened: Boolean,
-    onToggleOpened: () -> Unit,
-) {
-    val view = LocalView.current
-    fun announce(message: String) {
-        @Suppress("DEPRECATION")
-        view.announceForAccessibility(message)
-    }
-    val sizeLabel = stringResource(cardSizeNameRes(entry.size))
-    val state = stringResource(R.string.home_card_state_position, position, totalVisible, sizeLabel)
-    val moveUpLabel = stringResource(R.string.home_move_card_up, title)
-    val moveDownLabel = stringResource(R.string.home_move_card_down, title)
-    val movedUp = stringResource(R.string.home_moved_to_position, (position - 1).coerceAtLeast(1))
-    val movedDown = stringResource(R.string.home_moved_to_position, (position + 1).coerceAtMost(totalVisible))
-    val hideLabel = stringResource(R.string.home_hide_from_home)
-    val hiddenAnnouncement = stringResource(R.string.home_card_hidden_snackbar, title)
-    val chooseLabel = stringResource(R.string.home_choose_items)
-    val at = spec.sizes.indexOf(entry.size)
-    val steps = listOf(
-        spec.sizes.getOrNull(at - 1) to stringResource(R.string.home_make_smaller),
-        spec.sizes.getOrNull(at + 1) to stringResource(R.string.home_make_larger),
-    ).mapNotNull { (size, label) -> size?.let { Triple(it, label, stringResource(R.string.home_resized_to, stringResource(cardSizeNameRes(it)))) } }
-    val chooses = onChooseItems != null && spec.defaultItems.isNotEmpty()
-    val hides = spec.hideable && onHide != null
-    val opens = spec.sizes.size > 1 || chooses || hides
-
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = opens, role = Role.Button, onClick = onToggleOpened)
-                .semantics {
-                    contentDescription = title
-                    stateDescription = state
-                    if (opens) {
-                        if (opened) collapse { onToggleOpened(); true } else expand { onToggleOpened(); true }
-                    }
-                    customActions = buildList {
-                        if (canMoveUp) add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); announce(movedUp); true })
-                        if (canMoveDown) add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); announce(movedDown); true })
-                        steps.forEach { (size, label, done) ->
-                            add(CustomAccessibilityAction(label) { onResize(size); announce(done); true })
-                        }
-                        if (chooses) add(CustomAccessibilityAction(chooseLabel) { onChooseItems?.invoke(); true })
-                        if (hides) add(CustomAccessibilityAction(hideLabel) { onHide?.invoke(); announce(hiddenAnnouncement); true })
-                    }
-                }
-                .heightIn(min = 64.dp)
-                .padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(painterResource(homeCardIcon(entry.id)), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
-            Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    note ?: if (hides) sizeLabel else stringResource(R.string.home_always_on_home),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ink.copy(alpha = 0.78f),
-                )
-            }
-            MoveButton(NectarIcons.ArrowUp, moveUpLabel, canMoveUp) { onMoveUp(); announce(movedUp) }
-            MoveButton(NectarIcons.ArrowDown, moveDownLabel, canMoveDown) { onMoveDown(); announce(movedDown) }
-            val turn = animateFloatAsState(
-                targetValue = if (opened) 180f else 0f,
-                animationSpec = Motion.orSnap(LocalReducedMotion.current, Motion.standard()),
-                label = "card_options_chevron",
-            )
-            Icon(
-                painterResource(NectarIcons.ExpandMore),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(NectarIconSize.Md)
-                    .graphicsLayer {
-                        rotationZ = turn.value
-                        alpha = if (opens) 1f else 0f
-                    },
-            )
-        }
-        AnimatedVisibility(visible = opened && opens, enter = foldIn(), exit = foldOut()) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (spec.sizes.size > 1) SizeSegmentedControl(spec.sizes, entry.size, ink, onResize)
-                if (chooses) EditAction(NectarIcons.Tune, stringResource(R.string.home_choose_short), ink) { onChooseItems?.invoke() }
-                if (hides) {
-                    EditAction(NectarIcons.VisibilityOff, stringResource(R.string.home_hide), ink) {
-                        onHide?.invoke()
-                        announce(hiddenAnnouncement)
-                    }
-                }
-                if (spec.supportsAutoHide && onToggleAutoHide != null) {
-                    FilterChip(
-                        selected = entry.autoHide,
-                        onClick = onToggleAutoHide,
-                        label = { Text(stringResource(R.string.home_auto_hide_now_playing)) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MoveButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val ink = LocalContentColor.current
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
-        Icon(
-            painterResource(icon),
-            contentDescription = label,
-            tint = if (enabled) ink else ink.copy(alpha = 0.3f),
-            modifier = Modifier.size(NectarIconSize.Md),
-        )
-    }
-}
-
-@Composable
-private fun EditAction(icon: Int, label: String, ink: Color, onClick: () -> Unit) {
-    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(NectarIconSize.Sm))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = ink)
-    }
-}
-
-@Composable
-private fun SizeSegmentedControl(
-    sizes: List<CardSize>,
-    selected: CardSize,
-    ink: Color,
-    onSelect: (CardSize) -> Unit,
-) {
-    Surface(
-        shape = buttonShape(),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, ink.copy(alpha = 0.30f)),
-    ) {
-        Row(modifier = Modifier.padding(2.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            sizes.forEach { size ->
-                val isSelected = size == selected
-                val spoken = stringResource(cardSizeNameRes(size))
-                Surface(
-                    onClick = { onSelect(size) },
-                    shape = buttonShape(),
-                    color = if (isSelected) ink.copy(alpha = 0.16f) else Color.Transparent,
-                    contentColor = ink,
-                    modifier = Modifier.semantics {
-                        role = Role.RadioButton
-                        this.selected = isSelected
-                        contentDescription = spoken
-                    },
-                ) {
-                    Box(Modifier.heightIn(min = 36.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(cardSizeShortRes(size)), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The options a long press on a card's title opens. */
-@Composable
-private fun CardOptionsMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    entry: HomeCardEntry,
-    spec: CardSpec,
-    onResize: (CardSize) -> Unit,
-    onToggleAutoHide: (() -> Unit)?,
-    onChooseItems: (() -> Unit)?,
-    onHide: (() -> Unit)?,
     onEnterEdit: () -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, shape = MaterialTheme.shapes.small, border = cardBorder()) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        // Graphite's and Pure black's menus share the page's colour: the line shows where they end.
+        border = cardBorder(),
+    ) {
+        if (editing) {
+            if (canMoveUp) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.home_move_up)) },
+                    leadingIcon = { Icon(painterResource(NectarIcons.ArrowUp), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
+                    onClick = onMoveUp,
+                )
+            }
+            if (canMoveDown) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.home_move_down)) },
+                    leadingIcon = { Icon(painterResource(NectarIcons.ArrowDown), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
+                    onClick = onMoveDown,
+                )
+            }
+            if (canMoveUp || canMoveDown) {
+                HorizontalDivider()
+            }
+        }
         if (spec.sizes.size > 1) {
             Text(
                 text = stringResource(R.string.home_size_label),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             )
             Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                SizeSegmentedControl(spec.sizes, entry.size, MaterialTheme.colorScheme.onSurface) {
-                    onDismiss()
-                    onResize(it)
-                }
+                SizeSegmentedControl(
+                    sizes = spec.sizes,
+                    selected = entry.size,
+                    heroSurface = false,
+                    inkColor = MaterialTheme.colorScheme.onSurface,
+                    onSelect = onResize,
+                )
             }
             Spacer(Modifier.height(4.dp))
             HorizontalDivider()
@@ -606,32 +737,34 @@ private fun CardOptionsMenu(
                 text = { Text(stringResource(R.string.home_auto_hide_now_playing)) },
                 leadingIcon = {
                     if (entry.autoHide) {
-                        Icon(painterResource(NectarIcons.Check), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+                        Icon(painterResource(NectarIcons.Check), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm))
                     } else {
-                        Spacer(Modifier.size(NectarIconSize.Md))
+                        Spacer(Modifier.size(18.dp))
                     }
                 },
-                onClick = {
-                    onDismiss()
-                    onToggleAutoHide()
-                },
+                onClick = onToggleAutoHide,
             )
         }
         if (spec.defaultItems.isNotEmpty() && onChooseItems != null) {
-            MenuRow(stringResource(R.string.home_choose_items), NectarIcons.Tune) {
-                onDismiss()
-                onChooseItems()
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_choose_items)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.Tune), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
+                onClick = onChooseItems,
+            )
         }
-        if (spec.hideable && onHide != null) {
-            MenuRow(stringResource(R.string.home_hide_from_home), NectarIcons.VisibilityOff) {
-                onDismiss()
-                onHide()
-            }
+        if (onHide != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_hide_from_home)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.VisibilityOff), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
+                onClick = onHide,
+            )
         }
-        MenuRow(stringResource(R.string.home_edit), NectarIcons.Edit) {
-            onDismiss()
-            onEnterEdit()
+        if (!editing) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_edit)) },
+                leadingIcon = { Icon(painterResource(NectarIcons.Edit), contentDescription = null, modifier = Modifier.size(NectarIconSize.Sm)) },
+                onClick = onEnterEdit,
+            )
         }
     }
 }

@@ -201,6 +201,8 @@
     <string name="transfer_done_of">%1$s з %2$s</string>
     <string name="transfer_left_seconds">близько %1$d с</string>
     <string name="transfer_left_minutes">близько %1$d хв</string>
+    <string name="transfer_pause">Пауза</string>
+    <string name="transfer_resume">Продовжити</string>
     <string name="transfer_pause_named">Призупинити: %1$s</string>
     <string name="transfer_resume_named">Відновити: %1$s</string>
     <string name="transfer_cancel_named">Скасувати: %1$s</string>
@@ -1374,10 +1376,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Надсилання файлів</string>
     <string name="guide_files_summary">Надсилайте файли й папки між телефоном і ПК через Wi-Fi, Ethernet або USB. Передавання можна призупинити й продовжити.</string>
-    <string name="guide_files_where">Головна › Картка ПК › Надіслати файли і Головна › Файли й чат</string>
+    <string name="guide_files_where">Головна › Надсилання</string>
     <string name="guide_files_needs">Спарений ПК</string>
     <string name="guide_files_need_1">Спарений ПК. Якщо він не в мережі, файли чекають до 7 днів.</string>
-    <string name="guide_files_phone_1">На головній натисніть «Надіслати файли» у картці ПК або «Надіслати папку» у розділі «Файли й чат».</string>
+    <string name="guide_files_phone_1">На головній натисніть «Надіслати файли» або «Надіслати папку» у розділі «Надсилання».</string>
     <string name="guide_files_phone_2">Призупиняйте, продовжуйте або скасовуйте передавання на картці «Передачі» на головній.</string>
     <string name="guide_files_pc_1">Перетягніть файли на вікно NectarLink або його Shelf на ПК.</string>
     <string name="guide_files_opt_1">Надіслати файли / Надіслати папку: Надсилає вибрані файли або папку з усім вмістом.</string>
@@ -1429,10 +1431,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Файли ПК</string>
     <string name="guide_pc_files_summary">Переглядайте папки, якими ділиться ПК, і завантажуйте з них файли.</string>
-    <string name="guide_pc_files_where">Головна › Файли й чат › Файли ПК</string>
+    <string name="guide_pc_files_where">Головна › Надсилання › Переглянути файли ПК</string>
     <string name="guide_pc_files_needs">ПК у мережі, який ділиться папками з цим телефоном</string>
     <string name="guide_pc_files_need_1">Спарений ПК у мережі, що ділиться своїми папками («Ваш ПК у кишені»).</string>
-    <string name="guide_pc_files_phone_1">На головній натисніть «Файли ПК» у розділі «Файли й чат», а потім будь-який файл, щоб завантажити його.</string>
+    <string name="guide_pc_files_phone_1">На головній натисніть «Переглянути файли ПК» у розділі «Надсилання», а потім будь-який файл, щоб завантажити його.</string>
     <string name="guide_pc_files_pc_1">У NectarLink на ПК відкрийте Налаштування › Файли й увімкніть «Ваш ПК у кишені», а потім «Переглядати папки цього ПК» для цього телефона.</string>
     <string name="guide_pc_files_opt_1">Файли ПК: Натисніть папку, щоб відкрити її, або файл, щоб завантажити його.</string>
     <string name="guide_pc_files_privacy">Можна переглядати й завантажувати, але не можна нічого змінювати на ПК.</string>
@@ -1504,10 +1506,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Телефон як вебкамера</string>
     <string name="guide_webcam_summary">Транслюйте фронтальну чи задню камеру телефона на ПК з роздільністю до 4K або 60 кадр/с.</string>
-    <string name="guide_webcam_where">Головна › Використовувати цей телефон як › Вебкамера</string>
+    <string name="guide_webcam_where">Головна › Керування › Вебкамера</string>
     <string name="guide_webcam_needs">Дозвіл на камеру, спарений ПК у мережі</string>
     <string name="guide_webcam_need_1">Дозвіл на камеру в Android і спарений ПК у мережі.</string>
-    <string name="guide_webcam_phone_1">На головній натисніть «Вебкамера» у розділі «Використовувати цей телефон як», виберіть роздільність і об\'єктив і натисніть «Запустити вебкамеру».</string>
+    <string name="guide_webcam_phone_1">На головній натисніть «Вебкамера» у розділі «Керування», виберіть роздільність і об\'єктив і натисніть «Запустити вебкамеру».</string>
     <string name="guide_webcam_pc_1">Виберіть NectarLink Webcam як камеру у відеодзвінку або дивіться зображення в NectarLink на ПК.</string>
     <string name="guide_webcam_opt_1">Перемкнути камеру / Ліхтарик / Масштаб / Роздільність (720p, 1080p, 4K): Змінюйте їх під час роботи вебкамери.</string>
     <string name="guide_webcam_privacy">Ніколи не вмикається непомітно; під час трансляції показує постійне сповіщення.</string>
@@ -1528,10 +1530,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Диктофон</string>
     <string name="guide_recorder_summary">Записуйте голосові нотатки з позначками часу для ПК з автоматичною чергою, поки ПК не в мережі.</string>
-    <string name="guide_recorder_where">Головна › Використовувати цей телефон як › Запис</string>
+    <string name="guide_recorder_where">Головна › Система і живлення › Запис</string>
     <string name="guide_recorder_needs">Дозвіл на мікрофон, спарений ПК</string>
     <string name="guide_recorder_need_1">Дозвіл на мікрофон в Android і спарений ПК.</string>
-    <string name="guide_recorder_phone_1">На головній натисніть «Запис» у розділі «Використовувати цей телефон як», а потім «Почати запис».</string>
+    <string name="guide_recorder_phone_1">На головній натисніть «Запис» у розділі «Система і живлення», а потім «Почати запис».</string>
     <string name="guide_recorder_phone_2">Натисніть «Додати позначку», щоб позначити момент. Запис потрапить на ПК, коли ви натиснете «Надіслати».</string>
     <string name="guide_recorder_pc_1">Готові записи потрапляють у папку «Завантаження» на ПК і в Timeline.</string>
     <string name="guide_recorder_opt_1">Додати позначку / Надіслати знову / Видалити: керуйте позначками й збереженими записами.</string>
@@ -1541,10 +1543,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Керувати ПК</string>
     <string name="guide_remote_summary">Використовуйте телефон як тачпад, клавіатуру, мікрофон для диктування, повітряну мишу чи презентаційний пульт для ПК.</string>
-    <string name="guide_remote_where">Головна › Картка ПК › Керувати ПК</string>
+    <string name="guide_remote_where">Головна › Керування › Керувати ПК</string>
     <string name="guide_remote_needs">Спарений ПК у мережі з дозволеним віддаленим керуванням</string>
     <string name="guide_remote_need_1">Спарений ПК у мережі, де для цього телефона дозволено керування.</string>
-    <string name="guide_remote_phone_1">На головній натисніть «Керувати ПК» у картці ПК.</string>
+    <string name="guide_remote_phone_1">На головній натисніть «Керувати ПК» у розділі «Керування».</string>
     <string name="guide_remote_phone_2">Перемикайтеся між режимами «Тачпад», «Повітряна миша», «Слайди», «Екран» і «Клавіатура».</string>
     <string name="guide_remote_pc_1">Схваліть віддалене керування на ПК, коли він запитає.</string>
     <string name="guide_remote_opt_1">Швидкість тачпада: змінюйте чутливість у Налаштування › Екран і керування.</string>
@@ -1579,10 +1581,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Перетворіть телефон на сітку плиток ярликів, медіаклавіш, повзунків гучності й живих показників системи ПК.</string>
-    <string name="guide_deck_where">Головна › Використовувати цей телефон як › Deck</string>
+    <string name="guide_deck_where">Головна › Керування › Deck</string>
     <string name="guide_deck_needs">Спарений ПК у мережі</string>
     <string name="guide_deck_need_1">Спарений ПК у мережі.</string>
-    <string name="guide_deck_phone_1">На головній натисніть «Deck» у розділі «Використовувати цей телефон як», а потім будь-яку плитку, щоб виконати її дію.</string>
+    <string name="guide_deck_phone_1">На головній натисніть «Deck» у розділі «Керування», а потім будь-яку плитку, щоб виконати її дію.</string>
     <string name="guide_deck_pc_1">Налаштовуйте сторінки й плитки Deck у NectarLink на ПК.</string>
     <string name="guide_deck_opt_1">На весь екран: розгортає сітку Deck на весь екран телефона.</string>
     <string name="guide_deck_privacy">Макети Deck і показники системи лишаються між телефоном і спареним ПК.</string>
@@ -1591,10 +1593,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Настільний режим</string>
     <string name="guide_desk_summary">Завжди ввімкнений OLED-годинник на столі зі станом з\'єднання з ПК, керуванням медіа й швидкими діями.</string>
-    <string name="guide_desk_where">Головна › Використовувати цей телефон як › Настільний годинник</string>
+    <string name="guide_desk_where">Головна › Керування › Настільний годинник</string>
     <string name="guide_desk_needs">Спарений ПК</string>
     <string name="guide_desk_need_1">Спарений ПК.</string>
-    <string name="guide_desk_phone_1">На головній натисніть «Настільний годинник» у розділі «Використовувати цей телефон як» і поставте телефон на підставку чи зарядку.</string>
+    <string name="guide_desk_phone_1">На головній натисніть «Настільний годинник» у розділі «Керування» і поставте телефон на підставку чи зарядку.</string>
     <string name="guide_desk_pc_1">Відтворення медіа й стан ПК оновлюються наживо на екрані настільного режиму.</string>
     <string name="guide_desk_opt_1">Захист OLED від вигорання: періодично зсуває пікселі макета, щоб захистити OLED-екран.</string>
     <string name="guide_desk_privacy">Малюється локально на телефоні з поточного стану ПК.</string>
@@ -1603,11 +1605,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Пробудити ПК</string>
     <string name="guide_wake_summary">Пробуджуйте спарений ПК зі сну через локальну мережу за допомогою Wake-on-LAN.</string>
-    <string name="guide_wake_where">Головна › Картка ПК › Пробудити ПК</string>
+    <string name="guide_wake_where">Головна › Картка ПК › Пробудити</string>
     <string name="guide_wake_needs">Спарений ПК з увімкненим Wake-on-LAN у BIOS і мережевому адаптері</string>
     <string name="guide_wake_need_1">Спарений ПК, хоч раз підключений через локальну мережу, щоб NectarLink дізнався його MAC-адресу.</string>
     <string name="guide_wake_need_2">Wake-on-LAN увімкнено в налаштуваннях мережевого адаптера Windows і в BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Коли ПК не в мережі, натисніть «Пробудити ПК» у його картці на головній.</string>
+    <string name="guide_wake_phone_1">Коли ПК не в мережі, натисніть «Пробудити» у його картці на головній.</string>
     <string name="guide_wake_pc_1">Увімкніть Wake on Magic Packet для мережевого адаптера в диспетчері пристроїв.</string>
     <string name="guide_wake_opt_1">Пробудити: надсилає пакет Wake-on-LAN у локальну мережу.</string>
     <string name="guide_wake_privacy">Використовує MAC-адресу, отриману під час попереднього автентифікованого сеансу в локальній мережі.</string>
@@ -1621,7 +1623,7 @@
     <string name="guide_quick_need_1">«Подзвонити на ПК», «Заблокувати ПК», «Сон» і ліхтарик телефона працюють без додаткових дозволів.</string>
     <string name="guide_quick_need_2">Для «Не турбувати» і беззвучного режиму потрібен доступ до «Не турбувати».</string>
     <string name="guide_quick_need_3">Керування яскравістю телефона потребує дозволу на яскравість екрана або Elevated.</string>
-    <string name="guide_quick_phone_1">Користуйтеся «Заблокувати ПК», «Розблокувати ПК» і «Живлення» на головній та «Подзвонити на ПК» у розділі «Файли й чат» або додайте віджет «ПК одним поглядом» чи «Швидкі дії».</string>
+    <string name="guide_quick_phone_1">Користуйтеся «Подзвонити на ПК», «Заблокувати ПК», «Розблокувати ПК» і «Сон» на головній або додайте віджет «ПК одним поглядом» чи «Швидкі дії».</string>
     <string name="guide_quick_pc_1">Змінюйте режим «Не турбувати», дзвінок, ліхтарик, гучність і яскравість цього телефона з головної на ПК.</string>
     <string name="guide_quick_opt_1">Не турбувати / Яскравість екрана: Дозвольте їх у розділі «Налаштування › Екран і керування».</string>
     <string name="guide_quick_privacy">Це можуть робити лише ваші спарені пристрої, через зашифроване підключення.</string>
@@ -1684,6 +1686,8 @@
     <string name="home_no_pc_body">Відкрийте NectarLink на ПК з Windows, macOS чи Linux, а потім спарте його тут.</string>
     <string name="home_pair_pc">Спарити ПК</string>
     <string name="home_pair_device">Спарити пристрій</string>
+    <string name="action_browse_pc_files">Переглянути файли ПК</string>
+    <string name="home_guide_title">Посібник</string>
     <string name="device_paired_on">спарено %1$s</string>
     <string name="core_failed_title">Не вдалося запустити NectarLink</string>
     <string name="core_failed_text">Закрийте застосунок і відкрийте його знову. Якщо не допоможе, перезавантажте телефон. Спарені пристрої та історія залишаться.</string>
@@ -2199,6 +2203,8 @@
     <string name="home_size_large">Великий</string>
     <string name="home_make_smaller">Зменшити</string>
     <string name="home_make_larger">Збільшити</string>
+    <string name="home_move_up">Перемістити вгору</string>
+    <string name="home_move_down">Перемістити вниз</string>
     <string name="home_hide">Сховати</string>
     <string name="home_move_card_up">Перемістити «%1$s» вгору</string>
     <string name="home_move_card_down">Перемістити «%1$s» вниз</string>
@@ -2213,25 +2219,17 @@
     <string name="home_gallery_on_home">На головній</string>
     <string name="home_gallery_all_added">Усі картки вже на головній.</string>
     <string name="home_card_new">Нове</string>
-    <string name="home_card_desc_pc">Ваш ПК і те, що потрібно найчастіше: «Керувати ПК», «Надіслати файли» і «Надіслати буфер обміну».</string>
-    <string name="home_pc_options">Параметри для %1$s</string>
-    <string name="home_wake_pc">Пробудити ПК</string>
-    <string name="home_send_later">Надіслати пізніше</string>
-    <string name="home_tile_pc_files">Файли ПК</string>
-    <string name="home_tile_power">Живлення</string>
-    <string name="home_status_battery">Заряд %1$d%%</string>
-    <string name="home_status_battery_charging">Заряд %1$d%%, заряджається</string>
     <string name="home_card_pc">ПК</string>
     <string name="home_card_peer">Пристрій</string>
-    <string name="home_card_control">Використовувати цей телефон як</string>
-    <string name="home_card_send">Файли й чат</string>
+    <string name="home_card_control">Керування</string>
+    <string name="home_card_send">Надсилання</string>
     <string name="home_card_sound">Звук</string>
     <string name="home_card_system_power">Система і живлення</string>
     <string name="home_card_desc_now_playing">Відтворення, пауза та вибір пристрою виводу.</string>
-    <string name="home_card_desc_control">Deck, настільний годинник, вебкамера й диктофон для ПК.</string>
-    <string name="home_card_desc_send">Надсилання папки, файли ПК, чат і дзвінок на ПК.</string>
+    <string name="home_card_desc_control">Керування ПК, Deck, настільний годинник і вебкамера.</string>
+    <string name="home_card_desc_send">Файли, папки, буфер обміну, файли ПК і чат.</string>
     <string name="home_card_desc_sound">Телефон як динамік, мікрофон і гучність ПК.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, блокування, розблокування та живлення.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, голосові нотатки, дзвінок на ПК, блокування та живлення.</string>
     <string name="home_card_desc_localsend">Надсилання файлів на найближчі пристрої LocalSend.</string>
     <string name="home_card_desc_clipboard">Те, що ви копіювали на будь-якому з пристроїв.</string>
     <string name="home_card_desc_timeline">Останні передачі між вашими пристроями.</string>

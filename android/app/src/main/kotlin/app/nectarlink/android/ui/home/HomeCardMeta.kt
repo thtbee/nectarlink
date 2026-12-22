@@ -27,7 +27,6 @@ internal fun homeCardTitleRes(cardId: String): Int = when (cardId) {
 /** One-line description shown in the Add cards sheet. */
 @StringRes
 internal fun homeCardDescriptionRes(cardId: String): Int = when (cardId) {
-    HomeCardIds.PC -> R.string.home_card_desc_pc
     HomeCardIds.NOW_PLAYING -> R.string.home_card_desc_now_playing
     HomeCardIds.CONTROL -> R.string.home_card_desc_control
     HomeCardIds.SEND -> R.string.home_card_desc_send
@@ -80,7 +79,7 @@ internal fun pcActionLabel(itemId: String): Int = when (itemId) {
     HomeCardItemIds.SEND_FILES -> R.string.action_send_files
     HomeCardItemIds.SEND_FOLDER -> R.string.action_send_folder
     HomeCardItemIds.SEND_CLIPBOARD -> R.string.action_send_clipboard
-    HomeCardItemIds.BROWSE_PC_FILES -> R.string.home_tile_pc_files
+    HomeCardItemIds.BROWSE_PC_FILES -> R.string.action_browse_pc_files
     HomeCardItemIds.CHAT -> R.string.action_chat
     HomeCardItemIds.RADIOS -> R.string.home_item_radios
     HomeCardItemIds.RING -> R.string.action_ring_pc
@@ -91,7 +90,7 @@ internal fun pcActionLabel(itemId: String): Int = when (itemId) {
     HomeCardItemIds.SHUTDOWN -> R.string.action_shutdown_pc
     HomeCardItemIds.RESTART -> R.string.action_restart_pc
     HomeCardItemIds.SCREEN_OFF -> R.string.action_screen_off_pc
-    else -> R.string.home_tile_power
+    else -> R.string.action_remote_pc
 }
 
 /** Material Symbols Rounded icon for each Home card id (used in Add cards previews). */

@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,10 +20,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
-import app.nectarlink.android.ui.kit.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,18 +56,13 @@ import app.nectarlink.android.photos.RecentPhotos
 import androidx.compose.ui.draw.clip
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
-import app.nectarlink.android.ui.kit.TextButton
-import app.nectarlink.android.ui.kit.cardBorder
-import app.nectarlink.android.ui.kit.labelStyle
-import app.nectarlink.android.ui.kit.labelText
-import app.nectarlink.android.ui.kit.nectarCard
-import app.nectarlink.android.ui.kit.tileColor
-import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.askFromCard
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Motion
+import app.nectarlink.android.ui.theme.hiveAmoledEdge
+import app.nectarlink.android.ui.theme.liquidGlassCard
 import android.content.Intent
 import kotlinx.coroutines.launch
 
@@ -108,24 +105,34 @@ internal fun PermissionsSetupCard(
         animationSpec = Motion.orSnap(LocalReducedMotion.current, Motion.standard()),
         label = "permissions_chevron",
     )
-    Column(modifier = Modifier.fillMaxWidth().nectarCard().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val isGlass = LocalGlassTheme.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassCard(
+                cornerRadius = HOME_CARD_RADIUS,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.surfaceContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
+            )
+            // Same insets as Home's cards, so titles and right edges line up.
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(role = Role.Button) { expanded = !expanded }
                     .semantics {
                         if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
                         customActions = listOf(CustomAccessibilityAction(hideLabel) { onHide(); true })
-                    }
-                    .heightIn(min = 64.dp)
-                    .padding(vertical = 8.dp),
+                    },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall)
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         stringResource(R.string.permissions_setup_subtitle),
                         style = MaterialTheme.typography.bodySmall,
@@ -136,34 +143,33 @@ internal fun PermissionsSetupCard(
                     painterResource(NectarIcons.ExpandMore),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(NectarIconSize.Md).graphicsLayer { rotationZ = chevron.value },
+                    modifier = Modifier.size(NectarIconSize.Xs).graphicsLayer { rotationZ = chevron.value },
                 )
             }
-            // Its cross ends on the card's inset edge.
-            IconButton(onClick = onHide, modifier = Modifier.offset(x = 14.dp).size(48.dp)) {
+            // The cross sits where the other cards' chevrons do: on the card's inset edge.
+            IconButton(onClick = onHide, modifier = Modifier.padding(start = 4.dp).offset(x = 8.dp).size(32.dp)) {
                 Icon(
                     painterResource(NectarIcons.Close),
                     contentDescription = hideLabel,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(NectarIconSize.Md),
+                    modifier = Modifier.size(NectarIconSize.Xs),
                 )
             }
         }
         AnimatedVisibility(visible = expanded, enter = foldIn(), exit = foldOut()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val optional = missing - needed
                 val notNow = { expanded = false }
                 SetupItems(access, needed, onAccessChanged, notNow)
                 if (needed.isNotEmpty() && optional.isNotEmpty()) {
-                    val label = stringResource(R.string.permissions_setup_optional)
                     Text(
-                        labelText(label),
-                        style = labelStyle(label, MaterialTheme.typography.labelMedium),
+                        stringResource(R.string.permissions_setup_optional),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
                 SetupItems(access, optional, onAccessChanged, notNow)
@@ -285,20 +291,24 @@ internal fun SetupCard(
     onSecondary: (() -> Unit)? = null,
     onAllow: () -> Unit,
 ) {
-    Surface(shape = RoundedCornerShape(tileRadius()), color = tileColor(), border = cardBorder()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Spacer(Modifier.height(4.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
             if (!guide.isNullOrBlank()) {
-                Text(guide, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    guide,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
+            Spacer(Modifier.height(12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAllow) { Text(buttonLabel) }
                 if (secondaryLabel != null && onSecondary != null) {
-                    TextButton(onClick = onSecondary) { Text(secondaryLabel) }
+                    OutlinedButton(onClick = onSecondary) { Text(secondaryLabel) }
                 }
             }
         }

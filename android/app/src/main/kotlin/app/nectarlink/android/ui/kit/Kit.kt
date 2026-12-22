@@ -49,7 +49,7 @@ fun cardRadius(): Dp = when {
     else -> 20.dp
 }
 
-/** Corners of a card that stands by itself (Home, the guide, first run). */
+/** Corners of a card that stands by itself (the guide, first run). */
 @Composable
 fun panelRadius(): Dp = when {
     LocalGraphiteTheme.current -> 4.dp
@@ -146,22 +146,6 @@ fun labelStyle(text: String, other: TextStyle): TextStyle {
         lineHeight = 16.sp,
         letterSpacing = if (short) 0.12.em else 0.em,
     )
-}
-
-/** A card's title colour: Graphite's mono labels are quiet, the others lead the card. */
-@Composable
-fun cardTitleColor(): Color =
-    if (LocalGraphiteTheme.current) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-
-/** Graphite's flat shadow under the main button, 3 dp down and to the side; nothing on the other looks. */
-@Composable
-fun Modifier.mainButtonShadow(): Modifier {
-    if (!LocalGraphiteTheme.current) return this
-    val color = MaterialTheme.colorScheme.outlineVariant
-    return drawBehind {
-        val by = 3.dp.toPx()
-        drawRoundRect(color, topLeft = Offset(by, by), size = size, cornerRadius = CornerRadius(3.dp.toPx()))
-    }
 }
 
 /** A ring drawn just inside the edge, for what a guide or a tap points at. */

@@ -196,6 +196,8 @@
     <string name="transfer_done_of">%1$s trên %2$s</string>
     <string name="transfer_left_seconds">khoảng %1$d giây</string>
     <string name="transfer_left_minutes">khoảng %1$d phút</string>
+    <string name="transfer_pause">Tạm dừng</string>
+    <string name="transfer_resume">Tiếp tục</string>
     <string name="transfer_pause_named">Tạm dừng %1$s</string>
     <string name="transfer_resume_named">Tiếp tục %1$s</string>
     <string name="transfer_cancel_named">Hủy %1$s</string>
@@ -1306,10 +1308,10 @@
 <!-- 7. Send files -->
 <string name="guide_files_title">Gửi tệp</string>
     <string name="guide_files_summary">Gửi tệp hoặc thư mục giữa điện thoại và PC qua Wi-Fi, Ethernet hoặc USB. Bạn có thể tạm dừng và tiếp tục.</string>
-    <string name="guide_files_where">Trang chủ › Thẻ PC của bạn › Gửi tệp và Trang chủ › Tệp và trò chuyện</string>
+    <string name="guide_files_where">Trang chủ › Gửi</string>
 <string name="guide_files_needs">PC đã ghép nối</string>
     <string name="guide_files_need_1">Một PC đã ghép nối. Nếu PC ngoại tuyến, tệp chờ tối đa 7 ngày.</string>
-    <string name="guide_files_phone_1">Trên Trang chủ, chạm Gửi tệp trên thẻ PC, hoặc Gửi một thư mục trong Tệp và trò chuyện.</string>
+    <string name="guide_files_phone_1">Trên Trang chủ, chạm Gửi tệp hoặc Gửi một thư mục trong Gửi.</string>
     <string name="guide_files_phone_2">Tạm dừng, tiếp tục hoặc hủy các lần chuyển trên thẻ Chuyển tệp ở Trang chủ.</string>
     <string name="guide_files_pc_1">Kéo tệp vào cửa sổ NectarLink hoặc Shelf của nó trên PC.</string>
     <string name="guide_files_opt_1">Gửi tệp / Gửi một thư mục: Gửi các tệp bạn chọn, hoặc một thư mục cùng mọi thứ bên trong.</string>
@@ -1357,10 +1359,10 @@
 <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Tệp PC</string>
     <string name="guide_pc_files_summary">Xem các thư mục PC chia sẻ và tải tệp từ đó.</string>
-    <string name="guide_pc_files_where">Trang chủ › Tệp và trò chuyện › Tệp PC</string>
+    <string name="guide_pc_files_where">Trang chủ › Gửi › Duyệt tệp trên PC</string>
     <string name="guide_pc_files_needs">Một PC trực tuyến có chia sẻ thư mục với điện thoại này</string>
     <string name="guide_pc_files_need_1">PC đã ghép nối đang trực tuyến chia sẻ thư mục của nó (PC trong túi của bạn).</string>
-    <string name="guide_pc_files_phone_1">Trên Trang chủ, chạm Tệp PC trong Tệp và trò chuyện, rồi chạm vào bất kỳ tệp nào để tải xuống.</string>
+    <string name="guide_pc_files_phone_1">Trên Trang chủ, chạm Duyệt tệp trên PC trong Gửi, rồi chạm vào bất kỳ tệp nào để tải xuống.</string>
     <string name="guide_pc_files_pc_1">Trong NectarLink trên PC, hãy mở Cài đặt › Tệp, bật “PC trong túi của bạn”, rồi bật “Xem thư mục của PC này” cho điện thoại này.</string>
     <string name="guide_pc_files_opt_1">Tệp PC: Nhấn vào thư mục để mở, hoặc vào tệp để tải xuống.</string>
     <string name="guide_pc_files_privacy">Bạn có thể xem và tải xuống, nhưng không thể thay đổi gì trên PC.</string>
@@ -1427,10 +1429,10 @@
 <!-- 17. Phone as webcam -->
 <string name="guide_webcam_title">Điện thoại làm webcam</string>
 <string name="guide_webcam_summary">Truyền camera trước hoặc sau của điện thoại đến PC với độ phân giải tới 4K hoặc 60 fps.</string>
-    <string name="guide_webcam_where">Trang chủ › Dùng điện thoại này làm › Webcam</string>
+    <string name="guide_webcam_where">Trang chủ › Điều khiển › Webcam</string>
 <string name="guide_webcam_needs">Quyền máy ảnh, PC đã ghép nối và trực tuyến</string>
 <string name="guide_webcam_need_1">Quyền máy ảnh trên Android và một PC đã ghép nối đang trực tuyến.</string>
-    <string name="guide_webcam_phone_1">Trên Trang chủ, chạm Webcam trong Dùng điện thoại này làm, chọn độ phân giải và ống kính, rồi chạm Bật webcam.</string>
+    <string name="guide_webcam_phone_1">Trên Trang chủ, chạm Webcam trong Điều khiển, chọn độ phân giải và ống kính, rồi chạm Bật webcam.</string>
     <string name="guide_webcam_pc_1">Chọn NectarLink Webcam làm camera trong cuộc gọi video, hoặc xem trong NectarLink trên PC.</string>
     <string name="guide_webcam_opt_1">Đổi máy ảnh / Đèn pin / Thu phóng / Độ phân giải (720p, 1080p, 4K): Thay đổi các mục này khi webcam đang chạy.</string>
 <string name="guide_webcam_privacy">Không bao giờ tự khởi động ngầm; hiển thị thông báo liên tục khi đang truyền.</string>
@@ -1449,10 +1451,10 @@
 <!-- 19. Voice recorder -->
 <string name="guide_recorder_title">Ghi âm</string>
 <string name="guide_recorder_summary">Ghi chú thoại kèm dấu thời gian để gửi đến PC, với hàng đợi ngoại tuyến tự động.</string>
-    <string name="guide_recorder_where">Trang chủ › Dùng điện thoại này làm › Ghi âm</string>
+    <string name="guide_recorder_where">Trang chủ › Hệ thống và nguồn › Ghi âm</string>
 <string name="guide_recorder_needs">Quyền micrô, PC đã ghép nối</string>
 <string name="guide_recorder_need_1">Quyền micrô trên Android và một PC đã ghép nối.</string>
-    <string name="guide_recorder_phone_1">Trên Trang chủ, chạm Ghi âm trong Dùng điện thoại này làm, rồi chạm Bắt đầu ghi âm.</string>
+    <string name="guide_recorder_phone_1">Trên Trang chủ, chạm Ghi âm trong Hệ thống và nguồn, rồi chạm Bắt đầu ghi âm.</string>
     <string name="guide_recorder_phone_2">Nhấn Thêm mốc để đánh dấu một thời điểm. Bản ghi âm được gửi đến PC khi bạn nhấn Gửi.</string>
 <string name="guide_recorder_pc_1">Bản ghi hoàn tất sẽ đến thư mục Tải xuống và Timeline trên PC.</string>
 <string name="guide_recorder_opt_1">Thêm dấu mốc / Gửi lại / Xóa: Quản lý dấu mốc và các bản ghi đã lưu.</string>
@@ -1461,10 +1463,10 @@
 <!-- 20. Control PC -->
 <string name="guide_remote_title">Điều khiển PC</string>
 <string name="guide_remote_summary">Dùng điện thoại làm bàn di chuột, bàn phím, mic đọc chính tả bằng giọng nói, air mouse hoặc remote thuyết trình cho PC.</string>
-    <string name="guide_remote_where">Trang chủ › Thẻ PC của bạn › Điều khiển PC</string>
+    <string name="guide_remote_where">Trang chủ › Điều khiển › Điều khiển PC</string>
 <string name="guide_remote_needs">PC đã ghép nối và trực tuyến với quyền điều khiển từ xa được cho phép</string>
 <string name="guide_remote_need_1">PC đã ghép nối và trực tuyến với quyền điều khiển được cấp cho điện thoại này.</string>
-    <string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC trên thẻ PC.</string>
+    <string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC trong Điều khiển.</string>
     <string name="guide_remote_phone_2">Chuyển giữa Touchpad, Air Mouse, Trang chiếu, Màn hình và Bàn phím.</string>
 <string name="guide_remote_pc_1">Phê duyệt điều khiển từ xa trên PC khi được yêu cầu.</string>
 <string name="guide_remote_opt_1">Tốc độ bàn di chuột: Chỉnh độ nhạy trong Cài đặt › Màn hình và điều khiển.</string>
@@ -1496,10 +1498,10 @@
 <!-- 23. Deck -->
 <string name="guide_deck_title">Deck</string>
 <string name="guide_deck_summary">Dùng điện thoại làm lưới các ô phím tắt, phím media, thanh trượt âm lượng và đồng hồ hệ thống PC trực tiếp.</string>
-    <string name="guide_deck_where">Trang chủ › Dùng điện thoại này làm › Deck</string>
+    <string name="guide_deck_where">Trang chủ › Điều khiển › Deck</string>
 <string name="guide_deck_needs">PC đã ghép nối và trực tuyến</string>
 <string name="guide_deck_need_1">PC đã ghép nối và trực tuyến.</string>
-    <string name="guide_deck_phone_1">Trên Trang chủ, chạm Deck trong Dùng điện thoại này làm, rồi chạm bất kỳ ô nào để kích hoạt hành động của nó.</string>
+    <string name="guide_deck_phone_1">Trên Trang chủ, chạm Deck trong Điều khiển, rồi chạm bất kỳ ô nào để kích hoạt hành động của nó.</string>
 <string name="guide_deck_pc_1">Tùy chỉnh các trang và ô Deck trong NectarLink trên PC.</string>
 <string name="guide_deck_opt_1">Toàn màn hình: Mở rộng lưới Deck trên khắp màn hình điện thoại.</string>
 <string name="guide_deck_privacy">Bố cục Deck và thông số hệ thống chỉ nằm giữa điện thoại và PC đã ghép nối.</string>
@@ -1507,10 +1509,10 @@
 <!-- 24. Desk Mode -->
 <string name="guide_desk_title">Chế độ bàn làm việc</string>
     <string name="guide_desk_summary">Đồng hồ để bàn OLED luôn bật với trạng thái kết nối PC trực tiếp, điều khiển media và thao tác nhanh.</string>
-    <string name="guide_desk_where">Trang chủ › Dùng điện thoại này làm › Đồng hồ để bàn</string>
+    <string name="guide_desk_where">Trang chủ › Điều khiển › Đồng hồ để bàn</string>
 <string name="guide_desk_needs">PC đã ghép nối</string>
 <string name="guide_desk_need_1">PC đã ghép nối.</string>
-    <string name="guide_desk_phone_1">Trên Trang chủ, chạm Đồng hồ để bàn trong Dùng điện thoại này làm, và đặt điện thoại lên giá đỡ hoặc sạc.</string>
+    <string name="guide_desk_phone_1">Trên Trang chủ, chạm Đồng hồ để bàn trong Điều khiển, và đặt điện thoại lên giá đỡ hoặc sạc.</string>
 <string name="guide_desk_pc_1">Phát media và trạng thái PC cập nhật trực tiếp trên màn hình Chế độ bàn làm việc.</string>
 <string name="guide_desk_opt_1">Bảo vệ chống lưu ảnh OLED: Định kỳ dịch chuyển pixel bố cục để bảo vệ màn hình OLED.</string>
 <string name="guide_desk_privacy">Hiển thị cục bộ trên điện thoại từ trạng thái PC trực tiếp.</string>
@@ -1518,11 +1520,11 @@
 <!-- 25. Wake PC -->
 <string name="guide_wake_title">Đánh thức PC</string>
 <string name="guide_wake_summary">Đánh thức PC đã ghép nối đang ngủ qua mạng cục bộ bằng Wake-on-LAN.</string>
-    <string name="guide_wake_where">Trang chủ › Thẻ PC của bạn › Đánh thức PC</string>
+    <string name="guide_wake_where">Trang chủ › Thẻ PC của bạn › Đánh thức</string>
 <string name="guide_wake_needs">PC đã ghép nối với Wake-on-LAN được bật trong BIOS và card mạng</string>
 <string name="guide_wake_need_1">PC đã ghép nối kết nối qua LAN ít nhất một lần để NectarLink ghi nhận địa chỉ MAC.</string>
 <string name="guide_wake_need_2">Đã bật Wake-on-LAN trong cài đặt card mạng Windows và BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Khi PC ngoại tuyến, chạm Đánh thức PC trên thẻ của nó ở Trang chủ.</string>
+    <string name="guide_wake_phone_1">Khi PC ngoại tuyến, chạm Đánh thức trên thẻ của nó ở Trang chủ.</string>
     <string name="guide_wake_pc_1">Bật Wake on Magic Packet cho bộ điều hợp mạng trong Trình quản lý thiết bị.</string>
 <string name="guide_wake_opt_1">Đánh thức: Gửi gói Wake-on-LAN trên mạng cục bộ.</string>
 <string name="guide_wake_privacy">Dùng địa chỉ MAC học được trong phiên LAN đã xác thực trước đó.</string>
@@ -1535,7 +1537,7 @@
 <string name="guide_quick_need_1">Đổ chuông PC, Khóa PC, Ngủ PC và đèn pin điện thoại đều hoạt động không cần quyền bổ sung.</string>
     <string name="guide_quick_need_2">Không làm phiền và chế độ im lặng cần quyền truy cập Không làm phiền.</string>
 <string name="guide_quick_need_3">Điều khiển độ sáng điện thoại cần quyền Độ sáng màn hình hoặc Elevated.</string>
-    <string name="guide_quick_phone_1">Dùng Khóa PC, Mở khóa PC và Nguồn trên Trang chủ, và Đổ chuông PC trong Tệp và trò chuyện, hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
+    <string name="guide_quick_phone_1">Dùng Đổ chuông PC, Khóa PC, Mở khóa PC và Ngủ trên Trang chủ, hoặc thêm tiện ích Máy tính trong nháy mắt hoặc Thao tác nhanh.</string>
     <string name="guide_quick_pc_1">Thay đổi Không làm phiền, chuông, đèn pin, âm lượng và độ sáng của điện thoại này từ Trang chủ trên PC.</string>
     <string name="guide_quick_opt_1">Không làm phiền / Độ sáng màn hình: Cho phép trong Cài đặt › Màn hình và điều khiển.</string>
     <string name="guide_quick_privacy">Chỉ các thiết bị đã ghép nối của bạn mới làm được việc này, qua kết nối được mã hóa.</string>
@@ -1596,6 +1598,8 @@
     <string name="home_no_pc_body">Mở NectarLink trên PC Windows, Mac hoặc Linux của bạn, rồi ghép nối ở đây.</string>
     <string name="home_pair_pc">Ghép nối PC</string>
     <string name="home_pair_device">Ghép nối thiết bị</string>
+    <string name="action_browse_pc_files">Duyệt tệp trên PC</string>
+    <string name="home_guide_title">Hướng dẫn</string>
     <string name="device_paired_on">ghép nối %1$s</string>
     <string name="core_failed_title">NectarLink không thể khởi động</string>
     <string name="core_failed_text">Hãy đóng ứng dụng rồi mở lại. Nếu không được, hãy khởi động lại điện thoại. Các thiết bị đã ghép nối và lịch sử của bạn được giữ lại.</string>
@@ -2101,6 +2105,8 @@
     <string name="home_size_large">Lớn</string>
     <string name="home_make_smaller">Thu nhỏ</string>
     <string name="home_make_larger">Phóng lớn</string>
+    <string name="home_move_up">Chuyển lên</string>
+    <string name="home_move_down">Chuyển xuống</string>
     <string name="home_hide">Ẩn</string>
     <string name="home_move_card_up">Chuyển %1$s lên</string>
     <string name="home_move_card_down">Chuyển %1$s xuống</string>
@@ -2115,25 +2121,17 @@
     <string name="home_gallery_on_home">Trên Trang chủ</string>
     <string name="home_gallery_all_added">Tất cả thẻ đã có trên Trang chủ.</string>
     <string name="home_card_new">Mới</string>
-    <string name="home_card_desc_pc">PC của bạn, cùng những việc bạn làm nhiều nhất: Điều khiển PC, Gửi tệp và Gửi bảng nhớ tạm.</string>
-    <string name="home_pc_options">Tùy chọn cho %1$s</string>
-    <string name="home_wake_pc">Đánh thức PC</string>
-    <string name="home_send_later">Gửi sau</string>
-    <string name="home_tile_pc_files">Tệp PC</string>
-    <string name="home_tile_power">Nguồn</string>
-    <string name="home_status_battery">Pin %1$d%%</string>
-    <string name="home_status_battery_charging">Pin %1$d%%, đang sạc</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Thiết bị</string>
-    <string name="home_card_control">Dùng điện thoại này làm</string>
-    <string name="home_card_send">Tệp và trò chuyện</string>
+    <string name="home_card_control">Điều khiển</string>
+    <string name="home_card_send">Gửi</string>
     <string name="home_card_sound">Âm thanh</string>
     <string name="home_card_system_power">Hệ thống và nguồn</string>
     <string name="home_card_desc_now_playing">Phát, tạm dừng và chọn nơi phát nhạc.</string>
-    <string name="home_card_desc_control">Deck, đồng hồ để bàn, webcam và máy ghi âm cho PC.</string>
-    <string name="home_card_desc_send">Gửi một thư mục, xem tệp trên PC, trò chuyện và đổ chuông PC.</string>
+    <string name="home_card_desc_control">Điều khiển PC, Deck, Đồng hồ để bàn và Webcam.</string>
+    <string name="home_card_desc_send">Gửi tệp, thư mục, bảng nhớ tạm, duyệt tệp PC và Trò chuyện.</string>
     <string name="home_card_desc_sound">Điện thoại làm loa, micrô và âm lượng PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, khóa, mở khóa và nguồn.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, ghi âm, Đổ chuông PC, Khóa và nguồn.</string>
     <string name="home_card_desc_localsend">Gửi tệp tới thiết bị LocalSend ở gần.</string>
     <string name="home_card_desc_clipboard">Những gì bạn sao chép trên hai thiết bị.</string>
     <string name="home_card_desc_timeline">Những gì mới chia sẻ giữa các thiết bị.</string>

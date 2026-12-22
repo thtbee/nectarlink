@@ -2,10 +2,8 @@
 package app.nectarlink.android.ui.kit
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +23,7 @@ import androidx.compose.material3.TextButton as MaterialTextButton
 
 /** The border of a button that can't be used now. */
 @Composable
-internal fun unavailableBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+private fun unavailableBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 private fun filled(container: Color, content: Color): ButtonColors = ButtonDefaults.buttonColors(
@@ -112,7 +110,3 @@ fun TextButton(
     contentPadding = contentPadding,
     content = content,
 )
-
-/** [unavailableBorder] for a control that takes no border of its own. */
-@Composable
-fun Modifier.unavailableOutline(): Modifier = border(unavailableBorder(), RoundedCornerShape(tileRadius()))

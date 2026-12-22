@@ -204,11 +204,13 @@ private fun homeDot(onlineCount: Int, pairedCount: Int): Color? = when {
     else -> null
 }
 
-/** The page's end fading out behind the dock. It's part of the page, so a message over the dock stays clear of it. */
+/**
+ * The page's end fading out behind the dock, in the page's [background]. It's part of the page, so
+ * a message over the dock stays clear of it.
+ */
 @Composable
-internal fun DockFade(modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val page = if (scheme.background.alpha == 1f) scheme.background else scheme.surface
+internal fun DockFade(background: Color, modifier: Modifier = Modifier) {
+    val page = if (background.alpha == 1f) background else MaterialTheme.colorScheme.surface
     Box(
         modifier
             .fillMaxWidth()

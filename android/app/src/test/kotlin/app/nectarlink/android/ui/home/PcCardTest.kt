@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.core.WakeState
 import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
@@ -13,22 +13,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The PC's card and its tiles: what comes first, what works, and how they line up. */
+/** A PC's cards: which actions work, how they line up, and the volume and transfer numbers on them. */
 class PcCardTest {
     private val away = Device(id = "pc", name = "Desk", kind = DeviceKind.DESKTOP, os = "windows", model = null, pairedAt = 1, link = Link.Offline(null))
     private val here = away.copy(link = Link.Online(relayed = false, usb = false, rttMs = 8u))
-    private val all = listOf(HomeCardItemIds.REMOTE, HomeCardItemIds.SEND_FILES)
-
-    @Test
-    fun theFirstButtonIsWhatHelpsNow() {
-        assertEquals(HeroMain.CONTROL, heroMain(here, all))
-        assertEquals(HeroMain.WAKE, heroMain(away.copy(canWake = true), all))
-        assertEquals(HeroMain.WAKING, heroMain(away.copy(canWake = true, wakeState = WakeState.Waking), all))
-        assertEquals(HeroMain.RECONNECT, heroMain(away.copy(canWake = true, reconnect = false), all))
-        // Without Control PC on the card nothing takes its place, but the way back still shows.
-        assertNull(heroMain(here, listOf(HomeCardItemIds.SEND_FILES)))
-        assertEquals(HeroMain.WAKE, heroMain(away.copy(canWake = true), listOf(HomeCardItemIds.SEND_FILES)))
-    }
 
     @Test
     fun whatCanWaitWorksWhileThePcIsAway() {
@@ -46,14 +34,21 @@ class PcCardTest {
     }
 
     @Test
-    fun noTileIsLeftAloneInTheLastRow() {
-        assertEquals(4, tileColumns(4, 328f, 1f))
-        assertEquals(3, tileColumns(5, 328f, 1f))
-        assertEquals(3, tileColumns(3, 328f, 1f))
-        // Large text: fewer in a row, never fewer than two.
-        assertEquals(2, tileColumns(4, 328f, 2f))
-        assertEquals(2, tileColumns(1, 328f, 1f))
-        assertEquals(6, tileColumns(6, 700f, 1f))
+    fun largeTextGivesEachButtonARowOfItsOwn() {
+        assertEquals(2, tileColumns(1f))
+        assertEquals(2, tileColumns(1.3f))
+        assertEquals(1, tileColumns(1.5f))
+        assertEquals(1, tileColumns(2f))
+    }
+
+    @Test
+    fun aCardWithNothingToShowSaysWhy() {
+        assertEquals(R.string.home_when_connected, nothingToShow(away, offered = false))
+        // Connected, but it hasn't said yet what it can do.
+        assertEquals(R.string.home_when_connected, nothingToShow(here, offered = false))
+        val said = here.copy(features = listOf(Feature("files.send", FeatureStatus.Available)))
+        assertEquals(R.string.error_unsupported, nothingToShow(said, offered = false))
+        assertEquals(R.string.home_when_connected, nothingToShow(said, offered = true))
     }
 
     @Test

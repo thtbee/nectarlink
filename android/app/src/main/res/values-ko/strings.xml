@@ -202,6 +202,8 @@
     <string name="transfer_done_of">%1$s/%2$s</string>
     <string name="transfer_left_seconds">약 %1$d초</string>
     <string name="transfer_left_minutes">약 %1$d분</string>
+    <string name="transfer_pause">일시정지</string>
+    <string name="transfer_resume">재개</string>
     <string name="transfer_pause_named">%1$s 일시중지</string>
     <string name="transfer_resume_named">%1$s 다시 시작</string>
     <string name="transfer_cancel_named">%1$s 취소</string>
@@ -1354,10 +1356,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">파일 보내기</string>
     <string name="guide_files_summary">Wi-Fi, 이더넷 또는 USB로 휴대폰과 PC 간에 파일이나 폴더를 보내세요. 일시중지하고 재개할 수 있습니다.</string>
-    <string name="guide_files_where">홈 › 내 PC 카드 › 파일 보내기 및 홈 › 파일 및 채팅</string>
+    <string name="guide_files_where">홈 › 보내기</string>
     <string name="guide_files_needs">페어링된 PC</string>
     <string name="guide_files_need_1">페어링된 PC. 오프라인이면 파일이 최대 7일간 대기합니다.</string>
-    <string name="guide_files_phone_1">홈의 PC 카드에서 파일 보내기를 탭하거나 파일 및 채팅에서 폴더 보내기를 탭하세요.</string>
+    <string name="guide_files_phone_1">홈의 보내기에서 파일 보내기 또는 폴더 보내기를 탭하세요.</string>
     <string name="guide_files_phone_2">홈의 전송 카드에서 전송을 일시중지, 재개 또는 취소하세요.</string>
     <string name="guide_files_pc_1">PC의 NectarLink 창이나 Shelf로 파일을 끌어다 놓으세요.</string>
     <string name="guide_files_opt_1">파일 보내기 / 폴더 보내기: 선택한 파일 또는 폴더와 그 안의 모든 항목을 보냅니다.</string>
@@ -1409,10 +1411,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">PC 파일</string>
     <string name="guide_pc_files_summary">PC가 공유하는 폴더를 살펴보고 파일을 다운로드하세요.</string>
-    <string name="guide_pc_files_where">홈 › 파일 및 채팅 › PC 파일</string>
+    <string name="guide_pc_files_where">홈 › 보내기 › PC 파일 탐색</string>
     <string name="guide_pc_files_needs">이 휴대폰과 폴더를 공유하는 온라인 상태의 PC</string>
     <string name="guide_pc_files_need_1">폴더를 공유하는 온라인 상태의 페어링된 PC(주머니 속의 PC).</string>
-    <string name="guide_pc_files_phone_1">홈의 파일 및 채팅에서 PC 파일을 탭한 다음, 다운로드할 파일을 탭하세요.</string>
+    <string name="guide_pc_files_phone_1">홈의 보내기에서 PC 파일 탐색을 탭한 다음, 다운로드할 파일을 탭하세요.</string>
     <string name="guide_pc_files_pc_1">PC의 NectarLink에서 설정 › 파일을 열고 “주머니 속의 PC”와 이 휴대폰의 “이 PC의 폴더 보기”를 켜세요.</string>
     <string name="guide_pc_files_opt_1">PC 파일: 폴더를 탭하면 열리고 파일을 탭하면 다운로드됩니다.</string>
     <string name="guide_pc_files_privacy">보고 다운로드할 수 있지만 PC의 내용은 변경할 수 없습니다.</string>
@@ -1484,10 +1486,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">휴대폰을 웹캠으로</string>
     <string name="guide_webcam_summary">휴대폰의 전면 또는 후면 카메라를 최대 4K 또는 60fps로 PC에 스트리밍합니다.</string>
-    <string name="guide_webcam_where">홈 › 이 휴대폰 활용 › 웹캠</string>
+    <string name="guide_webcam_where">홈 › 제어 › 웹캠</string>
     <string name="guide_webcam_needs">카메라 권한, 온라인 상태의 페어링된 PC</string>
     <string name="guide_webcam_need_1">Android 카메라 권한 및 온라인 상태의 페어링된 PC.</string>
-    <string name="guide_webcam_phone_1">홈의 이 휴대폰 활용에서 웹캠을 탭하고 해상도와 렌즈를 선택한 다음 웹캠 시작을 탭하세요.</string>
+    <string name="guide_webcam_phone_1">홈의 제어에서 웹캠을 탭하고 해상도와 렌즈를 선택한 다음 웹캠 시작을 탭하세요.</string>
     <string name="guide_webcam_pc_1">화상 통화에서 NectarLink Webcam을 카메라로 선택하거나 PC의 NectarLink에서 보세요.</string>
     <string name="guide_webcam_opt_1">카메라 전환 / 손전등 / 확대/축소 / 해상도(720p, 1080p, 4K): 웹캠이 실행되는 동안 변경할 수 있습니다.</string>
     <string name="guide_webcam_privacy">알리지 않고 시작되는 일은 없으며, 스트리밍 중에는 알림이 계속 표시됩니다.</string>
@@ -1508,10 +1510,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">음성 녹음기</string>
     <string name="guide_recorder_summary">타임스탬프 마커가 포함된 음성 메모를 녹음해 PC로 보내며, 오프라인일 때는 자동으로 대기열에 추가됩니다.</string>
-    <string name="guide_recorder_where">홈 › 이 휴대폰 활용 › 녹음</string>
+    <string name="guide_recorder_where">홈 › 시스템 및 전원 › 녹음</string>
     <string name="guide_recorder_needs">마이크 권한, 페어링된 PC</string>
     <string name="guide_recorder_need_1">Android 마이크 권한 및 페어링된 PC.</string>
-    <string name="guide_recorder_phone_1">홈의 이 휴대폰 활용에서 녹음을 탭한 다음 녹음 시작을 탭하세요.</string>
+    <string name="guide_recorder_phone_1">홈의 시스템 및 전원에서 녹음을 탭한 다음 녹음 시작을 탭하세요.</string>
     <string name="guide_recorder_phone_2">마커 추가를 탭하면 순간을 표시할 수 있습니다. 보내기를 탭하면 녹음이 PC로 전송됩니다.</string>
     <string name="guide_recorder_pc_1">완료된 녹음은 PC의 다운로드 폴더와 Timeline에 저장됩니다.</string>
     <string name="guide_recorder_opt_1">마커 추가 / 다시 보내기 / 삭제: 마커와 저장된 녹음을 관리합니다.</string>
@@ -1521,10 +1523,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PC 제어</string>
     <string name="guide_remote_summary">휴대폰을 PC용 터치패드, 키보드, 음성 입력 마이크, 에어 마우스 또는 프레젠테이션 리모컨으로 사용합니다.</string>
-    <string name="guide_remote_where">홈 › 내 PC 카드 › PC 제어</string>
+    <string name="guide_remote_where">홈 › 제어 › PC 제어</string>
     <string name="guide_remote_needs">원격 제어가 허용된 온라인 상태의 페어링된 PC</string>
     <string name="guide_remote_need_1">이 휴대폰의 제어가 허용된 온라인 상태의 페어링된 PC.</string>
-    <string name="guide_remote_phone_1">홈의 PC 카드에서 PC 제어를 탭하세요.</string>
+    <string name="guide_remote_phone_1">홈의 제어에서 PC 제어를 탭하세요.</string>
     <string name="guide_remote_phone_2">터치패드, 에어 마우스, 슬라이드, 화면, 키보드 사이를 전환하세요.</string>
     <string name="guide_remote_pc_1">메시지가 표시되면 PC에서 원격 제어를 승인하세요.</string>
     <string name="guide_remote_opt_1">터치패드 속도: 설정 › 화면 및 제어에서 감도를 조정하세요.</string>
@@ -1559,10 +1561,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">휴대폰을 바로 가기 타일, 미디어 키, 볼륨 슬라이더, 실시간 PC 시스템 게이지가 있는 그리드로 사용합니다.</string>
-    <string name="guide_deck_where">홈 › 이 휴대폰 활용 › Deck</string>
+    <string name="guide_deck_where">홈 › 제어 › Deck</string>
     <string name="guide_deck_needs">온라인 상태의 페어링된 PC</string>
     <string name="guide_deck_need_1">온라인 상태의 페어링된 PC.</string>
-    <string name="guide_deck_phone_1">홈의 이 휴대폰 활용에서 Deck을 탭한 다음 타일을 탭해 해당 작업을 실행하세요.</string>
+    <string name="guide_deck_phone_1">홈의 제어에서 Deck을 탭한 다음 타일을 탭해 해당 작업을 실행하세요.</string>
     <string name="guide_deck_pc_1">PC의 NectarLink에서 Deck 페이지와 타일을 사용자 지정하세요.</string>
     <string name="guide_deck_opt_1">전체 화면: Deck 그리드를 휴대폰 화면 전체로 확장합니다.</string>
     <string name="guide_deck_privacy">Deck 레이아웃과 시스템 통계는 휴대폰과 페어링된 PC 사이에서만 주고받습니다.</string>
@@ -1571,10 +1573,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">책상 모드</string>
     <string name="guide_desk_summary">실시간 PC 연결 상태, 미디어 제어, 빠른 작업을 보여 주는 상시 표시 OLED 탁상시계입니다.</string>
-    <string name="guide_desk_where">홈 › 이 휴대폰 활용 › 탁상시계</string>
+    <string name="guide_desk_where">홈 › 제어 › 탁상시계</string>
     <string name="guide_desk_needs">페어링된 PC</string>
     <string name="guide_desk_need_1">페어링된 PC.</string>
-    <string name="guide_desk_phone_1">홈의 이 휴대폰 활용에서 탁상시계를 탭하고 휴대폰을 거치대나 충전기에 올려 두세요.</string>
+    <string name="guide_desk_phone_1">홈의 제어에서 탁상시계를 탭하고 휴대폰을 거치대나 충전기에 올려 두세요.</string>
     <string name="guide_desk_pc_1">PC의 미디어 재생 정보와 상태가 책상 모드 화면에 실시간으로 표시됩니다.</string>
     <string name="guide_desk_opt_1">OLED 번인 방지: OLED 화면을 보호하기 위해 화면 요소의 위치를 주기적으로 조금씩 이동합니다.</string>
     <string name="guide_desk_privacy">실시간 PC 상태를 받아 휴대폰에서 직접 화면을 그립니다.</string>
@@ -1583,11 +1585,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">PC 깨우기</string>
     <string name="guide_wake_summary">Wake-on-LAN을 사용해 로컬 네트워크에서 절전 중인 페어링된 PC를 깨웁니다.</string>
-    <string name="guide_wake_where">홈 › 내 PC 카드 › PC 깨우기</string>
+    <string name="guide_wake_where">홈 › 내 PC 카드 › 깨우기</string>
     <string name="guide_wake_needs">BIOS와 네트워크 어댑터에서 Wake-on-LAN이 켜진 페어링된 PC</string>
     <string name="guide_wake_need_1">NectarLink가 MAC 주소를 알 수 있도록 페어링된 PC가 LAN으로 한 번 이상 연결된 적이 있어야 합니다.</string>
     <string name="guide_wake_need_2">Windows 네트워크 어댑터 설정과 BIOS/UEFI에서 Wake-on-LAN이 켜져 있어야 합니다.</string>
-    <string name="guide_wake_phone_1">PC가 오프라인이면 홈의 해당 카드에서 PC 깨우기를 탭하세요.</string>
+    <string name="guide_wake_phone_1">PC가 오프라인이면 홈의 해당 카드에서 깨우기를 탭하세요.</string>
     <string name="guide_wake_pc_1">장치 관리자에서 네트워크 어댑터의 Wake on Magic Packet을 켜세요.</string>
     <string name="guide_wake_opt_1">깨우기: 로컬 네트워크에서 Wake-on-LAN 패킷을 보냅니다.</string>
     <string name="guide_wake_privacy">이전에 인증된 LAN 세션에서 확인한 MAC 주소를 사용합니다.</string>
@@ -1601,7 +1603,7 @@
     <string name="guide_quick_need_1">PC 벨 울리기, PC 잠금, 절전, 휴대폰 손전등은 추가 권한 없이 작동합니다.</string>
     <string name="guide_quick_need_2">방해 금지 및 무음 모드에는 방해 금지 접근 권한이 필요합니다.</string>
     <string name="guide_quick_need_3">휴대폰 밝기를 제어하려면 화면 밝기 권한 또는 Elevated가 필요합니다.</string>
-    <string name="guide_quick_phone_1">홈에서 PC 잠금, PC 잠금 해제, 전원을 사용하고 파일 및 채팅에서 PC 벨 울리기를 사용하거나, PC 한눈에 보기 또는 빠른 작업 위젯을 추가하세요.</string>
+    <string name="guide_quick_phone_1">홈에서 PC 벨 울리기, PC 잠금, PC 잠금 해제, 절전 버튼을 사용하거나, PC 한눈에 보기 또는 빠른 작업 위젯을 추가하세요.</string>
     <string name="guide_quick_pc_1">PC의 홈에서 이 휴대폰의 방해 금지, 벨소리, 손전등, 볼륨, 밝기를 변경하세요.</string>
     <string name="guide_quick_opt_1">방해 금지 / 화면 밝기: 설정 › 화면 및 제어에서 허용하세요.</string>
     <string name="guide_quick_privacy">페어링된 기기만 암호화된 연결을 통해 할 수 있습니다.</string>
@@ -1664,6 +1666,8 @@
     <string name="home_no_pc_body">Windows, Mac 또는 Linux PC에서 NectarLink를 연 다음 여기에서 페어링하세요.</string>
     <string name="home_pair_pc">PC 페어링</string>
     <string name="home_pair_device">기기 페어링</string>
+    <string name="action_browse_pc_files">PC 파일 탐색</string>
+    <string name="home_guide_title">가이드</string>
     <string name="device_paired_on">%1$s에 페어링됨</string>
     <string name="core_failed_title">NectarLink를 시작할 수 없습니다</string>
     <string name="core_failed_text">앱을 닫았다가 다시 여세요. 그래도 안 되면 휴대폰을 다시 시작하세요. 페어링과 기록은 유지됩니다.</string>
@@ -2165,6 +2169,8 @@
     <string name="home_size_large">크게</string>
     <string name="home_make_smaller">더 작게</string>
     <string name="home_make_larger">더 크게</string>
+    <string name="home_move_up">위로 이동</string>
+    <string name="home_move_down">아래로 이동</string>
     <string name="home_hide">숨기기</string>
     <string name="home_move_card_up">%1$s 위로 이동</string>
     <string name="home_move_card_down">%1$s 아래로 이동</string>
@@ -2179,25 +2185,17 @@
     <string name="home_gallery_on_home">홈에 있음</string>
     <string name="home_gallery_all_added">모든 카드가 이미 홈에 있습니다.</string>
     <string name="home_card_new">신규</string>
-    <string name="home_card_desc_pc">PC와 가장 자주 쓰는 기능: PC 제어, 파일 보내기, 클립보드 보내기.</string>
-    <string name="home_pc_options">%1$s 옵션</string>
-    <string name="home_wake_pc">PC 깨우기</string>
-    <string name="home_send_later">나중에 보내기</string>
-    <string name="home_tile_pc_files">PC 파일</string>
-    <string name="home_tile_power">전원</string>
-    <string name="home_status_battery">배터리 %1$d%%</string>
-    <string name="home_status_battery_charging">배터리 %1$d%%, 충전 중</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">기기</string>
-    <string name="home_card_control">이 휴대폰 활용</string>
-    <string name="home_card_send">파일 및 채팅</string>
+    <string name="home_card_control">제어</string>
+    <string name="home_card_send">보내기</string>
     <string name="home_card_sound">소리</string>
     <string name="home_card_system_power">시스템 및 전원</string>
     <string name="home_card_desc_now_playing">재생, 일시정지 및 재생 기기 전환.</string>
-    <string name="home_card_desc_control">PC용 Deck, 탁상시계, 웹캠, 녹음기.</string>
-    <string name="home_card_desc_send">폴더 보내기, PC 파일 보기, 채팅, PC 벨 울리기.</string>
+    <string name="home_card_desc_control">PC 제어, Deck, 책상 시계, 웹캠.</string>
+    <string name="home_card_desc_send">파일, 폴더, 클립보드 보내기, PC 파일 탐색, 채팅.</string>
     <string name="home_card_desc_sound">휴대폰을 스피커로, 마이크, PC 음량.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, 잠금, 잠금 해제 및 전원.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, 음성 메모, PC 벨 울리기, 잠금 및 전원.</string>
     <string name="home_card_desc_localsend">근처 LocalSend 기기로 파일 보내기.</string>
     <string name="home_card_desc_clipboard">두 기기 중 어디에서든 복사한 항목.</string>
     <string name="home_card_desc_timeline">최근 기기 간에 주고받은 항목.</string>

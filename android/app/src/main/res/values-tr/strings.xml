@@ -199,6 +199,8 @@
     <string name="transfer_done_of">%1$s / %2$s</string>
     <string name="transfer_left_seconds">yaklaşık %1$d sn</string>
     <string name="transfer_left_minutes">yaklaşık %1$d dk</string>
+    <string name="transfer_pause">Duraklat</string>
+    <string name="transfer_resume">Sürdür</string>
     <string name="transfer_pause_named">Duraklat: %1$s</string>
     <string name="transfer_resume_named">Sürdür: %1$s</string>
     <string name="transfer_cancel_named">İptal et: %1$s</string>
@@ -1358,10 +1360,10 @@
     <!-- 7. Send files -->
     <string name="guide_files_title">Dosya gönder</string>
     <string name="guide_files_summary">Telefonunuz ve bilgisayarınız arasında Wi-Fi, Ethernet veya USB üzerinden dosya ya da klasör gönderin. Duraklatıp sürdürebilirsiniz.</string>
-    <string name="guide_files_where">Ana Sayfa › Bilgisayarınızın kartı › Dosya gönder ve Ana Sayfa › Dosyalar ve sohbet</string>
+    <string name="guide_files_where">Ana Sayfa › Gönder</string>
     <string name="guide_files_needs">Eşleştirilmiş bilgisayar</string>
     <string name="guide_files_need_1">Eşleştirilmiş bir bilgisayar. Çevrimdışıysa dosyalar 7 güne kadar bekler.</string>
-    <string name="guide_files_phone_1">Ana Sayfa\'da bilgisayarınızın kartındaki Dosya gönder seçeneğine veya Dosyalar ve sohbet altındaki Klasör gönder seçeneğine dokunun.</string>
+    <string name="guide_files_phone_1">Ana Sayfa\'da Gönder altındaki Dosya gönder veya Klasör gönder seçeneğine dokunun.</string>
     <string name="guide_files_phone_2">Aktarımları Ana Sayfa\'daki Aktarımlar kartından duraklatın, sürdürün veya iptal edin.</string>
     <string name="guide_files_pc_1">Dosyaları bilgisayardaki NectarLink penceresine veya Shelf\'ine sürükleyin.</string>
     <string name="guide_files_opt_1">Dosya gönder / Klasör gönder: Seçtiğiniz dosyaları veya bir klasörü içindeki her şeyle birlikte gönderir.</string>
@@ -1413,10 +1415,10 @@
     <!-- 11. Browse PC files -->
     <string name="guide_pc_files_title">Bilgisayar dosyaları</string>
     <string name="guide_pc_files_summary">Bilgisayarınızın paylaştığı klasörlere göz atın ve bunlardan dosya indirin.</string>
-    <string name="guide_pc_files_where">Ana Sayfa › Dosyalar ve sohbet › Bilgisayar dosyaları</string>
+    <string name="guide_pc_files_where">Ana Sayfa › Gönder › Bilgisayar dosyalarına göz at</string>
     <string name="guide_pc_files_needs">Klasörlerini bu telefonla paylaşan, çevrimiçi bir bilgisayar</string>
     <string name="guide_pc_files_need_1">Klasörlerini paylaşan (Bilgisayarınız cebinizde) çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_pc_files_phone_1">Ana Sayfa\'da Dosyalar ve sohbet altındaki Bilgisayar dosyaları seçeneğine, ardından indirmek istediğiniz dosyaya dokunun.</string>
+    <string name="guide_pc_files_phone_1">Ana Sayfa\'da Gönder altındaki Bilgisayar dosyalarına göz at seçeneğine, ardından indirmek istediğiniz dosyaya dokunun.</string>
     <string name="guide_pc_files_pc_1">Bilgisayarınızdaki NectarLink’te Ayarlar › Dosyalar bölümünde “Bilgisayarınız cebinizde” seçeneğini, ardından bu telefon için “Bu bilgisayarın klasörlerini gör” seçeneğini açın.</string>
     <string name="guide_pc_files_opt_1">Bilgisayar dosyaları: Açmak için bir klasöre, indirmek için bir dosyaya dokunun.</string>
     <string name="guide_pc_files_privacy">Bakabilir ve indirebilirsiniz ancak bilgisayarda hiçbir şeyi değiştiremezsiniz.</string>
@@ -1488,10 +1490,10 @@
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon web kamerası</string>
     <string name="guide_webcam_summary">Telefonunuzun ön veya arka kamerasını bilgisayarınıza 4K\'ya veya 60 fps\'ye kadar aktarın.</string>
-    <string name="guide_webcam_where">Ana Sayfa › Bu telefonu şöyle kullan › Web kamerası</string>
+    <string name="guide_webcam_where">Ana Sayfa › Kontrol › Web kamerası</string>
     <string name="guide_webcam_needs">Kamera izni, çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_webcam_need_1">Android\'de Kamera izni ve çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_webcam_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Web kamerası seçeneğine dokunun, çözünürlüğü ve lensi seçin, ardından Web kamerasını başlat düğmesine dokunun.</string>
+    <string name="guide_webcam_phone_1">Ana Sayfa\'da Kontrol altındaki Web kamerası seçeneğine dokunun, çözünürlüğü ve lensi seçin, ardından Web kamerasını başlat düğmesine dokunun.</string>
     <string name="guide_webcam_pc_1">Görüntülü aramanızda kamera olarak NectarLink Webcam\'i seçin veya bilgisayardaki NectarLink\'te izleyin.</string>
     <string name="guide_webcam_opt_1">Kamerayı çevir / El feneri / Yakınlaştır / Çözünürlük (720p, 1080p, 4K): Web kamerası çalışırken bunları değiştirin.</string>
     <string name="guide_webcam_privacy">Asla sessizce başlamaz; aktarım sırasında sürekli bir bildirim gösterir.</string>
@@ -1512,10 +1514,10 @@
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Ses kaydedici</string>
     <string name="guide_recorder_summary">Zaman damgalı işaretçilerle sesli notlar kaydedip bilgisayarınıza gönderin; çevrimdışıyken otomatik olarak sıraya alınır.</string>
-    <string name="guide_recorder_where">Ana Sayfa › Bu telefonu şöyle kullan › Kaydet</string>
+    <string name="guide_recorder_where">Ana Sayfa › Sistem ve güç › Kaydet</string>
     <string name="guide_recorder_needs">Mikrofon izni, eşleştirilmiş bilgisayar</string>
     <string name="guide_recorder_need_1">Android\'de Mikrofon izni ve eşleştirilmiş bilgisayar.</string>
-    <string name="guide_recorder_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Kaydet seçeneğine, ardından Kaydı başlat düğmesine dokunun.</string>
+    <string name="guide_recorder_phone_1">Ana Sayfa\'da Sistem ve güç altındaki Kaydet seçeneğine, ardından Kaydı başlat düğmesine dokunun.</string>
     <string name="guide_recorder_phone_2">Bir anı işaretlemek için İşaretçi ekle seçeneğine dokunun. Gönder seçeneğine dokunduğunuzda kayıt bilgisayarınıza gider.</string>
     <string name="guide_recorder_pc_1">Tamamlanan kayıtlar bilgisayarınızın İndirilenler klasörüne ve Timeline\'a gelir.</string>
     <string name="guide_recorder_opt_1">İşaretçi ekle / Yeniden gönder / Sil: İşaretçileri ve kaydedilmiş ses kayıtlarını yönetin.</string>
@@ -1525,10 +1527,10 @@
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Bilgisayarı kontrol et</string>
     <string name="guide_remote_summary">Telefonunuzu bilgisayarınız için dokunmatik yüzey, klavye, sesli dikte mikrofonu, air mouse veya sunum kumandası olarak kullanın.</string>
-    <string name="guide_remote_where">Ana Sayfa › Bilgisayarınızın kartı › Bilgisayarı kontrol et</string>
+    <string name="guide_remote_where">Ana Sayfa › Kontrol › Bilgisayarı kontrol et</string>
     <string name="guide_remote_needs">Uzaktan kontrole izin verilmiş, çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_remote_need_1">Bu telefon için kontrole izin verilmiş, çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_remote_phone_1">Ana Sayfa\'da bilgisayarınızın kartındaki Bilgisayarı kontrol et seçeneğine dokunun.</string>
+    <string name="guide_remote_phone_1">Ana Sayfa\'da Kontrol altındaki Bilgisayarı kontrol et seçeneğine dokunun.</string>
     <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Slaytlar, Ekran ve Klavye arasında geçiş yapın.</string>
     <string name="guide_remote_pc_1">İstendiğinde bilgisayarınızda uzaktan kontrolü onaylayın.</string>
     <string name="guide_remote_opt_1">Dokunmatik yüzey hızı: Hassasiyeti Ayarlar › Ekran ve kontrol bölümünden ayarlayın.</string>
@@ -1563,10 +1565,10 @@
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Telefonunuzu kısayol kutucukları, medya tuşları, ses düzeyi kaydırıcıları ve canlı bilgisayar sistem göstergelerinden oluşan bir ızgara olarak kullanın.</string>
-    <string name="guide_deck_where">Ana Sayfa › Bu telefonu şöyle kullan › Deck</string>
+    <string name="guide_deck_where">Ana Sayfa › Kontrol › Deck</string>
     <string name="guide_deck_needs">Çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_deck_need_1">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_deck_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Deck seçeneğine, ardından eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
+    <string name="guide_deck_phone_1">Ana Sayfa\'da Kontrol altındaki Deck seçeneğine, ardından eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
     <string name="guide_deck_pc_1">Deck sayfalarını ve kutucuklarını bilgisayarınızdaki NectarLink\'te özelleştirin.</string>
     <string name="guide_deck_opt_1">Tam ekran: Deck ızgarasını telefon ekranınızın tamamına yayar.</string>
     <string name="guide_deck_privacy">Deck düzenleri ve sistem istatistikleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında kalır.</string>
@@ -1575,10 +1577,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Masa Modu</string>
     <string name="guide_desk_summary">Canlı bilgisayar bağlantı durumu, medya kontrolleri ve hızlı eylemlerle sürekli açık OLED masa saati.</string>
-    <string name="guide_desk_where">Ana Sayfa › Bu telefonu şöyle kullan › Masa saati</string>
+    <string name="guide_desk_where">Ana Sayfa › Kontrol › Masa saati</string>
     <string name="guide_desk_needs">Eşleştirilmiş bilgisayar</string>
     <string name="guide_desk_need_1">Eşleştirilmiş bilgisayar.</string>
-    <string name="guide_desk_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Masa saati seçeneğine dokunun ve telefonunuzu bir standa veya şarj cihazına yerleştirin.</string>
+    <string name="guide_desk_phone_1">Ana Sayfa\'da Kontrol altındaki Masa saati seçeneğine dokunun ve telefonunuzu bir standa veya şarj cihazına yerleştirin.</string>
     <string name="guide_desk_pc_1">Bilgisayardaki medya oynatma ve durum bilgileri Masa Modu ekranında canlı olarak güncellenir.</string>
     <string name="guide_desk_opt_1">OLED yanma koruması: OLED ekranları korumak için düzen piksellerini düzenli aralıklarla kaydırır.</string>
     <string name="guide_desk_privacy">Canlı bilgisayar durumundan yararlanarak telefonunuzda yerel olarak oluşturulur.</string>
@@ -1587,11 +1589,11 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Bilgisayarı uyandır</string>
     <string name="guide_wake_summary">Uyku modundaki eşleştirilmiş bir bilgisayarı yerel ağınız üzerinden Wake-on-LAN ile uyandırın.</string>
-    <string name="guide_wake_where">Ana Sayfa › Bilgisayarınızın kartı › Bilgisayarı uyandır</string>
+    <string name="guide_wake_where">Ana Sayfa › Bilgisayarınızın kartı › Uyandır</string>
     <string name="guide_wake_needs">BIOS\'ta ve ağ bağdaştırıcısında Wake-on-LAN etkin, eşleştirilmiş bilgisayar</string>
     <string name="guide_wake_need_1">NectarLink\'in MAC adresini öğrenebilmesi için en az bir kez yerel ağ üzerinden bağlanmış eşleştirilmiş bilgisayar.</string>
     <string name="guide_wake_need_2">Windows ağ bağdaştırıcısı ayarlarında ve BIOS/UEFI\'de Wake-on-LAN etkin.</string>
-    <string name="guide_wake_phone_1">Bilgisayarınız çevrimdışıyken Ana Sayfa\'da kartındaki Bilgisayarı uyandır seçeneğine dokunun.</string>
+    <string name="guide_wake_phone_1">Bilgisayarınız çevrimdışıyken Ana Sayfa\'da kartındaki Uyandır seçeneğine dokunun.</string>
     <string name="guide_wake_pc_1">Aygıt Yöneticisi\'nde ağ bağdaştırıcısı için Wake on Magic Packet\'i açın.</string>
     <string name="guide_wake_opt_1">Uyandır: Yerel ağda bir Wake-on-LAN paketi gönderir.</string>
     <string name="guide_wake_privacy">Daha önceki, kimliği doğrulanmış bir yerel ağ oturumunda öğrenilen MAC adresini kullanır.</string>
@@ -1605,7 +1607,7 @@
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
     <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod için Rahatsız Etmeyin erişimi gerekir.</string>
     <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
-    <string name="guide_quick_phone_1">Ana Sayfa\'da Bilgisayarı kilitle, Bilgisayarın kilidini aç ve Güç seçeneklerini, Dosyalar ve sohbet altında Bilgisayarı çaldır seçeneğini kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
+    <string name="guide_quick_phone_1">Ana Sayfa\'da Bilgisayarı çaldır, Bilgisayarı kilitle, Bilgisayarın kilidini aç ve Uyut seçeneklerini kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
     <string name="guide_quick_pc_1">Bu telefonun Rahatsız Etmeyin modunu, zil sesini, fenerini, ses düzeyini ve parlaklığını bilgisayardaki Ana Sayfa\'dan değiştirin.</string>
     <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › Ekran ve kontrol bölümünde izin verin.</string>
     <string name="guide_quick_privacy">Bunu yalnızca eşleştirilmiş cihazlarınız, şifreli bir bağlantı üzerinden yapabilir.</string>
@@ -1668,6 +1670,8 @@
     <string name="home_no_pc_body">Windows, Mac veya Linux bilgisayarınızda NectarLink\'i açın, ardından burada eşleştirin.</string>
     <string name="home_pair_pc">Bilgisayar eşleştir</string>
     <string name="home_pair_device">Cihaz eşleştir</string>
+    <string name="action_browse_pc_files">Bilgisayar dosyalarına göz at</string>
+    <string name="home_guide_title">Rehber</string>
     <string name="device_paired_on">eşleştirme: %1$s</string>
     <string name="core_failed_title">NectarLink başlatılamadı</string>
     <string name="core_failed_text">Uygulamayı kapatıp yeniden açın. İşe yaramazsa telefonunuzu yeniden başlatın. Eşleştirmeleriniz ve geçmişiniz korunur.</string>
@@ -2177,6 +2181,8 @@
     <string name="home_size_large">Büyük</string>
     <string name="home_make_smaller">Küçült</string>
     <string name="home_make_larger">Büyüt</string>
+    <string name="home_move_up">Yukarı taşı</string>
+    <string name="home_move_down">Aşağı taşı</string>
     <string name="home_hide">Gizle</string>
     <string name="home_move_card_up">%1$s öğesini yukarı taşı</string>
     <string name="home_move_card_down">%1$s öğesini aşağı taşı</string>
@@ -2191,25 +2197,17 @@
     <string name="home_gallery_on_home">Ana Sayfa\'da</string>
     <string name="home_gallery_all_added">Tüm kartlar zaten Ana Sayfa\'da.</string>
     <string name="home_card_new">Yeni</string>
-    <string name="home_card_desc_pc">En sık yaptıklarınızla birlikte bilgisayarınız: Bilgisayarı kontrol et, Dosya gönder ve Panoyu gönder.</string>
-    <string name="home_pc_options">%1$s seçenekleri</string>
-    <string name="home_wake_pc">Bilgisayarı uyandır</string>
-    <string name="home_send_later">Daha sonra gönder</string>
-    <string name="home_tile_pc_files">Bilgisayar dosyaları</string>
-    <string name="home_tile_power">Güç</string>
-    <string name="home_status_battery">Pil %%%1$d</string>
-    <string name="home_status_battery_charging">Pil %%%1$d, şarj oluyor</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Cihaz</string>
-    <string name="home_card_control">Bu telefonu şöyle kullan</string>
-    <string name="home_card_send">Dosyalar ve sohbet</string>
+    <string name="home_card_control">Kontrol</string>
+    <string name="home_card_send">Gönder</string>
     <string name="home_card_sound">Ses</string>
     <string name="home_card_system_power">Sistem ve güç</string>
     <string name="home_card_desc_now_playing">Oynat, duraklat ve sesin nerede çalacağını değiştir.</string>
-    <string name="home_card_desc_control">Bilgisayarınız için Deck, masa saati, web kamerası ve kaydedici.</string>
-    <string name="home_card_desc_send">Klasör gönderin, bilgisayarınızın dosyalarına bakın, sohbet edin ve bilgisayarınızı çaldırın.</string>
+    <string name="home_card_desc_control">PC kontrolü, Deck, Masa saati ve Web kamerası.</string>
+    <string name="home_card_desc_send">Dosya, klasör, pano gönder, PC dosyalarına göz at ve Sohbet.</string>
     <string name="home_card_desc_sound">Telefon hoparlörü, mikrofon ve bilgisayar sesi.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, kilitleme, kilit açma ve güç.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, sesli not, PC\'yi çaldır, Kilitle ve güç.</string>
     <string name="home_card_desc_localsend">Yakındaki LocalSend cihazlarına dosya gönder.</string>
     <string name="home_card_desc_clipboard">İki cihazdan birinde kopyaladıkların.</string>
     <string name="home_card_desc_timeline">Cihazların arasında son paylaşılanlar.</string>

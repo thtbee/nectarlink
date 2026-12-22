@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,19 +23,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
-import app.nectarlink.android.ui.kit.Button
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import app.nectarlink.android.ui.kit.FilledTonalButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import app.nectarlink.android.ui.kit.OutlinedButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -64,25 +64,19 @@ import app.nectarlink.android.mirror.PcSoundVolume
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import app.nectarlink.android.BuildConfig
-import app.nectarlink.android.ui.kit.cardBorder
-import app.nectarlink.android.ui.kit.cardLine
-import app.nectarlink.android.ui.kit.mainButtonShadow
-import app.nectarlink.android.ui.kit.nectarCard
-import app.nectarlink.android.ui.kit.panelRadius
-import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.theme.HIVE_AMOLED_HERO
-import app.nectarlink.android.ui.theme.LocalGraphiteTheme
+import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalHiveAmoled
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Tokens
 import app.nectarlink.android.ui.theme.hiveAmoledEdge
+import app.nectarlink.android.ui.theme.liquidGlassCard
 import kotlin.math.roundToInt
 
 @Composable
 internal fun Modifier.guideHighlightRing(highlighted: Boolean): Modifier {
     if (!highlighted) return this
     val color = MaterialTheme.colorScheme.primary
-    val corner = panelRadius()
     // Over what it points at: that has a background of its own.
     return drawWithContent {
         drawContent()
@@ -91,7 +85,7 @@ internal fun Modifier.guideHighlightRing(highlighted: Boolean): Modifier {
             color = color,
             topLeft = Offset(stroke / 2, stroke / 2),
             size = Size(size.width - stroke, size.height - stroke),
-            cornerRadius = CornerRadius(corner.toPx()),
+            cornerRadius = CornerRadius(HOME_CARD_RADIUS.toPx()),
             style = Stroke(width = stroke),
         )
     }
@@ -103,11 +97,17 @@ internal fun WhatsNewFeaturesGuideCard(
     onOpenGuide: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val isGlass = LocalGlassTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .nectarCard(color = MaterialTheme.colorScheme.secondaryContainer)
-            .padding(16.dp),
+            .liquidGlassCard(
+                cornerRadius = 24.dp,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.secondaryContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+            )
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -127,7 +127,7 @@ internal fun WhatsNewFeaturesGuideCard(
             Button(onClick = onOpenGuide) {
                 Text(stringResource(R.string.walkthrough_action_open_guide))
             }
-            TextButton(onClick = onDismiss) {
+            OutlinedButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_dismiss))
             }
         }
@@ -138,10 +138,16 @@ internal fun WhatsNewFeaturesGuideCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
+    val isGlass = LocalGlassTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .nectarCard()
+            .liquidGlassCard(
+                cornerRadius = 24.dp,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+            )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -186,13 +192,19 @@ internal fun CommunityInviteCard(onJoin: () -> Unit, onDismiss: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
+    val isGlass = LocalGlassTheme.current
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val reduced = app.nectarlink.android.ui.theme.LocalReducedMotion.current
     val saving = app.nectarlink.android.ui.theme.rememberPowerSaver()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .nectarCard()
+            .liquidGlassCard(
+                cornerRadius = 24.dp,
+                isGlass = isGlass,
+                baseColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+            )
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -200,7 +212,7 @@ internal fun HiveInviteCard(onTry: () -> Unit, onDismiss: () -> Unit) {
         androidx.compose.foundation.layout.Box(
             modifier = Modifier
                 .size(56.dp)
-                .clip(RoundedCornerShape(tileRadius()))
+                .clip(RoundedCornerShape(14.dp))
                 .background(if (dark) Tokens.hiveComb.surface else Tokens.hiveWax.surface),
             contentAlignment = Alignment.Center,
         ) {
@@ -241,50 +253,45 @@ internal fun NoPairedPcCard(
     onOpenFeaturesGuide: () -> Unit,
     highlighted: Boolean = false,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val graphite = LocalGraphiteTheme.current
-    val ink = if (graphite) scheme.onSurface else scheme.onPrimaryContainer
+    val isGlass = LocalGlassTheme.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .guideHighlightRing(highlighted)
-            .nectarCard(
-                color = when {
-                    graphite -> scheme.surfaceContainer
-                    LocalHiveAmoled.current -> HIVE_AMOLED_HERO
-                    else -> scheme.primaryContainer
-                },
-                line = if (LocalHiveAmoled.current) hiveAmoledEdge(0.24f) else cardLine(),
+            .liquidGlassCard(
+                cornerRadius = 28.dp,
+                isGlass = isGlass,
+                baseColor = if (LocalHiveAmoled.current) HIVE_AMOLED_HERO else MaterialTheme.colorScheme.primaryContainer,
+                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(0.24f),
             )
-            .padding(16.dp),
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = stringResource(R.string.home_no_pc_paired),
             style = MaterialTheme.typography.headlineSmall,
-            color = ink,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.semantics { heading() },
         )
         Text(
             text = stringResource(R.string.home_no_pc_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = ink,
-            modifier = Modifier.padding(top = 6.dp),
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
-        Button(
-            onClick = onPairNew,
-            modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp).mainButtonShadow(),
-        ) {
-            Icon(painterResource(NectarIcons.QrScanner), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.home_pair_pc))
-        }
+        Spacer(Modifier.height(4.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val quiet = ButtonDefaults.textButtonColors(contentColor = ink)
-            TextButton(onClick = onOpenWalkthrough, colors = quiet) { Text(stringResource(R.string.guide_open_walkthrough)) }
-            TextButton(onClick = onOpenFeaturesGuide, colors = quiet) { Text(stringResource(R.string.guide_title)) }
+            Button(onClick = onPairNew) {
+                Text(stringResource(R.string.home_pair_pc))
+            }
+            FilledTonalButton(onClick = onOpenWalkthrough) {
+                Text(stringResource(R.string.guide_open_walkthrough))
+            }
+            OutlinedButton(onClick = onOpenFeaturesGuide) {
+                Text(stringResource(R.string.guide_title))
+            }
         }
     }
 }
@@ -314,8 +321,7 @@ internal fun LiveStreamingBanner(
         }
     }
     Surface(
-        shape = RoundedCornerShape(panelRadius()),
-        border = cardBorder(),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
@@ -448,7 +454,7 @@ internal fun LiveStreamingBanner(
 
 @Composable
 internal fun RingingBanner(from: String, onStop: () -> Unit) {
-    Surface(shape = RoundedCornerShape(panelRadius()), color = MaterialTheme.colorScheme.primary) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primary) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (from.isEmpty()) stringResource(R.string.ringing_title_unknown) else stringResource(R.string.ringing_title, from),
@@ -463,11 +469,7 @@ internal fun RingingBanner(from: String, onStop: () -> Unit) {
 
 @Composable
 internal fun KeyboardBanner(from: String, onStop: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(panelRadius()),
-        border = cardBorder(),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.keyboard_from_pc_banner, from),

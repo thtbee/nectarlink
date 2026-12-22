@@ -333,6 +333,7 @@ data class HomeOpenActions(
     val onChat: (deviceId: String) -> Unit = {},
     val onOpenClipboardHistory: () -> Unit = {},
     val onOpenTimeline: () -> Unit = {},
+    val onOpenWhatsNew: () -> Unit = {},
     val onOpenFeaturesGuide: () -> Unit = {},
     val onOpenWalkthrough: () -> Unit = {},
 )

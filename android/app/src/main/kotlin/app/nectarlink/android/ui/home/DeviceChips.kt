@@ -13,18 +13,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -33,8 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
-import app.nectarlink.android.ui.icons.NectarIconSize
-import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.shownNames
 
 /**
@@ -46,7 +40,6 @@ internal fun DeviceChips(
     devices: List<Device>,
     selectedId: String?,
     onSelect: (String) -> Unit,
-    onPairNew: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (devices.size <= 1) return
@@ -72,8 +65,7 @@ internal fun DeviceChips(
                 contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
                 border = if (selected) null else BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = 36.dp)
                     .selectable(
                         selected = selected,
                         role = Role.Tab,
@@ -101,15 +93,6 @@ internal fun DeviceChips(
                     )
                 }
             }
-        }
-        // Another one: last, where the row is going to grow.
-        IconButton(onClick = onPairNew, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painterResource(NectarIcons.Add),
-                contentDescription = stringResource(R.string.home_pair_device),
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(NectarIconSize.Md),
-            )
         }
     }
 }

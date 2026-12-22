@@ -23,7 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import app.nectarlink.android.ui.kit.TextButton
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +41,6 @@ import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.isClipboard
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.kit.cardRadius
 import app.nectarlink.android.ui.theme.Motion
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -99,7 +98,7 @@ private fun PendingClipNotice(
     // Solid, like the dock: the list scrolls under it.
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(cardRadius()),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         shadowElevation = 6.dp,
@@ -189,7 +188,7 @@ private fun PendingClipRow(
         }
         when (status) {
             is FfiQueueStatus.Waiting, is FfiQueueStatus.Sending -> {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(40.dp)) {
                     Icon(
                         painter = painterResource(NectarIcons.Close),
                         contentDescription = stringResource(R.string.action_cancel),

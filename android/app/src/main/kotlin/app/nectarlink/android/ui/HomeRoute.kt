@@ -25,6 +25,7 @@ import app.nectarlink.android.ui.home.HomeDeviceActions
 import app.nectarlink.android.ui.home.HomeFileActions
 import app.nectarlink.android.ui.home.HomeHostActions
 import app.nectarlink.android.ui.home.HomeLiveState
+import app.nectarlink.android.ui.home.HomeLook
 import app.nectarlink.android.ui.home.HomeNoticeActions
 import app.nectarlink.android.ui.home.HomeNowPlayingSlice
 import app.nectarlink.android.ui.home.HomeNotices
@@ -107,12 +108,15 @@ internal fun HomeRoute(
     val communityInviteShown by preferences.communityInviteShown.collectAsStateWithLifecycle()
     val selectedHomeDeviceId by preferences.selectedHomeDeviceId.collectAsStateWithLifecycle()
 
+    // Out here, so the sheet it shows has the app's look rather than Home's.
+    val openWhatsNew = rememberWhatsNewOpener()
     val actions = rememberHomeActions(
         core = core,
         nav = nav,
         preferences = preferences,
         onEditingChange = onEditingChange,
         onShowUndoSnackbar = onShowUndoSnackbar,
+        onOpenWhatsNew = openWhatsNew,
     )
     val updater = (context.applicationContext as NectarlinkApplication).updater
     val crashCard = crash.card
@@ -133,30 +137,32 @@ internal fun HomeRoute(
         enabled = !homeEditing && ui.devices.devices.isNotEmpty(),
         modifier = Modifier.fillMaxSize(),
     ) {
-        HomeScreen(
-            ui = ui,
-            live = live,
-            actions = actions,
-            sessions = HomeSessions(
-                mirror = mirrorSession,
-                webcam = webcamSession,
-                recorderActive = recorderActive,
-                micStreamingTo = micStreamingTo,
-            ),
-            notices = HomeNotices(
-                showWhatsNewGuideBanner = showWhatsNewGuideBanner,
-                showHiveInvite = hiveInviteShown && appearance.theme != "hive",
-                showCommunityInvite = communityInviteShown && !starAskedNow,
-                backgroundServiceEnabled = backgroundServiceEnabled,
-            ),
-            slots = slots,
-            highlightTarget = nav.pendingHighlightTarget,
-            // The clip notice floats just above the dock, and not under a snackbar (#1197).
-            bottomInset = bottomInset,
-            snackbarShowing = snackbar.currentSnackbarData != null,
-            selectedDeviceId = selectedHomeDeviceId,
-            modifier = Modifier.fillMaxSize(),
-        )
+        HomeLook {
+            HomeScreen(
+                ui = ui,
+                live = live,
+                actions = actions,
+                sessions = HomeSessions(
+                    mirror = mirrorSession,
+                    webcam = webcamSession,
+                    recorderActive = recorderActive,
+                    micStreamingTo = micStreamingTo,
+                ),
+                notices = HomeNotices(
+                    showWhatsNewGuideBanner = showWhatsNewGuideBanner,
+                    showHiveInvite = hiveInviteShown && appearance.theme != "hive",
+                    showCommunityInvite = communityInviteShown && !starAskedNow,
+                    backgroundServiceEnabled = backgroundServiceEnabled,
+                ),
+                slots = slots,
+                highlightTarget = nav.pendingHighlightTarget,
+                // The clip notice floats just above the dock, and not under a snackbar (#1197).
+                bottomInset = bottomInset,
+                snackbarShowing = snackbar.currentSnackbarData != null,
+                selectedDeviceId = selectedHomeDeviceId,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
     }
 }
 
@@ -201,9 +207,10 @@ private fun rememberHomeActions(
     preferences: Preferences,
     onEditingChange: (Boolean) -> Unit,
     onShowUndoSnackbar: (String, String, () -> Unit) -> Unit,
+    onOpenWhatsNew: () -> Unit,
 ): HomeActions {
     val context = LocalContext.current
-    return remember(core, nav, preferences, context, onEditingChange, onShowUndoSnackbar) {
+    return remember(core, nav, preferences, context, onEditingChange, onShowUndoSnackbar, onOpenWhatsNew) {
         HomeActions(
             host = HomeHostActions(
                 onRefresh = core::refresh,
@@ -246,6 +253,7 @@ private fun rememberHomeActions(
                 onChat = { id -> nav.chatDeviceId = id },
                 onOpenClipboardHistory = { nav.clipboardOpen = true },
                 onOpenTimeline = { nav.timelineOpen = true },
+                onOpenWhatsNew = onOpenWhatsNew,
                 onOpenFeaturesGuide = {
                     preferences.updateWalkthrough { it.dismissWhatsNewGuide() }
                     nav.featuresGuideOpen = true
