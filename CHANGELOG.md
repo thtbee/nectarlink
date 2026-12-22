@@ -8,6 +8,10 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A to-do list on the Desk clock.** Tap the clock, then **Tasks**. Give a task a time and the phone
+  reminds you, or rings until you stop it. Tasks stay on your phone. Thanks to
+  [@hichamb1](https://github.com/hichamb1) for the idea
+  ([#1470](https://github.com/thtbee/nectarlink/issues/1470)).
 - **Ring, notification and alarm volume and automatic brightness from the PC,** in **Sound and
   display** ([#1447](https://github.com/thtbee/nectarlink/issues/1447)).
 - **Put pinned apps in your own order** on the Apps page: drag them, or pick **Move left** or **Move
