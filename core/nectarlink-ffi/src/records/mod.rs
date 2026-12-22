@@ -360,6 +360,8 @@ pub enum NectarlinkError {
     Unencrypted,
     #[error("too large to send")]
     TooLarge,
+    #[error("the other device is out of space")]
+    NoSpace,
     #[error("send queue is full ({kind:?}: requested={requested}, used={used}, limit={limit})")]
     QueueFull { kind: QueueFullKind, requested: u64, used: u64, limit: u64 },
     #[error("no pairing in progress")]
@@ -455,6 +457,7 @@ impl From<core::Error> for NectarlinkError {
             core::Error::NotFound => NectarlinkError::NotFound,
             core::Error::Unencrypted => NectarlinkError::Unencrypted,
             core::Error::TooLarge => NectarlinkError::TooLarge,
+            core::Error::NoSpace => NectarlinkError::NoSpace,
             core::Error::QueueFull(err) => NectarlinkError::QueueFull {
                 kind: err.kind.into(),
                 requested: err.requested,

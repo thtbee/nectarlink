@@ -3692,6 +3692,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         is NectarlinkException.Timeout -> context.getString(R.string.error_timed_out)
         is NectarlinkException.Unsupported -> context.getString(R.string.error_unsupported)
         is NectarlinkException.QueueFull -> app.nectarlink.android.files.QueueFullMessages.format(context, e)
+        is NectarlinkException.NoSpace -> context.getString(R.string.error_no_space)
         is NectarlinkException.Unencrypted -> context.getString(R.string.error_unencrypted)
         else -> context.getString(R.string.error_generic)
     }

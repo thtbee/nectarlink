@@ -55,6 +55,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             let note: ChatMessage = env.body()?;
             let reply = if !note.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid chat note")
+            } else if !shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_noticed(
+                peer,
+                crate::remote::Noticed::Note,
+                std::time::Instant::now(),
+            ) {
+                Envelope::error(ErrorCode::Busy, "too many notes at once")
             } else {
                 // Sent again after a lost reply: it's here already.
                 if !shared.store.chat_note_exists(&peer, &ref_id(&note.id))? {

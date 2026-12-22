@@ -33,6 +33,7 @@ fn temp_name(prefix: &str, n: u32) -> String {
 
 pub(crate) fn write_new_temp(prefix: &str, extension: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     use std::io::Write;
+    sweep_old_temp(prefix);
     for n in 0.. {
         let path = std::env::temp_dir().join(format!("{}.{extension}", temp_name(prefix, n)));
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
@@ -42,6 +43,21 @@ pub(crate) fn write_new_temp(prefix: &str, extension: &str, bytes: &[u8]) -> std
         }
     }
     unreachable!()
+}
+
+/// Removes the files [`write_new_temp`] made for `prefix` more than a day ago: they're only
+/// there to be looked at, and nothing else deletes them.
+fn sweep_old_temp(prefix: &str) {
+    let day = std::time::Duration::from_secs(24 * 60 * 60);
+    for entry in std::fs::read_dir(std::env::temp_dir()).into_iter().flatten().flatten() {
+        let ours = entry.file_name().to_string_lossy().starts_with(&format!("{prefix}-"));
+        let old = || {
+            entry.metadata().and_then(|m| m.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|e| e > day))
+        };
+        if ours && entry.file_type().is_ok_and(|t| t.is_file()) && old() {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 pub(crate) fn new_temp_dir(prefix: &str) -> std::io::Result<PathBuf> {

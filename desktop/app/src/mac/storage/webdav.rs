@@ -475,6 +475,7 @@ fn core_err_to_http(error: &nectarlink_core::Error) -> &'static str {
         Error::Timeout => "504 Gateway Timeout",
         Error::Unsupported => "501 Not Implemented",
         Error::TooLarge => "413 Payload Too Large",
+        Error::NoSpace => "507 Insufficient Storage",
         _ => "500 Internal Server Error",
     }
 }

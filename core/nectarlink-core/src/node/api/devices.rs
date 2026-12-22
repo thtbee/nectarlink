@@ -245,6 +245,8 @@ impl Node {
             self.shared.localsend.on_screen_interactive_changed(interactive);
             if interactive {
                 self.shared.screen_on.notify_waiters();
+                // Dials were spaced further apart with the screen off: look again now.
+                self.shared.nudge_reconnect();
             }
         }
     }

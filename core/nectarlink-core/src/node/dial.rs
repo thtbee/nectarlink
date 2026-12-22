@@ -112,6 +112,19 @@ pub(super) fn backoff_after_failed_dial(
     if woken && reconnect_on { BACKOFF_MIN } else { next_dial_backoff(backoff, woken, now, last_wake_reset) }
 }
 
+/// The longest wait between dials while a phone's screen is off: each one wakes its radio,
+/// and a device that comes back is heard over mDNS, or dials itself.
+pub(super) const BACKOFF_SCREEN_OFF: Duration = Duration::from_secs(10 * 60);
+
+/// `next`, the backoff after a failed dial that waited `previous`, or a longer one with the
+/// screen off, once it's as long as it gets with the screen on.
+pub(super) fn screen_off_backoff(previous: Duration, next: Duration, screen_on: bool) -> Duration {
+    if screen_on || next < BACKOFF_MAX || previous < BACKOFF_MAX {
+        return next;
+    }
+    (previous * 2).min(BACKOFF_SCREEN_OFF)
+}
+
 /// How a wait before redialing ended ([`wait_before_redial`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RedialWait {
@@ -471,7 +484,9 @@ pub(super) async fn maintain(
         // back after the dial failed (`await_dial_with_wake`).
         let reconnect = woken && signals.take_reconnect_on();
         let now = std::time::Instant::now();
-        backoff = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
+        let next = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
+        let screen_on = shared.upgrade().is_none_or(|n| n.screen_interactive());
+        backoff = screen_off_backoff(backoff, next, screen_on);
     }
 }
 

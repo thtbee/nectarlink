@@ -83,7 +83,7 @@ impl StorageError {
             StorageError::NotFound => (ErrorCode::NotFound, "not found".into()),
             StorageError::Denied => (ErrorCode::Denied, "access denied".into()),
             StorageError::Invalid(m) => (ErrorCode::BadMessage, m),
-            StorageError::NoSpace => (ErrorCode::Busy, "not enough space".into()),
+            StorageError::NoSpace => (ErrorCode::Busy, crate::error::NO_SPACE.into()),
             StorageError::Unsupported => (ErrorCode::Unsupported, "storage not available".into()),
             StorageError::Failed(m) => (ErrorCode::Internal, m),
         }
@@ -1010,7 +1010,7 @@ pub(crate) async fn serve_write(
         && crate::transfer::free_space(parent)
             .is_some_and(|free| free < to_come.saturating_add(crate::transfer::SPACE_MARGIN))
     {
-        let reply = Envelope::error(ErrorCode::Busy, "not enough space").reply_to(env.id);
+        let reply = Envelope::error(ErrorCode::Busy, crate::error::NO_SPACE).reply_to(env.id);
         let _ = write_frame(&mut send, &reply.to_cbor()).await;
         let _ = send.finish();
         return;

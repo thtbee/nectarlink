@@ -275,8 +275,19 @@ pub(super) async fn handle(
         }
         types::DEVICE_RING => {
             let ring: Ring = env.body()?;
-            shared.receive_ring(session, ring).await;
-            session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
+            let may = !ring.on
+                || shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_noticed(
+                    peer,
+                    crate::remote::Noticed::Ring,
+                    Instant::now(),
+                );
+            let reply = if may {
+                shared.receive_ring(session, ring).await;
+                Envelope::empty(types::OK)
+            } else {
+                Envelope::error(ErrorCode::Busy, "rang too often")
+            };
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::DEVICE_RING_STOPPED => {
             let stopped: RingStopped = env.body()?;

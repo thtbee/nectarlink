@@ -841,6 +841,7 @@
     <string name="localsend_unencrypted_title">Send without encryption?</string>
     <string name="localsend_unencrypted_text">%1$s doesn\'t encrypt what you send. Anyone on this network could read the files. In LocalSend on that device, turn on Encryption to avoid this.</string>
     <string name="localsend_unencrypted_send">Send anyway</string>
+    <string name="error_no_space">There isn\'t enough free space on the device.</string>
     <string name="error_unencrypted">That device doesn\'t encrypt what you send. To send to it anyway, use the LocalSend card on Home.</string>
     <string name="action_accept">Accept</string>
     <string name="action_decline">Decline</string>

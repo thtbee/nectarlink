@@ -609,6 +609,24 @@ pub(crate) async fn task_notify(
     }
 }
 
+/// Waits until `peer` may open one more link. A queue that was waiting sends them one
+/// after another, so past the limit each only waits a second for its turn; many at once
+/// run out of time and are turned away.
+async fn wait_for_link_turn(shared: &Shared, peer: DeviceId) -> bool {
+    for _ in 0..10 {
+        let mine = shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_noticed(
+            peer,
+            crate::remote::Noticed::Link,
+            Instant::now(),
+        );
+        if mine {
+            return true;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    }
+    false
+}
+
 /// The extra capability a `pc.power` action needs beyond [`POWER`], if any,
 /// paired with the error message returned when this device doesn't offer it.
 fn power_action_requirement(action: PowerAction) -> Option<(&'static str, &'static str)> {
@@ -727,6 +745,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 Envelope::error(ErrorCode::BadMessage, "not a web link")
             } else if !shared.toggle_on(&peer, LINKS_TOGGLE) {
                 Envelope::error(ErrorCode::Denied, "links are off for this device")
+            } else if !wait_for_link_turn(shared, peer).await {
+                tracing::warn!(peer = %peer.short(), "too many links at once");
+                Envelope::error(ErrorCode::Busy, "too many links at once")
             } else {
                 let platform = shared.platform.clone();
                 let url_for_open = url.clone();

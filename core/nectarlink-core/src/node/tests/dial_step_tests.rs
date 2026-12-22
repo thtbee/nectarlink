@@ -89,3 +89,23 @@ fn a_session_that_ended_early_waits_and_forgets_non_lan_paths_only_if_very_short
         SessionEnded::Wait { wait: BACKOFF_MAX, next: BACKOFF_MAX, purge_non_lan: true }
     );
 }
+
+#[test]
+fn an_absent_device_is_dialed_less_with_the_screen_off() {
+    let steps = |screen_on: bool| {
+        let (mut backoff, mut waited, mut dials) = (BACKOFF_MIN, Duration::ZERO, 0);
+        while waited < Duration::from_secs(3600) {
+            waited += backoff;
+            dials += 1;
+            let next = backoff_after_failed_dial(backoff, false, false, std::time::Instant::now(), &mut None);
+            backoff = screen_off_backoff(backoff, next, screen_on);
+        }
+        (backoff, dials)
+    };
+    let ((on, often), (off, seldom)) = (steps(true), steps(false));
+    assert_eq!((on, off), (BACKOFF_MAX, BACKOFF_SCREEN_OFF));
+    assert!(seldom * 2 < often, "{seldom} and {often}");
+    // The screen comes on: back to the usual pace.
+    let next = backoff_after_failed_dial(off, false, false, std::time::Instant::now(), &mut None);
+    assert_eq!(screen_off_backoff(off, next, true), BACKOFF_MAX);
+}
