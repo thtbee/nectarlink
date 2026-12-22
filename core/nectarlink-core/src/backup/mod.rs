@@ -144,6 +144,10 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
     if !shared.toggle_on(&session.peer, TOGGLE) || !shared.toggle_on(&session.peer, set_toggle(set)) {
         return Ok(Envelope::error(ErrorCode::Denied, "backup is off for this device"));
     }
+    // It reads texts and calls by row, new ones too: it goes on once the phone is back.
+    if shared.away_since(&session.peer).is_some() {
+        return Ok(crate::proximity::away());
+    }
     let platform = shared.platform.clone();
     let result = if env.t == types::BACKUP_LIST {
         let get: BackupListGet = env.body()?;

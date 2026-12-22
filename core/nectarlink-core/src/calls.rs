@@ -207,6 +207,11 @@ impl Shown {
     }
 }
 
+/// The end of `call` without who it was or that it was missed.
+fn ended_unnamed(call: &CallState) -> CallState {
+    CallState { number: None, name: None, photo: None, missed: false, ..call.clone() }
+}
+
 fn can_show_state(call: &CallState, supports_silence: impl FnOnce() -> bool) -> bool {
     call.state != calls::RINGING || !call.silenced || supports_silence()
 }
@@ -238,6 +243,16 @@ impl Shared {
         }
         let env = Envelope::new(types::CALL_STATE, &call)?;
         for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
+            if self.holds_new_things(&session) {
+                // Only that it's over, for a PC still showing it from before: not who
+                // called since.
+                if call.state == calls::ENDED
+                    && let Ok(env) = Envelope::new(types::CALL_STATE, &ended_unnamed(&call))
+                {
+                    let _ = session.send(env).await;
+                }
+                continue;
+            }
             if self.can_send_state(&session, &call) {
                 let _ = session.send(env.clone()).await;
             }
@@ -246,9 +261,18 @@ impl Shared {
     }
 
     pub(crate) async fn call_log_changed(&self) {
-        let Ok(env) = Envelope::new(types::CALL_LOG_CHANGED, &CallLogChanged {}) else { return };
-        for session in self.live_sessions().into_iter().filter(|s| self.call_target(s)) {
-            let _ = session.send(env.clone()).await;
+        for session in self.live_sessions() {
+            if !self.holds_new_things(&session) {
+                self.send_call_log_changed(&session).await;
+            }
+        }
+    }
+
+    pub(crate) async fn send_call_log_changed(&self, session: &Session) {
+        if self.call_target(session)
+            && let Ok(env) = Envelope::new(types::CALL_LOG_CHANGED, &CallLogChanged {})
+        {
+            let _ = session.send(env).await;
         }
     }
 
@@ -256,7 +280,7 @@ impl Shared {
     /// there's none: one it still shows from before the link dropped ended
     /// meanwhile, and its end never reached it (#1348).
     pub(crate) async fn send_call_state(&self, session: &Arc<Session>) {
-        if !self.call_target(session) {
+        if !self.call_target(session) || self.holds_new_things(session) {
             return;
         }
         // From a phone only: calls in apps come without `call.state` (#434).
@@ -508,6 +532,9 @@ async fn answer_log_or_dial(shared: &Arc<Shared>, session: &Session, env: &Envel
             }
             let CallLogGet { before, limit } = env.body()?;
             let limit = limit.clamp(1, calls::MAX_LOG_PAGE);
+            // Calls since the phone went away stay on it.
+            let since = shared.away_since(&session.peer);
+            let before = before.into_iter().chain(since).min();
             tokio::task::spawn_blocking(move || {
                 let mut entries = platform.call_log(before, limit)?;
                 for e in &mut entries {
@@ -527,6 +554,11 @@ async fn answer_log_or_dial(shared: &Arc<Shared>, session: &Session, env: &Envel
             let dial: CallDial = env.body()?;
             if !dial.is_valid() {
                 return Ok(Envelope::error(ErrorCode::BadMessage, "invalid number"));
+            }
+            if let Err(refusal) =
+                crate::proximity::check_in_time(shared, session, crate::proximity::Trusted::Dial).await
+            {
+                return Ok(refusal);
             }
             let number = dial.number.trim().to_owned();
             let sim = dial.sim.filter(|_| offers(calls::SIMS));

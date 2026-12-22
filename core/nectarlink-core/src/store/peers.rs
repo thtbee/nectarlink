@@ -400,6 +400,36 @@ impl Store {
         })
     }
 
+    /// Phone side: since when (Unix ms) this phone is away from `pc`, as
+    /// [`Store::set_away_since`] kept it.
+    pub(crate) fn away_since(&self, pc: &DeviceId) -> Result<Option<u64>> {
+        self.with(|c| {
+            let since: Option<String> = c
+                .query_row(
+                    "SELECT value FROM meta WHERE key = ?1",
+                    [crate::proximity::away_since_key(pc)],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            Ok(since.and_then(|s| s.parse().ok()))
+        })
+    }
+
+    pub(crate) fn set_away_since(&self, pc: &DeviceId, since: Option<u64>) -> Result<()> {
+        let key = crate::proximity::away_since_key(pc);
+        self.with(|c| {
+            match since {
+                Some(since) => c.execute(
+                    "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    params![key, since.to_string()],
+                )?,
+                None => c.execute("DELETE FROM meta WHERE key = ?1", [key])?,
+            };
+            Ok(())
+        })
+    }
+
     /// Removes a device. Returns whether it existed.
     /// The device alone; the app unpairs with [`Store::remove_peer_with_queue`].
     #[cfg(test)]
@@ -412,6 +442,7 @@ impl Store {
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             // Its toggles went with it.
             self.toggle_cache().remove(id);
@@ -440,6 +471,7 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
             tx.commit()?;
             // Before `conn` is let go: an unpaired device is never paired again

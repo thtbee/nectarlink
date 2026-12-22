@@ -349,6 +349,34 @@ fn a_roam_next_to_the_pc_ends_nothing_but_leaving_for_good_does() {
 }
 
 #[test]
+fn a_near_from_before_the_phone_slept_doesnt_count() {
+    let mut e = entry(Settings { notify: true, control: true, ..Settings::default() });
+    assert_eq!(e.state_now(Radio::On, 0), None, "not judged yet");
+    e.judge.heard(-60, 0);
+    e.evaluate(Radio::On, 0);
+    assert_eq!(e.state_now(Radio::On, 10_000), Some(State::Near));
+    assert_eq!(e.held_since(Radio::On, 10_000), None);
+    // An hour later, with the evaluator's timer still to come.
+    let hour = 60 * 60 * 1000;
+    assert_eq!(e.state_now(Radio::On, hour), Some(State::Away));
+    let since = e.held_since(Radio::On, hour).expect("held");
+    assert!(since <= tuning::AWAY_DELAY_MS, "from when it ran out, not from now: {since}");
+    // The evaluator then keeps the same moment, also past a lost connection.
+    e.evaluate(Radio::On, hour);
+    assert_eq!(e.away_since_ms, Some(since));
+    e.disconnected(2 * hour);
+    assert_eq!(e.held_since(Radio::On, 3 * hour), Some(since));
+    // Strong readings alone don't make it near again before it's judged.
+    e.connected = true;
+    e.path = Path::Local;
+    e.evaluate(Radio::On, 3 * hour);
+    e.judge.heard(-60, 3 * hour + 1);
+    assert_eq!(e.state_now(Radio::On, 3 * hour + 1), Some(State::Away));
+    assert!(e.evaluate(Radio::On, 3 * hour + 1).back);
+    assert_eq!(e.held_since(Radio::On, 3 * hour + 1), None);
+}
+
+#[test]
 fn a_disconnect_starts_over_and_ends_the_override() {
     let mut e = entry(Settings { notify: true, ..Settings::default() });
     e.judge.set_override(0);

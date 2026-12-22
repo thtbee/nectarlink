@@ -44,6 +44,12 @@ impl Shared {
             let (settings, read) = self.stored_limits(&pc);
             let mut entry = PcEntry::new(settings, now);
             entry.settings_unread = !read;
+            entry.away_since_ms = self
+                .store
+                .away_since(&pc)
+                .ok()
+                .flatten()
+                .map(|since| now.saturating_sub(wall_ms().saturating_sub(since)));
             entry
         });
         if entry.settings_unread {
@@ -84,6 +90,56 @@ impl Shared {
         self.is_phone() && self.is_desktop(pc) && self.proximity_settings(pc).notify
     }
 
+    /// Phone side: since when (Unix ms) what comes in on this phone stays
+    /// here for `pc`, while "Hide notifications while I'm away" holds it;
+    /// `None` when it doesn't. New texts, calls and photos go by it as
+    /// notifications do.
+    pub(crate) fn away_since(&self, pc: &DeviceId) -> Option<i64> {
+        if !self.is_phone() || !self.is_desktop(pc) {
+            return None;
+        }
+        let ago = {
+            let mut st = self.proximity.lock();
+            let (radio, now) = (st.radio, now_ms());
+            let since = self.proximity_entry(&mut st, *pc, now).held_since(radio, now)?;
+            now.saturating_sub(since)
+        };
+        Some(i64::try_from(wall_ms().saturating_sub(ago)).unwrap_or(i64::MAX))
+    }
+
+    /// Phone side: whether what's new on this phone is held for `session`'s
+    /// PC because the phone is away from it.
+    pub(crate) fn holds_new_things(&self, session: &Session) -> bool {
+        if session.held_while_away() {
+            return true;
+        }
+        if self.away_since(&session.peer).is_none() {
+            return false;
+        }
+        // Found here before the evaluator's timer: held from now, so that the
+        // phone coming back catches the PC up.
+        session.hold_for_proximity(true);
+        self.proximity.poke(session.peer);
+        true
+    }
+
+    /// Whether nothing of this phone's notifications goes to `session` now:
+    /// the PC holds them, or the phone is away from it.
+    pub(crate) fn notifications_held(&self, session: &Session) -> bool {
+        session.notifications_held() || self.holds_new_things(session)
+    }
+
+    /// Keeps since when this phone is away from `pc`, when that changed.
+    fn keep_away_since(&self, pc: &DeviceId, before: Option<u64>, after: Option<u64>) {
+        if before == after {
+            return;
+        }
+        let since = after.map(|since| wall_ms().saturating_sub(now_ms().saturating_sub(since)));
+        if let Err(e) = self.store.set_away_since(pc, since) {
+            tracing::warn!(pc = %pc.short(), error = %e, "can't keep since when the phone is away");
+        }
+    }
+
     /// The way `peer` is connected changed.
     pub(crate) fn proximity_link_changed(&self, peer: DeviceId) {
         if self.is_phone() {
@@ -94,11 +150,19 @@ impl Shared {
     /// Phone side: the session with `pc` ended.
     pub(crate) fn proximity_session_ended(&self, pc: &DeviceId) {
         if self.is_phone() {
-            let view = {
+            let ended = {
                 let mut st = self.proximity.lock();
-                st.pcs.get_mut(pc).and_then(|e| e.disconnected(now_ms()))
+                st.pcs.get_mut(pc).map(|e| {
+                    let before = e.away_since_ms;
+                    (e.disconnected(now_ms()), before, e.away_since_ms)
+                })
             };
-            if let Some(view) = view {
+            if let Some((view, before, after)) = ended {
+                // Not for one that was just unpaired.
+                if self.store.is_paired(pc).unwrap_or(false) {
+                    self.keep_away_since(pc, before, after);
+                }
+                let Some(view) = view else { return };
                 self.emit(NodeEvent::Proximity { device: *pc, view: Some(view) });
             }
         } else {
@@ -244,7 +308,7 @@ impl Shared {
         if !entry.settings.control {
             return true;
         }
-        match entry.verdict.map(|v| v.state) {
+        match entry.state_now(st.radio, now_ms()) {
             Some(State::Near) => true,
             Some(State::Unknown) => entry.allowed_once,
             _ => false,
@@ -259,7 +323,7 @@ impl Shared {
         st.pcs.get(pc).is_some_and(|entry| {
             entry.settings.control
                 && !entry.allowed_once
-                && entry.verdict.is_some_and(|v| v.state == State::Unknown)
+                && entry.state_now(st.radio, now_ms()) == Some(State::Unknown)
                 && (entry.asking.is_some() || !entry.quiet_after_refusal(now_ms()))
         })
     }
@@ -270,7 +334,7 @@ impl Shared {
     pub(crate) fn proximity_pauses_clipboard(&self, peer: &DeviceId) -> bool {
         let st = self.proximity.lock();
         if let Some(entry) = st.pcs.get(peer) {
-            return entry.settings.clipboard && entry.verdict.is_none_or(|v| v.state != State::Near);
+            return entry.settings.clipboard && entry.state_now(st.radio, now_ms()) != Some(State::Near);
         }
         if let Some(report) = st.reports.get(peer) {
             return report.view.gates.clipboard && report.view.state != State::Near;
@@ -310,8 +374,9 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Session, what: Trusted
 fn ask_once(shared: &Arc<Shared>, pc: DeviceId, what: Trusted) -> Option<watch::Receiver<Option<bool>>> {
     let ask = {
         let mut st = shared.proximity.lock();
+        let radio = st.radio;
         let entry = st.pcs.get_mut(&pc)?;
-        if !entry.verdict.is_some_and(|v| v.state == State::Unknown) {
+        if entry.state_now(radio, now_ms()) != Some(State::Unknown) {
             return None;
         }
         if let Some(open) = &entry.asking {
@@ -350,6 +415,23 @@ fn ask_once(shared: &Arc<Shared>, pc: DeviceId, what: Trusted) -> Option<watch::
     Some(answer)
 }
 
+/// [`check`] for a request that does something once, such as sending a text:
+/// allowed only while the PC still waits for the answer, so that nothing it
+/// already called failed happens after all. The next try goes through, as the
+/// allow counts for that PC.
+pub(crate) async fn check_in_time(
+    shared: &Arc<Shared>,
+    session: &Session,
+    what: Trusted,
+) -> Result<(), Envelope> {
+    let asked = tokio::time::Instant::now();
+    check(shared, session, what).await?;
+    if asked.elapsed() + Duration::from_secs(1) >= crate::session::REQUEST_TIMEOUT {
+        return Err(away());
+    }
+    Ok(())
+}
+
 /// The refusal for a trusted request while the phone is away.
 pub(crate) fn away() -> Envelope {
     Envelope::error(ErrorCode::Other(PHONE_AWAY.into()), "this phone is away from the PC")
@@ -363,7 +445,7 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
     }
     let session = shared.session(&pc);
     let path = session.as_ref().map_or(Path::Remote, |s| shared.proximity_path(s));
-    let outcome = {
+    let (outcome, control, before, after) = {
         let mut st = shared.proximity.lock();
         let radio = st.radio;
         let now = now_ms();
@@ -373,9 +455,13 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
         }
         entry.connected = true;
         entry.path = path;
-        entry.evaluate(radio, now)
+        let before = entry.away_since_ms;
+        let outcome = entry.evaluate(radio, now);
+        (outcome, entry.settings.control, before, entry.away_since_ms)
     };
+    shared.keep_away_since(&pc, before, after);
     if let Some(session) = &session {
+        let was_away = session.held_while_away();
         {
             let _notify = session.notify_send.lock().await;
             let was_held = session.notifications_held();
@@ -393,6 +479,13 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
         }
         if outcome.stop {
             stop_trusted(shared, session).await;
+        }
+        let released = was_away && !outcome.hold;
+        if released {
+            shared.send_missed_texts_and_calls(session).await;
+        }
+        if released || (outcome.back && control) {
+            shared.send_photos_changed(session).await;
         }
     }
     if let Some(view) = outcome.emit {

@@ -2056,9 +2056,9 @@
     <string name="settings_received_folder_none">No other app on this phone can show a folder.</string>
     <string name="proximity_section_title">When you\'re away from %1$s</string>
     <string name="proximity_notify_title">Hide notifications while I\'m away</string>
-    <string name="proximity_notify_hint">%1$s gets your notifications only while this phone is near it. What comes in meanwhile shows up in its feed when you\'re back, without pop-ups.</string>
+    <string name="proximity_notify_hint">%1$s gets your notifications, new texts, calls and photos only while this phone is near it. What comes in meanwhile shows up there when you\'re back, without pop-ups.</string>
     <string name="proximity_control_title">Mirroring and control only while I\'m near</string>
-    <string name="proximity_control_hint">Mirroring, app windows, control from %1$s and file browsing need this phone nearby. If you walk away, they stop. Find my phone still works.</string>
+    <string name="proximity_control_hint">Mirroring, app windows, control from %1$s, files, photos, sending texts and calling need this phone nearby. If you walk away, they stop. Find my phone still works.</string>
     <string name="proximity_clipboard_title">Clipboard sync only while I\'m near</string>
     <string name="proximity_clipboard_hint">Your clipboard goes to %1$s automatically only while this phone is near it. Sending it yourself still works.</string>
     <string name="proximity_level_title">How near</string>
@@ -2088,6 +2088,9 @@
     <string name="proximity_ask_camera">%1$s wants to use your camera, but this phone can\'t tell if it\'s near. Allow once?</string>
     <string name="proximity_ask_microphone">%1$s wants to use your microphone, but this phone can\'t tell if it\'s near. Allow once?</string>
     <string name="proximity_ask_storage">%1$s wants to browse your files, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_photos">%1$s wants to open your photos, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_texts">%1$s wants to send or delete texts, but this phone can\'t tell if it\'s near. Allow once?</string>
+    <string name="proximity_ask_dial">%1$s wants to make a call, but this phone can\'t tell if it\'s near. Allow once?</string>
     <string name="proximity_ask_photo_delete">%1$s wants to delete photos, but this phone can\'t tell if it\'s near. Allow once?</string>
     <string name="proximity_ask_phone_toggle">%1$s wants to change this phone\'s settings, but this phone can\'t tell if it\'s near. Allow once?</string>
     <string name="channel_proximity_asks">Requests to change away limits</string>

@@ -470,7 +470,7 @@ impl Shared {
             .filter(|s| {
                 self.shows_notifications(&s.peer)
                     && self.notifications_allowed(&s.peer)
-                    && !s.notifications_held()
+                    && !self.notifications_held(s)
             })
             .collect()
     }
@@ -507,7 +507,7 @@ impl Shared {
     /// act on. Only what this phone sends it counts, not everything in the
     /// shade, and nothing while they're held for it because the phone is away.
     fn has_notification(&self, session: &Session, key: &str) -> bool {
-        !session.held_while_away()
+        !self.holds_new_things(session)
             && self.notifications.app_of(key).is_some_and(|app| !self.hidden_by(&session.peer).contains(&app))
     }
 
@@ -561,7 +561,7 @@ impl Shared {
     pub(crate) async fn send_notification_snapshot_locked(&self, session: &Arc<Session>) {
         if !self.notifications.is_active()
             || !self.shows_notifications(&session.peer)
-            || session.notifications_held()
+            || self.notifications_held(session)
         {
             return;
         }
@@ -618,7 +618,7 @@ impl Shared {
                 continue;
             }
             let _guard = session.notify_send.lock().await;
-            if session.notifications_held() {
+            if self.notifications_held(&session) {
                 continue;
             }
             let same = {
@@ -652,7 +652,7 @@ impl Shared {
             // A key names its app, so a hidden app's removals stay here too (#701).
             if !self.shows_notifications(&session.peer)
                 || !self.notifications_allowed(&session.peer)
-                || session.notifications_held()
+                || self.notifications_held(&session)
                 || self.hidden_by(&session.peer).contains(&app)
             {
                 continue;

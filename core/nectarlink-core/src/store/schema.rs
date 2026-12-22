@@ -291,6 +291,7 @@ pub(super) fn cleanup_peers_in_tx(
             for (old, new) in [
                 (notify_hidden_key(&row.id), notify_hidden_key(&winner_id)),
                 (crate::proximity::settings_key(&row.id), crate::proximity::settings_key(&winner_id)),
+                (crate::proximity::away_since_key(&row.id), crate::proximity::away_since_key(&winner_id)),
             ] {
                 conn.execute("UPDATE OR IGNORE meta SET key = ?2 WHERE key = ?1", [&old, &new])?;
                 conn.execute("DELETE FROM meta WHERE key = ?1", [&old])?;

@@ -531,7 +531,7 @@ async fn back_up(node: &nectarlink_core::Node, device: DeviceId) -> Result<backu
             );
             Ok(report)
         }
-        Err(Error::Offline | Error::NotPaired) => Err(Problem::Offline),
+        Err(Error::Offline | Error::NotPaired | Error::PhoneAway) => Err(Problem::Offline),
         Err(e) => {
             tracing::warn!(error = %e, "texts backup stopped");
             Err(Problem::Failed)
