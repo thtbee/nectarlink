@@ -3,9 +3,11 @@ package app.nectarlink.android.service
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.R
 import app.nectarlink.android.ui.Preferences
 
 /** The "USB only" Quick Settings tile: on, PCs are reached only through a cable. */
@@ -34,6 +36,9 @@ class UsbOnlyTileService : TileService() {
     private fun render(usbOnly: Boolean) {
         val tile = qsTile ?: return
         tile.state = if (usbOnly) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = getString(if (usbOnly) R.string.power_tile_on else R.string.power_tile_off)
+        }
         tile.updateTile()
     }
 }

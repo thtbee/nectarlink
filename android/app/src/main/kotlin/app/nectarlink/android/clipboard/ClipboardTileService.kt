@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The "Send clipboard" Quick Settings tile. While the shade shows it, it reads
- * "Not connected" under its name when no PC is (tapping still queues the clip
+ * who gets it under its name, or "Not connected" when no PC is (tapping still queues the clip
  * for when one is back). Long-pressing it opens the app (`QS_TILE_PREFERENCES`).
  */
 class ClipboardTileService : TileService() {
@@ -31,11 +31,11 @@ class ClipboardTileService : TileService() {
         // Only a core that's already running: opening the shade mustn't start one.
         val core = (application as? NectarlinkApplication)?.coreIfInitialized()
         if (core == null) {
-            show(connected = false)
+            show(emptyList())
             return
         }
         watching = scope.launch {
-            core.state.map { state -> state.devices.any { it.online } }
+            core.state.map { state -> state.devices.filter { it.online }.map { it.name } }
                 .distinctUntilChanged()
                 .collect { show(it) }
         }
@@ -67,10 +67,10 @@ class ClipboardTileService : TileService() {
     }
 
     /** The tile keeps its look; only the line under its name changes (Android 10+). */
-    private fun show(connected: Boolean) {
+    private fun show(connected: List<String>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val tile = qsTile ?: return
-        val subtitle = if (connected) null else getString(R.string.not_connected)
+        val subtitle = if (connected.isEmpty()) getString(R.string.not_connected) else getString(R.string.transfer_to, connected.joinToString(", "))
         if (tile.subtitle?.toString() == subtitle) return
         tile.subtitle = subtitle
         tile.updateTile()

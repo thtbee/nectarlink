@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.shownNames
 
 /**
  * Publishes Direct Share targets (Android 10+ dynamic sharing shortcuts) for each
@@ -33,7 +34,8 @@ object DirectShareTargets {
 
     fun sync(context: Context, devices: List<Device>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val snapshot = devices.map { Snapshot(id = it.id, name = it.name, online = it.online) }
+        val names = shownNames(context, devices)
+        val snapshot = devices.map { Snapshot(id = it.id, name = names[it.id] ?: it.name, online = it.online) }
         if (snapshot == lastSynced) return
         val previousIds = lastSynced?.map { "$SHORTCUT_PREFIX${it.id}" }?.toSet().orEmpty()
         lastSynced = snapshot
@@ -44,7 +46,7 @@ object DirectShareTargets {
         val fallbackName = context.getString(R.string.your_pc)
 
         val shortcuts = sorted.mapIndexed { index, device ->
-            val label = device.name.ifBlank { fallbackName }
+            val label = (names[device.id] ?: device.name).ifBlank { fallbackName }
             val person = Person.Builder()
                 .setName(label)
                 .setKey(device.id)
