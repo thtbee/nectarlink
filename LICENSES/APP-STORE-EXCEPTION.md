@@ -36,5 +36,5 @@ this additional permission from your own copies or modified versions, as
 allowed by section 7 of the GPL. Contributions to NectarLink are accepted under
 the GPL together with this additional permission.
 
-_Note: this text was drafted for the project and has not yet been reviewed by a
-lawyer. A legal review is planned before the first public release._
+_Note: this text was drafted for the project and has not been reviewed by a
+lawyer._

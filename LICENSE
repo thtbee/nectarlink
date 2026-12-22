@@ -25,6 +25,11 @@ project. The full license texts are in the LICENSES/ directory.
                                                MIT OR Apache-2.0,
                                                directshow-baseclasses is MIT
 
+  Fonts         (assets/fonts/)                OFL-1.1, next to each font
+  Icon font     (assets/icons/,                Apache-2.0
+                third_party/material-symbols/)
+  libopus       (third_party/libopus/)         BSD-3-Clause
+
   Anything not listed above                    GPL-3.0-or-later, with the
                                                additional permission in
                                                LICENSES/APP-STORE-EXCEPTION.md
