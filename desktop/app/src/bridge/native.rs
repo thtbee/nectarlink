@@ -178,6 +178,21 @@ pub mod ffi {
         #[allow(dead_code)]
         fn mac_clipboard_write_text(text: &str, is_private: bool) -> bool;
 
+        /// The clipboard's data of `kind` ("public.html", "public.rtf") as
+        /// text; empty without any.
+        #[allow(dead_code)]
+        fn mac_clipboard_read_type(kind: &str) -> String;
+
+        /// Writes text with its HTML and RTF, each left out when empty.
+        #[allow(dead_code)]
+        fn mac_clipboard_write_rich(text: &str, html: &str, rtf: &str) -> bool;
+
+        /// How macOS lets this app read the clipboard
+        /// (`NSPasteboardAccessBehavior`: 3 is never), or -1 where it has no
+        /// such setting.
+        #[allow(dead_code)]
+        fn mac_clipboard_access() -> i32;
+
         /// Shows or hides the Dock icon (macOS; does nothing elsewhere).
         #[allow(dead_code)]
         fn mac_set_dock_visible(visible: bool);

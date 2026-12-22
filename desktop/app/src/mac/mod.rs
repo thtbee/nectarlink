@@ -179,6 +179,15 @@ unsafe extern "C" {
 pub const ACCESSIBILITY_SETTINGS_URL: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
+/// System Settings URL for Privacy & Security, at who may read the clipboard.
+const CLIPBOARD_SETTINGS_URL: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard";
+
+/// Opens System Settings where the user says which apps may read the clipboard.
+pub fn open_clipboard_settings() {
+    let _ = shell::open_url(CLIPBOARD_SETTINGS_URL);
+}
+
 /// Prompts macOS so NectarLink appears in Privacy & Security › Accessibility,
 /// then opens that System Settings pane.
 #[allow(unsafe_code)]

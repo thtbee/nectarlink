@@ -170,6 +170,13 @@ rust::Vec<rust::String> readable_image_formats();
 int64_t mac_clipboard_change_count();
 rust::String mac_clipboard_read_text(bool &is_private);
 bool mac_clipboard_write_text(rust::Str text, bool is_private);
+// The clipboard's data of `type` ("public.html", "public.rtf") as text; empty without any.
+rust::String mac_clipboard_read_type(rust::Str type);
+// Writes text with its HTML and RTF, each left out when empty.
+bool mac_clipboard_write_rich(rust::Str text, rust::Str html, rust::Str rtf);
+// How macOS lets this app read the clipboard (NSPasteboardAccessBehavior:
+// 3 is never), or -1 where it has no such setting.
+int32_t mac_clipboard_access();
 void mac_set_dock_visible(bool visible);
 
 int64_t mac_local_offset_ms(int64_t at_ms);

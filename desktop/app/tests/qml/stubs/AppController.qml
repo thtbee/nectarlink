@@ -164,6 +164,10 @@ QtObject {
     property int openAccessibilitySettingsCalls: 0
     function accessibilityGranted() { return accessibilityGrantedForTest }
     function openAccessibilitySettings() { openAccessibilitySettingsCalls++ }
+    property bool clipboardBlockedForTest: false
+    property int openClipboardSettingsCalls: 0
+    function clipboardBlocked() { return clipboardBlockedForTest }
+    function openClipboardSettings() { openClipboardSettingsCalls++ }
     // The section chips as section_status.rs works them out, from the
     // feature states, switches and permissions above.
     function sectionStatuses(devicesJson, rowsJson) {
