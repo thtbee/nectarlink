@@ -319,6 +319,8 @@ pub(super) struct PcFiles {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotRecycled {
     /// The bin can't take it: its drive has none, or the file is too large.
+    /// Linux has a Trash wherever the user has a home folder.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     NoBin,
     Failed(String),
 }

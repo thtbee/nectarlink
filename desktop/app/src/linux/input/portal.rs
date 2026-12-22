@@ -105,7 +105,7 @@ impl RemoteDesktopPortal {
             .ok()?;
         let started = response(&start_reply)?;
         if let (Some(file), Some(Ok(token))) =
-            (&token_file, started.get("restore_token").map(|v| <&str>::try_from(v)))
+            (&token_file, started.get("restore_token").map(<&str>::try_from))
             && let Err(error) = super::screen_portal::save_restore_token(file, token)
         {
             tracing::debug!(%error, "couldn't keep the answer to controlling this PC");

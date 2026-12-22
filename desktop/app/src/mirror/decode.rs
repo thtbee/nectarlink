@@ -561,7 +561,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
 
 /// How long after the GPU failed to hand over a picture it's tried again. In
 /// between, the pictures go through the CPU, which is slow for large ones.
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 const GPU_RETRY: Duration = Duration::from_secs(10);
 
 /// Whether a window's pictures stay off the GPU path.

@@ -818,10 +818,13 @@ pub(super) fn primary_screen_dimensions() -> (u32, u32) {
     .unwrap_or((1920, 1080))
 }
 
+/// Where the pointer is, and the size of the screen it is on.
+pub(super) type PointerAt = ((i32, i32), (u32, u32));
+
 /// Where X has the pointer, and the size of its screen. In Gamescope's
 /// session Xwayland's pointer follows Gamescope's own.
 #[cfg(target_os = "linux")]
-pub(super) fn x11_pointer() -> Option<((i32, i32), (u32, u32))> {
+pub(super) fn x11_pointer() -> Option<PointerAt> {
     with_x11_display(|api, dpy| unsafe {
         let root = (api.default_root_window)(dpy);
         let mut attrs: XWindowAttributes = std::mem::zeroed();

@@ -960,7 +960,7 @@ struct ScreenShare<'a> {
     #[cfg(windows)]
     still: still::Still<u64>,
     #[cfg(target_os = "linux")]
-    still: still::Still<(Instant, Option<((i32, i32), (u32, u32))>)>,
+    still: still::Still<(Instant, Option<PointerAt>)>,
     /// A keyframe was asked for, or a new encoder started, and no picture
     /// went out since.
     #[cfg(windows)]
