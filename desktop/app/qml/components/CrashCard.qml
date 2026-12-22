@@ -21,9 +21,10 @@ Rectangle {
     color: Theme.surfaceContainerHigh
     border.width: 1
     border.color: Theme.outlineVariant
-    visible: eligible && Report.crash !== ""
-    opacity: visible ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
+    readonly property bool shown: eligible && Report.crash !== ""
+    visible: opacity > 0
+    opacity: shown ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal } }
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: title.text

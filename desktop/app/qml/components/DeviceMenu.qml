@@ -134,7 +134,7 @@ ModalLayer {
         border.color: Theme.outlineVariant
         opacity: menu.opened ? 1 : 0
         scale: menu.opened || Theme.reduceMotion ? 1 : 0.96
-        transformOrigin: Item.BottomLeft
+        transformOrigin: LayoutMirroring.enabled ? Item.BottomRight : Item.BottomLeft
         Behavior on opacity { NumberAnimation { id: fade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         Accessible.role: Accessible.PopupMenu
@@ -275,7 +275,7 @@ ModalLayer {
                         text: qsTr("Pair a new device")
                         role: "body"
                     }
-                    HoverHandler { id: pairHover; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: pairHover; cursorShape: Theme.controlCursor }
                     TapHandler { onTapped: pair.choose() }
                 }
                 Item {
@@ -321,7 +321,7 @@ ModalLayer {
                         text: qsTr("Share by QR code")
                         role: "body"
                     }
-                    HoverHandler { id: shareHover; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: shareHover; cursorShape: Theme.controlCursor }
                     TapHandler { onTapped: share.choose() }
                 }
             }

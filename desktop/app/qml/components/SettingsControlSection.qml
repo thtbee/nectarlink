@@ -94,6 +94,11 @@ SettingsSection {
             id: obsCard
             width: parent.width
             property bool hasPassword: Preferences.obsHasPassword()
+            function saveTyped() {
+                Preferences.saveObs(parseInt(obsPortEdit.text), obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
+                obsPasswordEdit.text = ""
+                obsCard.hasPassword = Preferences.obsHasPassword()
+            }
             Column {
                 width: parent.width
                 spacing: 12
@@ -168,23 +173,34 @@ SettingsSection {
                         }
                     }
                 }
+                Txt {
+                    objectName: "obsPortProblem"
+                    width: parent.width
+                    visible: !obsPortEdit.acceptableInput
+                    wrapMode: Text.WordWrap
+                    role: "bodySmall"
+                    color: Theme.error
+                    text: qsTranslate("SettingsPage", "The port is a number from 1024 to 65535.")
+                }
                 Row {
                     spacing: 8
                     Button {
+                        objectName: "obsSave"
                         size: "sm"
                         text: qsTranslate("SettingsPage", "Save")
-                        onClicked: {
-                            Preferences.saveObs(parseInt(obsPortEdit.text) || Preferences.obsPort(),
-                                                obsPasswordEdit.text, obsPasswordEdit.text.length > 0)
-                            obsPasswordEdit.text = ""
-                            obsCard.hasPassword = Preferences.obsHasPassword()
-                        }
+                        enabled: obsPortEdit.acceptableInput
+                        onClicked: obsCard.saveTyped()
                     }
                     Button {
                         size: "sm"
                         variant: "tonal"
                         text: qsTranslate("SettingsPage", "Test connection")
-                        onClicked: Preferences.testObs()
+                        enabled: obsPortEdit.acceptableInput
+                        // It tests what's typed, so that's saved first.
+                        onClicked: {
+                            obsCard.saveTyped()
+                            Preferences.testObs()
+                        }
                     }
                     Button {
                         size: "sm"
