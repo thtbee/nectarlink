@@ -136,7 +136,6 @@ object ReportNotices {
     fun who(context: Context, answer: ReportAnswer): String = when (answer.who) {
         "team" -> "NectarLink"
         "you" -> context.getString(R.string.report_who_you)
-        "other" -> context.getString(R.string.report_who_other)
         else -> answer.login
     }
 

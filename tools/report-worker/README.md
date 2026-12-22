@@ -9,6 +9,7 @@ runs as a Cloudflare Worker with a D1 database, and files issues as the
 |---|---|
 | `POST /v1/report` | `200 { issue, url }`, or `202 { queued: true }` when it has to wait |
 | `GET /v1/report/<rid>` | `200 { issue, url }`, `202` while queued, `404` when unknown |
+| | Both `200`s add `reply: false` when the app can't reply to that report |
 | `POST /v1/report/<rid>/reply` | `200 { comment }`: the reporter's answer, posted on the issue |
 | `POST /v1/ping` | `204`: the daily count |
 | `GET /stats?key=<key>` | The private page of daily totals; `404` without the key |
@@ -20,7 +21,12 @@ version, phone model (or nothing on a PC), and how many times each feature
 worked or failed the day before: `{ v, app, channel, platform, os,
 hardware, features, id }`, at most 8 KB, with a 16-bit proof of work. The
 service adds it to totals per day and throws the report away; at most 20 a
-day count from one address. Totals are kept 400 days.
+day count from one address (for IPv6, one /64 network). Totals are kept 400
+days.
+
+Only the feature and result names in `src/usage.ts` are counted, the ones in
+`core/nectarlink-core/src/diag/health.rs`. A new name goes in both, and the
+service is deployed before the app that sends it.
 
 `id` (0.1.7 and later; older apps send none) is 128 random bits, as 32
 lowercase hex, that the install made only for this count: it isn't derived
@@ -50,6 +56,15 @@ defused so it can't ping anyone. A wrong key and an unknown report get the
 same `404`. Ten replies a day per report. The report ID alone isn't enough:
 it's printed in the issue.
 
+The same reply sent again within ten minutes is posted once: the app tries
+the service's other address when an answer takes too long, and gets the
+comment the first try made.
+
+A crash counted on an issue someone else's report opened keeps no key, so it
+can't be replied to from the app. The answer to that report says
+`reply: false`, and so does one for a text that was already filed under
+another ID. Apps from before this ignore it.
+
 The apps read the replies themselves from GitHub's public API.
 
 ## Crashes already fixed
@@ -63,12 +78,12 @@ issue; only the version is read, and only when it's plain digits.
 ## What it keeps
 
 Nothing about the sender. Reports per sender per day are counted by a hash
-of the address with that day's random salt, and both are deleted the next
+of the address (for IPv6, its first 64 bits) with that day's random salt, and both are deleted the next
 day. Installs' count IDs are kept only as keyed hashes, apart from
 everything else, for 30 days (see the daily count above). Report text is stored only while a report waits in the queue (at most
 7 days); after that it lives only in the issue. Which report went to which
 issue is kept for 90 days, so a resend isn't filed twice, with the hash
-of its reply key. Replies a report had today are counted, and the count is
+of its reply key and of its last reply. Replies a report had today are counted, and the count is
 deleted the next day.
 
 ## Abuse limits
@@ -78,11 +93,14 @@ deleted the next day.
   bits (about a second on a phone), and sends `X-Proof: <time>.<n>`. It's
   checked before anything is stored or sent to GitHub, and is valid for
   10 minutes.
-- 5 reports a day from one sender.
+- 5 reports a day from one sender: an IPv4 address, or an IPv6 /64 network.
 - 50 new issues a day in all. The rest wait in the queue and are filed the
-  next day.
+  next day. A fifth of the day's issues, and of the queue's 500 places, is
+  only for a sender's first report of the day.
 - A strict schema: areas, versions, platforms and signatures from fixed
-  lists or patterns, 64 KB at most.
+  lists or patterns, 64 KB at most, and no longer than GitHub takes once
+  it's in its code fence.
+- A waiting report GitHub refuses ten times is dropped.
 
 ## Issues it files
 

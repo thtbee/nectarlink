@@ -130,6 +130,13 @@ pub(super) fn peer_parts() -> PeerParts {
     PeerParts(guard)
 }
 
+/// A new report is started: what paired devices sent for an earlier one goes,
+/// so it's never in this one. Then `report_ask` each device again.
+#[uniffi::export]
+pub fn report_start() {
+    peer_parts().clear();
+}
+
 /// Adds a log that arrived to the part it was asked with. False when no
 /// part is waiting for it.
 pub(super) fn peer_log_arrived(device: DeviceId, nonce: u64, lines: Option<Vec<String>>) -> bool {
@@ -341,23 +348,26 @@ pub fn report_answer(outgoing: OutgoingReport, status: u16, body: Vec<u8>, follo
     let dir = diag_dir();
     let answer = if status == 0 { Answer::Later } else { Answer::read(status, &body) };
     let outgoing: send::Outgoing = outgoing.into();
-    let keep = |issue: Option<u64>| {
+    let keep = |sent: Sent| {
+        done_with_parts(&outgoing.rid);
         send::clear_pending_if(&dir, &outgoing.rid);
-        if !follow {
-            return;
+        if follow {
+            send::remember(&dir, sent, now_secs());
         }
-        send::remember(&dir, Sent::from_outgoing(&outgoing, issue), now_secs());
     };
+    // Followed from now: one kept to send later may be weeks old.
+    let sent = Sent { at: now_secs(), ..Sent::from_outgoing(&outgoing, None) };
     match answer {
-        Answer::Filed { issue } => {
-            keep(Some(issue));
+        Answer::Filed { issue, reply } => {
+            keep(sent.filed(issue, reply));
             ReportOutcome::Filed { issue }
         }
         Answer::Queued => {
-            keep(None);
+            keep(sent);
             ReportOutcome::Queued
         }
         Answer::Later => {
+            done_with_parts(&outgoing.rid);
             send::keep_pending(&dir, &outgoing);
             ReportOutcome::Later
         }
@@ -366,6 +376,15 @@ pub fn report_answer(outgoing: OutgoingReport, status: u16, body: Vec<u8>, follo
             send::clear_pending_if(&dir, &outgoing.rid);
             ReportOutcome::Failed
         }
+    }
+}
+
+/// The report made last is sent or kept to send: what paired devices sent
+/// for it isn't needed any more. One kept from before leaves the parts of a
+/// report being made alone.
+fn done_with_parts(rid: &str) {
+    if LAST_REPORT.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|r| r.id == rid) {
+        peer_parts().clear();
     }
 }
 
@@ -412,10 +431,11 @@ pub fn daily_count_forget() {
     core::diag::usage::forget(&diag_dir());
 }
 
-/// The report that couldn't be sent yet, to send at the next update check.
+/// The report that couldn't be sent yet, proved to send now, at an update
+/// check. Takes about a second: call it off the main thread.
 #[uniffi::export]
 pub fn report_pending() -> Option<OutgoingReport> {
-    core::diag::send::pending(&diag_dir()).map(Into::into)
+    core::diag::send::pending_due(&diag_dir(), now_secs()).map(Into::into)
 }
 
 /// Sent reports still waiting in the service's queue: their `rid`s, to ask
@@ -436,6 +456,8 @@ pub struct FollowedReport {
     pub issue: u64,
     /// GitHub's public API address for it.
     pub url: String,
+    /// How many comments it had when last checked, for `report_latest_answer`.
+    pub comments: u64,
 }
 
 /// Something new on a followed report.
@@ -508,6 +530,7 @@ pub fn report_followed() -> Vec<FollowedReport> {
                 rid: s.rid,
                 issue,
                 url: core::diag::send::issue_api_url(issue),
+                comments: s.comments,
             })
         })
         .collect()
@@ -529,9 +552,9 @@ pub fn report_queued_answer(rid: String, status: u16, body: Vec<u8>) {
     use core::diag::send::{self, Answer};
     let dir = diag_dir();
     match Answer::read(status, &body) {
-        Answer::Filed { issue } => {
+        Answer::Filed { issue, reply } => {
             if let Some(entry) = send::sent(&dir, now_secs()).into_iter().find(|s| s.rid == rid) {
-                send::remember(&dir, send::Sent { issue: Some(issue), ..entry }, now_secs());
+                send::remember(&dir, entry.filed(issue, reply), now_secs());
             }
         }
         Answer::Refused => send::forget(&dir, &rid),
@@ -576,7 +599,7 @@ pub fn report_conversations() -> Vec<ReportConversation> {
 /// One answer on a report's issue.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ReportAnswer {
-    /// `team`, `you`, `other` (someone else who sent the same crash) or `someone`.
+    /// `team`, `you` or `someone`.
     pub who: String,
     /// The GitHub login, for `someone`.
     pub login: String,
@@ -593,7 +616,6 @@ fn answers(entries: Vec<core::diag::send::ThreadEntry>) -> Vec<ReportAnswer> {
             let (who, login) = match e.who {
                 Who::Team => ("team", String::new()),
                 Who::You => ("you", String::new()),
-                Who::OtherReporter => ("other", String::new()),
                 Who::Someone(login) => ("someone", login),
             };
             ReportAnswer { who: who.into(), login, text: e.text, at: e.at }
@@ -608,11 +630,11 @@ pub fn report_thread(rid: String, status: u16, body: Vec<u8>) -> Option<Vec<Repo
     core::diag::send::read_thread(&rid, status, &body).map(|t| answers(core::diag::send::visible(t)))
 }
 
-/// The newest answer from anyone but the person, for a notification.
+/// The team's newest answer after the first `seen` comments, for a notification.
 #[uniffi::export]
-pub fn report_latest_answer(rid: String, status: u16, body: Vec<u8>) -> Option<ReportAnswer> {
+pub fn report_latest_answer(rid: String, status: u16, body: Vec<u8>, seen: u64) -> Option<ReportAnswer> {
     let entries = core::diag::send::read_thread(&rid, status, &body)?;
-    let latest = core::diag::send::latest_answer(&entries)?.clone();
+    let latest = core::diag::send::latest_answer(&entries, seen)?.clone();
     answers(vec![latest]).pop()
 }
 
@@ -664,5 +686,55 @@ pub fn report_reply_sent(rid: String) {
     if let Some(sent) = core::diag::send::sent(&dir, now_secs()).into_iter().find(|s| s.rid == rid) {
         let comments = sent.comments + 1;
         core::diag::send::remember(&dir, core::diag::send::Sent { comments, ..sent }, now_secs());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn device(id: &str, role: &str) -> ReportDevice {
+        ReportDevice {
+            id: id.into(),
+            role: role.into(),
+            app_version: String::new(),
+            channel: String::new(),
+            install: String::new(),
+            os: String::new(),
+            arch: String::new(),
+            hardware: Vec::new(),
+            extra: Vec::new(),
+            checks: Vec::new(),
+        }
+    }
+
+    fn prepare(pc: DeviceId) -> String {
+        let others = vec![device(&pc.to_string(), "PC")];
+        report_prepare("files".into(), String::new(), String::new(), true, 31, device("", "Phone"), others)
+    }
+
+    fn share_log(pc: DeviceId) {
+        let mut part = core::diag::report::DevicePart::default();
+        part.log.push("2026-12-20T10:00:00.000000Z I nectarlink: from the PC".into());
+        peer_parts().insert(pc, core::PeerPart { part, log: core::PeerLog::NotAsked, nonce: 1 });
+    }
+
+    #[test]
+    fn a_devices_log_is_only_in_the_report_it_was_shared_for() {
+        let pc = DeviceId([77; 32]);
+        share_log(pc);
+        assert!(prepare(pc).contains("from the PC"));
+        // One kept from before went: the report being made keeps its parts.
+        done_with_parts("another report");
+        assert!(prepare(pc).contains("from the PC"));
+        // This one went.
+        let rid = LAST_REPORT.lock().unwrap().as_ref().unwrap().id.clone();
+        done_with_parts(&rid);
+        assert!(!prepare(pc).contains("from the PC"));
+
+        // Shared for one that was never sent, and the device is gone for the next.
+        share_log(pc);
+        report_start();
+        assert!(!prepare(pc).contains("from the PC"));
     }
 }

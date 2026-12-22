@@ -37,6 +37,12 @@ Sheet {
     // one runs (it's added).
     property bool writing: false
 
+    // The transfers as rows that stay while their progress moves, so a click
+    // on one isn't lost.
+    SyncModel { id: transfers }
+    onActivityChanged: transfers.sync(activity)
+    Component.onCompleted: transfers.sync(activity)
+
     // While the link works, only Stop sharing ends it: a stray click
     // outside shouldn't cut off someone's download.
     dismissable: !live && phase !== "starting"
@@ -555,12 +561,15 @@ Sheet {
                     }
                 }
                 Txt {
+                    objectName: "webShareNoFiles"
                     width: parent.width
-                    visible: sheet.files.length === 0
+                    visible: sheet.live && sheet.files.length === 0
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
-                    text: qsTr("None. The other device can still send files here.")
+                    text: sheet.share.accepts
+                          ? qsTr("None. The other device can still send files here.")
+                          : qsTr("Nothing is shared now. Add something for the other device to download.")
                 }
                 Repeater {
                     model: sheet.files
@@ -616,11 +625,14 @@ Sheet {
                     text: qsTr("Transfers")
                 }
                 Repeater {
-                    model: sheet.activity
+                    model: transfers
                     delegate: Item {
                         id: activityRow
-                        required property var modelData
-                        readonly property bool received: modelData.way === "in" && modelData.state === "done" && modelData.saved
+                        required property string rid
+                        required property string json
+                        readonly property var transfer: JSON.parse(json)
+                        readonly property bool received: transfer.way === "in" && transfer.state === "done" && transfer.saved
+                        objectName: "webShareTransfer:" + rid
                         width: lists.width
                         height: 48
                         Icon {
@@ -628,8 +640,8 @@ Sheet {
                             anchors.left: parent.left
                             anchors.leftMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            name: activityRow.modelData.way === "in" ? Icons.download : Icons.send
-                            color: activityRow.modelData.state === "failed" ? Theme.error : Theme.surfaceContentVariant
+                            name: activityRow.transfer.way === "in" ? Icons.download : Icons.send
+                            color: activityRow.transfer.state === "failed" ? Theme.error : Theme.surfaceContentVariant
                         }
                         Column {
                             anchors.left: wayIcon.right
@@ -641,24 +653,24 @@ Sheet {
                             Txt {
                                 width: parent.width
                                 elide: Text.ElideMiddle
-                                text: activityRow.modelData.name
+                                text: activityRow.transfer.name
                             }
                             Txt {
                                 width: parent.width
                                 role: "bodySmall"
-                                color: activityRow.modelData.state === "failed" ? Theme.error : Theme.surfaceContentVariant
+                                color: activityRow.transfer.state === "failed" ? Theme.error : Theme.surfaceContentVariant
                                 elide: Text.ElideRight
-                                text: sheet.activityText(activityRow.modelData)
+                                text: sheet.activityText(activityRow.transfer)
                             }
                             Rectangle {
                                 width: parent.width
                                 height: 3
                                 radius: 1.5
-                                visible: activityRow.modelData.state === "running"
+                                visible: activityRow.transfer.state === "running"
                                 color: Theme.surfaceContainerHigh
                                 Rectangle {
-                                    width: activityRow.modelData.total > 0
-                                           ? parent.width * Math.min(1, activityRow.modelData.done / activityRow.modelData.total) : 0
+                                    width: activityRow.transfer.total > 0
+                                           ? parent.width * Math.min(1, activityRow.transfer.done / activityRow.transfer.total) : 0
                                     height: parent.height
                                     radius: parent.radius
                                     color: Theme.primary
@@ -676,13 +688,13 @@ Sheet {
                                 variant: "text"
                                 size: "sm"
                                 text: qsTr("Open")
-                                onClicked: WebShare.openReceived(activityRow.modelData.id)
+                                onClicked: WebShare.openReceived(activityRow.transfer.id)
                             }
                             Button {
                                 variant: "text"
                                 size: "sm"
                                 text: qsTr("Show in folder")
-                                onClicked: WebShare.showReceived(activityRow.modelData.id)
+                                onClicked: WebShare.showReceived(activityRow.transfer.id)
                             }
                         }
                     }

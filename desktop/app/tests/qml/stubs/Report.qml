@@ -34,6 +34,16 @@ QtObject {
     function send() { sends++; sentIssue = 412; sendState = "filed" }
     function openSentIssue() { return sentIssue > 0 }
 
+    // What Your reports reads (tst_yourreportssheet).
+    property string conversations: "[]"
+    property bool conversationsBusy: false
+    property string replyState: ""
+    property string focusRid: ""
+    property var replies: []
+    property int loads: 0
+    function loadConversations() { loads++ }
+    function sendReply(rid, text) { replies = replies.concat([{ rid: rid, text: text }]); replyState = "sending" }
+
     // What SettingsPage and HomePage read (tst_settingspage, tst_homepage).
     function openConversations(rid) {}
 }

@@ -373,6 +373,25 @@ mod tests {
     }
 
     #[test]
+    fn the_report_service_counts_every_name() {
+        // It leaves out names it doesn't know, so a new one goes in its list too.
+        let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/report-worker/src/usage.ts");
+        let source = fs::read_to_string(list).unwrap();
+        let names = |list: &str| {
+            let start = source.find(&format!("export const {list} = [")).expect("the list is there");
+            let end = source[start..].find("];").expect("the list ends");
+            source[start..start + end].to_owned()
+        };
+        let (features, codes) = (names("FEATURES"), names("CODES"));
+        for f in Feature::ALL {
+            assert!(features.contains(&format!("\"{}\"", f.as_str())), "{f:?} isn't in FEATURES");
+        }
+        for c in Code::ALL {
+            assert!(codes.contains(&format!("\"{}\"", c.as_str())), "{c:?} isn't in CODES");
+        }
+    }
+
+    #[test]
     fn transfers_and_pairing_map_to_codes() {
         assert_eq!(transfer_code(&TransferState::Failed(TransferFailure::NoSpace)), Code::NoSpace);
         assert_eq!(transfer_code(&TransferState::Failed(TransferFailure::Other("x".into()))), Code::Other);

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.diag.NewestReport
 import app.nectarlink.android.diag.Reports
 import app.nectarlink.android.ui.StoreLinks
 import app.nectarlink.core.ReportOutcome
@@ -64,7 +65,11 @@ import app.nectarlink.core.reportIssueUrl
 import app.nectarlink.core.reportLooksLikeContact
 import app.nectarlink.core.reportOutgoing
 import app.nectarlink.core.reportPrepare
+import app.nectarlink.core.reportStart
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,8 +101,37 @@ private const val MAX_TEXT = 4000
 /** Where Send got to. */
 private sealed interface SendState {
     data object Idle : SendState
-    data object Sending : SendState
+    class Sending : SendState
     data class Done(val outcome: ReportOutcome) : SendState
+}
+
+private val SendState.canSend: Boolean
+    get() = when (this) {
+        SendState.Idle -> true
+        is SendState.Sending -> false
+        is SendState.Done -> outcome is ReportOutcome.Limited || outcome is ReportOutcome.Failed
+    }
+
+/**
+ * The report being sent. Not the screen's own: Android makes the screen again
+ * on a light or dark switch, and what was sent must not be offered again.
+ */
+private object Sending {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    var state by mutableStateOf<SendState>(SendState.Idle)
+
+    /** Sends the report made last. */
+    fun send() {
+        val sending = SendState.Sending()
+        state = sending
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching { reportOutgoing(null)?.let(Reports::deliver) }.getOrNull()
+            } ?: ReportOutcome.Failed
+            // Unless another report was started meanwhile.
+            if (state === sending) state = SendState.Done(outcome)
+        }
+    }
 }
 
 /**
@@ -127,33 +161,64 @@ fun ReportScreen(
     var parts by rememberSaveable { mutableIntStateOf(ALL_PARTS) }
     var preview by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    var send by remember { mutableStateOf<SendState>(SendState.Idle) }
-    var peers by remember { mutableStateOf<Map<String, ReportPeer>>(emptyMap()) }
+    val send = Sending.state
+    val newest = remember { NewestReport(scope) }
+    var asking by remember { mutableStateOf<Job?>(null) }
+    // Whether the connected devices were asked for their parts, and what became of it.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    var peers by rememberSaveable { mutableStateOf<Map<String, ReportPeer>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
         if (area == null) area = withContext(Dispatchers.IO) { runCatching { reportGuessArea() }.getOrDefault("other") }
     }
 
-    /** Makes the report; with [ask], asks each connected device for its part first. */
-    fun makeReport(ask: Boolean = false) {
+    /** Asks each connected device for its part of a new report. */
+    fun askDevices() {
+        asking?.cancel()
+        asked = false
+        val devices = state.devices
+        val log = parts and 16 != 0
+        asking = scope.launch {
+            // What they sent for an earlier report isn't part of this one.
+            reportStart()
+            peers = devices.associate { device ->
+                device.id to if (device.online) onAsk(device.id, log, justNow) ?: ReportPeer.OFFLINE else ReportPeer.OFFLINE
+            }
+            asked = true
+        }
+    }
+
+    /** Makes the report from what's chosen now, once the devices asked have answered. */
+    fun makeReport() {
         busy = true
-        send = SendState.Idle
+        failed = false
         val others = state.devices.map(Reports::other)
         val chosen = area ?: "other"
-        scope.launch {
-            if (ask) {
-                val log = parts and 16 != 0
-                peers = state.devices.associate { device ->
-                    device.id to if (device.online) onAsk(device.id, log, justNow) ?: ReportPeer.OFFLINE else ReportPeer.OFFLINE
+        val chosenParts = parts
+        newest.make(
+            after = asking,
+            make = {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        reportPrepare(chosen, otherArea, text, justNow, chosenParts, Reports.phone(context), others)
+                    }.getOrDefault("")
                 }
-            }
-            preview = withContext(Dispatchers.IO) {
-                runCatching {
-                    reportPrepare(chosen, otherArea, text, justNow, parts, Reports.phone(context), others)
-                }.getOrDefault("")
-            }
-            busy = false
+            },
+            show = { made ->
+                preview = made
+                failed = made.isEmpty()
+                busy = false
+            },
+        )
+    }
+
+    // Android made the screen again with the report open: its text isn't kept, so make it again.
+    LaunchedEffect(Unit) {
+        if (step == 1 && preview.isEmpty()) {
+            if (!asked) askDevices()
+            makeReport()
         }
     }
 
@@ -161,7 +226,7 @@ fun ReportScreen(
     LaunchedEffect(reportLogs) {
         reportLogs.collect { id ->
             peers = peers - id
-            if (step == 1) makeReport()
+            if (step == 1 && Sending.state.canSend) makeReport()
         }
     }
 
@@ -236,7 +301,9 @@ fun ReportScreen(
                     onClick = {
                         step = 1
                         copied = false
-                        makeReport(ask = true)
+                        Sending.state = SendState.Idle
+                        askDevices()
+                        makeReport()
                     },
                 ) {
                     Text(stringResource(R.string.report_next))
@@ -256,13 +323,22 @@ fun ReportScreen(
                 PARTS.forEach { (bit, label) ->
                     FilterChip(
                         selected = parts and bit != 0,
+                        enabled = send !is SendState.Sending,
                         onClick = {
                             parts = parts xor bit
+                            Sending.state = SendState.Idle
                             makeReport()
                         },
                         label = { Text(stringResource(label)) },
                     )
                 }
+            }
+            if (failed) {
+                Text(
+                    stringResource(R.string.report_not_made),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -332,20 +408,7 @@ fun ReportScreen(
                         Text(stringResource(R.string.report_open_github))
                     }
                 }
-                val canSend = when (val s = send) {
-                    SendState.Idle -> true
-                    SendState.Sending -> false
-                    is SendState.Done -> s.outcome is ReportOutcome.Limited || s.outcome is ReportOutcome.Failed
-                }
-                Button(enabled = ready && canSend, onClick = {
-                    send = SendState.Sending
-                    scope.launch {
-                        val outcome = withContext(Dispatchers.IO) {
-                            runCatching { reportOutgoing(null)?.let(Reports::deliver) }.getOrNull()
-                        } ?: ReportOutcome.Failed
-                        send = SendState.Done(outcome)
-                    }
-                }) {
+                Button(enabled = ready && send.canSend, onClick = Sending::send) {
                     Text(stringResource(R.string.report_send))
                 }
             }
@@ -357,7 +420,7 @@ fun ReportScreen(
 private fun SendStatus(send: SendState, onView: ((ULong) -> Unit)?) {
     val (message, warn) = when (send) {
         SendState.Idle -> return
-        SendState.Sending -> stringResource(R.string.report_sending) to false
+        is SendState.Sending -> stringResource(R.string.report_sending) to false
         is SendState.Done -> when (val o = send.outcome) {
             is ReportOutcome.Filed -> stringResource(R.string.report_filed, o.issue.toLong()) to false
             ReportOutcome.Queued -> stringResource(R.string.report_queued) to false

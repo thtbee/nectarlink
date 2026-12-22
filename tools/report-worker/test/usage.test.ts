@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { type GitHub } from "../src/github";
 import { type Env, handle, sweep } from "../src/index";
 import { hex, sha256, solve } from "../src/pow";
-import { featureCounts, installHash, parsePing } from "../src/usage";
+import healthSource from "../../../core/nectarlink-core/src/diag/health.rs?raw";
+import { CODES, FEATURES, featureCounts, installHash, parsePing, senderNetwork } from "../src/usage";
 
 const NOW = 1_795_000_000;
 const BITS = Number(env.POW_BITS);
@@ -98,6 +99,45 @@ describe("the daily count", () => {
     await send(ping(), "203.0.113.10");
     const html = await (await stats("test-stats-key")).text();
     expect(html).toContain("<td>connect</td><td>unreachable</td><td>7</td>");
+  });
+
+  it("counts only the names the apps send", async () => {
+    const features = { connect: { lan: 1, made_up: 5 }, made_up: { ok: 2 }, constructor: { ok: 1 } };
+    expect(parsePing(ping({ features }))).toMatchObject({ features: { connect: { lan: 1 } } });
+    expect((await send(ping({ features }))).status).toBe(204);
+    const row = await env.DB.prepare("SELECT counts FROM feature_counts").first<{ counts: string }>();
+    expect(JSON.parse(row!.counts)).toEqual({ "connect/lan": 1 });
+  });
+
+  it("knows every name in the core's health counts", () => {
+    const names = (kind: string) => {
+      const list = healthSource.match(new RegExp(`${kind} \\{([^}]*)\\}`))?.[1] ?? "";
+      return [...list.matchAll(/=> "([a-z_]+)"/g)].map((m) => m[1]);
+    };
+    const [features, codes] = [names(" Feature"), names(" Code")];
+    expect(features.length).toBeGreaterThan(10);
+    expect(codes.length).toBeGreaterThan(10);
+    expect(FEATURES).toEqual(expect.arrayContaining(features));
+    expect(CODES).toEqual(expect.arrayContaining(codes));
+  });
+
+  it("keeps the day's totals when the feature counts can't be saved", async () => {
+    const today = new Date(NOW * 1000).toISOString().slice(0, 10);
+    await env.DB.prepare("INSERT INTO feature_counts (day, platform, counts) VALUES (?1, 'android', 'damaged')").bind(today).run();
+    expect((await send(ping({ id: A }))).status).toBe(204);
+    expect((await env.DB.prepare("SELECT count FROM usage").first<{ count: number }>())?.count).toBe(1);
+    expect(await installs()).toHaveLength(1);
+  });
+
+  it("takes an IPv4 address whole and an IPv6 one by its network", () => {
+    expect(senderNetwork("198.51.100.7")).toBe("198.51.100.7");
+    expect(senderNetwork("::ffff:198.51.100.7")).toBe("198.51.100.7");
+    for (const ip of ["2001:db8:0:7::1", "2001:0DB8:0000:0007:1:2:3:4", "2001:db8::7:1:2:3:4"]) {
+      expect(senderNetwork(ip), ip).toBe("2001:db8:0:7::/64");
+    }
+    expect(senderNetwork("2001:db8:1::")).toBe("2001:db8:1:0::/64");
+    expect(senderNetwork("::1")).toBe("0:0:0:0::/64");
+    expect(senderNetwork("64:ff9b::198.51.100.7")).toBe("64:ff9b:0:0::/64");
   });
 
   it("checks the proof and the schema", async () => {

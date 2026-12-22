@@ -2,7 +2,8 @@
 // The NectarLink report service: takes a report from the app and files it as
 // an issue, so people without a GitHub account can send one.
 //
-//   POST /v1/report        -> 200 { issue, url } or 202 { queued: true }
+//   POST /v1/report        -> 200 { issue, url } or 202 { queued: true };
+//        with `reply: false` when this report can't be replied to from the app
 //   GET  /v1/report/<rid>  -> 200 { issue, url }, 202 while queued, 404
 //   POST /v1/report/<rid>/reply -> 200 { comment }: the reporter answers on
 //        the issue from the app, with the key whose hash came with the report
@@ -12,6 +13,7 @@
 // Nothing about the sender is kept: no address, no account. Report text is
 // held only while a report waits in the queue.
 
+import { readBody } from "./body";
 import { AppClient, GitHubError, type GitHub } from "./github";
 import { hex, sha256, verify } from "./pow";
 import {
@@ -54,12 +56,24 @@ const QUEUE_DAYS = 7;
 const KEEP_DAYS = 90;
 /** Replies a day on one report. */
 const REPLIES_DAILY = 10;
+/** The same reply again within this many seconds is the one already posted. */
+const SAME_REPLY = 600;
+/** A reply still being posted after this many seconds never will be. */
+const REPLY_POSTING = 60;
+/** How often, and how many times, to look whether the same reply got posted. */
+const REPLY_WAIT_MS = 250;
+const REPLY_WAITS = 20;
+/** Times GitHub may refuse a waiting report before it's dropped. */
+const MAX_TRIES = 10;
 /** Most repeat detail comments posted on one open crash issue. */
 const MAX_DETAIL_COMMENTS = 5;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    return handle(request, env, client(env), Math.floor(Date.now() / 1000));
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const answer = handle(request, env, client(env), Math.floor(Date.now() / 1000));
+    // An app that stops waiting doesn't cut off what's being filed.
+    ctx.waitUntil(answer.catch(() => {}));
+    return answer;
   },
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     await sweep(env, client(env), Math.floor(Date.now() / 1000));
@@ -103,10 +117,8 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return reply(415, { error: "json" });
   }
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_REQUEST) return reply(413, { error: "size" });
-  const raw = new Uint8Array(await request.arrayBuffer());
-  if (raw.length > MAX_REQUEST) return reply(413, { error: "size" });
+  const raw = await readBody(request, MAX_REQUEST);
+  if (raw === null) return reply(413, { error: "size" });
 
   // The proof first: nothing below touches storage or GitHub without it.
   const requestHash = hex(await sha256(raw));
@@ -124,10 +136,13 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   if (typeof report === "string") return reply(400, { error: report });
 
   const bodyHash = hex(await sha256(report.body));
-  const known = await env.DB.prepare("SELECT issue FROM reports WHERE rid = ?1 OR body_hash = ?2 LIMIT 1")
+  const known = await env.DB.prepare(
+    "SELECT rid, issue, reply_hash FROM reports WHERE rid = ?1 OR body_hash = ?2 ORDER BY rid = ?1 DESC LIMIT 1",
+  )
     .bind(report.rid, bodyHash)
-    .first<{ issue: number }>();
-  if (known) return filed(env, known.issue);
+    .first<{ rid: string; issue: number; reply_hash: string | null }>();
+  // The same text under another ID isn't kept, so that one takes no replies.
+  if (known) return filed(env, { issue: known.issue, reply: known.rid === report.rid && known.reply_hash !== null });
   if (await env.DB.prepare("SELECT 1 FROM queue WHERE rid = ?1").bind(report.rid).first()) {
     return reply(202, { queued: true });
   }
@@ -138,23 +153,36 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
   if (!(limit > 0)) return reply(429, { error: "limit" });
   const sent = await env.DB.prepare(
     `INSERT INTO senders (day, hash, count) VALUES (?1, ?2, 1)
-     ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3`,
-  ).bind(day, sender, limit).run();
-  if (sent.meta.changes !== 1) return reply(429, { error: "limit" });
+     ON CONFLICT (day, hash) DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count`,
+  ).bind(day, sender, limit).first<{ count: number }>();
+  if (!sent) return reply(429, { error: "limit" });
+  const first = sent.count === 1;
 
-  const issue = await file(report, bodyHash, env, github, now);
-  if (typeof issue === "number") return filed(env, issue);
+  const daily = Number(env.DAILY_ISSUES);
+  const done = await file(report, bodyHash, env, github, now, first ? daily : shared(daily));
+  if (typeof done === "object") return filed(env, done);
   const queued = await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>();
-  if ((queued?.n ?? 0) >= QUEUE_MAX) return reply(503, { error: "busy" });
+  if ((queued?.n ?? 0) >= (first ? QUEUE_MAX : shared(QUEUE_MAX))) return reply(503, { error: "busy" });
   await env.DB.prepare("INSERT INTO queue (rid, payload, at) VALUES (?1, ?2, ?3)")
     .bind(report.rid, JSON.stringify(report), now)
     .run();
   return reply(202, { queued: true });
 }
 
+/** What of a day's issues, or of the queue, is left for all but a sender's first report of the day. */
+function shared(all: number): number {
+  return all - Math.floor(all / 5);
+}
+
+/** Where a report went, and whether the app can reply to it. */
+interface Filed {
+  issue: number;
+  reply: boolean;
+}
+
 /**
  * Files `report`: a crash whose signature has an open issue is counted on
- * it; anything else becomes a new issue, unless today's limit is reached.
+ * it; anything else becomes a new issue, unless today has had `dailyLimit`.
  * `defer` for a rejected item, `stop` for a shared outage and `undefined`
  * when the day's quota is exhausted.
  */
@@ -164,7 +192,8 @@ async function file(
   env: Env,
   github: GitHub,
   now: number,
-): Promise<number | "defer" | "stop" | undefined> {
+  dailyLimit: number,
+): Promise<Filed | "defer" | "stop" | undefined> {
   try {
     const sig = report.sig
       ? await env.DB.prepare("SELECT * FROM sigs WHERE sig = ?1").bind(report.sig).first<SigRow>()
@@ -176,12 +205,11 @@ async function file(
       } else if (report.kind === "crash") {
         await count(sig, report, env, github, now);
         await remember(env, report.rid, bodyHash, sig.issue, now);
-        return sig.issue;
+        return { issue: sig.issue, reply: false };
       }
     }
 
     const day = dayOf(now);
-    const dailyLimit = Number(env.DAILY_ISSUES);
     if (!(dailyLimit > 0)) return undefined;
     const reserved = await env.DB.prepare(
       "INSERT INTO days (day, issues) VALUES (?1, 1) ON CONFLICT (day) DO UPDATE SET issues = issues + 1 WHERE issues < ?2",
@@ -198,7 +226,7 @@ async function file(
       throw e;
     }
     const initialDetail = await detailHash(report);
-    await env.DB.batch([
+    const kept = await save(env, [
       env.DB.prepare(
         "INSERT OR REPLACE INTO reports (rid, body_hash, issue, at, reply_hash) VALUES (?1, ?2, ?3, ?4, ?5)",
       ).bind(report.rid, bodyHash, issue, now, report.reply_hash ?? null),
@@ -217,7 +245,7 @@ async function file(
           ]
         : []),
     ]);
-    return issue;
+    return { issue, reply: kept && report.reply_hash !== undefined };
   } catch (e) {
     console.error("filing failed", e instanceof Error ? e.message : "unknown");
     if (e instanceof GitHubError && e.status >= 400 && e.status < 500 && ![401, 403, 429].includes(e.status)) {
@@ -225,6 +253,23 @@ async function file(
     }
     return "stop";
   }
+}
+
+/**
+ * Notes an issue that was just made. It's there by now, so a failure is
+ * tried again and then let go: filing the report once more would open a
+ * second one. False when it couldn't be noted.
+ */
+async function save(env: Env, statements: D1PreparedStatement[]): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await env.DB.batch(statements);
+      return true;
+    } catch (e) {
+      console.error("saving failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+  return false;
 }
 
 interface SigRow {
@@ -292,9 +337,8 @@ async function remember(
  */
 async function receiveReply(rid: string, request: Request, env: Env, github: GitHub, now: number): Promise<Response> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) return reply(415, { error: "json" });
-  if (Number(request.headers.get("content-length") ?? "0") > 16 * 1024) return reply(413, { error: "size" });
-  const raw = new Uint8Array(await request.arrayBuffer());
-  if (raw.length > 16 * 1024) return reply(413, { error: "size" });
+  const raw = await readBody(request, 16 * 1024);
+  if (raw === null) return reply(413, { error: "size" });
   if (!(await verify(request.headers.get("x-proof"), hex(await sha256(raw)), Number(env.POW_BITS), now))) {
     return reply(403, { error: "proof" });
   }
@@ -315,17 +359,33 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
   // The same answer for an unknown report and a wrong key: no telling which reports exist.
   if (!row?.reply_hash || row.reply_hash !== hex(await sha256(json.key))) return reply(404, { error: "unknown" });
 
+  // The app tries the service's other address when an answer takes too long:
+  // the same reply again is answered with the comment it already became.
+  const textHash = hex(await sha256(text));
+  for (let waits = 0; !(await claimReply(env, rid, textHash, now)); waits++) {
+    const last = await env.DB.prepare("SELECT last_comment FROM reports WHERE rid = ?1 AND last_reply = ?2")
+      .bind(rid, textHash)
+      .first<{ last_comment: number | null }>();
+    if (last?.last_comment) return reply(200, { comment: last.last_comment });
+    if (waits >= REPLY_WAITS) return reply(503, { error: "busy" });
+    await new Promise((resolve) => setTimeout(resolve, REPLY_WAIT_MS));
+  }
+
   const day = dayOf(now);
   const reserved = await env.DB.prepare(
     "INSERT INTO replies (rid, day, count) VALUES (?1, ?2, 1) ON CONFLICT (rid, day) DO UPDATE SET count = count + 1 WHERE count < ?3",
   )
     .bind(rid, day, REPLIES_DAILY)
     .run();
-  if (reserved.meta.changes !== 1) return reply(429, { error: "limit" });
+  if (reserved.meta.changes !== 1) {
+    await releaseReply(env, rid, textHash);
+    return reply(429, { error: "limit" });
+  }
+  let comment: number;
   try {
-    const comment = await github.createComment(row.issue, replyBody(rid, text));
-    return reply(200, { comment });
+    comment = await github.createComment(row.issue, replyBody(rid, text));
   } catch (e) {
+    await releaseReply(env, rid, textHash);
     await env.DB.prepare("UPDATE replies SET count = MAX(count - 1, 0) WHERE rid = ?1 AND day = ?2")
       .bind(rid, day)
       .run()
@@ -333,11 +393,42 @@ async function receiveReply(rid: string, request: Request, env: Env, github: Git
     console.error("reply failed", e instanceof Error ? e.message : "unknown");
     return reply(503, { error: "busy" });
   }
+  // It's posted, so the answer is yes even if this note fails.
+  await env.DB.prepare("UPDATE reports SET last_comment = ?3 WHERE rid = ?1 AND last_reply = ?2")
+    .bind(rid, textHash, comment)
+    .run()
+    .catch(() => {});
+  return reply(200, { comment });
+}
+
+/** Marks a reply as the one being posted. False when the same one was posted, or is being posted, just now. */
+async function claimReply(env: Env, rid: string, hash: string, now: number): Promise<boolean> {
+  const claimed = await env.DB.prepare(
+    `UPDATE reports SET last_reply = ?2, last_reply_at = ?3, last_comment = NULL
+     WHERE rid = ?1 AND NOT (
+       last_reply IS ?2 AND last_reply_at > ?3 - CASE WHEN last_comment IS NULL THEN ?4 ELSE ?5 END
+     )`,
+  )
+    .bind(rid, hash, now, REPLY_POSTING, SAME_REPLY)
+    .run();
+  return claimed.meta.changes === 1;
+}
+
+/** The reply wasn't posted: the same one may be sent again. */
+async function releaseReply(env: Env, rid: string, hash: string): Promise<void> {
+  await env.DB.prepare(
+    "UPDATE reports SET last_reply = NULL, last_reply_at = NULL WHERE rid = ?1 AND last_reply = ?2 AND last_comment IS NULL",
+  )
+    .bind(rid, hash)
+    .run()
+    .catch(() => {});
 }
 
 async function lookup(rid: string, env: Env): Promise<Response> {
-  const known = await env.DB.prepare("SELECT issue FROM reports WHERE rid = ?1").bind(rid).first<{ issue: number }>();
-  if (known) return filed(env, known.issue);
+  const known = await env.DB.prepare("SELECT issue, reply_hash FROM reports WHERE rid = ?1")
+    .bind(rid)
+    .first<{ issue: number; reply_hash: string | null }>();
+  if (known) return filed(env, { issue: known.issue, reply: known.reply_hash !== null });
   if (await env.DB.prepare("SELECT 1 FROM queue WHERE rid = ?1").bind(rid).first()) {
     return reply(202, { queued: true });
   }
@@ -345,15 +436,23 @@ async function lookup(rid: string, env: Env): Promise<Response> {
 }
 
 /**
- * Every 15 minutes: files what's waiting, trying deferred rows last.
+ * Every 15 minutes: files what's waiting, trying deferred rows last and
+ * dropping one GitHub keeps refusing.
  * Stops for a shared outage or quota, then forgets what's past keeping.
  */
 export async function sweep(env: Env, github: GitHub, now: number): Promise<void> {
-  const waiting = await env.DB.prepare("SELECT rid, payload FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
+  const waiting = await env.DB.prepare("SELECT rid, payload, tries FROM queue ORDER BY tries, at, rid LIMIT 20").all<{
     rid: string;
     payload: string;
+    tries: number;
   }>();
+  const drop = (rid: string) => env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(rid).run();
   for (const row of waiting.results) {
+    // Filed by an earlier sweep that couldn't clear it from the queue.
+    if (await env.DB.prepare("SELECT 1 FROM reports WHERE rid = ?1").bind(row.rid).first()) {
+      await drop(row.rid);
+      continue;
+    }
     let payload: unknown;
     try {
       payload = JSON.parse(row.payload);
@@ -362,16 +461,17 @@ export async function sweep(env: Env, github: GitHub, now: number): Promise<void
     }
     const report = parse(payload);
     if (typeof report === "string") {
-      await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
+      await drop(row.rid);
       continue;
     }
-    const issue = await file(report, hex(await sha256(report.body)), env, github, now);
-    if (issue === undefined || issue === "stop") break;
-    if (issue === "defer") {
-      await env.DB.prepare("UPDATE queue SET tries = tries + 1 WHERE rid = ?1").bind(row.rid).run();
+    const done = await file(report, hex(await sha256(report.body)), env, github, now, shared(Number(env.DAILY_ISSUES)));
+    if (done === undefined || done === "stop") break;
+    if (done === "defer") {
+      if (row.tries + 1 >= MAX_TRIES) await drop(row.rid);
+      else await env.DB.prepare("UPDATE queue SET tries = tries + 1 WHERE rid = ?1").bind(row.rid).run();
       continue;
     }
-    await env.DB.prepare("DELETE FROM queue WHERE rid = ?1").bind(row.rid).run();
+    await drop(row.rid);
   }
   const today = dayOf(now);
   await env.DB.batch([
@@ -390,8 +490,10 @@ function dayOf(secs: number): string {
   return new Date(secs * 1000).toISOString().slice(0, 10);
 }
 
-function filed(env: Env, issue: number): Response {
-  return reply(200, { issue, url: `https://github.com/${env.REPO}/issues/${issue}` });
+/** `reply: false` only when there's none, so an older app reads the answer it knows. */
+function filed(env: Env, { issue, reply: canReply }: Filed): Response {
+  const url = `https://github.com/${env.REPO}/issues/${issue}`;
+  return reply(200, canReply ? { issue, url } : { issue, url, reply: false });
 }
 
 function reply(status: number, body: unknown): Response {

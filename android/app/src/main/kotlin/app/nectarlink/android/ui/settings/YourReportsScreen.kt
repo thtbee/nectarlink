@@ -26,10 +26,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,8 @@ fun YourReportsScreen(
     // Answers by report; null once GitHub couldn't be reached.
     val threads = remember { mutableStateMapOf<String, List<ReportAnswer>?>() }
     var loading by remember { mutableStateOf(false) }
+    // Replies being written, by report: kept when Android makes the screen again.
+    var drafts by rememberSaveable { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     fun load() {
         if (loading) return
@@ -119,13 +123,17 @@ fun YourReportsScreen(
             Text(stringResource(R.string.your_reports_none), style = MaterialTheme.typography.bodyLarge)
         }
         conversations.forEach { conversation ->
-            Conversation(
-                conversation = conversation,
-                answers = threads[conversation.rid],
-                loaded = threads.containsKey(conversation.rid),
-                focused = conversation.rid == focusRid,
-                onSent = ::load,
-            )
+            key(conversation.rid) {
+                Conversation(
+                    conversation = conversation,
+                    answers = threads[conversation.rid],
+                    loaded = threads.containsKey(conversation.rid),
+                    focused = conversation.rid == focusRid,
+                    reply = drafts[conversation.rid].orEmpty(),
+                    onReply = { drafts = drafts + (conversation.rid to it) },
+                    onSent = ::load,
+                )
+            }
         }
     }
 }
@@ -136,12 +144,13 @@ private fun Conversation(
     answers: List<ReportAnswer>?,
     loaded: Boolean,
     focused: Boolean,
+    reply: String,
+    onReply: (String) -> Unit,
     onSent: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
-    var reply by remember(conversation.rid) { mutableStateOf("") }
     var sending by remember(conversation.rid) { mutableStateOf(false) }
     var outcome by remember(conversation.rid) { mutableStateOf<ReportReplyOutcome?>(null) }
     val issue = conversation.issue
@@ -203,7 +212,7 @@ private fun Conversation(
             if (conversation.canReply) {
                 OutlinedTextField(
                     value = reply,
-                    onValueChange = { reply = it.take(2000) },
+                    onValueChange = { onReply(it.take(2000)) },
                     label = { Text(stringResource(R.string.report_reply_hint)) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
                 )
@@ -236,7 +245,7 @@ private fun Conversation(
                                 sending = false
                                 outcome = result
                                 if (result == ReportReplyOutcome.SENT) {
-                                    reply = ""
+                                    onReply("")
                                     onSent()
                                 }
                             }
