@@ -34,6 +34,35 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
 }
 
 #[test]
+fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
+    let version = PhoneVersion { size: 42, modified: 1_700_000_000_123 };
+    assert_eq!(version_in(&identity_of("DCIM/a:1.jpg", Some(version))), Some(version));
+    // Made by an earlier version, or not ours to read.
+    assert_eq!(identity_of("DCIM/a.jpg", None), b"DCIM/a.jpg");
+    assert_eq!(version_in(b"DCIM/a.jpg"), None);
+    assert_eq!(version_in(b"DCIM/a.jpg\0x:1"), None);
+    assert_eq!(version_in(&[0xff, 0, b'1']), None);
+}
+
+#[test]
+fn a_file_edited_on_the_phone_is_shown_anew() {
+    let old = PhoneVersion { size: 10, modified: 1_700_000_000_000 };
+    let new = PhoneVersion { size: 25, modified: 1_700_000_900_000 };
+    assert_eq!(compare_shown(Some(old), old, old, true), Shown::Current);
+    assert_eq!(compare_shown(Some(old), old, new, true), Shown::Outdated);
+    assert_eq!(compare_shown(Some(old), old, new, false), Shown::Outdated);
+    // Sent from here: the date on the PC stays its own.
+    assert_eq!(compare_shown(Some(new), old, new, true), Shown::Current);
+    // An older file put back on the phone.
+    assert_eq!(compare_shown(Some(new), new, old, true), Shown::Outdated);
+    // Without a version kept, only what's certain counts.
+    assert_eq!(compare_shown(None, old, old, true), Shown::Current);
+    assert_eq!(compare_shown(None, old, new, true), Shown::Outdated);
+    assert_eq!(compare_shown(None, new, old, true), Shown::MaybeNewer);
+    assert_eq!(compare_shown(None, new, old, false), Shown::Outdated, "nothing here to lose");
+}
+
+#[test]
 fn a_file_saved_again_while_its_sent_is_sent_once_more() {
     let mut uploads = Uploads::default();
     assert!(uploads.begin("a.txt"));
