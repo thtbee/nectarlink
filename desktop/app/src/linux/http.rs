@@ -540,11 +540,15 @@ pub fn get_fresh(url: &str, limit: usize, etag: Option<&str>) -> Result<Fresh, S
 }
 
 /// Network trouble or a server hiccup, worth another try. Not missing
-/// files, refusals or a body that's too large.
+/// files, refusals, a body that's too large, or a full disk.
 fn retryable(error: &str) -> bool {
     match error.strip_prefix("HTTP ").and_then(|code| code.parse::<u32>().ok()) {
         Some(code) => code >= 500 || code == 408 || code == 429,
-        None => !matches!(error, "too large" | "only https") && !error.contains("exceeds"),
+        None => {
+            let full =
+                [libc::ENOSPC, libc::EDQUOT].iter().any(|n| error.ends_with(&format!("(os error {n})")));
+            !full && !matches!(error, "too large" | "only https") && !error.contains("exceeds")
+        }
     }
 }
 
@@ -853,6 +857,8 @@ mod tests {
         assert!(!retryable("HTTP 404"));
         assert!(!retryable("too large"));
         assert!(!retryable("only https"));
+        assert!(!retryable(&std::io::Error::from_raw_os_error(libc::ENOSPC).to_string()));
+        assert!(retryable(&std::io::Error::from_raw_os_error(libc::ECONNRESET).to_string()));
     }
 
     #[test]
