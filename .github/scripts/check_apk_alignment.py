@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check GitHub APK library and ELF alignment without applying store policies."""
+"""Check a GitHub APK's libraries and ELF alignment without applying store policies.
+
+    check_apk_alignment.py <app.apk> <llvm-readelf> [<abi>...]
+
+With ABIs named, the APK must have libraries for exactly those."""
 
 import runpy
 import sys
@@ -10,10 +14,15 @@ from pathlib import Path
 elf = runpy.run_path(str(Path(__file__).resolve().parents[2] / "android/scripts/check-store-build.py"))
 
 
-def check(apk, readelf):
+def check(apk, readelf, *abis):
     with zipfile.ZipFile(apk) as archive:
-        if "lib/arm64-v8a/libnectarlink_ffi.so" not in archive.namelist():
-            raise SystemExit("Missing ARM64 libnectarlink_ffi.so")
+        names = archive.namelist()
+        found = {name.split("/")[1] for name in names if name.startswith("lib/") and name.count("/") == 2}
+        if abis and found != set(abis):
+            raise SystemExit(f"Expected libraries for {', '.join(abis)}, found {', '.join(sorted(found)) or 'none'}")
+        for abi in abis or ("arm64-v8a",):
+            if f"lib/{abi}/libnectarlink_ffi.so" not in names:
+                raise SystemExit(f"Missing {abi} libnectarlink_ffi.so")
         for entry in archive.infolist():
             parts = entry.filename.split("/")
             if len(parts) != 3 or parts[0] != "lib" or parts[1] not in elf["ABIS_64"] or not parts[2].endswith(".so"):
