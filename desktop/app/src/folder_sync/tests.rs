@@ -1349,7 +1349,7 @@ fn pats(lines: &[&str]) -> Vec<String> {
 
 #[test]
 fn ignore_matcher_handles_globs_directories_root_anchors_and_negation() {
-    let matcher = IgnoreMatcher::with_case_insensitive(
+    let matcher = IgnoreMatcher::new(
         &pats(&[
             "# Rime & general rules",
             "*.tmp",
@@ -1361,7 +1361,6 @@ fn ignore_matcher_handles_globs_directories_root_anchors_and_negation() {
             "*.userdb",
             "*.userdb.old*",
         ]),
-        false,
         false,
     );
 
@@ -1402,7 +1401,7 @@ fn ignore_matcher_handles_globs_directories_root_anchors_and_negation() {
 #[test]
 fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
     // Default: dotfiles and dot-directories are ignored.
-    let default_matcher = IgnoreMatcher::with_case_insensitive(&[], false, false);
+    let default_matcher = IgnoreMatcher::new(&[], false);
     assert!(default_matcher.is_ignored(".env", false));
     assert!(default_matcher.is_ignored("sub/.env", false));
     assert!(default_matcher.is_ignored(".git", true));
@@ -1411,9 +1410,8 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
     assert!(!default_matcher.is_ignored("notes.txt", false));
 
     // Default off, with explicit `!` opt-in for specific dotfiles and nested paths.
-    let opt_in = IgnoreMatcher::with_case_insensitive(
+    let opt_in = IgnoreMatcher::new(
         &pats(&["!.env", "!/.editorconfig", "!.config/settings.json", "!.rime/", ".rime/*.tmp"]),
-        false,
         false,
     );
     assert!(!opt_in.is_ignored(".env", false));
@@ -1438,7 +1436,7 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
     assert!(opt_in.is_ignored(".rime/.local", false));
 
     // Switch ON: all dotfiles sync unless excluded by a pattern.
-    let all_dots = IgnoreMatcher::with_case_insensitive(&pats(&[".git/", "*.tmp"]), true, false);
+    let all_dots = IgnoreMatcher::new(&pats(&[".git/", "*.tmp"]), true);
     assert!(!all_dots.is_ignored(".env", false));
     assert!(!all_dots.is_ignored(".config/settings.json", false));
     assert!(all_dots.should_descend_dir(".config"));
@@ -1449,28 +1447,25 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
 }
 
 #[test]
-fn ignore_matcher_respects_case_sensitivity_and_windows_default() {
-    let sensitive = IgnoreMatcher::with_case_insensitive(&pats(&["*.tmp", "build/", "!.env"]), false, false);
-    assert!(sensitive.is_ignored("a.tmp", false));
-    assert!(!sensitive.is_ignored("A.TMP", false));
-    assert!(!sensitive.is_ignored("Build/out.o", false));
-    assert!(sensitive.is_ignored(".ENV", false));
-
-    let insensitive = IgnoreMatcher::with_case_insensitive(
-        &pats(&["*.tmp", "build/", "!.env", "!.Config/App.ini"]),
+fn ignore_patterns_dont_care_about_case_on_any_system() {
+    let matcher = IgnoreMatcher::new(
+        &pats(&["*.tmp", "build/", "!.env", "!.Config/App.ini", "*.txt", "!README.txt"]),
         false,
-        true,
     );
-    assert!(insensitive.is_ignored("A.TMP", false));
-    assert!(insensitive.is_ignored("BUILD", true));
-    assert!(insensitive.is_ignored("Build/out.o", false));
-    assert!(!insensitive.is_ignored(".ENV", false));
-    assert!(insensitive.should_descend_dir(".config"));
-    assert!(!insensitive.is_ignored(".config/app.ini", false));
+    assert!(matcher.is_ignored("A.TMP", false));
+    assert!(matcher.is_ignored("BUILD", true));
+    assert!(matcher.is_ignored("Build/out.o", false));
+    assert!(!matcher.is_ignored(".ENV", false));
+    assert!(matcher.should_descend_dir(".config"));
+    assert!(!matcher.is_ignored(".config/app.ini", false));
 
-    let platform = IgnoreMatcher::new(&pats(&["*.tmp", "build/"]), false);
-    assert_eq!(platform.is_ignored("FILE.TMP", false), cfg!(windows));
-    assert_eq!(platform.is_ignored("BUILD/a.bin", false), cfg!(windows));
+    // A file let back in by a pattern with capitals is copied like any other,
+    // though it's looked up in lower case by then.
+    let actions = vec![pull("README.txt"), pull("notes.txt"), pull(".Config/App.ini")];
+    assert_eq!(
+        filter_ignored_actions(actions, &IgnoredEntries::default(), &matcher),
+        vec![pull("README.txt"), pull(".Config/App.ini")]
+    );
 }
 
 #[test]
