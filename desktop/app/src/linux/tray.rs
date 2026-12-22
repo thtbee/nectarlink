@@ -712,7 +712,7 @@ impl Tray {
                 threads.push(handle);
             }
 
-            // 1. System bus org.freedesktop.login1.Manager PrepareForSleep listener via zbus.
+            // 1. System bus org.freedesktop.login1.Manager PrepareForSleep and PrepareForShutdown listener via zbus.
             spawn_login1_sleep_listener(Arc::clone(&stop), Arc::clone(&shared_handler));
 
             // 2. Session bus org.freedesktop.portal.Settings SettingChanged listener via zbus.

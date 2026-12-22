@@ -154,7 +154,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
             return Err(failed(e.to_string()));
         }
         spawn_relauncher(&appimage_path, &update.version, true)?;
-        crate::bridge::app::request_quit();
+        quit_for_update();
         return Ok(());
     }
 
@@ -174,7 +174,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
         if let Some(exe) = exe {
             relaunch_after_install(&exe, &update.version)?;
         }
-        crate::bridge::app::request_quit();
+        quit_for_update();
         return Ok(());
     }
 
@@ -194,7 +194,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
         if let Some(exe) = exe {
             relaunch_after_install(&exe, &update.version)?;
         }
-        crate::bridge::app::request_quit();
+        quit_for_update();
         return Ok(());
     }
 
@@ -244,7 +244,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
         if let Some(exe) = exe {
             relaunch_after_install(&exe, &update.version)?;
         }
-        crate::bridge::app::request_quit();
+        quit_for_update();
         return Ok(());
     }
 

@@ -342,7 +342,7 @@ pub(crate) fn note_previous_run(diag_dir: &Path) {
     let data_dir = diag_dir.parent().map(Path::to_path_buf);
     #[cfg(windows)]
     let encoders = data_dir.as_deref().map(platform::encoder_memory::take_in_use).unwrap_or_default();
-    let Some(previous) = crash::begin_run(diag_dir, version) else { return };
+    let Some(previous) = crash::begin_run(diag_dir, version, platform::uptime()) else { return };
     if previous.clean {
         return;
     }
@@ -371,8 +371,9 @@ pub(crate) fn note_previous_run(diag_dir: &Path) {
                 health::count(Feature::Crash, Code::Ok);
             }
             None => {
-                tracing::info!(version = %previous.version, "the last run ended without quitting");
-                health::count(Feature::UncleanExit, Code::Ok);
+                let code = previous.unclean_code(version);
+                tracing::info!(version = %previous.version, code = code.as_str(), "the last run ended without quitting");
+                health::count(Feature::UncleanExit, code);
             }
         })
         .ok();

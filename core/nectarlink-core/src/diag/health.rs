@@ -25,7 +25,7 @@ use nectarlink_protocol::DeviceId;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    events::{ConnectionPath, LinkState, NodeEvent, PairingEvent, PairingFailure},
+    events::{ConnectionPath, LinkState, NodeEvent, PairingEvent, PairingFailure, PairingUnreached},
     transfer::{TransferFailure, TransferState},
 };
 
@@ -98,6 +98,15 @@ closed_enum! {
         Integrity => "integrity",
         QueueFull => "queue_full",
         Other => "other",
+        // Pairing: why the other device couldn't be reached (`PairingUnreached`).
+        NoNetwork => "no_network",
+        OtherNetwork => "other_network",
+        ShutOut => "shut_out",
+        NoAnswer => "no_answer",
+        // A PC's run that ended without quitting: why, where it can be told (`crash::Ending`).
+        Shutdown => "shutdown",
+        Update => "update",
+        Power => "power",
     }
 }
 
@@ -111,7 +120,10 @@ impl Code {
             | Code::UsbNetwork
             | Code::Relay
             | Code::Bluetooth
-            | Code::Cancelled => false,
+            | Code::Cancelled
+            | Code::Shutdown
+            | Code::Update
+            | Code::Power => false,
             Code::Denied
             | Code::Declined
             | Code::Rejected
@@ -121,12 +133,16 @@ impl Code {
             | Code::Interrupted
             | Code::Integrity
             | Code::QueueFull
-            | Code::Other => true,
+            | Code::Other
+            | Code::NoNetwork
+            | Code::OtherNetwork
+            | Code::ShutOut
+            | Code::NoAnswer => true,
         }
     }
 }
 
-const CELLS: usize = 14 * 17;
+const CELLS: usize = 14 * 24;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];
@@ -170,6 +186,8 @@ pub fn observe(event: &NodeEvent) {
             flush_if_due();
         }
         NodeEvent::Pairing(PairingEvent::Paired(_)) => count(Feature::Pairing, Code::Ok),
+        // Counted where it's found out, which knows more ([`count_unreached`]).
+        NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Unreachable)) => {}
         NodeEvent::Pairing(PairingEvent::Failed(why)) => count(Feature::Pairing, pairing_code(why)),
         NodeEvent::Transfer(transfer) if transfer.state.is_finished() => {
             // A finished transfer may be sent more than once; count it once.
@@ -192,6 +210,22 @@ pub fn observe(event: &NodeEvent) {
         NodeEvent::Mic { on: true, .. } => count(Feature::Mic, Code::Ok),
         NodeEvent::ClipboardReceived { .. } => count(Feature::Clipboard, Code::Ok),
         _ => {}
+    }
+}
+
+/// Counts a pairing that couldn't reach the other device: why, or `None` when
+/// it was reached and then lost.
+pub(crate) fn count_unreached(why: Option<PairingUnreached>) {
+    count(Feature::Pairing, unreached_code(why));
+}
+
+fn unreached_code(why: Option<PairingUnreached>) -> Code {
+    match why {
+        Some(PairingUnreached::NoNetwork) => Code::NoNetwork,
+        Some(PairingUnreached::OtherNetwork) => Code::OtherNetwork,
+        Some(PairingUnreached::ShutOut) => Code::ShutOut,
+        Some(PairingUnreached::NoAnswer) => Code::NoAnswer,
+        None => Code::Unreachable,
     }
 }
 
@@ -422,5 +456,15 @@ mod tests {
         assert_eq!(transfer_code(&TransferState::Failed(TransferFailure::Other("x".into()))), Code::Other);
         assert_eq!(transfer_code(&TransferState::Cancelled), Code::Cancelled);
         assert_eq!(pairing_code(&PairingFailure::Expired), Code::Expired);
+        let reasons = [
+            None,
+            Some(PairingUnreached::NoNetwork),
+            Some(PairingUnreached::OtherNetwork),
+            Some(PairingUnreached::ShutOut),
+            Some(PairingUnreached::NoAnswer),
+        ];
+        let codes: Vec<&str> = reasons.into_iter().map(|why| unreached_code(why).as_str()).collect();
+        assert_eq!(codes, ["unreachable", "no_network", "other_network", "shut_out", "no_answer"]);
+        assert!(reasons.into_iter().all(|why| unreached_code(why).is_failure()));
     }
 }

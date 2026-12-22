@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The PC shuts down or restarts, or the user signs out, while NectarLink
+//! runs. Quitting takes longer than the system gives (Windows ends a program
+//! within about 5 s of telling it), so what a quit saves is saved at once, and
+//! the run is noted as ended by the system rather than taken for a crash.
+
+// A Mac asks its apps to quit, and waits.
+#![cfg_attr(target_os = "macos", allow(dead_code))]
+
+use std::{
+    sync::mpsc,
+    time::{Duration, Instant},
+};
+
+use nectarlink_core::diag::{
+    crash::{self, Ending},
+    health,
+};
+
+/// How long saving may hold up the system.
+const SAVE_WITHIN: Duration = Duration::from_millis(2500);
+/// Of that, for the settings: the history is saved after them.
+const SETTINGS_WITHIN: Duration = Duration::from_millis(1500);
+
+/// The system ends the session now: notes it, and saves.
+pub fn ending() {
+    crash::note_ending(Some(Ending::Shutdown));
+    save();
+}
+
+/// It was called off: the run goes on.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn called_off() {
+    crash::note_ending(None);
+}
+
+/// Saves what a normal quit saves, in [`SAVE_WITHIN`].
+pub fn save() {
+    let started = Instant::now();
+    // A few ms, and first: there may not be time for more.
+    health::flush();
+    let saved = within(SAVE_WITHIN, || {
+        let settings = crate::settings::flush(SETTINGS_WITHIN);
+        if let Some(host) = crate::core_host::try_host() {
+            crate::notification_store::flush(&host.data_dir);
+        }
+        settings
+    });
+    let ms = started.elapsed().as_millis() as u64;
+    match saved {
+        Some(true) => tracing::info!(ms, "saved before the session ends"),
+        _ => tracing::warn!(ms, "not everything was saved before the session ends"),
+    }
+}
+
+/// What `job` gives, or `None` when it takes longer than `limit`: it goes on
+/// by itself then, for as long as the program lives.
+fn within<T: Send + 'static>(limit: Duration, job: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    let (done, result) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("session-end".into())
+        .spawn(move || {
+            let _ = done.send(job());
+        })
+        .ok()?;
+    result.recv_timeout(limit).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saving_never_holds_up_a_shutdown() {
+        assert_eq!(within(Duration::from_secs(5), || 7), Some(7));
+        let started = Instant::now();
+        let stuck = within(Duration::from_millis(50), || std::thread::sleep(Duration::from_secs(10)));
+        assert_eq!(stuck, None);
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // What Windows gives a program with no window on screen.
+        assert!(SETTINGS_WITHIN < SAVE_WITHIN && SAVE_WITHIN < Duration::from_secs(5));
+    }
+}

@@ -6,6 +6,7 @@
 //!   ended. A run that never reached [`end_run`] ended badly: a crash, but
 //!   also a power cut, a forced quit or a frozen app ended from Task Manager,
 //!   so a run that ended badly only counts as a crash with a record from it.
+//!   [`note_ending`] says beforehand that the system or an update is ending it.
 //! - [`install_panic_hook`] keeps a record of every Rust panic.
 //! - [`record`] keeps one the app found another way (Windows' crash events,
 //!   Android's exit reasons).
@@ -17,12 +18,14 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::OnceLock,
+    sync::{Mutex, OnceLock},
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+use super::health::Code;
 
 /// How many crash records are kept.
 pub const KEEP: usize = 5;
@@ -76,13 +79,50 @@ pub struct PreviousRun {
     pub started: u64,
     /// Whether it quit normally.
     pub clean: bool,
+    /// What was ending it, if it was told ([`note_ending`]).
+    pub ending: Option<Ending>,
+    /// Whether the PC has started again since; `None` when it can't be told
+    /// (0.1.7 and older didn't keep what that takes).
+    pub rebooted: Option<bool>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+/// What ends a run from outside, known before it's over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ending {
+    /// The PC shuts down or restarts, or the user signs out.
+    Shutdown,
+    /// NectarLink's own update replaces it.
+    Update,
+}
+
+impl PreviousRun {
+    /// Why a run that didn't quit ended, for the daily count, now that
+    /// `version` runs and it left no crash.
+    pub fn unclean_code(&self, version: &str) -> Code {
+        match self.ending {
+            Some(Ending::Shutdown) => Code::Shutdown,
+            Some(Ending::Update) => Code::Update,
+            // Nothing was said and the PC is a later start: the power went, a
+            // blue screen, a held button.
+            None if self.rebooted == Some(true) => Code::Power,
+            // Setup ends a copy that doesn't quit in time, or another user's.
+            None if self.rebooted == Some(false) && self.version != version => Code::Update,
+            None => Code::Ok,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct RunFile {
     version: String,
     started: u64,
     clean: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ending: Option<Ending>,
+    /// How long the PC had been on when it started, in seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    uptime: Option<u64>,
 }
 
 struct Config {
@@ -112,16 +152,40 @@ fn out_of_threads(message: &str) -> bool {
 
 /// Marks this run as started (in `dir`, by this `version`) and returns how
 /// the one before ended, if there was one. Also where [`record`] and the
-/// panic hook write; only the first call counts.
-pub fn begin_run(dir: &Path, version: &str) -> Option<PreviousRun> {
+/// panic hook write; only the first call counts. `uptime`: how long the PC
+/// has been on, in seconds, sleep included; `None` when it can't be told.
+pub fn begin_run(dir: &Path, version: &str, uptime: Option<u64>) -> Option<PreviousRun> {
     configure(dir, version);
-    let path = dir.join(RUN_FILE);
-    let previous = fs::read(&path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<RunFile>(&bytes).ok())
-        .map(|run| PreviousRun { version: run.version, started: run.started, clean: run.clean });
-    write_run(dir, RunFile { version: version.to_owned(), started: now(), clean: false });
+    let now = now();
+    let _one_at_a_time = RUN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let previous = read_run(dir).map(|run| PreviousRun {
+        rebooted: run.uptime.zip(uptime).map(|(then, up)| rebooted(run.started, then, now, up)),
+        version: run.version,
+        started: run.started,
+        clean: run.clean,
+        ending: run.ending,
+    });
+    write_run(dir, RunFile { version: version.to_owned(), started: now, clean: false, ending: None, uptime });
     previous
+}
+
+/// Held while the run file is read and written: a shutdown is noted on a
+/// thread of its own.
+static RUN_LOCK: Mutex<()> = Mutex::new(());
+
+/// How far a PC's clock may be corrected between two starts of the app without
+/// it looking like a restart, in seconds.
+const CLOCK_SLACK: u64 = 10 * 60;
+
+/// Whether the PC started again between `started`, when it had been on for
+/// `uptime_then`, and `now`, when it has been on for `uptime`.
+fn rebooted(started: u64, uptime_then: u64, now: u64, uptime: u64) -> bool {
+    uptime < uptime_then
+        || uptime.saturating_add(CLOCK_SLACK) < uptime_then.saturating_add(now.saturating_sub(started))
+}
+
+fn read_run(dir: &Path) -> Option<RunFile> {
+    serde_json::from_slice(&fs::read(dir.join(RUN_FILE)).ok()?).ok()
 }
 
 /// Where [`record`] and the panic hook write, without marking a run (for
@@ -139,12 +203,26 @@ pub fn dir() -> Option<&'static Path> {
 /// Marks this run as ended normally.
 pub fn end_run() {
     let Some(config) = CONFIG.get() else { return };
-    let path = config.dir.join(RUN_FILE);
-    let started = fs::read(&path)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<RunFile>(&bytes).ok())
-        .map_or_else(now, |run| run.started);
-    write_run(&config.dir, RunFile { version: config.version.clone(), started, clean: true });
+    let _one_at_a_time = RUN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let run = read_run(&config.dir);
+    let (started, uptime) = run.map_or_else(|| (now(), None), |run| (run.started, run.uptime));
+    let version = config.version.clone();
+    write_run(&config.dir, RunFile { version, started, clean: true, ending: None, uptime });
+}
+
+/// Notes that `ending` is about to end this run, so one that doesn't get to
+/// quit isn't taken for a crash nobody saw; `None` when it was called off.
+/// Quitting after all counts as that.
+pub fn note_ending(ending: Option<Ending>) {
+    let Some(config) = CONFIG.get() else { return };
+    note_ending_in(&config.dir, ending);
+}
+
+fn note_ending_in(dir: &Path, ending: Option<Ending>) {
+    let _one_at_a_time = RUN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(run) = read_run(dir).filter(|run| !run.clean) {
+        write_run(dir, RunFile { ending, ..run });
+    }
 }
 
 fn write_run(dir: &Path, run: RunFile) {
@@ -478,18 +556,69 @@ mod tests {
     fn a_runs_end_is_remembered() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path();
-        write_run(path, RunFile { version: "0.1.5".into(), started: 100, clean: false });
-        let previous: RunFile = serde_json::from_slice(&fs::read(path.join(RUN_FILE)).unwrap()).unwrap();
-        assert!(!previous.clean);
-        write_run(path, RunFile { version: "0.1.5".into(), started: 100, clean: true });
-        let ended: RunFile = serde_json::from_slice(&fs::read(path.join(RUN_FILE)).unwrap()).unwrap();
-        assert!(ended.clean && ended.started == 100);
+        // As 0.1.7 and older wrote it.
+        fs::write(path.join(RUN_FILE), r#"{"version":"0.1.5","started":100,"clean":false}"#).unwrap();
+        let previous = read_run(path).unwrap();
+        assert!(!previous.clean && previous.ending.is_none() && previous.uptime.is_none());
+        note_ending_in(path, Some(Ending::Shutdown));
+        let noted = read_run(path).unwrap();
+        assert_eq!((noted.ending, noted.started, noted.clean), (Some(Ending::Shutdown), 100, false));
+        // Called off, then again.
+        note_ending_in(path, None);
+        assert_eq!(read_run(path).unwrap().ending, None);
+        write_run(path, RunFile { clean: true, ending: None, ..noted });
+        // It quit before the note came: that stays.
+        note_ending_in(path, Some(Ending::Shutdown));
+        let ended = read_run(path).unwrap();
+        assert!(ended.clean && ended.started == 100 && ended.ending.is_none());
+    }
+
+    #[test]
+    fn a_run_that_didnt_quit_says_why_where_it_can_be_told() {
+        let gone = PreviousRun {
+            version: "0.1.8".into(),
+            started: 100,
+            clean: false,
+            ending: None,
+            rebooted: Some(false),
+        };
+        assert_eq!(gone.unclean_code("0.1.8"), Code::Ok, "Task Manager, or a crash nobody saw");
+        assert_eq!(gone.unclean_code("0.1.9"), Code::Update, "setup ended it");
+        let unknown = PreviousRun { rebooted: None, ..gone.clone() };
+        assert_eq!(unknown.unclean_code("0.1.9"), Code::Ok, "0.1.7 didn't say: no guess");
+        let off = PreviousRun { rebooted: Some(true), ..gone.clone() };
+        assert_eq!(off.unclean_code("0.1.8"), Code::Power);
+        assert_eq!(off.unclean_code("0.1.9"), Code::Power, "updated only after the PC came back");
+        let told = PreviousRun { ending: Some(Ending::Shutdown), ..off.clone() };
+        assert_eq!(told.unclean_code("0.1.9"), Code::Shutdown);
+        let updating = PreviousRun { ending: Some(Ending::Update), ..gone };
+        assert_eq!(updating.unclean_code("0.1.8"), Code::Update);
+    }
+
+    #[test]
+    fn a_restart_of_the_pc_shows_in_how_long_it_has_been_on() {
+        const HOUR: u64 = 3600;
+        let started = 1_795_000_000;
+        // On for 5 hours then, an hour ago.
+        assert!(!rebooted(started, 5 * HOUR, started + HOUR, 6 * HOUR));
+        // On for less than then, or for less than the time since.
+        assert!(rebooted(started, 5 * HOUR, started + HOUR, 60));
+        assert!(rebooted(started, 60, started + 9 * HOUR, 2 * HOUR));
+        // The clock was put right by a few minutes, or back.
+        assert!(!rebooted(started, 5 * HOUR, started + HOUR + 300, 6 * HOUR));
+        assert!(!rebooted(started, 5 * HOUR, started - HOUR, 6 * HOUR));
     }
 
     #[test]
     fn only_a_run_that_ended_badly_with_a_record_crashed() {
         let record = panic_record(Some("a.rs:1:1"), Some("boom"), None, None, "0.1.6", 150);
-        let badly = PreviousRun { version: "0.1.6".into(), started: 100, clean: false };
+        let badly = PreviousRun {
+            version: "0.1.6".into(),
+            started: 100,
+            clean: false,
+            ending: None,
+            rebooted: Some(false),
+        };
         assert_eq!(crashed(&badly, std::slice::from_ref(&record)), Some(record.clone()));
         // Power cut or Task Manager: ended badly, nothing recorded.
         assert_eq!(crashed(&badly, &[]), None);

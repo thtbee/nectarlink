@@ -67,6 +67,15 @@ pub fn machine_guid() -> Option<String> {
     (!serial.is_empty()).then(|| serial.to_owned())
 }
 
+/// How long this Mac has been running, in seconds, sleep included.
+#[allow(unsafe_code)]
+pub fn uptime() -> Option<u64> {
+    let mut time = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: writes the time through the pointer to our own local.
+    let read = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut time) } == 0;
+    u64::try_from(time.tv_sec).ok().filter(|_| read)
+}
+
 /// The macOS version as `sw_vers` writes it: "26.6", or "14.4.1".
 #[allow(unsafe_code)]
 pub fn os_version() -> String {

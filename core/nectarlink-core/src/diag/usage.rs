@@ -74,9 +74,15 @@ pub fn due(dir: &Path, install: &Install, now: u64) -> Option<(String, String)> 
     let features = health::days(dir)
         .into_iter()
         .find(|d| d.day == yesterday)
-        .map(|d| {
+        .map(|mut d| {
+            // A code that ran out only means a pairing screen was open for a
+            // while. It stays in the counts a report shows.
+            if let Some(pairing) = d.counts.get_mut("pairing") {
+                pairing.remove(health::Code::Expired.as_str());
+            }
             d.counts
                 .into_iter()
+                .filter(|(_, codes)| !codes.is_empty())
                 .take(16)
                 .map(|(f, codes)| (f, codes.into_iter().take(16).collect()))
                 .collect()
@@ -196,6 +202,28 @@ mod tests {
         sent(dir.path(), now);
         assert!(due(dir.path(), &install(), now + 60).is_none());
         assert!(due(dir.path(), &install(), now + 86_400).is_some());
+    }
+
+    #[test]
+    fn pairing_codes_that_ran_out_stay_here() {
+        let dir = tempfile::tempdir().unwrap();
+        let now = 1_795_000_000;
+        let write = |counts: &str| {
+            let day = day_of(now - 86_400);
+            let file = format!(r#"{{"days":[{{"day":"{day}","counts":{counts}}}]}}"#);
+            fs::write(dir.path().join("health.json"), file).unwrap();
+        };
+        let features = || {
+            let (body, _) = due(dir.path(), &install(), now).unwrap();
+            serde_json::from_str::<serde_json::Value>(&body).unwrap()["features"].clone()
+        };
+        write(r#"{"pairing":{"expired":9,"no_answer":2},"unclean_exit":{"shutdown":1}}"#);
+        assert_eq!(
+            features(),
+            serde_json::json!({ "pairing": { "no_answer": 2 }, "unclean_exit": { "shutdown": 1 } })
+        );
+        write(r#"{"pairing":{"expired":9}}"#);
+        assert_eq!(features(), serde_json::json!({}));
     }
 
     fn id_in(body: &str) -> Option<String> {

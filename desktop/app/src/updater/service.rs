@@ -26,7 +26,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
         return Err(format!("schtasks /Run: {started}"));
     }
     tracing::info!(version = update.version, "updating; quitting for the installer");
-    crate::bridge::app::request_quit();
+    quit_for_update();
     Ok(())
 }
 

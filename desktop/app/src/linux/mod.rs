@@ -77,7 +77,7 @@ const SIGNAL_QUIT_GRACE: std::time::Duration = std::time::Duration::from_secs(15
 /// sees the PC leave. A second signal, or a quit that takes longer than
 /// [`SIGNAL_QUIT_GRACE`], ends the process at once.
 ///
-/// The handler only writes a byte to a pipe (all a signal handler may safely
+/// The handler only writes the signal to a pipe (all a signal handler may safely
 /// do); a thread reads it and asks the app to quit. The signal mask is left
 /// alone, so processes the app starts still get their signals.
 #[allow(unsafe_code)]
@@ -85,10 +85,10 @@ pub fn quit_on_signals(quit: fn()) {
     use std::sync::atomic::{AtomicI32, Ordering};
     static WRITE_END: AtomicI32 = AtomicI32::new(-1);
 
-    extern "C" fn on_signal(_: libc::c_int) {
+    extern "C" fn on_signal(signal: libc::c_int) {
         let fd = WRITE_END.load(Ordering::Relaxed);
         if fd >= 0 {
-            let byte = 1u8;
+            let byte = signal as u8;
             // SAFETY: write(2) is async-signal-safe; the pipe stays open for the process's life.
             // The code this interrupts may be about to read errno, so it gets its own back.
             unsafe {
@@ -123,6 +123,12 @@ pub fn quit_on_signals(quit: fn()) {
                 std::process::exit(130);
             }
             tracing::info!("quitting on a signal");
+            // Logging out or shutting down: it ends the app if quitting takes too long.
+            if libc::c_int::from(byte) == libc::SIGTERM {
+                nectarlink_core::diag::crash::note_ending(Some(
+                    nectarlink_core::diag::crash::Ending::Shutdown,
+                ));
+            }
             quit();
             let _ = std::thread::Builder::new().name("signal-quit-grace".into()).spawn(|| {
                 std::thread::sleep(SIGNAL_QUIT_GRACE);
@@ -147,6 +153,15 @@ pub fn quit_on_signals(quit: fn()) {
             libc::sigaction(signal, &action, std::ptr::null_mut());
         }
     }
+}
+
+/// How long this system has been running, in seconds, sleep included.
+#[allow(unsafe_code)]
+pub fn uptime() -> Option<u64> {
+    let mut time = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: writes the time through the pointer to our own local.
+    let read = unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut time) } == 0;
+    u64::try_from(time.tv_sec).ok().filter(|_| read)
 }
 
 /// A stable machine identifier from `/etc/machine-id` or `/var/lib/dbus/machine-id`.

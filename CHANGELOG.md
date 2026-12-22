@@ -347,6 +347,7 @@ change things that need a step from you, and its notes say so.
   public, both say to set it to Private if it's yours. A rule an earlier version made stays until you
   update with the installer or click **Allow** again. Thanks to
   [@Iaotle](https://github.com/Iaotle) ([#1664](https://github.com/thtbee/nectarlink/pull/1664)).
+- **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,

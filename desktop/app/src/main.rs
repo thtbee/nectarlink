@@ -131,6 +131,7 @@ mod ring_sound;
 pub(crate) use nectarlink_desktop_logic::search;
 pub(crate) use nectarlink_desktop_logic::section_status;
 mod send_to;
+mod session_end;
 mod settings;
 mod setup;
 mod sharing_sign;
@@ -522,6 +523,9 @@ fn main() -> ExitCode {
     // phone storage is unmounted instead of left behind.
     #[cfg(target_os = "linux")]
     platform::quit_on_signals(bridge::app::request_quit);
+    // Windows asks for nothing: it says so, and ends the app soon after.
+    #[cfg(windows)]
+    platform::session_end::watch();
     // Takes a moment and nothing waits for it: the window icon is only
     // needed once Qt is up.
     let icons = std::thread::spawn(app_icons);

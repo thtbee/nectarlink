@@ -56,6 +56,15 @@ use crate::{
     version::{self, Channel},
 };
 
+/// Quits so the new version can take over. A copy that doesn't get to quit
+/// before the installer ends it is then known to have made way for it.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn quit_for_update() {
+    use nectarlink_core::diag::crash::{Ending, note_ending};
+    note_ending(Some(Ending::Update));
+    crate::bridge::app::request_quit();
+}
+
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 /// How often a nightly install checks: hourly. A check is a conditional GET,
 /// a few hundred bytes when unchanged.

@@ -1001,6 +1001,7 @@ async fn dial(shared: &Arc<Shared>, peer: &DeviceId) -> Result<Connection> {
         );
         tracing::info!(peer = %peer.short(), error = %err, reason = ?why, "couldn't reach it to pair");
         *lock(&shared.pairing.unreached) = Some(why);
+        crate::diag::health::count_unreached(Some(why));
         shared.emit(NodeEvent::Pairing(PairingEvent::Failed(PairingFailure::Unreachable)));
         return Err(err);
     }
@@ -1057,6 +1058,9 @@ fn fail(shared: &Shared, err: Error) -> Error {
         Error::Timeout | Error::Offline | Error::Network(_) => PairingFailure::Unreachable,
         other => PairingFailure::Other(other.to_string()),
     };
+    if failure == PairingFailure::Unreachable {
+        crate::diag::health::count_unreached(None);
+    }
     shared.emit(NodeEvent::Pairing(PairingEvent::Failed(failure)));
     err
 }
