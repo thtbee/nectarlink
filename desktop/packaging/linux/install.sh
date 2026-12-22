@@ -581,9 +581,20 @@ finish() {
     echo "already open, quit and open it again."
 }
 
+# Whether the .deb is installed. dpkg still knows a package that was removed
+# but not purged, and `dpkg -s` succeeds for that one too.
+deb_installed() {
+    has dpkg-query || return 1
+    # shellcheck disable=SC2016  # dpkg-query expands it
+    case "$(dpkg-query -W -f='${Status}' nectarlink 2>/dev/null)" in
+        *" installed") return 0 ;;
+    esac
+    return 1
+}
+
 # Whether NectarLink itself is installed outside the home folder.
 system_app_installed() {
-    { has dpkg && dpkg -s nectarlink >/dev/null 2>&1; } \
+    deb_installed \
         || { has rpm && rpm -q --quiet nectarlink 2>/dev/null; } \
         || [ -d /opt/nectarlink ]
 }
@@ -692,7 +703,7 @@ uninstall() {
     fi
     remove_user_entries
     removed=0
-    if has dpkg && dpkg -s nectarlink >/dev/null 2>&1; then
+    if deb_installed; then
         admin env DEBIAN_FRONTEND=noninteractive apt-get remove -y nectarlink && removed=1
     fi
     if has rpm && rpm -q --quiet nectarlink 2>/dev/null; then

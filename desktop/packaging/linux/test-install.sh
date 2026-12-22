@@ -212,6 +212,16 @@ check sudo-refuses docker.io/library/ubuntu:24.04 '
         exit 1
     fi
     grep -F "already installed for the whole computer" /tmp/install.log'
+# The .deb was removed with apt, which leaves dpkg remembering it: a copy in
+# the home folder goes in.
+check after-apt-remove docker.io/library/ubuntu:24.04 '
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /dist/*.deb >/dev/null
+    apt-get remove -y -qq nectarlink >/dev/null
+    dpkg -s nectarlink >/dev/null
+    useradd -m user
+    su user -c "NECTARLINK_ASSETS_DIR=/dist sh /dist/install.sh"
+    su user -c "~/.local/bin/nectarlink-desktop --version" >/dev/null'
 # With sudo, root installs a copy of the download only it can change.
 # shellcheck disable=SC2016
 check with-sudo docker.io/library/ubuntu:24.04 '
