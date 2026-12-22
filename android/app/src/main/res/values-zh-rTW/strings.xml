@@ -8,6 +8,8 @@
     <string name="pair_show_qr_desc">供另一部手機或平板使用的配對程式碼</string>
     <string name="action_show_code">改為配對手機或平板</string>
     <string name="pair_scan_hint">在電腦上開啟 NectarLink，將攝影機對準它顯示的 QR Code。另一部手機或平板會在「配對手機或平板」中顯示它的 QR Code。</string>
+    <string name="pair_code_failed">無法產生代碼。</string>
+    <string name="pair_camera_failed">無法開啟相機。你可以改用「就近配對」。</string>
     <string name="pair_nearby_title">就近配對</string>
     <string name="pair_nearby_hint">在電腦上開啟 NectarLink 並停留在配對介面，它就會出現在這裡。</string>
     <string name="pair_looking">正在尋找電腦…</string>
@@ -288,6 +290,7 @@
     <string name="action_try_again">重試</string>
     <string name="action_cancel">取消</string>
     <string name="action_allow_camera">允許使用相機</string>
+    <string name="permission_in_settings">Android 不會再次詢問。你可以在這裡的「權限」中允許。</string>
     <string name="action_ring_pc">讓電腦響鈴</string>
     <string name="action_stop_ringing">停止響鈴</string>
     <string name="action_stop_service">關閉</string>

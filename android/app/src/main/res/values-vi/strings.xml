@@ -9,6 +9,8 @@
 <string name="pair_show_qr_desc">Mã ghép nối cho điện thoại hoặc máy tính bảng khác</string>
 <string name="action_show_code">Ghép nối điện thoại hoặc máy tính bảng thay vào đó</string>
 <string name="pair_scan_hint">Trên PC, mở NectarLink. Hướng camera vào mã nó hiển thị. Điện thoại hoặc máy tính bảng khác hiển thị mã của nó trong mục Ghép nối điện thoại hoặc máy tính bảng.</string>
+    <string name="pair_code_failed">Không tạo được mã.</string>
+    <string name="pair_camera_failed">Không mở được máy ảnh. Bạn có thể dùng Ghép nối lân cận thay thế.</string>
 <string name="pair_nearby_title">Ghép nối lân cận</string>
 <string name="pair_nearby_hint">Trên PC, mở NectarLink và giữ màn hình ghép nối của nó mở. Nó sẽ xuất hiện ở đây.</string>
 <string name="pair_looking">Đang tìm PC…</string>
@@ -293,6 +295,7 @@
 <string name="action_try_again">Thử lại</string>
 <string name="action_cancel">Hủy</string>
 <string name="action_allow_camera">Cho phép máy ảnh</string>
+    <string name="permission_in_settings">Android sẽ không hỏi lại. Bạn có thể cho phép tại đây, trong mục Quyền.</string>
 <string name="action_ring_pc">Đổ chuông PC</string>
 <string name="action_stop_ringing">Ngừng đổ chuông</string>
 <string name="action_stop_service">Tắt</string>

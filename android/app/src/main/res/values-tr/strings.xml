@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Başka bir telefon veya tablet için eşleştirme kodu</string>
     <string name="action_show_code">Bunun yerine telefon veya tablet eşleştir</string>
     <string name="pair_scan_hint">Bilgisayarınızda NectarLink\'i açın. Kamerayı gösterdiği koda tutun. Başka bir telefon veya tablet kodunu Telefon veya tablet eşleştir bölümünde gösterir.</string>
+    <string name="pair_code_failed">Kod oluşturulamadı.</string>
+    <string name="pair_camera_failed">Kamera açılamadı. Bunun yerine Yakındakiyle eşleştir seçeneğini kullanabilirsiniz.</string>
     <string name="pair_nearby_title">Yakındakiyle eşleştir</string>
     <string name="pair_nearby_hint">Bilgisayarınızda NectarLink\'i açın ve eşleştirme ekranını açık tutun. Bilgisayarınız burada görünür.</string>
     <string name="pair_looking">Bilgisayarlar aranıyor…</string>
@@ -296,6 +298,7 @@
     <string name="action_try_again">Tekrar dene</string>
     <string name="action_cancel">İptal</string>
     <string name="action_allow_camera">Kameraya izin ver</string>
+    <string name="permission_in_settings">Android bir daha sormayacak. Buradan, İzinler altından izin verebilirsiniz.</string>
     <string name="action_ring_pc">Bilgisayarı çaldır</string>
     <string name="action_stop_ringing">Çalmayı durdur</string>
     <string name="action_stop_service">Kapat</string>

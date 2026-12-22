@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">別のスマートフォンやタブレットとのペアリングコード</string>
     <string name="action_show_code">代わりにスマートフォンやタブレットをペアリングする</string>
     <string name="pair_scan_hint">PCでNectarLinkを開きます。表示されているコードにカメラをかざしてください。別のスマートフォンやタブレットの「スマートフォンやタブレットをペアリングする」欄に、そのデバイスのコードが表示されます。</string>
+    <string name="pair_code_failed">コードを作成できませんでした。</string>
+    <string name="pair_camera_failed">カメラを開けませんでした。代わりに「近くのデバイスとペアリング」を使えます。</string>
     <string name="pair_nearby_title">近くのデバイスとペアリング</string>
     <string name="pair_nearby_hint">PCでNectarLinkを開き、ペアリング画面を表示したままにしてください。ここに表示されます。</string>
     <string name="pair_looking">PCを検索中…</string>
@@ -295,6 +297,7 @@
     <string name="action_try_again">もう一度お試しください</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_allow_camera">カメラを許可</string>
+    <string name="permission_in_settings">Android は再度確認しません。ここの「権限」で許可できます。</string>
     <string name="action_ring_pc">PCを鳴らす</string>
     <string name="action_stop_ringing">鳴り止ませる</string>
     <string name="action_stop_service">オフにする</string>

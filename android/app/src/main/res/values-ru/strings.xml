@@ -8,6 +8,8 @@
     <string name="pair_show_qr_desc">Код связи для другого телефона или планшета</string>
     <string name="action_show_code">Связать телефон или планшет</string>
     <string name="pair_scan_hint">На ПК откройте NectarLink. Наведите камеру на показанный код. Другой телефон или планшет показывает свой код в разделе «Связать телефон или планшет».</string>
+    <string name="pair_code_failed">Не удалось создать код.</string>
+    <string name="pair_camera_failed">Не удалось открыть камеру. Вместо этого можно использовать «Связать устройство поблизости».</string>
     <string name="pair_nearby_title">Связать устройство поблизости</string>
     <string name="pair_nearby_hint">На ПК откройте NectarLink и не закрывайте экран связи. Он появится здесь.</string>
     <string name="pair_looking">Поиск ПК…</string>
@@ -290,6 +292,7 @@
     <string name="action_try_again">Повторить</string>
     <string name="action_cancel">Отмена</string>
     <string name="action_allow_camera">Разрешить камеру</string>
+    <string name="permission_in_settings">Android больше не спросит. Разрешить можно здесь, в разделе «Разрешения».</string>
     <string name="action_ring_pc">Позвонить на ПК</string>
     <string name="action_stop_ringing">Остановить звонок</string>
     <string name="action_stop_service">Выключить</string>

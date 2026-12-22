@@ -11,6 +11,8 @@
     <string name="pair_show_qr_desc">Code d\'association pour un autre téléphone ou une tablette</string>
     <string name="action_show_code">Associer plutôt un téléphone ou une tablette</string>
     <string name="pair_scan_hint">Sur votre PC, ouvrez NectarLink et pointez la caméra vers le code affiché. Un autre téléphone ou une tablette affiche son code sous Associer un téléphone ou une tablette.</string>
+    <string name="pair_code_failed">Impossible de créer un code.</string>
+    <string name="pair_camera_failed">Impossible d’ouvrir l’appareil photo. Vous pouvez utiliser Associer à proximité à la place.</string>
     <string name="pair_nearby_title">Associer à proximité</string>
     <string name="pair_nearby_hint">Sur votre PC, ouvrez NectarLink et laissez son écran d\'association ouvert. Il apparaîtra ici.</string>
     <string name="pair_looking">Recherche de PC…</string>
@@ -287,6 +289,7 @@
     <string name="action_try_again">Réessayer</string>
     <string name="action_cancel">Annuler</string>
     <string name="action_allow_camera">Autoriser la caméra</string>
+    <string name="permission_in_settings">Android ne redemandera pas. Vous pouvez l’autoriser ici, dans Autorisations.</string>
     <string name="action_ring_pc">Faire sonner le PC</string>
     <string name="action_stop_ringing">Arrêter la sonnerie</string>
     <string name="action_stop_service">Désactiver</string>

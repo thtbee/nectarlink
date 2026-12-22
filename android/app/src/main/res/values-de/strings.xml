@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Kopplungscode für ein anderes Smartphone oder Tablet</string>
     <string name="action_show_code">Stattdessen Smartphone oder Tablet koppeln</string>
     <string name="pair_scan_hint">Öffne NectarLink auf deinem PC und richte die Kamera auf den angezeigten Code. Ein anderes Smartphone oder Tablet zeigt seinen Code unter „Smartphone oder Tablet koppeln“.</string>
+    <string name="pair_code_failed">Es konnte kein Code erstellt werden.</string>
+    <string name="pair_camera_failed">Die Kamera konnte nicht geöffnet werden. Du kannst stattdessen „In der Nähe koppeln“ verwenden.</string>
     <string name="pair_nearby_title">In der Nähe koppeln</string>
     <string name="pair_nearby_hint">Öffne NectarLink auf deinem PC und lass den Kopplungsbildschirm geöffnet. Er erscheint dann hier.</string>
     <string name="pair_looking">Suche nach PCs…</string>
@@ -296,6 +298,7 @@
     <string name="action_try_again">Erneut versuchen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_allow_camera">Kamerazugriff erlauben</string>
+    <string name="permission_in_settings">Android fragt nicht noch einmal. Du kannst es hier unter „Berechtigungen“ erlauben.</string>
     <string name="action_ring_pc">PC anklingeln</string>
     <string name="action_stop_ringing">Klingeln beenden</string>
     <string name="action_stop_service">Ausschalten</string>

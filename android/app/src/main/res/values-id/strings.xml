@@ -1373,6 +1373,8 @@
     <string name="pair_show_qr_desc">Kode pemasangan untuk ponsel atau tablet lain</string>
     <string name="action_show_code">Pasangkan ponsel atau tablet saja</string>
     <string name="pair_scan_hint">Di PC Anda, buka NectarLink. Arahkan kamera ke kode yang ditampilkan. Ponsel atau tablet lain menampilkan kodenya di menu Pasangkan ponsel atau tablet.</string>
+    <string name="pair_code_failed">Tidak bisa membuat kode.</string>
+    <string name="pair_camera_failed">Tidak bisa membuka kamera. Anda bisa memakai Pasangkan di sekitar sebagai gantinya.</string>
     <string name="pair_nearby_title">Pasangkan di sekitar</string>
     <string name="pair_nearby_hint">Di PC Anda, buka NectarLink dan biarkan layar pemasangannya tetap terbuka. Perangkat akan muncul di sini.</string>
     <string name="pair_looking">Mencari PC…</string>
@@ -1656,6 +1658,7 @@
     <string name="action_try_again">Coba lagi</string>
     <string name="action_cancel">Batal</string>
     <string name="action_allow_camera">Izinkan kamera</string>
+    <string name="permission_in_settings">Android tidak akan bertanya lagi. Anda bisa mengizinkannya di sini, di bagian Izin.</string>
     <string name="action_ring_pc">Bunyikan PC</string>
     <string name="action_stop_ringing">Hentikan bunyi</string>
     <string name="action_stop_service">Matikan</string>

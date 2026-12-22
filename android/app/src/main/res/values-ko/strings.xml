@@ -14,6 +14,8 @@
     <string name="pair_show_qr_desc">다른 휴대폰 또는 태블릿용 페어링 코드</string>
     <string name="action_show_code">대신 휴대폰 또는 태블릿 페어링</string>
     <string name="pair_scan_hint">PC에서 NectarLink를 열고 표시된 코드에 카메라를 맞추세요. 다른 휴대폰이나 태블릿의 코드는 ‘휴대폰 또는 태블릿 페어링’에 표시됩니다.</string>
+    <string name="pair_code_failed">코드를 만들 수 없습니다.</string>
+    <string name="pair_camera_failed">카메라를 열 수 없습니다. 대신 근처에서 페어링을 사용할 수 있습니다.</string>
     <string name="pair_nearby_title">근처에서 페어링</string>
     <string name="pair_nearby_hint">PC에서 NectarLink를 열고 페어링 화면을 열어 두세요. 여기에 PC가 표시됩니다.</string>
     <string name="pair_looking">PC 찾는 중…</string>
@@ -299,6 +301,7 @@
     <string name="action_try_again">다시 시도</string>
     <string name="action_cancel">취소</string>
     <string name="action_allow_camera">카메라 허용</string>
+    <string name="permission_in_settings">Android가 다시 묻지 않습니다. 여기 권한에서 허용할 수 있습니다.</string>
     <string name="action_ring_pc">PC 벨 울리기</string>
     <string name="action_stop_ringing">벨 울림 중지</string>
     <string name="action_stop_service">끄기</string>

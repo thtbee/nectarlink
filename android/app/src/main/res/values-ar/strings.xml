@@ -11,6 +11,8 @@
     <string name="pair_show_qr_desc">رمز الإقران لهاتف أو جهاز لوحي آخر</string>
     <string name="action_show_code">إقران هاتف أو جهاز لوحي بدلاً من ذلك</string>
     <string name="pair_scan_hint">افتح NectarLink على الكمبيوتر ووجّه الكاميرا نحو رمز الإقران الظاهر. على الهاتف أو الجهاز اللوحي الآخر، اختر إقران هاتف أو جهاز لوحي لعرض الرمز.</string>
+    <string name="pair_code_failed">تعذّر إنشاء رمز.</string>
+    <string name="pair_camera_failed">تعذّر فتح الكاميرا. يمكنك استخدام «إقران جهاز قريب» بدلاً من ذلك.</string>
     <string name="pair_nearby_title">إقران جهاز قريب</string>
     <string name="pair_nearby_hint">على الكمبيوتر، افتح NectarLink وأبقِ شاشة الإقران مفتوحة. سيظهر هنا.</string>
     <string name="pair_looking">جارٍ البحث عن أجهزة الكمبيوتر…</string>
@@ -294,6 +296,7 @@
     <string name="action_try_again">حاول مرة أخرى</string>
     <string name="action_cancel">إلغاء</string>
     <string name="action_allow_camera">السماح بالكاميرا</string>
+    <string name="permission_in_settings">لن يسأل Android مرة أخرى. يمكنك السماح به هنا، ضمن الأذونات.</string>
     <string name="action_ring_pc">رنين الكمبيوتر</string>
     <string name="action_stop_ringing">إيقاف الرنين</string>
     <string name="action_stop_service">إيقاف</string>

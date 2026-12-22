@@ -229,6 +229,12 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Elevated starts more reliably** and no longer stays on "Starting". Each step has a time limit, and
+  only this phone's own shell can start it.
+- **Touches and keys from your PC keep working** while the phone installs, removes or switches
+  something, and a very large copy from the PC no longer interrupts Elevated.
+- **Saying no to a permission stays a no.** NectarLink no longer opens Android's settings after it, and
+  **Allow camera** works again after you've refused twice.
 - **Apps opens at the top again.** Opening Apps showed the page already scrolled down to All
   apps, with the pinned and recent apps above it out of view until you scrolled up. It happened
   each time the apps loaded and each time you came back to the page. Apps now opens at the top,

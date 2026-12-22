@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Код спарювання для іншого телефона чи планшета</string>
     <string name="action_show_code">Натомість спарити телефон чи планшет</string>
     <string name="pair_scan_hint">На ПК відкрийте NectarLink. Наведіть камеру на код, який він показує. Інший телефон чи планшет показує свій код у розділі «Спарити телефон чи планшет».</string>
+    <string name="pair_code_failed">Не вдалося створити код.</string>
+    <string name="pair_camera_failed">Не вдалося відкрити камеру. Натомість можна скористатися пунктом «Спарити поблизу».</string>
     <string name="pair_nearby_title">Спарити поблизу</string>
     <string name="pair_nearby_hint">На ПК відкрийте NectarLink і не закривайте екран спарювання. ПК з\'явиться тут.</string>
     <string name="pair_looking">Шукаємо ПК…</string>
@@ -298,6 +300,7 @@
     <string name="action_try_again">Спробувати ще раз</string>
     <string name="action_cancel">Скасувати</string>
     <string name="action_allow_camera">Дозволити камеру</string>
+    <string name="permission_in_settings">Android більше не запитуватиме. Дозволити можна тут, у розділі «Дозволи».</string>
     <string name="action_ring_pc">Подзвонити на ПК</string>
     <string name="action_stop_ringing">Припинити дзвінок</string>
     <string name="action_stop_service">Вимкнути</string>

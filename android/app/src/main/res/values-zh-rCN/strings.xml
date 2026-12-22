@@ -8,6 +8,8 @@
     <string name="pair_show_qr_desc">供另一部手机或平板使用的配对代码</string>
     <string name="action_show_code">改为配对手机或平板</string>
     <string name="pair_scan_hint">在电脑上打开NectarLink，将摄像头对准它显示的二维码。另一部手机或平板会在“配对手机或平板”中显示它的二维码。</string>
+    <string name="pair_code_failed">无法生成代码。</string>
+    <string name="pair_camera_failed">无法打开相机。你可以改用“就近配对”。</string>
     <string name="pair_nearby_title">就近配对</string>
     <string name="pair_nearby_hint">在电脑上打开NectarLink并停留在配对界面，它就会出现在这里。</string>
     <string name="pair_looking">正在查找电脑…</string>
@@ -288,6 +290,7 @@
     <string name="action_try_again">重试</string>
     <string name="action_cancel">取消</string>
     <string name="action_allow_camera">允许使用相机</string>
+    <string name="permission_in_settings">Android 不会再次询问。你可以在这里的“权限”中允许。</string>
     <string name="action_ring_pc">让电脑响铃</string>
     <string name="action_stop_ringing">停止响铃</string>
     <string name="action_stop_service">关闭</string>

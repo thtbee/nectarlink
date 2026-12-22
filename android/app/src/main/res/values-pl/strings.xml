@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Kod parowania z innym telefonem lub tabletem</string>
     <string name="action_show_code">Zamiast tego sparuj telefon lub tablet</string>
     <string name="pair_scan_hint">Na komputerze otwórz NectarLink. Skieruj aparat na wyświetlony kod. Na innym telefonie lub tablecie kod znajdziesz w sekcji Sparuj telefon lub tablet.</string>
+    <string name="pair_code_failed">Nie udało się utworzyć kodu.</string>
+    <string name="pair_camera_failed">Nie udało się otworzyć aparatu. Możesz zamiast tego użyć opcji Sparuj z urządzeniem w pobliżu.</string>
     <string name="pair_nearby_title">Sparuj z urządzeniem w pobliżu</string>
     <string name="pair_nearby_hint">Na komputerze otwórz NectarLink i pozostaw otwarty ekran parowania. Komputer pojawi się tutaj.</string>
     <string name="pair_looking">Szukanie komputerów…</string>
@@ -298,6 +300,7 @@
     <string name="action_try_again">Spróbuj ponownie</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_allow_camera">Zezwól na dostęp do aparatu</string>
+    <string name="permission_in_settings">Android nie zapyta ponownie. Możesz zezwolić na to tutaj, w sekcji Uprawnienia.</string>
     <string name="action_ring_pc">Włącz dzwonek na komputerze</string>
     <string name="action_stop_ringing">Wyłącz dzwonek</string>
     <string name="action_stop_service">Wyłącz</string>

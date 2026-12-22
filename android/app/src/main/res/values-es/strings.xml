@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Código de emparejamiento para otro teléfono o tableta</string>
     <string name="action_show_code">Emparejar un teléfono o tableta en su lugar</string>
     <string name="pair_scan_hint">Abre NectarLink en tu PC y apunta la cámara al código que aparece. En otro teléfono o tableta encontrarás el código en Emparejar un teléfono o tableta.</string>
+    <string name="pair_code_failed">No se pudo crear un código.</string>
+    <string name="pair_camera_failed">No se pudo abrir la cámara. Puedes usar Emparejar cerca en su lugar.</string>
     <string name="pair_nearby_title">Emparejar cerca</string>
     <string name="pair_nearby_hint">Abre NectarLink en tu PC y mantén abierta la pantalla de emparejamiento. Aparecerá aquí.</string>
     <string name="pair_looking">Buscando PC…</string>
@@ -299,6 +301,7 @@
     <string name="action_try_again">Reintentar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_allow_camera">Permitir cámara</string>
+    <string name="permission_in_settings">Android no volverá a preguntar. Puedes permitirlo aquí, en Permisos.</string>
     <string name="action_ring_pc">Hacer sonar el PC</string>
     <string name="action_stop_ringing">Dejar de sonar</string>
     <string name="action_stop_service">Desactivar</string>

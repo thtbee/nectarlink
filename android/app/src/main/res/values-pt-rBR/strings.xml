@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Código de pareamento para outro celular ou tablet</string>
     <string name="action_show_code">Parear um celular ou tablet</string>
     <string name="pair_scan_hint">No PC, abra o NectarLink e aponte a câmera para o código exibido. No outro celular ou tablet, o código aparece em Parear um celular ou tablet.</string>
+    <string name="pair_code_failed">Não foi possível criar um código.</string>
+    <string name="pair_camera_failed">Não foi possível abrir a câmera. Você pode usar Parear com um dispositivo próximo.</string>
     <string name="pair_nearby_title">Parear com um dispositivo próximo</string>
     <string name="pair_nearby_hint">Abra o NectarLink no PC e deixe a tela de pareamento aberta. Ele vai aparecer aqui.</string>
     <string name="pair_looking">Procurando PCs…</string>
@@ -296,6 +298,7 @@
     <string name="action_try_again">Tentar de novo</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_allow_camera">Permitir câmera</string>
+    <string name="permission_in_settings">O Android não vai perguntar de novo. Você pode permitir aqui, em Permissões.</string>
     <string name="action_ring_pc">Fazer o PC tocar</string>
     <string name="action_stop_ringing">Parar de tocar</string>
     <string name="action_stop_service">Desligar</string>
