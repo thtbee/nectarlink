@@ -3,7 +3,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GitHubError, type GitHub, appJwt, pkcs8 } from "../src/github";
-import { handle, sweep } from "../src/index";
+import { type Env, handle, sweep } from "../src/index";
 import { hex, leadingZeros, sha256, solve, verify } from "../src/pow";
 import { crashDetails, issueBody, merge, parse, repeatCrashBody, replyBody, title, titleText } from "../src/report";
 
@@ -61,7 +61,7 @@ function report(over: Record<string, unknown> = {}): Record<string, unknown> {
 async function post(
   github: GitHub,
   value: unknown,
-  opts: { ip?: string; proof?: string | null; now?: number } = {},
+  opts: { ip?: string; proof?: string | null; now?: number; to?: Env } = {},
 ): Promise<Response> {
   const text = JSON.stringify(value);
   const now = opts.now ?? NOW;
@@ -72,7 +72,7 @@ async function post(
     "cf-connecting-ip": opts.ip ?? "198.51.100.7",
   };
   if (proof !== null) headers["x-proof"] = proof;
-  return handle(new Request("https://r.example/v1/report", { method: "POST", headers, body: text }), env, github, now);
+  return handle(new Request("https://r.example/v1/report", { method: "POST", headers, body: text }), opts.to ?? env, github, now);
 }
 
 async function get(github: GitHub, rid: string): Promise<Response> {
@@ -125,7 +125,7 @@ describe("proof of work", () => {
 describe("reports", () => {
   it("files a new issue with a fixed title, labels and a fenced body", async () => {
     const github = new FakeGitHub();
-    const res = await post(github, report());
+    const res = await post(github, report({ reply_hash: hex(await sha256(KEY)) }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ issue: 100, url: "https://github.com/thtbee/nectarlink/issues/100" });
     const [issue] = github.issues;
@@ -138,6 +138,9 @@ describe("reports", () => {
     const github = new FakeGitHub();
     for (const bad of [
       { area: "everything" },
+      { area: "constructor" },
+      { area: "toString" },
+      { area: "__proto__" },
       { schema: 9 },
       { rid: "UPPER-case-rid-0000" },
       { versions: ["1.0"] },
@@ -146,6 +149,9 @@ describe("reports", () => {
       { sig: "zzzzzzzzzzzz" },
       { body: "" },
       { body: "x".repeat(61 * 1024) },
+      // Its code fence would make the issue longer than GitHub takes.
+      { body: "`".repeat(59 * 1024) },
+      { body: "<!--".repeat(15 * 1024) },
     ]) {
       const res = await post(github, report(bad));
       expect(res.status, Object.keys(bad).join()).toBe(400);
@@ -175,6 +181,31 @@ describe("reports", () => {
     expect(text.status).toBe(415);
   });
 
+  it("stops reading a body that doesn't say its length", async () => {
+    const github = new FakeGitHub();
+    for (const [path, max] of [
+      ["/v1/report", 64],
+      ["/v1/report/rid0000000000000/reply", 16],
+      ["/v1/ping", 8],
+    ] as const) {
+      let sent = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          sent += 1;
+          if (sent > 1000) controller.close();
+          else controller.enqueue(new Uint8Array(1024));
+        },
+      });
+      const request = new Request(`https://r.example${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body,
+      });
+      expect((await handle(request, env, github, NOW)).status, path).toBe(413);
+      expect(sent, path).toBeLessThan(max + 10);
+    }
+  });
+
   it("files a resend once", async () => {
     const github = new FakeGitHub();
     const value = report();
@@ -200,6 +231,32 @@ describe("reports", () => {
     for (const row of rows.results) expect(row.hash).toMatch(/^[0-9a-f]{64}$/);
     const dump = JSON.stringify((await env.DB.prepare("SELECT * FROM senders").all()).results);
     expect(dump).not.toContain("198.51.100.7");
+  });
+
+  it("counts the addresses of one IPv6 network as one sender", async () => {
+    const github = new FakeGitHub();
+    for (let i = 0; i < 5; i++) {
+      expect((await post(github, report(), { ip: `2001:db8:0:7:${i}::1` })).status).toBe(200);
+    }
+    expect((await post(github, report(), { ip: "2001:db8::7:ffff:1:2:3" })).status).toBe(429);
+    expect((await post(github, report(), { ip: "2001:db8:0:8::1" })).status).toBe(200);
+  });
+
+  it("keeps part of the day's issues for senders with no report yet today", async () => {
+    const github = new FakeGitHub();
+    const ten = { ...env, DAILY_ISSUES: "10" };
+    // Two senders use the eight anyone may have.
+    for (let i = 0; i < 8; i++) {
+      const res = await post(github, report(), { ip: i < 4 ? "a" : "b", to: ten });
+      expect(res.status).toBe(200);
+    }
+    expect((await post(github, report(), { ip: "a", to: ten })).status).toBe(202);
+    // What waits doesn't take the rest either.
+    await sweep(ten, github, NOW + 60);
+    expect(github.issues).toHaveLength(8);
+    expect((await post(github, report(), { ip: "c", to: ten })).status).toBe(200);
+    expect((await post(github, report(), { ip: "d", to: ten })).status).toBe(200);
+    expect((await post(github, report(), { ip: "e", to: ten })).status).toBe(202);
   });
 
   it("waits in the queue past the day's limit", async () => {
@@ -444,6 +501,45 @@ describe("GitHub failing", () => {
     expect((await get(github, second.rid as string)).status).toBe(200);
   });
 
+  it("drops a waiting report GitHub keeps refusing", async () => {
+    const github = new FakeGitHub();
+    github.down = true;
+    const value = report();
+    await post(github, value);
+    github.createIssue = async () => {
+      throw new GitHubError(422);
+    };
+    for (let i = 1; i < 10; i++) await sweep(env, github, NOW + i * 900);
+    expect((await get(github, value.rid as string)).status).toBe(202);
+    await sweep(env, github, NOW + 9000);
+    expect((await get(github, value.rid as string)).status).toBe(404);
+  });
+
+  it("doesn't file a waiting report that already has an issue", async () => {
+    const github = new FakeGitHub();
+    const value = report();
+    await post(github, value);
+    await env.DB.prepare("INSERT INTO queue (rid, payload, at) VALUES (?1, ?2, ?3)")
+      .bind(value.rid, JSON.stringify(value), NOW)
+      .run();
+    await sweep(env, github, NOW + 900);
+    expect(github.issues).toHaveLength(1);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM queue").first<{ n: number }>())?.n).toBe(0);
+  });
+
+  it("files a report once when its issue can't be noted", async () => {
+    const github = new FakeGitHub();
+    const failing = Object.create(env.DB, {
+      prepare: { value: (sql: string) => env.DB.prepare(sql) },
+      batch: { value: async () => Promise.reject(new Error("storage")) },
+    }) as D1Database;
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    const res = await post(github, value, { to: { ...env, DB: failing } });
+    expect(await res.json()).toMatchObject({ issue: 100, reply: false });
+    await sweep(env, github, NOW + 900);
+    expect(github.issues).toHaveLength(1);
+  });
+
   it("queues the report and files it on the next sweep", async () => {
     const github = new FakeGitHub();
     github.down = true;
@@ -637,11 +733,59 @@ describe("replies from the app", () => {
     const first = report({ kind: "crash", sig: "abcdef012345" });
     await post(github, first);
     const again = report({ kind: "crash", sig: "abcdef012345", reply_hash: hex(await sha256(KEY)) });
-    expect((await post(github, again)).status).toBe(200);
+    const counted = await post(github, again);
+    expect(counted.status).toBe(200);
+    // The app is told, so it doesn't offer a reply; asked again, too.
+    expect(await counted.json()).toMatchObject({ issue: 100, reply: false });
+    expect(await (await post(github, again)).json()).toMatchObject({ issue: 100, reply: false });
+    expect(await (await get(github, again.rid as string)).json()).toMatchObject({ issue: 100, reply: false });
     expect((await sendReply(github, again.rid as string, { key: KEY, text: "It happens at start." })).status).toBe(
       404,
     );
     expect(Array.from(github.comments.values()).some((c) => c.body.includes("nectarlink-reply"))).toBe(false);
+  });
+
+  it("says no reply only for the report that can't have one", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    for (const res of [await post(github, value), await post(github, value), await get(github, value.rid as string)]) {
+      expect(await res.json()).not.toHaveProperty("reply");
+    }
+    // The same text under another ID lands on that issue without a key of its own.
+    const other = { ...value, rid: "otherrid0000000000" };
+    expect(await (await post(github, other)).json()).toMatchObject({ issue: 100, reply: false });
+  });
+
+  it("posts the same reply once when it's sent again", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    await post(github, value);
+    const rid = value.rid as string;
+    // The second comes while the first is still waiting for GitHub.
+    github.delayMs = 100;
+    const both = await Promise.all([1, 2].map(() => sendReply(github, rid, { key: KEY, text: "Every time." })));
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(await both[0].json()).toEqual(await both[1].json());
+    github.delayMs = 0;
+    expect((await sendReply(github, rid, { key: KEY, text: " Every time. " }, { now: NOW + 500 })).status).toBe(200);
+    expect(github.comments.size).toBe(1);
+    const used = await env.DB.prepare("SELECT count FROM replies WHERE rid = ?1").bind(rid).first<{ count: number }>();
+    expect(used?.count).toBe(1);
+    // Another text, or the same one later, is a new reply.
+    expect((await sendReply(github, rid, { key: KEY, text: "Since the update." })).status).toBe(200);
+    expect((await sendReply(github, rid, { key: KEY, text: "Since the update." }, { now: NOW + 601 })).status).toBe(200);
+    expect(github.comments.size).toBe(3);
+  });
+
+  it("posts a reply that failed when it's sent again", async () => {
+    const github = new FakeGitHub();
+    const value = report({ reply_hash: hex(await sha256(KEY)) });
+    await post(github, value);
+    github.down = true;
+    expect((await sendReply(github, value.rid as string, { key: KEY, text: "Yes." })).status).toBe(503);
+    github.down = false;
+    expect((await sendReply(github, value.rid as string, { key: KEY, text: "Yes." })).status).toBe(200);
+    expect(github.comments.size).toBe(1);
   });
 
   it("rejects a malformed reply_hash on the report", async () => {
