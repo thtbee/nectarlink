@@ -30,7 +30,12 @@ const SCHEMA_DDL: &str = "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v
     CREATE INDEX IF NOT EXISTS items_kind ON items (kind);
     CREATE TABLE IF NOT EXISTS parts (
         item BLOB NOT NULL, idx INTEGER NOT NULL, sealed BLOB NOT NULL,
-        PRIMARY KEY (item, idx));";
+        PRIMARY KEY (item, idx));
+    CREATE TABLE IF NOT EXISTS missing (
+        item BLOB NOT NULL, idx INTEGER NOT NULL, tries INTEGER NOT NULL,
+        PRIMARY KEY (item, idx)) WITHOUT ROWID;";
+/// How many backups ask for a part the phone couldn't read before it's left out for good.
+const PART_TRIES: i64 = 5;
 
 #[derive(Debug, thiserror::Error)]
 pub enum VaultError {
@@ -166,6 +171,15 @@ impl Vault {
         }
         create_private_file(path)?;
         let conn = Connection::open(path)?;
+        // A row at a time is written during a run: with a write-ahead log that's a short
+        // write each, not two syncs of the whole journal. Nothing already kept is at risk.
+        // Refused while an export reads it: then the next run gets it.
+        if conn
+            .query_row("PRAGMA journal_mode = WAL", [], |r| r.get::<_, String>(0))
+            .is_ok_and(|m| m == "wal")
+        {
+            conn.execute_batch("PRAGMA synchronous = NORMAL")?;
+        }
         Self::init(conn, path.to_path_buf(), protector, true)
     }
 
@@ -353,6 +367,69 @@ impl Vault {
         }
         tx.commit()?;
         Ok(added)
+    }
+
+    /// Notes the parts of the row `id` that the phone couldn't read this time (one more
+    /// try each), to ask for them again next time.
+    pub(crate) fn note_missing(&mut self, id: &Identity, parts: &[usize]) -> Result<(), VaultError> {
+        if parts.is_empty() {
+            return Ok(());
+        }
+        let tx = self.conn.transaction()?;
+        for index in parts {
+            tx.execute(
+                "INSERT INTO missing (item, idx, tries) VALUES (?1, ?2, 1)
+                 ON CONFLICT (item, idx) DO UPDATE SET tries = tries + 1",
+                params![id.as_slice(), *index as i64],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// The parts of the row `id` to ask the phone for again.
+    pub(crate) fn missing(&self, id: &Identity) -> Result<Vec<usize>, VaultError> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT idx FROM missing WHERE item = ?1 AND tries < ?2 ORDER BY idx")?;
+        let rows = stmt.query_map(params![id.as_slice(), PART_TRIES], |r| r.get::<_, i64>(0))?;
+        rows.map(|r| Ok(usize::try_from(r?).unwrap_or(usize::MAX))).collect()
+    }
+
+    /// Adds the bytes of parts that were missing to the row `id` of `set`.
+    pub(crate) fn fill_parts(
+        &mut self,
+        set: BackupSet,
+        id: &Identity,
+        parts: &[(usize, Vec<u8>)],
+    ) -> Result<(), VaultError> {
+        if parts.is_empty() {
+            return Ok(());
+        }
+        let sealed: Vec<u8> =
+            self.conn
+                .query_row("SELECT sealed FROM items WHERE id = ?1", params![id.as_slice()], |r| r.get(0))?;
+        let plain = self.open_sealed(&row_aad(set, id), &sealed)?;
+        let mut item: StoredItem = serde_json::from_slice(&plain).map_err(|_| VaultError::Damaged)?;
+        let mut sealed_parts = Vec::with_capacity(parts.len());
+        for (index, data) in parts {
+            let Some(part) = item.parts.get_mut(*index) else { continue };
+            part.data = true;
+            sealed_parts.push((*index as i64, self.seal(&part_aad(id, *index), data)?));
+        }
+        let plain = serde_json::to_vec(&item).map_err(|_| VaultError::Damaged)?;
+        let sealed = self.seal(&row_aad(set, id), &plain)?;
+        let tx = self.conn.transaction()?;
+        tx.execute("UPDATE items SET sealed = ?2 WHERE id = ?1", params![id.as_slice(), sealed])?;
+        for (index, sealed) in sealed_parts {
+            tx.execute(
+                "INSERT OR REPLACE INTO parts (item, idx, sealed) VALUES (?1, ?2, ?3)",
+                params![id.as_slice(), index, sealed],
+            )?;
+            tx.execute("DELETE FROM missing WHERE item = ?1 AND idx = ?2", params![id.as_slice(), index])?;
+        }
+        tx.commit()?;
+        Ok(())
     }
 
     /// Keeps each of `items`, rows with no attachment bytes (texts, calls),

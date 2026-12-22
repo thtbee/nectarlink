@@ -77,8 +77,10 @@ up. Errors as for `backup.list`, with the `messages` toggle; a part the phone
 can't read (gone, or its file unreadable) is answered `INTERNAL`.
 
 A PC keeps a picture message whose part is too large or answered `INTERNAL` (or
-`NOT_FOUND`) without that part's bytes, as it does a text part. Any other error,
-or the phone going away, leaves the whole message for the next backup.
+`NOT_FOUND`) without that part's bytes, as it does a text part. `INTERNAL` can
+pass (the phone was busy), so the desktop app asks for such a part again in the
+next backups, five times in all, and says how many messages miss one. Any other
+error, or the phone going away, leaves the whole message for the next backup.
 
 Both messages stay off Bluetooth links, like other bulk families.
 

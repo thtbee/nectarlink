@@ -464,7 +464,12 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
         return;
     }
     set_activity(device, Activity::Running { set: BackupSet::Sms, seen: 0 });
-    let outcome = back_up(node, device).await;
+    // On a thread of its own: opening the backup and each lookup and write read or write
+    // the disk.
+    let (node, runtime) = (node.clone(), tokio::runtime::Handle::current());
+    let outcome = tokio::task::spawn_blocking(move || runtime.block_on(back_up(&node, device)))
+        .await
+        .unwrap_or(Err(Problem::Failed));
     {
         let mut s = state();
         s.busy.remove(&device);

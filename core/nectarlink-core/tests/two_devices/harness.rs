@@ -67,6 +67,8 @@ pub(super) struct RecordingPlatform {
     pub(super) delete_refused: std::sync::atomic::AtomicBool,
     /// Makes reading texts for a backup fail.
     pub(super) backup_texts_fail: std::sync::atomic::AtomicBool,
+    /// The part of a picture message that can't be read at first can be now.
+    pub(super) backup_part_back: std::sync::atomic::AtomicBool,
     pub(super) mirror_asks: Mutex<Vec<String>>,
     pub(super) display_asks: Mutex<Vec<DeviceId>>,
     pub(super) mirror_reject: std::sync::atomic::AtomicBool,
@@ -690,6 +692,9 @@ impl Platform for RecordingPlatform {
         Ok(Some(rows.into_iter().filter(|r| r.id > after).take(limit as usize).collect()))
     }
     fn backup_part(&self, id: i64, offset: u64, max: u32) -> Result<(u64, Vec<u8>), String> {
+        if id == 3 && self.backup_part_back.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok((4, b"\x89PNG"[(offset as usize).min(4)..].to_vec()));
+        }
         if id != 2 {
             return Err("gone".into());
         }
