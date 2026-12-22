@@ -9632,30 +9632,30 @@ Neler gerekir
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="356"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="358"/>
         <source>%1 options</source>
         <translation>%1 seçenekleri</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>K</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>B</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>O</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="405"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="407"/>
         <source>Size</source>
         <translation>Boyut</translation>
     </message>
@@ -9664,12 +9664,12 @@ Neler gerekir
         <translation type="vanished">Geniş</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="418"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="420"/>
         <source>Hide</source>
         <translation>Gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="419"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
         <source>Hide %1</source>
         <translation>%1 kartını gizle</translation>
     </message>
@@ -9771,42 +9771,42 @@ Neler gerekir
 <context>
     <name>HomeGallerySheet</name>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="65"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="66"/>
         <source>Add cards</source>
         <translation>Kart ekle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="72"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="73"/>
         <source>A card you hide keeps its size and settings for when you add it back.</source>
         <translation>Gizlediğiniz bir kart, geri eklediğinizde boyutunu ve ayarlarını korur.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="80"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="81"/>
         <source>Not on Home</source>
         <translation>Ana Sayfa&apos;da değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="88"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="89"/>
         <source>Every card is on Home.</source>
         <translation>Tüm kartlar Ana Sayfa&apos;da.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="154"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="155"/>
         <source>Sizes: %1</source>
         <translation>Boyutlar: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="171"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="172"/>
         <source>Add</source>
         <translation>Ekle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="172"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="173"/>
         <source>Add %1</source>
         <translation>%1 ekle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="192"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="193"/>
         <source>On Home</source>
         <translation>Ana Sayfa&apos;da</translation>
     </message>
@@ -9815,22 +9815,22 @@ Neler gerekir
         <translation type="vanished">%1, geniş</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="259"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="260"/>
         <source>Hide</source>
         <translation>Gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="260"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="261"/>
         <source>Hide %1</source>
         <translation>%1 kartını gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="270"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="271"/>
         <source>Always on Home</source>
         <translation>Her zaman Ana Sayfa&apos;da</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="279"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="280"/>
         <source>Done</source>
         <translation>Bitti</translation>
     </message>
@@ -9873,66 +9873,67 @@ Neler gerekir
         <translation type="vanished">sütun %1, konum %2 / %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="176"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="193"/>
         <source>%1, %2, %3</source>
         <translation>%1, %2, %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="181"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Tablet</source>
         <translation>Tablet</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="181"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Phone</source>
         <translation>Telefon</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="182"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
         <source>Now playing</source>
         <translation>Şimdi çalıyor</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="200"/>
         <source>Quick actions</source>
-        <translation type="vanished">Hızlı eylemler</translation>
+        <translation>Hızlı eylemler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="184"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="201"/>
         <source>Phone controls</source>
         <translation>Telefon kontrolleri</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="185"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="202"/>
         <source>Type on phone</source>
         <translation>Telefona yaz</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="186"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="203"/>
         <source>Notifications</source>
         <translation>Bildirimler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="187"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="204"/>
         <source>Chat</source>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="188"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="189"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
         <source>LocalSend nearby</source>
         <translation>Yakındaki LocalSend cihazları</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="190"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="207"/>
         <source>Call</source>
         <translation>Arama</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="191"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="208"/>
         <source>Webcam</source>
         <translation>Web kamerası</translation>
     </message>
@@ -9941,50 +9942,52 @@ Neler gerekir
         <translation type="vanished">Gönderilmeyi bekleyenler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="192"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
         <source>Transfers</source>
         <translation>Aktarımlar</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
         <source>Your phone, its battery and connection.</source>
-        <translation type="vanished">Telefonunuz, pili ve bağlantısı.</translation>
+        <translation>Telefonunuz, pili ve bağlantısı.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="216"/>
         <source>What plays on the phone or this PC, with controls.</source>
         <translation>Telefonda veya bu bilgisayarda çalan, kontrolleriyle birlikte.</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="217"/>
         <source>Mirror, send files, clipboard, find phone, camera and webcam.</source>
-        <translation type="vanished">Yansıtma, dosya gönderme, pano, telefonu bulma, kamera ve web kamerası.</translation>
+        <translation>Yansıtma, dosya gönderme, pano, telefonu bulma, kamera ve web kamerası.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="201"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="218"/>
         <source>Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.</source>
         <translation>Rahatsız Etmeyin, Wi‑Fi, Bluetooth, ses ve daha fazlası.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="202"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="219"/>
         <source>Type into the phone&apos;s text boxes from this keyboard.</source>
         <translation>Bu klavyeden telefonun metin kutularına yazın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="203"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>The phone&apos;s latest notifications.</source>
         <translation>Telefonun son bildirimleri.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="204"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
         <source>Notes and files between this PC and the phone.</source>
         <translation>Bu bilgisayar ile telefon arasındaki notlar ve dosyalar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="222"/>
         <source>What moved between your devices lately.</source>
         <translation>Son zamanlarda cihazlarınız arasında aktarılanlar.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
         <source>Devices running LocalSend on your Wi‑Fi. Shows while one is near.</source>
         <translation>Wi‑Fi ağınızda LocalSend çalıştıran cihazlar. Yakında biri olduğunda görünür.</translation>
     </message>
@@ -9995,59 +9998,59 @@ Neler gerekir
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Small</source>
         <translation>Küçük</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Large</source>
         <translation>Büyük</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Medium</source>
         <translation>Orta</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="246"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>one row</source>
         <translation>tek satır</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
         <source>with signal and battery</source>
         <translation>sinyal ve pille</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
         <source>picture and details</source>
         <translation>resim ve ayrıntılar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>mini player</source>
         <translation>mini oynatıcı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>large artwork</source>
         <translation>büyük kapak resmi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>artwork and controls</source>
         <translation>kapak resmi ve kontroller</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="239"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
         <source>controls only</source>
         <translation>yalnızca denetimler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="239"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
         <source>with the picture</source>
         <translation>görüntüyle</translation>
     </message>
@@ -10056,62 +10059,62 @@ Neler gerekir
         <translation type="vanished">sıradaki %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="241"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
         <source>all of them</source>
         <translation>tümü</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="241"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
         <source>the latest %1</source>
         <translation>en son %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="458"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>Ana Sayfa özelleştiriliyor. Bir kartı veya kenarlarını sürükleyin ya da Tab ile bir karta gidip ok tuşlarını kullanın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>%1 alındı. %2. Oklar taşır, Shift+oklar yeniden boyutlandırır, Boşluk bırakır, Escape iptal eder.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
         <source>Move left</source>
         <translation>Sola taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
         <source>Alt+Left</source>
         <translation>Alt+Sol</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move right</source>
         <translation>Sağa taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Right</source>
         <translation>Alt+Sağ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="542"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
         <source>Wider</source>
         <translation>Daha geniş</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="542"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
         <source>Shift+Right</source>
         <translation>Shift+Sağ</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="544"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
         <source>Narrower</source>
         <translation>Daha dar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="544"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
         <source>Shift+Left</source>
         <translation>Shift+Sol</translation>
     </message>
@@ -10120,27 +10123,27 @@ Neler gerekir
         <translation type="vanished">simge düğmeleri</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>tiles with extra actions</source>
         <translation>ek eylemli kutucuklar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>tiles</source>
         <translation>kutucuklar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>icons with names</source>
         <translation>adlarıyla simgeler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>toggles only</source>
         <translation>yalnızca anahtarlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>with sound and display</source>
         <translation>ses ve ekranla</translation>
     </message>
@@ -10149,7 +10152,7 @@ Neler gerekir
         <translation type="vanished">anahtarlar ve düğmeler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="246"/>
         <source>with what you sent</source>
         <translation>gönderdiklerinizle</translation>
     </message>
@@ -10160,12 +10163,12 @@ Neler gerekir
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>3 latest notes</source>
         <translation>son 3 not</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>latest note</source>
         <translation>son not</translation>
     </message>
@@ -10176,27 +10179,27 @@ Neler gerekir
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="237"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="254"/>
         <source>nearby devices</source>
         <translation>yakındaki cihazlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="257"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="274"/>
         <source>Mirror screen</source>
         <translation>Ekranı yansıt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="275"/>
         <source>Send files</source>
         <translation>Dosya gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="259"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="276"/>
         <source>Send clipboard</source>
         <translation>Panoyu gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="260"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="277"/>
         <source>Find phone</source>
         <translation>Telefonu bul</translation>
     </message>
@@ -10205,201 +10208,198 @@ Neler gerekir
         <translation type="vanished">Süreklilik Kamerası</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="262"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="279"/>
         <source>Phone as webcam</source>
         <translation>Web kamerası olarak telefon</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="263"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="280"/>
         <source>Open an app</source>
         <translation>Uygulama aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="264"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="281"/>
         <source>Send a folder</source>
         <translation>Klasör gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="265"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="282"/>
         <source>Do Not Disturb</source>
         <translation>Rahatsız Etmeyin</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="266"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="283"/>
         <source>Flashlight</source>
         <translation>El feneri</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="267"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="284"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="268"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="285"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="269"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="286"/>
         <source>Location</source>
         <translation>Konum</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="270"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="287"/>
         <source>Instant Hotspot</source>
         <translation>Anında Hotspot</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="271"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="288"/>
         <source>Phone as speaker</source>
         <translation>Hoparlör olarak telefon</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="272"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="289"/>
         <source>Play on phone</source>
         <translation>Telefonda oynat</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="273"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="290"/>
         <source>Phone sound on this PC</source>
         <translation>Bu bilgisayarda telefon sesi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="381"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
         <source>%1 moved: %2</source>
         <translation>%1 taşındı: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="396"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="401"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
         <source>%1: %2, %3</source>
         <translation>%1: %2, %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="390"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="167"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="184"/>
         <source>position %1 of %2</source>
         <translation>konum %1 / %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="170"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="187"/>
         <source>full width, %1 of %2</source>
         <translation>tam genişlik, %1 / %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="172"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="189"/>
         <source>column %1, %2 of %3</source>
         <translation>sütun %1, %2 / %3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="173"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="190"/>
         <source>columns %1 to %2, %3 of %4</source>
         <translation>sütun %1-%2, %3 / %4</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="183"/>
         <source>More actions</source>
-        <translation>Diğer işlemler</translation>
+        <translation type="vanished">Diğer işlemler</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Your phone, its battery and connection, and the main actions.</source>
-        <translation>Telefonunuz, pili, bağlantısı ve ana işlemler.</translation>
+        <translation type="vanished">Telefonunuz, pili, bağlantısı ve ana işlemler.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="200"/>
         <source>Find phone, camera, webcam and any others you choose.</source>
-        <translation>Telefonu bul, kamera, web kamerası ve seçtiğiniz diğerleri.</translation>
+        <translation type="vanished">Telefonu bul, kamera, web kamerası ve seçtiğiniz diğerleri.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
         <source>1 column</source>
         <translation>1 sütun</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
         <source>%n columns</source>
         <translation>
             <numerusform>%n sütun</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>toggles and phone sound volume</source>
         <translation>anahtarlar ve telefon ses düzeyi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="231"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="248"/>
         <source>1 notification</source>
         <translation>1 bildirim</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="231"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="248"/>
         <source>%n notifications</source>
         <translation>
             <numerusform>%n bildirim</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="252"/>
         <source>1 item</source>
         <translation>1 öğe</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="252"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n öğe</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="261"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="278"/>
         <source>Take photo</source>
         <translation>Fotoğraf çek</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="406"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
         <source>%1 hidden</source>
         <translation>%1 gizlendi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
         <source>%1 added: %2</source>
         <translation>%1 eklendi: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="421"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
         <source>Hides when nothing plays</source>
         <translation>Hiçbir şey çalmadığında gizlenir</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="421"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
         <source>Shows when nothing plays</source>
         <translation>Hiçbir şey çalmadığında görünür</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="428"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="429"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
         <source>Home reset</source>
         <translation>Ana Sayfa sıfırlandı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="434"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
         <source>Undone</source>
         <translation>Geri alındı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
         <source>Redone</source>
         <translation>Yinelendi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="448"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
         <source>Every phone uses this Home</source>
         <translation>Tüm telefonlar bu Ana Sayfa&apos;yı kullanıyor</translation>
     </message>
@@ -10408,7 +10408,7 @@ Neler gerekir
         <translation type="vanished">Ana Sayfa özelleştiriliyor. Tab ile bir karta gidin, ardından almak için Boşluk&apos;a basın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
         <source>Home layout saved</source>
         <translation>Ana Sayfa düzeni kaydedildi</translation>
     </message>
@@ -10417,32 +10417,32 @@ Neler gerekir
         <translation type="vanished">%1 alındı. %2. Oklar taşır, Boşluk bırakır, Escape iptal eder.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="513"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
         <source>%1 dropped: %2</source>
         <translation>%1 bırakıldı: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="522"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
         <source>Move cancelled</source>
         <translation>Taşıma iptal edildi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
         <source>Move up</source>
         <translation>Yukarı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
         <source>Alt+Up</source>
         <translation>Alt+Yukarı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move down</source>
         <translation>Aşağı taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Down</source>
         <translation>Alt+Aşağı</translation>
     </message>
@@ -10451,8 +10451,8 @@ Neler gerekir
         <translation type="vanished">%1. sütuna taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="552"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10461,27 +10461,27 @@ Neler gerekir
         <translation type="vanished">Geniş, tüm sütunlara yayılır</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
         <source>Hide when nothing plays</source>
         <translation>Hiçbir şey çalmadığında gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
         <source>Choose what it shows…</source>
         <translation>Ne göstereceğini seç…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
         <source>Hide from Home</source>
         <translation>Ana Sayfa&apos;dan gizle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="563"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
         <source>Customize Home…</source>
         <translation>Ana Sayfa&apos;yı özelleştir…</translation>
     </message>
@@ -10509,29 +10509,29 @@ Neler gerekir
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="97"/>
+        <location filename="../qml/pages/HomePage.qml" line="92"/>
         <source>Send files via LocalSend</source>
         <translation>Dosyaları LocalSend ile gönder</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="179"/>
+        <location filename="../qml/pages/HomePage.qml" line="174"/>
         <source>never</source>
         <translation>hiçbir zaman</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="181"/>
+        <location filename="../qml/pages/HomePage.qml" line="176"/>
         <source>just now</source>
         <translation>az önce</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="182"/>
+        <location filename="../qml/pages/HomePage.qml" line="177"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%n dk önce</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="184"/>
+        <location filename="../qml/pages/HomePage.qml" line="179"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%n sa önce</numerusform>
@@ -10542,117 +10542,117 @@ Neler gerekir
         <translation type="vanished">Dolmasına ~%1 dk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="195"/>
+        <location filename="../qml/pages/HomePage.qml" line="190"/>
         <source>~%1h %2m to full</source>
         <translation>Dolmasına ~%1 sa %2 dk</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="195"/>
+        <location filename="../qml/pages/HomePage.qml" line="190"/>
         <source>~%1h to full</source>
         <translation>Dolmasına ~%1 sa</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="25"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="26"/>
         <source>New: Features guide</source>
         <translation>Yeni: Özellik rehberi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="32"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="33"/>
         <source>See what each feature needs and where to find it.</source>
         <translation>Her özelliğin neye ihtiyaç duyduğunu ve nerede bulunacağını görün.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="44"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="45"/>
         <source>Dismiss</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="51"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="52"/>
         <source>Open features guide</source>
         <translation>Özellik rehberini aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="73"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="75"/>
         <source>Try Hive, the new theme</source>
         <translation>Yeni tema Hive&apos;ı deneyin</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="80"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="82"/>
         <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
         <translation>Kömür üzerinde bal ya da sıcak balmumu, uygulamanın arkasında canlı bir petek. İstediğiniz zaman Ayarlar › Görünüm&apos;den değiştirebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="92"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="94"/>
         <source>Not now</source>
         <translation>Şimdi değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="99"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="101"/>
         <source>Try Hive</source>
         <translation>Hive&apos;ı dene</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="30"/>
         <source>No phone paired yet</source>
-        <translation type="vanished">Henüz eşleştirilmiş telefon yok</translation>
+        <translation>Henüz eşleştirilmiş telefon yok</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="37"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
-        <translation type="vanished">Android telefonunuzu Wi-Fi veya USB üzerinden eşleştirin.</translation>
+        <translation>Android telefonunuzu Wi-Fi veya USB üzerinden eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="41"/>
         <source>Pair your phone</source>
-        <translation>Telefonunuzu eşleştirin</translation>
+        <translation type="vanished">Telefonunuzu eşleştirin</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="49"/>
         <source>Your phone&apos;s screen, files, messages and notifications, here on this PC.</source>
-        <translation>Telefonunuzun ekranı, dosyaları, mesajları ve bildirimleri burada, bu bilgisayarda.</translation>
+        <translation type="vanished">Telefonunuzun ekranı, dosyaları, mesajları ve bildirimleri burada, bu bilgisayarda.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="75"/>
         <source>Install the app over USB</source>
-        <translation>Uygulamayı USB ile yükle</translation>
+        <translation type="vanished">Uygulamayı USB ile yükle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="89"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="53"/>
         <source>Features guide</source>
         <translation>Özellik rehberi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="82"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="61"/>
         <source>Setup walkthrough</source>
         <translation>Kurulum rehberi</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="69"/>
         <source>Pair a phone</source>
-        <translation type="vanished">Telefon eşleştir</translation>
+        <translation>Telefon eşleştir</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="20"/>
-        <location filename="../qml/pages/HomePage.qml" line="1172"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="21"/>
+        <location filename="../qml/pages/HomePage.qml" line="1141"/>
         <source>Transfers</source>
         <translation>Aktarımlar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="29"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="30"/>
         <location filename="../qml/components/HomeTransfersCard.qml" line="26"/>
-        <location filename="../qml/pages/HomePage.qml" line="1189"/>
+        <location filename="../qml/pages/HomePage.qml" line="1158"/>
         <source>Clear finished</source>
         <translation>Bitenleri temizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="407"/>
+        <location filename="../qml/pages/HomePage.qml" line="399"/>
         <source>Drop to send to %1</source>
         <translation>%1 cihazına göndermek için bırakın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="414"/>
+        <location filename="../qml/pages/HomePage.qml" line="406"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>Bir belgeyi ulaştığında açmak için bırakırken Shift tuşunu basılı tutun</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="539"/>
+        <location filename="../qml/pages/HomePage.qml" line="513"/>
         <source>%1% · %2</source>
         <translation>%%1 · %2</translation>
     </message>
@@ -10665,69 +10665,80 @@ Neler gerekir
         <translation type="vanished">Düşük</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="284"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="239"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1040"/>
+        <location filename="../qml/pages/HomePage.qml" line="496"/>
+        <location filename="../qml/pages/HomePage.qml" line="1009"/>
         <source>Away · %1 ms</source>
         <translation>Uzakta · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1040"/>
+        <location filename="../qml/pages/HomePage.qml" line="496"/>
+        <location filename="../qml/pages/HomePage.qml" line="1009"/>
         <source>Away</source>
         <translation>Uzakta</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>USB · %1 ms</source>
-        <translation type="vanished">USB · %1 ms</translation>
+        <translation>USB · %1 ms</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>USB</source>
-        <translation type="vanished">USB</translation>
+        <translation>USB</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi · %1 ms</source>
-        <translation type="vanished">Wi‑Fi · %1 ms</translation>
+        <translation>Wi‑Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi‑Fi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="279"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="326"/>
         <source>Cellular</source>
         <translation>Hücresel</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source> · %1 ms</source>
-        <translation type="vanished"> · %1 ms</translation>
+        <translation> · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1042"/>
+        <location filename="../qml/pages/HomePage.qml" line="490"/>
+        <location filename="../qml/pages/HomePage.qml" line="1011"/>
         <source>Not reconnecting</source>
         <translation>Yeniden bağlanmıyor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1044"/>
+        <location filename="../qml/pages/HomePage.qml" line="491"/>
+        <location filename="../qml/pages/HomePage.qml" line="1013"/>
         <source>Offline · %1</source>
         <translation>Çevrimdışı · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1045"/>
+        <location filename="../qml/pages/HomePage.qml" line="492"/>
+        <location filename="../qml/pages/HomePage.qml" line="1014"/>
         <source>Offline</source>
         <translation>Çevrimdışı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="25"/>
         <source>Troubleshoot</source>
         <translation>Sorun gider</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="253"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="268"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
         <source>Phone sound volume</source>
         <translation>Telefon sesi düzeyi</translation>
     </message>
@@ -10770,23 +10781,25 @@ Neler gerekir
         <translation type="vanished">Başlığı ve metni kopyala</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1125"/>
+        <location filename="../qml/pages/HomePage.qml" line="1093"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>Panoyu eşitle Ayarlar&apos;da kapalı, bu yüzden kopyaladıkların yalnızca Panoyu gönder ile gider.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="55"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="117"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="299"/>
         <source>Stop reconnecting</source>
         <translation>Yeniden bağlanmayı durdur</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="55"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="117"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="263"/>
         <source>Disconnect</source>
         <translation>Bağlantıyı kes</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="219"/>
-        <location filename="../qml/pages/HomePage.qml" line="1057"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="1028"/>
         <source>Reconnect</source>
         <translation>Yeniden bağlan</translation>
     </message>
@@ -10801,64 +10814,56 @@ Neler gerekir
         <translation>Çalan bir şey yok</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="202"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="26"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="25"/>
         <source>Mirror screen</source>
         <translation>Ekranı yansıt</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="46"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="32"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="107"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="31"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="106"/>
         <source>Open an app</source>
         <translation>Uygulama aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="38"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="237"/>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="87"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1076"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="1045"/>
         <source>Send files</source>
         <translation>Dosya gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="40"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="33"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
-        <location filename="../qml/pages/HomePage.qml" line="1082"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="32"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="107"/>
+        <location filename="../qml/pages/HomePage.qml" line="1051"/>
         <source>Send a folder</source>
         <translation>Klasör gönder</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="42"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="247"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
-        <location filename="../qml/pages/HomePage.qml" line="1088"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
+        <location filename="../qml/pages/HomePage.qml" line="1057"/>
         <source>Send clipboard</source>
         <translation>Panoyu gönder</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="19"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="44"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
         <source>Clipboard history</source>
         <translation>Pano geçmişi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
-        <location filename="../qml/pages/HomePage.qml" line="1107"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
+        <location filename="../qml/pages/HomePage.qml" line="1076"/>
         <source>Stop ringing</source>
         <translation>Çalmayı durdur</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
         <source>Find phone</source>
         <translation>Telefonu bul</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="563"/>
-        <location filename="../qml/pages/HomePage.qml" line="1132"/>
+        <location filename="../qml/pages/HomePage.qml" line="537"/>
+        <location filename="../qml/pages/HomePage.qml" line="1100"/>
         <source>Send to %1</source>
         <translation>%1 cihazına gönder</translation>
     </message>
@@ -10867,8 +10872,8 @@ Neler gerekir
         <translation type="vanished">Aktar ve %1 cihazında aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="600"/>
-        <location filename="../qml/pages/HomePage.qml" line="1138"/>
+        <location filename="../qml/pages/HomePage.qml" line="574"/>
+        <location filename="../qml/pages/HomePage.qml" line="1106"/>
         <source>Send a folder to %1</source>
         <translation>%1 cihazına klasör gönder</translation>
     </message>
@@ -10922,8 +10927,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="313"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
@@ -10932,7 +10937,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/HomeTransfersCard.qml" line="18"/>
-        <location filename="../qml/pages/HomePage.qml" line="1181"/>
+        <location filename="../qml/pages/HomePage.qml" line="1150"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -10979,37 +10984,37 @@ Neler gerekir
         <translation>Tümünü temizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="63"/>
+        <location filename="../qml/pages/HomePage.qml" line="64"/>
         <source>Undo</source>
         <translation>Geri al</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="168"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="170"/>
         <source>No notifications</source>
         <translation>Bildirim yok</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="170"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="172"/>
         <source>Notifications unavailable</source>
         <translation>Bildirimler kullanılamıyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="171"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="173"/>
         <source>Connect %1 to view notifications</source>
         <translation>Bildirimleri görmek için %1 cihazını bağlayın</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="199"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="201"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>Masaüstü bildirimleri kapalı. Sisteminizin bildirim ayarlarından açın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="198"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="200"/>
         <source>Windows notifications are off.</source>
         <translation>Windows bildirimleri kapalı.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="206"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="208"/>
         <source>Turn on</source>
         <translation>Aç</translation>
     </message>
@@ -11058,43 +11063,49 @@ Neler gerekir
         <translation type="vanished">Ses ve ekran</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
         <source>DND</source>
-        <translation type="vanished">Rahatsız Etme</translation>
+        <translation>Rahatsız Etme</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
         <source>Do Not Disturb</source>
         <translation>Rahatsız Etmeyin</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
         <source>Torch</source>
-        <translation type="vanished">Fener</translation>
+        <translation>Fener</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
         <source>Flashlight</source>
         <translation>El feneri</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>BT</source>
-        <translation type="vanished">BT</translation>
+        <translation>BT</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Location</source>
         <translation>Konum</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
-        <translation type="vanished">Hotspot</translation>
+        <translation>Hotspot</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Instant Hotspot</source>
         <translation>Anında Hotspot</translation>
     </message>
@@ -11140,27 +11151,27 @@ Neler gerekir
         <translation>Ses ve ekran</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="304"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>Wi‑Fi&apos;ı kapatmak %1 cihazının bağlantısını kesebilir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="319"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
         <source>Turn off</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="344"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
         <source>Ring</source>
         <translation>Zil</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="345"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
         <source>Vibrate</source>
         <translation>Titreşim</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
         <source>Silent</source>
         <translation>Sessiz</translation>
     </message>
@@ -11210,22 +11221,22 @@ Neler gerekir
         <translation type="vanished">Süreklilik Kamerası</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <source>Scan document</source>
         <translation>Belge tara</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="31"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="30"/>
         <source>Phone as webcam</source>
         <translation>Web kamerası olarak telefon</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="30"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
         <source>Take photo</source>
         <translation>Fotoğraf çek</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="67"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="66"/>
         <source>Streaming</source>
         <translation>Aktarılıyor</translation>
     </message>
@@ -11243,8 +11254,9 @@ Neler gerekir
         <translation type="vanished">Tuşlar dinleniyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeActionTile.qml" line="49"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="158"/>
+        <location filename="../qml/components/HomeActionTile.qml" line="56"/>
+        <location filename="../qml/components/HomeActionTile.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>Bağlandığında</translation>
@@ -11337,12 +11349,14 @@ Neler gerekir
         <translation>Kaydet</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
         <source>USB network · %1 ms</source>
-        <translation type="vanished">USB ağı · %1 ms</translation>
+        <translation>USB ağı · %1 ms</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
         <source>USB network</source>
-        <translation type="vanished">USB ağı</translation>
+        <translation>USB ağı</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeCallCard.qml" line="12"/>
@@ -11356,7 +11370,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/HomeWebcamCard.qml" line="88"/>
-        <location filename="../qml/pages/HomePage.qml" line="681"/>
+        <location filename="../qml/pages/HomePage.qml" line="655"/>
         <source>Open in a window</source>
         <translation>Pencerede aç</translation>
     </message>
@@ -11378,62 +11392,59 @@ Neler gerekir
         <translation>Dosyalar aktarılırken görünür</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="518"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>Telefonun USB tethering özelliğiyle bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="52"/>
         <source>Check the connection</source>
-        <translation>Bağlantıyı kontrol et</translation>
+        <translation type="vanished">Bağlantıyı kontrol et</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="174"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="20"/>
         <source>Looking for %1…</source>
         <translation>%1 aranıyor…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="257"/>
         <source>More for %1</source>
-        <translation>%1 için daha fazlası</translation>
+        <translation type="vanished">%1 için daha fazlası</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="276"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="323"/>
         <source>Battery</source>
         <translation>Pil</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="278"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="325"/>
         <source>Mobile signal</source>
         <translation>Mobil sinyal</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="279"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="326"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · %2/4 çubuk</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="281"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="328"/>
         <source>Wi‑Fi signal</source>
         <translation>Wi‑Fi sinyali</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="281"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="328"/>
         <source>%1 of 4 bars</source>
         <translation>%1/4 çubuk</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="284"/>
         <source>System</source>
-        <translation>Sistem</translation>
+        <translation type="vanished">Sistem</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="286"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="330"/>
         <source>Paired</source>
         <translation>Eşleştirildi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNowPlayingCard.qml" line="14"/>
+        <location filename="../qml/components/HomeNowPlayingCard.qml" line="13"/>
         <source>Shows when something plays</source>
         <translation>Bir şey çaldığında görünür</translation>
     </message>
@@ -11453,22 +11464,22 @@ Neler gerekir
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="49"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="50"/>
         <source>Nothing on Home yet</source>
         <translation>Ana Sayfa&apos;da henüz bir şey yok</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="57"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="58"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>Kart ekleyin veya varsayılan düzene sıfırlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="65"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="66"/>
         <source>Reset</source>
         <translation>Sıfırla</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="70"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="71"/>
         <source>Add cards</source>
         <translation>Kart ekle</translation>
     </message>
@@ -11601,62 +11612,62 @@ Neler gerekir
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1041"/>
+        <location filename="../qml/pages/HomePage.qml" line="1010"/>
         <source>Connected · %1 ms</source>
         <translation>Bağlı · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1041"/>
+        <location filename="../qml/pages/HomePage.qml" line="1010"/>
         <source>Connected</source>
         <translation>Bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="539"/>
-        <location filename="../qml/pages/HomePage.qml" line="1047"/>
+        <location filename="../qml/pages/HomePage.qml" line="513"/>
+        <location filename="../qml/pages/HomePage.qml" line="1016"/>
         <source>%1% · charging</source>
         <translation>%%1 · şarj oluyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="261"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="269"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
-        <location filename="../qml/pages/HomePage.qml" line="537"/>
-        <location filename="../qml/pages/HomePage.qml" line="1048"/>
+        <location filename="../qml/pages/HomePage.qml" line="511"/>
+        <location filename="../qml/pages/HomePage.qml" line="1017"/>
         <source>%1%</source>
         <translation>%%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1098"/>
+        <location filename="../qml/pages/HomePage.qml" line="1067"/>
         <source>Open a link</source>
         <translation>Bağlantı aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1107"/>
+        <location filename="../qml/pages/HomePage.qml" line="1076"/>
         <source>Ring PC</source>
         <translation>Bilgisayarı çaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1124"/>
+        <location filename="../qml/pages/HomePage.qml" line="1092"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>Burada kopyaladıkların %1 cihazına da gider, orada kopyaladıkların buraya gelir.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
-        <location filename="../qml/pages/HomePage.qml" line="1221"/>
+        <location filename="../qml/pages/HomePage.qml" line="1191"/>
         <source>LocalSend nearby · %1</source>
         <translation>Yakındaki LocalSend cihazları · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1222"/>
+        <location filename="../qml/pages/HomePage.qml" line="1192"/>
         <source>LocalSend nearby</source>
         <translation>Yakındaki LocalSend cihazları</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="25"/>
-        <location filename="../qml/pages/HomePage.qml" line="1231"/>
+        <location filename="../qml/pages/HomePage.qml" line="1201"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
@@ -11703,12 +11714,12 @@ Neler gerekir
         <translation type="vanished">Harici olarak aç</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="50"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
         <source>Set nickname</source>
         <translation>Takma ad belirle</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="50"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
         <source>Change nickname</source>
         <translation>Takma adı değiştir</translation>
     </message>
@@ -11729,176 +11740,168 @@ Neler gerekir
         <translation>Bu telefon için bilgisayarınızda özel bir ad belirleyin. &quot;%1&quot; kullanmak için boş bırakın.</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="497"/>
         <source>Bluetooth: notifications, texts and calls</source>
-        <translation type="vanished">Bluetooth: bildirimler, mesajlar ve aramalar</translation>
+        <translation>Bluetooth: bildirimler, mesajlar ve aramalar</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="156"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="158"/>
         <source>See all</source>
         <translation>Tümünü gör</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="157"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="159"/>
         <source>See all notifications</source>
         <translation>Tüm bildirimleri gör</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="89"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="91"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1 uzaktayken bildirimler bekletiliyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="98"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="100"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>Anlaşılamıyor: %1 cihazında Bluetooth kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="99"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="101"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>Anlaşılamıyor: %1 yakındaki cihazları bulma iznine sahip değil</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="100"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="102"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>Anlaşılamıyor: Bu bilgisayar Bluetooth sinyali göndermiyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="101"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="103"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>%1 cihazının yakında olup olmadığı anlaşılamıyor</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="192"/>
+        <location filename="../qml/pages/HomePage.qml" line="187"/>
         <source>~%n min to full</source>
         <translation>
             <numerusform>Dolmasına ~%n dk</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>Disconnected. It stays paired.</source>
-        <translation>Bağlantı kesildi. Eşleştirme korunur.</translation>
+        <translation type="vanished">Bağlantı kesildi. Eşleştirme korunur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="501"/>
-        <location filename="../qml/pages/HomePage.qml" line="1043"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="21"/>
+        <location filename="../qml/pages/HomePage.qml" line="1012"/>
         <source>Removed on %1. Pair again or remove it.</source>
         <translation>%1 cihazında kaldırıldı. Yeniden eşleştirin veya kaldırın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="502"/>
         <source>Not connected. Last seen %1.</source>
-        <translation>Bağlı değil. Son görülme: %1.</translation>
+        <translation type="vanished">Bağlı değil. Son görülme: %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="503"/>
         <source>Not connected.</source>
-        <translation>Bağlı değil.</translation>
+        <translation type="vanished">Bağlı değil.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>%1 ms</source>
-        <translation>%1 ms</translation>
+        <translation type="vanished">%1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="516"/>
         <source>Connected over the internet</source>
-        <translation>İnternet üzerinden bağlı</translation>
+        <translation type="vanished">İnternet üzerinden bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="517"/>
         <source>Connected over Bluetooth: notifications, texts and calls</source>
-        <translation>Bluetooth ile bağlı: bildirimler, mesajlar ve aramalar</translation>
+        <translation type="vanished">Bluetooth ile bağlı: bildirimler, mesajlar ve aramalar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="519"/>
         <source>Connected over USB</source>
-        <translation>USB ile bağlı</translation>
+        <translation type="vanished">USB ile bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="523"/>
         <source>Connected over the phone&apos;s hotspot</source>
-        <translation>Telefonun hotspot&apos;uyla bağlı</translation>
+        <translation type="vanished">Telefonun hotspot&apos;uyla bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="524"/>
         <source>Connected over Wi‑Fi</source>
-        <translation>Wi-Fi ile bağlı</translation>
+        <translation type="vanished">Wi-Fi ile bağlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="577"/>
+        <location filename="../qml/pages/HomePage.qml" line="551"/>
         <source>Hand off and open on %1</source>
         <translation>Aktar ve %1 cihazında aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="622"/>
-        <location filename="../qml/pages/HomePage.qml" line="670"/>
+        <location filename="../qml/pages/HomePage.qml" line="596"/>
+        <location filename="../qml/pages/HomePage.qml" line="644"/>
         <source>Phone screen</source>
         <translation>Telefon ekranı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="623"/>
+        <location filename="../qml/pages/HomePage.qml" line="597"/>
         <source>Window: %1</source>
         <translation>Pencere: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="624"/>
+        <location filename="../qml/pages/HomePage.qml" line="598"/>
         <source>A window on this PC</source>
         <translation>Bu bilgisayardaki bir pencere</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="625"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
         <source>Video: %1</source>
         <translation>Video: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="626"/>
+        <location filename="../qml/pages/HomePage.qml" line="600"/>
         <source>A video file</source>
         <translation>Bir video dosyası</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="627"/>
-        <location filename="../qml/pages/HomePage.qml" line="667"/>
+        <location filename="../qml/pages/HomePage.qml" line="601"/>
+        <location filename="../qml/pages/HomePage.qml" line="641"/>
         <source>Phone camera</source>
         <translation>Telefon kamerası</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="672"/>
+        <location filename="../qml/pages/HomePage.qml" line="646"/>
         <source>A window on this PC…</source>
         <translation>Bu bilgisayardaki bir pencere…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="677"/>
+        <location filename="../qml/pages/HomePage.qml" line="651"/>
         <source>Choose a video file…</source>
         <translation>Video dosyası seç…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="682"/>
+        <location filename="../qml/pages/HomePage.qml" line="656"/>
         <source>Webcam settings</source>
         <translation>Web kamerası ayarları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="689"/>
+        <location filename="../qml/pages/HomePage.qml" line="663"/>
         <source>No open windows found</source>
         <translation>Açık pencere bulunamadı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="732"/>
+        <location filename="../qml/pages/HomePage.qml" line="706"/>
         <source>Choose a video file</source>
         <translation>Bir video dosyası seçin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="735"/>
+        <location filename="../qml/pages/HomePage.qml" line="709"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>Videolar (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="736"/>
+        <location filename="../qml/pages/HomePage.qml" line="710"/>
         <source>All files (*)</source>
         <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="111"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeWebcamCard.qml" line="127"/>
         <source>Webcam source</source>
         <translation>Web kamerası kaynağı</translation>
@@ -11990,12 +11993,12 @@ Neler gerekir
 <context>
     <name>IconButton</name>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="60"/>
+        <location filename="../qml/components/IconButton.qml" line="59"/>
         <source>%1 pending</source>
         <translation>%1 bekliyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="61"/>
+        <location filename="../qml/components/IconButton.qml" line="60"/>
         <source>New changes</source>
         <translation>Yeni değişiklikler</translation>
     </message>

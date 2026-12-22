@@ -31,8 +31,6 @@ missing.
   更新内容支持简体中文
 - Setup on the phone moves on by itself
   在手机上设置时，允许权限后会自动进入下一步
-- A calmer Home
-  电脑首页更简洁，常用操作更突出
 - Choose what each PC can use on your phone
   可为每台电脑分别设置能使用手机上的哪些内容
 - Answer, silence or decline a ringing call from Home and Calls
@@ -120,6 +118,7 @@ missing.
 
 ### Changed
 
+- Home closes up columns no card uses
 - App clones show their own name or a number
   应用分身会显示各自的名称或编号，更易区分
 - The phone says when it's Android that asks
@@ -481,3 +480,8 @@ missing.
   通话结束后，电脑媒体能更可靠地恢复播放
 - A text sent from the PC goes into the conversation its number already has
   从电脑发送的短信会归入该号码已有的对话
+
+## Unused
+
+- A calmer Home
+  电脑首页更简洁，常用操作更突出

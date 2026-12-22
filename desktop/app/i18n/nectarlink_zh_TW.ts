@@ -9632,30 +9632,30 @@ What it needs
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="356"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="358"/>
         <source>%1 options</source>
         <translation>%1 選項</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="401"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="403"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="405"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="407"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
@@ -9664,12 +9664,12 @@ What it needs
         <translation type="vanished">全寬</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="418"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="420"/>
         <source>Hide</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="419"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
         <source>Hide %1</source>
         <translation>隱藏 %1</translation>
     </message>
@@ -9771,42 +9771,42 @@ What it needs
 <context>
     <name>HomeGallerySheet</name>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="65"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="66"/>
         <source>Add cards</source>
         <translation>新增卡片</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="72"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="73"/>
         <source>A card you hide keeps its size and settings for when you add it back.</source>
         <translation>隱藏的卡片會保留其大小和設定，重新新增時仍會沿用。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="80"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="81"/>
         <source>Not on Home</source>
         <translation>不在首頁上</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="88"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="89"/>
         <source>Every card is on Home.</source>
         <translation>所有卡片都已在首頁上。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="154"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="155"/>
         <source>Sizes: %1</source>
         <translation>大小：%1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="171"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="172"/>
         <source>Add</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="172"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="173"/>
         <source>Add %1</source>
         <translation>新增 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="192"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="193"/>
         <source>On Home</source>
         <translation>在首頁上</translation>
     </message>
@@ -9815,22 +9815,22 @@ What it needs
         <translation type="vanished">%1，全寬</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="259"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="260"/>
         <source>Hide</source>
         <translation>隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="260"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="261"/>
         <source>Hide %1</source>
         <translation>隱藏 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="270"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="271"/>
         <source>Always on Home</source>
         <translation>一律在首頁上</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeGallerySheet.qml" line="279"/>
+        <location filename="../qml/components/HomeGallerySheet.qml" line="280"/>
         <source>Done</source>
         <translation>完成</translation>
     </message>
@@ -9873,66 +9873,67 @@ What it needs
         <translation type="vanished">第 %1 列，第 %2 個，共 %3 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="176"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="193"/>
         <source>%1, %2, %3</source>
         <translation>%1，%2，%3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="181"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Tablet</source>
         <translation>平板</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="181"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Phone</source>
         <translation>手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="182"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="200"/>
         <source>Quick actions</source>
-        <translation type="vanished">快速操作</translation>
+        <translation>快速操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="184"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="201"/>
         <source>Phone controls</source>
         <translation>手機控制</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="185"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="202"/>
         <source>Type on phone</source>
         <translation>在手機上輸入</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="186"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="203"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="187"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="204"/>
         <source>Chat</source>
         <translation>聊天</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="188"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="189"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
         <source>LocalSend nearby</source>
         <translation>LocalSend 附近</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="190"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="207"/>
         <source>Call</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="191"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="208"/>
         <source>Webcam</source>
         <translation>攝影機</translation>
     </message>
@@ -9941,50 +9942,52 @@ What it needs
         <translation type="vanished">等待傳送</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="192"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="209"/>
         <source>Transfers</source>
         <translation>傳輸</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
         <source>Your phone, its battery and connection.</source>
-        <translation type="vanished">你的手機及其電量和連線。</translation>
+        <translation>你的手機及其電量和連線。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="199"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="216"/>
         <source>What plays on the phone or this PC, with controls.</source>
         <translation>手機或這台電腦上正在播放的內容，附帶控制按鈕。</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeLayoutController.qml" line="217"/>
         <source>Mirror, send files, clipboard, find phone, camera and webcam.</source>
-        <translation type="vanished">鏡射、傳送檔案、剪貼簿、尋找手機、相機和攝影機。</translation>
+        <translation>鏡射、傳送檔案、剪貼簿、尋找手機、相機和攝影機。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="201"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="218"/>
         <source>Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.</source>
         <translation>勿擾模式、Wi-Fi、藍牙、聲音等。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="202"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="219"/>
         <source>Type into the phone&apos;s text boxes from this keyboard.</source>
         <translation>用這台電腦的鍵盤在手機的文字框中輸入。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="203"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="220"/>
         <source>The phone&apos;s latest notifications.</source>
         <translation>手機上的最新通知。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="204"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
         <source>Notes and files between this PC and the phone.</source>
         <translation>這台電腦和手機之間的訊息和檔案。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="205"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="222"/>
         <source>What moved between your devices lately.</source>
         <translation>最近在你的裝置之間傳輸的內容。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="206"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
         <source>Devices running LocalSend on your Wi‑Fi. Shows while one is near.</source>
         <translation>你的 Wi-Fi 網路中執行 LocalSend 的裝置。有裝置在附近時顯示。</translation>
     </message>
@@ -9995,59 +9998,59 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="215"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="232"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="246"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>one row</source>
         <translation>單行</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
         <source>with signal and battery</source>
         <translation>含訊號和電量</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="221"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="238"/>
         <source>picture and details</source>
         <translation>圖片和詳細資訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>mini player</source>
         <translation>迷你播放器</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>large artwork</source>
         <translation>大封面</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="223"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="240"/>
         <source>artwork and controls</source>
         <translation>封面和控制按鈕</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="239"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
         <source>controls only</source>
         <translation>僅控制按鈕</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="239"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="256"/>
         <source>with the picture</source>
         <translation>含畫面</translation>
     </message>
@@ -10056,62 +10059,62 @@ What it needs
         <translation type="vanished">接下來 %1 項</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="241"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
         <source>all of them</source>
         <translation>全部</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="241"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
         <source>the latest %1</source>
         <translation>最新 %1 項</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="458"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="475"/>
         <source>Customizing Home. Drag a card or its edges, or Tab to a card and use the arrow keys.</source>
         <translation>正在自訂首頁。拖曳卡片或其邊緣，或按 Tab 鍵切換到卡片並使用方向鍵。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="500"/>
         <source>%1, picked up. %2. Arrows move, Shift+arrows resize, Space drops, Escape cancels.</source>
         <translation>已拿起 %1。%2。方向鍵移動，Shift+方向鍵調整大小，空白鍵放下，Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
         <source>Move left</source>
         <translation>左移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
         <source>Alt+Left</source>
         <translation>Alt+Left</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Move right</source>
         <translation>右移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="540"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="557"/>
         <source>Alt+Right</source>
         <translation>Alt+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="542"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
         <source>Wider</source>
         <translation>加寬</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="542"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="559"/>
         <source>Shift+Right</source>
         <translation>Shift+Right</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="544"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
         <source>Narrower</source>
         <translation>變窄</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="544"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
         <source>Shift+Left</source>
         <translation>Shift+Left</translation>
     </message>
@@ -10120,27 +10123,27 @@ What it needs
         <translation type="vanished">圖示按鈕</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>tiles with extra actions</source>
         <translation>帶更多操作的圖磚</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>tiles</source>
         <translation>圖磚</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="225"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="242"/>
         <source>icons with names</source>
         <translation>帶名稱的圖示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>toggles only</source>
         <translation>僅開關</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>with sound and display</source>
         <translation>含聲音和顯示</translation>
     </message>
@@ -10149,7 +10152,7 @@ What it needs
         <translation type="vanished">開關和切換按鈕</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="246"/>
         <source>with what you sent</source>
         <translation>含你傳送的內容</translation>
     </message>
@@ -10160,12 +10163,12 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>3 latest notes</source>
         <translation>最新 3 則訊息</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="233"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="250"/>
         <source>latest note</source>
         <translation>最新訊息</translation>
     </message>
@@ -10176,27 +10179,27 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="237"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="254"/>
         <source>nearby devices</source>
         <translation>附近的裝置</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="257"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="274"/>
         <source>Mirror screen</source>
         <translation>鏡射</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="258"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="275"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="259"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="276"/>
         <source>Send clipboard</source>
         <translation>傳送剪貼簿</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="260"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="277"/>
         <source>Find phone</source>
         <translation>尋找手機</translation>
     </message>
@@ -10205,201 +10208,198 @@ What it needs
         <translation type="vanished">接續相機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="262"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="279"/>
         <source>Phone as webcam</source>
         <translation>手機作為攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="263"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="280"/>
         <source>Open an app</source>
         <translation>開啟應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="264"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="281"/>
         <source>Send a folder</source>
         <translation>傳送資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="265"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="282"/>
         <source>Do Not Disturb</source>
         <translation>勿擾模式</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="266"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="283"/>
         <source>Flashlight</source>
         <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="267"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="284"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="268"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="285"/>
         <source>Bluetooth</source>
         <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="269"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="286"/>
         <source>Location</source>
         <translation>位置資訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="270"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="287"/>
         <source>Instant Hotspot</source>
         <translation>即時熱點</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="271"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="288"/>
         <source>Phone as speaker</source>
         <translation>手機作為喇叭</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="272"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="289"/>
         <source>Play on phone</source>
         <translation>在手機上播放</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="273"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="290"/>
         <source>Phone sound on this PC</source>
         <translation>在此電腦上播放手機聲音</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="381"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="398"/>
         <source>%1 moved: %2</source>
         <translation>%1 已移動：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="396"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="401"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="413"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="418"/>
         <source>%1: %2, %3</source>
         <translation>%1：%2，%3</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="390"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="167"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="184"/>
         <source>position %1 of %2</source>
         <translation>第 %1 個，共 %2 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="170"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="187"/>
         <source>full width, %1 of %2</source>
         <translation>全寬，第 %1 個，共 %2 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="172"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="189"/>
         <source>column %1, %2 of %3</source>
         <translation>第 %1 欄，第 %2 個，共 %3 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="173"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="190"/>
         <source>columns %1 to %2, %3 of %4</source>
         <translation>第 %1 至 %2 欄，第 %3 個，共 %4 個</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="183"/>
         <source>More actions</source>
-        <translation>更多操作</translation>
+        <translation type="vanished">更多操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="198"/>
         <source>Your phone, its battery and connection, and the main actions.</source>
-        <translation>你的手機及其電量和連線，以及主要操作。</translation>
+        <translation type="vanished">你的手機及其電量和連線，以及主要操作。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="200"/>
         <source>Find phone, camera, webcam and any others you choose.</source>
-        <translation>尋找手機、相機、網路攝影機以及你選擇的其他操作。</translation>
+        <translation type="vanished">尋找手機、相機、網路攝影機以及你選擇的其他操作。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
         <source>1 column</source>
         <translation>1 欄</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
         <source>%n columns</source>
         <translation>
             <numerusform>%n 欄</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="227"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="244"/>
         <source>toggles and phone sound volume</source>
         <translation>開關和手機音量</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="231"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="248"/>
         <source>1 notification</source>
         <translation>1 則通知</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="231"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="248"/>
         <source>%n notifications</source>
         <translation>
             <numerusform>%n 則通知</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="252"/>
         <source>1 item</source>
         <translation>1 項</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/HomeLayoutController.qml" line="235"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="252"/>
         <source>%n items</source>
         <translation>
             <numerusform>%n 項</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="261"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="278"/>
         <source>Take photo</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="406"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="407"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="423"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="424"/>
         <source>%1 hidden</source>
         <translation>已隱藏 %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="414"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="431"/>
         <source>%1 added: %2</source>
         <translation>已新增 %1：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="421"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
         <source>Hides when nothing plays</source>
         <translation>沒有播放時隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="421"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
         <source>Shows when nothing plays</source>
         <translation>沒有播放時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="428"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="429"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="445"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="446"/>
         <source>Home reset</source>
         <translation>首頁已重設</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="434"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="451"/>
         <source>Undone</source>
         <translation>已復原</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="438"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="455"/>
         <source>Redone</source>
         <translation>已重做</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="448"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="465"/>
         <source>Every phone uses this Home</source>
         <translation>所有手機都使用這個首頁</translation>
     </message>
@@ -10408,7 +10408,7 @@ What it needs
         <translation type="vanished">正在自訂首頁。按 Tab 鍵切換到卡片，再按空白鍵拿起。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="466"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="483"/>
         <source>Home layout saved</source>
         <translation>首頁版面已儲存</translation>
     </message>
@@ -10417,32 +10417,32 @@ What it needs
         <translation type="vanished">已拿起 %1。%2。方向鍵移動，空白鍵放下，Esc 取消。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="513"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="530"/>
         <source>%1 dropped: %2</source>
         <translation>已放下 %1：%2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="522"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="539"/>
         <source>Move cancelled</source>
         <translation>已取消移動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="536"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="553"/>
         <source>Alt+Up</source>
         <translation>Alt+Up</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="537"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="554"/>
         <source>Alt+Down</source>
         <translation>Alt+Down</translation>
     </message>
@@ -10451,8 +10451,8 @@ What it needs
         <translation type="vanished">移到第 %1 列</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="212"/>
-        <location filename="../qml/components/HomeLayoutController.qml" line="552"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="229"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="569"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -10461,27 +10461,27 @@ What it needs
         <translation type="vanished">全寬，橫跨所有列</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="556"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="573"/>
         <source>Hide when nothing plays</source>
         <translation>沒有播放時隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="558"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="575"/>
         <source>Choose what it shows…</source>
         <translation>選擇顯示內容…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
         <source>Hide from Home</source>
         <translation>從首頁隱藏</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="561"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="578"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeLayoutController.qml" line="563"/>
+        <location filename="../qml/components/HomeLayoutController.qml" line="580"/>
         <source>Customize Home…</source>
         <translation>自訂首頁…</translation>
     </message>
@@ -10509,29 +10509,29 @@ What it needs
         <translation type="vanished">%1 TB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="97"/>
+        <location filename="../qml/pages/HomePage.qml" line="92"/>
         <source>Send files via LocalSend</source>
         <translation>透過 LocalSend 傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="179"/>
+        <location filename="../qml/pages/HomePage.qml" line="174"/>
         <source>never</source>
         <translation>從未</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="181"/>
+        <location filename="../qml/pages/HomePage.qml" line="176"/>
         <source>just now</source>
         <translation>剛剛</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="182"/>
+        <location filename="../qml/pages/HomePage.qml" line="177"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%n 分鐘前</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="184"/>
+        <location filename="../qml/pages/HomePage.qml" line="179"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%n 小時前</numerusform>
@@ -10542,117 +10542,117 @@ What it needs
         <translation type="vanished">約 %1 分鐘充滿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="195"/>
+        <location filename="../qml/pages/HomePage.qml" line="190"/>
         <source>~%1h %2m to full</source>
         <translation>約 %1 小時 %2 分鐘充滿</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="195"/>
+        <location filename="../qml/pages/HomePage.qml" line="190"/>
         <source>~%1h to full</source>
         <translation>約 %1 小時充滿</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="25"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="26"/>
         <source>New: Features guide</source>
         <translation>新增：功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="32"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="33"/>
         <source>See what each feature needs and where to find it.</source>
         <translation>了解每項功能需要什麼，以及在哪裡找到它。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="44"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="45"/>
         <source>Dismiss</source>
         <translation>忽略</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeWhatsNewCard.qml" line="51"/>
+        <location filename="../qml/components/HomeWhatsNewCard.qml" line="52"/>
         <source>Open features guide</source>
         <translation>開啟功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="73"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="75"/>
         <source>Try Hive, the new theme</source>
         <translation>試試新主題 Hive</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="80"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="82"/>
         <source>Honey on charcoal or warm wax, with a living honeycomb behind the app. Change it any time in Settings › Appearance.</source>
         <translation>炭黑底色上的蜜色，或溫暖的蠟色，應用程式背後還有鮮活的蜂巢。可隨時在設定 › 外觀中更換。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="92"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="94"/>
         <source>Not now</source>
         <translation>稍後再說</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeHiveInviteCard.qml" line="99"/>
+        <location filename="../qml/components/HomeHiveInviteCard.qml" line="101"/>
         <source>Try Hive</source>
         <translation>試用 Hive</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="30"/>
         <source>No phone paired yet</source>
-        <translation type="vanished">尚未配對手機</translation>
+        <translation>尚未配對手機</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="37"/>
         <source>Pair your Android phone over Wi-Fi or USB.</source>
-        <translation type="vanished">透過 Wi-Fi 或 USB 配對你的 Android 手機。</translation>
+        <translation>透過 Wi-Fi 或 USB 配對你的 Android 手機。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="41"/>
         <source>Pair your phone</source>
-        <translation>配對你的手機</translation>
+        <translation type="vanished">配對你的手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="49"/>
         <source>Your phone&apos;s screen, files, messages and notifications, here on this PC.</source>
-        <translation>手機的螢幕、檔案、訊息和通知，都在這台電腦上。</translation>
+        <translation type="vanished">手機的螢幕、檔案、訊息和通知，都在這台電腦上。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="75"/>
         <source>Install the app over USB</source>
-        <translation>透過 USB 安裝應用程式</translation>
+        <translation type="vanished">透過 USB 安裝應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="89"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="53"/>
         <source>Features guide</source>
         <translation>功能指南</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNoPhoneCard.qml" line="82"/>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="61"/>
         <source>Setup walkthrough</source>
         <translation>設定導覽</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomeNoPhoneCard.qml" line="69"/>
         <source>Pair a phone</source>
-        <translation type="vanished">配對手機</translation>
+        <translation>配對手機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="20"/>
-        <location filename="../qml/pages/HomePage.qml" line="1172"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="21"/>
+        <location filename="../qml/pages/HomePage.qml" line="1141"/>
         <source>Transfers</source>
         <translation>傳輸</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="29"/>
+        <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="30"/>
         <location filename="../qml/components/HomeTransfersCard.qml" line="26"/>
-        <location filename="../qml/pages/HomePage.qml" line="1189"/>
+        <location filename="../qml/pages/HomePage.qml" line="1158"/>
         <source>Clear finished</source>
         <translation>清除已完成</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="407"/>
+        <location filename="../qml/pages/HomePage.qml" line="399"/>
         <source>Drop to send to %1</source>
         <translation>拖放到此處傳送到 %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="414"/>
+        <location filename="../qml/pages/HomePage.qml" line="406"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>拖放文件時按住 Shift，可在送達後立即開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="539"/>
+        <location filename="../qml/pages/HomePage.qml" line="513"/>
         <source>%1% · %2</source>
         <translation>%1% · %2</translation>
     </message>
@@ -10665,69 +10665,80 @@ What it needs
         <translation type="vanished">電量低</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="284"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="239"/>
         <source>Android %1</source>
         <translation>Android %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1040"/>
+        <location filename="../qml/pages/HomePage.qml" line="496"/>
+        <location filename="../qml/pages/HomePage.qml" line="1009"/>
         <source>Away · %1 ms</source>
         <translation>離開 · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1040"/>
+        <location filename="../qml/pages/HomePage.qml" line="496"/>
+        <location filename="../qml/pages/HomePage.qml" line="1009"/>
         <source>Away</source>
         <translation>離開</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>USB · %1 ms</source>
-        <translation type="vanished">USB · %1 ms</translation>
+        <translation>USB · %1 ms</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>USB</source>
-        <translation type="vanished">USB</translation>
+        <translation>USB</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi · %1 ms</source>
-        <translation type="vanished">Wi-Fi · %1 ms</translation>
+        <translation>Wi-Fi · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
+        <location filename="../qml/pages/HomePage.qml" line="505"/>
         <source>Wi‑Fi</source>
         <translation>Wi-Fi</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="279"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="326"/>
         <source>Cellular</source>
         <translation>行動網路</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source> · %1 ms</source>
-        <translation type="vanished"> · %1 ms</translation>
+        <translation> · %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1042"/>
+        <location filename="../qml/pages/HomePage.qml" line="490"/>
+        <location filename="../qml/pages/HomePage.qml" line="1011"/>
         <source>Not reconnecting</source>
         <translation>不自動重連</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1044"/>
+        <location filename="../qml/pages/HomePage.qml" line="491"/>
+        <location filename="../qml/pages/HomePage.qml" line="1013"/>
         <source>Offline · %1</source>
         <translation>離線 · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1045"/>
+        <location filename="../qml/pages/HomePage.qml" line="492"/>
+        <location filename="../qml/pages/HomePage.qml" line="1014"/>
         <source>Offline</source>
         <translation>離線</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="25"/>
         <source>Troubleshoot</source>
         <translation>疑難排解</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="253"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="268"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="255"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="270"/>
         <source>Phone sound volume</source>
         <translation>手機聲音音量</translation>
     </message>
@@ -10770,23 +10781,25 @@ What it needs
         <translation type="vanished">複製標題和文字</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1125"/>
+        <location filename="../qml/pages/HomePage.qml" line="1093"/>
         <source>Sync clipboard is off in Settings, so copies only go over with Send clipboard.</source>
         <translation>設定中已關閉「同步剪貼簿」，複製的內容只能透過「傳送剪貼簿」傳過去。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="55"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="117"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="299"/>
         <source>Stop reconnecting</source>
         <translation>停止自動重連</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="55"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="117"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="263"/>
         <source>Disconnect</source>
         <translation>中斷連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="219"/>
-        <location filename="../qml/pages/HomePage.qml" line="1057"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="1028"/>
         <source>Reconnect</source>
         <translation>重新連線</translation>
     </message>
@@ -10801,64 +10814,56 @@ What it needs
         <translation>沒有正在播放的內容</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="202"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="26"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="25"/>
         <source>Mirror screen</source>
         <translation>鏡射</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="46"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="32"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="107"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="31"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="106"/>
         <source>Open an app</source>
         <translation>開啟應用程式</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="38"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="237"/>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="87"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1076"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="26"/>
+        <location filename="../qml/pages/HomePage.qml" line="1045"/>
         <source>Send files</source>
         <translation>傳送檔案</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="40"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="33"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
-        <location filename="../qml/pages/HomePage.qml" line="1082"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="32"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="107"/>
+        <location filename="../qml/pages/HomePage.qml" line="1051"/>
         <source>Send a folder</source>
         <translation>傳送資料夾</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="42"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="247"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
-        <location filename="../qml/pages/HomePage.qml" line="1088"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
+        <location filename="../qml/pages/HomePage.qml" line="1057"/>
         <source>Send clipboard</source>
         <translation>傳送剪貼簿</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeClipboardSheet.qml" line="19"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="44"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
         <source>Clipboard history</source>
         <translation>剪貼簿歷史紀錄</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
-        <location filename="../qml/pages/HomePage.qml" line="1107"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
+        <location filename="../qml/pages/HomePage.qml" line="1076"/>
         <source>Stop ringing</source>
         <translation>停止響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
         <source>Find phone</source>
         <translation>尋找手機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="563"/>
-        <location filename="../qml/pages/HomePage.qml" line="1132"/>
+        <location filename="../qml/pages/HomePage.qml" line="537"/>
+        <location filename="../qml/pages/HomePage.qml" line="1100"/>
         <source>Send to %1</source>
         <translation>傳送到 %1</translation>
     </message>
@@ -10867,8 +10872,8 @@ What it needs
         <translation type="vanished">接力並在 %1 上開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="600"/>
-        <location filename="../qml/pages/HomePage.qml" line="1138"/>
+        <location filename="../qml/pages/HomePage.qml" line="574"/>
+        <location filename="../qml/pages/HomePage.qml" line="1106"/>
         <source>Send a folder to %1</source>
         <translation>傳送資料夾到 %1</translation>
     </message>
@@ -10922,8 +10927,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeNicknameSheet.qml" line="68"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="313"/>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="315"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="34"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="41"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="49"/>
@@ -10932,7 +10937,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeTransfersCard.qml" line="18"/>
-        <location filename="../qml/pages/HomePage.qml" line="1181"/>
+        <location filename="../qml/pages/HomePage.qml" line="1150"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -10979,37 +10984,37 @@ What it needs
         <translation>全部清除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="63"/>
+        <location filename="../qml/pages/HomePage.qml" line="64"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="168"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="170"/>
         <source>No notifications</source>
         <translation>沒有通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="170"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="172"/>
         <source>Notifications unavailable</source>
         <translation>通知不可用</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="171"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="173"/>
         <source>Connect %1 to view notifications</source>
         <translation>連線 %1 以檢視通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="199"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="201"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>桌面通知已關閉。請在系統的通知設定中開啟。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="198"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="200"/>
         <source>Windows notifications are off.</source>
         <translation>Windows 通知已關閉。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="206"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="208"/>
         <source>Turn on</source>
         <translation>開啟</translation>
     </message>
@@ -11058,43 +11063,49 @@ What it needs
         <translation type="vanished">聲音與顯示</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
         <source>DND</source>
-        <translation type="vanished">勿擾</translation>
+        <translation>勿擾</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
         <source>Do Not Disturb</source>
         <translation>勿擾模式</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="104"/>
         <source>Torch</source>
-        <translation type="vanished">手電筒</translation>
+        <translation>手電筒</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="110"/>
         <source>Flashlight</source>
         <translation>手電筒</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
         <source>BT</source>
-        <translation type="vanished">藍牙</translation>
+        <translation>藍牙</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Location</source>
         <translation>位置資訊</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Bluetooth</source>
         <translation>藍牙</translation>
     </message>
     <message>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="105"/>
+        <location filename="../qml/pages/HomePage.qml" line="504"/>
         <source>Hotspot</source>
-        <translation type="vanished">熱點</translation>
+        <translation>熱點</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="108"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="111"/>
         <source>Instant Hotspot</source>
         <translation>即時熱點</translation>
     </message>
@@ -11140,27 +11151,27 @@ What it needs
         <translation>聲音與顯示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="304"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="306"/>
         <source>Turning off Wi‑Fi may disconnect %1.</source>
         <translation>關閉 Wi-Fi 可能會中斷 %1。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="319"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="321"/>
         <source>Turn off</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="344"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
         <source>Ring</source>
         <translation>響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="345"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="347"/>
         <source>Vibrate</source>
         <translation>震動</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="346"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="348"/>
         <source>Silent</source>
         <translation>靜音</translation>
     </message>
@@ -11210,22 +11221,22 @@ What it needs
         <translation type="vanished">接續相機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="109"/>
         <source>Scan document</source>
         <translation>掃描文件</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="31"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="30"/>
         <source>Phone as webcam</source>
         <translation>手機作為攝影機</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="30"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
         <source>Take photo</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="67"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="66"/>
         <source>Streaming</source>
         <translation>正在傳輸</translation>
     </message>
@@ -11243,8 +11254,9 @@ What it needs
         <translation type="vanished">正在監聽按鍵</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeActionTile.qml" line="49"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="158"/>
+        <location filename="../qml/components/HomeActionTile.qml" line="56"/>
+        <location filename="../qml/components/HomeActionTile.qml" line="111"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="161"/>
         <location filename="../qml/components/HomeTypeOnPhoneCard.qml" line="52"/>
         <source>When connected</source>
         <translation>連線後</translation>
@@ -11337,12 +11349,14 @@ What it needs
         <translation>儲存</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
         <source>USB network · %1 ms</source>
-        <translation type="vanished">USB 網路 · %1 毫秒</translation>
+        <translation>USB 網路 · %1 毫秒</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="498"/>
         <source>USB network</source>
-        <translation type="vanished">USB 網路</translation>
+        <translation>USB 網路</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeCallCard.qml" line="12"/>
@@ -11356,7 +11370,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeWebcamCard.qml" line="88"/>
-        <location filename="../qml/pages/HomePage.qml" line="681"/>
+        <location filename="../qml/pages/HomePage.qml" line="655"/>
         <source>Open in a window</source>
         <translation>在視窗中開啟</translation>
     </message>
@@ -11378,62 +11392,59 @@ What it needs
         <translation>傳輸檔案時顯示</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="518"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>透過手機的 USB 網路共用連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="52"/>
         <source>Check the connection</source>
-        <translation>檢查連線</translation>
+        <translation type="vanished">檢查連線</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="174"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="20"/>
         <source>Looking for %1…</source>
         <translation>正在尋找 %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="257"/>
         <source>More for %1</source>
-        <translation>%1 的更多操作</translation>
+        <translation type="vanished">%1 的更多操作</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="276"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="323"/>
         <source>Battery</source>
         <translation>電池</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="278"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="325"/>
         <source>Mobile signal</source>
         <translation>行動訊號</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="279"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="326"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>%1 · %2 格（共 4 格）</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="281"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="328"/>
         <source>Wi‑Fi signal</source>
         <translation>Wi-Fi 訊號</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="281"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="328"/>
         <source>%1 of 4 bars</source>
         <translation>%1 格（共 4 格）</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="284"/>
         <source>System</source>
-        <translation>系統</translation>
+        <translation type="vanished">系統</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="286"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="330"/>
         <source>Paired</source>
         <translation>已配對</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNowPlayingCard.qml" line="14"/>
+        <location filename="../qml/components/HomeNowPlayingCard.qml" line="13"/>
         <source>Shows when something plays</source>
         <translation>有內容播放時顯示</translation>
     </message>
@@ -11453,22 +11464,22 @@ What it needs
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="49"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="50"/>
         <source>Nothing on Home yet</source>
         <translation>首頁上還沒有內容</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="57"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="58"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>新增卡片，或重設為預設版面。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="65"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="66"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="70"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="71"/>
         <source>Add cards</source>
         <translation>新增卡片</translation>
     </message>
@@ -11601,62 +11612,62 @@ What it needs
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1041"/>
+        <location filename="../qml/pages/HomePage.qml" line="1010"/>
         <source>Connected · %1 ms</source>
         <translation>已連線 · %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1041"/>
+        <location filename="../qml/pages/HomePage.qml" line="1010"/>
         <source>Connected</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="539"/>
-        <location filename="../qml/pages/HomePage.qml" line="1047"/>
+        <location filename="../qml/pages/HomePage.qml" line="513"/>
+        <location filename="../qml/pages/HomePage.qml" line="1016"/>
         <source>%1% · charging</source>
         <translation>%1% · 正在充電</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="261"/>
-        <location filename="../qml/components/HomePhoneControlsCard.qml" line="269"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="263"/>
+        <location filename="../qml/components/HomePhoneControlsCard.qml" line="271"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="69"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="81"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="112"/>
-        <location filename="../qml/pages/HomePage.qml" line="537"/>
-        <location filename="../qml/pages/HomePage.qml" line="1048"/>
+        <location filename="../qml/pages/HomePage.qml" line="511"/>
+        <location filename="../qml/pages/HomePage.qml" line="1017"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1098"/>
+        <location filename="../qml/pages/HomePage.qml" line="1067"/>
         <source>Open a link</source>
         <translation>開啟連結</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1107"/>
+        <location filename="../qml/pages/HomePage.qml" line="1076"/>
         <source>Ring PC</source>
         <translation>讓電腦響鈴</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1124"/>
+        <location filename="../qml/pages/HomePage.qml" line="1092"/>
         <source>What you copy here also goes to %1, and what you copy there comes here.</source>
         <translation>在這裡複製的內容也會傳送到 %1，在那邊複製的內容會傳到這裡。</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="18"/>
-        <location filename="../qml/pages/HomePage.qml" line="1221"/>
+        <location filename="../qml/pages/HomePage.qml" line="1191"/>
         <source>LocalSend nearby · %1</source>
         <translation>LocalSend 附近 · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1222"/>
+        <location filename="../qml/pages/HomePage.qml" line="1192"/>
         <source>LocalSend nearby</source>
         <translation>LocalSend 附近</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="25"/>
-        <location filename="../qml/pages/HomePage.qml" line="1231"/>
+        <location filename="../qml/pages/HomePage.qml" line="1201"/>
         <source>Refresh</source>
         <translation>重新整理</translation>
     </message>
@@ -11703,12 +11714,12 @@ What it needs
         <translation type="vanished">用外部程式開啟</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="50"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
         <source>Set nickname</source>
         <translation>設定暱稱</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="50"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="227"/>
         <source>Change nickname</source>
         <translation>更改暱稱</translation>
     </message>
@@ -11729,176 +11740,168 @@ What it needs
         <translation>在你的電腦上為此手機設定自訂名稱。留空以使用「%1」。</translation>
     </message>
     <message>
+        <location filename="../qml/pages/HomePage.qml" line="497"/>
         <source>Bluetooth: notifications, texts and calls</source>
-        <translation type="vanished">藍牙：通知、簡訊和通話</translation>
+        <translation>藍牙：通知、簡訊和通話</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="156"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="158"/>
         <source>See all</source>
         <translation>檢視全部</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="157"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="159"/>
         <source>See all notifications</source>
         <translation>檢視全部通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="89"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="91"/>
         <source>Notifications held while %1 is away</source>
         <translation>%1 不在附近，通知已暫緩</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="98"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="100"/>
         <source>Can&apos;t tell: Bluetooth is off on %1</source>
         <translation>無法判斷：%1 的藍牙已關閉</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="99"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="101"/>
         <source>Can&apos;t tell: %1 isn&apos;t allowed to find nearby devices</source>
         <translation>無法判斷：%1 無權尋找附近的裝置</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="100"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="102"/>
         <source>Can&apos;t tell: this PC isn&apos;t sending its Bluetooth signal</source>
         <translation>無法判斷：這台電腦沒有發出藍牙訊號</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeNotificationsCard.qml" line="101"/>
+        <location filename="../qml/components/HomeNotificationsCard.qml" line="103"/>
         <source>Can&apos;t tell if %1 is near</source>
         <translation>無法判斷 %1 是否在附近</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="192"/>
+        <location filename="../qml/pages/HomePage.qml" line="187"/>
         <source>~%n min to full</source>
         <translation>
             <numerusform>約 %n 分鐘充滿</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="499"/>
         <source>Disconnected. It stays paired.</source>
-        <translation>已中斷連線，但仍保持配對。</translation>
+        <translation type="vanished">已中斷連線，但仍保持配對。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="501"/>
-        <location filename="../qml/pages/HomePage.qml" line="1043"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="21"/>
+        <location filename="../qml/pages/HomePage.qml" line="1012"/>
         <source>Removed on %1. Pair again or remove it.</source>
         <translation>已在 %1 上移除。請重新配對或移除。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="502"/>
         <source>Not connected. Last seen %1.</source>
-        <translation>未連線。上次上線：%1。</translation>
+        <translation type="vanished">未連線。上次上線：%1。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="503"/>
         <source>Not connected.</source>
-        <translation>未連線。</translation>
+        <translation type="vanished">未連線。</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>%1 ms</source>
-        <translation>%1 毫秒</translation>
+        <translation type="vanished">%1 毫秒</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="516"/>
         <source>Connected over the internet</source>
-        <translation>已透過網際網路連線</translation>
+        <translation type="vanished">已透過網際網路連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="517"/>
         <source>Connected over Bluetooth: notifications, texts and calls</source>
-        <translation>已透過藍牙連線：通知、簡訊和通話</translation>
+        <translation type="vanished">已透過藍牙連線：通知、簡訊和通話</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="519"/>
         <source>Connected over USB</source>
-        <translation>已透過 USB 連線</translation>
+        <translation type="vanished">已透過 USB 連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="523"/>
         <source>Connected over the phone&apos;s hotspot</source>
-        <translation>已透過手機熱點連線</translation>
+        <translation type="vanished">已透過手機熱點連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="524"/>
         <source>Connected over Wi‑Fi</source>
-        <translation>已透過 Wi-Fi 連線</translation>
+        <translation type="vanished">已透過 Wi-Fi 連線</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="577"/>
+        <location filename="../qml/pages/HomePage.qml" line="551"/>
         <source>Hand off and open on %1</source>
         <translation>接力並在 %1 上開啟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="622"/>
-        <location filename="../qml/pages/HomePage.qml" line="670"/>
+        <location filename="../qml/pages/HomePage.qml" line="596"/>
+        <location filename="../qml/pages/HomePage.qml" line="644"/>
         <source>Phone screen</source>
         <translation>手機畫面</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="623"/>
+        <location filename="../qml/pages/HomePage.qml" line="597"/>
         <source>Window: %1</source>
         <translation>視窗：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="624"/>
+        <location filename="../qml/pages/HomePage.qml" line="598"/>
         <source>A window on this PC</source>
         <translation>這台電腦上的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="625"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
         <source>Video: %1</source>
         <translation>影片：%1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="626"/>
+        <location filename="../qml/pages/HomePage.qml" line="600"/>
         <source>A video file</source>
         <translation>影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="627"/>
-        <location filename="../qml/pages/HomePage.qml" line="667"/>
+        <location filename="../qml/pages/HomePage.qml" line="601"/>
+        <location filename="../qml/pages/HomePage.qml" line="641"/>
         <source>Phone camera</source>
         <translation>手機相機</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="672"/>
+        <location filename="../qml/pages/HomePage.qml" line="646"/>
         <source>A window on this PC…</source>
         <translation>這台電腦上的視窗…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="677"/>
+        <location filename="../qml/pages/HomePage.qml" line="651"/>
         <source>Choose a video file…</source>
         <translation>選擇影片檔案…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="682"/>
+        <location filename="../qml/pages/HomePage.qml" line="656"/>
         <source>Webcam settings</source>
         <translation>攝影機設定</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="689"/>
+        <location filename="../qml/pages/HomePage.qml" line="663"/>
         <source>No open windows found</source>
         <translation>找不到開啟的視窗</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="732"/>
+        <location filename="../qml/pages/HomePage.qml" line="706"/>
         <source>Choose a video file</source>
         <translation>選擇影片檔案</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="735"/>
+        <location filename="../qml/pages/HomePage.qml" line="709"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>影片 (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="736"/>
+        <location filename="../qml/pages/HomePage.qml" line="710"/>
         <source>All files (*)</source>
         <translation>所有檔案 (*)</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeQuickActionsCard.qml" line="111"/>
+        <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeWebcamCard.qml" line="127"/>
         <source>Webcam source</source>
         <translation>攝影機來源</translation>
@@ -11990,12 +11993,12 @@ What it needs
 <context>
     <name>IconButton</name>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="60"/>
+        <location filename="../qml/components/IconButton.qml" line="59"/>
         <source>%1 pending</source>
         <translation>%1 項待傳送</translation>
     </message>
     <message>
-        <location filename="../qml/components/IconButton.qml" line="61"/>
+        <location filename="../qml/components/IconButton.qml" line="60"/>
         <source>New changes</source>
         <translation>最新變更</translation>
     </message>
