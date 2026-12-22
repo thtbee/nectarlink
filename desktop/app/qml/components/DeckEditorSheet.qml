@@ -56,6 +56,12 @@ Sheet {
         }
         setSteps(steps)
     }
+    // A step's box, as it's typed in: changed in place, because new steps
+    // rebuild the rows and the box with them.
+    function typeStep(i, field, value) {
+        macroSteps[i][field] = value
+        paramValue = JSON.stringify(macroSteps)
+    }
     function changeStep(i, field, value) {
         const steps = macroSteps.slice()
         const s = Object.assign({}, steps[i])
@@ -543,10 +549,7 @@ Sheet {
                                                     ? Theme.fontMono : Theme.fontUi
                                                 font.pixelSize: Theme.textPx(13)
                                                 text: stepRow.modelData.param || ""
-                                                onEditingFinished: {
-                                                    if (text !== (stepRow.modelData.param || ""))
-                                                        editorSheet.changeStep(stepRow.index, "param", text)
-                                                }
+                                                onTextEdited: editorSheet.typeStep(stepRow.index, "param", text)
                                                 Accessible.name: qsTranslate("DeckPage", "Step %1 value").arg(stepRow.index + 1)
                                             }
                                         }
@@ -576,14 +579,13 @@ Sheet {
                                                     horizontalAlignment: TextInput.AlignRight
                                                     font.pixelSize: Theme.textPx(13)
                                                     text: ((stepRow.modelData.delay || 0) / 1000).toString()
-                                                    onEditingFinished: {
+                                                    onTextEdited: {
                                                         const seconds = Number(text.replace(",", "."))
-                                                        const ms = Math.round(Math.min(10, Math.max(0, isNaN(seconds) ? 0 : seconds)) * 1000)
-                                                        if (ms !== (stepRow.modelData.delay || 0))
-                                                            editorSheet.changeStep(stepRow.index, "delay", ms)
-                                                        else
-                                                            text = (ms / 1000).toString()
+                                                        editorSheet.typeStep(stepRow.index, "delay",
+                                                            Math.round(Math.min(10, Math.max(0, isNaN(seconds) ? 0 : seconds)) * 1000))
                                                     }
+                                                    // What was taken: 0 for a word, 10 for more.
+                                                    onEditingFinished: text = ((editorSheet.macroSteps[stepRow.index].delay || 0) / 1000).toString()
                                                     Accessible.name: qsTranslate("DeckPage", "Seconds to wait after step %1").arg(stepRow.index + 1)
                                                 }
                                             }
@@ -690,7 +692,8 @@ Sheet {
                                     border.width: chosen || Theme.focusVisible(iconCell) ? 2 : 0
                                     border.color: Theme.primary
                                     Accessible.role: Accessible.RadioButton
-                                    Accessible.name: modelData
+                                    // "mic_off" as words.
+                                    Accessible.name: modelData.replace(/_/g, " ")
                                     Accessible.checked: chosen
                                     Accessible.onPressAction: editorSheet.tileIcon = modelData
                                     Keys.onPressed: (event) => {
@@ -776,6 +779,7 @@ Sheet {
                 size: "sm"
                 iconPath: Icons.trash
                 text: editorSheet.confirmDelete ? qsTranslate("DeckPage", "Delete this tile") : qsTranslate("DeckPage", "Delete")
+                armAfterMs: editorSheet.confirmDelete ? 500 : 0
                 onClicked: {
                     if (!editorSheet.confirmDelete) {
                         editorSheet.confirmDelete = true
