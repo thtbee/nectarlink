@@ -226,6 +226,11 @@ foreach ($dir in 'qml\QtQuick\NativeStyle', 'qml\QtQuick\Controls\Native') {
 }
 # Windows icons (.ico): the app never shows one.
 Remove-Item (Join-Path $stage 'imageformats\qico.dll') -Force -ErrorAction SilentlyContinue
+# SVG files: the app draws its own icons as paths and shows only photo formats.
+foreach ($svg in 'imageformats\qsvg.dll', 'iconengines\qsvgicon.dll', 'Qt6Svg.dll') {
+    Remove-Item (Join-Path $stage $svg) -Force -ErrorAction SilentlyContinue
+    if (Test-Path (Join-Path $stage $svg)) { throw "can't leave $svg out of the package" }
+}
 # Type descriptions for Qt's QML tools (qmllint, Qt Creator); the QML engine never reads them.
 Get-ChildItem (Join-Path $stage 'qml') -Recurse -File -Filter '*.qmltypes' | Remove-Item -Force
 # The folders windeployqt made for modules it then had nothing to copy into.

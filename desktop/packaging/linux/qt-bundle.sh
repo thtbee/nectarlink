@@ -42,7 +42,8 @@ QT_LIBS=(
 # Plugin folders, whole: X11 and Wayland with their integrations, every
 # display plugin (the embedded ones too, for a bare console), the desktop's
 # theme and portal (file dialogs on Wayland and in Flatpak-style sandboxes),
-# the image formats photos and thumbnails load (JPEG, GIF, SVG) and SVG icons.
+# the image formats photos and thumbnails load (JPEG, GIF), and SVG icons,
+# which the tray's are.
 QT_PLUGIN_DIRS=(
     platforms
     platformthemes
@@ -138,6 +139,9 @@ for plug_dir in "${QT_PLUGIN_DIRS[@]}"; do
         cp -a "${qt_plugins}/${plug_dir}" "${PLUGIN_DEST}/"
     fi
 done
+# SVG as a picture format: the tray's SVG icons go through iconengines, and
+# the app shows only photo formats.
+rm -f "${PLUGIN_DEST}/imageformats/libqsvg.so"
 echo "Qt's input method plugins:" "${qt_plugins}"/platforminputcontexts/*
 for plugin in "${QT_PLUGIN_FILES[@]}"; do
     if [[ ! -f "${qt_plugins}/${plugin}" ]]; then

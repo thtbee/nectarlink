@@ -44,6 +44,11 @@ for plugin in "${PLUGIN_FILES[@]}"; do
     mkdir -p "$(dirname "${WORK}/qt/plugins/${plugin}")"
     printf '%s\n' 'stand-in plugin' > "${WORK}/qt/plugins/${plugin}"
 done
+# Of the image formats and icon engines, all but SVG as a picture format.
+mkdir -p "${WORK}/qt/plugins/imageformats" "${WORK}/qt/plugins/iconengines"
+for plugin in imageformats/libqjpeg.so imageformats/libqsvg.so iconengines/libqsvgicon.so; do
+    printf '%s\n' 'stand-in plugin' > "${WORK}/qt/plugins/${plugin}"
+done
 IBUS_PLUGIN=plugins/platforminputcontexts/libibusplatforminputcontextplugin.so
 printf '%s\n' 'stand-in notices' > "${WORK}/notices.txt"
 
@@ -66,6 +71,9 @@ test -s "${WORK}/deb-content/usr/lib/nectarlink/${IBUS_PLUGIN}"
 for plugin in "${PLUGIN_FILES[@]}"; do
     test -s "${WORK}/deb-content/usr/lib/nectarlink/plugins/${plugin}"
 done
+test -s "${WORK}/deb-content/usr/lib/nectarlink/plugins/imageformats/libqjpeg.so"
+test -s "${WORK}/deb-content/usr/lib/nectarlink/plugins/iconengines/libqsvgicon.so"
+test ! -e "${WORK}/deb-content/usr/lib/nectarlink/plugins/imageformats/libqsvg.so"
 rpm -qlp "${DIST}/nectarlink-9.9.9-1.$(uname -m).rpm" > "${WORK}/rpm-content"
 grep -qx /usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt "${WORK}/rpm-content"
 grep -qx "/usr/lib/nectarlink/${IBUS_PLUGIN}" "${WORK}/rpm-content"

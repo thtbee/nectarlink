@@ -356,7 +356,8 @@ echo "Bundling Qt frameworks via ${MACDEPLOYQT}..."
 # Gone: the other styles, Qt SQL and its drivers (with
 # LocalStorage, their only user), Particles, VectorImage, XmlListModel and
 # Qt's design and tooling modules, the TLS and network information plugins
-# (for Qt's own networking, which the app doesn't use), Windows icons, and
+# (for Qt's own networking, which the app doesn't use), Windows icons, SVG
+# files (the app draws its icons as paths and shows only photo formats), and
 # type descriptions only Qt's tools read.
 FRAMEWORKS_DIR="${CONTENTS_DIR}/Frameworks"
 PLUGINS_DIR="${CONTENTS_DIR}/PlugIns"
@@ -376,7 +377,9 @@ for plugin in qmllocalstorageplugin particlesplugin qquickvectorimageplugin qqui
     rm -f "${PLUGINS_DIR}/quick/lib${plugin}.dylib"
 done
 rm -rf "${PLUGINS_DIR}/sqldrivers" "${PLUGINS_DIR}/tls" "${PLUGINS_DIR}/networkinformation"
-rm -f "${PLUGINS_DIR}/imageformats/libqico.dylib"
+rm -f "${PLUGINS_DIR}/imageformats/libqico.dylib" "${PLUGINS_DIR}/imageformats/libqsvg.dylib" \
+    "${PLUGINS_DIR}/iconengines/libqsvgicon.dylib"
+rm -rf "${FRAMEWORKS_DIR}/QtSvg.framework"
 for module in QtQuick/Controls/FluentWinUI3 QtQuick/Controls/Imagine QtQuick/Controls/Material \
     QtQuick/Controls/Universal QtQuick/LocalStorage QtQuick/Particles QtQuick/VectorImage QtQuick/Shapes/DesignHelpers \
     QtQuick/tooling QtQml/DesignSupport QtQml/XmlListModel; do
