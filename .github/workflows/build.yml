@@ -70,17 +70,15 @@ jobs:
       # so nothing from a pull request ever reaches a release.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-windows-x64
+          shared-key: release-windows-x64-v2
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
-          target: desktop
           arch: win64_msvc2022_64
-          cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+          cached-only: "true"
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -111,11 +109,13 @@ jobs:
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-x64-symbols.zip"
       - name: Check it updates the last release, keeping its data
+        timeout-minutes: 8
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/smoke-upgrade.ps1
       - name: Check it installs and uninstalls
+        timeout-minutes: 5
         shell: pwsh
         run: ./scripts/smoke-installer.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -142,17 +142,15 @@ jobs:
           rustup target add aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-windows-arm64
+          shared-key: release-windows-arm64-v2
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt (ARM64, with the x64 host tools)
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: windows
-          target: desktop
           arch: win64_msvc2022_arm64_cross_compiled
-          cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+          cached-only: "true"
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -220,7 +218,7 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: ${{ matrix.arch == 'x86_64' && 'release-linux-x64' || 'release-linux-arm64' }}
+          shared-key: ${{ matrix.arch == 'x86_64' && 'release-linux-x64-v2' || 'release-linux-arm64-v2' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install system build dependencies
         run: |
@@ -232,22 +230,23 @@ jobs:
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig1-dev \
             libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
+            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck \
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
+            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
+            libxcb-xkb-dev libxcb-cursor0
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
           if [ "$(uname -m)" = aarch64 ]; then sudo apt-get install -y --no-install-recommends lld; fi
           pkg-config --exists libavcodec libavutil gstreamer-app-1.0 gstreamer-video-1.0
       - name: Install Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: ${{ matrix.qt_host }}
-          target: desktop
           arch: ${{ matrix.qt_arch }}
-          modules: qtshadertools qtwaylandcompositor
-          cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+          cached-only: "true"
       - name: Install appimagetool and the AppImage runtime (pinned, checked)
         env:
           ARCH: ${{ matrix.arch }}
@@ -523,17 +522,15 @@ jobs:
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: release-macos-universal
+          shared-key: release-macos-universal-v2
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        uses: ./.github/actions/install-qt
         with:
           version: ${{ env.QT_VERSION }}
           host: mac
-          target: desktop
           arch: clang_64
-          cache: true
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+          cached-only: "true"
       - name: Build and stage the universal app
         run: PREPARE_BUNDLE="$RUNNER_TEMP/NectarLink.app" bash desktop/packaging/macos/build-dmg.sh
       - name: The release build has no dev-only QML loading

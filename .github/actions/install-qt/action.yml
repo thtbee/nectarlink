@@ -21,6 +21,10 @@ inputs:
     description: Save Qt to the cache after a miss ("true" for pushes to main only, so other runs don't fill the cache)
     default: "false"
 
+  cached-only:
+    description: Fail on a miss instead of downloading ("true" for builds that get published, which use the Qt CI already tested)
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -38,6 +42,12 @@ runs:
       with:
         path: ${{ steps.where.outputs.dir }}
         key: qt-${{ inputs.version }}-${{ inputs.host }}-${{ inputs.arch }}-v1
+    - name: Only the saved Qt
+      if: steps.cache.outputs.cache-hit != 'true' && inputs.cached-only == 'true'
+      shell: bash
+      run: |
+        echo "::error::No saved Qt for this target. Run CI on main once (it saves Qt), then start this build again."
+        exit 1
     - name: Download Qt
       if: steps.cache.outputs.cache-hit != 'true'
       uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
