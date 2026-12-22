@@ -13,75 +13,81 @@ pub(super) fn read_pc_entries(dir: &Path) -> Vec<SyncEntry> {
 }
 
 pub(super) fn read_pc_entries_filtered(dir: &Path, matcher: &IgnoreMatcher) -> Vec<SyncEntry> {
-    read_pc_entries_with_filter(dir, matcher).0
+    list_pc_entries(dir, matcher, read_dir).map(|listing| listing.files).unwrap_or_default()
 }
 
-#[cfg(test)]
-pub(super) fn read_pc_entries_with_symlinks(dir: &Path) -> (Vec<SyncEntry>, Vec<String>) {
-    let (entries, symlinks, _) = read_pc_entries_with_filter(dir, &IgnoreMatcher::default());
-    (entries, symlinks)
+/// The names in a folder on this PC: an error for the folder itself, or for
+/// one of its entries.
+pub(super) type DirEntries = std::io::Result<Vec<std::io::Result<std::fs::DirEntry>>>;
+
+pub(super) fn read_dir(dir: &Path) -> DirEntries {
+    std::fs::read_dir(dir).map(Iterator::collect)
 }
 
-pub(super) fn read_pc_entries_with_filter(
+/// What's in the PC's folder of a rule. An error only when that folder itself
+/// can't be read: folders in it that can't are noted in the listing.
+pub(super) fn list_pc_entries(
     dir: &Path,
     matcher: &IgnoreMatcher,
-) -> (Vec<SyncEntry>, Vec<String>, IgnoredEntries) {
-    let mut out = Vec::new();
-    let mut skipped_symlinks = Vec::new();
-    let mut ignored = IgnoredEntries::default();
-    read_pc_entries_inner(dir, "", 0, matcher, &mut out, &mut skipped_symlinks, &mut ignored);
-    out.sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    (out, skipped_symlinks, ignored)
+    read: fn(&Path) -> DirEntries,
+) -> std::io::Result<Listing> {
+    let mut out = Listing::default();
+    let entries = read(dir)?;
+    list_pc_folder(entries, "", 0, matcher, read, &mut out);
+    out.finish();
+    Ok(out)
 }
 
-fn read_pc_entries_inner(
-    dir: &Path,
+fn list_pc_folder(
+    entries: Vec<std::io::Result<std::fs::DirEntry>>,
     prefix: &str,
     depth: usize,
     matcher: &IgnoreMatcher,
-    out: &mut Vec<SyncEntry>,
-    skipped_symlinks: &mut Vec<String>,
-    ignored: &mut IgnoredEntries,
+    read: fn(&Path) -> DirEntries,
+    out: &mut Listing,
 ) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for item in rd.flatten() {
+    for item in entries {
+        let Ok(item) = item else {
+            // Whatever it was, it's in here.
+            out.unreadable.insert(sync_key(prefix));
+            continue;
+        };
         let Ok(name) = item.file_name().into_string() else {
             continue;
         };
         if is_internal_sync_name(&name) {
             continue;
         }
+        let rel_path = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
         let Ok(ft) = item.file_type() else {
+            out.unreadable.insert(sync_key(&rel_path));
             continue;
         };
-        let rel_path = if prefix.is_empty() { name.clone() } else { format!("{prefix}/{name}") };
         if ft.is_symlink() {
-            skipped_symlinks.push(sync_key(&rel_path));
+            out.kept_out.insert(sync_key(&rel_path));
             continue;
         }
         let Ok(meta) = item.metadata() else {
+            out.unreadable.insert(sync_key(&rel_path));
             continue;
         };
         if hidden_by_windows(&meta) {
+            out.kept_out.insert(sync_key(&rel_path));
             continue;
         }
         if ft.is_dir() {
-            if matcher.should_descend_dir(&rel_path) {
-                if depth < MAX_SUBFOLDER_DEPTH {
-                    read_pc_entries_inner(
-                        &item.path(),
-                        &rel_path,
-                        depth + 1,
-                        matcher,
-                        out,
-                        skipped_symlinks,
-                        ignored,
-                    );
-                }
+            if !matcher.should_descend_dir(&rel_path) {
+                out.ignored.dirs.insert(sync_key(&rel_path));
+            } else if depth >= MAX_SUBFOLDER_DEPTH {
+                out.too_deep.insert(sync_key(&rel_path));
             } else {
-                ignored.dirs.insert(sync_key(&rel_path));
+                match read(&item.path()) {
+                    Ok(entries) => list_pc_folder(entries, &rel_path, depth + 1, matcher, read, out),
+                    Err(error) => {
+                        tracing::debug!(%error, "folder sync can't read a folder on this PC");
+                        out.unreadable.insert(sync_key(&rel_path));
+                    }
+                }
             }
             continue;
         }
@@ -89,10 +95,10 @@ fn read_pc_entries_inner(
             continue;
         }
         if matcher.is_ignored(&rel_path, false) {
-            ignored.files.insert(sync_key(&rel_path));
+            out.ignored.files.insert(sync_key(&rel_path));
             continue;
         }
-        out.push(SyncEntry { rel_path, size: meta.len(), modified_ms: mtime_ms(&meta) });
+        out.files.push(SyncEntry { rel_path, size: meta.len(), modified_ms: mtime_ms(&meta) });
     }
 }
 
@@ -238,8 +244,9 @@ pub(super) fn safe_remove_part(pc_dir: &Path, pc_path: &str, part: &Path) {
 /// `Thumbs.db`, and the album art a music player keeps beside the songs. So
 /// does a drive's `$RECYCLE.BIN`. Windows marks these both hidden and system.
 /// Only one of the two isn't enough: a folder with its own icon is marked
-/// system, and a file someone hid is still theirs. Leaving those out would
-/// make their synced files look removed.
+/// system, and a file someone hid is still theirs, so those are synced. What
+/// is left out is noted in [`Listing::kept_out`], or a synced file that gets
+/// both marks later would look removed.
 #[cfg(windows)]
 fn hidden_by_windows(meta: &std::fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
@@ -263,11 +270,14 @@ pub(super) fn hash_file(path: &Path) -> std::io::Result<blake3::Hash> {
 /// `path` with ` (n)` before its extension, the way Windows numbers a copy.
 fn numbered(path: &Path, n: u32) -> PathBuf {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let numbered = match name.rfind('.') {
+    path.with_file_name(numbered_name(&name, n))
+}
+
+pub(super) fn numbered_name(name: &str, n: u32) -> String {
+    match name.rfind('.') {
         Some(dot) if dot > 0 => format!("{} ({n}){}", &name[..dot], &name[dot..]),
         _ => format!("{name} ({n})"),
-    };
-    path.with_file_name(numbered)
+    }
 }
 
 /// Claims `wanted`, or the first free numbered name beside it, by creating it
