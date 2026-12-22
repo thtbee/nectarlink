@@ -21,7 +21,7 @@ The **Calls** page on your PC lets you see incoming phone calls with caller ID, 
 
 1. When your phone rings, NectarLink displays an incoming call banner on your PC (and expands `Nectar Island` if enabled) showing the caller's name, phone number, and contact photo.
 2. **Media during calls** in **Settings › Calls** says what music or video playing on your PC does while the phone is ringing or in a call: it pauses (the default) and plays again when the call ends, its volume goes down and back, or nothing happens. A call your phone keeps quiet, because Do Not Disturb holds it back or the ringer is on vibrate or silent, leaves it playing until you answer.
-3. From the incoming call banner on your PC, you can:
+3. From the incoming call banner on your PC, or the call card on **Home** and **Calls**, you can:
    - Click **Answer** to pick up the call on your phone.
    - Click **Decline** to send the caller to voicemail.
    - Click **Silence** (also on `Nectar Island`, beside **Answer**) to stop the ringing without declining the call. The PC stops ringing at once and the phone's ringer stops too: through Android itself where NectarLink may, at `Elevated` as a press of the phone's volume key, and otherwise by muting the ring for that call, which some phones allow only once NectarLink has Do Not Disturb access. Other PCs connected to the phone stop ringing as well.
