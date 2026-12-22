@@ -14,8 +14,6 @@ FocusScope {
     property string variant: "fill"
     property string size: "md"
     property bool busy: false
-    // The tonal variant's fill, for a surface the usual one doesn't show on.
-    property color tonalColor: Theme.secondaryContainer
     // Takes no press for this long (ms) after it appears, is enabled, gets
     // this set, or arm() is called, so a click or a key meant for what was
     // there a moment ago can't answer a question. 0: ready at once.
@@ -70,7 +68,7 @@ FocusScope {
                     Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64),
                     Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12)
                 )
-            return button.tonalColor
+            return Theme.secondaryContainer
         }
         if (variant === "outline" && Theme.glass)
             return Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.48)

@@ -61,6 +61,14 @@ Item {
         }
     }
     Component {
+        id: splitComponent
+        HomeDeviceLayout {
+            width: 700
+            Rectangle { width: parent.width; height: 120 }
+            player: Rectangle { width: 200; height: 120 }
+        }
+    }
+    Component {
         id: homeComponent
         HomePage {
             anchors.fill: parent
@@ -254,6 +262,19 @@ Item {
             verify(badge.x + badge.width / 2 < nav.width / 2, badge.x)
         }
 
+        function test_the_device_card_puts_the_phone_info_on_the_right() {
+            const split = createTemporaryObject(splitComponent, mirrored)
+            waitForRendering(split, 500)
+            verify(split.sideBySide)
+            const info = root.edges(root.find(split, "deviceInfo"))
+            const divider = root.edges(root.find(split, "deviceDivider"))
+            const player = root.edges(root.find(split, "devicePlayer"))
+            fuzzyCompare(info.right, split.width, 0.5)
+            fuzzyCompare(player.left, 0, 0.5)
+            verify(divider.right <= info.left, JSON.stringify([divider, info]))
+            verify(divider.left >= player.right, JSON.stringify([divider, player]))
+        }
+
         function test_the_phone_card_reads_from_the_right() {
             DeviceList.clear()
             DeviceList.append({
@@ -268,16 +289,26 @@ Item {
             DeviceList.revision += 1
             try {
                 const page = createTemporaryObject(homeComponent, mirrored)
-                tryVerify(() => root.find(page, "heroRow") !== null)
-                const row = root.find(page, "heroRow")
+                tryVerify(() => root.find(page, "deviceInfo") !== null)
                 waitForRendering(page, 500)
-                const info = root.find(row, "deviceInfo")
-                const actions = root.find(row, "deviceActions")
-                verify(info.x + info.width <= row.width - 60, "left of the phone's picture: " + info.x)
-                fuzzyCompare(actions.x + actions.width, info.x + info.width, 1, "the actions under the name")
-                const name = root.find(row, "deviceName")
+                const name = root.find(page, "deviceName")
                 compare(name.effectiveHorizontalAlignment, Text.AlignRight)
+                const info = root.edges(root.find(page, "deviceInfo"))
+                const words = root.edges(name)
+                verify(words.right <= info.right - 60, "left of the phone's picture: " + JSON.stringify([words, info]))
+                const player = root.edges(root.find(page, "devicePlayer"))
+                verify(player.right < info.left, "Now playing on the left")
+                // Small: the name beside its icon on the right, the actions on the left.
+                page.arrange.setSize("device", "s")
+                waitForRendering(page, 500)
+                const row = root.edges(root.find(page, "deviceRow"))
+                const text = root.edges(root.find(page, "deviceRowText"))
+                const actions = root.edges(root.find(page, "deviceRowActions"))
+                fuzzyCompare(text.right, row.right - 52, 1)
+                fuzzyCompare(actions.left, row.left, 1)
+                verify(actions.right < text.left)
             } finally {
+                Preferences.resetHomeStub()
                 DeviceList.clear()
                 DeviceList.revision += 1
             }

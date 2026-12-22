@@ -22,7 +22,6 @@ FocusScope {
     property string text: ""
     property string label
     property bool tonal: false
-    property color tonalColor: Theme.secondaryContainer
     property bool filled: false
     // Asks before something that can't be undone easily: in the error color.
     property bool danger: false
@@ -78,7 +77,7 @@ FocusScope {
             : button.filled ? (Theme.graphite ? Theme.surfaceContent : Theme.primary)
             : button.tonal ? (Theme.glass
                 ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.64), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.20 : 0.12))
-                : button.tonalColor)
+                : Theme.secondaryContainer)
             : "transparent"
         Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         border.width: Theme.graphite && button.hasText ? 1 : 0

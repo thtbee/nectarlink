@@ -81,7 +81,6 @@ Item {
             id: playerCard
             cardId: "nowPlaying"
             controller: ctl
-            idle: true
             Rectangle { width: parent.width; height: 80; color: "transparent" }
         }
         HomeCardFrame {

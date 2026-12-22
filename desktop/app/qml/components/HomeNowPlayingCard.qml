@@ -2,8 +2,7 @@
 import QtQuick
 import app.nectarlink
 
-// Home's Now playing card: the player the phone or this PC has on. It takes
-// no space while nothing plays (unless "Hide when nothing plays" is off).
+// Home's Now playing card, while the phone card is Small.
 HomeCardFrame {
     id: nowPlayingFrame
     required property Item home
@@ -16,6 +15,7 @@ HomeCardFrame {
     HomePlayerPanel {
         width: parent.width
         media: home.media
+        active: !arrange.playerInDevice
         ownCard: true
         expanded: nowPlayingFrame.size === "l" || Preferences.mediaLayout === "full"
         listMaxRows: nowPlayingFrame.size === "s" ? 2 : 4

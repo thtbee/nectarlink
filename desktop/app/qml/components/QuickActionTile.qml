@@ -59,7 +59,7 @@ FocusScope {
     readonly property color fillColor: {
         if (active)
             return Theme.graphite ? Theme.surfaceContent : Theme.primary
-        return Theme.graphite ? "transparent" : (Theme.glass || Theme.bloomLight ? Theme.tileColor : Theme.surfaceContainerHigh)
+        return Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
     }
     readonly property color contentColor: {
         if (active)

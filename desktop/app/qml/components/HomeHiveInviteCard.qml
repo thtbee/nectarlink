@@ -9,8 +9,10 @@ Card {
     id: hiveInvite
     required property Item page
 
+    color: Theme.homeCardColor
+
     property alias hiveSampleAwake: hiveSampleAwake
-    visible: DeviceList.count > 0 && Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
+    visible: Preferences.walkthroughCompleted && Preferences.whatsNewDismissed
              && !Preferences.hiveInviteDismissed && !Theme.hive && !page.editing
     padding: 14
     // The sample comb plays for a while after the card shows, the

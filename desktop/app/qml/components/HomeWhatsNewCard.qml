@@ -6,8 +6,9 @@ import app.nectarlink
 Card {
     required property Item page
 
-    // The guide is for a phone that is there to try it with.
-    visible: DeviceList.count > 0 && Preferences.walkthroughCompleted && !Preferences.whatsNewDismissed && !page.editing
+    color: Theme.homeCardColor
+
+    visible: Preferences.walkthroughCompleted && !Preferences.whatsNewDismissed && !page.editing
     padding: 16
     Item {
         width: parent.width

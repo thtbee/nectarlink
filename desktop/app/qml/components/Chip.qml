@@ -14,6 +14,9 @@ Rectangle {
     property bool interactive: false
     // Straight on the page, not on a card or a sheet: the card's tone there.
     property bool raised: false
+    // Its fill while it isn't selected, in the looks that give it one.
+    property color restColor: Theme.bloomLight ? (raised ? Theme.surface : Theme.secondaryContainer)
+        : Theme.surfaceContainerHigh
     // A name someone chose (a device, a folder): never set in capitals.
     property alias verbatim: label.verbatim
     signal clicked()
@@ -31,9 +34,7 @@ Rectangle {
                 ? (selected
                     ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
                     : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
-                : (selected ? Theme.primaryContainer
-                    : Theme.bloomLight ? (raised ? Theme.surface : Theme.secondaryContainer)
-                    : Theme.surfaceContainerHigh)))
+                : (selected ? Theme.primaryContainer : restColor)))
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
     border.width: Theme.graphite || Theme.fluent ? 1 : (!Theme.glass && selected ? 1 : 0)
     border.color: Theme.graphite

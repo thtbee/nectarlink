@@ -258,9 +258,15 @@ Item {
             compare(Theme.tileColor.toString(), "#f3e0cb")
             compare(Theme.heroColor.toString(), "#ffe6cb")
             compare(Theme.pageFill(Theme.surfaceContainerHigh), Theme.surface)
+            // Home keeps its own look: toned cards, with deeper tiles on them.
+            compare(Theme.homeCardColor, Theme.tonedSurface)
+            verify(Theme.homeTileColor !== Theme.homeCardColor)
+            verify(Theme.homeTileColor !== Theme.tileColor)
             Preferences.colorMode = "dark"
             verify(!Theme.bloomLight)
             compare(Theme.cardColor, Theme.tonedSurface)
+            compare(Theme.homeCardColor, Theme.cardColor)
+            compare(Theme.homeTileColor, Theme.tileColor)
             compare(Theme.pageFill(Theme.surfaceContainerHigh), Theme.surfaceContainerHigh)
         }
 

@@ -272,6 +272,12 @@ QtObject {
                     surfaceContainerHigh,
                     Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? 0.32 : 0.18)
                 )))
+    // Home keeps its own look in Bloom's light mode: toned cards on the light
+    // page (MainWindow, "pages"), and tiles a step deeper than the cards.
+    readonly property color homeCardColor: bloomLight ? tonedSurface : cardColor
+    readonly property color homeTileColor: bloomLight
+        ? Qt.tint(surfaceContainerHigh, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, isPhoneSeed ? 0.42 : 0.24))
+        : tileColor
     readonly property color heroColor: fluent ? cardColor
         : hive
         ? Qt.tint(surface, Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b,
@@ -283,10 +289,6 @@ QtObject {
                 : (amoled ? "#090A0E" : surface),
             Qt.rgba(primaryContainer.r, primaryContainer.g, primaryContainer.b, glass ? (dark ? 0.26 : 0.32) : (amoled ? 0.32 : 0.68))
         )
-    // Tonal buttons and chips on the hero: the light surface on Bloom's light
-    // peach, where the tonal color all but disappears.
-    readonly property color heroTonal: bloomLight ? surface : secondaryContainer
-    readonly property color heroTonalContent: bloomLight ? surfaceContent : secondaryContainerContent
     // The hero's edge where it draws one (HomeCardFrame): Hive AMOLED's deep
     // honey card gets a honey hairline instead of glowing.
     readonly property color heroBorder: hiveAmoled ? Qt.rgba(primary.r, primary.g, primary.b, 0.22) : outlineVariant

@@ -81,8 +81,7 @@ impl HomeLayout {
                 cards.push(card);
             }
         }
-        let rev = obj.get("rev").and_then(Value::as_u64).unwrap_or(0) as usize;
-        let mut layout = HomeLayout { v: VERSION, columns, weights, grid: 0, rev, cards };
+        let mut layout = HomeLayout { v: VERSION, columns, weights, grid: 0, cards };
         layout.merge_new_ids(catalog);
         if !on_grid {
             // Saved in columns: onto the grid the way the columns looked.
@@ -93,45 +92,35 @@ impl HomeLayout {
             }
         }
         layout.place_unplaced();
-        if layout.rev < catalog.default.rev {
-            layout.bring_to_hero(catalog);
+        if obj.get("rev").and_then(Value::as_u64).is_some_and(|rev| rev > 0) {
+            layout.bring_from_hero(catalog);
         }
         Some(layout)
     }
 
-    /// A Home arranged before the phone card was the page's hero. One nobody
-    /// had changed becomes today's default. An arranged one keeps every
-    /// card's place, width and size; only what the change would have taken
-    /// away or doubled is put right:
-    /// - the player sat inside a Medium or Large phone card whatever its own
-    ///   card said, so its card, hidden by then or not, shows now;
-    /// - Quick actions nobody had chosen drops the ones the phone card has.
-    fn bring_to_hero(&mut self, catalog: &Catalog) {
-        self.rev = catalog.default.rev;
-        let before = catalog.default_before_hero();
-        let untouched = self.cards.len() == before.cards.len()
-            && self
-                .cards
-                .iter()
-                .zip(&before.cards)
-                .all(|(card, old)| Card { fresh: false, ..card.clone() } == *old);
+    /// A Home saved by a test build whose phone card ran across the page with
+    /// the main actions on it (`rev` 1, never in a release). One nobody had
+    /// changed becomes the default. An arranged one keeps every card's place,
+    /// width and size; Quick actions gets the actions the phone card had, so
+    /// none of them is gone from Home.
+    fn bring_from_hero(&mut self, catalog: &Catalog) {
+        const ON_THE_PHONE_CARD: [&str; 3] = ["mirror", "sendFiles", "sendClipboard"];
+        if let Some(card) = self.cards.iter_mut().find(|card| card.id == "quickActions") {
+            let chosen = card.items.take().unwrap_or_default();
+            let missing = ON_THE_PHONE_CARD.iter().filter(|&&item| !chosen.iter().any(|c| c == item));
+            card.items = Some(missing.map(|&item| item.to_owned()).chain(chosen.iter().cloned()).collect());
+        }
+        // That build's default differed only in the phone card's place.
+        let untouched = self.cards.len() == catalog.default.cards.len()
+            && self.cards.iter().zip(&catalog.default.cards).all(|(card, default)| {
+                let mut before = Card { fresh: card.fresh, ..default.clone() };
+                if before.id == "device" {
+                    (before.wide, before.x, before.w) = (true, 0, GRID_COLUMNS);
+                }
+                *card == before
+            });
         if untouched {
             self.cards = catalog.default.cards.clone();
-            return;
-        }
-        if self.card("device").is_none_or(|device| device.size == Size::S) {
-            return;
-        }
-        for card in &mut self.cards {
-            match card.id.as_str() {
-                "nowPlaying" => card.hidden = false,
-                "quickActions"
-                    if card.items.as_deref().is_some_and(|items| items == QUICK_ACTIONS_BEFORE_HERO) =>
-                {
-                    card.items = Some(QUICK_ACTIONS_SHOWN.iter().map(|&item| item.to_owned()).collect());
-                }
-                _ => {}
-            }
         }
     }
 

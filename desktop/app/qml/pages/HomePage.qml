@@ -24,6 +24,7 @@ Item {
     property string currentDeviceId
     property string currentDeviceName
     property bool currentCanReceive: false
+    signal pairRequested
 
     // Arranging the phone shown (#476): its controller and grid, set by its page.
     property HomeLayoutController arrange: null
@@ -68,12 +69,6 @@ Item {
         menuFromKeyboard = fromKeyboard
         controller.menuCard = cardId
         cardMenu.openAt(source, x, y, controller.menuEntries(cardId), fromKeyboard)
-    }
-
-    // The phone card's three dots (HomeDeviceCard), under the button.
-    function openPhoneMenu(card, button, fromKeyboard) {
-        phoneMenu.card = card
-        phoneMenu.openAt(button, LayoutMirroring.enabled ? button.width : 0, button.height + 4, card.moreEntries(), fromKeyboard)
     }
 
     readonly property var localsendPeers: {
@@ -205,11 +200,9 @@ Item {
 
         Column {
             id: column
-            // Wider than the other pages' column: Home's cards can stand
-            // three or more side by side.
             readonly property real maxContentWidth: 1680
             width: Math.min(parent.width - Theme.contentPadding * 2, maxContentWidth)
-            x: LayoutMirroring.enabled ? parent.width - width - Theme.contentPadding : Theme.contentPadding
+            x: Math.round((parent.width - width) / 2)
             y: Theme.contentPadding
             spacing: Theme.gutter
 
@@ -227,11 +220,10 @@ Item {
                 page: page
             }
 
-            // No phone paired yet (for example after skipping first-run setup).
+            // Card shown when no phone is paired yet (for example after skipping first-run setup).
             HomeNoPhoneCard {
                 width: column.width
                 page: page
-                room: homeFlick.height - Theme.contentPadding * 2
             }
 
             // Device switcher (only when no shell-wide device bar is shown).
@@ -245,7 +237,7 @@ Item {
                         required property string name
                         required property string kind
                         interactive: true
-                        raised: true
+                        restColor: Theme.surfaceContainerHigh
                         verbatim: true
                         text: name
                         iconPath: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
@@ -479,11 +471,13 @@ Item {
         readonly property bool canAnimateHero: !Theme.reduceMotion && !page.resizing && home.visible && page.visible
                                                && Qt.application.state === Qt.ApplicationActive
         readonly property bool ringing: Prompts.ringingDevices.includes(home.deviceId)
-        // Which player Now playing shows (shared with the tray flyout).
+        // Which player Now playing shows, in the phone card or in its own card
+        // (shared with the tray flyout).
         readonly property NowPlayingSelection media: NowPlayingSelection {
             phoneDevice: home.deviceId
         }
 
+        // How the phone is connected, for the phone card's chip and its one-row size.
         function linkIcon() {
             return !home.online ? Icons.unlink
                 : home.path === "usb" || home.path === "usbnet" ? Icons.usb
@@ -491,44 +485,24 @@ Item {
                 : home.path === "relay" ? Icons.globe
                 : Icons.wifi
         }
-        // The phone card's one line: how the phone is connected, how quickly
-        // it answers and its battery; or that it isn't, and since when.
-        function statusLine() {
-            if (!home.online) {
-                if (!home.reconnect)
-                    return qsTr("Disconnected. It stays paired.")
-                if (home.removedByPeer)
-                    return qsTr("Removed on %1. Pair again or remove it.").arg(home.name)
-                return home.lastSeen > 0 ? qsTr("Not connected. Last seen %1.").arg(home.seenAt(home.lastSeen))
-                                         : qsTr("Not connected.")
-            }
-            const parts = [home.linkText()]
-            // Seconds of delay say nothing useful, and a round trip of 0 isn't known yet.
-            if (home.rttMs >= 1 && home.rttMs < 1000 && home.path !== "bluetooth")
-                parts.push(qsTr("%1 ms").arg(home.rttMs))
-            const battery = home.batteryText()
-            if (battery.length > 0)
-                parts.push(battery)
-            return parts.join(" · ")
-        }
         function linkText() {
+            if (!home.online)
+                return !home.reconnect ? qsTr("Not reconnecting")
+                    : home.lastSeen > 0 ? qsTr("Offline · %1").arg(page.relativeTime(home.lastSeen))
+                                        : qsTr("Offline")
+            // Seconds of delay say nothing useful, and a round trip of 0 isn't known yet.
+            const timed = home.rttMs >= 1 && home.rttMs < 1000
             switch (home.path) {
-            case "relay": return qsTr("Connected over the internet")
-            case "bluetooth": return qsTr("Connected over Bluetooth: notifications, texts and calls")
-            case "usbnet": return qsTr("Connected through the phone's USB tethering")
-            case "usb": return qsTr("Connected over USB")
+            case "relay": return timed ? qsTr("Away · %1 ms").arg(home.rttMs) : qsTr("Away")
+            case "bluetooth": return qsTr("Bluetooth: notifications, texts and calls")
+            case "usbnet": return timed ? qsTr("USB network · %1 ms").arg(home.rttMs) : qsTr("USB network")
+            case "usb": return timed ? qsTr("USB · %1 ms").arg(home.rttMs) : qsTr("USB")
             }
             // A direct link while the phone isn't on Wi-Fi but has mobile
             // data: the PC is on the phone's hotspot (#1351).
-            return home.wifiBars < 0 && home.cellBars >= 0 ? qsTr("Connected over the phone's hotspot")
-                                                           : qsTr("Connected over Wi‑Fi")
-        }
-        // The time today, the date before that: it stays true while it's on screen.
-        function seenAt(unixSeconds) {
-            const at = new Date(unixSeconds * 1000)
-            return at.toDateString() === new Date().toDateString()
-                ? at.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-                : at.toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+            if (home.wifiBars < 0 && home.cellBars >= 0)
+                return qsTr("Hotspot") + (timed ? qsTr(" · %1 ms").arg(home.rttMs) : "")
+            return timed ? qsTr("Wi‑Fi · %1 ms").arg(home.rttMs) : qsTr("Wi‑Fi")
         }
         function batteryText() {
             if (home.battery < 0)
@@ -809,7 +783,7 @@ Item {
                 page: homeRefs.pageItem
             }
 
-            // The phone: its picture, name and connection, and the main actions.
+            // The phone: its picture, name and connection.
             HomeDeviceCard {
                 id: deviceFrame
                 cardId: "device"
@@ -817,7 +791,7 @@ Item {
                 home: home
                 arrange: arrange
                 page: homeRefs.pageItem
-                quickActions: quickFrame
+                phoneControls: phoneControls
                 nicknameSheet: homeRefs.nicknameSheet
             }
 
@@ -835,7 +809,8 @@ Item {
                 page: homeRefs.pageItem
             }
 
-            // What plays on the phone or this PC.
+            // What plays on the phone or this PC, as a card of its own while
+            // the phone card is Small; otherwise the player is in the phone card.
             HomeNowPlayingCard {
                 id: nowPlayingFrame
                 cardId: "nowPlaying"
@@ -845,7 +820,7 @@ Item {
                 phoneControls: phoneControls
             }
 
-            // Find phone, camera and webcam, and any others chosen.
+            // Mirror, send, clipboard, find phone, camera and webcam, as chosen.
             HomeQuickActionsCard {
                 id: quickFrame
                 cardId: "quickActions"
@@ -988,30 +963,26 @@ Item {
         }
         readonly property bool ringing: Prompts.ringingDevices.includes(pcHome.deviceId)
 
-        // The PC, as a phone's card shows a phone.
         Card {
-            objectName: "pcHero"
+            objectName: "pcCard"
             width: parent.width
-            radius: Theme.radiusXl
-            color: Theme.heroColor
-            border.width: (Theme.graphite || Theme.amoled || Theme.hiveAmoled || Theme.bloomLight) && !Theme.glass ? 1 : 0
-            border.color: Theme.heroBorder
+            color: Theme.homeCardColor
             Row {
                 width: parent.width
-                spacing: 18
+                spacing: 16
 
                 Rectangle {
                     id: pcPicture
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 72
-                    height: 72
-                    radius: Theme.radiusLg
-                    color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.12)
+                    width: 56
+                    height: 56
+                    radius: 16
+                    color: Theme.primaryContainer
                     Icon {
                         anchors.centerIn: parent
                         name: pcHome.kind === "laptop" ? Icons.laptop : Icons.desktop
-                        size: Theme.icon2xl
-                        color: Theme.heroContent
+                        size: 32
+                        color: Theme.primaryContainerContent
                     }
                 }
 
@@ -1021,17 +992,15 @@ Item {
                     spacing: 4
                     Txt {
                         width: parent.width
-                        role: "headline"
-                        color: Theme.heroContent
+                        role: "title"
                         text: pcHome.name
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
                     }
                     Txt {
                         width: parent.width
-                        role: "body"
-                        color: Theme.heroContent
-                        opacity: 0.82
+                        role: "bodySmall"
+                        muted: true
                         wrapMode: Text.Wrap
                         elide: Text.ElideNone
                         text: {
@@ -1054,63 +1023,62 @@ Item {
                     id: pcReconnect
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !pcHome.online && !pcHome.reconnect
+                    variant: "tonal"
+                    size: "sm"
                     text: qsTr("Reconnect")
                     onClicked: AppController.setReconnect(pcHome.deviceId, true)
                 }
             }
         }
 
-        Card {
+        Grid {
+            id: pcActions
             width: parent.width
-            Grid {
-                id: pcActions
-                width: parent.width
-                columns: width > 640 ? 4 : 2
-                spacing: 12
-                readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
+            columns: width > 640 ? 3 : 2
+            spacing: 12
+            readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
 
-                HomeActionTile {
-                    width: pcActions.tileWidth
-                    deviceOnline: pcHome.online
-                    queueableWhenOffline: true
-                    title: qsTr("Send files")
-                    subtitle: ""
-                    iconPath: Icons.send
-                    feature: pcHome.feature("pc.files")
-                    onClicked: page.pickers.open(pcFilePicker, "send_files", pcFilePickerQt)
-                    sideIcon: Icons.folder
-                    sideLabel: qsTr("Send a folder")
-                    onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", pcFolderPickerQt)
-                }
-                HomeActionTile {
-                    width: pcActions.tileWidth
-                    deviceOnline: pcHome.online
-                    title: qsTr("Send clipboard")
-                    subtitle: ""
-                    iconPath: Icons.clipboard
-                    feature: pcHome.feature("pc.clipboard")
-                    onClicked: ClipboardOverlays.sendClipboard(pcHome.deviceId)
-                }
-                HomeActionTile {
-                    width: pcActions.tileWidth
-                    deviceOnline: pcHome.online
-                    queueableWhenOffline: true
-                    title: qsTr("Open a link")
-                    subtitle: ""
-                    iconPath: Icons.openExternal
-                    feature: pcHome.feature("pc.links")
-                    onClicked: pcLinkSheet.openFor(pcHome.deviceId, pcHome.name)
-                }
-                HomeActionTile {
-                    width: pcActions.tileWidth
-                    deviceOnline: pcHome.online
-                    title: pcHome.ringing ? qsTr("Stop ringing") : qsTr("Ring PC")
-                    subtitle: ""
-                    iconPath: Icons.ring
-                    feature: pcHome.feature("pc.ring")
-                    active: pcHome.ringing
-                    onClicked: Prompts.ring(pcHome.deviceId, !pcHome.ringing)
-                }
+            HomeActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                queueableWhenOffline: true
+                title: qsTr("Send files")
+                subtitle: ""
+                iconPath: Icons.send
+                feature: pcHome.feature("pc.files")
+                onClicked: page.pickers.open(pcFilePicker, "send_files", pcFilePickerQt)
+                sideIcon: Icons.folder
+                sideLabel: qsTr("Send a folder")
+                onSideClicked: page.pickers.open(pcFolderPicker, "send_folder", pcFolderPickerQt)
+            }
+            HomeActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                title: qsTr("Send clipboard")
+                subtitle: ""
+                iconPath: Icons.clipboard
+                feature: pcHome.feature("pc.clipboard")
+                onClicked: ClipboardOverlays.sendClipboard(pcHome.deviceId)
+            }
+            HomeActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                queueableWhenOffline: true
+                title: qsTr("Open a link")
+                subtitle: ""
+                iconPath: Icons.openExternal
+                feature: pcHome.feature("pc.links")
+                onClicked: pcLinkSheet.openFor(pcHome.deviceId, pcHome.name)
+            }
+            HomeActionTile {
+                width: pcActions.tileWidth
+                deviceOnline: pcHome.online
+                title: pcHome.ringing ? qsTr("Stop ringing") : qsTr("Ring PC")
+                subtitle: ""
+                iconPath: Icons.ring
+                feature: pcHome.feature("pc.ring")
+                active: pcHome.ringing
+                onClicked: Prompts.ring(pcHome.deviceId, !pcHome.ringing)
             }
         }
 
@@ -1156,6 +1124,7 @@ Item {
 
     // Transfers are app-wide, so a phone's page and another PC's page show the same list.
     component TransfersCard: Card {
+        color: Theme.homeCardColor
         visible: TransferList.count > 0
         Column {
             width: parent.width
@@ -1198,6 +1167,7 @@ Item {
     // Nearby devices running LocalSend on the local Wi-Fi network.
     component LocalSendCard: Card {
         id: lsCard
+        color: Theme.homeCardColor
         Column {
             width: parent.width
             spacing: 10
@@ -1273,13 +1243,6 @@ Item {
         }
         onOpenedChanged: if (!opened && page.menuController) page.menuController.menuCard = ""
     }
-    // What the phone card's buttons don't show.
-    ContextMenu {
-        id: phoneMenu
-        objectName: "homePhoneMenu"
-        property var card: null
-        onChosen: (key) => { if (phoneMenu.card) phoneMenu.card.runMore(key) }
-    }
     // The webcam's source, from a phone's Home (#1351).
     ContextMenu {
         id: webcamMenu
@@ -1328,11 +1291,12 @@ Item {
     }
 
     // "Show me" for something on Home: its card alone, scrolled to and ringed
-    // once (the guide's targets).
+    // once (the guide's targets). The phone card, for what is in it or hidden.
     function showTarget(target) {
         if (!target.startsWith("home:") || !page.arrangeGrid)
             return
-        const wanted = ({ media: "nowPlaying", continuity: "quickActions", type_on_phone: "typeOnPhone",
+        const wanted = ({ media: "nowPlaying", mirror: "quickActions", clipboard: "quickActions",
+                          transfers: "quickActions", continuity: "quickActions", type_on_phone: "typeOnPhone",
                           phone_controls: "phoneControls" })[target.slice(5)] || "device"
         const frame = page.arrangeGrid.frameOf(wanted)
         page.revealCard(frame && frame.visible ? wanted : "device")
@@ -1345,7 +1309,7 @@ Item {
     // Asked for from another page: once Home is on screen.
     onActiveChanged: if (active) Qt.callLater(() => page.showTarget(AppController.highlightTarget))
 
-    readonly property bool homeOverlayOpen: cardMenu.opened || phoneMenu.opened || webcamMenu.opened || gallerySheet.opened || chooseSheet.opened
+    readonly property bool homeOverlayOpen: cardMenu.opened || webcamMenu.opened || gallerySheet.opened || chooseSheet.opened
     Shortcut {
         sequence: "Ctrl+E"
         enabled: page.active && page.canCustomize && !page.homeOverlayOpen

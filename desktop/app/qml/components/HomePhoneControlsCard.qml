@@ -98,8 +98,11 @@ HomeCardFrame {
         return t === "dnd" ? Icons.moon : t === "torch" ? Icons.flashlight : t === "wifi" ? Icons.wifi
             : t === "bt" ? Icons.bluetooth : t === "loc" ? Icons.location : Icons.globe
     }
-    function toggleTitle(t) {
-        return mediaHandoff.owns(t) ? mediaHandoff.shortTitle(t) : toggleLabel(t)
+    function toggleShortTitle(t) {
+        if (mediaHandoff.owns(t))
+            return mediaHandoff.shortTitle(t)
+        return t === "dnd" ? qsTranslate("HomePage", "DND") : t === "torch" ? qsTranslate("HomePage", "Torch") : t === "wifi" ? qsTranslate("HomePage", "Wi‑Fi")
+            : t === "bt" ? qsTranslate("HomePage", "BT") : t === "loc" ? qsTranslate("HomePage", "Location") : qsTranslate("HomePage", "Hotspot")
     }
     function toggleLabel(t) {
         if (mediaHandoff.owns(t))
@@ -167,7 +170,7 @@ HomeCardFrame {
         QuickActionStrip {
             id: toggleRow
             width: parent.width
-            minTileWidth: Math.round(76 * Math.max(1, Theme.textScale))
+            minTileWidth: Math.round(60 * Math.max(1, Theme.textScale))
             readonly property var toggles: sections.toggles(phoneControls.chosen, mediaHandoff,
                 t => ["dnd", "torch", "wifi", "bt", "loc", "hotspot"].indexOf(t) >= 0
                   && (t !== "torch" || phoneControls.hasFlashlight)
@@ -183,8 +186,7 @@ HomeCardFrame {
                 width: toggleRow.tileWidth
                 height: toggleRow.tileHeight
                 iconPath: phoneControls.toggleIcon(modelData)
-                // In full, on two lines where it needs them.
-                shortTitle: phoneControls.toggleTitle(modelData)
+                shortTitle: phoneControls.toggleShortTitle(modelData)
                 label: phoneControls.toggleLabel(modelData)
                 active: phoneControls.toggleOn(modelData)
                 feature: phoneControls.toggleFeature(modelData)

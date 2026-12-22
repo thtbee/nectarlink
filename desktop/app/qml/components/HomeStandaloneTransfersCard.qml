@@ -4,6 +4,7 @@ import app.nectarlink
 
 // The transfers on Home while no device is paired.
 Card {
+    color: Theme.homeCardColor
     visible: DeviceList.count === 0 && TransferList.count > 0
     Column {
         width: parent.width

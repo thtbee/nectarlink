@@ -11,6 +11,7 @@ Rectangle {
     property string iconPath
     property var feature: ({})
     property bool active: false
+    property bool accented: false
     property bool deviceOnline: true
     // A second, smaller action in the corner (e.g. "Send a folder").
     property string sideIcon
@@ -29,16 +30,22 @@ Rectangle {
                                        || (queueableWhenOffline && (!tile.deviceOnline || feature.state === "unknown") && feature.state !== "locked" && feature.state !== "unsupported"))
 
     // What its words need: the lock chip, or bigger text, makes it taller.
-    readonly property real naturalHeight: Math.max(tile.subtitle.length > 0 || lock.visible ? 96 : 82,
+    readonly property real naturalHeight: Math.max(tile.subtitle.length > 0 || !tile.available ? 96 : 82,
                                                    content.implicitHeight + 24)
     height: naturalHeight
     activeFocusOnTab: available
     radius: Theme.radiusLg
-    color: tile.active ? Theme.primary : Theme.tileColor
-    border.width: Theme.focusVisible(tile) ? 2 : (Theme.graphite && !Theme.glass ? 1 : 0)
+    color: tile.active
+        ? Theme.primary
+        : (tile.accented && !Theme.graphite
+            ? Qt.tint(Theme.homeTileColor, Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.14 : 0.10))
+            : Theme.homeTileColor)
+    border.width: Theme.focusVisible(tile) ? 2 : ((tile.accented || Theme.graphite) && !Theme.glass ? 1 : 0)
     border.color: Theme.focusVisible(tile)
         ? Theme.primary
-        : (Theme.ambientBlurActive ? Theme.cardBorder : Theme.outlineVariant)
+        : (tile.accented && !Theme.graphite
+            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.36 : 0.30)
+            : (Theme.ambientBlurActive ? Theme.cardBorder : Theme.outlineVariant))
     scale: tap.pressed && available ? Theme.pressScale : 1
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
     Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
@@ -73,13 +80,11 @@ Rectangle {
         Rectangle {
             objectName: "actionTileIcon"
             anchors.left: parent.left
-            width: Theme.bloomLight ? Theme.iconMd : 32; height: 32
+            width: 32; height: 32
             radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
             color: tile.active
-                ? Qt.rgba(1, 1, 1, Theme.bloomLight ? 0 : 0.18)
-                : (Theme.graphite ? "transparent"
-                    // No third filled box inside a tile that is tonal itself.
-                    : Theme.bloomLight ? "transparent" : Theme.secondaryContainer)
+                ? Qt.rgba(1, 1, 1, 0.18)
+                : (Theme.graphite ? "transparent" : (tile.accented ? Theme.primaryContainer : Theme.secondaryContainer))
             border.width: Theme.graphite ? 1 : 0
             border.color: Theme.outlineVariant
             opacity: tile.available ? 1 : 0.55
@@ -91,7 +96,7 @@ Rectangle {
                 filled: tile.active
                 color: tile.active
                     ? Theme.primaryContent
-                    : Theme.secondaryContainerContent
+                    : (tile.accented && !Theme.graphite ? Theme.primaryContainerContent : Theme.secondaryContainerContent)
             }
         }
         Column {
@@ -99,6 +104,16 @@ Rectangle {
             spacing: 2
             Txt { width: parent.width; text: tile.title; role: "title"; size: 13; wrapMode: Text.Wrap; maximumLineCount: tile.subtitle.length > 0 || lock.visible ? 1 : 2; elide: Text.ElideRight; color: tile.ink; opacity: tile.available ? 1 : 0.6 }
             Txt { width: parent.width; visible: tile.available && tile.subtitle.length > 0; text: tile.subtitle; role: "caption"; elide: Text.ElideRight; color: tile.ink; opacity: tile.active ? 0.82 : 0.78 }
+            // Capabilities unknown until the device has connected once.
+            Txt {
+                width: parent.width
+                visible: !tile.available && !lock.visible
+                text: qsTranslate("HomePage", "When connected")
+                role: "caption"
+                muted: true
+                // The tile says it.
+                Accessible.ignored: true
+            }
             LockChip { id: lock; anchors.left: parent.left; visible: !tile.available && label.length > 0 && (tile.deviceOnline || tile.feature.action !== "updateApp"); feature: tile.feature }
         }
     }

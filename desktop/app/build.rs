@@ -77,6 +77,7 @@ const QML: &[&str] = &[
     "qml/components/HistoryItem.qml",
     "qml/components/HomeCardFrame.qml",
     "qml/components/HomeChooseSheet.qml",
+    "qml/components/HomeDeviceLayout.qml",
     "qml/components/HomeEditBar.qml",
     "qml/components/HomeGallerySheet.qml",
     "qml/components/HomeGrid.qml",

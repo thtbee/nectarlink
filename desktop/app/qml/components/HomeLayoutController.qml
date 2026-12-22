@@ -107,10 +107,27 @@ QtObject {
         return null
     }
 
-    // Whether a card takes space: on Home, and (outside edit mode) with
-    // something to show. In edit mode an idle card shows as a faded ghost.
+    // Now playing sits inside the phone card while that card shows the
+    // phone's picture and details (Medium, Large): on its right, or under the
+    // details when it's narrow. Its own card then stays out of the grid, Add
+    // cards and the menus; its saved place and settings are kept, and come
+    // back when the phone card is Small (one row).
+    function foldedIn(l, id) {
+        if (id !== "nowPlaying")
+            return false
+        const d = (l.cards || []).find(c => c.id === "device")
+        return d !== undefined && d.hidden !== true && d.size !== "s"
+    }
+    function folded(id) {
+        return foldedIn(layout, id)
+    }
+    readonly property bool playerInDevice: foldedIn(layout, "nowPlaying")
+
+    // Whether a card takes space: on Home, not inside another card, and
+    // (outside edit mode) with something to show. In edit mode an idle card
+    // shows as a faded ghost.
     function shownIn(l, c) {
-        return !c.hidden && (editing || !(idle[c.id] === true))
+        return !c.hidden && !foldedIn(l, c.id) && (editing || !(idle[c.id] === true))
     }
     function isShown(c) {
         return shownIn(layout, c)
@@ -180,7 +197,7 @@ QtObject {
         switch (id) {
         case "device": return deviceKind === "tablet" ? qsTr("Tablet") : qsTr("Phone")
         case "nowPlaying": return qsTr("Now playing")
-        case "quickActions": return qsTr("More actions")
+        case "quickActions": return qsTr("Quick actions")
         case "phoneControls": return qsTr("Phone controls")
         case "typeOnPhone": return qsTr("Type on phone")
         case "notifications": return qsTr("Notifications")
@@ -195,9 +212,9 @@ QtObject {
     }
     function description(id) {
         switch (id) {
-        case "device": return qsTr("Your phone, its battery and connection, and the main actions.")
+        case "device": return qsTr("Your phone, its battery and connection.")
         case "nowPlaying": return qsTr("What plays on the phone or this PC, with controls.")
-        case "quickActions": return qsTr("Find phone, camera, webcam and any others you choose.")
+        case "quickActions": return qsTr("Mirror, send files, clipboard, find phone, camera and webcam.")
         case "phoneControls": return qsTr("Do Not Disturb, Wi‑Fi, Bluetooth, sound and more.")
         case "typeOnPhone": return qsTr("Type into the phone's text boxes from this keyboard.")
         case "notifications": return qsTr("The phone's latest notifications.")
@@ -528,7 +545,7 @@ QtObject {
     // Entries for ContextMenu: { key, label, icon, checked, enabled, hint } or { separator: true }.
     function menuEntries(id) {
         const c = card(id)
-        if (!c)
+        if (!c || folded(id))
             return []
         const s = spec(id)
         const entries = []

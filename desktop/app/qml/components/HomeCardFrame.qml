@@ -40,7 +40,9 @@ FocusScope {
     readonly property bool picked: controller ? controller.picked === cardId : false
     // Out of the way right now: takes no space outside edit mode.
     readonly property bool resting: !available || (idle && cardData !== null && cardData.autoHide === true)
-    readonly property bool shown: cardData !== null && cardData.hidden !== true && (editing || !resting)
+    // Shown inside another card instead (Now playing in the phone card).
+    readonly property bool folded: controller !== null && controller.folded(cardId)
+    readonly property bool shown: cardData !== null && cardData.hidden !== true && !folded && (editing || !resting)
     readonly property bool fresh: cardData !== null && cardData["new"] === true
     readonly property color ink: hero ? Theme.heroContent : Theme.surfaceContent
     // Where the grid puts it.
@@ -188,9 +190,9 @@ FocusScope {
         implicitHeight: column.implicitHeight + frame.padding * 2
         height: parent.height
         radius: frame.hero ? Theme.radiusXl : Theme.radiusLg
-        color: frame.hero ? Theme.heroColor : Theme.cardColor
+        color: frame.hero ? Theme.heroColor : Theme.homeCardColor
         border.width: frame.hero
-            ? ((Theme.graphite || Theme.amoled || Theme.hiveAmoled || Theme.bloomLight) && !Theme.glass ? 1 : 0)
+            ? ((Theme.graphite || Theme.amoled || Theme.hiveAmoled) && !Theme.glass ? 1 : 0)
             : ((Theme.graphite || Theme.hive || Theme.fluent || Theme.ambientBlurActive || Theme.amoled) && !Theme.glass ? 1 : 0)
         border.color: frame.hero ? Theme.heroBorder : Theme.cardBorder
         Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }

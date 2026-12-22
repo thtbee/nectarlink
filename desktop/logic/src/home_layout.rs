@@ -154,11 +154,6 @@ pub struct HomeLayout {
     /// columns and bands (lanes).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub grid: usize,
-    /// Which Home it was arranged on (`Catalog::phone`): 0 while the player
-    /// sat inside the phone card, 1 since the phone card is the page's hero
-    /// with the main actions on it. An older one is brought over on load.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub rev: usize,
     /// In reading order: the top band, the lane cards, the bottom band. On a
     /// grid, the order cards are placed in.
     pub cards: Vec<Card>,
@@ -484,7 +479,7 @@ mod tests {
     }
 
     #[test]
-    fn the_phone_default_is_the_phone_then_two_columns() {
+    fn the_phone_default_is_todays_home() {
         let catalog = Catalog::phone();
         let ids: Vec<&str> = catalog.default.cards.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(
@@ -504,24 +499,26 @@ mod tests {
                 "timeline"
             ]
         );
-        // Under the phone, the main column, then the side column.
+        // Today's main column, then the side column.
         let lane = |n: usize| -> Vec<&str> {
             catalog.default.cards.iter().filter(|c| c.lane == n && !c.wide).map(|c| c.id.as_str()).collect()
         };
-        assert_eq!(lane(0), ["nowPlaying", "quickActions", "localSend", "notifications"]);
+        assert_eq!(lane(0), ["device", "nowPlaying", "quickActions", "localSend", "notifications"]);
         assert_eq!(lane(1), ["phoneControls", "typeOnPhone", "chat", "timeline"]);
         assert_eq!(catalog.default.columns, 2);
         assert_eq!(catalog.default.weights["2"], [3, 2]);
-        // The phone card has the main actions, so Quick actions has the rest;
-        // Now playing hides when nothing plays.
+        // Camera tiles moved into Quick actions; Now playing hides when nothing plays.
         let quick = catalog.default.card("quickActions").unwrap();
-        assert_eq!(quick.items.as_deref().unwrap(), ["findPhone", "continuity", "webcam"]);
+        assert_eq!(
+            quick.items.as_deref().unwrap(),
+            ["mirror", "sendFiles", "sendClipboard", "findPhone", "continuity", "webcam"]
+        );
         assert!(catalog.default.card("nowPlaying").unwrap().auto_hide);
         assert!(catalog.default.cards.iter().all(|c| !c.hidden && !c.fresh));
-        // Only the live cards and the phone are across every column.
+        // Only the live cards are across every column (above the rest, as before).
         let wide: Vec<&str> =
             catalog.default.cards.iter().filter(|c| c.wide).map(|c| c.id.as_str()).collect();
-        assert_eq!(wide, [LIVE.as_slice(), &["device"]].concat());
+        assert_eq!(wide, LIVE);
         for card in &catalog.default.cards {
             let spec = catalog.spec(&card.id).unwrap();
             assert!(spec.supports(card.size), "{}'s default size", card.id);
@@ -544,10 +541,10 @@ mod tests {
         normalize(&mut layout.cards);
         let text = to_json(&layout);
         assert_eq!(from_json(&text, &catalog), Some(layout));
-        // Flags that are off aren't written: only the live cards and the phone are wide.
+        // Flags that are off aren't written: only the live cards are wide.
         let plain = to_json(&catalog.default);
         assert!(!plain.contains("\"hidden\"") && !plain.contains("\"new\""));
-        assert_eq!(plain.matches("\"wide\":true").count(), LIVE.len() + 1);
+        assert_eq!(plain.matches("\"wide\":true").count(), LIVE.len());
         assert!(plain.contains("\"autoHide\":true"));
     }
 
@@ -863,68 +860,84 @@ mod tests {
         assert_eq!(from_json(&to_json(&restored), &catalog), Some(restored));
     }
 
-    /// A saved layout as the app before the hero wrote it.
-    fn saved_before_hero(layout: &HomeLayout) -> Value {
-        let mut value = serde_json::to_value(layout).unwrap();
-        value.as_object_mut().unwrap().remove("rev");
-        value
+    /// The default of the test build whose phone card had the main actions, as
+    /// it saved it.
+    fn saved_by_the_hero_build() -> Value {
+        json!({
+            "v": 1, "columns": 2, "weights": { "2": [3, 2], "3": [2, 1, 1] }, "grid": 12, "rev": 1,
+            "cards": [
+                { "id": "call", "lane": 0, "size": "m", "wide": true, "x": 0, "w": 12 },
+                { "id": "webcam", "lane": 0, "size": "m", "wide": true, "x": 0, "w": 12 },
+                { "id": "transfers", "lane": 0, "size": "m", "wide": true, "x": 0, "w": 12 },
+                { "id": "device", "lane": 0, "size": "m", "wide": true, "x": 0, "w": 12 },
+                { "id": "phoneControls", "lane": 1, "size": "m", "x": 7, "w": 5,
+                  "items": ["dnd", "torch", "wifi", "bt", "loc", "hotspot", "speaker", "playOnPhone", "phoneSound"] },
+                { "id": "nowPlaying", "lane": 0, "size": "m", "autoHide": true, "x": 0, "w": 7 },
+                { "id": "quickActions", "lane": 0, "size": "m", "x": 0, "w": 7,
+                  "items": ["findPhone", "continuity", "webcam"] },
+                { "id": "localSend", "lane": 0, "size": "m", "x": 0, "w": 7 },
+                { "id": "typeOnPhone", "lane": 1, "size": "s", "x": 7, "w": 5 },
+                { "id": "notifications", "lane": 0, "size": "m", "x": 0, "w": 7 },
+                { "id": "chat", "lane": 1, "size": "m", "x": 7, "w": 5 },
+                { "id": "timeline", "lane": 1, "size": "m", "x": 7, "w": 5 }
+            ]
+        })
+    }
+
+    fn hero_card<'a>(saved: &'a mut Value, id: &str) -> &'a mut Value {
+        let cards = saved["cards"].as_array_mut().unwrap();
+        cards.iter_mut().find(|card| card["id"] == id).unwrap()
     }
 
     #[test]
-    fn a_home_nobody_arranged_gets_the_new_default() {
+    fn an_unarranged_home_of_the_hero_build_gets_the_default() {
         let catalog = Catalog::phone();
-        let before = catalog.default_before_hero();
-        assert_eq!((before.card("device").unwrap().x, before.card("device").unwrap().w), (0, 7));
-        let loaded = HomeLayout::from_value(&saved_before_hero(&before), &catalog).unwrap();
+        let loaded = HomeLayout::from_value(&saved_by_the_hero_build(), &catalog).unwrap();
         assert_eq!(loaded, catalog.default);
-        assert_loads_as_saved(&loaded, &catalog, "the new default");
+        assert!(!to_json(&loaded).contains("\"rev\""), "saved as every other layout from here on");
+        assert_loads_as_saved(&loaded, &catalog, "the default");
     }
 
     #[test]
-    fn an_arranged_home_keeps_every_place_when_the_phone_card_becomes_the_hero() {
+    fn an_arranged_home_of_the_hero_build_keeps_its_places_and_every_action() {
         let catalog = Catalog::phone();
-        let mut old = catalog.default_before_hero();
+        let mut saved = saved_by_the_hero_build();
+        hero_card(&mut saved, "chat")["x"] = json!(3);
+        hero_card(&mut saved, "notifications")["size"] = json!("l");
+        hero_card(&mut saved, "timeline")["hidden"] = json!(true);
+        hero_card(&mut saved, "quickActions")["items"] = json!(["webcam", "sendFiles"]);
+        let loaded = HomeLayout::from_value(&saved, &catalog).unwrap();
+        let places: Vec<String> = saved["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| format!("{} {} {}", c["id"].as_str().unwrap(), c["x"], c["w"]))
+            .collect();
+        assert_eq!(spans(&loaded), places, "no card moves or changes width");
+        assert_eq!(loaded.card("notifications").unwrap().size, Size::L);
+        assert!(loaded.card("timeline").unwrap().hidden, "what was hidden stays hidden");
+        assert_eq!(
+            loaded.card("quickActions").unwrap().items.as_deref().unwrap(),
+            ["mirror", "sendClipboard", "webcam", "sendFiles"]
+        );
+        // Once: an action taken off now stays off.
+        let fewer = Op::SetItems { card: "quickActions".into(), items: vec!["webcam".into()] };
+        assert_loads_as_saved(&loaded.apply(&fewer, &catalog).unwrap(), &catalog, "chosen since");
+    }
+
+    #[test]
+    fn a_layout_from_a_release_opens_exactly_as_saved() {
+        let catalog = Catalog::phone();
+        let mut layout = catalog.default.clone();
         for op in [
             place("chat", 5, 0, 4),
-            Op::SetSize { card: "notifications".into(), size: Size::L },
-            Op::Hide { card: "timeline".into() },
-            // Hidden while the phone card was Small, then Medium again: the
-            // player still showed, inside the phone card.
+            Op::SetItems { card: "quickActions".into(), items: vec!["webcam".into(), "findPhone".into()] },
             Op::Hide { card: "nowPlaying".into() },
+            Op::Hide { card: "timeline".into() },
         ] {
-            old = old.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
+            layout = layout.apply(&op, &catalog).unwrap_or_else(|| panic!("{op:?} changes the layout"));
         }
-        let loaded = HomeLayout::from_value(&saved_before_hero(&old), &catalog).unwrap();
-        assert_eq!(spans(&loaded), spans(&old), "no card moves or changes width");
-        assert_eq!(loaded.rev, 1);
-        assert!(!loaded.card("nowPlaying").unwrap().hidden, "the player isn't lost");
-        assert!(loaded.card("timeline").unwrap().hidden, "what was hidden stays hidden");
-        assert_eq!(loaded.card("notifications").unwrap().size, Size::L);
-        // Nobody chose the actions: the ones on the phone card aren't twice on Home.
-        assert_eq!(loaded.card("quickActions").unwrap().items.as_deref().unwrap(), QUICK_ACTIONS_SHOWN);
-        // Once. Hiding the player now is the user's.
-        let hidden = loaded.apply(&Op::Hide { card: "nowPlaying".into() }, &catalog).unwrap();
-        assert_loads_as_saved(&hidden, &catalog, "hidden on the new Home");
-    }
-
-    #[test]
-    fn actions_someone_chose_and_a_small_phone_card_stay_as_they_were() {
-        let catalog = Catalog::phone();
-        let chosen =
-            Op::SetItems { card: "quickActions".into(), items: vec!["mirror".into(), "webcam".into()] };
-        let old = catalog.default_before_hero().apply(&chosen, &catalog).unwrap();
-        let loaded = HomeLayout::from_value(&saved_before_hero(&old), &catalog).unwrap();
-        assert_eq!(loaded.card("quickActions").unwrap().items.as_deref().unwrap(), ["mirror", "webcam"]);
-
-        // Small, the player had its own card: hidden meant hidden.
-        let mut small = catalog.default_before_hero();
-        for op in
-            [Op::SetSize { card: "device".into(), size: Size::S }, Op::Hide { card: "nowPlaying".into() }]
-        {
-            small = small.apply(&op, &catalog).unwrap();
-        }
-        let loaded = HomeLayout::from_value(&saved_before_hero(&small), &catalog).unwrap();
-        assert_eq!(loaded.cards, small.cards);
+        assert_loads_as_saved(&layout, &catalog, "arranged in a release");
     }
 
     #[test]

@@ -59,6 +59,8 @@ HomeCardFrame {
         // Inline undo bar after dismissing a notification or app group.
         NotificationUndoBar {
             width: parent.width
+            // On a card here, not straight on the page.
+            color: Theme.graphite ? "transparent" : (Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh)
         }
         // The phone holds them while it's away (#862): say so, so
         // a quiet feed doesn't look broken.
