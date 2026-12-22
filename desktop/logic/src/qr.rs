@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! QR codes as one SVG path, so QML draws them crisp at any size and scale.
+//! QR codes as one SVG path, so QML draws them crisp at any size and scale,
+//! or as pixels, for where only a picture can be shown.
 
 use qrcode::{Color, EcLevel, QrCode};
 
@@ -37,6 +38,21 @@ pub fn encode(text: &str) -> Result<QrPath, qrcode::types::QrError> {
     Ok(QrPath { size, path })
 }
 
+/// A QR code as a `side`×`side` picture: whether each pixel is dark, row by
+/// row, with `quiet` empty modules on every side.
+pub fn pixels(text: &str, side: usize, quiet: usize) -> Result<Vec<bool>, qrcode::types::QrError> {
+    let code = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::M)?;
+    let size = code.width();
+    let colors = code.to_colors();
+    // The module a pixel falls in; none in the quiet zone.
+    let module = |pixel: usize| (pixel * (size + 2 * quiet) / side).checked_sub(quiet).filter(|m| *m < size);
+    Ok((0..side * side)
+        .map(|i| {
+            module(i % side).zip(module(i / side)).is_some_and(|(x, y)| colors[y * size + x] == Color::Dark)
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,6 +82,22 @@ mod tests {
         let expected: Vec<bool> = code.to_colors().into_iter().map(|c| c == Color::Dark).collect();
         assert_eq!(qr.size, code.width());
         assert_eq!(rasterize(&qr), expected);
+    }
+
+    #[test]
+    fn pixels_match_the_path() {
+        let qr = encode("https://example.com/app").unwrap();
+        let grid = rasterize(&qr);
+        let (quiet, scale) = (2, 3);
+        let modules = qr.size + 2 * quiet;
+        let side = modules * scale;
+        let pixels = pixels("https://example.com/app", side, quiet).unwrap();
+        assert_eq!(pixels.len(), side * side);
+        for (i, dark) in pixels.into_iter().enumerate() {
+            let (x, y) = (i % side / scale, i / side / scale);
+            let inside = (quiet..quiet + qr.size).contains(&x) && (quiet..quiet + qr.size).contains(&y);
+            assert_eq!(dark, inside && grid[(y - quiet) * qr.size + x - quiet], "module {x}, {y}");
+        }
     }
 
     #[test]
