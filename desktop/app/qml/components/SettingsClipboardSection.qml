@@ -4,6 +4,7 @@ import app.nectarlink
 
 // Settings, Clipboard: copy on one device, paste on another.
 SettingsSection {
+    id: section
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand clipboardExcludedAppsSheet
@@ -27,6 +28,11 @@ SettingsSection {
             logic: settingsLogic
             rows: page.featureRows.clipboard
             onOpenPermissions: page.showSection("permissions")
+        }
+
+        ClipboardAccessCard {
+            width: parent.width
+            page: section.page
         }
 
         Card {

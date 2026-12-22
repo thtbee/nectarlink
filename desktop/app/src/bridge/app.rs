@@ -257,6 +257,15 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openAccessibilitySettings"]
         fn open_accessibility_settings(self: &AppController);
+        /// Whether macOS keeps NectarLink from reading what other apps copied
+        /// (always false on other platforms).
+        #[qinvokable]
+        #[cxx_name = "clipboardBlocked"]
+        fn clipboard_blocked(self: &AppController) -> bool;
+        /// Opens System Settings where that's changed (no-op on other platforms).
+        #[qinvokable]
+        #[cxx_name = "openClipboardSettings"]
+        fn open_clipboard_settings(self: &AppController);
         /// Settings' section chips (#293), all at once: for each section of
         /// `rows`, JSON `{ section: [{ toggle, kinds, feature, pcFeature }] }`,
         /// "need" when a switch that's on can't work on one of `devices`
@@ -1142,6 +1151,22 @@ impl qobject::AppController {
     pub fn open_accessibility_settings(&self) {
         #[cfg(target_os = "macos")]
         crate::platform::open_accessibility_settings();
+    }
+
+    pub fn clipboard_blocked(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            crate::platform::clipboard::blocked()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+
+    pub fn open_clipboard_settings(&self) {
+        #[cfg(target_os = "macos")]
+        crate::platform::open_clipboard_settings();
     }
 
     pub fn section_statuses(&self, devices: &QString, rows: &QString) -> QMap<QMapPair_QString_QVariant> {

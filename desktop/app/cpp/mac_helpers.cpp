@@ -150,6 +150,73 @@ bool mac_clipboard_write_text(rust::Str text, bool is_private)
     }
 }
 
+namespace {
+id generalPasteboard()
+{
+    id type = reinterpret_cast<id>(objc_getClass("NSPasteboard"));
+    return type ? reinterpret_cast<id (*)(id, SEL)>(objc_msgSend)(type, sel_registerName("generalPasteboard")) : nullptr;
+}
+
+id nsString(rust::Str text)
+{
+    const std::string copy(text.data(), text.size());
+    return reinterpret_cast<id (*)(id, SEL, const char *)>(objc_msgSend)(
+        reinterpret_cast<id>(objc_getClass("NSString")), sel_registerName("stringWithUTF8String:"), copy.c_str());
+}
+} // namespace
+
+rust::String mac_clipboard_read_type(rust::Str type)
+{
+    AutoReleasePool pool;
+    id pboard = generalPasteboard();
+    id name = nsString(type);
+    if (!pboard || !name)
+        return rust::String();
+    id data = reinterpret_cast<id (*)(id, SEL, id)>(objc_msgSend)(pboard, sel_registerName("dataForType:"), name);
+    if (!data)
+        return rust::String();
+    const auto *bytes = reinterpret_cast<const char *(*)(id, SEL)>(objc_msgSend)(data, sel_registerName("bytes"));
+    const auto size = reinterpret_cast<unsigned long (*)(id, SEL)>(objc_msgSend)(data, sel_registerName("length"));
+    return bytes && size > 0 ? rust::String::lossy(bytes, size) : rust::String();
+}
+
+bool mac_clipboard_write_rich(rust::Str text, rust::Str html, rust::Str rtf)
+{
+    AutoReleasePool pool;
+    id pboard = generalPasteboard();
+    if (!pboard)
+        return false;
+    reinterpret_cast<int64_t (*)(id, SEL)>(objc_msgSend)(pboard, sel_registerName("clearContents"));
+    const auto set = [pboard](rust::Str value, const char *type) {
+        id data = reinterpret_cast<id (*)(id, SEL, const void *, unsigned long)>(objc_msgSend)(
+            reinterpret_cast<id>(objc_getClass("NSData")), sel_registerName("dataWithBytes:length:"), value.data(),
+            static_cast<unsigned long>(value.size()));
+        return data
+            && reinterpret_cast<bool (*)(id, SEL, id, id)>(objc_msgSend)(
+                pboard, sel_registerName("setData:forType:"), data, nsString(type));
+    };
+    if (!set(text, "public.utf8-plain-text"))
+        return false;
+    if (!html.empty())
+        set(html, "public.html");
+    if (!rtf.empty())
+        set(rtf, "public.rtf");
+    return true;
+}
+
+int32_t mac_clipboard_access()
+{
+    AutoReleasePool pool;
+    id pboard = generalPasteboard();
+    // From macOS 15.4 on.
+    const SEL access = sel_registerName("accessBehavior");
+    if (!pboard
+        || !reinterpret_cast<bool (*)(id, SEL, SEL)>(objc_msgSend)(
+            pboard, sel_registerName("respondsToSelector:"), access))
+        return -1;
+    return static_cast<int32_t>(reinterpret_cast<long (*)(id, SEL)>(objc_msgSend)(pboard, access));
+}
+
 // Shows or hides the Dock icon (and the menu bar, and the Cmd+Tab entry): a
 // regular app has them, an accessory one lives in the menu bar tray alone.
 // Showing it again brings the app to the front.
@@ -190,6 +257,21 @@ rust::String mac_clipboard_read_text(bool &is_private)
 bool mac_clipboard_write_text(rust::Str /*text*/, bool /*is_private*/)
 {
     return false;
+}
+
+rust::String mac_clipboard_read_type(rust::Str /*type*/)
+{
+    return rust::String();
+}
+
+bool mac_clipboard_write_rich(rust::Str /*text*/, rust::Str /*html*/, rust::Str /*rtf*/)
+{
+    return false;
+}
+
+int32_t mac_clipboard_access()
+{
+    return -1;
 }
 #endif
 

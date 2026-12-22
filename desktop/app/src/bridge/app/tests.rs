@@ -141,6 +141,8 @@ fn app_controller_keeps_every_invokable_and_signal_qml_calls() {
         "peerTakesPointer(&QString) -> bool",
         "accessibilityGranted() -> bool",
         "openAccessibilitySettings()",
+        "clipboardBlocked() -> bool",
+        "openClipboardSettings()",
         "sectionStatuses(&QString, &QString) -> QMap_QString_QVariant",
         "missingPermissions(&QString) -> i32",
         "askPeer(&QString, &QString)",
