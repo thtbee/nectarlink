@@ -472,6 +472,11 @@
       "needed_by": ["mirror.windows: desktop"]
     },
     {
+      "id": "notify.chat_id",
+      "doc": "Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or button meant for another chat than its notification shows now",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "notify.hide",
       "doc": "Keeps the notifications of apps a PC hides, after `notify.hide`",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]

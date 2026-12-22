@@ -44,7 +44,7 @@ Item {
                 path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
                 batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "assist",
                 lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
-                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                proximity: "", proximityReason: "", removedByPeer: false, notifyHeldAway: false, awayNotify: true,
                 awayControl: true, proximityLevel: "room", proximityRssi: -999
             }, changes || {}))
             DeviceList.revision += 1
@@ -1545,7 +1545,7 @@ Item {
                 path: "lan", rttMs: 5, battery: 90, charging: false, batteryPlugged: "",
                 batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "n/a",
                 lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
-                proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                proximity: "", proximityReason: "", removedByPeer: false, notifyHeldAway: false, awayNotify: true,
                 awayControl: true, proximityLevel: "room", proximityRssi: -999
             })
             DeviceList.revision += 1

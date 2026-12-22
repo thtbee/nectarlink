@@ -79,14 +79,15 @@ pub enum MediaError {
     Failed(String),
 }
 
-/// Maximum artwork keys remembered per session before the oldest are forgotten.
-const MAX_SENT_ART: usize = 256;
+/// Maximum artwork keys remembered per session before the oldest are forgotten: as many
+/// pictures as the device that keeps the fewest (a phone, 8). One it let go of would never
+/// come again otherwise, as nothing asks for it. First in, first out, as they let go too.
+const MAX_SENT_ART: usize = 8;
 
 /// Per-session bounded set of artwork keys already queued for a peer.
 ///
-/// Long music sessions can cycle through hundreds of tracks; bounding this set
-/// caps per-session memory at the cost of occasionally resending older artwork
-/// if an earlier track returns much later.
+/// An album played earlier in the session gets its artwork again once the other device
+/// has let go of it.
 #[derive(Default)]
 pub(crate) struct SentArt {
     keys: HashSet<String>,

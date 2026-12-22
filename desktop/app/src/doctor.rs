@@ -52,6 +52,8 @@ pub struct DeviceFact {
     /// The phone turned this PC away the last time it dialed: reconnecting
     /// to this PC is off on the phone.
     pub declined_by_peer: bool,
+    /// It turned this PC away because this PC was removed there.
+    pub removed_by_peer: bool,
     /// It's this PC's router: the PC is on its hotspot, with no router in
     /// between that could keep the two apart.
     pub is_router: bool,
@@ -112,6 +114,7 @@ pub fn gather() -> Facts {
                     dial_failures: diag.dial_failures,
                     reconnect: d.reconnect,
                     declined_by_peer: diag.declined_by_peer,
+                    removed_by_peer: d.removed_by_peer,
                     is_router: diag.is_router,
                 }
             })
@@ -438,6 +441,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         // what's in the way, whatever earlier dials ran into (#964). The row
         // that says so is the only one: the others are about getting through.
         let reconnect_off = !online && !d.reconnect;
+        let removed_there = !online && d.reconnect && d.removed_by_peer;
         let phone_declined = !online && d.reconnect && d.declined_by_peer;
         if reconnect_off {
             checks.push(check(
@@ -448,6 +452,21 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                     "Doctor",
                     "Disconnect or Stop reconnecting was used for %1, so this PC doesn't connect to it \
                      and turns it away when it tries. Select Reconnect on Home to connect again.",
+                    name
+                ),
+                None,
+            ));
+            continue;
+        }
+        if removed_there {
+            checks.push(check(
+                &format!("removed-there{suffix}"),
+                Outcome::Fail,
+                tr!("Doctor", "This PC was removed on %1", name),
+                tr!(
+                    "Doctor",
+                    "%1 doesn't have this PC in its list of devices any more, so this PC stopped \
+                     connecting to it. Pair them again, or remove %1 on this PC too.",
                     name
                 ),
                 None,
@@ -761,6 +780,7 @@ mod tests {
             dial_failures: 0,
             reconnect: true,
             declined_by_peer: false,
+            removed_by_peer: false,
             is_router: false,
         }
     }
@@ -867,6 +887,7 @@ mod tests {
             dial_failures: 2,
             reconnect: true,
             declined_by_peer: false,
+            removed_by_peer: false,
             is_router: false,
         }];
         let checks = diagnose(&f, 1_000);
@@ -941,6 +962,15 @@ mod tests {
         assert!(declined.detail.contains("tap Reconnect"), "{}", declined.detail);
         assert_eq!(about(&checks), 1, "{checks:?}");
         assert!(!checks.iter().any(|c| c.id == "reconnect-off"));
+
+        // Removed on the phone: that says it all.
+        f.devices[0].removed_by_peer = true;
+        let checks = diagnose(&f, 1_000);
+        let removed = checks.iter().find(|c| c.id == "removed-there").expect("removed-there check present");
+        assert_eq!(removed.outcome, Outcome::Fail);
+        assert_eq!(removed.title, "This PC was removed on Tab M8");
+        assert!(!checks.iter().any(|c| c.id == "phone-declined" || c.id == "ap-isolation"), "{checks:?}");
+        f.devices[0].removed_by_peer = false;
 
         // Connected again: neither shows.
         f.devices[0].link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
@@ -1030,6 +1060,7 @@ mod tests {
                 dial_failures: 0,
                 reconnect: true,
                 declined_by_peer: false,
+                removed_by_peer: false,
                 is_router: false,
             }];
             let checks = diagnose(&f, 600);

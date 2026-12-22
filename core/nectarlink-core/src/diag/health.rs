@@ -101,6 +101,31 @@ closed_enum! {
     }
 }
 
+impl Code {
+    /// Whether it says something went wrong.
+    pub fn is_failure(self) -> bool {
+        match self {
+            Code::Ok
+            | Code::Lan
+            | Code::Usb
+            | Code::UsbNetwork
+            | Code::Relay
+            | Code::Bluetooth
+            | Code::Cancelled => false,
+            Code::Denied
+            | Code::Declined
+            | Code::Rejected
+            | Code::Expired
+            | Code::Unreachable
+            | Code::NoSpace
+            | Code::Interrupted
+            | Code::Integrity
+            | Code::QueueFull
+            | Code::Other => true,
+        }
+    }
+}
+
 const CELLS: usize = 14 * 17;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
@@ -298,7 +323,7 @@ pub fn days(dir: &Path) -> Vec<Day> {
     file.days
 }
 
-fn today() -> String {
+pub(super) fn today() -> String {
     let (y, m, d) = super::layer::civil_from_days((now_secs() / 86_400) as i64);
     format!("{y:04}-{m:02}-{d:02}")
 }

@@ -201,6 +201,7 @@ impl From<core::PairedDevice> for PairedDevice {
             link: d.link.into(),
             can_wake: d.can_wake,
             reconnect: d.reconnect,
+            removed_by_peer: d.removed_by_peer,
         }
     }
 }
@@ -347,6 +348,8 @@ impl From<core::NotificationConversation> for NotificationConversation {
     fn from(c: core::NotificationConversation) -> Self {
         NotificationConversation {
             v: c.v,
+            id: c.id,
+            unnamed: c.unnamed,
             title: c.title,
             group: c.group,
             avatar: c.avatar,
@@ -359,6 +362,8 @@ impl From<NotificationConversation> for core::NotificationConversation {
     fn from(c: NotificationConversation) -> Self {
         core::NotificationConversation {
             v: c.v,
+            id: c.id,
+            unnamed: c.unnamed,
             title: c.title,
             group: c.group,
             avatar: c.avatar,
@@ -677,6 +682,9 @@ impl Event {
             NodeEvent::ProximityAsked { pc } => Event::ProximityAsked { id: pc.to_string() },
             NodeEvent::ReconnectChanged { device, on } => {
                 Event::ReconnectChanged { id: device.to_string(), on }
+            }
+            NodeEvent::RemovedByPeer { device, removed } => {
+                Event::RemovedByPeer { id: device.to_string(), removed }
             }
             NodeEvent::DeckLayout { device, layout } => {
                 Event::DeckLayout { id: device.to_string(), layout: layout.into() }

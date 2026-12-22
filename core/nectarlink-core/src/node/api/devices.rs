@@ -87,7 +87,9 @@ impl Node {
     /// (a dial's connection is up and its hello not yet sent), `dial.deferred`
     /// (the reconnect loop is about to wait `DEFER_DIAL` before a dial),
     /// `supervisor.session_ended` (the reconnect loop saw its session end and
-    /// has done nothing about it yet) and `shutdown.sessions_closed`
+    /// has done nothing about it yet), `files.saved` (a received transfer is saved
+    /// and its sender not told yet), `photos.read` (photos a PC asked for are about to
+    /// be read, the PC answered already) and `shutdown.sessions_closed`
     /// ([`Node::shutdown`] closed the sessions and is about to stop accepting
     /// connections).
     #[cfg(feature = "test-support")]
@@ -137,7 +139,23 @@ impl Node {
         }
         // A new network (a PC back from hibernate) may need mDNS again.
         lock(&self.shared.mdns_retried).clear();
+        let left_one = seen.as_deref().is_some_and(|seen| seen.iter().any(|net| !networks.contains(net)));
+        if left_one {
+            // What was announced on a network this device left says nothing about the next.
+            lock(&self.shared.lan_seen).clear();
+            lock(&self.shared.lan_heard).clear();
+        }
         self.shared.endpoint.network_change().await;
+        // An interface that went away can end mDNS for all of them without a word.
+        if left_one {
+            let _switch = lock(&self.shared.mdns_switch);
+            let running = lock(&self.shared.lan_discovery).as_ref().map(|(_, cadence)| *cadence);
+            if let Some(cadence) = running
+                && let Err(e) = install_mdns_locked(&self.shared, cadence, false)
+            {
+                tracing::debug!(error = %e, "can't start mDNS again after a network change");
+            }
+        }
         // A network that just came up may be what mDNS was waiting for (#466).
         if self.shared.lan_wanted.load(std::sync::atomic::Ordering::Relaxed)
             && !self.shared.usb_only()
@@ -148,6 +166,7 @@ impl Node {
                 Err(e) => tracing::debug!(error = %e, "LAN discovery still isn't available"),
             }
         }
+        self.shared.localsend.network_changed();
         for session in self.shared.live_sessions() {
             let shared = self.shared.clone();
             tokio::spawn(async move {
@@ -160,15 +179,19 @@ impl Node {
     /// Wakes the PC-side ADB watcher so newly plugged-in or newly started USB
     /// debugging sessions are probed immediately.
     pub fn poke_usb(&self) {
-        self.shared.usb_poke.notify_one();
+        self.shared.poke_usb();
     }
 
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
     pub async fn refresh(&self) {
-        self.shared.usb_poke.notify_one();
+        self.shared.poke_usb();
         self.shared.retry_usb_auto_pair();
+        // The user asks, so one that removed this device gets one more try too.
+        for refused in lock(&self.shared.removed_by_peer).values_mut() {
+            *refused = (*refused).min(REMOVED_AFTER - 1);
+        }
         self.network_changed().await;
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
@@ -193,7 +216,6 @@ impl Node {
         }
     }
 
-    /// Devices discovered on the local network that aren't paired yet.
     /// Asks the LAN who's there often while a list of nearby devices is on
     /// screen (pairing), and rarely otherwise, which keeps phones asleep.
     /// No-op without LAN discovery.
@@ -223,6 +245,8 @@ impl Node {
             self.shared.localsend.on_screen_interactive_changed(interactive);
             if interactive {
                 self.shared.screen_on.notify_waiters();
+                // Dials were spaced further apart with the screen off: look again now.
+                self.shared.nudge_reconnect();
             }
         }
     }
@@ -232,6 +256,7 @@ impl Node {
         self.shared.screen_interactive.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Devices discovered on the local network that aren't paired yet.
     pub fn discovered_devices(&self) -> Vec<DiscoveredDevice> {
         lock(&self.shared.discovered).values().cloned().collect()
     }
@@ -248,6 +273,7 @@ impl Node {
                 link: self.shared.link(&p.id, p.last_seen),
                 can_wake: p.wake_info.as_ref().is_some_and(|w| !w.macs.is_empty()),
                 reconnect: self.shared.reconnects(&p.id),
+                removed_by_peer: self.shared.removed_by_peer(&p.id),
                 id: p.id,
                 info: p.info,
                 paired_at: p.paired_at,

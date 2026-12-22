@@ -286,6 +286,7 @@ Item {
                     required property string accent
                     required property string screen
                     required property bool reconnect
+                    required property bool removedByPeer
                     required property string proximity
                     required property string proximityReason
                     required property bool notifyHeldAway
@@ -322,6 +323,7 @@ Item {
                             accent: deviceRow.accent
                             screen: deviceRow.screen
                             reconnect: deviceRow.reconnect
+                            removedByPeer: deviceRow.removedByPeer
                             proximity: deviceRow.proximity
                             proximityReason: deviceRow.proximityReason
                             notifyHeldAway: deviceRow.notifyHeldAway
@@ -341,6 +343,7 @@ Item {
                             charging: deviceRow.charging
                             lastSeen: deviceRow.lastSeen
                             reconnect: deviceRow.reconnect
+                            removedByPeer: deviceRow.removedByPeer
                         }
                     }
                 }
@@ -440,6 +443,7 @@ Item {
         required property string accent
         required property string screen
         required property bool reconnect
+        required property bool removedByPeer
         // What the phone says about being near this PC (#862).
         required property string proximity
         required property string proximityReason
@@ -493,6 +497,8 @@ Item {
             if (!home.online) {
                 if (!home.reconnect)
                     return qsTr("Disconnected. It stays paired.")
+                if (home.removedByPeer)
+                    return qsTr("Removed on %1. Pair again or remove it.").arg(home.name)
                 return home.lastSeen > 0 ? qsTr("Not connected. Last seen %1.").arg(home.seenAt(home.lastSeen))
                                          : qsTr("Not connected.")
             }
@@ -916,6 +922,11 @@ Item {
         id: nicknameSheet
     }
 
+    readonly property HomeUnencryptedSheet unencryptedAsk: unencryptedSheet
+    HomeUnencryptedSheet {
+        id: unencryptedSheet
+    }
+
     // Notifications from the last day that are gone from the phone.
     AppsSheet {
         id: appsSheet
@@ -955,6 +966,7 @@ Item {
         required property bool charging
         required property real lastSeen
         required property bool reconnect
+        required property bool removedByPeer
 
         spacing: Theme.gutter
 
@@ -1028,6 +1040,7 @@ Item {
                                    ? (pcHome.rttMs >= 1 ? qsTr("Away · %1 ms").arg(pcHome.rttMs) : qsTr("Away"))
                                    : (pcHome.rttMs >= 1 ? qsTr("Connected · %1 ms").arg(pcHome.rttMs) : qsTr("Connected")))
                                 : !pcHome.reconnect ? qsTr("Not reconnecting")
+                                : pcHome.removedByPeer ? qsTr("Removed on %1. Pair again or remove it.").arg(pcHome.name)
                                 : (pcHome.lastSeen > 0 ? qsTr("Offline · %1").arg(page.relativeTime(pcHome.lastSeen))
                                                        : qsTr("Offline"))
                             if (pcHome.online && pcHome.battery >= 0 && pcHome.feature("pc.battery").state === "available")

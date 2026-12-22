@@ -47,6 +47,33 @@ mod tests {
         let printed = format!("{start:?}");
         assert!(!printed.contains("alice"));
         assert!(printed.contains("notification_key: true"));
+        let elevated =
+            ElevatedUsbStart { apk: "/x.apk".into(), token: "c0ffee".repeat(6), grants: Vec::new() };
+        assert!(!format!("{elevated:?}").contains("c0ffee"));
+        let key = CallAction { id: "c".into(), action: "dtmf".into(), digit: Some("7".into()) };
+        assert!(!format!("{key:?}").contains('7'));
+        let watch = MediaWatch {
+            player: "p".into(),
+            title: Some("Home video".into()),
+            file: Some(WatchFile { name: "holiday.mp4".into(), size: 1, position: 0 }),
+        };
+        assert!(!format!("{watch:?}").contains("ideo") && !format!("{watch:?}").contains("holiday"));
+        let log = DiagLog { ask: 1, declined: false, lines: vec!["what was done".into()] };
+        assert!(!format!("{log:?}").contains("what was done"));
+        assert!(!format!("{:?}", WakeRelay { mac: [0xAB; 6], broadcast: None }).contains("171"));
+    }
+
+    #[test]
+    fn a_small_picture_that_says_it_is_huge_is_left_out() {
+        let png = |side: u32| {
+            let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+            png.extend_from_slice(&side.to_be_bytes());
+            png.extend_from_slice(&64u32.to_be_bytes());
+            png
+        };
+        assert!(!is_oversized_picture(&png(SMALL_PICTURE_SIDE)));
+        assert!(is_oversized_picture(&png(SMALL_PICTURE_SIDE + 1)));
+        assert!(!is_oversized_picture(b"\x89PNG") && !is_oversized_picture(b""));
     }
 
     #[test]
@@ -57,6 +84,11 @@ mod tests {
         assert_eq!(get.requested_ids(), ["a", "b", "c"]);
         assert_eq!(PhotoGet { ids: vec!["b".into()], ..Default::default() }.requested_ids(), ["b"]);
         assert!(PhotoGet::default().requested_ids().is_empty());
+        // A list longer than any PC sends is read only as far as it counts.
+        let long = PhotoGet { ids: (0..260_000).map(|n| format!("{n:x}")).collect(), ..Default::default() };
+        let taken = long.requested_ids();
+        assert_eq!(taken.len(), photos::MAX_GET_ITEMS);
+        assert_eq!(taken.last().map(String::as_str), Some("c7"));
 
         // Dialled numbers: pauses and waits are fine, control characters aren't.
         assert!(CallDial { number: "+1 555 0100,,23#".into(), sim: None }.is_valid());

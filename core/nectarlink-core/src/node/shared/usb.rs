@@ -12,6 +12,17 @@ impl Shared {
             .map(|addr| addr.port())
     }
 
+    /// Wakes everything that waits to look at the USB phones again.
+    pub(crate) fn poke_usb(&self) {
+        self.usb_poke.send_modify(|pokes| *pokes = pokes.wrapping_add(1));
+    }
+
+    /// Whether a datagram from the local port `port` may go into a tunnel: this node's own,
+    /// or a running probe's. Any other program can send to a tunnel's port too.
+    pub(crate) fn may_use_tunnel(&self, port: u16) -> bool {
+        self.bound_v4_port() == Some(port) || lock(&self.usb_probe_ports).contains(&port)
+    }
+
     pub(crate) fn register_usb_bridge_port(&self, port: u16, peer: DeviceId) {
         lock(&self.usb_bridge_ports).insert(port, peer);
     }
@@ -68,6 +79,43 @@ impl Shared {
             }
             _ => false,
         })
+    }
+
+    /// USB only, with a cable in: whether a connection that begins from `addr` is left
+    /// alone. A device sends its greeting to every address it knows, and the answer over
+    /// Wi-Fi is often the first, which puts the connection there. Unanswered, the same
+    /// greeting's copy through the cable opens it. With no cable in, the other device is
+    /// told instead ([`Shared::is_connection_allowed`]), so it needn't wait for nothing.
+    pub(crate) fn waits_for_the_cable(&self, addr: Option<SocketAddr>) -> bool {
+        if !self.usb_only() {
+            return false;
+        }
+        let cable_in = lock(&self.usb_bridge_ports).keys().any(|port| !self.is_bt_port(*port));
+        cable_in
+            && !addr.is_some_and(|addr| {
+                (self.is_usb_addr(&addr) && !self.is_bt_port(addr.port()))
+                    || self.local_nets.on_usb_network(addr)
+            })
+    }
+
+    /// USB only: whether `conn`'s data goes through the cable, its tunnel or the phone's
+    /// USB tethering. Having a cable in isn't enough: a session over Wi-Fi goes on over
+    /// Wi-Fi beside it. While iroh hasn't picked a path (as a connection opens, or after
+    /// a network change) having one will do; this is asked again every few seconds.
+    pub(crate) fn runs_on_cable(&self, conn: &Connection) -> bool {
+        let peer = crate::device_id(&conn.remote_id());
+        let on_cable = |addr: &iroh::TransportAddr| match addr {
+            iroh::TransportAddr::Ip(addr) => {
+                (self.is_usb_addr_for(&peer, addr) && !self.is_bt_port(addr.port()))
+                    || self.local_nets.on_usb_network(*addr)
+            }
+            _ => false,
+        };
+        let paths = conn.paths();
+        match paths.iter().find(|p| p.is_selected()) {
+            Some(path) => on_cable(path.remote_addr()),
+            None => self.has_cable(&peer) || paths.iter().any(|p| on_cable(p.remote_addr())),
+        }
     }
 
     /// Whether pairing over `conn` may go without pairing mode: it comes through a USB
@@ -201,11 +249,7 @@ impl Shared {
         if self.store.is_paired(&peer).unwrap_or(false) {
             return;
         }
-        let device = DiscoveredDevice { id: peer, name };
-        let is_new = lock(&self.discovered).insert(peer, device.clone()).as_ref() != Some(&device);
-        if is_new {
-            self.emit(NodeEvent::Discovered(device));
-        }
+        self.keep_discovered(DiscoveredDevice { id: peer, name });
     }
 
     /// Phone: a PC opened a tunnel into this phone; `from_adb` when its hello carried a

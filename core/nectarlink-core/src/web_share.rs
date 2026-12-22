@@ -8,7 +8,8 @@
 //! PR #745 were turned down for those). The link carries a random 128-bit
 //! token, every request without it gets a 404, peers outside this device's
 //! own networks are refused, and the share ends by itself after
-//! [`LIFETIME`] or when it's stopped. Transfers already running when the
+//! [`LIFETIME`] (later while someone is still sending files, up to
+//! [`MAX_LIFETIME`]) or when it's stopped. Transfers already running when the
 //! link ends are finished; stopping the share ends those too. It listens
 //! only on the addresses it shows, not on every interface.
 //!
@@ -48,6 +49,7 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 
+use crate::localsend::SourceLimit;
 use crate::transfer::{
     SPACE_MARGIN, create_web_share_part, free_space, is_real_dir, is_symlink_or_redirect_path,
     remove_empty_staging_sub_dir, safe_file_name, save_received, storable_name,
@@ -57,9 +59,16 @@ mod zip;
 
 /// How long a link works after it's made (or after [`WebShare::extend`]).
 pub const LIFETIME: Duration = Duration::from_secs(10 * 60);
+/// A browser that sends many files sends them one after another, each on its own
+/// connection: the link stays this long after the last one, so they all get through...
+const SENDING_GRACE: Duration = Duration::from_secs(3 * 60);
+/// ...but never longer than this after it was made (or extended).
+pub const MAX_LIFETIME: Duration = Duration::from_secs(60 * 60);
 
 /// Connections served at once; more wait in the OS's queue until one ends.
 const MAX_CONNECTIONS: usize = 32;
+/// Of those, how many one address may have: a browser opens six at most.
+const MAX_CONNECTIONS_PER_SOURCE: usize = 8;
 /// A request's line and headers; the page's requests are far smaller.
 const MAX_HEAD_BYTES: usize = 16 * 1024;
 /// How long a browser gets to send a request's head.
@@ -105,6 +114,8 @@ pub struct PageText {
     pub failed: String,
     /// Shown for a file the sharing device has no room for.
     pub no_room: String,
+    /// Shown while the page tries again after a request got no answer.
+    pub reconnecting: String,
     /// Shown when the link no longer answers.
     pub ended: String,
     /// The heading over text shared, such as "Text".
@@ -129,6 +140,7 @@ impl Default for PageText {
             sent: "Sent".into(),
             failed: "Didn't go through".into(),
             no_room: "Not enough room on this computer".into(),
+            reconnecting: "Reconnecting…".into(),
             ended: "This share has ended. Ask for a new QR code.".into(),
             text_heading: "Text".into(),
             copy: "Copy".into(),
@@ -321,6 +333,8 @@ struct Inner {
     receive_dir: Option<PathBuf>,
     staging_dir: PathBuf,
     own_nets: Vec<netdev::ipnet::IpNet>,
+    /// How many connections each address has open.
+    sources: Arc<SourceLimit>,
     state: Mutex<State>,
     notify: Notify,
     last_notify: Mutex<Instant>,
@@ -344,6 +358,8 @@ struct ZipCache {
 struct State {
     urls: Vec<String>,
     expires_at: Instant,
+    /// The latest that uploads can move `expires_at` to.
+    ends_by: Instant,
     files: Vec<OfferedFile>,
     next_file: u32,
     activity: VecDeque<Activity>,
@@ -361,6 +377,7 @@ impl State {
         Self {
             urls,
             expires_at,
+            ends_by: expires_at + (MAX_LIFETIME - LIFETIME),
             files: Vec::new(),
             next_file: 1,
             activity: VecDeque::new(),
@@ -369,6 +386,15 @@ impl State {
             received: 0,
             rejected: Vec::new(),
         }
+    }
+
+    /// Someone is sending files: the link stays a while for the next one.
+    fn keep_for_uploads(&mut self) {
+        self.expires_at = self.expires_at.max((Instant::now() + SENDING_GRACE).min(self.ends_by));
+    }
+
+    fn uploading(&self) -> bool {
+        self.activity.iter().any(|a| a.way == Way::FromBrowser && a.state == ActivityState::Running)
     }
 }
 
@@ -413,6 +439,7 @@ impl WebShare {
             receive_dir: config.receive_dir,
             staging_dir: config.staging_dir,
             own_nets,
+            sources: Arc::default(),
             state: Mutex::new(state),
             notify,
             last_notify: Mutex::new(Instant::now()),
@@ -476,6 +503,7 @@ impl WebShare {
         let mut state = self.inner.lock();
         if state.ended.is_none() {
             state.expires_at = Instant::now() + LIFETIME;
+            state.ends_by = Instant::now() + MAX_LIFETIME;
         }
         drop(state);
         self.inner.changed(true);
@@ -536,6 +564,9 @@ impl Inner {
     fn begin(&self, way: Way, name: &str, peer: IpAddr, total: u64) -> u64 {
         let id = self.next_activity.fetch_add(1, Ordering::Relaxed);
         let mut state = self.lock();
+        if way == Way::FromBrowser {
+            state.keep_for_uploads();
+        }
         state.activity.push_front(Activity {
             id,
             way,
@@ -568,7 +599,11 @@ impl Inner {
     }
 
     fn finish(&self, id: u64, ok: bool, saved: Option<PathBuf>) {
-        if let Some(a) = self.lock().activity.iter_mut().find(|a| a.id == id) {
+        let mut state = self.lock();
+        if state.activity.iter().any(|a| a.id == id && a.way == Way::FromBrowser) {
+            state.keep_for_uploads();
+        }
+        if let Some(a) = state.activity.iter_mut().find(|a| a.id == id) {
             // A stop already marked it failed.
             if a.state == ActivityState::Running {
                 a.state = if ok { ActivityState::Done } else { ActivityState::Failed };
@@ -578,6 +613,7 @@ impl Inner {
                 a.saved = saved;
             }
         }
+        drop(state);
         self.changed(true);
     }
 
@@ -916,8 +952,17 @@ async fn expire_when_due(inner: Arc<Inner>) {
             _ = inner.closed.cancelled() => return,
             _ = tokio::time::sleep_until(due.into()) => {}
         }
-        // Extended meanwhile: wait for the new time.
-        if Instant::now() >= inner.lock().expires_at {
+        // Extended meanwhile, or a file is on its way: wait for the new time.
+        let over = {
+            let mut state = inner.lock();
+            if state.uploading() {
+                state.keep_for_uploads();
+            }
+            Instant::now() >= state.expires_at
+        };
+        if !over {
+            inner.changed(true);
+        } else {
             inner.end(Ended::Expired);
             tracing::info!("share by QR code expired");
             return;
@@ -927,6 +972,7 @@ async fn expire_when_due(inner: Arc<Inner>) {
 
 mod serve;
 
+pub(crate) use serve::drop_unread;
 use serve::*;
 
 #[cfg(test)]

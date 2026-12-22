@@ -198,6 +198,11 @@ pub enum Event {
         id: String,
         on: bool,
     },
+    /// A paired device was found to have removed this one, or connected again after that.
+    RemovedByPeer {
+        id: String,
+        removed: bool,
+    },
     /// A paired PC's Deck layout arrived or changed (phones only).
     DeckLayout {
         id: String,
@@ -349,8 +354,14 @@ pub enum NectarlinkError {
     Unsupported,
     #[error("it no longer exists")]
     NotFound,
+    /// A LocalSend device that doesn't encrypt: the user has to agree first
+    /// (`localsend_allow_unencrypted`).
+    #[error("the device doesn't encrypt what you send")]
+    Unencrypted,
     #[error("too large to send")]
     TooLarge,
+    #[error("the other device is out of space")]
+    NoSpace,
     #[error("send queue is full ({kind:?}: requested={requested}, used={used}, limit={limit})")]
     QueueFull { kind: QueueFullKind, requested: u64, used: u64, limit: u64 },
     #[error("no pairing in progress")]
@@ -444,7 +455,9 @@ impl From<core::Error> for NectarlinkError {
             }
             core::Error::Unsupported => NectarlinkError::Unsupported,
             core::Error::NotFound => NectarlinkError::NotFound,
+            core::Error::Unencrypted => NectarlinkError::Unencrypted,
             core::Error::TooLarge => NectarlinkError::TooLarge,
+            core::Error::NoSpace => NectarlinkError::NoSpace,
             core::Error::QueueFull(err) => NectarlinkError::QueueFull {
                 kind: err.kind.into(),
                 requested: err.requested,

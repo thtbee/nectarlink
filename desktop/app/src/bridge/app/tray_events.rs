@@ -199,16 +199,25 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
             let _ = qt.queue(|object| object.quit_asked());
         }
         tray::TrayEvent::FindPhone => {
-            let phone = core_host::host().hub.read(|s| {
-                s.devices
-                    .iter()
-                    .find(|d| matches!(d.link, LinkState::Online { .. }))
-                    .or(s.devices.first())
-                    .map(|d| d.id)
+            let _ = qt.queue(|mut object| {
+                let current = (*object.current_device()).max(0) as usize;
+                let phone = core_host::host().hub.read(|s| {
+                    let selected = s.devices.get(current).map(|d| d.id);
+                    let only = || {
+                        let mut phones = s.devices.iter().filter(|d| !d.is_pc());
+                        phones.next().filter(|_| phones.next().is_none())
+                    };
+                    s.the_phone(selected.as_ref()).or_else(only).map(|d| d.id)
+                });
+                match phone {
+                    Some(phone) => ring_device(phone, true),
+                    // Which one isn't clear: Home has a Ring button for each.
+                    None => {
+                        object.as_mut().set_current_page(QString::from("home"));
+                        object.activate_requested();
+                    }
+                }
             });
-            if let Some(phone) = phone {
-                ring_device(phone, true);
-            }
         }
         tray::TrayEvent::Resumed => {
             tracing::info!("resumed from sleep; reconnecting");

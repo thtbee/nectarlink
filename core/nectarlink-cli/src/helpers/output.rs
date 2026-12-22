@@ -337,7 +337,7 @@ pub(crate) fn print_deck(layout: &nectarlink_core::DeckLayout, state: &nectarlin
     }
     for (idx, page) in layout.pages.iter().enumerate() {
         if idx > 0 {
-            say!();
+            println!();
         }
         say!("Page {}: {} [{}]", idx + 1, page.name, page.id);
         for tile in &page.tiles {

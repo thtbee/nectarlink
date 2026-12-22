@@ -330,7 +330,6 @@ mod built {
             duration_secs: 0,
             ref_id: None,
             clip_available: false,
-            image_data_url: None,
         }
     }
 

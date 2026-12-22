@@ -331,6 +331,11 @@ pub const MIRROR_VOLUME: &str = "mirror.volume";
 /// (`MirrorStart.window`). Sent by pc/windows. Needed by mirror.windows: desktop.
 pub const MIRROR_WINDOWS: &str = "mirror.windows";
 
+/// Tells two chats of one name apart: a phone gives each conversation's ID, and refuses a reply or
+/// button meant for another chat than its notification shows now. Sent by phone/android,
+/// pc/windows, pc/linux, pc/macos.
+pub const NOTIFY_CHAT_ID: &str = "notify.chat_id";
+
 /// Keeps the notifications of apps a PC hides, after `notify.hide`. Sent by phone/android,
 /// pc/windows, pc/linux, pc/macos.
 pub const NOTIFY_HIDE: &str = "notify.hide";
@@ -630,6 +635,7 @@ pub const ALL: &[&str] = &[
     MIRROR_VIRTUAL_DISPLAY,
     MIRROR_VOLUME,
     MIRROR_WINDOWS,
+    NOTIFY_CHAT_ID,
     NOTIFY_HIDE,
     NOTIFY_LIVE,
     NOTIFY_MIRROR,

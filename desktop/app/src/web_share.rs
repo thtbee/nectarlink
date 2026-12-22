@@ -73,6 +73,7 @@ fn page_text() -> PageText {
         sent: tr!("WebShare", "Sent"),
         failed: tr!("WebShare", "Didn't go through"),
         no_room: tr!("WebShare", "Not enough room on %1", name),
+        reconnecting: tr!("WebShare", "Reconnecting…"),
         ended: tr!("WebShare", "This share has ended. Ask for a new QR code."),
         text_heading: tr!("WebShare", "Text"),
         copy: tr!("WebShare", "Copy"),

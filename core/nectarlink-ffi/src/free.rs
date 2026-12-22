@@ -314,6 +314,35 @@ pub extern "system" fn Java_app_nectarlink_android_core_AndroidContext_nativeIns
     *installed = true;
 }
 
+/// What a sent or received file's timeline `detail` says, for the app to say it in its own
+/// language; `None` for one that isn't about files.
+#[uniffi::export]
+pub fn timeline_file_detail(detail: String) -> Option<TimelineFileDetail> {
+    let d = nectarlink_core::FileDetail::parse(&detail)?;
+    use nectarlink_core::FileDetailKind as K;
+    Some(TimelineFileDetail {
+        folder: d.what == K::Folder,
+        recording: d.what == K::Recording,
+        document: d.what == K::Document,
+        count: d.count,
+        partly_of: d.partly_of,
+        localsend: d.localsend,
+    })
+}
+
+/// See [`timeline_file_detail`]. With none of `folder`, `recording` and `document`: plain files.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct TimelineFileDetail {
+    pub folder: bool,
+    pub recording: bool,
+    pub document: bool,
+    /// How many files, or for a recording how many markers.
+    pub count: u32,
+    /// With only some of the files there: how many it was to be.
+    pub partly_of: Option<u32>,
+    pub localsend: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

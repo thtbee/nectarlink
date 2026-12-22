@@ -27,6 +27,8 @@ pub struct DeviceView {
     pub power: PowerLevel,
     /// Whether this PC reconnects to it by itself (`Node::set_reconnect`).
     pub reconnect: bool,
+    /// Whether it removed this PC over there (`PairedDevice::removed_by_peer`).
+    pub removed_by_peer: bool,
     /// What the phone last said about being near this PC (#862), while
     /// connected.
     pub proximity: Option<nectarlink_core::ProximityView>,
@@ -64,6 +66,7 @@ impl From<PairedDevice> for DeviceView {
             battery: None,
             power: PowerLevel::Basic,
             reconnect: d.reconnect,
+            removed_by_peer: d.removed_by_peer,
             proximity: None,
         }
     }

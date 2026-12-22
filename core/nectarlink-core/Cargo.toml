@@ -11,7 +11,8 @@ repository.workspace = true
 [dependencies]
 nectarlink-adb.workspace = true
 nectarlink-protocol.workspace = true
-iroh.workspace = true
+# unstable-custom-transports only opens the API for choosing a path (src/path_choice.rs).
+iroh = { workspace = true, features = ["unstable-custom-transports"] }
 iroh-relay = { version = "1.3", default-features = false }
 noq-proto.workspace = true
 iroh-mdns-address-lookup.workspace = true
@@ -72,7 +73,7 @@ perf-tests = []
 # release build. Pins a connection to the path it started on, so the two test
 # nodes on one machine stay on a USB or Bluetooth link instead of moving to the
 # direct path between them.
-test-support = ["iroh/unstable-custom-transports"]
+test-support = []
 # Plays a phone's sound sent as Opus (`mirror.audio.opus`, #1043). The desktop
 # app turns it on; a phone never decodes it, so its library goes without.
 opus = ["dep:opus", "dep:opusic-sys"]

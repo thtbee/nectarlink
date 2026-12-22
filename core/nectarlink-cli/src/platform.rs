@@ -507,7 +507,7 @@ impl Platform for TerminalPlatform {
         })
     }
     fn start_ringing(&self) {
-        say!("\x07🔔 Ringing! (stop it from the other device)");
+        println!("\x07🔔 Ringing! (stop it from the other device)");
     }
     fn stop_ringing(&self) {
         say!("🔕 Stopped ringing.");

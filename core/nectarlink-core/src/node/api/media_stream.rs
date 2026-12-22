@@ -108,7 +108,6 @@ impl Node {
         crate::pen::send(&self.shared, &session, samples)
     }
 
-    /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
     /// Asks a paired PC to play this phone's sound (#398); only one that
     /// offers `mirror.listen.ask`. The PC then starts it as usual.
     pub async fn ask_pc_for_phone_sound(&self, pc: DeviceId) -> Result<()> {
@@ -121,6 +120,7 @@ impl Node {
         Ok(())
     }
 
+    /// Sends a mirroring status to the viewer, by `code` (`mirror.notice`).
     pub async fn mirror_notice(&self, peer: DeviceId, mirroring: u32, code: &str) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::mirror::notice(&session, mirroring, code).await
@@ -147,7 +147,6 @@ impl Node {
         crate::mirror::displays(&self.shared, &session, want_previews).await
     }
 
-    /// The apps a phone can open in windows of their own (Elevated), by name.
     /// Asks a phone to uninstall `pkg` (D349); only one that offers
     /// `mirror.apps.uninstall`. `Ok` once the phone says it's gone.
     pub async fn uninstall_phone_app(&self, phone: DeviceId, pkg: String) -> Result<()> {
@@ -165,6 +164,7 @@ impl Node {
         Ok(())
     }
 
+    /// The apps a phone can open in windows of their own (Elevated), by name.
     pub async fn mirror_apps(&self, peer: DeviceId) -> Result<Vec<crate::PhoneApp>> {
         let session = self.connected(&peer)?;
         crate::mirror::apps(&self.shared, &session, false).await
@@ -333,8 +333,6 @@ impl Node {
 
     // ---- Phone as microphone (docs/protocol/mic.md) ----
 
-    /// Asks a paired phone to stream its microphone; the phone asks its
-    /// user. Sound then arrives through [`Platform::mic_sink`](crate::Platform::mic_sink).
     /// Asks `pc`, which this phone is plugged into over USB, to start this
     /// phone's Elevated helper from `apk` with `token` after running `grants`
     /// (`docs/protocol/elevated-usb.md`). Returns the helper's loopback port.
@@ -353,6 +351,8 @@ impl Node {
         .await
     }
 
+    /// Asks a paired phone to stream its microphone; the phone asks its
+    /// user. Sound then arrives through [`Platform::mic_sink`](crate::Platform::mic_sink).
     pub async fn mic_start(&self, peer: DeviceId) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::mic::start(&self.shared, &session).await

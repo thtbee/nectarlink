@@ -45,6 +45,75 @@ async fn reconnects_after_a_restart() {
     assert_ne!(second_session, first_session, "a new connection is a new session");
 }
 
+/// Removed on the phone while the PC was off: the PC keeps the device, says it was removed
+/// there and stops dialing, until they're paired again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_removed_this_one_is_not_dialed_any_more() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    pc.node.shutdown().await;
+    wait_for(&mut phone, "PC offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == pc_id => Some(()),
+        _ => None,
+    })
+    .await;
+    phone.node.unpair(pc_id).await.unwrap();
+
+    let TestDevice { node: old_node, dir, .. } = pc;
+    drop(old_node);
+    let mut pc = start_in(dir, "Desktop", DeviceKind::Desktop).await;
+    wait_for(&mut pc, "removed on the phone", |e| match e {
+        NodeEvent::RemovedByPeer { device, removed: true } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    let row = pc.node.paired_devices().unwrap();
+    assert!(row[0].removed_by_peer && row[0].reconnect, "kept, with its settings: {row:?}");
+    assert!(pc.node.peer_diagnostics(&phone_id).removed_by_peer);
+
+    pair_qr(&mut pc, &mut phone).await;
+    assert!(!pc.node.paired_devices().unwrap()[0].removed_by_peer, "paired again");
+}
+
+/// The connection is fine, but one side stopped reading its control stream (a platform
+/// call that never returns): every request ran out of time and the device stayed online.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_whose_messages_stopped_moving_is_replaced() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let first = pc.node.session_epoch(&phone_id).expect("connected");
+
+    let mut hold = pc.node.hold_at("reply:ok");
+    let ring = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("an answer nobody takes", hold.reached()).await;
+    let later: Vec<_> = (0..3)
+        .map(|_| {
+            let node = pc.node.clone();
+            tokio::spawn(async move { node.diag_ask(phone_id, false, false).await })
+        })
+        .collect();
+    for ask in later {
+        assert!(ask.await.unwrap().is_err(), "nothing is read any more");
+    }
+    tokio::time::timeout(Duration::from_secs(40), async {
+        while pc.node.session_epoch(&phone_id) == Some(first) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the stuck session is closed");
+    drop(hold);
+    assert!(ring.await.unwrap().is_err());
+    eventually("connected again", || pc.node.session_epoch(&phone_id).is_some_and(|e| e != first)).await;
+}
+
 /// "Stop reconnecting" (GitHub #48): the device disconnects and stays
 /// disconnected, though the other side keeps dialing, across a restart too,
 /// until it's turned back on.
@@ -618,8 +687,9 @@ async fn reconnect_times() {
 /// restarted PC's dial replaces that session when the duplicate tie-break
 /// lets it (`keeps_existing_session`): always from the lower ID, and from
 /// the higher only when the old session was its own dial. Pairing leaves the
-/// phone's dial, so with the higher ID the PC waits for the phone's idle
-/// timeout, then for its own backoff.
+/// phone's dial, so with the higher ID a session this young makes the PC wait for
+/// the phone's idle timeout, then for its own backoff
+/// ([`a_pc_whose_app_died_connects_again_at_once`] has the usual, older one).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: prints how long a PC takes to connect after its app died and restarted"]
 async fn a_pc_back_after_its_app_died_without_a_word() {
@@ -637,6 +707,15 @@ async fn a_pc_back_after_its_app_died_without_a_word() {
             spread(&times)
         );
     }
+}
+
+/// Once a session is older than any dial, a greeting from its own device replaces it,
+/// whichever of the two has the higher ID: the PC doesn't wait for the phone to notice
+/// that the old one is dead.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_whose_app_died_connects_again_at_once() {
+    let back = back_after_dying(true, Duration::from_secs(21)).await;
+    assert!(back < Duration::from_secs(8), "back after {back:?}");
 }
 
 /// One run of [`a_pc_back_after_its_app_died_without_a_word`]: from the

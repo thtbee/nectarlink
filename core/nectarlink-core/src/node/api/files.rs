@@ -272,7 +272,6 @@ impl Node {
         self.shared.localsend.bound_port()
     }
 
-    /// Returns the LocalSend peers currently discovered on the local network.
     /// LocalSend devices nearby, apart from paired devices that also answer
     /// LocalSend (a NectarLink phone does): those are reached as themselves.
     pub fn localsend_peers(&self) -> Vec<crate::LocalSendPeer> {
@@ -280,6 +279,14 @@ impl Node {
         let mut peers = self.shared.localsend.peers();
         peers.retain(|p| !paired.contains(&p.fingerprint.to_ascii_lowercase()));
         peers
+    }
+
+    /// The user agreed to send to a nearby LocalSend device that doesn't encrypt
+    /// ([`LocalSendPeer::protocol`](crate::LocalSendPeer::protocol) is `http`). It holds
+    /// for the next send to it at the address it has now, for a few minutes; without it a
+    /// send fails with [`Error::Unencrypted`].
+    pub fn localsend_allow_unencrypted(&self, id: DeviceId) {
+        self.shared.localsend.allow_unencrypted(&id);
     }
 
     /// How many paired devices answer LocalSend nearby and are left out of

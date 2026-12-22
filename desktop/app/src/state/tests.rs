@@ -23,6 +23,7 @@ fn paired(n: u8, at: i64) -> PairedDevice {
         link: LinkState::Offline { last_seen: None },
         can_wake: false,
         reconnect: true,
+        removed_by_peer: false,
     }
 }
 
@@ -43,6 +44,28 @@ fn pcs_are_told_from_phones_by_kind_then_os() {
     assert!(view(DeviceKind::Unknown, "linux").is_pc());
     assert!(!view(DeviceKind::Unknown, "android").is_pc());
     assert!(!view(DeviceKind::Unknown, "plan9").is_pc());
+}
+
+#[test]
+fn the_phone_is_never_another_pc_and_never_a_guess() {
+    let online = |n: u8, kind| {
+        let mut d = paired(n, 10);
+        d.info.kind = kind;
+        d.link = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 };
+        DeviceView::from(d)
+    };
+    let id = |n: u8| DeviceId([n; 32]);
+    let mut s = AppState {
+        devices: vec![online(1, DeviceKind::Desktop), online(2, DeviceKind::Phone)],
+        ..AppState::default()
+    };
+    let phone = |s: &AppState, selected: u8| s.the_phone(Some(&id(selected))).map(|d| d.id);
+    assert_eq!(phone(&s, 1), Some(id(2)), "a PC comes first, and is even selected");
+    s.devices.push(online(3, DeviceKind::Phone));
+    assert_eq!(phone(&s, 3), Some(id(3)));
+    assert_eq!(phone(&s, 1), None, "either of two");
+    s.devices[2].link = LinkState::Offline { last_seen: None };
+    assert_eq!(phone(&s, 3), Some(id(2)), "the selected one isn't connected");
 }
 
 #[test]
@@ -597,6 +620,33 @@ fn history_lasts_as_long_as_chosen() {
     assert_eq!(max_history_for(30), MAX_HISTORY_EVER);
     assert_eq!(valid_history_days(5), 1);
     assert_eq!(valid_history_days(30), 30);
+}
+
+#[test]
+fn a_kept_notification_has_no_one_time_code() {
+    let phone = DeviceId([1; 32]);
+    let mut s = AppState { history_enabled: true, ..AppState::default() };
+    let mut code = note("code", 10);
+    code.title = Some("Your verification code".into());
+    code.text = Some("482913 expires in 10 minutes".into());
+    code.actions = vec![nectarlink_core::NotificationAction {
+        id: "0".into(),
+        title: "Copy \"482913\"".into(),
+        reply: false,
+    }];
+    code.image = Some(vec![1]);
+    let mut plain = note("plain", 20);
+    plain.text = Some("See you at 1830".into());
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: vec![code, plain] });
+    assert!(s.notifications.iter().any(|n| n.notification.text.as_deref().unwrap().contains("482913")));
+    s.apply(&NodeEvent::NotificationsReset { device: phone, items: Vec::new() });
+
+    let kept = |key: &str| s.history.iter().find(|h| h.notification.key == key).unwrap().notification.clone();
+    let code = kept("code");
+    assert!(!serde_json::to_string(&code).unwrap().contains("482913"));
+    assert_eq!(code.text.as_deref(), Some("•••••• expires in 10 minutes"));
+    assert_eq!((code.sub, code.image), (None, None));
+    assert_eq!(kept("plain").text.as_deref(), Some("See you at 1830"));
 }
 
 #[test]

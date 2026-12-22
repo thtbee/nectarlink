@@ -56,6 +56,9 @@ pub struct PairedDevice {
     /// Whether this device reconnects to it by itself (see
     /// [`Node::set_reconnect`](crate::Node::set_reconnect)).
     pub reconnect: bool,
+    /// Whether it turned this device away because it was removed over there. Nothing
+    /// dials it then, until it's paired again or the user asks for a refresh.
+    pub removed_by_peer: bool,
 }
 
 /// A device found on the local network that could be paired with.
@@ -297,6 +300,12 @@ pub enum NodeEvent {
     ReconnectChanged {
         device: DeviceId,
         on: bool,
+    },
+    /// A paired device was found to have removed this one (`removed`), or it connected
+    /// again after that ([`PairedDevice::removed_by_peer`]).
+    RemovedByPeer {
+        device: DeviceId,
+        removed: bool,
     },
     /// A paired PC's Deck layout arrived or changed (`docs/protocol/deck.md`).
     DeckLayout {

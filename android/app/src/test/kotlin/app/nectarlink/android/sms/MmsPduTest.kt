@@ -209,6 +209,28 @@ class MmsPduTest {
         assertEquals("Family Chat", groupConv!!.title)
         assertTrue(groupConv.group)
         assertNull(groupConv.avatar)
+        assertFalse(groupConv.unnamed)
+    }
+
+    @Test
+    fun `a group without a name says its title is only a sender's`() {
+        val messages = listOf(NotificationChatMessage(sender = "Anna", text = "Hi", time = 1L))
+        val group = NotificationReader.buildConversation(null, "3 new messages", true, null, messages, "0|g-7")!!
+        assertEquals("Anna", group.title)
+        assertTrue(group.unnamed)
+        assertEquals("0|g-7", group.id)
+        val single = NotificationReader.buildConversation(null, null, false, null, messages)!!
+        assertFalse(single.unnamed)
+        assertNull(single.id)
+    }
+
+    @Test
+    fun `a chat's ID holds the Android user, so a cloned app has its own`() {
+        assertEquals("0|chat-1", NotificationReader.conversationId("0|com.chat|1|t|10001", "chat-1"))
+        assertEquals("10|chat-1", NotificationReader.conversationId("10|com.chat|1|t|1010001", "chat-1"))
+        assertNull(NotificationReader.conversationId("0|com.chat|1|t|10001", null))
+        assertNull(NotificationReader.conversationId("0|com.chat|1|t|10001", " "))
+        assertNull(NotificationReader.conversationId("0|com.chat|1|t|10001", "x".repeat(300)))
     }
 
     @Test

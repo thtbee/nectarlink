@@ -96,7 +96,7 @@ async fn the_pc_backs_up_texts_once_both_allow_it_and_keeps_each_once() {
         with_timeout("backup", backup::run(&pc.node, phone_id, &mut vault, |_| pages += 1)).await.unwrap();
     assert_eq!(report.added, Counts { sms: 250, mms: 1, calls: 0 });
     assert_eq!(report.skipped, vec![BackupSet::Calls], "the phone may not read its call log");
-    assert_eq!(report.unread, 0, "a part the phone can't read doesn't hold the message back");
+    assert_eq!(report.unread, 1, "a part the phone couldn't read is said, and doesn't hold the message back");
     assert!(report.failed.is_empty());
     assert!(pages >= 3, "{pages}");
     assert!(vault.last_backup().unwrap().is_some());
@@ -121,6 +121,24 @@ async fn the_pc_backs_up_texts_once_both_allow_it_and_keeps_each_once() {
     let again = with_timeout("again", backup::run(&pc.node, phone_id, &mut vault, |_| {})).await.unwrap();
     assert_eq!(again.added, Counts::default());
     assert_eq!(vault.counts().unwrap(), Counts { sms: 250, mms: 1, calls: 0 });
+    assert_eq!(again.unread, 1, "still not readable");
+
+    // The part can be read now (the phone was only busy): the next backup fills it in.
+    phone.platform.backup_part_back.store(true, std::sync::atomic::Ordering::Relaxed);
+    let filled = with_timeout("filled", backup::run(&pc.node, phone_id, &mut vault, |_| {})).await.unwrap();
+    assert_eq!((filled.added, filled.unread), (Counts::default(), 0));
+    assert_eq!(vault.part(&picture, 2).unwrap().as_deref(), Some(&b"\x89PNG"[..]));
+    let whole = |vault: &Vault| {
+        let mut whole = false;
+        vault
+            .for_each(BackupSet::Mms, |_, item| {
+                whole = item.parts[2].data;
+                Ok(())
+            })
+            .unwrap();
+        whole
+    };
+    assert!(whole(&vault));
 
     // Texts failing don't stop picture messages, and the last backup's time stays.
     phone.platform.backup_texts_fail.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -765,6 +783,8 @@ async fn messaging_style_notifications_populate_unified_chat_threads_and_reply()
     wa_note.when = now_ms - 60_000;
     wa_note.conversation = Some(NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Maya Lin".into(),
         group: false,
         avatar: Some(vec![0xff, 0xd8, 1, 2]),

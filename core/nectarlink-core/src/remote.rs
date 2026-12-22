@@ -132,9 +132,40 @@ pub(crate) struct RemoteState {
     /// Peers that already triggered the one-time prompt while `remote_input`
     /// was off.
     prompted: HashSet<DeviceId>,
+    /// How often each peer may still make this device do something its user notices.
+    noticed: HashMap<(DeviceId, Noticed), TokenBucket>,
+}
+
+/// Things a peer asks for that the user notices each time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Noticed {
+    /// A link opened in the browser.
+    Link,
+    /// A ring at full volume.
+    Ring,
+    /// A chat note.
+    Note,
+}
+
+impl Noticed {
+    /// How many at once, and how many a second after that. Far above what a person or a
+    /// send queue that was waiting asks for.
+    fn limit(self) -> (f64, f64) {
+        match self {
+            Noticed::Link => (30.0, 1.0),
+            Noticed::Ring => (10.0, 0.1),
+            Noticed::Note => (60.0, 1.0),
+        }
+    }
 }
 
 impl RemoteState {
+    /// Whether `peer` may ask for `what` once more now.
+    pub fn allow_noticed(&mut self, peer: DeviceId, what: Noticed, now: Instant) -> bool {
+        let (burst, rate) = what.limit();
+        self.noticed.entry((peer, what)).or_insert_with(|| TokenBucket::new(burst, rate, now)).take(now)
+    }
+
     pub fn allow_datagram(&mut self, peer: DeviceId, now: Instant) -> bool {
         self.peers.entry(peer).or_insert_with(|| PeerLimiter::new(now)).datagram.take(now)
     }
@@ -152,6 +183,7 @@ impl RemoteState {
     pub fn remove_peer(&mut self, peer: &DeviceId) {
         self.peers.remove(peer);
         self.prompted.remove(peer);
+        self.noticed.retain(|(p, _), _| p != peer);
     }
 }
 
@@ -513,6 +545,19 @@ mod tests {
         let later = start + Duration::from_millis(100);
         assert!(b.take(later));
         assert!(!b.take(later));
+    }
+
+    #[test]
+    fn each_kind_of_ask_has_its_own_limit_for_each_peer() {
+        let start = Instant::now();
+        let (a, b) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut state = RemoteState::default();
+        let mut links =
+            |peer, now| (0..100).filter(|_| state.allow_noticed(peer, Noticed::Link, now)).count();
+        assert_eq!(links(a, start), 30);
+        assert_eq!(links(a, start + Duration::from_secs(4)), 4, "one a second after that");
+        assert_eq!(links(b, start), 30);
+        assert!(state.allow_noticed(a, Noticed::Ring, start));
     }
 
     #[test]

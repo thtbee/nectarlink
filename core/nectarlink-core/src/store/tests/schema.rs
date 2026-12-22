@@ -36,6 +36,7 @@ fn migrates_from_every_historical_schema_version_v1_through_v6_to_v7() {
     for start_version in 1..=6usize {
         let conn = Connection::open_in_memory().unwrap();
         conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        register_functions(&conn).unwrap();
         for sql in &MIGRATIONS[..start_version] {
             conn.execute_batch(sql).unwrap();
         }
@@ -204,6 +205,8 @@ fn migrates_from_every_historical_schema_version_v1_through_v6_to_v7() {
             live: None,
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: "Sam".into(),
                 group: false,
                 avatar: None,
@@ -241,6 +244,7 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
     for start_version in 7..MIGRATIONS.len() {
         let conn = Connection::open_in_memory().unwrap();
         conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        register_functions(&conn).unwrap();
         for sql in &MIGRATIONS[..start_version] {
             conn.execute_batch(sql).unwrap();
         }
@@ -426,8 +430,9 @@ fn migrates_from_every_schema_version_v7_onward_keeping_its_data() {
             "{from}"
         );
         assert_eq!(rec.power, PowerLevel::Assist, "{from}");
-        // Paired before 0.1.7: its install ID says nothing, so it isn't kept.
-        assert_eq!(rec.info.install_id, None, "{from}");
+        // Kept before v14, its install ID said nothing, so it isn't kept.
+        let kept = (start_version >= 14).then_some(install);
+        assert_eq!(rec.info.install_id.as_deref(), kept, "{from}");
         let toggles = store.toggles(&peer).unwrap();
         assert_eq!((toggles.get("clipboard"), toggles.get("files")), (Some(&false), Some(&true)), "{from}");
 
@@ -691,4 +696,19 @@ fn failed_peer_cleanup_rolls_back_without_deleting_stale_peer() {
             Ok(())
         })
         .unwrap();
+}
+
+#[test]
+fn the_database_gets_smaller_once_most_of_it_is_unused() {
+    let dir = tempfile::tempdir().unwrap();
+    let size = || std::fs::metadata(dir.path().join(FILE_NAME)).unwrap().len();
+    {
+        let store = Store::open(dir.path()).unwrap();
+        store.with(|c| c.execute("INSERT INTO meta VALUES ('big', hex(zeroblob(12000000)))", [])).unwrap();
+        store.with(|c| c.execute("DELETE FROM meta WHERE key = 'big'", [])).unwrap();
+        store.with(|c| c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")).unwrap();
+    }
+    assert!(size() > 20_000_000);
+    drop(Store::open(dir.path()).unwrap());
+    assert!(size() < 2_000_000);
 }

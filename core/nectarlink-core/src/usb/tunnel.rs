@@ -183,8 +183,8 @@ pub(super) fn bind_phone_listener(preferred_port: u16) -> Option<std::net::TcpLi
 /// Maximum concurrent accepted connections on the phone loopback listener.
 const MAX_PHONE_LISTENER_CONNECTIONS: usize = 16;
 
-/// Starts the phone-side loopback TCP listener (`127.0.0.1:<preferred_port>`,
-/// falling back to an ephemeral port if busy). Returns the bound TCP port.
+/// Starts the phone-side loopback TCP listener (`127.0.0.1:<preferred_port>`, or the
+/// next free one of its range). Returns the bound TCP port.
 pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) -> Option<u16> {
     let std_listener = bind_phone_listener(preferred_port)?;
     std_listener.set_nonblocking(true).ok()?;
@@ -257,7 +257,7 @@ pub(crate) fn start_phone_listener(shared: &Arc<Shared>, preferred_port: u16) ->
                 }
 
                 let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
-                relay_tcp_udp(stream, udp, default_target, tunnel_cancel).await;
+                relay_tcp_udp(&node, stream, udp, default_target, tunnel_cancel).await;
 
                 node.on_usb_tunnel_disconnected(pc_id, bridge_addr).await;
             });
@@ -303,7 +303,7 @@ pub(crate) async fn connect_usb_tunnel(
     let relay_cancel = tunnel_cancel.clone();
     let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
     tokio::spawn(async move {
-        relay_tcp_udp(stream, udp, default_target, relay_cancel).await;
+        relay_tcp_udp(&node, stream, udp, default_target, relay_cancel).await;
         node.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
     });
 
@@ -323,12 +323,12 @@ pub(crate) async fn connect_usb_tunnel(
 
 pub(super) async fn wait_retry_or_poke(
     cancel: &CancellationToken,
-    poke: &tokio::sync::Notify,
+    poked: &mut tokio::sync::watch::Receiver<u64>,
     delay: Duration,
 ) -> bool {
     tokio::select! {
         _ = cancel.cancelled() => false,
-        _ = poke.notified() => true,
+        _ = poked.changed() => true,
         _ = tokio::time::sleep(delay) => true,
     }
 }
@@ -453,7 +453,7 @@ pub(super) async fn run_forwarded_session(
     }
 
     let default_target = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), iroh_port);
-    relay_tcp_udp(stream, udp, default_target, tunnel_cancel).await;
+    relay_tcp_udp(shared, stream, udp, default_target, tunnel_cancel).await;
 
     target.profiles.lock().unwrap_or_else(|e| e.into_inner()).paired.remove(&target.phone_port);
     shared.on_usb_tunnel_disconnected(phone_id, bridge_addr).await;
@@ -462,23 +462,28 @@ pub(super) async fn run_forwarded_session(
 
 /// Bridges UDP datagrams on `udp` to length-prefixed frames (`u16` big-endian)
 /// on `stream`. Pre-initializes the local UDP peer target to `default_target`
-/// (`127.0.0.1:<iroh_port>`) and updates it whenever a local UDP datagram
-/// arrives.
+/// (`127.0.0.1:<iroh_port>`) and updates it whenever a datagram arrives from a
+/// local port that may use the tunnel ([`Shared::may_use_tunnel`]).
 pub(crate) async fn relay_tcp_udp(
+    shared: &Arc<Shared>,
     stream: TcpStream,
     udp: UdpSocket,
     default_target: SocketAddr,
     cancel: CancellationToken,
 ) {
-    relay_until_silent(stream, udp, default_target, cancel, TUNNEL_SILENCE_LIMIT).await;
+    let shared = shared.clone();
+    let known = move |from: SocketAddr| from.ip().is_loopback() && shared.may_use_tunnel(from.port());
+    relay_until_silent(stream, udp, default_target, known, cancel, TUNNEL_SILENCE_LIMIT).await;
 }
 
 /// [`relay_tcp_udp`] that also returns once frames have been sent for
-/// `silence_limit` without any coming back.
+/// `silence_limit` without any coming back. Datagrams from a sender that isn't `known`
+/// are dropped, and answers never go to it.
 pub(super) async fn relay_until_silent(
     stream: TcpStream,
     udp: UdpSocket,
     default_target: SocketAddr,
+    known: impl Fn(SocketAddr) -> bool + Send,
     cancel: CancellationToken,
     silence_limit: Duration,
 ) {
@@ -500,8 +505,21 @@ pub(super) async fn relay_until_silent(
         // another in a single write: one write per batch, where a length and a
         // datagram written apart made two (and two TCP segments, with Nagle off).
         let mut batch = vec![0u8; RELAY_BATCH_BYTES];
+        // The last sender that was found to be known, so a stream of its datagrams is
+        // looked at once.
+        let mut trusted = default_target;
+        let mut accepts = move |from: SocketAddr| {
+            if from != trusted {
+                if !known(from) {
+                    return false;
+                }
+                trusted = from;
+            }
+            true
+        };
         loop {
             let (n, mut from) = match udp_recv.recv_from(&mut batch[2..FRAME_ROOM]).await {
+                Ok((_, from)) if !accepts(from) => continue,
                 Ok(got) => got,
                 Err(e) if reports_a_closed_port(&e) => continue,
                 Err(e) => return Err(e),
@@ -515,6 +533,7 @@ pub(super) async fn relay_until_silent(
             while batch.len() - len >= FRAME_ROOM {
                 match udp_recv.try_recv_from(&mut batch[len + 2..len + FRAME_ROOM]) {
                     Ok((0, _)) => {}
+                    Ok((_, at)) if !accepts(at) => {}
                     Ok((n, at)) => {
                         batch[len..len + 2].copy_from_slice(&(n as u16).to_be_bytes());
                         len += 2 + n;

@@ -25,8 +25,14 @@ impl Node {
         };
         #[cfg(target_os = "linux")]
         let proxy = relay_connector.as_ref().map(|route| route.url());
-        if let Err(e) = store.seal_queue_with(protector.clone()) {
+        let data_key =
+            Arc::new(crate::data_key::DataKey::new(&config.data_dir, "send_queue.key", protector.clone()));
+        if let Err(e) = store.seal_queue_with(data_key) {
             tracing::warn!(error = %e, "can't seal the send queue");
+        }
+        let key = blake3::derive_key("nectarlink deleted chat messages v1", &secret.to_bytes());
+        if let Err(e) = store.key_deleted_chats(key) {
+            tracing::warn!(error = %e, "can't clear the text of deleted chat messages");
         }
         let _ = store.reset_interrupted_sending();
         let _ = store.expire_stale_queue_items(crate::now_unix_ms());
@@ -60,6 +66,7 @@ impl Node {
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
+        let path_choice = crate::path_choice::PathChoice::new(config.usb_only);
         // Right after a restart the previous process may still be letting go
         // of the ports, so try them for a moment before taking others.
         let mut bound = bind_endpoint(
@@ -68,6 +75,7 @@ impl Node {
             wanted,
             relay_map.clone(),
             proxy,
+            &path_choice,
             #[cfg(feature = "test-support")]
             pin_first_path.clone(),
         )
@@ -83,6 +91,7 @@ impl Node {
                 wanted,
                 relay_map.clone(),
                 proxy,
+                &path_choice,
                 #[cfg(feature = "test-support")]
                 pin_first_path.clone(),
             )
@@ -98,6 +107,7 @@ impl Node {
                     None,
                     relay_map.clone(),
                     proxy,
+                    &path_choice,
                     #[cfg(feature = "test-support")]
                     pin_first_path.clone(),
                 )
@@ -106,10 +116,13 @@ impl Node {
             Err(e) => return Err(e),
         };
         if config.port == 0
-            && let Some(bound) = Ports::of(&endpoint.bound_sockets())
-            && Some(bound) != saved
+            && let Some(mut bound) = Ports::of(&endpoint.bound_sockets())
         {
-            bound.save(&config.data_dir);
+            // A start without mobile data doesn't bind IPv6: its port is for the next one.
+            bound.v6 = bound.v6.or(saved.and_then(|s| s.v6));
+            if Some(bound) != saved {
+                bound.save(&config.data_dir);
+            }
         }
         let id = crate::device_id(&endpoint.id());
 
@@ -158,11 +171,12 @@ impl Node {
             incoming_turns: Mutex::new(HashMap::new()),
             dial_failures: Mutex::new(HashMap::new()),
             declined_by_peer: Mutex::new(std::collections::HashSet::new()),
+            removed_by_peer: Mutex::new(HashMap::new()),
             handshakes: Mutex::new(HashMap::new()),
             matrices: Mutex::new(HashMap::new()),
             peer_allows: Mutex::new(HashMap::new()),
             away_mode: std::sync::atomic::AtomicBool::new(config.away_mode),
-            usb_only: std::sync::atomic::AtomicBool::new(config.usb_only),
+            usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
             local_nets: Default::default(),
@@ -175,7 +189,6 @@ impl Node {
             memory,
             pkarr: Mutex::new(None),
             notifications: Feed::default(),
-            notification_history: Mutex::new(Vec::new()),
             players: Default::default(),
             rings: Default::default(),
             calls: Default::default(),
@@ -212,7 +225,7 @@ impl Node {
             private_clip_lifetime: config.private_clip_lifetime,
             localsend,
             usb_listener_port: std::sync::atomic::AtomicU16::new(0),
-            usb_bridge_ports: Arc::new(Mutex::new(HashMap::new())),
+            usb_bridge_ports: path_choice.tunnels,
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
             bt_bridge_ports: Arc::new(Mutex::new(std::collections::HashSet::new())),
@@ -224,7 +237,9 @@ impl Node {
             usb_manual_pair: Mutex::new(std::collections::HashSet::new()),
             usb_nonces: crate::usb::UsbNonces::default(),
             usb_adb_ports: Mutex::new(std::collections::HashSet::new()),
-            usb_poke: Arc::new(Notify::new()),
+            usb_poke: Arc::new(tokio::sync::watch::Sender::new(0)),
+            usb_forwards: Mutex::default(),
+            usb_probe_ports: Mutex::default(),
             queue_notify: Arc::new(Notify::new()),
             offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64::new(
                 crate::OfflineClipboardExpiry::DEFAULT_MS,
@@ -325,6 +340,7 @@ impl Node {
         let router = Router::builder(endpoint)
             .accept(ALPN_SESSION, SessionProtocol(Arc::downgrade(&shared)))
             .accept(ALPN_PAIR, PairProtocol(Arc::downgrade(&shared)))
+            .incoming_filter(incoming_filter(Arc::downgrade(&shared)))
             .spawn();
 
         if let Some(preferred_port) = config.usb_port {
@@ -598,6 +614,7 @@ impl Node {
         self.stop_ringing().await;
         crate::elevated_usb::stop_all(&self.shared);
         self.shared.localsend.stop(&self.shared);
+        crate::usb::remove_forwards(&self.shared).await;
         let sessions: Vec<_> = lock(&self.shared.sessions).drain().map(|(_, s)| s).collect();
         for session in sessions {
             session.close(CLOSE_NORMAL, SHUTTING_DOWN);
@@ -689,4 +706,19 @@ impl Node {
     pub fn bluetooth_wanted(&self) -> Vec<(DeviceId, String)> {
         crate::bluetooth::wanted(&self.shared)
     }
+}
+
+/// Leaves a connection alone that [`Shared::waits_for_the_cable`].
+fn incoming_filter(shared: Weak<Shared>) -> iroh::protocol::IncomingFilter {
+    use iroh::{endpoint::IncomingAddr, protocol::IncomingFilterOutcome};
+    Arc::new(move |incoming| {
+        let addr = match incoming.remote_addr() {
+            IncomingAddr::Ip(addr) => Some(addr),
+            _ => None,
+        };
+        match shared.upgrade() {
+            Some(shared) if shared.waits_for_the_cable(addr) => IncomingFilterOutcome::Ignore,
+            _ => IncomingFilterOutcome::Accept,
+        }
+    })
 }

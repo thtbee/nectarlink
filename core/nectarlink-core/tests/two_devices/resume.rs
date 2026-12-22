@@ -308,3 +308,40 @@ async fn an_incoming_row_ends_on_cancel_once_the_sender_is_gone() {
 
     phone.node.shutdown().await;
 }
+
+/// A pause that lands after the receiver saved everything, but before its sender
+/// heard so: resuming only confirms it, and nothing is sent or saved again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pause_just_as_a_transfer_ends_does_not_send_it_twice() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+    let files = vec![
+        outgoing(src.path(), "one.bin", &data(3 * 1024 * 1024, 5)),
+        outgoing(src.path(), "two.bin", &data(4096, 6)),
+    ];
+
+    let mut hold = phone.node.hold_at("files.saved");
+    let id = pc.node.send_files(phone_id, files).await.unwrap();
+    with_timeout("saved", hold.reached()).await;
+    pc.node.pause_transfer(&id);
+    wait_transfer(&mut pc, &id, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    hold.release();
+    let received = wait_transfer(&mut phone, &id, "received", saved).await;
+    assert_eq!(received.len(), 2);
+
+    pc.node.resume_transfer(&id);
+    wait_transfer(&mut pc, &id, "sent", saved).await;
+    let mut names: Vec<String> = std::fs::read_dir(received[0].parent().unwrap())
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".bin"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["one.bin", "two.bin"], "nothing was saved a second time");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

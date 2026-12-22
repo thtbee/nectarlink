@@ -19,6 +19,7 @@ pub mod clipboard_history;
 mod config;
 mod contacts;
 pub mod continuity_camera;
+mod data_key;
 pub mod deck;
 pub mod diag;
 mod diag_ask;
@@ -43,6 +44,7 @@ mod notifications;
 pub mod otp;
 mod pairing;
 pub mod palette;
+mod path_choice;
 mod pen;
 mod photos;
 mod pkarr;
@@ -224,7 +226,9 @@ pub use nectarlink_protocol::{
     pairing::PairingUri,
 };
 pub use node::{DataRetentionCounts, Node, PeerDiagnostics, PeerPermissions};
-pub use notifications::{NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW};
+pub use notifications::{
+    CHAT_ID as NOTIFY_CHAT_ID, NotificationError, SAME_PICTURES as NOTIFY_SAME_PICTURES, SHOW as NOTIFY_SHOW,
+};
 pub use palette::{
     ACHROMATIC_SEED_RGB, MAX_SAMPLE_SIDE, Palette as ThemePaletteMap, RolePalette, ThemeScheme,
     achromatic_scheme, downsample_rgb, downsample_rgba, extract_artwork_scheme_rgb,
@@ -257,9 +261,9 @@ pub use store::{
     QueuedFileSpec, chat_thread_id, file_mtime_ms,
 };
 pub use timeline::{
-    DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT,
-    MAX_TIMELINE_PAGE_LIMIT, SessionKind, TimelineEntry, TimelineKind, TimelinePage, TimelineQuery,
-    TimelineRetention, format_clip_display,
+    DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT, FileDetail,
+    FileDetailKind, MAX_TIMELINE_PAGE_LIMIT, SessionKind, TimelineEntry, TimelineKind, TimelinePage,
+    TimelineQuery, TimelineRetention, format_clip_display,
 };
 pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{

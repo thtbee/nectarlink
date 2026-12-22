@@ -21,12 +21,19 @@ pub mod elevated {
 
 /// Body of `elevated.usb.start`: start the helper from `apk` with `token`,
 /// after running `grants` (each one of the phone's own, see [`is_valid_grant`]).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ElevatedUsbStart {
     pub apk: String,
     pub token: String,
     #[serde(default)]
     pub grants: Vec<String>,
+}
+
+/// Never prints the token.
+impl std::fmt::Debug for ElevatedUsbStart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ElevatedUsbStart").field("apk", &self.apk).field("grants", &self.grants).finish()
+    }
 }
 
 impl ElevatedUsbStart {

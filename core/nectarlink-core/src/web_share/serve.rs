@@ -28,11 +28,14 @@ pub(super) async fn accept_loop(inner: Arc<Inner>, listener: TcpListener, slots:
         if !inner.admits(peer.ip()) {
             continue;
         }
+        // One device can't take every place, whether or not it has the link.
+        let source = inner.sources.try_take(peer.ip(), MAX_CONNECTIONS_PER_SOURCE, MAX_CONNECTIONS);
+        let Some(source) = source else { continue };
         let _ = stream.set_nodelay(true);
         let inner = inner.clone();
         tokio::spawn(async move {
             serve_until_stopped(inner, stream, peer.ip()).await;
-            drop(permit);
+            drop((permit, source));
         });
     }
 }
@@ -171,7 +174,7 @@ pub(super) async fn serve(inner: &Inner, mut stream: TcpStream, peer: IpAddr) {
         }
         Route::File(id) => match inner.file(id) {
             Some(file) if file.kind == OfferedKind::File => {
-                send_file(inner, &mut stream, peer, &file, head_only).await
+                send_file(inner, &mut stream, peer, &file, &head, head_only).await
             }
             Some(folder) if matches!(folder.kind, OfferedKind::Folder { .. }) => {
                 send_folder(inner, &mut stream, peer, &folder, head_only).await
@@ -292,24 +295,37 @@ async fn send_file(
     stream: &mut TcpStream,
     peer: IpAddr,
     file: &OfferedFile,
+    request: &Head,
     head_only: bool,
 ) -> std::io::Result<()> {
     let opened = File::open(&file.path).await;
-    let size = match &opened {
-        Ok(f) => f.metadata().await.map(|m| m.len()).ok(),
+    let meta = match &opened {
+        Ok(f) => f.metadata().await.ok(),
         Err(_) => None,
     };
-    let (Ok(mut source), Some(size)) = (opened, size) else {
+    let (Ok(mut source), Some(meta)) = (opened, meta) else {
         return respond(stream, 410, "Gone", "text/plain", &[], b"", head_only).await;
     };
+    let whole = meta.len();
     let disposition = content_disposition(&file.name);
-    let head = response_head(
-        200,
-        "OK",
-        "application/octet-stream",
-        size,
-        &[("Content-Disposition", disposition.as_str())],
-    );
+    // What a browser needs to go on with a download that was cut off.
+    let etag = etag(&meta);
+    let from = resume_at(&request.headers, whole, &etag).unwrap_or(0);
+    let size = whole - from;
+    let range = format!("bytes {from}-{}/{whole}", whole.saturating_sub(1));
+    let mut extra = vec![
+        ("Content-Disposition", disposition.as_str()),
+        ("Accept-Ranges", "bytes"),
+        ("ETag", etag.as_str()),
+    ];
+    let (code, reason) = if from > 0 {
+        extra.push(("Content-Range", range.as_str()));
+        tokio::io::AsyncSeekExt::seek(&mut source, std::io::SeekFrom::Start(from)).await?;
+        (206, "Partial Content")
+    } else {
+        (200, "OK")
+    };
+    let head = response_head(code, reason, "application/octet-stream", size, &extra);
     tokio::time::timeout(STALL_TIMEOUT, stream.write_all(head.as_bytes()))
         .await
         .map_err(|_| std::io::Error::from(ErrorKind::TimedOut))??;
@@ -321,6 +337,20 @@ async fn send_file(
     let ok = sent.is_ok();
     inner.finish(id, ok, None);
     sent
+}
+
+/// What tells this version of a file from another: its size and when it was changed.
+fn etag(meta: &std::fs::Metadata) -> String {
+    let changed = meta.modified().ok().and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok());
+    format!("\"{:x}-{:x}\"", meta.len(), changed.unwrap_or_default().as_nanos())
+}
+
+/// Where a download goes on (`Range: bytes=<from>-`), if the browser has the first part of
+/// this very version of the file. Any other range gets the whole file, as HTTP allows.
+pub(super) fn resume_at(headers: &HashMap<String, String>, size: u64, etag: &str) -> Option<u64> {
+    let from = headers.get("range")?.strip_prefix("bytes=")?.strip_suffix('-')?.trim().parse::<u64>().ok()?;
+    let same = headers.get("if-range").is_none_or(|had| had == etag);
+    (same && from > 0 && from < size).then_some(from)
 }
 
 /// Sends a folder as one ZIP file, laid out first so its length is known.
@@ -420,6 +450,35 @@ pub(super) fn same_origin(headers: &HashMap<String, String>) -> bool {
     }
 }
 
+/// Turns an upload away. Its body is read and dropped for a moment: closed with unread
+/// bytes, the system resets the connection, and the browser reports a network error
+/// instead of this answer.
+async fn refuse(stream: &mut TcpStream, code: u16, reason: &str) -> std::io::Result<()> {
+    respond(stream, code, reason, "text/plain", &[], b"", false).await?;
+    drop_unread(stream).await;
+    Ok(())
+}
+
+/// Ends the sending side, then reads what the other side still sends, for up to a second
+/// or [`DROPPED_BYTES`].
+pub(crate) async fn drop_unread<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S) {
+    let _ = stream.shutdown().await;
+    let _ = tokio::time::timeout(Duration::from_secs(1), async {
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut left = DROPPED_BYTES;
+        while left > 0 {
+            match stream.read(&mut buf).await {
+                Ok(n) if n > 0 => left = left.saturating_sub(n),
+                _ => return,
+            }
+        }
+    })
+    .await;
+}
+
+/// The most [`drop_unread`] reads.
+const DROPPED_BYTES: usize = 16 * 1024 * 1024;
+
 async fn receive_file(
     inner: &Inner,
     stream: &mut TcpStream,
@@ -428,24 +487,24 @@ async fn receive_file(
     name: &str,
 ) -> std::io::Result<()> {
     let Some(dir) = inner.receive_dir.clone() else {
-        return respond(stream, 403, "Forbidden", "text/plain", &[], b"", false).await;
+        return refuse(stream, 403, "Forbidden").await;
     };
     if !same_origin(&head.headers) {
-        return respond(stream, 403, "Forbidden", "text/plain", &[], b"", false).await;
+        return refuse(stream, 403, "Forbidden").await;
     }
     if head.headers.contains_key("transfer-encoding") {
-        return respond(stream, 411, "Length Required", "text/plain", &[], b"", false).await;
+        return refuse(stream, 411, "Length Required").await;
     }
     let Some(len) = head.headers.get("content-length").and_then(|v| v.parse::<u64>().ok()) else {
-        return respond(stream, 411, "Length Required", "text/plain", &[], b"", false).await;
+        return refuse(stream, 411, "Length Required").await;
     };
     let reservation = match inner.reserve(&dir, len).await {
         Ok(reservation) => reservation,
         Err(Refused::TooBig) => {
-            return respond(stream, 413, "Content Too Large", "text/plain", &[], b"", false).await;
+            return refuse(stream, 413, "Content Too Large").await;
         }
         Err(Refused::NoRoom) => {
-            return respond(stream, 507, "Insufficient Storage", "text/plain", &[], b"", false).await;
+            return refuse(stream, 507, "Insufficient Storage").await;
         }
     };
     let name = storable_name(&safe_file_name(name));

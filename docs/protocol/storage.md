@@ -55,7 +55,7 @@ phone's shared storage root:
   drive as a folder, named as the phone names it (`"SD card"`, numbered if a
   folder in internal storage has that name). Paths under it are on that
   volume, with the same rules; the folder itself can't be renamed or deleted,
-  and a rename between volumes is refused (`FAILED`), so the PC copies instead.
+  and a rename between volumes is refused (`INTERNAL`), so the PC copies instead.
 
 ## 3. Control-stream messages
 
@@ -93,7 +93,7 @@ has, until `more` is absent or false. A device from before paging ignores
 it always did; a requester from before paging reads the first page.
 
 Errors: `NOT_FOUND` if `path` does not exist or is not a directory; `DENIED` if
-`storage` is off or permission is not granted; `INVALID` if `path` is malformed.
+`storage` is off or permission is not granted; `BAD_MESSAGE` if `path` is malformed.
 
 ### 3.2 `storage.mkdir`
 
@@ -124,8 +124,9 @@ folder with what's in it, so the requester lists the folder first.
 
 ### 3.5 `storage.changed`
 
-Sent (debounced) by the phone to connected PCs that have listed `path` when
-files or subfolders inside `path` change on the phone. Not answered.
+Sent by the phone to connected PCs that have listed `path` when files or
+subfolders inside `path` change on the phone: at once, and when more changes
+follow within 250 ms, once more at the end of that time. Not answered.
 
 ### 3.6 `storage.thumb`
 
@@ -141,7 +142,7 @@ the same per-peer storage RPC budget (`MAX_STORAGE_RPCS`).
 Errors: `NOT_FOUND` if `path` does not exist or no thumbnail could be generated;
 `UNSUPPORTED` if `path` is not a photo or video extension or the phone does not
 offer `storage.thumb`; `DENIED` if `storage` is off, permission is not granted,
-or `path` escapes the shared root; `INVALID` if `path` is malformed.
+or `path` escapes the shared root; `BAD_MESSAGE` if `path` is malformed.
 
 ## 4. Stream operations (`svc = "storage"`, `v = 1`)
 
@@ -160,7 +161,7 @@ phone -> PC:  <length raw bytes, then FIN>
 Reads `length` bytes (or until EOF when `length` is omitted) starting at byte
 `offset`. The phone replies with `storage.read.meta` giving the total file
 `size`, `modified` time (Unix ms), and the exact `length` of raw bytes that
-follow on the stream, or an `error` frame (`NOT_FOUND`, `DENIED`, `INVALID`)
+follow on the stream, or an `error` frame (`NOT_FOUND`, `DENIED`, `BAD_MESSAGE`)
 before any raw bytes.
 
 A read that can't go on to its end (the file got shorter, or access was taken

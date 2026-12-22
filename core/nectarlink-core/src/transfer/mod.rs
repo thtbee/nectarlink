@@ -17,7 +17,7 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
         ErrorBody, FileEntry, FilesAccept, FilesControl, FilesOffer, StreamHeader, clip, files,
-        is_valid_file_name, is_valid_folder, mirror, types,
+        is_direction_mark, is_valid_file_name, is_valid_folder, mirror, types,
     },
     read_frame, write_frame,
 };
@@ -32,14 +32,29 @@ pub(crate) const RECORDINGS_TOGGLE: &str = "recordings";
 
 /// How long a sender keeps trying to reach the device before giving up.
 const RETRY_FOR: Duration = Duration::from_secs(10 * 60);
-/// Waiting for the other side's answer or confirmation.
+/// How long an asked-for transfer keeps its mark as a photo or a quiet one. The phone
+/// may read many videos before it starts, and the transfer can be interrupted.
+const MARKED_FOR: Duration = Duration::from_secs(24 * 60 * 60);
+/// Waiting for a stream's first messages, which are sent at once.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// The longest wait for the receiver's answer or confirmation. It checks and saves the
+/// files first, which takes minutes for many gigabytes on a slow drive; a receiver
+/// that's gone ends the wait with the connection.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+/// A received file at least this big gets a note that its digest was checked, so a
+/// resumed transfer doesn't read it again to find out.
+const NOTE_CHECKED_MIN: u64 = 1024 * 1024;
 /// Progress events, at most this often per transfer.
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
-/// Queue progress updates and `QueueChanged` events, at most this often per transfer.
+/// The queue's own copy of the progress is written at most this often per transfer.
 const QUEUE_PROGRESS_EVERY: Duration = Duration::from_millis(1000);
-/// Partly received files are kept this long for resuming.
-const KEEP_PARTIAL: Duration = Duration::from_secs(60 * 60);
+/// Partly received files are kept this long for resuming: as long as their sender's
+/// queue keeps the send ([`crate::QueueKind::ttl_ms`]). When the drive has no room for
+/// another transfer, the oldest go first ([`make_room`]).
+const KEEP_PARTIAL: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// What a nearby device, a guest or a write to this phone's storage left half done:
+/// nobody goes on with those later.
+const KEEP_OTHER_PARTIAL: Duration = Duration::from_secs(60 * 60);
 /// The sender reads ahead in blocks of this size, this many at a time, so
 /// the disk is read while the network sends.
 const BLOCK: usize = 1024 * 1024;
@@ -223,13 +238,23 @@ fn items(entries: &[FileEntry]) -> Vec<String> {
     items
 }
 
+/// A name from another device as it's shown: like [`safe_file_name`], it can't hide its
+/// ending. The offer itself is taken as it is, so older senders' names still work.
+fn shown_name(name: &str) -> String {
+    name.chars().map(|c| if is_direction_mark(c) { '_' } else { c }).collect()
+}
+
 /// A name Windows can store: no reserved device names (`CON`, `COM1`…),
 /// characters it rejects (including `:`, which would make the name a drive
-/// prefix or an alternate data stream), or trailing dots and spaces.
+/// prefix or an alternate data stream), marks that reorder text (they'd hide the real
+/// ending), or trailing dots and spaces.
 pub fn storable_name(name: &str) -> String {
     let mut clean: String = name
         .chars()
-        .map(|c| if matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') { '_' } else { c })
+        .map(|c| {
+            let odd = matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || is_direction_mark(c);
+            if odd { '_' } else { c }
+        })
         .collect();
     while clean.ends_with(['.', ' ']) {
         clean.pop();
@@ -260,8 +285,12 @@ pub enum FileSource {
 /// A file name the spec allows, from whatever the sender has.
 pub fn safe_file_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    let mut clean: String =
-        base.chars().map(|c| if c.is_control() { '_' } else { c }).collect::<String>().trim().to_owned();
+    let mut clean: String = base
+        .chars()
+        .map(|c| if c.is_control() || is_direction_mark(c) { '_' } else { c })
+        .collect::<String>()
+        .trim()
+        .to_owned();
     while clean.len() > files::MAX_NAME_BYTES {
         clean.pop();
     }
@@ -270,8 +299,9 @@ pub fn safe_file_name(name: &str) -> String {
 
 /// Taken by everything that saves into the user's folders (transfers,
 /// LocalSend, Continuity Camera, agents' copies) while it picks a free name
-/// and puts its file there. One at a time: two saving `photo.jpg` together
-/// would both find the same name free, and the second would replace the first.
+/// and puts its file there, or holds the name for it ([`put_under_free_name`]). One at
+/// a time: two saving `photo.jpg` together would both find the same name free, and the
+/// second would replace the first.
 pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
     static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     SAVING.lock().unwrap_or_else(|e| e.into_inner())
@@ -282,10 +312,8 @@ pub(crate) fn saving() -> std::sync::MutexGuard<'static, ()> {
 /// system can store, one save at a time, and marked as from elsewhere.
 /// Returns where it went.
 pub fn save_received(dir: &Path, name: &str, from: &Path) -> std::io::Result<PathBuf> {
-    let _saving = saving();
     std::fs::create_dir_all(dir)?;
-    let to = unique_path(dir, &storable_name(&safe_file_name(name)));
-    move_file(from, &to)?;
+    let to = put_under_free_name(dir, &storable_name(&safe_file_name(name)), from)?;
     mark_from_elsewhere(&to);
     Ok(to)
 }
@@ -401,8 +429,9 @@ impl Reporter {
         if advanced && self.last.elapsed() >= PROGRESS_EVERY {
             if self.update_queue && self.last_queue.elapsed() >= QUEUE_PROGRESS_EVERY {
                 let files_done = self.files_completed(done);
+                // No `QueueChanged`: an app would read every file of every queued send again
+                // each second, for what the transfer below tells it.
                 let _ = self.shared.store.update_queue_progress(&self.transfer.id, done, files_done);
-                self.shared.emit(NodeEvent::QueueChanged);
                 self.last_queue = Instant::now();
             }
             self.shared.emit(NodeEvent::Transfer(self.transfer.clone()));
@@ -424,10 +453,10 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
     {
         let mut guard = PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
-    if shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
+    if shared.store.update_transfer_kind(&peer, transfer_id, crate::TimelineKind::Photo).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
         take_photo_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);
@@ -439,7 +468,7 @@ pub(crate) fn mark_photo_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
 /// was there for [`mark_photo_transfer`] to change.
 pub(crate) fn catch_late_photo_mark(shared: &Shared, peer: DeviceId, transfer_id: &str) {
     if take_photo_transfer(peer, transfer_id)
-        && shared.store.update_timeline_kind_by_ref(transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
+        && shared.store.update_transfer_kind(&peer, transfer_id, crate::TimelineKind::Photo).unwrap_or(false)
     {
         shared.emit(NodeEvent::TimelineChanged);
     }
@@ -456,10 +485,10 @@ pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
     {
         let mut guard = QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner());
         let map = guard.get_or_insert_with(std::collections::HashMap::new);
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.insert((peer, transfer_id.to_owned()), now);
     }
-    if shared.store.delete_timeline_by_ref(transfer_id).unwrap_or(false) {
+    if shared.store.delete_transfer_entry(&peer, transfer_id).unwrap_or(false) {
         // It had finished already, so nothing will take the mark.
         take_quiet_transfer(peer, transfer_id);
         shared.emit(NodeEvent::TimelineChanged);
@@ -471,7 +500,7 @@ pub(crate) fn mark_quiet_transfer(shared: &Shared, peer: DeviceId, transfer_id: 
 pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     QUIET_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }
@@ -479,7 +508,7 @@ pub(crate) fn take_quiet_transfer(peer: DeviceId, transfer_id: &str) -> bool {
 pub(crate) fn take_photo_transfer(peer: DeviceId, transfer_id: &str) -> bool {
     let now = Instant::now();
     PHOTO_TRANSFERS.lock().unwrap_or_else(|e| e.into_inner()).as_mut().is_some_and(|map| {
-        map.retain(|_, t| now.duration_since(*t) < RETRY_FOR);
+        map.retain(|_, t| now.duration_since(*t) < MARKED_FOR);
         map.remove(&(peer, transfer_id.to_owned())).is_some()
     })
 }

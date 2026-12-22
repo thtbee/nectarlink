@@ -7,16 +7,25 @@ impl Node {
 
     /// Returns LAN mDNS sighting and consecutive dial failure diagnostics for `peer`.
     pub fn peer_diagnostics(&self, peer: &DeviceId) -> PeerDiagnostics {
-        let (mdns_seen_ago_secs, mdns_addrs) = match lock(&self.shared.lan_seen).get(peer) {
-            Some((seen_at, addrs)) => (Some(seen_at.elapsed().as_secs()), addrs.clone()),
-            None => (None, Vec::new()),
-        };
+        let mdns_addrs =
+            lock(&self.shared.lan_seen).get(peer).map(|(_, addrs)| addrs.clone()).unwrap_or_default();
+        // From when it was last heard: `lan_seen` is stamped again by every dial that
+        // finds it in mDNS's cache, also while the device is off.
+        let mdns_seen_ago_secs = lock(&self.shared.lan_heard).get(peer).map(|at| at.elapsed().as_secs());
         let dial_failures = lock(&self.shared.dial_failures).get(peer).copied().unwrap_or(0);
         let declined_by_peer = lock(&self.shared.declined_by_peer).contains(peer);
         let gateways = self.shared.default_gateways();
         let seen_at = lock(&self.shared.router_peers).get(peer).copied();
         let is_router = crate::session::is_peer_router(&mdns_addrs, seen_at.as_ref(), &gateways);
-        PeerDiagnostics { mdns_seen_ago_secs, mdns_addrs, dial_failures, declined_by_peer, is_router }
+        let removed_by_peer = self.shared.removed_by_peer(peer);
+        PeerDiagnostics {
+            mdns_seen_ago_secs,
+            mdns_addrs,
+            dial_failures,
+            declined_by_peer,
+            removed_by_peer,
+            is_router,
+        }
     }
 
     /// Records a LAN discovery sighting for `peer` (e.g. from mDNS or LocalSend).

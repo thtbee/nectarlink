@@ -1,7 +1,6 @@
 # Unlock the PC with the phone (draft)
 
-> Status: **draft**, implemented in the core (`unlock.rs`) and tested between
-> two nodes; not offered by the apps yet. See
+> Status: **draft**, in use by the Windows and Android apps. See
 > [ADR 0009](../adr/0009-unlock-with-phone.md) for the design, the threat model
 > and the open questions. Builds on [protocol v0](v0.md). License: CC BY 4.0.
 

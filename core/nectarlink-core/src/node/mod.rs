@@ -133,6 +133,7 @@ const BASE_CAPABILITIES: &[&str] = &[
     capabilities::DIAG_LINK,
     capabilities::NOTIFY_HIDE,
     capabilities::NOTIFY_POSTED_SAME_PICTURES,
+    capabilities::NOTIFY_CHAT_ID,
     capabilities::CHAT_MESSAGES,
 ];
 
@@ -235,11 +236,6 @@ struct Supervisor {
 pub(crate) type MirrorStop = (DeviceId, u32, &'static str);
 
 /// State shared by the node, its sessions and background tasks.
-/// Notifications kept for listing and search as they arrive, at most: the
-/// oldest goes first. (A full snapshot is what the phone shows, which Android
-/// itself limits.)
-const NOTIFICATION_HISTORY_MAX: usize = 1000;
-
 pub(crate) struct Shared {
     pub id: DeviceId,
     secret: iroh::SecretKey,
@@ -306,6 +302,10 @@ pub(crate) struct Shared {
     /// Peers whose last answer to a dial was "reconnect off": the user
     /// turned reconnecting to this device off on that one.
     declined_by_peer: Mutex<std::collections::HashSet<DeviceId>>,
+    /// How many dials in a row a paired device turned away because this one isn't in its
+    /// list. From [`REMOVED_AFTER`] on it isn't dialed any more. Not kept across a
+    /// restart: the first dials then ask again.
+    removed_by_peer: Mutex<HashMap<DeviceId, u32>>,
     /// Session connections per peer whose handshake is under way, from just before
     /// this device greets the other until the session is registered (or isn't).
     /// Turning reconnecting off closes them ([`Shared::begin_handshake`]).
@@ -319,7 +319,7 @@ pub(crate) struct Shared {
     pub(crate) away_mode: std::sync::atomic::AtomicBool,
     /// Only USB connections are allowed: nothing is dialed, accepted,
     /// announced or looked up over any network.
-    usb_only: std::sync::atomic::AtomicBool,
+    usb_only: Arc<std::sync::atomic::AtomicBool>,
     /// Whether this device has a network a paired device could be on: Wi-Fi,
     /// Ethernet, a VPN or its own hotspot (#397). True unless the platform
     /// says otherwise.
@@ -350,8 +350,6 @@ pub(crate) struct Shared {
     pkarr: Mutex<Option<Arc<crate::pkarr::Publisher>>>,
     /// This device's notifications, when it mirrors them (phones).
     pub notifications: Feed,
-    /// Local notification history for fast listing and substring search.
-    pub(crate) notification_history: Mutex<Vec<Notification>>,
     /// This device's media players (docs/protocol/media.md).
     pub players: crate::media::Players,
     pub(crate) rings: crate::ring::Rings,
@@ -390,9 +388,9 @@ pub(crate) struct Shared {
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
     pub(crate) webcam_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
-    /// Stop signals for phone microphone streams arriving here, by phone.
     /// Problem-report requests in flight, both ways.
     pub(crate) diag_asks: crate::diag_ask::State,
+    /// Stop signals for phone microphone streams arriving here, by phone.
     pub(crate) mic_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Stop signals for a call's sound arriving here, by peer.
     pub(crate) call_audio_stops: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
@@ -457,15 +455,21 @@ pub(crate) struct Shared {
     /// a PC opened into this phone with a nonce it gave for itself first. Pairing over one needs no
     /// pairing mode ([`Shared::may_pair_over_usb`]).
     pub(crate) usb_adb_ports: Mutex<std::collections::HashSet<u16>>,
-    /// Wakes the PC-side ADB watcher immediately on `refresh()` or `poke_usb()`.
-    pub(crate) usb_poke: Arc<Notify>,
+    /// Counts the pokes that wake the PC-side ADB watcher and every phone port's worker at
+    /// once, on `refresh()` or `poke_usb()`: each keeps a receiver, so none takes another's.
+    pub(crate) usb_poke: Arc<tokio::sync::watch::Sender<u64>>,
+    /// The adb forwards the port workers have open, removed when this node stops: adb's
+    /// server keeps them otherwise, until the phone is unplugged.
+    pub(crate) usb_forwards: Mutex<std::collections::HashSet<(SocketAddr, String, u16)>>,
+    /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
+    /// besides this node's own port, only they talk to a tunnel.
+    pub(crate) usb_probe_ports: Mutex<std::collections::HashSet<u16>>,
     /// Wakes the persistent send-queue coordinator when items are enqueued, retried, or sessions change.
     pub(crate) queue_notify: Arc<Notify>,
     /// How long offline clipboard sends wait before expiring (`OfflineClipboardExpiry::to_atomic`, #1300).
     pub(crate) offline_clipboard_expiry_ms: std::sync::atomic::AtomicI64,
     /// Wakes the clipboard history expiry task when a clip is saved or the limits change.
     pub(crate) clipboard_expiry: Arc<Notify>,
-    /// Peers currently being drained by a per-peer queue runner task.
     /// Each device and lane whose queue is being worked through now.
     pub(crate) queue_active_peers: Mutex<std::collections::HashSet<(DeviceId, crate::store::QueueLane)>>,
     /// Number of wake-up ticks executed by `run_queue_coordinator`.
@@ -631,6 +635,15 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The reason a device gives when it turns away one it isn't reconnecting to.
 const RECONNECT_OFF: &[u8] = b"reconnect off";
+/// A session this old isn't kept over one its own device greets with. A device greets only
+/// while it has no session, so the old one is over on its side (its app died without a
+/// word). Longer than a dial takes: one that began before the session came up can greet
+/// late.
+const KEPT_OVER_A_GREETING: Duration = Duration::from_secs(20);
+/// This many dials in a row turned away as unpaired mean the other device removed this
+/// one. Not the first: just after pairing, one device can dial before the other has
+/// stored it.
+const REMOVED_AFTER: u32 = 3;
 /// The reason a device shutting down gives for a connection it turns away:
 /// the same as for the sessions it closes ([`Node::shutdown`]).
 const SHUTTING_DOWN: &[u8] = b"shutdown";
@@ -760,6 +773,9 @@ pub struct PeerDiagnostics {
     /// is off on it.
     #[serde(default)]
     pub declined_by_peer: bool,
+    /// It turned this device away because it was removed there.
+    #[serde(default)]
+    pub removed_by_peer: bool,
     /// The peer is this device's router right now: this device is on its
     /// hotspot, so no router in between can be keeping them apart.
     #[serde(default)]

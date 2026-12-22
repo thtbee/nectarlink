@@ -99,13 +99,8 @@ impl Node {
             )?;
             match self.request(peer, env).await.and_then(|r| r.expect(types::OK).map_err(Into::into)) {
                 Ok(()) => {
-                    let peer_name = self.shared.peer_name(&peer);
-                    if !skip_history
-                        && let Some((clip_id, evicted)) =
-                            self.shared.clipboard_history.record_text_with_id(&text, &peer_name, false)
-                    {
-                        self.shared.record_timeline_clip(peer, &peer_name, false, "text", clip_id, evicted);
-                        self.shared.emit(NodeEvent::ClipboardHistoryChanged);
+                    if !skip_history {
+                        crate::clipboard::record_text(&self.shared, peer, text, false).await;
                     }
                     return Ok(());
                 }
@@ -293,12 +288,6 @@ impl Node {
     /// Turns the local clipboard history on or off.
     pub fn set_clipboard_history_enabled(&self, enabled: bool) -> Result<()> {
         self.shared.clipboard_history.set_enabled(enabled)
-    }
-
-    /// Whether copying something already in clipboard history moves it to the
-    /// top of recent clips (#1293).
-    pub fn clipboard_history_move_to_top(&self) -> bool {
-        self.shared.clipboard_history.move_to_top()
     }
 
     /// Sets whether copying something already in clipboard history moves it to

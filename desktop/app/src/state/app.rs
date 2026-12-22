@@ -97,6 +97,18 @@ impl AppState {
         self.devices.iter().find(|d| d.id == *id)
     }
 
+    /// The phone something meant for "the phone" goes to, never another PC: the one
+    /// selected when it's connected, else the only connected one. With several connected
+    /// and none of them selected, or none connected, `None`: the user has to say.
+    pub fn the_phone(&self, selected: Option<&DeviceId>) -> Option<&DeviceView> {
+        let mut online = self
+            .devices
+            .iter()
+            .filter(|d| !d.is_pc() && matches!(d.link, nectarlink_core::LinkState::Online { .. }));
+        let first = online.clone().find(|d| Some(&d.id) == selected);
+        first.or_else(|| online.next().filter(|_| online.next().is_none()))
+    }
+
     pub(super) fn device_mut(&mut self, id: &DeviceId) -> Option<&mut DeviceView> {
         self.devices.iter_mut().find(|d| d.id == *id)
     }

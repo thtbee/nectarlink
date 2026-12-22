@@ -27,6 +27,8 @@ pub mod notify_limits {
     pub const CONVERSATION_MESSAGES: usize = 25;
     pub const SENDER_CHARS: usize = 128;
     pub const AVATAR_BYTES: usize = 16 * 1024;
+    /// A conversation's ID.
+    pub const CONVERSATION_ID_BYTES: usize = 256;
     /// Apps in a `notify.hide` list.
     pub const HIDDEN_APPS: usize = 1024;
 }
@@ -213,6 +215,15 @@ pub struct NotificationConversation {
     /// Schema version (currently `1`).
     #[serde(default = "default_conversation_v")]
     pub v: u32,
+    /// The phone's lasting ID for this conversation, its Android user included.
+    /// Two chats with one name have different ones. Opaque to the PC; absent from
+    /// a phone that doesn't know it, and for a peer without `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// A group without a name of its own: `title` is only its latest sender.
+    /// Left out for a peer without `notify.chat_id`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unnamed: bool,
     /// Conversation title (group name or 1:1 contact name).
     pub title: String,
     /// True when `MessagingStyle.isGroupConversation` is true.
@@ -246,7 +257,15 @@ impl NotificationConversation {
             return None;
         }
         self.title = clean_text(Some(self.title), TITLE_CHARS)?;
-        if self.avatar.as_ref().is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES) {
+        if self.id.as_ref().is_some_and(|id| id.is_empty() || id.len() > CONVERSATION_ID_BYTES) {
+            self.id = None;
+        }
+        self.unnamed &= self.group;
+        if self
+            .avatar
+            .as_ref()
+            .is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES || super::is_oversized_picture(a))
+        {
             self.avatar = None;
         }
         let mut cleaned = Vec::with_capacity(self.messages.len().min(CONVERSATION_MESSAGES));
@@ -257,7 +276,10 @@ impl NotificationConversation {
             };
             m.text = text;
             m.sender = if m.self_sent { None } else { clean_text(m.sender, SENDER_CHARS) };
-            if m.avatar.as_ref().is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES) {
+            if m.avatar
+                .as_ref()
+                .is_some_and(|a| a.is_empty() || a.len() > AVATAR_BYTES || super::is_oversized_picture(a))
+            {
                 m.avatar = None;
             }
             cleaned.push(m);
@@ -388,7 +410,11 @@ impl Notification {
             !a.id.is_empty() && a.id.len() <= ACTION_ID_BYTES && !a.title.trim().is_empty()
         });
         self.actions.truncate(ACTIONS);
-        if self.icon.as_ref().is_some_and(|i| i.is_empty() || i.len() > ICON_BYTES) {
+        if self
+            .icon
+            .as_ref()
+            .is_some_and(|i| i.is_empty() || i.len() > ICON_BYTES || super::is_oversized_picture(i))
+        {
             self.icon = None;
         }
         if self.image.as_ref().is_some_and(|i| !valid_jpeg_within(i, IMAGE_BYTES, IMAGE_SIDE)) {

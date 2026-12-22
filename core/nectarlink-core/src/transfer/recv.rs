@@ -145,7 +145,7 @@ const MAX_HASH_THREADS: usize = 4;
 /// How much hashing reads at a time.
 pub(super) const HASH_READ: usize = 1024 * 1024;
 
-fn hash_threads() -> usize {
+pub(super) fn hash_threads() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get).clamp(1, MAX_HASH_THREADS)
 }
 
@@ -161,7 +161,7 @@ pub(super) struct HashStop {
 }
 
 impl HashStop {
-    fn is_stopped(&self) -> bool {
+    pub(super) fn is_stopped(&self) -> bool {
         self.cancel.is_cancelled() || self.shutdown.is_cancelled()
     }
 }
@@ -180,7 +180,7 @@ pub(super) fn hash_file(
     hash_file_with_stop(file, path, threads, None)
 }
 
-fn hash_file_with_stop(
+pub(super) fn hash_file_with_stop(
     file: &std::fs::File,
     path: Option<&Path>,
     threads: usize,
@@ -265,8 +265,8 @@ fn hash_range(
 }
 
 /// Each queued file's size and digest, in order, several files at once; the
-/// first that can't be read says why. A staged copy's digest is the one taken
-/// while it was made (its size and time were checked before this).
+/// first that can't be read says why. One whose digest is known isn't read (its
+/// size and time were checked before this).
 #[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn hash_queued(
     specs: &[crate::QueuedFileSpec],
@@ -284,7 +284,7 @@ pub(super) fn hash_queued_cancellable(
         if stop.is_some_and(HashStop::is_stopped) {
             return Err("Transfer cancelled".into());
         }
-        if spec.staged
+        if spec.has_lasting_digest()
             && let Some(digest) = &spec.blake3
         {
             return Ok((spec.size, digest.clone()));
@@ -335,31 +335,9 @@ pub(super) fn hash_queued_cancellable(
         .collect()
 }
 
-pub(super) fn hash_file_prefix(path: &Path, mut left: u64) -> std::io::Result<blake3::Hasher> {
-    use std::io::Read;
-    let mut hasher = blake3::Hasher::new();
-    if left == 0 {
-        return Ok(hasher);
-    }
-    let mut f = std::fs::File::open(path)?;
-    let mut buf = vec![0u8; 64 * 1024];
-    while left > 0 {
-        let to_read = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
-        let n = f.read(&mut buf[..to_read])?;
-        if n == 0 {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::UnexpectedEof,
-                "part file shorter than expected",
-            ));
-        }
-        hasher.update(&buf[..n]);
-        left -= n as u64;
-    }
-    Ok(hasher)
-}
-
 /// How much of each offered file is already here and can be kept: a part
-/// file's length, or nothing for a complete one whose digest doesn't match.
+/// file's length, or nothing for a complete one whose digest doesn't match (or
+/// one longer than what's offered). What it says is complete has been checked.
 pub(super) fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
     files
         .iter()
@@ -372,15 +350,57 @@ pub(super) fn received_lengths(dir: &Path, files: &[FileEntry]) -> Vec<u64> {
                 .map(|m| m.len())
                 .unwrap_or(0);
             match &file.blake3 {
+                _ if len > file.size => 0,
                 Some(expected) if len == file.size && file.size > 0 => {
+                    if is_noted_checked(&path, expected) {
+                        return file.size;
+                    }
                     let matches = hash_path(&path, hash_threads())
                         .is_ok_and(|(_, actual)| actual.eq_ignore_ascii_case(expected));
-                    if matches { file.size } else { 0 }
+                    if matches {
+                        note_checked(&path, expected);
+                        file.size
+                    } else {
+                        0
+                    }
                 }
-                _ => len.min(file.size),
+                _ => len,
             }
         })
         .collect()
+}
+
+/// Where the note is that a part file's digest was checked: `0.ok` beside `0.part`.
+fn checked_note(part: &Path) -> PathBuf {
+    part.with_extension("ok")
+}
+
+/// What the note says: the digest, and the part's size and time, which change when
+/// anything writes to it again.
+fn checked_line(part: &Path, digest: &str) -> Option<String> {
+    let meta = std::fs::symlink_metadata(part).ok().filter(std::fs::Metadata::is_file)?;
+    let line = format!("{} {} {}", digest.to_ascii_lowercase(), meta.len(), crate::file_mtime_ms(&meta));
+    Some(line)
+}
+
+/// Notes that the complete `part`, no longer open, has this digest. Best effort:
+/// without the note it's read again on a resume.
+pub(super) fn note_checked(part: &Path, digest: &str) {
+    use std::io::Write;
+    let big = std::fs::symlink_metadata(part).is_ok_and(|m| m.len() >= NOTE_CHECKED_MIN);
+    let Some(line) = checked_line(part, digest).filter(|_| big) else { return };
+    if let Ok(mut note) = open_safe_part_file(&checked_note(part), false) {
+        let _ = note.set_len(0).and_then(|()| note.write_all(line.as_bytes()));
+    }
+}
+
+fn is_noted_checked(part: &Path, digest: &str) -> bool {
+    let note = checked_note(part);
+    let small = std::fs::symlink_metadata(&note)
+        .is_ok_and(|m| m.is_file() && m.len() < 256 && !is_symlink_or_redirect_path(&note, &m));
+    small
+        && checked_line(part, digest)
+            .is_some_and(|line| std::fs::read(&note).is_ok_and(|n| n == line.as_bytes()))
 }
 
 /// Holds an incoming transfer's turn on its part files (`Shared::incoming_turn`).
@@ -472,6 +492,22 @@ where
     }
 }
 
+/// Answers an offer of files that are saved already: nothing is missing, and it's done.
+/// The sender didn't hear so the first time (it paused or lost the connection just then).
+async fn confirm_finished(offer: &FilesOffer, send: &mut SendStream, recv: &mut RecvStream) {
+    let have = offer.files.iter().map(|f| f.size).collect();
+    let Ok(accept) = Envelope::new(files::ACCEPT, &FilesAccept { have }) else { return };
+    if write_frame(send, &accept.to_cbor()).await.is_err()
+        || write_frame(send, &Envelope::empty(files::DONE).to_cbor()).await.is_err()
+    {
+        return;
+    }
+    let _ = send.finish();
+    // The sender ends its side without a byte; then the answer has to reach it.
+    let _ = tokio::time::timeout(REPLY_TIMEOUT, recv.read_to_end(1)).await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), send.stopped()).await;
+}
+
 async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut recv: RecvStream) {
     let offer = match tokio::time::timeout(REPLY_TIMEOUT, read_frame(&mut recv)).await {
         Ok(Ok(Some(bytes))) => {
@@ -504,6 +540,11 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         return;
     }
     let turn = shared.incoming_turn(peer, &offer.id).await;
+    // Only now: the attempt before this one may just have saved it all.
+    if shared.store.is_transfer_finished(&peer, &offer.id).unwrap_or(false) {
+        tracing::debug!(peer = %peer.short(), id = %offer.id, "a transfer that's saved was offered again");
+        return confirm_finished(&offer, &mut send, &mut recv).await;
+    }
     shared.wait_for_pending_photo_target(peer, &offer.id).await;
     let (save_to, staging) = match shared.prepare_incoming_staging_async(peer, &offer.id).await {
         Ok(pair) => pair,
@@ -531,19 +572,29 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         .total_size()
         .saturating_sub(have.iter().sum())
         .saturating_add(room_to_copy_out(&offer.files, cfg!(target_os = "android")));
-    let (staging_free, dest_free) = {
-        let dir = dir.clone();
-        let save = save_to.clone();
-        let on_dest = staging.on_destination;
+    let has_room = {
+        let (dir, save, on_dest) = (dir.clone(), save_to.clone(), staging.on_destination);
+        let shared = shared.clone();
         tokio::task::spawn_blocking(move || {
-            let s_free = free_space(&dir);
-            let d_free = if on_dest { s_free } else { free_space(&save) };
-            (s_free, d_free)
+            let has_room = || {
+                let s_free = free_space(&dir);
+                let d_free = if on_dest { s_free } else { free_space(&save) };
+                has_space_for_incoming(s_free, d_free, on_dest, to_come)
+            };
+            if !has_room()
+                && let Some(root) = dir.parent().and_then(Path::parent)
+            {
+                let in_use = |peer: &str, id: &str| {
+                    peer.parse::<DeviceId>().is_ok_and(|peer| shared.is_receiving(&peer, id))
+                };
+                make_room(root, in_use, has_room);
+            }
+            has_room()
         })
         .await
-        .unwrap_or((None, None))
+        .unwrap_or(true)
     };
-    if !has_space_for_incoming(staging_free, dest_free, staging.on_destination, to_come) {
+    if !has_room {
         cleanup_empty_incoming_staging(&shared, peer, &offer.id, &dir, &have).await;
         tracing::warn!(
             bytes = to_come,
@@ -587,7 +638,7 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         id: offer.id.clone(),
         device: peer,
         direction: Direction::Incoming,
-        names: items(&offer.files),
+        names: items(&offer.files).iter().map(|name| shown_name(name)).collect(),
         files: offer.files.len(),
         total: offer.total_size(),
         done: have.iter().sum(),
@@ -621,7 +672,12 @@ async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendStream, mut 
         }
         Ok(()) => match store(save_to.clone(), &offer, &part, &dir).await {
             Ok(saved) => {
+                if let Err(e) = shared.store.record_finished_transfer(&peer, &offer.id, crate::now_unix()) {
+                    tracing::warn!(error = %e, "can't note a finished transfer");
+                }
                 shared.clear_incoming_target(peer, &offer.id);
+                #[cfg(feature = "test-support")]
+                shared.holds.pass("files.saved").await;
                 let _ = write_frame(&mut send, &Envelope::empty(files::DONE).to_cbor()).await;
                 let _ = send.finish();
                 // Let the confirmation reach the sender before the stream goes.

@@ -538,6 +538,7 @@ fun HomeScreen(
                     onToggleMic = { on -> if (on) actions.sessions.onStartMic(activeDevice.id) else actions.sessions.onStopMic() },
                     onSetPcRadio = actions.devices.onSetPcRadio,
                     onRefreshLocalSend = actions.files.onRefreshLocalSend,
+                    onAllowUnencryptedLocalSend = actions.files.onAllowUnencryptedLocalSend,
                     onOpenClipboardHistory = actions.open.onOpenClipboardHistory,
                     onOpenTimeline = actions.open.onOpenTimeline,
                     onPcMediaCommand = { pc, player, action, position ->
@@ -586,6 +587,7 @@ fun HomeScreen(
                                 peers = ui.localSend.peers,
                                 pairedHidden = ui.localSend.pairedHidden,
                                 onSendFiles = actions.files.onSendFiles,
+                                onAllowUnencrypted = actions.files.onAllowUnencryptedLocalSend,
                             )
                         }
                     }

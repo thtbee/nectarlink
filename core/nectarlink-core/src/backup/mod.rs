@@ -274,8 +274,8 @@ pub struct RunReport {
     pub added: Counts,
     /// Sets left out: the phone doesn't allow reading them, or they're off.
     pub skipped: Vec<BackupSet>,
-    /// Picture messages whose attachments couldn't be read this time: tried
-    /// again next time.
+    /// Picture messages with an attachment that couldn't be read this time: asked for
+    /// again in the next few backups.
     pub unread: u32,
     /// Sets that stopped partway (the phone failed or answered wrongly):
     /// tried again next time. The others still ran.
@@ -359,14 +359,34 @@ async fn run_set(
             let item = StoredItem::from_row(set, &row);
             let id = vault.identity(set, &item);
             if vault.has(&id).map_err(vault_error)? {
+                if set != BackupSet::Mms {
+                    continue;
+                }
+                // Parts the phone couldn't read in an earlier backup: once more.
+                let wanted = vault.missing(&id).map_err(vault_error)?;
+                if wanted.is_empty() {
+                    continue;
+                }
+                match fetch_parts(node, peer, &row, Some(&wanted)).await {
+                    Ok(Fetched { parts, missing }) => {
+                        vault.fill_parts(set, &id, &parts).map_err(vault_error)?;
+                        vault.note_missing(&id, &missing).map_err(vault_error)?;
+                        report.unread += u32::from(!missing.is_empty());
+                    }
+                    Err(e @ (Error::Offline | Error::NotPaired)) => return Err(e),
+                    Err(e) => {
+                        tracing::debug!(error = %e, "a picture message's missing parts couldn't be read");
+                        report.unread += 1;
+                    }
+                }
                 continue;
             }
             if set != BackupSet::Mms {
                 fresh.push((id, item));
                 continue;
             }
-            let parts = match fetch_parts(node, peer, &row).await {
-                Ok(parts) => parts,
+            let Fetched { parts, missing } = match fetch_parts(node, peer, &row, None).await {
+                Ok(fetched) => fetched,
                 Err(e @ (Error::Offline | Error::NotPaired)) => return Err(e),
                 Err(e) => {
                     tracing::debug!(error = %e, "a picture message's attachments couldn't be read");
@@ -377,6 +397,8 @@ async fn run_set(
             if vault.add(set, &id, &item, &parts).map_err(vault_error)? {
                 added += 1;
                 report.added.add(set, 1);
+                vault.note_missing(&id, &missing).map_err(vault_error)?;
+                report.unread += u32::from(!missing.is_empty());
             }
         }
         if !fresh.is_empty() {
@@ -388,19 +410,27 @@ async fn run_set(
     }
 }
 
-/// The bytes of each of a picture message's parts that has some, by the
-/// part's place in the message. A part the phone can't read (`NotFound`) or
-/// that is too large is left out, and the message kept without its bytes;
-/// anything else (the phone gone, a wrong answer) fails the message, to be
-/// tried again next time.
+/// What [`fetch_parts`] got: each part's bytes, by its place in the message.
+struct Fetched {
+    parts: Vec<(usize, Vec<u8>)>,
+    /// The parts the phone couldn't read this time.
+    missing: Vec<usize>,
+}
+
+/// The bytes of each of a picture message's parts that has some, or only of those
+/// `wanted`. A part that is too large is left out, and one the phone can't read
+/// (`NotFound`: gone, or its provider busy for a moment) is reported as missing; the
+/// message is kept without their bytes. Anything else (the phone gone, a wrong answer)
+/// fails the message, to be tried again next time.
 async fn fetch_parts(
     node: &crate::Node,
     peer: crate::DeviceId,
     row: &BackupRow,
-) -> Result<Vec<(usize, Vec<u8>)>> {
-    let mut out = Vec::new();
+    wanted: Option<&[usize]>,
+) -> Result<Fetched> {
+    let mut out = Fetched { parts: Vec::new(), missing: Vec::new() };
     for (index, part) in row.parts.iter().enumerate() {
-        if !vault::part_has_data(&part.cols) {
+        if !vault::part_has_data(&part.cols) || wanted.is_some_and(|w| !w.contains(&index)) {
             continue;
         }
         let mut data = Vec::new();
@@ -412,12 +442,9 @@ async fn fetch_parts(
                     data.clear();
                     break;
                 }
-                // The phone couldn't read this part: kept without it, like one too large.
                 Err(Error::NotFound) => {
-                    tracing::debug!(
-                        part = index,
-                        "a picture message's part couldn't be read; kept without it"
-                    );
+                    tracing::debug!(part = index, "a picture message's part couldn't be read this time");
+                    out.missing.push(index);
                     data.clear();
                     break;
                 }
@@ -435,7 +462,7 @@ async fn fetch_parts(
             }
         }
         if !data.is_empty() {
-            out.push((index, data));
+            out.parts.push((index, data));
         }
     }
     Ok(out)

@@ -52,7 +52,6 @@ PhoneToggles = {
   wifi:        bool,          // Wi-Fi is on
   bluetooth:   bool,          // Bluetooth is on
   location?:   bool,          // location is on; omitted when not shared
-  hotspot?:    bool,          // Wi-Fi hotspot / tethering is on
 }
 ```
 

@@ -62,24 +62,15 @@ const OFF: &str = "unlocking is off";
 const RESTING: &str = "too many tries";
 
 /// Secret bytes (`K`, or the password): overwritten when dropped, never printed.
-pub struct Secret(Vec<u8>);
+pub struct Secret(zeroize::Zeroizing<Vec<u8>>);
 
 impl Secret {
     pub fn new(bytes: Vec<u8>) -> Secret {
-        Secret(bytes)
+        Secret(bytes.into())
     }
 
     pub fn expose(&self) -> &[u8] {
         &self.0
-    }
-}
-
-impl Drop for Secret {
-    fn drop(&mut self) {
-        self.0.fill(0);
-        // Best effort without unsafe code: black_box keeps the wipe from being
-        // optimized away as a store nobody reads.
-        std::hint::black_box(&self.0);
     }
 }
 
@@ -135,7 +126,7 @@ pub enum VaultError {
 pub fn new_key() -> Result<Secret, VaultError> {
     let mut key = vec![0u8; KEY_LEN];
     SystemRandom::new().fill(&mut key).map_err(|_| VaultError::Random)?;
-    Ok(Secret(key))
+    Ok(Secret::new(key))
 }
 
 fn aead_key(key: &Secret) -> Result<LessSafeKey, VaultError> {
@@ -159,7 +150,7 @@ pub fn seal(password: &Secret, key: &Secret, binding: &Binding) -> Result<Sealed
     );
     if sealed.is_err() {
         // Don't leave the plaintext copy behind.
-        drop(Secret(buffer));
+        drop(Secret::new(buffer));
         return Err(VaultError::Open);
     }
     Ok(Sealed { nonce, ciphertext: buffer })
@@ -175,10 +166,10 @@ pub fn open(sealed: &Sealed, key: &Secret, binding: &Binding) -> Result<Secret, 
         Ok(plain) => {
             let len = plain.len();
             buffer.truncate(len);
-            Ok(Secret(buffer))
+            Ok(Secret::new(buffer))
         }
         Err(_) => {
-            drop(Secret(buffer));
+            drop(Secret::new(buffer));
             Err(VaultError::Open)
         }
     }
@@ -602,7 +593,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                                 REQUEST_TTL,
                                 tokio::task::spawn_blocking(move || {
                                     let _guard = platform_guard;
-                                    platform.unlock_unwrap(&pc, &ask, &wrapped)
+                                    platform.unlock_unwrap(&pc, &ask, &wrapped).map(Secret::new)
                                 }),
                             )
                             .await;
@@ -613,9 +604,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                                 // Turned off, or off the network, while the owner was asked: the key
                                 // stays here.
                                 Ok(Ok(Ok(_))) if !allowed(shared, session) => not_allowed(shared, session),
-                                Ok(Ok(Ok(key))) if key.len() == unlock::KEY_LEN => {
+                                Ok(Ok(Ok(key))) if key.expose().len() == unlock::KEY_LEN => {
                                     counted.succeeded();
-                                    let key = Secret::new(key);
                                     Envelope::new(
                                         types::UNLOCK_RELEASE,
                                         &UnlockRelease {
@@ -845,7 +835,8 @@ pub(crate) async fn password(shared: &Arc<Shared>, session: &Arc<Session>, user:
 /// no stays [`Error::Denied`], which counts toward the lockout; unlocking off
 /// on the phone and the phone resting are [`Error::Unsupported`], a phone
 /// that doesn't see the connection as local is [`Error::Offline`], and a
-/// prompt that closed without the owner's answer is [`Error::Declined`]. Then
+/// prompt that closed without the owner's answer, or a phone still showing
+/// another one, is [`Error::Declined`]. Then
 /// the PC goes on to its other phones.
 fn refusal(error: ProtocolError) -> Error {
     if let ProtocolError::Remote { code, msg } = &error {
@@ -856,6 +847,8 @@ fn refusal(error: ProtocolError) -> Error {
             ErrorCode::Other(code) if code == unlock::ERR_AWAY => return Error::Offline,
             ErrorCode::Other(code) if code == unlock::ERR_RESTING => return Error::Unsupported,
             ErrorCode::Other(code) if code == unlock::ERR_DISMISSED => return Error::Declined,
+            // Another prompt is still open there: the owner didn't say no to this one.
+            ErrorCode::Busy => return Error::Declined,
             _ => {}
         }
     }
@@ -1053,8 +1046,8 @@ mod tests {
         let counted = |e: &Error| matches!(e, Error::Denied | Error::Timeout);
         let declined = refusal(remote(ErrorCode::Denied, "declined"));
         assert!(matches!(declined, Error::Denied) && counted(&declined));
-        // A busy phone, as before.
-        assert!(matches!(refusal(remote(ErrorCode::Busy, "busy")), Error::Denied));
+        let busy = refusal(remote(ErrorCode::Busy, "busy"));
+        assert!(matches!(busy, Error::Declined) && !counted(&busy), "it has another prompt open");
 
         let off = refusal(remote(ErrorCode::Unsupported, OFF));
         assert!(matches!(off, Error::Unsupported) && !counted(&off));

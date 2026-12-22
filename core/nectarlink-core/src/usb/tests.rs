@@ -665,6 +665,7 @@ async fn relay_throughput() {
         near,
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+        |_| true,
         CancellationToken::new(),
         Duration::from_secs(3600),
     ));
@@ -755,6 +756,7 @@ async fn a_tunnel_whose_far_end_stops_answering_is_closed() {
         near,
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+        |_| true,
         CancellationToken::new(),
         Duration::from_millis(300),
     ));
@@ -779,6 +781,7 @@ async fn a_tunnel_stuck_writing_after_its_last_answer_is_closed() {
         near,
         udp,
         sink.local_addr().unwrap(),
+        |_| true,
         CancellationToken::new(),
         Duration::from_millis(600),
     ));
@@ -824,6 +827,7 @@ async fn a_tunnel_that_keeps_answering_stays_open() {
         near,
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+        |_| true,
         CancellationToken::new(),
         Duration::from_millis(300),
     ));
@@ -843,6 +847,36 @@ async fn a_tunnel_that_keeps_answering_stays_open() {
     relay.abort();
 }
 
+/// Any program on the device can send to the bridge's port.
+#[tokio::test]
+async fn a_stranger_on_the_device_does_not_get_the_tunnels_packets() {
+    let (near, mut far) = tcp_pair().await;
+    let udp = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let bridge = udp.local_addr().unwrap();
+    let own = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let stranger = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let own_addr = own.local_addr().unwrap();
+    let relay = tokio::spawn(relay_until_silent(
+        near,
+        udp,
+        own_addr,
+        move |from| from == own_addr,
+        CancellationToken::new(),
+        Duration::from_secs(30),
+    ));
+    stranger.send_to(b"not yours", bridge).await.unwrap();
+    own.send_to(b"mine", bridge).await.unwrap();
+    let mut frame = [0u8; 6];
+    far.read_exact(&mut frame).await.unwrap();
+    assert_eq!(&frame, b"\0\x04mine", "only its own goes into the tunnel");
+    stranger.send_to(b"again", bridge).await.unwrap();
+    far.write_all(b"\0\x02ok").await.unwrap();
+    let mut buf = [0u8; 16];
+    let answer = tokio::time::timeout(Duration::from_secs(5), own.recv_from(&mut buf)).await;
+    assert_eq!(answer.expect("the answer comes here").unwrap().0, 2);
+    relay.abort();
+}
+
 /// The PC's tunnel probe dials through the bridge from a socket of its own and closes
 /// it, and the phone's last word to the probe comes back after that. Windows reports
 /// the closed port on the bridge's next receive; the tunnel stays up for the dial that
@@ -856,6 +890,7 @@ async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
         near,
         udp,
         SocketAddr::from((Ipv4Addr::LOCALHOST, 9)),
+        |_| true,
         CancellationToken::new(),
         Duration::from_secs(30),
     ));
@@ -899,16 +934,22 @@ async fn a_tunnel_outlives_an_answer_to_a_socket_that_closed() {
 #[tokio::test]
 async fn usb_poke_wakes_adb_retry_sleep_immediately() {
     let cancel = CancellationToken::new();
-    let poke = tokio::sync::Notify::new();
-    poke.notify_one();
+    let poke = tokio::sync::watch::Sender::new(0u64);
+    let (mut poked, mut another) = (poke.subscribe(), poke.subscribe());
+    poke.send_modify(|n| *n += 1);
     let woke = tokio::time::timeout(
         Duration::from_millis(200),
-        wait_retry_or_poke(&cancel, &poke, Duration::from_secs(30)),
+        wait_retry_or_poke(&cancel, &mut poked, Duration::from_secs(30)),
     )
     .await
     .expect("poke must wake retry sleep without waiting the full delay");
     assert!(woke);
+    let woke = tokio::time::timeout(
+        Duration::from_millis(200),
+        wait_retry_or_poke(&cancel, &mut another, Duration::from_secs(30)),
+    );
+    assert!(woke.await.expect("one poke wakes everyone who waits"));
 
     cancel.cancel();
-    assert!(!wait_retry_or_poke(&cancel, &poke, Duration::from_secs(30)).await);
+    assert!(!wait_retry_or_poke(&cancel, &mut poked, Duration::from_secs(30)).await);
 }

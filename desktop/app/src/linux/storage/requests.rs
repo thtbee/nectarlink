@@ -321,6 +321,7 @@ pub(super) fn storage_errno(error: &nectarlink_core::Error) -> i32 {
         Error::Timeout => (libc::ETIMEDOUT, "timed out"),
         Error::Unsupported => (libc::EOPNOTSUPP, "unsupported"),
         Error::TooLarge => (libc::EFBIG, "too large"),
+        Error::NoSpace => (libc::ENOSPC, "no space"),
         Error::Io(e) => (e.raw_os_error().unwrap_or(libc::EIO), "i/o"),
         _ => (libc::EIO, "other"),
     };

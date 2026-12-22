@@ -41,6 +41,43 @@ pub(super) fn max_history_for(days: u32) -> usize {
     (HISTORY_PER_DAY * days as usize).min(MAX_HISTORY_EVER)
 }
 
+/// What a one-time code in kept history reads as.
+const CODE_HIDDEN: &str = "••••••";
+
+/// Takes the one-time codes out of a notification that's kept: history is a plain file
+/// on disk, for up to 30 days. A picture that came with one goes too.
+/// Returns whether there was one.
+pub(crate) fn hide_codes(n: &mut nectarlink_core::Notification) -> bool {
+    let hidden = {
+        let mut parts: Vec<&str> = Vec::new();
+        parts.extend([&n.title, &n.text, &n.sub].into_iter().map(|part| part.as_deref().unwrap_or_default()));
+        parts.extend(n.actions.iter().map(|a| a.title.as_str()));
+        parts.extend(n.conversation.iter().flat_map(|c| &c.messages).map(|m| m.text.as_str()));
+        let hidden = nectarlink_core::otp::redact_parts(&parts, CODE_HIDDEN);
+        if parts == hidden {
+            return false;
+        }
+        hidden
+    };
+    let mut hidden = hidden.into_iter();
+    for part in [&mut n.title, &mut n.text, &mut n.sub] {
+        let clean = hidden.next();
+        if part.is_some() {
+            *part = clean;
+        }
+    }
+    let rest = n
+        .actions
+        .iter_mut()
+        .map(|a| &mut a.title)
+        .chain(n.conversation.iter_mut().flat_map(|c| &mut c.messages).map(|m| &mut m.text));
+    for (part, clean) in rest.zip(hidden) {
+        *part = clean;
+    }
+    n.image = None;
+    true
+}
+
 impl AppState {
     /// Keeps notifications that went away, while history is on.
     pub(super) fn remember(&mut self, gone: Vec<NotificationView>) -> Changes {
@@ -48,7 +85,10 @@ impl AppState {
             return Changes::NONE;
         }
         let now = unix_ms(SystemTime::now());
-        for view in gone {
+        for mut view in gone {
+            if hide_codes(&mut view.notification) {
+                self.notification_images.remove(&(view.device, view.notification.key.clone()));
+            }
             self.history
                 .retain(|h| !(h.device == view.device && h.notification.key == view.notification.key));
             self.history.insert(

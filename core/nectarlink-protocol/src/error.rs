@@ -93,7 +93,8 @@ impl<'de> Deserialize<'de> for ErrorCode {
 /// Errors produced while encoding, decoding or framing messages.
 #[derive(Debug, thiserror::Error)]
 pub enum ProtocolError {
-    #[error("frame of {0} bytes exceeds the {max} byte limit", max = crate::MAX_FRAME_LEN)]
+    /// Past the limit of what it came as: a control message, a video packet or a datagram.
+    #[error("a message of {0} bytes is over its limit")]
     FrameTooLarge(usize),
     #[error("malformed frame length prefix")]
     BadLength,

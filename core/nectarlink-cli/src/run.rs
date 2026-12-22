@@ -160,6 +160,7 @@ pub(crate) async fn run(cli: &Cli, node: &Node) -> Result<()> {
         Command::NotifyWhen { .. }
         | Command::Mcp { .. }
         | Command::Do { .. }
+        | Command::Events { .. }
         | Command::Actions { .. }
         | Command::Daemon { .. }
         | Command::Status

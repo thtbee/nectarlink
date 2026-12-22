@@ -183,6 +183,7 @@ fn resync_events(node: &Node, missed: Vec<NodeEvent>) -> Vec<Event> {
         events.push(Event::LinkChanged { id: d.id.to_string(), link: d.link.into() });
         events.push(Event::WakeInfoChanged { id: d.id.to_string(), can_wake: d.can_wake });
         events.push(Event::ReconnectChanged { id: d.id.to_string(), on: d.reconnect });
+        events.push(Event::RemovedByPeer { id: d.id.to_string(), removed: d.removed_by_peer });
         events.push(Event::PeerInfoChanged { id: d.id.to_string(), info: d.info.into() });
         if let Ok(matrix) = node.capabilities(d.id) {
             events.push(Event::Capabilities { id: d.id.to_string(), features: features(&matrix) });

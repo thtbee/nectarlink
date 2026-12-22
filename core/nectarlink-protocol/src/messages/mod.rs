@@ -91,6 +91,27 @@ fn jpeg_dimensions(jpeg: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
+/// Width and height from a PNG's header.
+fn png_dimensions(png: &[u8]) -> Option<(u32, u32)> {
+    let header = png.strip_prefix(b"\x89PNG\r\n\x1a\n")?.get(4..16)?;
+    let size = header.strip_prefix(b"IHDR")?;
+    let side = |at: usize| Some(u32::from_be_bytes(size.get(at..at + 4)?.try_into().ok()?));
+    Some((side(0)?, side(4)?))
+}
+
+/// The longest side of a small picture sent with something else: an avatar, an icon, a
+/// contact's photo, a cover.
+pub const SMALL_PICTURE_SIDE: u32 = 1024;
+
+/// Whether `picture` says it's far larger than the small one it was sent as. A few KB can
+/// describe thousands of pixels a side, and whoever shows it makes room for all of them.
+/// Such a picture is left out; what it came with stays.
+pub fn is_oversized_picture(picture: &[u8]) -> bool {
+    jpeg_dimensions(picture)
+        .or_else(|| png_dimensions(picture))
+        .is_some_and(|(width, height)| width.max(height) > SMALL_PICTURE_SIDE)
+}
+
 fn valid_jpeg_within(jpeg: &[u8], max_bytes: usize, max_side: u32) -> bool {
     jpeg.len() <= max_bytes
         && jpeg_dimensions(jpeg).is_some_and(|(width, height)| width <= max_side && height <= max_side)

@@ -145,7 +145,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             if !shared.stop_mic(&peer) {
                 shared.emit(NodeEvent::Mic { device: peer, on: false });
             }
-            tokio::task::spawn_blocking(move || platform.mic_stop_requested(&peer));
+            // Waited for, so a start right after it can't run first and be stopped by it.
+            let _ = tokio::task::spawn_blocking(move || platform.mic_stop_requested(&peer)).await;
             if env.id.is_some() {
                 session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
             }

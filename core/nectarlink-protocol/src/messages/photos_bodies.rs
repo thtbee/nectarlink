@@ -276,15 +276,16 @@ impl PhotoGet {
         out
     }
 
-    /// Requested item IDs in order: `id` (when set), then `ids`, each once.
+    /// Requested item IDs in order: `id` (when set), then `ids`, each once, and
+    /// no more than [`photos::MAX_GET_ITEMS`].
     pub fn requested_ids(&self) -> Vec<String> {
-        let mut out: Vec<String> = Vec::with_capacity(self.ids.len() + 1);
-        for id in std::iter::once(&self.id).chain(&self.ids) {
-            if !id.is_empty() && !out.contains(id) {
-                out.push(id.clone());
-            }
-        }
-        out
+        let mut seen = std::collections::HashSet::new();
+        std::iter::once(&self.id)
+            .chain(&self.ids)
+            .filter(|id| !id.is_empty() && seen.insert(id.as_str()))
+            .take(photos::MAX_GET_ITEMS)
+            .cloned()
+            .collect()
     }
 }
 

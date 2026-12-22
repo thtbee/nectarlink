@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.nectarlink.android.R
 import app.nectarlink.core.TimelineEntry
 import app.nectarlink.core.TimelineKind
+import app.nectarlink.core.timelineFileDetail
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -15,6 +20,33 @@ import java.util.Date
 internal fun isPictureClip(entry: TimelineEntry): Boolean =
     entry.kind == TimelineKind.CLIP &&
         (entry.imageDataUrl != null || entry.detail.startsWith("image", ignoreCase = true))
+
+/** What the core noted about a file, in the phone's language; `null` when that's only that it's a file. */
+@Composable
+internal fun timelineFileNote(entry: TimelineEntry): String? {
+    val detail = when (entry.kind) {
+        TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING -> timelineFileDetail(entry.detail)
+        else -> null
+    } ?: return null
+    val count = detail.count.toInt()
+    val all = detail.partlyOf
+    return listOfNotNull(
+        when {
+            detail.folder -> stringResource(R.string.timeline_detail_folder)
+            detail.recording -> stringResource(R.string.timeline_detail_recording)
+            detail.document -> stringResource(R.string.timeline_detail_document)
+            else -> null
+        },
+        when {
+            all != null -> stringResource(R.string.timeline_detail_partly, count, all.toInt())
+            detail.document || (detail.recording && count == 0) -> null
+            detail.recording -> pluralStringResource(R.plurals.recorder_markers_count, count, count)
+            detail.folder || count > 1 -> pluralStringResource(R.plurals.transfer_files, count, count)
+            else -> null
+        },
+        "LocalSend".takeIf { detail.localsend },
+    ).joinToString(" · ").ifEmpty { null }
+}
 
 /** What a timeline entry shows as its title: a note's text, which it keeps in `detail` (#698). */
 internal fun timelineTitle(entry: TimelineEntry): String =

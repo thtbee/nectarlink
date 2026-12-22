@@ -519,7 +519,7 @@ impl MirrorNotice {
 }
 
 /// One of a PC's screens (`mirror.displays`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorDisplay {
     /// What `MirrorStart::display` names it by; may expire when the sharing session ends.
     pub id: u32,
@@ -533,6 +533,19 @@ pub struct MirrorDisplay {
     /// A small monitor snapshot when the requester asks for previews.
     #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
     pub preview: Vec<u8>,
+}
+
+/// Never prints the snapshot.
+impl std::fmt::Debug for MirrorDisplay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MirrorDisplay")
+            .field("id", &self.id)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("primary", &self.primary)
+            .field("preview", &self.preview.len())
+            .finish()
+    }
 }
 
 /// Answer to `mirror.displays` (an empty body asks): available screens, the

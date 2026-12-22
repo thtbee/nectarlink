@@ -340,7 +340,9 @@ pub(crate) async fn apps(shared: &Shared, session: &Session, with_off: bool) -> 
     apps.truncate(mirror::MAX_APPS);
     for app in &mut apps {
         app.label = app.label.chars().take(100).collect();
-        if app.icon.as_ref().is_some_and(|i| i.len() > mirror::MAX_ICON_BYTES) {
+        if app.icon.as_ref().is_some_and(|i| {
+            i.len() > mirror::MAX_ICON_BYTES || nectarlink_protocol::messages::is_oversized_picture(i)
+        }) {
             app.icon = None;
         }
     }

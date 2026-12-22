@@ -671,3 +671,50 @@ async fn only_devices_announcing_a_name_are_listed_nearby() {
     assert!(matches!(nearby_events().as_slice(), [NodeEvent::DiscoveryExpired(id)] if *id == open));
     node.shutdown().await;
 }
+
+#[tokio::test]
+async fn turning_mobile_data_off_or_the_cable_only_on_stops_dialing_the_old_addresses() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let node = node(&dir, true).await;
+    let peer = crate::device_id(&iroh::SecretKey::from_bytes(&[7; 32]).public());
+    let dialed = || -> Vec<SocketAddr> {
+        let key = crate::public_key(&peer).unwrap();
+        node.shared
+            .memory
+            .get_endpoint_info(key)
+            .map(|info| info.ip_addrs().copied().collect())
+            .unwrap_or_default()
+    };
+    let (home, outside): (SocketAddr, SocketAddr) =
+        ("192.168.77.20:4000".parse().unwrap(), "203.0.113.9:4000".parse().unwrap());
+    node.shared.remember_addrs(&peer, &[home]);
+    // A session over mobile data adds its address; the one at home stays.
+    node.shared.remember_addrs(&peer, &[outside]);
+    assert_eq!(dialed(), [outside, home]);
+
+    node.set_away_mode(false);
+    settled(&node).await;
+    node.shared.remember_addrs(&peer, &[]);
+    assert_eq!(dialed(), [home]);
+    node.set_usb_only(true);
+    settled(&node).await;
+    node.shared.remember_addrs(&peer, &[]);
+    assert!(dialed().is_empty(), "nothing but the cable");
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_start_without_mobile_data_keeps_the_ipv6_port_and_none_saved_asks_for_any() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let first = node(&dir, false).await;
+    let v4 = first.shared.endpoint.bound_sockets()[0].port();
+    first.shutdown().await;
+    let saved = Ports::load(dir.path()).unwrap();
+    assert_eq!((saved.v4, saved.v6), (v4, None));
+    assert_eq!(saved.v6_socket(), ("[::]:0".parse().unwrap(), false));
+
+    Ports { v4, v6: Some(4123) }.save(dir.path());
+    node(&dir, false).await.shutdown().await;
+    let saved = Ports::load(dir.path()).unwrap();
+    assert_eq!(saved.v6_socket(), ("[::]:4123".parse().unwrap(), true));
+}

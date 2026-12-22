@@ -568,6 +568,13 @@ impl MdnsAddressLookup {
             let sender = sender.clone();
             let endpoint_id = endpoint_id.to_string();
             let peer = peer.clone();
+            // An announcement comes again, so with the channel full it's dropped rather
+            // than given a task of its own to wait in. An expiry comes only once
+            // (NectarLink patch).
+            if !peer.is_expiry() {
+                sender.try_send(Message::Discovered(endpoint_id, peer)).ok();
+                return;
+            }
             spawn_rt.spawn(async move {
                 sender
                     .send(Message::Discovered(endpoint_id, peer))
@@ -686,9 +693,23 @@ fn cache_discovery(
     let changed = cache
         .get(&id)
         .is_none_or(|old| old.endpoint_info() != item.endpoint_info());
+    // Anyone on the network can announce any number of endpoints: past the limit the one
+    // not heard from for longest goes (NectarLink patch).
+    if !cache.contains_key(&id)
+        && cache.len() >= MAX_CACHED
+        && let Some(oldest) = cache
+            .iter()
+            .min_by_key(|(_, item)| item.last_updated())
+            .map(|(id, _)| *id)
+    {
+        cache.remove(&oldest);
+    }
     cache.insert(id, item);
     changed
 }
+
+/// Most endpoints whose addresses are kept (NectarLink patch).
+const MAX_CACHED: usize = 1024;
 
 fn peer_to_discovery_item(peer: &Peer, endpoint_id: &EndpointId) -> AddressLookupItem {
     let ip_addrs: BTreeSet<SocketAddr> = peer

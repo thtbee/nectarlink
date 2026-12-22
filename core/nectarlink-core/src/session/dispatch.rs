@@ -34,18 +34,18 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
         };
         session.traffic.received(&env.t, received_len);
-        let env = if env.re.is_some() {
+        if env.re.is_some() {
             #[cfg(feature = "test-support")]
             if let Some(shared) = shared.upgrade() {
                 shared.holds.pass(&format!("reply:{}", env.t)).await;
             }
-            match session.complete(env) {
-                Ok(()) => continue,
-                Err(env) => env,
+            // An answer nobody waits for any more isn't a request, though many have the
+            // same type as one.
+            if let Err(late) = session.complete(env) {
+                tracing::debug!(peer = %session.peer.short(), t = %late.t, "an answer came too late");
             }
-        } else {
-            env
-        };
+            continue;
+        }
         let Some(shared) = shared.upgrade() else { return };
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             tracing::debug!(peer = %session.peer.short(), t = %env.t, "not over Bluetooth");
@@ -137,11 +137,6 @@ pub(super) fn bad_message_reply(req_id: Option<u64>, msg_type: &str, err: &Error
     Some(Envelope::error(ErrorCode::BadMessage, format!("malformed {msg_type}")).reply_to(Some(id)))
 }
 
-/// Requests that can take a while (the phone's user or apps, a whole photo
-/// to send) run on a task of their own so they never stall the control
-/// stream (heartbeats, and other messages). Ones whose order matters
-/// (clipboard, media and call commands: pause after play, unmute after
-/// mute) stay in order on the stream.
 /// Requests that stay in order on the stream, but wait for the phone's owner
 /// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
 /// then run beside it like [`is_background_rpc`].
@@ -149,6 +144,11 @@ pub(super) fn asks_when_unsure(t: &str) -> bool {
     matches!(t, types::MIC_START | types::PHOTOS_DELETE | types::PHONE_TOGGLE_SET)
 }
 
+/// Requests that can take a while (the phone's user or apps, a whole photo
+/// to send) run on a task of their own so they never stall the control
+/// stream (heartbeats, and other messages). Ones whose order matters
+/// (clipboard, media and call commands: pause after play, unmute after
+/// mute) stay in order on the stream.
 pub(super) fn is_background_rpc(t: &str) -> bool {
     matches!(
         t,
@@ -275,8 +275,19 @@ pub(super) async fn handle(
         }
         types::DEVICE_RING => {
             let ring: Ring = env.body()?;
-            shared.receive_ring(session, ring).await;
-            session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
+            let may = !ring.on
+                || shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_noticed(
+                    peer,
+                    crate::remote::Noticed::Ring,
+                    Instant::now(),
+                );
+            let reply = if may {
+                shared.receive_ring(session, ring).await;
+                Envelope::empty(types::OK)
+            } else {
+                Envelope::error(ErrorCode::Busy, "rang too often")
+            };
+            session.send(reply.reply_to(env.id)).await?;
         }
         types::DEVICE_RING_STOPPED => {
             let stopped: RingStopped = env.body()?;

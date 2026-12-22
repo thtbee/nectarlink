@@ -269,6 +269,8 @@ fn notifications_round_trip_with_live_items_and_conversations() {
     };
     let conversation = NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Family".into(),
         group: true,
         avatar: Some(vec![9, 9]),
@@ -540,7 +542,6 @@ fn records_for_the_app_keep_every_field() {
         duration_secs: 0,
         ref_id: Some("t:1".into()),
         clip_available: false,
-        image_data_url: None,
     });
     assert_eq!(
         timeline,

@@ -939,3 +939,41 @@ async fn the_same_state_sent_over_and_over_is_held_to_a_few_copies() {
     assert!(sent <= 6, "40 unchanged copies and one change went as {sent} messages");
     assert_eq!(toggles_sent(&pc, phone_id), sent, "what went out is what came in");
 }
+
+/// A cable in, but the session goes over Wi-Fi: turning USB only on moves it to the
+/// cable, and it stays there although the two could reach each other faster directly.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_moves_a_wifi_session_to_the_cable_and_keeps_it_there() {
+    wifi_session_moves_to_the_cable(true).await;
+}
+
+/// The same with the switch on the phone only, as it usually is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn usb_only_on_the_phone_alone_moves_a_wifi_session_to_the_cable() {
+    wifi_session_moves_to_the_cable(false).await;
+}
+
+async fn wifi_session_moves_to_the_cable(on_both: bool) {
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop", DeviceKind::Desktop, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    usb_tunnel_from_adb(&pc, &phone).await;
+
+    phone.node.set_usb_only(true);
+    if on_both {
+        pc.node.set_usb_only(true);
+    }
+    // The session moves over as it is, or a new one takes its place.
+    let on_cable = |dev: &TestDevice| {
+        let devices = dev.node.paired_devices().unwrap();
+        matches!(devices[0].link, LinkState::Online { path: nectarlink_core::ConnectionPath::Usb, .. })
+    };
+    until("a session through the cable", || on_cable(&pc) && on_cable(&phone)).await;
+    // Past the next look at the path (every 7 s), which would close one off the cable.
+    let phone_id = phone.node.device_id();
+    let settled = pc.node.session_epoch(&phone_id);
+    tokio::time::sleep(Duration::from_secs(9)).await;
+    assert!(on_cable(&pc) && on_cable(&phone));
+    assert_eq!(pc.node.session_epoch(&phone_id), settled, "still the same session");
+    with_timeout("a ring over the cable", pc.node.ring(phone_id, true)).await.expect("ring works");
+}

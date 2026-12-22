@@ -21,14 +21,14 @@ use std::{
 
 use netdev::ipnet::IpNet;
 
-/// How old a reading may be for the plain list of networks, which sessions
-/// ask for on every heartbeat ([`Reading::ips`]): longer than the 7 s a
-/// heartbeat's evidence covers, and dropped anyway on a network change
+/// How old a reading gets before [`LocalNetworks::recent`] reads the OS again, for
+/// what sessions ask on every heartbeat: longer than the 7 s a heartbeat's
+/// evidence covers, and dropped anyway on a network change
 /// ([`LocalNetworks::forget`]).
-pub(crate) const NETS_FRESH: Duration = Duration::from_secs(30);
-/// How old a reading may be for what has to follow the network closely: the
-/// default gateways (the hotspot check admits a peer at this router, and on a
-/// Mac nothing reports joining a new network) and which path is a USB network.
+const NETS_FRESH: Duration = Duration::from_secs(30);
+/// How old a reading may be for what has to follow the network closely: whether a
+/// peer is this device's router (the hotspot check admits it, and on a Mac nothing
+/// reports joining a new network).
 pub(crate) const LIVE_FRESH: Duration = Duration::from_secs(5);
 
 /// One address of one of this device's interfaces.
@@ -40,6 +40,9 @@ pub(crate) struct LocalNet {
     pub index: u32,
     /// The interface is a USB network adapter.
     pub usb: bool,
+    /// The interface leads somewhere else: a VPN, or mobile data. A private address
+    /// behind it can be anywhere.
+    pub tunnel: bool,
 }
 
 /// One reading of this device's interfaces that are up, loopback left out.
@@ -54,41 +57,116 @@ pub(crate) struct Reading {
     pub gateways: Vec<crate::session::Gateway>,
 }
 
-/// This device's interfaces, one cache for every caller: each says how old a
-/// reading it can use ([`NETS_FRESH`], [`LIVE_FRESH`]), and one read of the OS
-/// refreshes everything. Sessions ask on every heartbeat and every time they
-/// say how they're connected, so most calls cost a lock and an `Arc` clone.
-#[derive(Debug, Default)]
+/// This device's interfaces, one cache for every caller: one read of the OS refreshes
+/// everything. Sessions ask on every heartbeat and every time they say how they're
+/// connected ([`Self::recent`]), so those cost a lock and an `Arc` clone: a read can take
+/// seconds on Windows, while it asks a router that's gone for its hardware address.
+#[derive(Debug)]
 pub(crate) struct LocalNetworks {
-    cached: Mutex<Option<(Instant, Arc<Reading>)>>,
+    state: Mutex<State>,
+    source: fn() -> Reading,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    cached: Option<(Instant, Arc<Reading>)>,
+    /// Counts the network changes, so a read begun before one isn't kept after it.
+    changes: u64,
+    /// A read for [`LocalNetworks::recent`] is under way.
+    refreshing: bool,
+}
+
+impl Default for LocalNetworks {
+    fn default() -> Self {
+        Self { state: Mutex::default(), source: read }
+    }
 }
 
 impl LocalNetworks {
+    fn state(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// The interfaces as last read, read again from the OS once older than
     /// `fresh`.
     pub(crate) fn get(&self, fresh: Duration) -> Arc<Reading> {
-        let mut cached = self.cached.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((at, reading)) = cached.as_ref()
-            && at.elapsed() < fresh
-        {
-            return reading.clone();
+        let changes = {
+            let state = self.state();
+            if let Some((at, reading)) = state.cached.as_ref()
+                && at.elapsed() < fresh
+            {
+                return reading.clone();
+            }
+            state.changes
+        };
+        self.read_now(changes)
+    }
+
+    /// The interfaces as last read. Once that's half a minute ago the OS is read again in
+    /// the background, and this one is still given meanwhile.
+    pub(crate) fn recent(self: &Arc<Self>) -> Arc<Reading> {
+        let mut state = self.state();
+        let changes = state.changes;
+        let Some((at, reading)) = state.cached.clone() else {
+            drop(state);
+            return self.read_now(changes);
+        };
+        if at.elapsed() >= NETS_FRESH && !state.refreshing {
+            state.refreshing = true;
+            let networks = self.clone();
+            // A thread of its own: callers aren't always on the runtime.
+            let started = std::thread::Builder::new().name("networks".into()).spawn(move || {
+                networks.read_now(changes);
+                networks.state().refreshing = false;
+            });
+            state.refreshing = started.is_ok();
         }
-        let reading = Arc::new(read());
-        *cached = Some((Instant::now(), reading.clone()));
+        reading
+    }
+
+    /// Reads the OS, without holding anyone else up, and keeps the result unless the
+    /// network changed since `changes`.
+    fn read_now(&self, changes: u64) -> Arc<Reading> {
+        let reading = Arc::new((self.source)());
+        let mut state = self.state();
+        if state.changes == changes {
+            state.cached = Some((Instant::now(), reading.clone()));
+        }
         reading
     }
 
     /// Drops the reading, so the next caller reads the OS: the platform said
     /// the network changed (`Node::network_changed`).
     pub(crate) fn forget(&self) {
-        *self.cached.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let mut state = self.state();
+        state.cached = None;
+        state.changes += 1;
     }
 
     /// Whether `addr`, a direct path's remote address, is reached through
     /// one of this device's USB network adapters.
-    pub(crate) fn on_usb_network(&self, addr: SocketAddr) -> bool {
-        on_usb_network(addr, &self.get(LIVE_FRESH).nets)
+    pub(crate) fn on_usb_network(self: &Arc<Self>, addr: SocketAddr) -> bool {
+        on_usb_network(addr, &self.recent().nets)
     }
+}
+
+/// Whether `ip`, a private address, is on a network this device is on itself, rather than
+/// at the other end of a VPN: the most specific subnet that holds it belongs to an
+/// interface that's no tunnel. One no interface holds goes through a router, and nothing
+/// says how far. `true` when the OS lists no networks at all.
+pub(crate) fn on_own_network(ip: IpAddr, nets: &[LocalNet]) -> bool {
+    let ip = ip.to_canonical();
+    // Every interface has the link-local range; a VPN doesn't carry it.
+    let link_local = match ip {
+        IpAddr::V4(v4) => v4.is_link_local(),
+        IpAddr::V6(v6) => v6.is_unicast_link_local(),
+    };
+    if ip.is_loopback() || link_local || nets.is_empty() {
+        return true;
+    }
+    let holding = || nets.iter().filter(|n| n.net.contains(&ip));
+    let Some(narrowest) = holding().map(|n| n.net.prefix_len()).max() else { return false };
+    holding().filter(|n| n.net.prefix_len() == narrowest).all(|n| !n.tunnel)
 }
 
 fn read() -> Reading {
@@ -104,10 +182,11 @@ fn read() -> Reading {
             gateways.extend(ips.map(|ip| crate::session::Gateway { ip: ip.to_canonical(), mac }));
         }
         let usb = is_usb_network_adapter(&nic);
+        let tunnel = is_tunnel(&nic);
         let index = nic.index;
         let v4 = nic.ipv4.into_iter().map(IpNet::V4);
         let v6 = nic.ipv6.into_iter().map(IpNet::V6);
-        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb }));
+        nets.extend(v4.chain(v6).map(|net| LocalNet { net, index, usb, tunnel }));
     }
     let ips = nets.iter().map(|n| n.net).collect();
     Reading { nets, ips, gateways }
@@ -128,6 +207,27 @@ pub(crate) fn on_usb_network(addr: SocketAddr, nets: &[LocalNet]) -> bool {
         return v6.scope_id() != 0 && nets.iter().any(|n| n.usb && n.index == v6.scope_id());
     }
     nets.iter().filter(|n| n.net.contains(&ip)).max_by_key(|n| n.net.prefix_len()).is_some_and(|n| n.usb)
+}
+
+/// Whether `nic` is a VPN's or mobile data's rather than a network of this place.
+fn is_tunnel(nic: &netdev::Interface) -> bool {
+    use netdev::prelude::InterfaceType as T;
+    // Proprietary: how Windows lists WireGuard and other Wintun adapters.
+    matches!(
+        nic.if_type,
+        T::Ppp | T::Slip | T::Tunnel | T::ProprietaryVirtual | T::Wwan | T::Wwanpp | T::Wwanpp2
+    ) || nic.is_point_to_point()
+        || named_as_tunnel(&nic.name, nic.description.as_deref().unwrap_or_default())
+}
+
+/// VPNs whose adapter passes for Ethernet, by the interface's name (Linux, Android, macOS)
+/// or its description (Windows).
+fn named_as_tunnel(name: &str, description: &str) -> bool {
+    let description = description.to_ascii_lowercase();
+    ["tun", "tap", "wg", "ppp", "ipsec", "rmnet", "ccmni"].iter().any(|prefix| {
+        name.strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '_' | '-')))
+    }) || ["tap-", "vpn", "wireguard", "wintun", "tunnel"].iter().any(|word| description.contains(word))
 }
 
 fn is_usb_network_adapter(nic: &netdev::Interface) -> bool {
@@ -188,7 +288,7 @@ mod tests {
     use super::*;
 
     fn net(cidr: &str, index: u32, usb: bool) -> LocalNet {
-        LocalNet { net: cidr.parse().unwrap(), index, usb }
+        LocalNet { net: cidr.parse().unwrap(), index, usb, tunnel: false }
     }
 
     fn addr(s: &str) -> SocketAddr {
@@ -224,6 +324,68 @@ mod tests {
         let nets = vec![net("172.16.0.2/16", 9, true), net("172.16.5.2/24", 3, false)];
         assert!(!on_usb_network(addr("172.16.5.9:1"), &nets));
         assert!(on_usb_network(addr("172.16.9.9:1"), &nets));
+    }
+
+    #[test]
+    fn a_private_address_behind_a_vpn_is_not_on_this_network() {
+        let vpn = |cidr: &str| LocalNet { tunnel: true, ..net(cidr, 12, false) };
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        let mut nets = pc();
+        nets.push(vpn("10.8.0.2/24"));
+        assert!(on_own_network(ip("192.168.1.31"), &nets));
+        assert!(on_own_network(ip("::ffff:192.168.42.129"), &nets), "USB tethering");
+        assert!(!on_own_network(ip("10.8.0.1"), &nets), "the other end of the VPN");
+        assert!(!on_own_network(ip("192.168.7.4"), &nets), "a network behind it");
+        // A VPN that takes everything private doesn't hide the Wi-Fi's own subnet, and
+        // one with the very same subnet leaves it open which of them it is.
+        nets.push(vpn("192.168.0.2/16"));
+        assert!(on_own_network(ip("192.168.1.31"), &nets));
+        nets.push(vpn("192.168.1.9/24"));
+        assert!(!on_own_network(ip("192.168.1.31"), &nets));
+        for local in ["127.0.0.1", "::1", "fe80::7", "169.254.3.4"] {
+            assert!(on_own_network(ip(local), &nets), "{local}");
+        }
+        assert!(on_own_network(ip("192.168.1.31"), &[]), "the OS says nothing");
+    }
+
+    #[test]
+    fn vpn_adapters_by_name() {
+        for name in ["tun0", "wg0", "wg-home", "ppp0", "tap0", "rmnet_data1"] {
+            assert!(named_as_tunnel(name, ""), "{name}");
+        }
+        for name in ["wlan0", "eth0", "enp3s0", "swlan0", "ap0", "rndis0", "bridge100", "tunnelbear"] {
+            assert!(!named_as_tunnel(name, ""), "{name}");
+        }
+        assert!(named_as_tunnel("{1B2}", "TAP-Windows Adapter V9"));
+        assert!(named_as_tunnel("{1B2}", "WireGuard Tunnel"));
+        assert!(!named_as_tunnel("{1B2}", "Intel(R) Wi-Fi 6E AX211 160MHz"));
+    }
+
+    /// A quiet session asks every few seconds; the OS isn't read for that, and an old
+    /// reading is given while a new one is on its way.
+    #[test]
+    fn asking_often_reads_the_os_seldom() {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static READS: AtomicU32 = AtomicU32::new(0);
+        fn source() -> Reading {
+            let index = READS.fetch_add(1, Ordering::SeqCst) + 1;
+            Reading { nets: vec![net("10.0.0.2/24", index, false)], ips: Arc::new([]), gateways: Vec::new() }
+        }
+        let networks = Arc::new(LocalNetworks { state: Mutex::default(), source });
+        for _ in 0..20 {
+            assert_eq!(networks.recent().nets[0].index, 1);
+        }
+        let long_ago = Instant::now().checked_sub(NETS_FRESH + LIVE_FRESH);
+        let Some(long_ago) = long_ago else { return };
+        networks.state().cached.as_mut().unwrap().0 = long_ago;
+        assert_eq!(networks.recent().nets[0].index, 1, "the old one meanwhile");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while networks.recent().nets[0].index != 2 {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        networks.forget();
+        assert_eq!(networks.recent().nets[0].index, 3, "the network changed");
     }
 
     #[test]

@@ -112,6 +112,19 @@ pub(super) fn backoff_after_failed_dial(
     if woken && reconnect_on { BACKOFF_MIN } else { next_dial_backoff(backoff, woken, now, last_wake_reset) }
 }
 
+/// The longest wait between dials while a phone's screen is off: each one wakes its radio,
+/// and a device that comes back is heard over mDNS, or dials itself.
+pub(super) const BACKOFF_SCREEN_OFF: Duration = Duration::from_secs(10 * 60);
+
+/// `next`, the backoff after a failed dial that waited `previous`, or a longer one with the
+/// screen off, once it's as long as it gets with the screen on.
+pub(super) fn screen_off_backoff(previous: Duration, next: Duration, screen_on: bool) -> Duration {
+    if screen_on || next < BACKOFF_MAX || previous < BACKOFF_MAX {
+        return next;
+    }
+    (previous * 2).min(BACKOFF_SCREEN_OFF)
+}
+
 /// How a wait before redialing ended ([`wait_before_redial`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RedialWait {
@@ -194,7 +207,8 @@ pub(super) fn session_ended(lived: Duration, backoff: Duration, replaced: bool) 
 /// once at the top of a pass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct DialView {
-    /// Reconnecting to the peer is on ([`Shared::reconnects`]).
+    /// Reconnecting to the peer is on ([`Shared::reconnects`]), and it hasn't removed this
+    /// device.
     pub(super) reconnects: bool,
     /// No network or cable a dial could reach ([`Shared::nothing_to_dial`]).
     pub(super) nothing_to_dial: bool,
@@ -380,7 +394,7 @@ pub(super) async fn maintain(
             waited_for_usb = false;
         }
         let view = DialView {
-            reconnects: node.reconnects(&peer),
+            reconnects: node.reconnects(&peer) && !node.removed_by_peer(&peer),
             nothing_to_dial: node.nothing_to_dial(&peer),
             usb_inbound,
             waited_for_usb,
@@ -470,7 +484,9 @@ pub(super) async fn maintain(
         // back after the dial failed (`await_dial_with_wake`).
         let reconnect = woken && signals.take_reconnect_on();
         let now = std::time::Instant::now();
-        backoff = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
+        let next = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
+        let screen_on = shared.upgrade().is_none_or(|n| n.screen_interactive());
+        backoff = screen_off_backoff(backoff, next, screen_on);
     }
 }
 
@@ -507,7 +523,7 @@ pub(super) fn dial_failed(
     let mdns_seen_ago_secs = seen_ago.map(|age| age.as_secs());
     let addresses_match =
         !mdns.is_empty() && saved.len() == mdns.len() && saved.iter().all(|a| mdns.contains(a));
-    let local = node.local_nets.get(crate::usb_net::LIVE_FRESH);
+    let local = node.local_nets.recent();
     let interfaces = local.nets.chunk_by(|a, b| a.index == b.index).count();
     tracing::debug!(peer = %peer.short(), error = %error, retry_in = ?backoff,
         saved_addrs = saved.len(), ?mdns_seen_ago_secs, mdns_addrs = mdns.len(), addresses_match,
@@ -542,6 +558,16 @@ pub(super) fn dial_failed(
     }
     tracing::info!(peer = %peer.short(), saved_addrs = saved.len(), ?mdns_seen_ago_secs,
         mdns_addrs = mdns.len(), addresses_match, interfaces, "restarted mDNS after LAN dial timeouts");
+}
+
+/// Whether the other device closed `conn` because this one isn't paired with it any more.
+/// The connection proved who the other device is, so nobody else can say this.
+pub(super) fn closed_as_unpaired(conn: &Connection) -> bool {
+    matches!(
+        conn.close_reason(),
+        Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
+            if close.error_code == VarInt::from_u32(ErrorCode::Unpaired.close_code())
+    )
 }
 
 /// Whether the other device closed `conn` because reconnecting to this one is

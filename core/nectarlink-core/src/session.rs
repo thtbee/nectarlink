@@ -48,6 +48,12 @@ const EVIDENCE_WINDOW: Duration = Duration::from_secs(7);
 const _: () = assert!(EVIDENCE_WINDOW.as_millis() >= crate::node::KEEP_ALIVE_INTERVAL.as_millis() + 2000);
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_millis(3000);
 const HEARTBEAT_RETRY_TIMEOUT: Duration = Duration::from_millis(1500);
+/// This many requests in a row without an answer, and nothing read from the control
+/// stream since, make the heartbeat ask whether the stream still moves: QUIC's own packets
+/// keep arriving while it's stuck, so they say nothing about it.
+const UNANSWERED_LIMIT: u32 = 3;
+/// How long that question waits, well past what a full link holds an answer up.
+const STUCK_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a newly selected path stays in place before `LinkChanged` is
 /// emitted, so brief flapping during a network switch doesn't spam the UI.
 const PATH_CHANGE_DEBOUNCE: Duration = Duration::from_millis(150);
@@ -68,8 +74,6 @@ pub(crate) use handshake::*;
 pub use paths::*;
 pub(crate) use streams::*;
 
-/// A live session. Cheap to share; dropping the last handle does not close
-/// the connection (call [`Session::close`]).
 /// Runs a session's end once its task is over, normally or by a panic: cancels its
 /// work, fails the requests still waiting, then `on_end`.
 ///
@@ -103,6 +107,8 @@ impl<F: FnOnce(Arc<Session>)> Drop for SessionEnd<F> {
 /// Numbers sessions in the order they're made, process-wide ([`Session::epoch`]).
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 
+/// A live session. Cheap to share; dropping the last handle does not close
+/// the connection (call [`Session::close`]).
 pub(crate) struct Session {
     pub peer: DeviceId,
     /// From this connection's hello, not a previous connection's saved capabilities.
@@ -123,6 +129,8 @@ pub(crate) struct Session {
     pub(crate) heartbeat_pings: std::sync::atomic::AtomicU64,
     pub(crate) started: Instant,
     last_rx_ms: AtomicU64,
+    /// Requests in a row that ran out of time with nothing read since they were sent.
+    unanswered: std::sync::atomic::AtomicU32,
     usb_bridge_ports: Arc<Mutex<HashMap<u16, DeviceId>>>,
     usb_peers: Arc<Mutex<HashMap<DeviceId, (std::net::SocketAddr, CancellationToken)>>>,
     bt_bridge_ports: Arc<Mutex<HashSet<u16>>>,
@@ -255,6 +263,7 @@ impl Session {
             heartbeat_pings: std::sync::atomic::AtomicU64::new(0),
             started: Instant::now(),
             last_rx_ms: AtomicU64::new(0),
+            unanswered: std::sync::atomic::AtomicU32::new(0),
             usb_bridge_ports: shared.usb_bridge_ports.clone(),
             usb_peers: shared.usb_peers.clone(),
             bt_bridge_ports: shared.bt_bridge_ports.clone(),
@@ -318,6 +327,12 @@ impl Session {
     pub(crate) fn touch_rx(&self) {
         let elapsed = self.started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
         self.last_rx_ms.store(elapsed, Ordering::Relaxed);
+        self.unanswered.store(0, Ordering::Relaxed);
+    }
+
+    /// Whether the control stream may be stuck ([`UNANSWERED_LIMIT`]).
+    fn may_be_stuck(&self) -> bool {
+        self.unanswered.load(Ordering::Relaxed) >= UNANSWERED_LIMIT
     }
 
     pub(crate) fn rx_since(&self, since: Instant) -> bool {
@@ -627,6 +642,7 @@ impl Session {
         if self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             return (Err(Error::Unsupported), false);
         }
+        let asked_at = Instant::now();
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
         let taken = Arc::new(AtomicBool::new(false));
@@ -645,6 +661,9 @@ impl Session {
             Ok(inner) => inner,
             Err(_) => Err(Error::Timeout),
         };
+        if matches!(result, Err(Error::Timeout)) && !self.rx_since(asked_at) {
+            self.unanswered.fetch_add(1, Ordering::Relaxed);
+        }
         let sent = pending.finish();
         (result, sent)
     }
@@ -690,7 +709,6 @@ impl Session {
     }
 }
 
-/// Whether `mac` is the Wake-on-LAN address of a PC paired with this device.
 /// 16-bit PCM the player can take: a sane rate, mono or stereo, and whole
 /// frames. A rate or layout out of range would play at the wrong speed, and
 /// a ragged length makes a misaligned write to the audio device.

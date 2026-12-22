@@ -466,8 +466,10 @@ impl Store {
             };
             tx.execute("DELETE FROM send_queue WHERE peer_id = ?1", [&peer_str])?;
             tx.execute("DELETE FROM cancelled_transfers WHERE peer_id = ?1", [&peer_str])?;
+            tx.execute("DELETE FROM finished_transfers WHERE peer_id = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_messages WHERE peer = ?1", [&peer_str])?;
             tx.execute("DELETE FROM chat_threads WHERE peer = ?1", [&peer_str])?;
+            drop_unused_pictures(&tx)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;

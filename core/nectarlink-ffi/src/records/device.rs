@@ -132,6 +132,9 @@ pub struct PairedDevice {
     pub can_wake: bool,
     /// Whether this device reconnects to it by itself (`set_reconnect`).
     pub reconnect: bool,
+    /// Whether it removed this device over there. Nothing dials it until it's paired again.
+    #[uniffi(default = false)]
+    pub removed_by_peer: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

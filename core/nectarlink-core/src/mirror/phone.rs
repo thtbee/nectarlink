@@ -294,7 +294,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             shared.emit(NodeEvent::RemoteInputRequested { device: peer });
                         }
                     }
-                } else if !has_cap {
+                } else if !has_cap
+                    && shared.remote.lock().unwrap_or_else(|e| e.into_inner()).mark_prompted(peer)
+                {
                     shared.emit(NodeEvent::RemoteInputRequested { device: peer });
                 }
             }

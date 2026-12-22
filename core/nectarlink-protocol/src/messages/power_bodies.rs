@@ -201,18 +201,36 @@ impl PcWakeInfo {
 
 /// Relayed Wake-on-LAN request (`wake.relay`): sent to an online paired peer on
 /// the target LAN asking it to broadcast a UDP magic packet for `mac`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WakeRelay {
     pub mac: [u8; 6],
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub broadcast: Option<String>,
 }
 
+/// Never prints the hardware address.
+impl std::fmt::Debug for WakeRelay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WakeRelay").field("broadcast", &self.broadcast.is_some()).finish()
+    }
+}
+
 /// Low-latency PCM audio frame (`audio.pcm`) streamed from a PC to a phone.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioPcmFrame {
     pub sample_rate: u32,
     pub channels: u8,
     #[serde(with = "serde_bytes")]
     pub pcm: Vec<u8>,
+}
+
+/// Never prints the sound.
+impl std::fmt::Debug for AudioPcmFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AudioPcmFrame")
+            .field("sample_rate", &self.sample_rate)
+            .field("channels", &self.channels)
+            .field("pcm", &self.pcm.len())
+            .finish()
+    }
 }

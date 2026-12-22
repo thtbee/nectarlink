@@ -213,13 +213,24 @@ impl CallState {
 }
 
 /// Body of `call.action`: answer, decline or silence a ringing call.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallAction {
     pub id: String,
     pub action: String,
     /// With `dtmf`: the key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub digit: Option<String>,
+}
+
+/// Never prints the key: a row of them can be a PIN.
+impl std::fmt::Debug for CallAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CallAction")
+            .field("id", &self.id)
+            .field("action", &self.action)
+            .field("digit", &self.digit.is_some())
+            .finish()
+    }
 }
 
 /// Whether `digit` is a keypad key (`0`-`9`, `*`, `#`).

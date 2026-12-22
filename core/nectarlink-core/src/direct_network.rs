@@ -113,7 +113,16 @@ impl RelayConnector {
                 tokio::select! {
                     Some(_) = streams.join_next(), if !streams.is_empty() => {}
                     accepted = listener.accept(), if streams.len() < 64 => {
-                        let Ok((stream, _)) = accepted else { break };
+                        let stream = match accepted {
+                            Ok((stream, _)) => stream,
+                            // Too many open files for a moment, say. Without this
+                            // loop no relay is reachable until the app restarts.
+                            Err(e) => {
+                                tracing::warn!(error = %e, "relay connector: accept failed");
+                                tokio::time::sleep(Duration::from_millis(100)).await;
+                                continue;
+                            }
+                        };
                         let mut route = route.clone();
                         let name = route.borrow_and_update().clone();
                         let auth = auth.clone();

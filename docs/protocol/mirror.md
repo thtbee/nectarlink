@@ -221,7 +221,7 @@ u64 time      // capture time in microseconds, big-endian (only differences mean
 ```
 
 - **config**: the stream's format, CBOR `{ codec: "h264" | "h265", width: uint,
-  height: uint, ? session: uint, ? app_name: text, ? display: uint }`. First, and
+  height: uint, ? session: uint, ? display: uint }`. First, and
   again whenever it changes (the phone turned). A PC sharing its screen puts in
   `display`, the screen it shows (an `id` from `mirror.displays`): after the
   phone asks for another screen, it drops frames whose format names a

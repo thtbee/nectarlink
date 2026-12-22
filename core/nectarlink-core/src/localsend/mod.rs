@@ -79,6 +79,10 @@ const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_JSON_BODY_BYTES: usize = 4 * 1024 * 1024;
 /// An accepted upload session with no upload for this long is dropped.
 const SESSION_IDLE: Duration = Duration::from_secs(30 * 60);
+/// The same once a file of it failed: the sender most likely left.
+const FAILED_SESSION_IDLE: Duration = Duration::from_secs(60);
+/// How long an answer to "it doesn't encrypt what you send" holds, while files are picked.
+const UNENCRYPTED_OK_FOR: Duration = Duration::from_secs(10 * 60);
 /// How often an accepted session checks whether it has gone idle.
 const SESSION_IDLE_CHECK: Duration = Duration::from_secs(60);
 /// Connections served at once; more wait in the OS backlog.

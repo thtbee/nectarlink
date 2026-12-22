@@ -492,6 +492,7 @@ internal class NotificationReader(private val context: Context) {
             isGroup = isGroup,
             convAvatar = convAvatar,
             messages = rawMessages,
+            id = conversationId(sbn.key, n.shortcutId),
         )
     }.getOrNull()
 
@@ -562,6 +563,7 @@ internal class NotificationReader(private val context: Context) {
         const val AVATAR_PX = 96
         const val MAX_AVATAR_BYTES = 16 * 1024
         const val MAX_CONVERSATION_MESSAGES = 25
+        const val MAX_CONVERSATION_ID_BYTES = 256
         const val MAX_SENDER_CHARS = 128
         const val MAX_TITLE_CHARS = 256
         /** Pictures' longest side, and the fallback for large ones. */
@@ -641,6 +643,7 @@ internal class NotificationReader(private val context: Context) {
             isGroup: Boolean,
             convAvatar: ByteArray?,
             messages: List<NotificationChatMessage>,
+            id: String? = null,
         ): NotificationConversation? {
             val cleanMessages = messages
                 .filter { it.text.isNotBlank() }
@@ -671,7 +674,20 @@ internal class NotificationReader(private val context: Context) {
                 group = isGroup,
                 avatar = convAvatar?.takeIf { it.isNotEmpty() && it.size <= MAX_AVATAR_BYTES },
                 messages = cleanMessages,
+                id = id,
+                unnamed = isGroup && trimmedStyleTitle == null,
             )
+        }
+
+        /**
+         * A lasting ID for the chat of the notification [key]: the app's own shortcut for it, with
+         * the Android user, since an app cloned for a second account uses the same ones. `null`
+         * when the app names none; a PC then goes by the notification's key and title.
+         */
+        internal fun conversationId(key: String, shortcutId: String?): String? {
+            val shortcut = shortcutId?.takeIf { it.isNotBlank() } ?: return null
+            return "${key.substringBefore('|')}|$shortcut"
+                .takeIf { it.toByteArray().size <= MAX_CONVERSATION_ID_BYTES }
         }
 
         internal fun buildLive(

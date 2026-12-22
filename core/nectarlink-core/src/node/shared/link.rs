@@ -83,12 +83,15 @@ impl Shared {
     /// Publishes the session's current path and round-trip time, if it's
     /// still the peer's session (a replaced one has nothing to say).
     pub fn publish_online(&self, session: &Session) {
+        // Worked out first: it can read this device's networks, and everything that
+        // looks for a session waits for the lock.
+        let link = LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() };
         let sessions = lock(&self.sessions);
         if sessions
             .get(&session.peer)
             .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive())
         {
-            self.set_link(session.peer, LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() });
+            self.set_link(session.peer, link);
         }
     }
 
@@ -125,10 +128,8 @@ impl Shared {
         }
         let Ok(peers) = self.store.list_peers() else { return false };
         let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
-        let paths: Vec<Option<ConnectionPath>> = {
-            let sessions = lock(&self.sessions);
-            kept.iter().map(|id| sessions.get(id).filter(|s| s.is_alive()).map(|s| s.path())).collect()
-        };
+        let paths: Vec<Option<ConnectionPath>> =
+            kept.iter().map(|id| self.session(id).map(|s| s.path())).collect();
         all_local(&paths)
     }
 
@@ -162,7 +163,7 @@ impl Shared {
     /// that's up, from the OS (never the outside address a relay sees). Sessions
     /// ask on every heartbeat, so the list is shared rather than copied.
     pub(crate) fn own_networks(&self) -> Arc<[netdev::ipnet::IpNet]> {
-        Arc::clone(&self.local_nets.get(crate::usb_net::NETS_FRESH).ips)
+        Arc::clone(&self.local_nets.recent().ips)
     }
 
     /// The routers this device's default interface sends through (an IPv4
@@ -201,14 +202,14 @@ impl Shared {
     }
 
     /// Whether `ip` is the peer's address on this network, strictly enough to unlock a
-    /// PC with: a private, link-local or loopback address (never a tailnet or CGNAT
-    /// one), or one the peer announced over mDNS here that's also on one of this
+    /// PC with: a private, link-local or loopback address on one of this device's own
+    /// networks (never a tailnet or CGNAT one, nor one behind a VPN), or one the peer announced over mDNS here that's also on one of this
     /// device's own subnets. An address announced here once but reached later from
     /// elsewhere (a phone's mobile data address) doesn't count.
     pub(crate) fn is_unlock_local_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
         let ip = ip.to_canonical();
         if crate::session::is_private_lan_ip(ip) {
-            return true;
+            return crate::usb_net::on_own_network(ip, &self.local_nets.recent().nets);
         }
         if crate::session::is_tailnet_ip(ip) {
             return false;
@@ -225,7 +226,7 @@ impl Shared {
 
     pub(crate) fn is_connection_allowed(&self, conn: &Connection) -> bool {
         if self.usb_only() {
-            return self.is_usb_connection(conn);
+            return self.runs_on_cable(conn);
         }
         if self.away_mode() || self.is_usb_connection(conn) {
             return true;
@@ -253,22 +254,29 @@ impl Shared {
         // On the peer's hotspot, iroh keeps one direct path and may pick the
         // peer's mobile address over its hotspot one; that path still goes
         // straight to the peer, as its router (#945).
-        let gateways = self.default_gateways();
-        if let Some(gateway) = ip.iter().find_map(|a| crate::session::gateway_at(a.ip(), &gateways)) {
-            lock(&self.router_peers).insert(peer, gateway);
+        let note_router = |gateways: &[crate::session::Gateway]| {
+            if let Some(gateway) = ip.iter().find_map(|a| crate::session::gateway_at(a.ip(), gateways)) {
+                lock(&self.router_peers).insert(peer, gateway);
+            }
+        };
+        // The heartbeat asks this every few seconds: a reading that's a while old does
+        // for an address that's allowed anyway.
+        if ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip())) {
+            note_router(&self.local_nets.recent().gateways);
+            return true;
         }
-        ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip()))
-            || lock(&self.router_peers)
-                .get(&peer)
-                .is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
+        let gateways = self.default_gateways();
+        note_router(&gateways);
+        lock(&self.router_peers).get(&peer).is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
     }
 
     pub(crate) async fn wait_connection_allowed(&self, conn: &Connection) -> bool {
         if !self.usb_only() && (self.away_mode() || self.is_usb_connection(conn)) {
             return true;
         }
-        // Up to 200 ms for a direct path, not just for the first path of any kind.
-        for _ in 0..20 {
+        // Up to 200 ms for a direct path, not just for the first path of any kind; the
+        // cable's can come up a while after one over Wi-Fi (`path_choice`).
+        for _ in 0..if self.usb_only() { 200 } else { 20 } {
             if self.is_connection_allowed(conn) {
                 return true;
             }

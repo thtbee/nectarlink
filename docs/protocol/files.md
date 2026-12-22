@@ -90,8 +90,7 @@ file, from `have[i]` to its `size`. A file whose `have` equals its `size`
 contributes nothing. The sender then finishes its side of the stream.
 
 When the receiver has every byte, it verifies each file's `blake3` digest (if
-provided, hashing any resumed `.part` prefix together with the newly received
-bytes). If any file's digest does not match, the receiver keeps the partial
+provided; a resumed file is read back whole). If any file's digest does not match, the receiver keeps the partial
 directory on disk (so a retry can inspect or overwrite the corrupted `.part`
 file), answers with `error` (`BAD_MESSAGE`, `"blake3 integrity check failed"`),
 and closes the stream without moving files into the destination folder.
@@ -102,7 +101,12 @@ t = "files.done"
 ```
 
 The transfer has succeeded once the sender reads `files.done`. Anything
-else (a reset, a closed connection, a missing `done`) means it didn't.
+else (a reset, a closed connection, a missing `done`) means the sender doesn't
+know, and offers it again (§3).
+
+Checking and saving many gigabytes on a slow drive takes minutes, before
+`files.accept` as well as before `files.done`. A sender **SHOULD** wait for
+either as long as the session lives, not for a fixed short time.
 
 ## 3. Cancelling, pausing and resuming
 
@@ -120,11 +124,16 @@ else (a reset, a closed connection, a missing `done`) means it didn't.
   to immediately re-offer from the saved byte offset.
 - A transfer interrupted any other way (the connection dropped) is resumed
   by offering it again with the **same `id`** when the devices reconnect.
-  The receiver keeps partly received files for a transfer for at least an
-  hour and reports their length in `have` (if a `.part` file's length already
+  The receiver keeps partly received files for a transfer for 7 days (less
+  when the drive has no room for a newer one) and reports their length in `have` (if a `.part` file's length already
   equals `size` and `blake3` is present, the receiver verifies its digest
   before reporting `have[i] = size`, reporting `0` on mismatch so the file is
   re-sent). A sender **MUST** use a new `id` if any file changed in between.
+- A receiver remembers the `id`s it finished for at least as long as a sender
+  keeps offering them (8 days). When one is offered again (the sender paused, or
+  the connection dropped, before it read `files.done`), the receiver answers
+  `files.accept` with every `have[i] = size` and then `files.done`, and saves
+  nothing again.
 
 ## 4. Receiving safely
 

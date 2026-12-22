@@ -385,6 +385,8 @@ fn data_retention_counts_and_clear_all_preserves_peers_and_meta() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Alex".into(),
             group: false,
             avatar: None,
@@ -454,4 +456,60 @@ fn the_timeline_limits_are_read_once_and_follow_changes() {
         store.insert_timeline(&entry(at), 1_000).unwrap();
     }
     assert_eq!(store.query_timeline(&TimelineQuery::default(), &[]).unwrap().total, 2);
+}
+
+#[test]
+fn a_search_finds_words_whatever_their_capitals_in_any_alphabet() {
+    let store = Store::in_memory().unwrap();
+    let device = DeviceId([0x31; 32]);
+    let words = ["Привет", "Über", "ÉTÉ", "Σήμερα", "Hello"];
+    for word in words {
+        let entry = NewTimelineEntry {
+            kind: TimelineKind::Link,
+            device_id: device,
+            device_name: "Pixel".into(),
+            incoming: true,
+            timestamp: 1_750_000_000,
+            title: format!("{word}, 2026"),
+            detail: String::new(),
+            target: String::new(),
+            size_bytes: 0,
+            duration_secs: 0,
+            ref_id: None,
+        };
+        store.insert_timeline(&entry, 1_750_000_000).unwrap();
+    }
+    for word in words {
+        for typed in [word.to_owned(), word.to_lowercase(), word.to_uppercase()] {
+            let query = TimelineQuery { search: Some(typed.clone()), ..Default::default() };
+            let found = store.query_timeline(&query, &[]).unwrap().entries;
+            assert_eq!(found.len(), 1, "{typed}");
+            assert!(found[0].title.starts_with(word), "{typed}");
+        }
+    }
+}
+
+#[test]
+fn a_transfers_entry_is_changed_only_by_its_own_device() {
+    let store = Store::in_memory().unwrap();
+    let (phone, other) = (DeviceId([0x32; 32]), DeviceId([0x33; 32]));
+    let entry = NewTimelineEntry {
+        kind: TimelineKind::File,
+        device_id: phone,
+        device_name: "Pixel".into(),
+        incoming: true,
+        timestamp: 1_750_000_000,
+        title: "a.jpg".into(),
+        detail: String::new(),
+        target: String::new(),
+        size_bytes: 0,
+        duration_secs: 0,
+        ref_id: Some("transfer-0123456789".into()),
+    };
+    store.insert_timeline(&entry, 1_750_000_000).unwrap();
+    let id = "transfer-0123456789";
+    assert!(!store.update_transfer_kind(&other, id, TimelineKind::Photo).unwrap());
+    assert!(!store.delete_transfer_entry(&other, id).unwrap());
+    assert!(store.update_transfer_kind(&phone, id, TimelineKind::Photo).unwrap());
+    assert!(store.delete_transfer_entry(&phone, id).unwrap());
 }

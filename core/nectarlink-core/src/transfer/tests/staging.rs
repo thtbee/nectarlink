@@ -673,3 +673,101 @@ fn staging_cleanup_never_deletes_outside_empty_dirs_through_link() {
     assert!(!chosen2.on_destination);
     assert!(outside2_offer.is_dir(), "must not delete empty offer dir through linked bucket dir");
 }
+
+#[test]
+fn a_complete_part_is_read_only_until_its_digest_was_checked() {
+    let dir = tempfile::tempdir().unwrap();
+    let part = dir.path().join("0.part");
+    let content = vec![7u8; 2 * 1024 * 1024];
+    let digest = blake3::hash(&content).to_hex().to_string();
+    let size = content.len() as u64;
+    let offered =
+        |digest: &str| [FileEntry { name: "a".into(), size, folder: None, blake3: Some(digest.into()) }];
+    std::fs::write(&part, &content).unwrap();
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [size]);
+
+    // Other bytes with the same size and time: only reading them would tell.
+    let time = std::fs::metadata(&part).unwrap().modified().unwrap();
+    let change = |time| {
+        std::fs::write(&part, vec![8u8; content.len()]).unwrap();
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(time).unwrap();
+    };
+    change(time);
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [size], "not read a second time");
+    // Written to since, or offered as something else: read again.
+    change(time + Duration::from_secs(5));
+    assert_eq!(received_lengths(dir.path(), &offered(&digest)), [0]);
+    let other = blake3::hash(b"other").to_hex().to_string();
+    assert_eq!(received_lengths(dir.path(), &offered(&other)), [0]);
+}
+
+#[test]
+fn a_part_longer_than_the_offered_file_starts_over() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("0.part"), b"too much").unwrap();
+    let file = |blake3| [FileEntry { name: "a".into(), size: 3, folder: None, blake3 }];
+    assert_eq!(received_lengths(dir.path(), &file(None)), [0]);
+    assert_eq!(received_lengths(dir.path(), &file(Some(blake3::hash(b"too").to_hex().to_string()))), [0]);
+}
+
+#[test]
+fn a_transfer_stopped_yesterday_can_go_on_and_other_leftovers_go() {
+    let dir = tempfile::tempdir().unwrap();
+    let offer = dir.path().join(DeviceId([7; 32]).to_string()).join("offer");
+    let session = dir.path().join("localsend").join("session");
+    let yesterday = std::time::SystemTime::now() - Duration::from_secs(24 * 60 * 60);
+    for folder in [&offer, &session] {
+        std::fs::create_dir_all(folder).unwrap();
+        std::fs::write(folder.join("0.part"), b"half").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(folder.join("0.part"))
+            .unwrap()
+            .set_modified(yesterday)
+            .unwrap();
+        filetime_backdate_dir(folder, yesterday).unwrap();
+    }
+    clean_incoming(dir.path());
+    assert!(offer.join("0.part").exists(), "its sender still has it queued");
+    assert!(!session.exists(), "nobody goes on with this one");
+}
+
+#[test]
+fn making_room_removes_the_oldest_unused_transfer_first_and_only_as_needed() {
+    let root = tempfile::tempdir().unwrap();
+    let peer = DeviceId([8; 32]).to_string();
+    let part = |id: &str, hours: u64| {
+        let dir = root.path().join(&peer).join(id);
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("0.part");
+        std::fs::write(&part, b"half").unwrap();
+        let time = std::time::SystemTime::now() - Duration::from_secs(hours * 3600);
+        std::fs::File::options().write(true).open(&part).unwrap().set_modified(time).unwrap();
+        part
+    };
+    let (receiving, oldest, older, newest) =
+        (part("receiving", 90), part("oldest", 80), part("older", 40), part("newest", 2));
+    let in_use = |of: &str, id: &str| of == peer && id == "receiving";
+    // Room comes with the second one gone.
+    make_room(root.path(), in_use, || !older.exists());
+    assert!(!oldest.exists() && !older.exists());
+    assert!(newest.exists() && receiving.exists());
+    // Never enough: the one being received stays all the same.
+    make_room(root.path(), in_use, || false);
+    assert!(!newest.exists() && receiving.exists());
+}
+
+#[test]
+fn a_saved_file_gets_a_free_name_and_leaves_nothing_where_it_was() {
+    let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(to.path().join("a.txt"), b"there").unwrap();
+    let part = from.path().join("0.part");
+    std::fs::write(&part, b"new").unwrap();
+    let saved = put_under_free_name(to.path(), "a.txt", &part).unwrap();
+    assert_eq!(saved, to.path().join("a (2).txt"));
+    assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+    assert!(!part.exists());
+    // One that can't be moved leaves no empty file with its name.
+    assert!(put_under_free_name(to.path(), "b.txt", &from.path().join("gone")).is_err());
+    assert!(!to.path().join("b.txt").exists());
+}

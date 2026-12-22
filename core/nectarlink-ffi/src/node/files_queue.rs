@@ -165,6 +165,14 @@ impl NectarlinkNode {
         self.node.localsend_peers().into_iter().map(Into::into).collect()
     }
 
+    /// The user agreed to send to a LocalSend device that doesn't encrypt (its `protocol`
+    /// is `http`): for the next send, within a few minutes. Without it that send fails
+    /// with `Unencrypted`.
+    pub fn localsend_allow_unencrypted(&self, id: String) -> Result<()> {
+        self.node.localsend_allow_unencrypted(parse_id(&id)?);
+        Ok(())
+    }
+
     /// How many paired devices answer LocalSend nearby and aren't in
     /// `localsend_peers`: they send through NectarLink.
     pub fn localsend_paired_hidden(&self) -> u32 {

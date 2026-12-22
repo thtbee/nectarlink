@@ -2,35 +2,85 @@
 
 use super::*;
 
+/// Most addresses kept for one device on its own network, and as many outside it.
+const MAX_KNOWN_ADDRS: usize = 12;
+
+/// `addrs` once each, in order, up to [`MAX_KNOWN_ADDRS`] that are `local` and as many
+/// that aren't, so new mobile addresses never push out the one at home. None of those
+/// without `internet`.
+fn merge_addrs(
+    addrs: impl Iterator<Item = SocketAddr>,
+    local: impl Fn(&SocketAddr) -> bool,
+    internet: bool,
+) -> Vec<SocketAddr> {
+    let mut kept: Vec<SocketAddr> = Vec::new();
+    let mut left = [if internet { MAX_KNOWN_ADDRS } else { 0 }, MAX_KNOWN_ADDRS];
+    for addr in addrs {
+        let left = &mut left[usize::from(local(&addr))];
+        if *left > 0 && !kept.contains(&addr) {
+            *left -= 1;
+            kept.push(addr);
+        }
+    }
+    kept
+}
+
 impl Shared {
-    /// Feeds known addresses of a peer into address lookup.
+    /// Adds addresses `peer` can be reached at to the ones known, for dialing. Only
+    /// those this device may use as it's set now stay among them, so call it for each
+    /// device when that changes; a tunnel's address goes with the tunnel.
     pub fn remember_addrs(&self, peer: &DeviceId, addrs: &[SocketAddr]) {
-        let allow_wan = self.internet_on();
-        let usb_only = self.usb_only();
-        let mut all: Vec<SocketAddr> = addrs
-            .iter()
-            .copied()
-            .filter(|a| {
-                if self.is_usb_addr_for(peer, a) {
-                    true
-                } else if usb_only || crate::loopback::is_this_computer(a.ip()) {
-                    false
-                } else {
-                    allow_wan || self.is_lan_peer_ip(peer, a.ip())
-                }
-            })
-            .collect();
-        if let Some(usb_addr) = self.usb_peer_addr(peer)
-            && !all.contains(&usb_addr)
-        {
-            all.push(usb_addr);
+        self.keep_addrs(peer, addrs, true);
+    }
+
+    /// Whether this device may dial `addr` for `peer` with the switches as they are now.
+    fn may_dial(&self, peer: &DeviceId, addr: &SocketAddr) -> bool {
+        if self.usb_peer_addr(peer) == Some(*addr) {
+            return true;
         }
-        if all.is_empty() && (allow_wan || usb_only) {
-            return;
+        // Another tunnel's, or this computer itself.
+        if self.is_usb_addr(addr) || crate::loopback::is_this_computer(addr.ip()) {
+            return false;
         }
-        if let Ok(key) = crate::public_key(peer) {
-            self.memory.add_endpoint_info(EndpointInfo::new(key).with_ip_addrs(all));
+        !self.usb_only() && (self.internet_on() || self.is_lan_peer_ip(peer, addr.ip()))
+    }
+
+    /// Sets what's dialed for `peer`: `addrs`, the newest, then what was known.
+    /// Without `internet`, only addresses on this network.
+    fn keep_addrs(&self, peer: &DeviceId, addrs: &[SocketAddr], internet: bool) {
+        let Ok(key) = crate::public_key(peer) else { return };
+        let known: Vec<SocketAddr> = self
+            .memory
+            .get_endpoint_info(key)
+            .map(|info| info.ip_addrs().copied().collect())
+            .unwrap_or_default();
+        let all = self.usb_peer_addr(peer).into_iter().chain(addrs.iter().copied()).chain(known);
+        let kept = merge_addrs(
+            all.filter(|a| self.may_dial(peer, a)),
+            |a| a.ip().to_canonical().is_loopback() || self.is_lan_peer_ip(peer, a.ip()),
+            internet,
+        );
+        if kept.is_empty() && (self.internet_on() || self.usb_only()) {
+            self.memory.remove_endpoint_info(key);
+        } else {
+            self.memory.set_endpoint_info(EndpointInfo::new(key).with_ip_addrs(kept));
         }
+    }
+
+    /// The addresses to store for `peer` after a session at `current`: those first, then
+    /// the ones stored before. A day on mobile data doesn't lose the address at home,
+    /// which is what finds a PC again where mDNS is blocked.
+    pub(in crate::node) fn addrs_to_store(&self, peer: &DeviceId, current: &[SocketAddr]) -> Vec<SocketAddr> {
+        let stored = self.store.peer(peer).ok().flatten().map(|p| p.last_addrs.clone()).unwrap_or_default();
+        merge_addrs(
+            current
+                .iter()
+                .copied()
+                .chain(stored)
+                .filter(|a| !self.is_usb_addr(a) && !crate::loopback::is_this_computer(a.ip())),
+            |a| self.is_lan_peer_ip(peer, a.ip()),
+            true,
+        )
     }
 
     /// Removes any cached non-LAN (cellular / public IPv6 / WAN) or stale loopback
@@ -48,7 +98,7 @@ impl Shared {
             {
                 let _ = self.store.record_seen(peer, seen, &lan_only);
             }
-            self.remember_addrs(peer, &lan_only);
+            self.keep_addrs(peer, &lan_only, false);
         }
     }
 
@@ -196,7 +246,10 @@ impl Shared {
             link: LinkState::Offline { last_seen: None },
             can_wake: false,
             reconnect: true,
+            removed_by_peer: false,
         };
+        // It may have removed this device before; now they're paired again.
+        self.dialed_as_paired(peer);
         self.emit(NodeEvent::DeviceAdded(device.clone()));
         self.emit(NodeEvent::Pairing(PairingEvent::Paired(device)));
         if reassigned_queue {
@@ -208,6 +261,7 @@ impl Shared {
             self.emit(NodeEvent::DiscoveryExpired(peer));
         }
         self.start_supervisor(peer);
+        self.wake_supervisor(&peer);
         self.queue_notify.notify_waiters();
         Ok(())
     }
@@ -314,12 +368,16 @@ impl Shared {
             platform.linux_unlock_forget(&pc, None);
         })
         .await;
+        if let Ok(key) = crate::public_key(peer) {
+            self.memory.remove_endpoint_info(key);
+        }
         lock(&self.links).remove(peer);
         lock(&self.lan_seen).remove(peer);
         lock(&self.lan_heard).remove(peer);
         lock(&self.mdns_retried).remove(peer);
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
+        lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
         lock(&self.peer_allows).remove(peer);
@@ -329,6 +387,7 @@ impl Shared {
         self.forget_session_state(peer);
         self.proximity.forget(peer);
         lock(&self.storage).forget_saves(peer);
+        self.deck.forget_peer(peer);
         self.shown_calls.forget(peer);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;
@@ -348,5 +407,25 @@ impl Shared {
             self.emit(NodeEvent::DeviceRemoved(*peer));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_mobile_addresses_never_push_out_the_one_at_home() {
+        let addr = |s: &str| -> SocketAddr { s.parse().unwrap() };
+        let local = |a: &SocketAddr| crate::session::is_lan_ip(a.ip());
+        let home = addr("192.168.1.20:4000");
+        let mobile: Vec<SocketAddr> =
+            (0..40u16).map(|n| addr(&format!("203.0.113.9:{}", 5000 + n))).collect();
+        let all = || mobile.iter().chain(&mobile).copied().chain([home]);
+        let kept = merge_addrs(all(), local, true);
+        assert_eq!(kept.len(), MAX_KNOWN_ADDRS + 1);
+        assert_eq!(kept[0], mobile[0], "the newest first");
+        assert!(kept.contains(&home));
+        assert_eq!(merge_addrs(all(), local, false), [home]);
     }
 }

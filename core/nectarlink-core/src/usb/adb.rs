@@ -168,6 +168,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
     let weak = Arc::downgrade(shared);
     let cancel = shared.cancel.clone();
     let poke = Arc::clone(&shared.usb_poke);
+    let mut poked = poke.subscribe();
     tokio::spawn(async move {
         let mut active: HashMap<String, CancellationToken> = HashMap::new();
         let mut started_adb: Option<Instant> = None;
@@ -187,7 +188,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                 let poke_thread = Arc::clone(&poke);
                 crate::threads::spawn("adb-start", move || {
                     if nectarlink_adb::start_server(adb_addr) && nectarlink_adb::server_answers(adb_addr) {
-                        poke_thread.notify_one();
+                        poke_thread.send_modify(|pokes| *pokes = pokes.wrapping_add(1));
                     }
                 });
             }
@@ -209,7 +210,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
             loop {
                 tokio::select! {
                     _ = cancel.cancelled() => break,
-                    _ = node.usb_poke.notified() => {
+                    _ = poked.changed() => {
                         if let Ok(devices) = nectarlink_adb::list_devices(adb_addr).await {
                             reconcile_adb_devices(&node, adb_addr, &devices, &mut active);
                         }
@@ -241,7 +242,7 @@ pub(crate) fn start_adb_watcher(shared: &Arc<Shared>, adb_addr: SocketAddr) {
                 said_no_server = true;
             }
             retry = next_adb_retry(retry, watched);
-            if !wait_retry_or_poke(&cancel, &poke, retry).await {
+            if !wait_retry_or_poke(&cancel, &mut poked, retry).await {
                 break;
             }
         }

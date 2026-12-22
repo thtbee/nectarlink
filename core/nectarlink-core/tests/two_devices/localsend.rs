@@ -685,6 +685,96 @@ async fn localsend_cancelling_an_accepted_idle_receive_ends_it() {
     receiver.node.shutdown().await;
 }
 
+/// A sender that gives up while the question is on screen just closes the connection.
+#[tokio::test]
+async fn an_offer_goes_away_when_its_sender_does() {
+    let (mut receiver, port) = start_receiving_localsend().await;
+    let offer = localsend_offer(&[("f1", "f1", "first.txt", 5)]);
+    let sender = tokio::spawn(async move {
+        localsend_request(port, "POST", "/api/localsend/v2/prepare-upload", &offer).await
+    });
+    let req: Transfer = wait_for(&mut receiver, "offer", |e| match e {
+        NodeEvent::Transfer(t) if t.state == TransferState::Requested => Some(t.clone()),
+        _ => None,
+    })
+    .await;
+    sender.abort();
+    wait_for(&mut receiver, "the offer is gone", |e| match e {
+        NodeEvent::Transfer(t) if t.id == req.id && t.state == TransferState::Cancelled => Some(()),
+        _ => None,
+    })
+    .await;
+    receiver.node.shutdown().await;
+}
+
+/// One of the files breaks off: the rest still arrive, and it says what came.
+#[tokio::test]
+async fn a_broken_file_does_not_end_the_others() {
+    use tokio::io::AsyncWriteExt;
+    let (mut receiver, port) = start_receiving_localsend().await;
+    let offer = localsend_offer(&[("f1", "f1", "first.txt", 5), ("f2", "f2", "second.txt", 6)]);
+    let prepare = tokio::spawn(async move {
+        localsend_request(port, "POST", "/api/localsend/v2/prepare-upload", &offer).await
+    });
+    let req: Transfer = wait_for(&mut receiver, "offer", |e| match e {
+        NodeEvent::Transfer(t) if t.state == TransferState::Requested => Some(t.clone()),
+        _ => None,
+    })
+    .await;
+    receiver.node.accept_transfer(&req.id);
+    let (_, body) = with_timeout("prepare-upload", prepare).await.unwrap();
+    let answer: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    let session = answer["sessionId"].as_str().unwrap().to_owned();
+    let target = |file: &str| {
+        let token = answer["files"][file].as_str().unwrap();
+        format!("/api/localsend/v2/upload?sessionId={session}&fileId={file}&token={token}")
+    };
+
+    let mut cut = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let head =
+        format!("POST {} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: 5\r\n\r\nhe", target("f1"));
+    cut.write_all(head.as_bytes()).await.unwrap();
+    cut.shutdown().await.unwrap();
+    let mut answered = Vec::new();
+    let _ = tokio::io::AsyncReadExt::read_to_end(&mut cut, &mut answered).await;
+    assert!(answered.starts_with(b"HTTP/1.1 500"));
+
+    let (status, _) = localsend_request(port, "POST", &target("f2"), b"second").await;
+    assert_eq!(status, 200, "the other one is still welcome");
+    wait_for(&mut receiver, "ended, with one missing", |e| match e {
+        NodeEvent::Transfer(t) if t.id == req.id && matches!(t.state, TransferState::Failed(_)) => Some(()),
+        _ => None,
+    })
+    .await;
+    let received = receiver.dir.path().join("received");
+    assert_eq!(std::fs::read(received.join("second.txt")).unwrap(), b"second");
+    assert!(!received.join("first.txt").exists());
+    assert!(part_files(receiver.dir.path()).is_empty());
+    receiver.node.shutdown().await;
+}
+
+/// Its LocalSend has encryption turned off: nothing goes there before the user agreed,
+/// and what they agreed to is one send.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_that_does_not_encrypt_is_asked_about_each_time() {
+    let pc = start_localsend_in(tempfile::tempdir().unwrap(), "PC", DeviceKind::Desktop, None).await;
+    pc.node.set_localsend_enabled(true).unwrap();
+    let port = start_silent_localsend(Arc::new(std::sync::atomic::AtomicBool::new(true))).await;
+    let peer = pc.node.probe_localsend_peer("127.0.0.1", port).await.expect("found");
+    assert_eq!(peer.protocol, "http");
+    let file = pc.dir.path().join("note.txt");
+    std::fs::write(&file, b"hello").unwrap();
+    let send = || {
+        let source = FileSource::Path(file.clone());
+        pc.node.send_files(peer.id, vec![OutgoingFile { name: "note.txt".into(), folder: None, source }])
+    };
+    assert!(matches!(send().await, Err(Error::Unencrypted)));
+    pc.node.localsend_allow_unencrypted(peer.id);
+    assert!(send().await.is_ok());
+    assert!(matches!(send().await, Err(Error::Unencrypted)), "asked again for the next one");
+    pc.node.shutdown().await;
+}
+
 /// One address can't stack up prompts: past two waiting for an answer, it's
 /// told to try later (SEC-06).
 #[tokio::test]

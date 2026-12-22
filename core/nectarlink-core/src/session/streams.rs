@@ -279,6 +279,11 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
             session.close(CLOSE_NORMAL, b"away mode disabled");
             return;
         }
+        if session.may_be_stuck() && !answers(session, started).await {
+            tracing::info!(peer = %session.peer.short(), "nothing is read any more; closing a stuck session");
+            session.close(CLOSE_NORMAL, b"control stream stuck");
+            return;
+        }
         let received = received_bytes(session);
         // The first look checks the new session end to end; after that, the
         // peer's packets arriving are enough, and only silence is probed.
@@ -297,6 +302,16 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
         }
         last_received = received_bytes(session);
     }
+}
+
+/// Whether the control stream still moves both ways: an answer to a ping, or anything
+/// else read meanwhile.
+async fn answers(session: &Arc<Session>, started: Instant) -> bool {
+    let sent_at = Instant::now();
+    let Ok(ping) = Envelope::new(types::PING, &Ping { ts: started.elapsed().as_millis() as u64 }) else {
+        return true;
+    };
+    session.request(ping, STUCK_TIMEOUT).await.is_ok() || session.rx_since(sent_at)
 }
 
 /// Pings the peer, and once more if no answer came. Returns false after

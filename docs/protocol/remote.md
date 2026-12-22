@@ -105,8 +105,7 @@ SlideAction  = "next" | "previous" | "start" | "stop" | "black"
   `up`, or `click` (press and release). If a session ends or `remote_input` is
   turned off while a button is held down, the PC releases the held button.
 - **Scroll (`scroll`):** horizontal (`dx`, positive right) and vertical (`dy`,
-  positive down/towards the user or wheel delta; on Windows `dy > 0` scrolls
-  up / standard wheel ticks, `dx > 0` scrolls right) in wheel notches
+  positive scrolls down, on every kind of PC) in wheel notches
   (fractions allowed for smooth scrolling), each finite and within
   `[-200, 200]`.
 - **Text (`text`):** 1 to 256 UTF-8 bytes of printable Unicode text (no control
@@ -204,7 +203,8 @@ While zoomed, the view follows the pointer, so `move` input pans it.
   `screen-magnifier-enabled`), or KWin's Zoom effect through its own
   shortcuts (`view_zoom_in`, `view_zoom_out`, `view_actual_size`). Not
   offered on other desktops.
-- **macOS:** not offered (a Mac takes no remote input yet).
+- **macOS:** not offered. (A Mac takes pointer and keys once the user allowed
+  NectarLink under Accessibility, and answers `ACCESSIBILITY_REQUIRED` until then.)
 
 A PC that offers it but can't zoom right now (KWin's Zoom effect off)
 answers `UNSUPPORTED`; a phone says the magnifier isn't available on that
@@ -216,5 +216,5 @@ its screen back to normal size when it quits.
 
 - The PC validates all bounds and key names before touching the OS input APIs.
 - Per-peer token buckets bound incoming rates (240 datagrams/s with burst 60;
-  60 control requests/s with burst 30).
+  500 control requests/s with burst 500).
 - Implementations **MUST NOT** log typed `text` (v0 §11).

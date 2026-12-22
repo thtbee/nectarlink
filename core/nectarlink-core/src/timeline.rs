@@ -133,10 +133,6 @@ pub struct TimelineEntry {
     /// For `Clip` entries: whether the referenced clip is still present in
     /// `ClipboardHistoryStore`.
     pub clip_available: bool,
-    /// For image `Clip` entries: a `data:image/png;base64,...` preview resolved
-    /// from `ClipboardHistoryStore` at query time (never stored in SQLite).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub image_data_url: Option<String>,
 }
 
 /// A single page of timeline query results.
@@ -167,37 +163,6 @@ pub(crate) struct NewTimelineEntry {
     pub ref_id: Option<String>,
 }
 
-/// Encodes `(mime, bytes)` as a `data:<mime>;base64,...` URI for image clip previews.
-pub(crate) fn encode_data_url(mime: &str, bytes: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(6 + mime.len() + 8 + bytes.len().div_ceil(3) * 4);
-    out.push_str("data:");
-    out.push_str(mime);
-    out.push_str(";base64,");
-    let (chunks, rem) = bytes.as_chunks::<3>();
-    for &[b0, b1, b2] in chunks {
-        let n = (u32::from(b0) << 16) | (u32::from(b1) << 8) | u32::from(b2);
-        out.push(TABLE[((n >> 18) & 0x3F) as usize] as char);
-        out.push(TABLE[((n >> 12) & 0x3F) as usize] as char);
-        out.push(TABLE[((n >> 6) & 0x3F) as usize] as char);
-        out.push(TABLE[(n & 0x3F) as usize] as char);
-    }
-    if rem.len() == 1 {
-        let n = u32::from(rem[0]) << 16;
-        out.push(TABLE[((n >> 18) & 0x3F) as usize] as char);
-        out.push(TABLE[((n >> 12) & 0x3F) as usize] as char);
-        out.push('=');
-        out.push('=');
-    } else if rem.len() == 2 {
-        let n = (u32::from(rem[0]) << 16) | (u32::from(rem[1]) << 8);
-        out.push(TABLE[((n >> 18) & 0x3F) as usize] as char);
-        out.push(TABLE[((n >> 12) & 0x3F) as usize] as char);
-        out.push(TABLE[((n >> 6) & 0x3F) as usize] as char);
-        out.push('=');
-    }
-    out
-}
-
 /// Formats a clipboard text string for display in the Timeline UI:
 /// - Local file paths (including `"C:\..."` quoted paths from Explorer's "Copy as path")
 ///   return `("Copied <filename>", Some(unquoted_path))`.
@@ -225,13 +190,8 @@ pub fn format_clip_display(raw_text: &str) -> (String, Option<String>) {
             let (title, raw) = crate::handoff::timeline_link_title_and_detail(unquoted, None);
             return (title, Some(raw));
         }
-        let host = unquoted
-            .split("://")
-            .nth(1)
-            .unwrap_or(unquoted)
-            .split(['/', '?', '#'])
-            .next()
-            .unwrap_or(unquoted);
+        // Without a `user@` before it, which could pass for the site.
+        let host = crate::handoff::link_host(unquoted);
         let clean_host = host.strip_prefix("www.").unwrap_or(host);
         if !clean_host.is_empty() {
             return (format!("Link · {clean_host}"), Some(unquoted.to_owned()));
@@ -292,6 +252,58 @@ pub enum SessionKind {
     Microphone,
 }
 
+/// What the `detail` of a sent or received file's entry says, for an app to say it in its
+/// own words: the detail itself is English.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FileDetail {
+    pub what: FileDetailKind,
+    /// How many files, or for a recording how many markers.
+    pub count: u32,
+    /// With only some of the files there: how many it was to be.
+    pub partly_of: Option<u32>,
+    /// It went over LocalSend.
+    pub localsend: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileDetailKind {
+    #[default]
+    Files,
+    Folder,
+    Recording,
+    /// Opened on arrival.
+    Document,
+}
+
+impl FileDetail {
+    /// Reads a detail the core wrote, now or in an earlier version; `None` for any other.
+    #[must_use]
+    pub fn parse(detail: &str) -> Option<Self> {
+        let (text, localsend) =
+            detail.strip_suffix(" (LocalSend)").map_or((detail, false), |text| (text, true));
+        let counted = |text: &str, one: &str, many: &str| -> Option<u32> {
+            if text == one { Some(1) } else { text.strip_suffix(many)?.parse().ok() }
+        };
+        let (what, count, partly_of) = if let Some(rest) =
+            text.strip_prefix("Partly received · ").or_else(|| text.strip_prefix("Partly sent · "))
+        {
+            let (done, all) = rest.strip_suffix(" files")?.split_once(" of ")?;
+            (FileDetailKind::Files, done.parse().ok()?, Some(all.parse().ok()?))
+        } else if let Some(rest) = text.strip_prefix("Folder · ") {
+            (FileDetailKind::Folder, counted(rest, "1 file", " files")?, None)
+        } else if text == "Voice recording" {
+            (FileDetailKind::Recording, 0, None)
+        } else if let Some(rest) = text.strip_prefix("Voice recording · ") {
+            (FileDetailKind::Recording, counted(rest, "1 marker", " markers")?, None)
+        } else if text == "Handoff document" {
+            (FileDetailKind::Document, 1, None)
+        } else {
+            (FileDetailKind::Files, counted(text, "File", " files")?, None)
+        };
+        Some(Self { what, count, partly_of, localsend })
+    }
+}
+
 /// The title the core gives an app window's session entry.
 const APP_WINDOW_TITLE: &str = "App window #";
 
@@ -338,7 +350,6 @@ mod tests {
             duration_secs: 0,
             ref_id: None,
             clip_available: false,
-            image_data_url: None,
         };
         let session =
             |incoming, title, target| entry(TimelineKind::Session, incoming, title, target).session_kind();
@@ -354,6 +365,29 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_files_detail_reads_back_as_what_it_says() {
+        use FileDetailKind::*;
+        let read =
+            |detail: &str| FileDetail::parse(detail).map(|d| (d.what, d.count, d.partly_of, d.localsend));
+        assert_eq!(read("File"), Some((Files, 1, None, false)));
+        assert_eq!(read("12 files (LocalSend)"), Some((Files, 12, None, true)));
+        assert_eq!(read("Folder · 1 file"), Some((Folder, 1, None, false)));
+        assert_eq!(read("Folder · 7 files (LocalSend)"), Some((Folder, 7, None, true)));
+        assert_eq!(read("Voice recording"), Some((Recording, 0, None, false)));
+        assert_eq!(read("Voice recording · 2 markers"), Some((Recording, 2, None, false)));
+        assert_eq!(read("Partly received · 3 of 8 files (LocalSend)"), Some((Files, 3, Some(8), true)));
+        assert_eq!(read("Handoff document"), Some((Document, 1, None, false)));
+        assert_eq!(read("image/png"), None);
+        assert_eq!(read(""), None);
+    }
+
+    #[test]
+    fn a_link_shows_its_real_site() {
+        let (title, _) = format_clip_display("https://maps.google.com@other.example/x");
+        assert_eq!(title, "Link · other.example");
+    }
 
     #[test]
     fn formats_quoted_paths_urls_and_text_for_timeline() {

@@ -507,7 +507,7 @@ fn chat_reply_problem(error: &Error) -> String {
         Error::Offline | Error::NotPaired | Error::Timeout => tr!("Messages", "The phone isn't connected."),
         _ => tr!(
             "Messages",
-            "Couldn't send that reply. The notification may have been dismissed on your phone."
+            "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
         ),
     }
 }

@@ -72,60 +72,95 @@ pub(super) fn lookup_peer_name_conn(c: &Connection, peer: &DeviceId) -> String {
 /// Decoded row from `send_queue`: `(item, payload, payload_blob, next_retry_ms)`.
 pub type DecodedQueueRow = (QueueItem, QueuePayload, Option<Vec<u8>>, i64);
 
+/// Decodes a row, or `None` for one this version can't read: a payload from a newer
+/// one, or sealed content the key store doesn't open (now, or ever again).
 pub(super) fn decode_queue_row(
     c: &Connection,
     seal: &QueueSeal,
-    mut raw: RawQueueRow,
+    raw: &mut RawQueueRow,
     include_blob: bool,
 ) -> Option<DecodedQueueRow> {
-    // A row this version can't read is left out of the queue; say so, so it
-    // doesn't just vanish.
-    let decoded = raw.peer_str.parse::<DeviceId>().ok().zip(seal.payload(&raw.payload_json));
-    let Some((peer, payload)) = decoded else {
-        tracing::warn!(id = %raw.id, "can't read a queued send; leaving it out of the queue");
-        return None;
-    };
-    let kind = QueueKind::from_str_opt(&raw.kind_str).unwrap_or_else(|| payload.kind());
-    if raw.payload_json.starts_with(SEALED_PREFIX) {
-        (raw.title, raw.detail) = payload.title_and_detail();
-        if include_blob && let Some(sealed) = raw.payload_blob.take() {
-            let Some(blob) = seal.open(&sealed) else {
-                tracing::warn!(id = %raw.id, "can't open a queued image; leaving it out of the queue");
-                return None;
-            };
-            raw.payload_blob = Some(blob);
+    let payload = seal.payload(&raw.payload_json)?;
+    let mut blob = None;
+    if include_blob {
+        blob = raw.payload_blob.take();
+        if raw.payload_json.starts_with(SEALED_PREFIX)
+            && let Some(sealed) = blob.take()
+        {
+            blob = Some(seal.open(&sealed)?);
         }
     }
+    let mut item = plain_queue_item(c, raw)?;
+    if QueueKind::from_str_opt(&raw.kind_str).is_none() {
+        item.kind = payload.kind();
+    }
+    if raw.payload_json.starts_with(SEALED_PREFIX) {
+        (item.title, item.detail) = payload.title_and_detail();
+    }
+    item.files = payload.files_vec();
+    Some((item, payload, blob, raw.next_retry_ms))
+}
+
+/// A row as its plain columns tell it, without its files: what's shown of one whose
+/// payload can't be read, so the user can still remove it.
+pub(super) fn plain_queue_item(c: &Connection, raw: &RawQueueRow) -> Option<QueueItem> {
+    let peer = raw.peer_str.parse::<DeviceId>().ok()?;
+    let kind = QueueKind::from_str_opt(&raw.kind_str).unwrap_or(QueueKind::Files);
+    let error = raw.error_msg.clone();
     let status = match raw.status_str.as_str() {
         "sending" => QueueStatus::Sending,
-        "failed" => QueueStatus::Failed { error: raw.error_msg.unwrap_or_else(|| "Failed to send".into()) },
-        "expired" => QueueStatus::Expired {
-            error: raw.error_msg.unwrap_or_else(|| kind.expiry_error_message().into()),
-        },
+        "failed" => QueueStatus::Failed { error: error.unwrap_or_else(|| "Failed to send".into()) },
+        "expired" => {
+            QueueStatus::Expired { error: error.unwrap_or_else(|| kind.expiry_error_message().into()) }
+        }
         _ => QueueStatus::Waiting,
     };
-    let peer_name = lookup_peer_name_conn(c, &peer);
-    let files = payload.files_vec();
-    let item = QueueItem {
-        id: raw.id,
+    Some(QueueItem {
+        id: raw.id.clone(),
         seq: raw.seq,
         peer,
-        peer_name,
+        peer_name: lookup_peer_name_conn(c, &peer),
         kind,
         status,
         created_at: raw.created_at,
         expires_at: raw.expires_at,
         attempts: u32::try_from(raw.attempts.max(0)).unwrap_or(0),
-        title: raw.title,
-        detail: raw.detail,
+        title: raw.title.clone(),
+        detail: raw.detail.clone(),
         bytes_total: u64::try_from(raw.bytes_total.max(0)).unwrap_or(0),
         bytes_done: u64::try_from(raw.bytes_done.max(0)).unwrap_or(0),
         files_total: u32::try_from(raw.files_total.max(0)).unwrap_or(0),
         files_done: u32::try_from(raw.files_done.max(0)).unwrap_or(0),
-        files,
-    };
-    let blob = if include_blob { raw.payload_blob } else { None };
-    Some((item, payload, blob, raw.next_retry_ms))
+        files: Vec::new(),
+    })
+}
+
+/// The first item of a lane.
+pub(crate) enum QueueHead {
+    Item(Box<DecodedQueueRow>),
+    /// It can't be read now, for the `attempts`th time in a row counting from 0.
+    Unreadable {
+        id: String,
+        attempts: u32,
+    },
+}
+
+impl RawQueueRow {
+    /// Reads it as a lane's first item.
+    pub(super) fn into_head(mut self, c: &Connection, seal: &QueueSeal) -> QueueHead {
+        let put_off = self.error_msg.as_deref() == Some(UNREADABLE);
+        let attempts = u32::try_from(self.attempts.max(0)).unwrap_or(0);
+        match decode_queue_row(c, seal, &mut self, true) {
+            Some(mut row) => {
+                if put_off {
+                    // Those tries were ours to read it, not to send it.
+                    row.0.attempts = 0;
+                }
+                QueueHead::Item(Box::new(row))
+            }
+            None => QueueHead::Unreadable { id: self.id, attempts: if put_off { attempts } else { 0 } },
+        }
+    }
 }
 
 pub(super) const SELECT: &str = "SELECT id, name, kind, os, os_ver, model, accent, paired_at, last_seen, last_addrs, \
@@ -140,7 +175,7 @@ pub(super) const SELECT_TIMELINE: &str = "SELECT id, kind, device_id, device_nam
      title, detail, target, size_bytes, duration_secs, ref_id FROM timeline";
 
 pub(super) const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, notification_key, reply_action_id, \
-     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon \
+     title, is_group, snippet, last_sender, updated_ms, unread, active, avatar, app_icon, ordinal \
      FROM chat_threads";
 
 /// [`SELECT_CHAT_THREADS`] without the pictures, for counting.
@@ -155,6 +190,12 @@ pub(super) fn row_to_chat_thread(
     let is_group: i64 = row.get(6)?;
     let unread: i64 = row.get(10)?;
     let active: i64 = row.get(11)?;
+    let title: String = row.get(5)?;
+    // The second chat of one name reads "Alex (2)", so nobody takes it for the first.
+    let title = match row.get::<_, i64>(14)? {
+        n if n > 1 => format!("{title} ({n})"),
+        _ => title,
+    };
     Ok(ChatThreadRecord {
         peer: *peer,
         thread_id: row.get(0)?,
@@ -162,7 +203,7 @@ pub(super) fn row_to_chat_thread(
         app_name: row.get(2)?,
         notification_key: row.get(3)?,
         reply_action_id: row.get(4)?,
-        title: row.get(5)?,
+        title,
         is_group: is_group != 0,
         snippet: row.get(7)?,
         last_sender: row.get(8)?,
@@ -216,7 +257,6 @@ pub(super) fn row_to_timeline(row: &rusqlite::Row<'_>) -> rusqlite::Result<Timel
         duration_secs: u64::try_from(duration_secs.max(0)).unwrap_or(0),
         ref_id: row.get(11)?,
         clip_available: false,
-        image_data_url: None,
     })
 }
 

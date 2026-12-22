@@ -213,6 +213,9 @@ async fn fetch_inner(
     let env = Envelope::new(types::PHOTOS_GET, &PhotoGet { id, ids, shows })?;
     let reply = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let PhotoSending { transfer } = reply.expect_body(types::PHOTOS_SENDING)?;
+    if !nectarlink_protocol::messages::is_valid_transfer_id(&transfer) {
+        return Err(Error::Protocol("invalid transfer id".into()));
+    }
     if let Some(dir) = save_to {
         shared.set_incoming_save_to(session.peer, &transfer, dir);
     }
@@ -295,7 +298,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 return Ok(true);
             }
             let mut start_transfer = None;
-            let reply = match send_photos(shared, peer, get.requested_ids(), get.shown_formats()).await {
+            let reply = match send_photos(shared, peer, &get).await {
                 Ok((transfer, ready)) => {
                     start_transfer = Some(ready);
                     Envelope::new(types::PHOTOS_SENDING, &PhotoSending { transfer })?
@@ -441,8 +444,7 @@ fn sanitize_thumbs(thumbs: Vec<PhotoThumb>) -> Vec<PhotoThumb> {
 async fn send_photos(
     shared: &Arc<Shared>,
     peer: DeviceId,
-    mut ids: Vec<String>,
-    shows: Vec<String>,
+    get: &PhotoGet,
 ) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err(Error::Denied);
@@ -450,8 +452,9 @@ async fn send_photos(
     if !shared.we_offer(photos::READ) {
         return Err(Error::Unsupported);
     }
+    let shows = get.shown_formats();
+    let mut ids = get.requested_ids();
     ids.retain(|id| is_valid_photo_id(id));
-    ids.truncate(photos::MAX_GET_ITEMS);
     if ids.is_empty() {
         return Err(Error::Protocol("no valid photo IDs".into()));
     }
@@ -461,13 +464,11 @@ async fn send_photos(
         for id in &ids {
             match platform.open_photo(id, &shows) {
                 Ok(file) => out.push(file),
-                Err(reason) => {
-                    tracing::info!(reason, "a requested photo can't be opened");
-                    return Err(Error::NotFound);
-                }
+                // Gone since it was listed: the others still go, and the PC counts what came.
+                Err(reason) => tracing::info!(reason, "a requested photo can't be opened"),
             }
         }
-        Ok(out)
+        if out.is_empty() { Err(Error::NotFound) } else { Ok(out) }
     })
     .await
     .map_err(|e| Error::Internal(e.to_string()))??;

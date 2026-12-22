@@ -54,6 +54,12 @@ impl Shared {
         lock(&self.transfers).get(id).is_some_and(|ctrl| ctrl.peer != peer)
     }
 
+    /// Whether an incoming `(peer, id)` is being received, or takes over from an attempt
+    /// that is, so what arrived of it stays.
+    pub(crate) fn is_receiving(&self, peer: &DeviceId, id: &str) -> bool {
+        lock(&self.incoming_turns).contains_key(&(*peer, id.to_owned()))
+    }
+
     /// Returns whether `(peer, id)` was cancelled by either side.
     pub(crate) fn is_transfer_cancelled(&self, peer: DeviceId, id: &str) -> bool {
         if peer == DeviceId([0; 32]) || id.is_empty() {
@@ -70,6 +76,20 @@ impl Shared {
         }
         lock(&self.cancelled_transfers).insert((peer, id.to_owned()));
         let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), notify_peer);
+        self.trim_cancelled(peer);
+    }
+
+    /// Lets go of cancelled transfers of `peer` the store has let go of, now and then:
+    /// a device can name any number of them.
+    fn trim_cancelled(&self, peer: DeviceId) {
+        let many = {
+            let cancelled = lock(&self.cancelled_transfers);
+            cancelled.iter().filter(|(p, _)| *p == peer).count() > crate::store::MAX_CANCELLED_PER_PEER + 256
+        };
+        if many && let Ok(kept) = self.store.list_cancelled_transfers() {
+            let kept: std::collections::HashSet<_> = kept.into_iter().collect();
+            lock(&self.cancelled_transfers).retain(|entry| entry.0 != peer || kept.contains(entry));
+        }
     }
 
     pub(crate) fn clear_transfer_cancel_notification(&self, peer: DeviceId, id: &str) {
@@ -401,6 +421,7 @@ impl Shared {
         };
         if peer != DeviceId([0; 32]) && !id.is_empty() {
             let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), false);
+            self.trim_cancelled(peer);
         }
         // Remove any queued outgoing transfer belonging to `peer` so a cancel
         // arriving while the item is Waiting, idle after disconnect, or after
@@ -419,6 +440,28 @@ impl Shared {
         } else {
             paused.or_else(|| self.unfinished_incoming(id).filter(|t| t.device == peer))
         };
+        // Photos this device asked for, which the phone then couldn't read: no offer
+        // comes, and whoever asked still waits for them.
+        let asked_for = !found_active_incoming && {
+            let photo = transfer::take_photo_transfer(peer, id);
+            transfer::take_quiet_transfer(peer, id) || photo
+        };
+        let paused = paused.or_else(|| {
+            asked_for.then(|| transfer::Transfer {
+                id: id.to_owned(),
+                device: peer,
+                direction: transfer::Direction::Incoming,
+                names: Vec::new(),
+                files: 0,
+                total: 0,
+                done: 0,
+                state: transfer::TransferState::Cancelled,
+                recording: false,
+                markers: Vec::new(),
+                open_on_arrival: false,
+                share_on_arrival: false,
+            })
+        });
         if !found_active_incoming {
             self.remove_incoming_staging_for(peer, id).await;
         }
@@ -476,6 +519,8 @@ impl Shared {
         {
             let _ = self.store.record_cancelled_transfer(&peer, id, crate::now_unix(), true);
         }
+        // One that can't be read is removed like any other, but there's nothing to tell of it.
+        let was_queued = self.store.has_queue_item(id);
         let removed_queue = match self.store.remove_queue_item(id) {
             Ok(removed) => removed,
             // Only an error when there was nothing live to cancel either.
@@ -538,7 +583,11 @@ impl Shared {
             return Ok(true);
         }
 
-        Ok(false)
+        if was_queued {
+            self.emit(NodeEvent::QueueChanged);
+            self.queue_notify.notify_waiters();
+        }
+        Ok(was_queued)
     }
 
     pub fn unregister_transfer(&self, id: &str) {

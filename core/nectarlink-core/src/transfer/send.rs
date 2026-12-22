@@ -47,17 +47,147 @@ pub(crate) async fn send_share(
     enqueue_outgoing(shared, peer, files, false, Vec::new(), Arrival::Share).await
 }
 
-/// Starts sending photos requested via `photos.get`. Returns the transfer ID
+/// Starts sending photos requested via `photos.get`. Returns the transfer's ID
 /// and a one-shot gate that the caller fires once `photos.sending` has been
 /// sent on the control stream, so `FILES_OFFER` doesn't overtake it.
+///
+/// Only then are the files read for their digests, which takes minutes for many
+/// videos: the device that asked waits a few seconds for its answer, and what came
+/// after that landed in the wrong folder. One that can't be read is left out.
 pub(crate) async fn send_photos_files(
     shared: &Arc<Shared>,
     peer: DeviceId,
     files: Vec<OutgoingFile>,
 ) -> Result<(String, tokio::sync::oneshot::Sender<()>)> {
+    if files.is_empty() || files.len() > files::MAX_FILES {
+        return Err(Error::Protocol("send between 1 and 5000 files".into()));
+    }
+    if !shared.store.is_paired(&peer)? {
+        return Err(Error::NotPaired);
+    }
+    if !shared.toggle_on(&peer, TOGGLE) {
+        return Err(Error::Denied);
+    }
+    let mut opened = Vec::with_capacity(files.len());
+    let mut source_targets: Vec<String> = Vec::new();
+    for file in files {
+        match &file.source {
+            FileSource::Path(path) => source_targets.push(outgoing_target_path(path, None)),
+            FileSource::Uri(uri) => source_targets.push(uri.clone()),
+            FileSource::File(_) => {}
+        }
+        let source = match file.source {
+            FileSource::Path(path) => OutgoingDataSource::Path(path),
+            FileSource::File(handle) => OutgoingDataSource::File(tokio::fs::File::from_std(handle)),
+            FileSource::Uri(uri) => OutgoingDataSource::Uri(uri),
+        };
+        let entry = FileEntry {
+            name: safe_file_name(&file.name),
+            size: source.size(shared).await?,
+            folder: None,
+            blake3: None,
+        };
+        opened.push((entry, source));
+    }
+    let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
+    let id = new_id();
+    let transfer = Transfer {
+        id: id.clone(),
+        device: peer,
+        direction: Direction::Outgoing,
+        names: items(&entries),
+        files: entries.len(),
+        total: total_size(&entries),
+        done: 0,
+        state: TransferState::Waiting,
+        recording: false,
+        markers: Vec::new(),
+        open_on_arrival: false,
+        share_on_arrival: false,
+    };
+    // The user's cancel only: shutting down interrupts a transfer (so it
+    // can resume later), it doesn't cancel it.
+    let cancel = CancellationToken::new();
+    let mut pause_rx = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
+    let mut reporter = Reporter::new(shared.clone(), transfer);
+    reporter.set(TransferState::Waiting);
     let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
-    let id = send_inner(shared, peer, files, false, true, Vec::new(), false, Some(ready_rx)).await?;
+    tokio::spawn(async move {
+        let shared = reporter.shared.clone();
+        let state = if ready_rx.await.is_err() {
+            // The answer didn't go out: nobody waits for these.
+            TransferState::Failed(TransferFailure::Unreachable)
+        } else {
+            #[cfg(feature = "test-support")]
+            shared.holds.pass("photos.read").await;
+            let stop = HashStop { cancel: cancel.clone(), shutdown: shared.cancel.clone() };
+            let opened = hash_sources(&shared, opened, &stop).await;
+            if cancel.is_cancelled() {
+                TransferState::Cancelled
+            } else if shared.cancel.is_cancelled() {
+                TransferState::Failed(TransferFailure::Interrupted)
+            } else if opened.is_empty() {
+                // It was told these are coming.
+                shared.record_transfer_cancelled(peer, &reporter.transfer.id, true);
+                shared.notify_transfer_cancelled(peer, reporter.transfer.id.clone());
+                TransferState::Failed(TransferFailure::Other("can't read the photos".into()))
+            } else {
+                let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
+                reporter.transfer.names = items(&entries);
+                reporter.transfer.files = entries.len();
+                reporter.transfer.total = total_size(&entries);
+                send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await
+            }
+        };
+        if matches!(state, TransferState::Done { .. }) {
+            let _ = shared.record_timeline(crate::timeline::NewTimelineEntry {
+                kind: crate::TimelineKind::Photo,
+                device_id: peer,
+                device_name: shared.peer_name(&peer),
+                incoming: false,
+                timestamp: crate::now_unix(),
+                title: transfer_timeline_title(&reporter.transfer.names),
+                detail: match reporter.transfer.files {
+                    1 => "File".into(),
+                    n => format!("{n} files"),
+                },
+                target: source_targets.join("\n"),
+                size_bytes: reporter.transfer.total,
+                duration_secs: 0,
+                ref_id: Some(reporter.transfer.id.clone()),
+            });
+        }
+        reporter.set(state);
+        shared.unregister_transfer(&reporter.transfer.id);
+    });
     Ok((id, ready_tx))
+}
+
+fn total_size(entries: &[FileEntry]) -> u64 {
+    entries.iter().map(|e| e.size).fold(0, u64::saturating_add)
+}
+
+/// The files with the size and digest each has now, those that can't be read left
+/// out. Ends early when `stop` says so.
+async fn hash_sources(
+    shared: &Arc<Shared>,
+    files: Vec<(FileEntry, OutgoingDataSource)>,
+    stop: &HashStop,
+) -> Vec<(FileEntry, OutgoingDataSource)> {
+    let mut hashed = Vec::with_capacity(files.len());
+    for (mut entry, source) in files {
+        if stop.is_stopped() {
+            break;
+        }
+        match source.hash(shared, stop.clone()).await {
+            Ok((size, digest)) => {
+                (entry.size, entry.blake3) = (size, Some(digest));
+                hashed.push((entry, source));
+            }
+            Err(e) => tracing::info!(kind = %e.kind(), "a requested photo can't be read"),
+        }
+    }
+    hashed
 }
 
 /// Starts sending a voice recording and its markers (`docs/protocol/recorder.md`);
@@ -806,7 +936,19 @@ pub(crate) async fn deliver_queued_files(
         return;
     }
     let digests = match hashed {
-        Ok(digests) => digests,
+        Ok(digests) => {
+            // Kept for the next try, after a dropped connection say: reading it all again
+            // for each one costs a phone minutes and battery.
+            if specs.iter().any(|spec| !spec.has_lasting_digest()) {
+                let mut noted = payload.clone();
+                if noted.note_digests(&digests)
+                    && let Err(e) = shared.store.note_queue_digests(&item.id, &noted)
+                {
+                    tracing::debug!(error = %e, "can't keep the digests of a queued send");
+                }
+            }
+            digests
+        }
         Err(reason) => {
             let _ = shared.store.mark_queue_failed(&item.id, &reason);
             shared.emit(NodeEvent::QueueChanged);
@@ -1127,180 +1269,60 @@ pub(crate) async fn deliver_queued_files(
     shared.unregister_transfer(&item.id);
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn send_inner(
-    shared: &Arc<Shared>,
-    peer: DeviceId,
-    files: Vec<OutgoingFile>,
-    recording: bool,
-    is_photo: bool,
-    markers: Vec<RecordingMarker>,
-    open_on_arrival: bool,
-    start_after: Option<tokio::sync::oneshot::Receiver<()>>,
-) -> Result<String> {
-    if files.is_empty() || files.len() > files::MAX_FILES || (recording && files.len() != 1) {
-        return Err(Error::Protocol("send between 1 and 5000 files".into()));
-    }
-    if !shared.store.is_paired(&peer)? {
-        if !recording && !is_photo && shared.localsend.has_peer(&peer) {
-            return crate::localsend::send_files(shared, peer, files).await;
-        }
-        return Err(Error::NotPaired);
-    }
-    let toggle = if recording { RECORDINGS_TOGGLE } else { TOGGLE };
-    if !shared.toggle_on(&peer, toggle) {
-        return Err(Error::Denied);
-    }
-    let mut opened = Vec::with_capacity(files.len());
-    let mut source_targets: Vec<String> = Vec::new();
-    for file in files {
-        if file.folder.as_deref().is_some_and(|f| !is_valid_folder(f)) {
-            return Err(Error::Protocol("invalid folder name".into()));
-        }
-        let (size, digest, data_source) = match file.source {
-            FileSource::Path(path) => {
-                let target = outgoing_target_path(&path, file.folder.as_deref());
-                if !source_targets.contains(&target) {
-                    source_targets.push(target);
-                }
-                let path_to_hash = path.clone();
-                let (size, digest) =
-                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, String)> {
-                        let handle = std::fs::File::open(&path_to_hash)?;
-                        let (_handle, size, digest) = hash_whole_file(handle)?;
-                        Ok((size, digest))
-                    })
-                    .await
-                    .map_err(|e| Error::Internal(e.to_string()))??;
-                (size, digest, OutgoingDataSource::Path(path))
-            }
-            FileSource::File(handle) => {
-                let (handle, size, digest) = tokio::task::spawn_blocking(move || hash_whole_file(handle))
-                    .await
-                    .map_err(|e| Error::Internal(e.to_string()))??;
-                (size, digest, OutgoingDataSource::File(tokio::fs::File::from_std(handle)))
-            }
-            FileSource::Uri(uri) => {
-                if file.folder.is_none() && !source_targets.contains(&uri) {
-                    source_targets.push(uri.clone());
-                }
-                let platform = shared.platform.clone();
-                let uri_to_hash = uri.clone();
-                let (size, digest) =
-                    tokio::task::spawn_blocking(move || -> std::io::Result<(u64, String)> {
-                        let handle = platform
-                            .open_uri(&uri_to_hash)
-                            .map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))?;
-                        let (_handle, size, digest) = hash_whole_file(handle)?;
-                        Ok((size, digest))
-                    })
-                    .await
-                    .map_err(|e| Error::Internal(e.to_string()))??;
-                (size, digest, OutgoingDataSource::Uri(uri))
-            }
-        };
-        let entry =
-            FileEntry { name: safe_file_name(&file.name), size, folder: file.folder, blake3: Some(digest) };
-        opened.push((entry, data_source));
-    }
-    let entries: Vec<FileEntry> = opened.iter().map(|(entry, _)| entry.clone()).collect();
-    let id = new_id();
-    let open_on_arrival = open_on_arrival
-        && !recording
-        && entries.len() == 1
-        && entries[0].folder.is_none()
-        && crate::handoff::is_safe_handoff_document(&entries[0].name);
-    // The whole offer has to fit in one frame.
-    let offer = Envelope::new(
-        files::OFFER,
-        &FilesOffer {
-            id: id.clone(),
-            files: entries.clone(),
-            recording,
-            markers: markers.clone(),
-            open_on_arrival,
-            share_on_arrival: false,
-        },
-    )
-    .map_err(|e| Error::Protocol(e.to_string()))?;
-    if offer.to_cbor().len() > nectarlink_protocol::MAX_FRAME_LEN {
-        return Err(Error::TooLarge);
-    }
-    let transfer = Transfer {
-        id,
-        device: peer,
-        direction: Direction::Outgoing,
-        names: items(&entries),
-        files: entries.len(),
-        total: entries.iter().map(|e| e.size).fold(0, u64::saturating_add),
-        done: 0,
-        state: TransferState::Waiting,
-        recording,
-        markers,
-        open_on_arrival,
-        share_on_arrival: false,
-    };
-    let id = transfer.id.clone();
-    let tl_detail = if open_on_arrival {
-        "Handoff document".into()
-    } else {
-        transfer_timeline_detail(&entries, recording, &transfer.markers)
-    };
-    let tl_target = source_targets.join("\n");
-    let tl_kind = if recording {
-        crate::TimelineKind::Recording
-    } else if is_photo {
-        crate::TimelineKind::Photo
-    } else {
-        crate::TimelineKind::File
-    };
-    // The user's cancel only: shutting down interrupts a transfer (so it
-    // can resume later), it doesn't cancel it.
-    let cancel = CancellationToken::new();
-    let mut pause_rx = shared.register_transfer_control(&id, peer, Direction::Outgoing, cancel.clone());
-    let mut reporter = Reporter::new(shared.clone(), transfer);
-    reporter.set(TransferState::Waiting);
-    tokio::spawn(async move {
-        if let Some(ready) = start_after {
-            // Wait until `photos.sending` has gone out on the control stream
-            // before opening the QUIC file stream (`FILES_OFFER`).
-            if ready.await.is_err() {
-                reporter.shared.unregister_transfer(&reporter.transfer.id);
-                return;
-            }
-        }
-        let state = send_until_done(&mut reporter, opened, &cancel, &mut pause_rx).await;
-        if matches!(state, TransferState::Done { .. }) {
-            let _ = reporter.shared.record_timeline(crate::timeline::NewTimelineEntry {
-                kind: tl_kind,
-                device_id: peer,
-                device_name: reporter.shared.peer_name(&peer),
-                incoming: false,
-                timestamp: crate::now_unix(),
-                title: transfer_timeline_title(&reporter.transfer.names),
-                detail: tl_detail,
-                target: tl_target,
-                size_bytes: reporter.transfer.total,
-                duration_secs: 0,
-                ref_id: Some(reporter.transfer.id.clone()),
-            });
-        }
-        reporter.set(state);
-        reporter.shared.unregister_transfer(&reporter.transfer.id);
-    });
-    Ok(id)
-}
-
 enum OutgoingDataSource {
     Path(PathBuf),
     File(tokio::fs::File),
     Uri(String),
 }
 
+impl OutgoingDataSource {
+    /// What it reads on a blocking thread, by itself.
+    async fn reader(&self, shared: &Shared) -> std::io::Result<ReadSource> {
+        Ok(match self {
+            OutgoingDataSource::Path(path) => ReadSource::Path(path.clone()),
+            OutgoingDataSource::File(file) => ReadSource::File(file.try_clone().await?.into_std().await),
+            OutgoingDataSource::Uri(uri) => ReadSource::Uri(uri.clone(), shared.platform.clone()),
+        })
+    }
+
+    async fn size(&self, shared: &Shared) -> std::io::Result<u64> {
+        let reader = self.reader(shared).await?;
+        tokio::task::spawn_blocking(move || Ok(reader.open()?.metadata()?.len()))
+            .await
+            .map_err(std::io::Error::other)?
+    }
+
+    async fn hash(&self, shared: &Shared, stop: HashStop) -> std::io::Result<(u64, String)> {
+        let reader = self.reader(shared).await?;
+        tokio::task::spawn_blocking(move || {
+            let file = reader.open()?;
+            let path = match &reader {
+                ReadSource::Path(path) => Some(path.as_path()),
+                ReadSource::File(_) | ReadSource::Uri(..) => None,
+            };
+            hash_file_with_stop(&file, path, hash_threads(), Some(&stop))
+        })
+        .await
+        .map_err(std::io::Error::other)?
+    }
+}
+
 pub(super) enum ReadSource {
     Path(PathBuf),
     File(std::fs::File),
     Uri(String, Arc<dyn crate::Platform>),
+}
+
+impl ReadSource {
+    fn open(&self) -> std::io::Result<std::fs::File> {
+        match self {
+            ReadSource::Path(path) => std::fs::File::open(path),
+            ReadSource::File(file) => file.try_clone(),
+            ReadSource::Uri(uri, platform) => {
+                platform.open_uri(uri).map_err(|e| std::io::Error::new(std::io::ErrorKind::NotFound, e))
+            }
+        }
+    }
 }
 
 enum Attempt {
@@ -1446,7 +1468,7 @@ async fn attempt(
     if let Err(e) = write_frame(&mut send, &offer.to_cbor()).await {
         return write_stopped_code(&e).map_or(Attempt::Retry, stopped);
     }
-    let have = match read_reply(&mut recv, cancel, pause_rx).await {
+    let have = match read_reply(&mut recv, session, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::ACCEPT => match env.body::<FilesAccept>() {
             Ok(accept) if accept.have.len() == files.len() => accept.have,
             _ => return Attempt::Fatal(TransferFailure::Other("bad answer to the offer".into())),
@@ -1477,15 +1499,8 @@ async fn attempt(
     let mut plan = Vec::with_capacity(files.len());
     for ((entry, source), have) in files.iter().zip(&have) {
         let start = (*have).min(entry.size);
-        let read_source = match source {
-            OutgoingDataSource::Path(path) => ReadSource::Path(path.clone()),
-            OutgoingDataSource::File(file) => {
-                let Ok(clone) = file.try_clone().await else {
-                    return Attempt::Fatal(TransferFailure::Other("can't read a file".into()));
-                };
-                ReadSource::File(clone.into_std().await)
-            }
-            OutgoingDataSource::Uri(uri) => ReadSource::Uri(uri.clone(), reporter.shared.platform.clone()),
+        let Ok(read_source) = source.reader(&reporter.shared).await else {
+            return Attempt::Fatal(TransferFailure::Other("can't read a file".into()));
         };
         plan.push((read_source, start, entry.size - start));
     }
@@ -1565,7 +1580,7 @@ async fn attempt(
             return outcome;
         }
     }
-    match read_reply(&mut recv, cancel, pause_rx).await {
+    match read_reply(&mut recv, session, cancel, pause_rx).await {
         Reply::Envelope(env) if env.t == files::DONE => Attempt::Done,
         Reply::Envelope(env) => Attempt::Fatal(refusal(&env)),
         Reply::Cancelled => Attempt::Cancelled,
@@ -1618,8 +1633,22 @@ enum Reply {
     Failed,
 }
 
+/// The receiver's next message, for as long as it's there ([`ANSWER_TIMEOUT`] at most).
+/// `None` when it's gone; one that came in just before that still counts.
+async fn answer_frame(
+    recv: &mut RecvStream,
+    session: &Session,
+) -> Option<std::result::Result<Option<Vec<u8>>, nectarlink_protocol::ProtocolError>> {
+    tokio::select! {
+        biased;
+        frame = tokio::time::timeout(ANSWER_TIMEOUT, read_frame(recv)) => frame.ok(),
+        _ = session.cancel.cancelled() => None,
+    }
+}
+
 async fn read_reply(
     recv: &mut RecvStream,
+    session: &Session,
     cancel: &CancellationToken,
     pause_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Reply {
@@ -1629,12 +1658,12 @@ async fn read_reply(
     let frame = tokio::select! {
         _ = cancel.cancelled() => return Reply::Cancelled,
         _ = wait_paused(pause_rx) => return Reply::Paused,
-        frame = tokio::time::timeout(REPLY_TIMEOUT, read_frame(recv)) => frame,
+        frame = answer_frame(recv, session) => frame,
     };
     match frame {
-        Ok(Ok(Some(bytes))) => Envelope::from_cbor(&bytes).map_or(Reply::Failed, Reply::Envelope),
-        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_cancel(&e) => Reply::Cancelled,
-        Ok(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_pause(&e) => Reply::Paused,
+        Some(Ok(Some(bytes))) => Envelope::from_cbor(&bytes).map_or(Reply::Failed, Reply::Envelope),
+        Some(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_cancel(&e) => Reply::Cancelled,
+        Some(Err(nectarlink_protocol::ProtocolError::Io(e))) if is_pause(&e) => Reply::Paused,
         _ => Reply::Failed,
     }
 }

@@ -692,7 +692,6 @@ mod tests {
             duration_secs: 0,
             ref_id: ref_id.map(Into::into),
             clip_available: false,
-            image_data_url: None,
         }
     }
 

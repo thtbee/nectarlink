@@ -777,10 +777,6 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no phone toggles".into())
     }
 
-    /// Run a Deck tile's action on this PC (`deck.press`, `docs/protocol/deck.md`).
-    /// `tile` has been validated against the current Deck layout and the
-    /// required per-device toggles (`remote_input`, plus `commands` for
-    /// `run_command` tiles). `Err` holds a reason for logs.
     /// Unlock the PC with this phone (ADR 0009), enrolling: after asking its
     /// owner, and only with a strong biometric, wrap `key` with a key kept in
     /// the phone's secure hardware for `pc` and `user` and return it wrapped.
@@ -834,6 +830,10 @@ pub trait Platform: Send + Sync + 'static {
     /// Delete the corresponding key for this PC, or all of its Linux keys.
     fn linux_unlock_forget(&self, _pc: &nectarlink_protocol::DeviceId, _uid: Option<u32>) {}
 
+    /// Run a Deck tile's action on this PC (`deck.press`, `docs/protocol/deck.md`).
+    /// `tile` has been validated against the current Deck layout and the
+    /// required per-device toggles (`remote_input`, plus `commands` for
+    /// `run_command` tiles). `Err` holds a reason for logs.
     fn deck_press(&self, _from: &nectarlink_protocol::DeviceId, _tile: &str) -> Result<(), String> {
         Err("this device has no deck actions".into())
     }

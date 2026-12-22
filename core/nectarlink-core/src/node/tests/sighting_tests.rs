@@ -1,6 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use super::*;
+use crate::config::NoopPlatform;
+use nectarlink_protocol::messages::{DeviceInfo, DeviceKind};
+
+async fn sighting_node(dir: &tempfile::TempDir) -> Node {
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+    config.lan_discovery = false;
+    config.localsend_port = 0;
+    Node::start(config, Arc::new(NoopPlatform)).await.unwrap()
+}
 
 #[test]
 fn lan_sightings_are_bounded_and_the_oldest_goes_first() {
@@ -23,4 +42,41 @@ fn lan_sightings_are_bounded_and_the_oldest_goes_first() {
     assert!(seen.contains_key(&id(0)), "heard again recently");
     assert!(!seen.contains_key(&id(1)), "the oldest went");
     assert!(seen.contains_key(&id(MAX_LAN_SIGHTINGS)));
+}
+
+/// A device that's off is still found in mDNS's cache by every dial: that isn't hearing it.
+#[tokio::test]
+async fn the_doctor_goes_by_when_a_device_was_heard() {
+    let dir = tempfile::tempdir().unwrap();
+    let node = sighting_node(&dir).await;
+    let peer = DeviceId([7; 32]);
+    let addrs: Vec<SocketAddr> = vec!["192.168.1.9:4242".parse().unwrap()];
+    remember_sighting(
+        &mut lock(&node.shared.lan_seen),
+        peer,
+        (std::time::Instant::now(), addrs.clone()),
+        |(at, _)| *at,
+    );
+    let diag = node.peer_diagnostics(&peer);
+    assert_eq!((diag.mdns_seen_ago_secs, diag.mdns_addrs), (None, addrs));
+    node.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_nearby_list_is_bounded() {
+    let dir = tempfile::tempdir().unwrap();
+    let node = sighting_node(&dir).await;
+    let id = |n: usize| {
+        let mut bytes = [0u8; 32];
+        bytes[..8].copy_from_slice(&(n as u64 + 1).to_le_bytes());
+        DeviceId(bytes)
+    };
+    for n in 0..MAX_LAN_SIGHTINGS + 40 {
+        remember_sighting(&mut lock(&node.shared.lan_heard), id(n), std::time::Instant::now(), |at| *at);
+        node.shared.lan_device_seen(id(n), Some(format!("Phone {n}")));
+    }
+    let nearby = node.discovered_devices();
+    assert_eq!(nearby.len(), MAX_LAN_SIGHTINGS);
+    assert!(nearby.iter().any(|d| d.id == id(MAX_LAN_SIGHTINGS + 39)), "the newest is there");
+    node.shutdown().await;
 }

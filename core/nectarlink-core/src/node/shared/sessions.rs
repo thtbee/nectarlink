@@ -48,7 +48,8 @@ impl Shared {
         }
         let mut replaced = false;
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            if keeps_existing_session(is_usb, existing, dialer) {
+            let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= KEPT_OVER_A_GREETING;
+            if !over_there && keeps_existing_session(is_usb, existing, dialer) {
                 drop(sessions);
                 conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
                 return None;
@@ -107,6 +108,7 @@ impl Shared {
         }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);
+        self.dialed_as_paired(peer);
 
         tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
         let allow_wan = self.away_mode();
@@ -118,24 +120,7 @@ impl Shared {
                     && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
             })
             .collect();
-        let persisted_addrs = if addrs.is_empty() {
-            self.store
-                .get_peer(&peer)
-                .ok()
-                .flatten()
-                .map(|r| {
-                    r.last_addrs
-                        .into_iter()
-                        .filter(|a| {
-                            !crate::loopback::is_this_computer(a.ip())
-                                && (allow_wan || self.is_lan_peer_ip(&peer, a.ip()))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default()
-        } else {
-            addrs
-        };
+        let persisted_addrs = self.addrs_to_store(&peer, &addrs);
         if let Err(e) = self.store.record_seen(&peer, crate::now_unix(), &persisted_addrs) {
             tracing::warn!(error = %e, "failed to record peer addresses");
         }
@@ -424,10 +409,33 @@ impl Shared {
 
     /// Remembers that `peer` turned this dial away because reconnecting to
     /// this device is off on it (`reconnect off`, from its accept or its
-    /// `register_session`).
+    /// `register_session`), or because this device was removed there.
     fn note_dial_refusal(&self, peer: DeviceId, conn: &Connection) {
         if closed_as_reconnect_off(conn) {
             lock(&self.declined_by_peer).insert(peer);
+        } else if closed_as_unpaired(conn) {
+            let refused = {
+                let mut all = lock(&self.removed_by_peer);
+                let refused = all.entry(peer).or_insert(0);
+                *refused += 1;
+                *refused
+            };
+            if refused == REMOVED_AFTER {
+                tracing::info!(peer = %peer.short(), "it removed this device: not dialing it any more");
+                self.emit(NodeEvent::RemovedByPeer { device: peer, removed: true });
+            }
+        }
+    }
+
+    /// Whether `peer` removed this device ([`PairedDevice::removed_by_peer`]).
+    pub(in crate::node) fn removed_by_peer(&self, peer: &DeviceId) -> bool {
+        lock(&self.removed_by_peer).get(peer).is_some_and(|refused| *refused >= REMOVED_AFTER)
+    }
+
+    /// `peer` has this device in its list again, or still.
+    pub(in crate::node) fn dialed_as_paired(&self, peer: DeviceId) {
+        if lock(&self.removed_by_peer).remove(&peer).is_some() {
+            self.emit(NodeEvent::RemovedByPeer { device: peer, removed: false });
         }
     }
 
@@ -498,6 +506,20 @@ impl Shared {
             self.cancel_pending_usb_port(bridge_addr.port());
             return;
         };
+        // The tunnel takes nothing from a port it doesn't know.
+        struct ProbePort<'a>(&'a Shared, Option<u16>);
+        impl Drop for ProbePort<'_> {
+            fn drop(&mut self) {
+                if let Some(port) = self.1 {
+                    lock(&self.0.usb_probe_ports).remove(&port);
+                }
+            }
+        }
+        let port = probe_ep.bound_sockets().first().map(SocketAddr::port);
+        if let Some(port) = port {
+            lock(&self.usb_probe_ports).insert(port);
+        }
+        let _port = ProbePort(self, port);
         let addr = EndpointAddr::new(key).with_ip_addr(bridge_addr);
         let Ok(Ok(conn)) = tokio::time::timeout(DIAL_TIMEOUT, probe_ep.connect(addr, ALPN_SESSION)).await
         else {
@@ -512,7 +534,6 @@ impl Shared {
         probe_ep.close().await;
     }
 
-    /// Sends a message to every connected device.
     /// Tells `session`'s peer of the newest builds this device heard of.
     async fn send_update_hints(&self, session: &Session) {
         if !self.offers(&session.peer, nectarlink_protocol::messages::UPDATE_HINT).unwrap_or(false) {
@@ -527,6 +548,7 @@ impl Shared {
         }
     }
 
+    /// Sends a message to every connected device.
     pub(in crate::node) async fn broadcast(&self, env: Envelope) {
         for session in self.live_sessions() {
             if let Err(e) = session.send(env.clone()).await {

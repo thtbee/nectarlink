@@ -119,6 +119,7 @@ fn test_inner(
         receive_dir,
         staging_dir,
         own_nets,
+        sources: Arc::default(),
         state: Mutex::new(State::new(
             vec![format!("http://192.168.1.2:1/{TOKEN}/")],
             Instant::now() + LIFETIME,
@@ -517,6 +518,60 @@ async fn expiry_closes_the_listener() {
         .unwrap();
     assert_eq!(share.status().ended, Some(Ended::Expired));
     assert!(TcpStream::connect(addr).await.is_err(), "nothing listens on the port any more");
+}
+
+/// 200 photos go one after another: the link doesn't end between two of them, but it does
+/// within the hour.
+#[tokio::test]
+async fn the_link_stays_while_files_keep_coming() {
+    let dir = tempfile::tempdir().unwrap();
+    let (share, _) = share(dir.path(), Vec::new());
+    let left = || share.inner.lock().expires_at.saturating_duration_since(Instant::now());
+    share.inner.lock().expires_at = Instant::now() + Duration::from_secs(5);
+    assert!(exchange(&share, upload_request("a.txt", b"hi")).await.starts_with("HTTP/1.1 200"));
+    assert!(left() > SENDING_GRACE - Duration::from_secs(10), "room for the next one: {:?}", left());
+
+    // A download doesn't hold it open.
+    share.inner.lock().expires_at = Instant::now() + Duration::from_secs(5);
+    let id = share.inner.begin(Way::ToBrowser, "b.txt", "192.168.1.9".parse().unwrap(), 5);
+    share.inner.finish(id, true, None);
+    assert!(left() <= Duration::from_secs(5));
+
+    // The hour is up.
+    share.inner.lock().ends_by = Instant::now() + Duration::from_secs(8);
+    assert!(exchange(&share, upload_request("c.txt", b"hi")).await.starts_with("HTTP/1.1 200"));
+    assert!(left() <= Duration::from_secs(8));
+    share.extend();
+    assert!(left() > SENDING_GRACE, "More time starts it over");
+}
+
+#[tokio::test]
+async fn a_refused_upload_hears_why_even_while_it_sends() {
+    let dir = tempfile::tempdir().unwrap();
+    let (share, _) = share(dir.path(), Vec::new());
+    share.inner.lock().received = MAX_RECEIVED;
+    let answer = exchange(&share, upload_request("big.bin", &vec![7; 4_000_000])).await;
+    assert!(answer.starts_with("HTTP/1.1 413"), "{answer}");
+}
+
+#[tokio::test]
+async fn a_download_goes_on_where_it_was_cut_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"hello there").unwrap();
+    let (share, _) = share(dir.path(), vec![path.clone()]);
+    let ask = |extra: &str| format!("GET /{TOKEN}/f/1 HTTP/1.1\r\nHost: h\r\n{extra}\r\n").into_bytes();
+    let whole = exchange(&share, ask("")).await;
+    let etag = whole.lines().find_map(|l| l.strip_prefix("ETag: ")).unwrap().to_owned();
+    let rest = exchange(&share, ask(&format!("Range: bytes=6-\r\nIf-Range: {etag}\r\n"))).await;
+    assert!(rest.starts_with("HTTP/1.1 206"), "{rest}");
+    assert!(rest.contains("Content-Range: bytes 6-10/11\r\n") && rest.ends_with("\r\n\r\nthere"));
+    // Another version of the file, or a range that isn't its end: all of it.
+    for extra in ["Range: bytes=6-\r\nIf-Range: \"old\"\r\n", "Range: bytes=2-4\r\n", "Range: bytes=11-\r\n"]
+    {
+        let answer = exchange(&share, ask(extra)).await;
+        assert!(answer.starts_with("HTTP/1.1 200") && answer.ends_with("hello there"), "{extra}: {answer}");
+    }
 }
 
 #[tokio::test]

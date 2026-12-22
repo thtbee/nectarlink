@@ -350,6 +350,8 @@ data class HomeFileActions(
     val onDownloadPcFile: (pcId: String, remotePath: String, onStarted: (Boolean) -> Unit) -> Unit =
         { _, _, onStarted -> onStarted(false) },
     val onRefreshLocalSend: () -> Unit = {},
+    /** The user agreed to send to a LocalSend device that doesn't encrypt: for the next send. */
+    val onAllowUnencryptedLocalSend: (id: String) -> Unit = {},
 )
 
 /** The Transfers and send queue cards. */

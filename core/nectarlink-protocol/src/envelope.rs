@@ -66,15 +66,25 @@ impl<'de> Deserialize<'de> for Envelope {
     }
 }
 
+/// Never prints the body, only its size: it can be a text or the clipboard (protocol v0 §11).
 impl std::fmt::Debug for Envelope {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut out = f.debug_struct("Envelope");
-        out.field("t", &self.t).field("id", &self.id).field("re", &self.re);
-        match self.body_value() {
-            Ok(b) => out.field("b", &b),
-            Err(_) => out.field("b", &"unreadable"),
+        let mut encoded = Vec::new();
+        if let Some(Body::Decoded(value)) = &self.b {
+            // Writing a `Value` into a `Vec` can't fail.
+            let _ = ciborium::into_writer(value, &mut encoded);
+        }
+        let bytes = match &self.b {
+            None => None,
+            Some(Body::Encoded(raw)) => Some(raw.len()),
+            Some(Body::Decoded(_)) => Some(encoded.len()),
         };
-        out.finish()
+        f.debug_struct("Envelope")
+            .field("t", &self.t)
+            .field("id", &self.id)
+            .field("re", &self.re)
+            .field("body_bytes", &bytes)
+            .finish()
     }
 }
 
@@ -542,11 +552,18 @@ mod tests {
     }
 
     #[test]
-    fn debug_shows_the_body() {
-        let built = Envelope::new(types::PING, &Ping { ts: 9 }).unwrap();
-        let read = Envelope::from_cbor(&built.to_cbor()).unwrap();
-        assert_eq!(format!("{built:?}"), format!("{read:?}"));
-        assert!(format!("{built:?}").contains("Integer(9)"), "{built:?}");
+    fn debug_shows_the_size_of_the_body_and_not_what_it_says() {
+        let env =
+            Envelope::new("clip.set", &ErrorBody { code: ErrorCode::Denied, msg: Some("a secret".into()) })
+                .unwrap()
+                .with_id(4);
+        let read = Envelope::from_cbor(&env.to_cbor()).unwrap();
+        for env in [env, read] {
+            let shown = format!("{env:?}");
+            assert!(shown.contains("clip.set") && shown.contains("body_bytes: Some("), "{shown}");
+            assert!(!shown.contains("secret") && !shown.contains("DENIED"), "{shown}");
+        }
+        assert!(format!("{:?}", Envelope::empty("ok")).contains("body_bytes: None"));
     }
 
     #[test]

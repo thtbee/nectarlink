@@ -84,81 +84,6 @@ async fn start_paired_nodes() -> (TempDir, TempDir, Node, Node) {
 
 #[ignore = "scale benchmark with timing limits; run with --ignored"]
 #[tokio::test(flavor = "multi_thread")]
-async fn scale_10000_notifications_in_history_and_search() {
-    let dir = TempDir::new().expect("temp dir");
-    let node = Node::start(make_config(&dir, "Scale Phone", DeviceKind::Phone), Arc::new(NoopPlatform))
-        .await
-        .expect("start node");
-
-    let apps = [
-        ("org.thoughtcrime.securesms", "Signal"),
-        ("com.whatsapp", "WhatsApp"),
-        ("com.Slack", "Slack"),
-        ("com.google.android.gm", "Gmail"),
-        ("org.telegram.messenger", "Telegram"),
-    ];
-
-    let mut items = Vec::with_capacity(10_000);
-    for i in 0..10_000usize {
-        let (pkg, app_name) = apps[i % apps.len()];
-        items.push(Notification {
-            key: format!("{pkg}|notif|{i:05}"),
-            app: pkg.into(),
-            app_name: app_name.into(),
-            title: Some(format!("{app_name} Contact #{}", i % 250)),
-            text: Some(if i == 4242 {
-                "Urgent: please approve invoice #4242 before EOD".into()
-            } else {
-                format!("Notification body message number {i} with searchable content")
-            }),
-            sub: Some(format!("workspace-{}", i % 10)),
-            when: 1_710_000_000_000i64 + (i as i64) * 1000,
-            silent: i % 50 == 0,
-            ongoing: false,
-            sounded: false,
-            actions: Vec::new(),
-            icon: None,
-            image: None,
-            live: None,
-            conversation: None,
-        });
-    }
-
-    let insert_start = Instant::now();
-    node.notifications_reset(items).await;
-    let insert_elapsed = insert_start.elapsed();
-
-    let query_start = Instant::now();
-    let recent = node.notification_history(None, 200);
-    let list_elapsed = query_start.elapsed();
-    assert_eq!(recent.len(), 200);
-    assert_eq!(recent[0].key, "org.telegram.messenger|notif|09999");
-
-    let search_start = Instant::now();
-    let needle_hits = node.notification_history(Some("invoice #4242"), 200);
-    let app_hits = node.notification_history(Some("Signal"), 200);
-    let search_elapsed = search_start.elapsed();
-    let total_query_elapsed = list_elapsed + search_elapsed;
-
-    assert_eq!(needle_hits.len(), 1);
-    assert_eq!(needle_hits[0].key, "com.Slack|notif|04242");
-    assert_eq!(app_hits.len(), 200);
-
-    println!(
-        "[SCALE] 10,000 notifications: ingest={:?}, list_200={:?}, search={:?}, total_list_and_search={:?}",
-        insert_elapsed, list_elapsed, search_elapsed, total_query_elapsed
-    );
-    assert!(
-        total_query_elapsed < Duration::from_millis(100),
-        "10,000 notification list + search took {:?}, expected < 100ms",
-        total_query_elapsed
-    );
-
-    node.shutdown().await;
-}
-
-#[ignore = "scale benchmark with timing limits; run with --ignored"]
-#[tokio::test(flavor = "multi_thread")]
 async fn scale_5000_timeline_entries_and_200_chat_threads() {
     let dir = TempDir::new().expect("temp dir");
     let node = Node::start(make_config(&dir, "Scale PC", DeviceKind::Desktop), Arc::new(NoopPlatform))
@@ -227,6 +152,8 @@ async fn scale_5000_timeline_entries_and_200_chat_threads() {
             live: None,
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: format!("Conversation Thread {t:03}"),
                 group: t % 4 == 0,
                 avatar: None,

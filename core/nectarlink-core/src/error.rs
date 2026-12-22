@@ -85,8 +85,14 @@ pub enum Error {
     Unsupported,
     #[error("it no longer exists")]
     NotFound,
+    /// A LocalSend device that takes files over plain HTTP: the user has to agree first
+    /// ([`Node::localsend_allow_unencrypted`](crate::Node::localsend_allow_unencrypted)).
+    #[error("it doesn't encrypt what you send; confirm it in the app, under LocalSend on Home")]
+    Unencrypted,
     #[error("too large to send")]
     TooLarge,
+    #[error("the other device is out of space")]
+    NoSpace,
     #[error("{0}")]
     QueueFull(QueueFullError),
     #[error("no pairing in progress")]
@@ -110,12 +116,16 @@ pub enum Error {
     Internal(String),
 }
 
+/// What a device answers, with `BUSY`, when a file doesn't fit on it.
+pub(crate) const NO_SPACE: &str = "not enough space";
+
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 impl From<ProtocolError> for Error {
     fn from(err: ProtocolError) -> Self {
         match err {
             ProtocolError::Remote { code, msg } => match code {
+                ErrorCode::Busy if msg == NO_SPACE => Error::NoSpace,
                 ErrorCode::Denied | ErrorCode::Busy => Error::Denied,
                 ErrorCode::Unpaired => Error::NotPaired,
                 ErrorCode::Unsupported => Error::Unsupported,

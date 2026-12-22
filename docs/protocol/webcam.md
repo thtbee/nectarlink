@@ -32,9 +32,7 @@ Asks the phone to stream its camera (or updates camera/resolution while
 already streaming):
 
 ```
-{
-  t: "webcam.start",
-  id: uint,
+t = "webcam.start"   id = n   b = {
   camera: "back" | "front",   // default: "back"
   width: uint,                // 320..=3840 (e.g. 1280, 1920, 3840)
   height: uint,               // 240..=2160 (e.g. 720, 1080, 2160)
@@ -43,7 +41,7 @@ already streaming):
 }
 ```
 
-The phone answers `{ t: "webcam.ok", re: id }` once it has shown the user the
+The phone answers `t = "webcam.ok"   re = n` once it has shown the user the
 request (or applied the updated options to an already-active stream), or an
 `error` (`denied` when the `webcam` toggle is off on either side, `unsupported`
 when `camera.stream` is not offered, `bad_message` when fields are out of
@@ -87,8 +85,10 @@ The phone opens a bidirectional stream to the PC and writes the stream header:
 Followed by a sequence of framed video packets (`core/nectarlink-protocol/src/video.rs`):
 
 ```
-[length: u32 big-endian][kind: u8][timestamp_us: u64 big-endian][payload: length bytes]
+[length: u32 big-endian][kind: u8][timestamp_us: u64 big-endian][payload: length - 9 bytes]
 ```
+
+`length` counts everything after itself: the kind, the time and the payload.
 
 | `kind` | Name | Payload |
 |---|---|---|

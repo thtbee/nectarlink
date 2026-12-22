@@ -62,6 +62,9 @@ pub mod qobject {
         /// Triggers an immediate LocalSend multicast/HTTP discovery announcement.
         #[qinvokable]
         fn refresh_localsend(self: Pin<&mut HomeDiscovery>);
+        /// The user agreed to send to a LocalSend device that doesn't encrypt: for the next send.
+        #[qinvokable]
+        fn allow_unencrypted_localsend(self: &HomeDiscovery, id: &QString);
         /// Starts a Continuity Camera capture (`"photo"` or `"scan"`) on the active phone.
         #[qinvokable]
         fn start_continuity_camera(self: &HomeDiscovery, mode: &QString);
@@ -219,6 +222,12 @@ impl qobject::HomeDiscovery {
         }
         self.as_mut().refresh_localsend_state();
         core_host::host().hub.changed(Changes::LOCALSEND);
+    }
+
+    pub fn allow_unencrypted_localsend(&self, id: &QString) {
+        if let (Some(node), Ok(id)) = (core_host::node(), id.to_string().parse()) {
+            node.localsend_allow_unencrypted(id);
+        }
     }
 
     pub fn refresh_localsend(mut self: Pin<&mut Self>) {

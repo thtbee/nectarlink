@@ -87,7 +87,8 @@ What each side holds:
   whose address is on this network: private or link-local, or one the other
   device announced over mDNS here that is also on one of this device's own
   subnets. Tailnet and CGNAT (`100.64.0.0/10`) addresses don't count, since
-  they reach a phone on mobile data too, and neither does an address announced
+  they reach a phone on mobile data too. Neither does a private address at the
+  other end of a VPN, or on a network this device isn't on itself, or one announced
   here once but reached later from elsewhere. Away mode doesn't widen it, and a
   session with no selected path is refused. Both sides check before the phone
   asks its owner, and the PC checks again before opening the password. The

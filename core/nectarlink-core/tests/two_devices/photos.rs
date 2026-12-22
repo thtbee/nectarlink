@@ -696,3 +696,49 @@ async fn the_phone_hears_when_the_pc_cant_save_its_picture() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// The phone answers before it reads the files, which takes minutes for many videos:
+/// a PC that gave up waiting got them later, in the wrong folder.
+#[tokio::test(flavor = "multi_thread")]
+async fn asked_for_photos_are_read_after_the_answer_and_go_to_the_chosen_folder() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let (first, second) = (phone.dir.path().join("VID_1.mp4"), phone.dir.path().join("VID_2.mp4"));
+    let bytes = data(70_000, 21);
+    std::fs::write(&first, &bytes).unwrap();
+    std::fs::write(&second, &bytes).unwrap();
+    {
+        let mut map = phone.platform.photos.lock().unwrap();
+        map.insert("media:1".into(), first.clone());
+        map.insert("media:2".into(), second.clone());
+    }
+    let folder = pc.dir.path().join("Chosen");
+    let ask = |ids: &[&str]| {
+        let ids = ids.iter().map(|id| (*id).to_owned()).collect();
+        pc.node.fetch_photos_to(phone_id, ids, folder.clone())
+    };
+
+    let mut hold = phone.node.hold_at("photos.read");
+    let id = with_timeout("answer", ask(&["media:1", "media:2", "media:gone"])).await.expect("answered");
+    with_timeout("about to read", hold.reached()).await;
+    // Gone between the answer and the reading: the other one still comes.
+    std::fs::remove_file(&second).unwrap();
+    hold.release();
+    let files = wait_transfer(&mut pc, &id, "the one that's left", saved).await;
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].parent(), Some(folder.as_path()));
+    assert_eq!(std::fs::read(&files[0]).unwrap(), bytes);
+
+    // Nothing left to send: the PC hears so instead of waiting for it.
+    let mut hold = phone.node.hold_at("photos.read");
+    let id =
+        with_timeout("answer", pc.node.fetch_photos_to(phone_id, vec!["media:1".into()], folder.clone()))
+            .await
+            .expect("answered");
+    with_timeout("about to read", hold.reached()).await;
+    std::fs::remove_file(&first).unwrap();
+    hold.release();
+    wait_transfer(&mut pc, &id, "ended", |t| (t.state == TransferState::Cancelled).then_some(())).await;
+}

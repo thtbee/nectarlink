@@ -8,7 +8,7 @@
 //! user's dismissals, replies and actions go back as requests.
 
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet, VecDeque},
     hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, Mutex},
 };
@@ -16,8 +16,8 @@ use std::{
 use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode,
     messages::{
-        DeviceKind, Notification, NotifyAction, NotifyHide, NotifyHold, NotifyKey, NotifySnapshot,
-        notify_limits::SNAPSHOT_ITEMS, types,
+        DeviceKind, Notification, NotifyAction, NotifyActionChat, NotifyHide, NotifyHold, NotifyKey,
+        NotifySnapshot, notify_limits::SNAPSHOT_ITEMS, types,
     },
 };
 
@@ -38,11 +38,15 @@ pub const HIDE: &str = "notify.hide";
 /// Takes `notify.posted.same_pictures`: keeps a notification's picture and
 /// avatars across its updates, so a phone needn't send them again each time.
 pub const SAME_PICTURES: &str = types::NOTIFY_POSTED_SAME_PICTURES;
+/// Gives conversations their ID, and checks which chat a reply or button is for.
+pub const CHAT_ID: &str = "notify.chat_id";
 
 /// A snapshot stays well under the 1 MiB frame limit (v0 §3).
 const SNAPSHOT_BUDGET: usize = 768 * 1024;
 /// Maximum cached app icons in memory.
 const MAX_CACHED_ICONS: usize = 256;
+/// How many notifications past a snapshot's worth are remembered as still in the shade.
+const MAX_DROPPED: usize = 200;
 /// Phone side: past this many notifications remembered for one session, the
 /// pictures each got are forgotten, and the next posts send theirs again.
 const MAX_SENT_PICTURES: usize = 2 * SNAPSHOT_ITEMS;
@@ -80,6 +84,9 @@ struct FeedState {
     /// its notifications sends snapshots.
     active: bool,
     items: HashMap<String, Notification>,
+    /// Ones that made room here but are still in the phone's shade, with their app: when
+    /// they go there, they go on the PCs too.
+    dropped: VecDeque<(String, String)>,
     icons: HashMap<String, Vec<u8>>,
     peer_icons: HashMap<(DeviceId, String), Vec<u8>>,
     /// On a phone: the apps each PC hides, read from the store once.
@@ -90,8 +97,40 @@ struct FeedState {
     /// On a PC: the picture and avatars each phone's notifications last came
     /// with, put back into an update that leaves them out.
     kept: HashMap<(DeviceId, String), Pictures>,
+    /// On a PC: what each phone's notifications show, to say which one a reply or a
+    /// button is meant for.
+    shown: HashMap<(DeviceId, String), Shown>,
     /// The turns for dismissals going to each device ([`DISMISSALS_AT_ONCE`]).
     dismiss_turns: HashMap<DeviceId, Arc<tokio::sync::Semaphore>>,
+}
+
+/// What a notification shows, as far as a reply or a button depends on it.
+struct Shown {
+    chat: Option<NotifyActionChat>,
+    /// Each button's ID and title.
+    buttons: Vec<(String, String)>,
+}
+
+impl Shown {
+    fn of(n: &Notification) -> Shown {
+        Shown {
+            chat: n.conversation.as_ref().map(|c| NotifyActionChat {
+                id: c.id.clone(),
+                title: c.title.clone(),
+                group: c.group,
+            }),
+            buttons: n.actions.iter().filter(|a| !a.reply).map(|a| (a.id.clone(), a.title.clone())).collect(),
+        }
+    }
+}
+
+/// `n` as a peer without [`CHAT_ID`] gets it.
+fn without_chat_id(mut n: Notification) -> Notification {
+    if let Some(c) = n.conversation.as_mut() {
+        c.id = None;
+        c.unnamed = false;
+    }
+    n
 }
 
 /// A notification's picture and avatars, as it last came.
@@ -233,6 +272,7 @@ impl Feed {
         let mut state = self.lock();
         state.peer_icons.retain(|(p, _), _| p != peer);
         state.kept.retain(|(p, _), _| p != peer);
+        state.shown.retain(|(p, _), _| p != peer);
         state.hidden.remove(peer);
         state.dismiss_turns.remove(peer);
     }
@@ -256,6 +296,59 @@ impl Feed {
         state.icons.clear();
         state.peer_icons.clear();
         state.kept.clear();
+        state.shown.clear();
+    }
+
+    /// On a PC: notes what `n` from `peer` shows. At most a snapshot's worth for each phone.
+    fn note_shown(&self, peer: DeviceId, n: &Notification) {
+        let mut state = self.lock();
+        let key = (peer, n.key.clone());
+        if !state.shown.contains_key(&key)
+            && state.shown.keys().filter(|(p, _)| *p == peer).count() >= SNAPSHOT_ITEMS
+            && let Some(evict) = state.shown.keys().find(|(p, _)| *p == peer).cloned()
+        {
+            state.shown.remove(&evict);
+        }
+        state.shown.insert(key, Shown::of(n));
+    }
+
+    /// On a PC: what a snapshot from `peer` shows replaces what was noted for it.
+    fn note_snapshot_shown(&self, peer: DeviceId, items: &[Notification]) {
+        let mut state = self.lock();
+        state.shown.retain(|(p, _), _| *p != peer);
+        for n in items.iter().take(SNAPSHOT_ITEMS) {
+            state.shown.insert((peer, n.key.clone()), Shown::of(n));
+        }
+    }
+
+    /// On a PC: the chat the notification `key` from `peer` shows here, and for a
+    /// button (not a reply) the title of `action`, to send with it.
+    pub(crate) fn shown_as(
+        &self,
+        peer: DeviceId,
+        key: &str,
+        action: &str,
+        reply: bool,
+    ) -> (Option<NotifyActionChat>, Option<String>) {
+        let state = self.lock();
+        let Some(shown) = state.shown.get(&(peer, key.to_owned())) else { return (None, None) };
+        let label = shown.buttons.iter().find(|(id, _)| !reply && id == action).map(|(_, t)| t.clone());
+        (shown.chat.clone(), label)
+    }
+
+    /// On a phone: whether the notification a PC acts on still shows the chat and the
+    /// button that PC saw. One not kept here is left to the platform to find.
+    fn is_as_shown(&self, asked: &NotifyAction) -> bool {
+        let state = self.lock();
+        let Some(now) = state.items.get(&asked.key) else { return true };
+        let same_chat = asked
+            .chat
+            .as_ref()
+            .is_none_or(|chat| now.conversation.as_ref().is_some_and(|c| chat.is_still(c)));
+        let same_button = asked.label.as_ref().is_none_or(|label| {
+            now.actions.iter().find(|a| a.id == asked.action).is_none_or(|a| &a.title == label)
+        });
+        same_chat && same_button
     }
 
     /// On a PC: keeps the pictures `n` came with from `peer`, for updates
@@ -289,7 +382,10 @@ impl Feed {
 
     /// On a PC: a notification from `peer` went away.
     fn forget_pictures(&self, peer: DeviceId, key: &str) {
-        self.lock().kept.remove(&(peer, key.to_owned()));
+        let key = (peer, key.to_owned());
+        let mut state = self.lock();
+        state.kept.remove(&key);
+        state.shown.remove(&key);
     }
 
     /// On a PC: puts back the pictures kept for `n` from `peer`. Without any
@@ -321,12 +417,17 @@ impl Feed {
             state.icons.insert(n.app.clone(), icon);
         }
         while state.items.len() >= SNAPSHOT_ITEMS && !state.items.contains_key(&n.key) {
-            if let Some(oldest) = state.items.iter().min_by_key(|(_, item)| item.when).map(|(k, _)| k.clone())
-            {
-                state.items.remove(&oldest);
-            } else {
-                break;
+            // One that's still going on (a call, a download) stays longest.
+            let oldest = state
+                .items
+                .iter()
+                .min_by_key(|(_, item)| (item.ongoing || item.live.is_some(), item.when))
+                .map(|(k, _)| k.clone());
+            let Some(oldest) = oldest.and_then(|key| state.items.remove(&key)) else { break };
+            if state.dropped.len() >= MAX_DROPPED {
+                state.dropped.pop_front();
             }
+            state.dropped.push_back((oldest.key, oldest.app));
         }
         state.items.insert(n.key.clone(), n.clone());
         Some(n)
@@ -341,13 +442,16 @@ impl Feed {
     fn remove(&self, key: &str) -> Option<String> {
         let mut state = self.lock();
         state.active = true;
-        state.items.remove(key).map(|n| n.app)
+        let dropped = state.dropped.iter().position(|(k, _)| k == key);
+        let dropped = dropped.and_then(|at| state.dropped.remove(at)).map(|(_, app)| app);
+        state.items.remove(key).map(|n| n.app).or(dropped)
     }
 
     fn reset(&self, items: Vec<Notification>) {
         let mut state = self.lock();
         state.active = true;
         state.items.clear();
+        state.dropped.clear();
         for n in items.into_iter().filter_map(Notification::sanitized) {
             let mut n = n;
             if let Some(icon) = n.icon.take() {
@@ -360,7 +464,14 @@ impl Feed {
     /// The newest notifications that fit a frame, each app's icon attached
     /// once unless `session` already got it. For a peer that `keeps_pictures`,
     /// notes what each one's pictures were, so updates can leave the same ones out.
-    fn snapshot(&self, session: &Session, hidden: &BTreeSet<String>, keeps_pictures: bool) -> NotifySnapshot {
+    /// A peer without [`CHAT_ID`] (`chat_ids` false) gets no conversation IDs.
+    fn snapshot(
+        &self,
+        session: &Session,
+        hidden: &BTreeSet<String>,
+        keeps_pictures: bool,
+        chat_ids: bool,
+    ) -> NotifySnapshot {
         let state = self.lock();
         let mut items: Vec<&Notification> =
             state.items.values().filter(|n| !hidden.contains(&n.app)).collect();
@@ -375,7 +486,7 @@ impl Feed {
         let mut budget = SNAPSHOT_BUDGET;
         let mut out = Vec::new();
         for n in items.into_iter().take(SNAPSHOT_ITEMS) {
-            let mut n = n.clone();
+            let mut n = if chat_ids { n.clone() } else { without_chat_id(n.clone()) };
             // Pictures go while there's room; the rest go without.
             if n.image.is_some() && approx_size(&n) > budget {
                 n.image = None;
@@ -410,8 +521,8 @@ impl Feed {
     }
 
     /// `n` with its app icon attached if `session` hasn't had it yet.
-    fn for_session(&self, n: &Notification, session: &Session) -> Notification {
-        let mut n = n.clone();
+    fn for_session(&self, n: &Notification, session: &Session, chat_ids: bool) -> Notification {
+        let mut n = if chat_ids { n.clone() } else { without_chat_id(n.clone()) };
         // Same lock order as `snapshot`: the feed, then the session.
         let icon = self.lock().icons.get(&n.app).cloned();
         if let Some(icon) = icon
@@ -480,6 +591,11 @@ impl Shared {
     /// with every post, as it always did.
     fn keeps_pictures(&self, peer: &DeviceId) -> bool {
         self.store.peer(peer).ok().flatten().is_some_and(|p| p.caps.contains(SAME_PICTURES))
+    }
+
+    /// Whether `peer` gives and checks conversation IDs ([`CHAT_ID`]).
+    pub(crate) fn tells_chats_apart(&self, peer: &DeviceId) -> bool {
+        self.store.peer_has_cap(peer, CHAT_ID).unwrap_or(false)
     }
 
     pub(crate) fn is_desktop(&self, peer: &DeviceId) -> bool {
@@ -567,7 +683,8 @@ impl Shared {
         }
         let snapshot = if self.notifications_allowed(&session.peer) {
             let keeps = self.keeps_pictures(&session.peer);
-            self.notifications.snapshot(session, &self.hidden_by(&session.peer), keeps)
+            let chat_ids = self.tells_chats_apart(&session.peer);
+            self.notifications.snapshot(session, &self.hidden_by(&session.peer), keeps, chat_ids)
         } else {
             session.sent_icons().clear();
             session.sent_pictures().clear();
@@ -626,14 +743,15 @@ impl Shared {
                 let mut sent = session.sent_pictures();
                 leaves_out_pictures(keeps, &mut sent, &n.key, pictures)
             };
+            let chat_ids = self.tells_chats_apart(&session.peer);
             let env = if same {
                 let plain = plain.get_or_insert_with(|| without_pictures(n.clone()));
                 Envelope::new(
                     types::NOTIFY_POSTED_SAME_PICTURES,
-                    &self.notifications.for_session(plain, &session),
+                    &self.notifications.for_session(plain, &session, chat_ids),
                 )
             } else {
-                Envelope::new(types::NOTIFY_POSTED, &self.notifications.for_session(&n, &session))
+                Envelope::new(types::NOTIFY_POSTED, &self.notifications.for_session(&n, &session, chat_ids))
             };
             if let Ok(env) = env {
                 let _ = session.send(env).await;
@@ -769,6 +887,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     .take(SNAPSHOT_ITEMS)
                     .collect();
                 shared.notifications.keep_snapshot_pictures(peer, &items);
+                shared.notifications.note_snapshot_shown(peer, &items);
                 let mut chats = Vec::new();
                 for n in &items {
                     // Every item: this also keeps the app's icon for later notifications.
@@ -777,12 +896,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         chats.push((n.clone(), cached_icon));
                     }
                 }
-                let changed_thread = if chats.is_empty() {
-                    None
-                } else {
+                // Without any too: chats that stopped showing can't be replied to.
+                let changed_thread =
                     on_store(shared, move |store| store.upsert_chat_notifications_batch(&peer, &chats, true))
-                        .await
-                };
+                        .await;
                 if let Some(thread) = changed_thread {
                     shared.emit(NodeEvent::SmsChanged { device: peer, thread: Some(thread) });
                 }
@@ -800,6 +917,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 } else {
                     shared.notifications.keep_pictures(peer, &notification);
                 }
+                shared.notifications.note_shown(peer, &notification);
                 let cached_icon =
                     shared.notifications.peer_icon(peer, &notification.app, notification.icon.as_deref());
                 let changed_thread = if crate::store::is_chat_notification(&notification) {
@@ -808,6 +926,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         store.upsert_chat_notification(&peer, &n, cached_icon.as_deref(), false)
                     })
                     .await
+                } else if notification.live.is_none() {
+                    let key = notification.key.clone();
+                    on_store(shared, move |store| store.mark_chat_notification_replaced(&peer, &key)).await
                 } else {
                     None
                 };
@@ -878,7 +999,13 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::NOTIFY_ACTION => {
-            let NotifyAction { key, action, reply } = env.body()?;
+            let asked: NotifyAction = env.body()?;
+            if !shared.notifications.is_as_shown(&asked) && allowed(shared, &peer).is_ok() {
+                let gone = error_reply(NotificationError::NotFound);
+                session.send(gone.reply_to(env.id)).await?;
+                return Ok(true);
+            }
+            let NotifyAction { key, action, reply, .. } = asked;
             let reply = reply.map(|mut text| {
                 if let Some((cut, _)) =
                     text.char_indices().nth(nectarlink_protocol::messages::notify_limits::TEXT_CHARS)
@@ -1003,6 +1130,8 @@ mod tests {
             image: Some(vec![0xFF, 0xD8, image]),
             conversation: Some(NotificationConversation {
                 v: 1,
+                id: None,
+                unnamed: false,
                 title: "Sam".into(),
                 group: false,
                 avatar: Some(vec![avatar, 1]),
@@ -1109,6 +1238,22 @@ mod tests {
         assert_eq!(feed.lock().kept.len(), SNAPSHOT_ITEMS);
         feed.clear_peer(&phone);
         assert!(feed.lock().kept.is_empty());
+    }
+
+    #[test]
+    fn one_that_made_room_still_leaves_the_pcs_when_it_goes() {
+        let feed = Feed::default();
+        for i in 0..=SNAPSHOT_ITEMS as i64 {
+            let mut n = notification(&format!("Note {i}"), false);
+            n.key = format!("key-{i}");
+            n.when = 1_000 + i;
+            n.ongoing = i == 0;
+            assert!(feed.post(n).is_some());
+        }
+        assert!(feed.lock().items.contains_key("key-0"), "the oldest, but still going on");
+        assert!(!feed.lock().items.contains_key("key-1"), "this one made room");
+        assert_eq!(feed.remove("key-1").as_deref(), Some("com.example"));
+        assert_eq!(feed.remove("key-1"), None, "once");
     }
 
     #[test]

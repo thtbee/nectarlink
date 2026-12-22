@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -23,7 +24,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -59,7 +63,9 @@ import kotlinx.coroutines.launch
 internal fun LocalSendPeerRow(
     peer: LocalSendPeer,
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
+    onAllowUnencrypted: (id: String) -> Unit = {},
 ) {
+    var asking by remember { mutableStateOf(false) }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) onSendFiles(peer.id, uris)
     }
@@ -90,10 +96,31 @@ internal fun LocalSendPeerRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            TextButton(onClick = { pickFiles.launch(arrayOf("*/*")) }) {
+            TextButton(
+                onClick = { if (peer.protocol == "http") asking = true else pickFiles.launch(arrayOf("*/*")) },
+            ) {
                 Text(stringResource(R.string.action_send_files))
             }
         }
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.localsend_unencrypted_title)) },
+            text = { Text(stringResource(R.string.localsend_unencrypted_text, peer.alias)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onAllowUnencrypted(peer.id)
+                        pickFiles.launch(arrayOf("*/*"))
+                    },
+                ) { Text(stringResource(R.string.localsend_unencrypted_send)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 }
 

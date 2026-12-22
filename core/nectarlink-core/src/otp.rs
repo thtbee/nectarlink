@@ -8,7 +8,7 @@
 const MAX_OTP_TEXT_BYTES: usize = 1024;
 
 /// Extracts a 4-8 digit one-time code (or prefixed/hyphenated format like
-/// `"G-123456"` or `"123-456"`) when it appears near an OTP keyword in English
+/// `"G-123456"`, `"123-456"` or `"123 456"`) when it appears near an OTP keyword in English
 /// or common languages, while ignoring dates, times, currency amounts, phone
 /// numbers, and order/card/account numbers.
 pub fn one_time_code(body: &str) -> Option<String> {
@@ -71,78 +71,95 @@ fn merge_keyword_spans(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
     merged
 }
 
-/// Replaces each detected one-time code (including bare, prefixed, hyphenated,
+/// Replaces each detected one-time code (including bare, prefixed, grouped,
 /// multiple codes, and codes inside texts longer than [`MAX_OTP_TEXT_BYTES`])
-/// with `replacement`, picking the nearest candidate per keyword and replacing
-/// every occurrence of each hidden code throughout `body`.
+/// with `replacement`: the candidate nearest to each keyword and every other one in
+/// a keyword's sentence, wherever in `body` they're repeated.
 pub fn redact_one_time_codes(body: &str, replacement: &str) -> String {
-    if body.is_empty() {
-        return String::new();
-    }
     if is_bare_code(body.trim()) {
         return replacement.to_owned();
+    }
+    replace_codes(body, &hidden_codes(body), replacement)
+}
+
+/// [`redact_one_time_codes`] for the parts of one message (a notification's title, text
+/// and buttons), in order. A code is found as they read together, so a title that says
+/// "Your verification code" hides the number in the text, and is hidden in every part.
+pub fn redact_parts(parts: &[&str], replacement: &str) -> Vec<String> {
+    let mut codes = hidden_codes(&parts.join("\n"));
+    codes.extend(parts.iter().flat_map(|part| hidden_codes(part)));
+    parts
+        .iter()
+        .map(|part| {
+            if is_bare_code(part.trim()) {
+                replacement.to_owned()
+            } else {
+                replace_codes(part, &codes, replacement)
+            }
+        })
+        .collect()
+}
+
+/// The codes in `body` that shouldn't be shown, as they're written there and as digits alone.
+fn hidden_codes(body: &str) -> Vec<String> {
+    if !body.bytes().any(|b| b.is_ascii_digit()) {
+        return Vec::new();
     }
     let chars: Vec<char> = body.chars().collect();
     let lower_chars: Vec<char> = chars.iter().map(|c| c.to_lowercase().next().unwrap_or(*c)).collect();
     let merged = merge_keyword_spans(find_keyword_spans(&lower_chars));
     if merged.is_empty() {
-        return body.to_owned();
+        return Vec::new();
     }
     let candidates = find_candidates(&chars, &lower_chars);
-    if candidates.is_empty() {
-        return body.to_owned();
-    }
-
     let mut selected = vec![false; candidates.len()];
-    let mut any_selected = false;
     for &(ks, ke) in &merged {
-        let pos = candidates.partition_point(|c| c.end <= ks);
-        let mut best: Option<(usize, usize)> = None;
-        if let Some(idx) = pos.checked_sub(1) {
-            let d = ks - candidates[idx].end;
-            if d <= 100 {
-                best = Some((d, idx));
-            }
-        }
-        if let Some(cand) = candidates.get(pos) {
-            let d = cand.start.saturating_sub(ke);
-            if d <= 100 && best.is_none_or(|(cur, _)| d < cur) {
-                best = Some((d, pos));
-            }
-        }
-        if let Some((_, idx)) = best {
+        let gap = |c: &Candidate| if c.end <= ks { (c.end, ks) } else { (ke.min(c.start), c.start) };
+        let near = |c: &Candidate| {
+            let (from, to) = gap(c);
+            to - from <= 100
+        };
+        let nearest = candidates.iter().enumerate().filter(|(_, c)| near(c)).min_by_key(|(_, c)| {
+            let (from, to) = gap(c);
+            to - from
+        });
+        if let Some((idx, _)) = nearest {
             selected[idx] = true;
-            any_selected = true;
         }
-    }
-    if !any_selected {
-        return body.to_owned();
+        for (idx, c) in candidates.iter().enumerate().filter(|(_, c)| near(c)) {
+            let (from, to) = gap(c);
+            selected[idx] |= !has_sentence_end(&chars, from, to);
+        }
     }
 
-    let char_bytes: Vec<usize> =
-        body.char_indices().map(|(b, _)| b).chain(std::iter::once(body.len())).collect();
-    let mut needles: Vec<&str> = Vec::new();
-    for (cand, is_selected) in candidates.iter().zip(selected) {
-        if !is_selected {
-            continue;
+    let mut codes = Vec::new();
+    for (cand, _) in candidates.into_iter().zip(selected).filter(|(_, selected)| *selected) {
+        let written: String = chars[cand.start..cand.end].iter().collect();
+        if written != cand.code {
+            codes.push(written);
         }
-        let raw = &body[char_bytes[cand.start]..char_bytes[cand.end]];
-        if !raw.is_empty() {
-            needles.push(raw);
-        }
-        if !cand.code.is_empty() && cand.code.as_str() != raw {
-            needles.push(cand.code.as_str());
-        }
+        codes.push(cand.code);
     }
-    needles.sort_unstable();
-    needles.dedup();
+    codes.sort_unstable();
+    codes.dedup();
+    codes
+}
 
-    let mut spans: Vec<(usize, usize)> = Vec::new();
-    for needle in needles {
-        for (start, matched) in body.match_indices(needle) {
-            spans.push((start, start + matched.len()));
-        }
-    }
+/// Whether a sentence or line ends in `chars[from..to]`.
+fn has_sentence_end(chars: &[char], from: usize, to: usize) -> bool {
+    (from..to).any(|i| match chars[i] {
+        '\n' | '\r' | '。' | '।' => true,
+        '.' | '!' | '?' | ';' => chars.get(i + 1).is_none_or(|next| next.is_whitespace()),
+        _ => false,
+    })
+}
+
+/// `body` with every occurrence of `codes` replaced, the longer ones first.
+fn replace_codes(body: &str, codes: &[String], replacement: &str) -> String {
+    let mut spans: Vec<(usize, usize)> = codes
+        .iter()
+        .flat_map(|code| body.match_indices(code.as_str()).map(|(start, m)| (start, start + m.len())))
+        .collect();
     spans.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)));
 
     let mut out = String::with_capacity(body.len());
@@ -250,9 +267,37 @@ const WORD_KEYWORDS: &[&str] = &[
     "beveiligingscode",
     "inlogcode",
     "eenmalig",
-    // Turkish
+    // Turkish (and Polish "kod")
     "doğrulama",
     "dogrulama",
+    "kod",
+    "kodu",
+    "kodunuz",
+    "kodun",
+    "şifre",
+    "şifreniz",
+    "sifreniz",
+    "parola",
+    "parolanız",
+    // Polish
+    "kodem",
+    "kody",
+    "hasło",
+    "haslo",
+    "weryfikacyjny",
+    "weryfikacji",
+    "autoryzacyjny",
+    "jednorazowe",
+    "jednorazowy",
+    "logowania",
+    // Indonesian
+    "kode",
+    "verifikasi",
+    "sandi",
+    "otentikasi",
+    "autentikasi",
+    // Vietnamese
+    "mã",
     // Russian / Ukrainian
     "код",
     "подтверждения",
@@ -260,6 +305,7 @@ const WORD_KEYWORDS: &[&str] = &[
     "одноразовый",
     "пароль",
     "підтвердження",
+    "одноразовий",
     // Arabic
     "رمز",
     "تحقق",
@@ -297,6 +343,12 @@ const PHRASE_KEYWORDS: &[&str] = &[
     "dogrulama kodu",
     "onay kodu",
     "güvenlik kodu",
+    "tek kullanımlık",
+    // Vietnamese
+    "xác minh",
+    "xác thực",
+    "xác nhận",
+    "mật khẩu",
     // Chinese (Simplified & Traditional)
     "验证码",
     "驗證碼",
@@ -360,6 +412,58 @@ const NON_OTP_CODE_PREFIXES: &[&str] = &[
     "product",
     "item",
     "tax",
+    // Turkish ("posta kodu": postal code)
+    "posta",
+    "alan",
+    "ülke",
+    "indirim",
+    "kupon",
+    "promosyon",
+    "referans",
+    "davet",
+    "ürün",
+    "hata",
+    "takip",
+];
+
+/// The languages' own words for "code", which other words turn into one of another kind.
+const CODE_WORDS: &[&str] = &["code", "codes", "kod", "kodu", "kodem", "kody", "kode", "mã"];
+
+/// Words right after a [`CODE_WORDS`] one that mean a non-OTP code, where the language
+/// puts them there: Polish "kod pocztowy", Indonesian "kode pos", Vietnamese "mã giảm giá".
+const NON_OTP_CODE_SUFFIXES: &[&str] = &[
+    "pocztowy",
+    "rabatowy",
+    "promocyjny",
+    "kreskowy",
+    "kierunkowy",
+    "błędu",
+    "bledu",
+    "zamówienia",
+    "produktu",
+    "pos",
+    "promo",
+    "voucher",
+    "diskon",
+    "referral",
+    "error",
+    "area",
+    "negara",
+    "booking",
+    "pesanan",
+    "produk",
+    "bar",
+    "qr",
+    "giảm",
+    "khuyến",
+    "đơn",
+    "vận",
+    "bưu",
+    "sản",
+    "lỗi",
+    "vùng",
+    "vạch",
+    "hàng",
 ];
 
 fn find_keyword_spans(lower_chars: &[char]) -> Vec<(usize, usize)> {
@@ -401,10 +505,11 @@ fn find_keyword_spans(lower_chars: &[char]) -> Vec<(usize, usize)> {
         }
         let word: String = lower_chars[start..i].iter().collect();
         if WORD_KEYWORDS.contains(&word.as_str()) {
-            let is_non_otp_code = (word == "code" || word == "codes")
-                && prev_word.as_ref().is_some_and(|(_, pe, pw)| {
+            let is_non_otp_code = CODE_WORDS.contains(&word.as_str())
+                && (prev_word.as_ref().is_some_and(|(_, pe, pw)| {
                     start.saturating_sub(*pe) <= 2 && NON_OTP_CODE_PREFIXES.contains(&pw.as_str())
-                });
+                }) || next_word(lower_chars, i)
+                    .is_some_and(|next| NON_OTP_CODE_SUFFIXES.contains(&next.as_str())));
             if !is_non_otp_code {
                 spans.push((start, i));
             }
@@ -413,6 +518,20 @@ fn find_keyword_spans(lower_chars: &[char]) -> Vec<(usize, usize)> {
     }
 
     spans
+}
+
+/// The word a single space after `end`, if there is one.
+fn next_word(lower_chars: &[char], end: usize) -> Option<String> {
+    if lower_chars.get(end) != Some(&' ') {
+        return None;
+    }
+    let word: String = lower_chars[end + 1..].iter().take_while(|c| c.is_alphanumeric()).collect();
+    (!word.is_empty()).then_some(word)
+}
+
+/// One space as messages put it between a code's groups, the kinds that don't break included.
+fn is_group_space(c: char) -> bool {
+    matches!(c, ' ' | '\u{A0}' | '\u{2009}' | '\u{202F}')
 }
 
 fn find_candidates(chars: &[char], lower_chars: &[char]) -> Vec<Candidate> {
@@ -467,10 +586,11 @@ fn find_candidates(chars: &[char], lower_chars: &[char]) -> Vec<Candidate> {
         }
         let len = i - start;
 
-        // Grouped codes, "123-456" or "1234-5678" (not part of a longer
-        // hyphenated chain like a phone number).
+        // Grouped codes, "123-456", "1234-5678" or "123 456" (not part of a longer
+        // chain like a phone or card number).
+        let separator = chars.get(i).copied().filter(|c| *c == '-' || is_group_space(*c));
         if (len == 3 || len == 4)
-            && chars.get(i) == Some(&'-')
+            && let Some(separator) = separator
             && chars.get(i + 1).is_some_and(char::is_ascii_digit)
         {
             let d2_start = i + 1;
@@ -482,6 +602,7 @@ fn find_candidates(chars: &[char], lower_chars: &[char]) -> Vec<Candidate> {
                 && is_valid_before(chars, start)
                 && is_valid_after(chars, lower_chars, d2_end)
                 && chars.get(d2_end) != Some(&'-')
+                && (separator == '-' || !is_in_digit_chain(chars, start, d2_end))
                 && !is_excluded_context(chars, lower_chars, start, d2_end)
             {
                 let mut code: String = chars[start..i].iter().collect();
@@ -501,6 +622,16 @@ fn find_candidates(chars: &[char], lower_chars: &[char]) -> Vec<Candidate> {
         }
     }
     out
+}
+
+/// Whether more digits stand a space or a dash away from `[start..end]`: groups of a
+/// phone, card or account number rather than a code of two.
+fn is_in_digit_chain(chars: &[char], start: usize, end: usize) -> bool {
+    let is_separator = |c: char| c == '-' || is_group_space(c);
+    let before = start >= 2 && is_separator(chars[start - 1]) && chars[start - 2].is_ascii_digit();
+    let after = chars.get(end).copied().is_some_and(is_separator)
+        && chars.get(end + 1).is_some_and(char::is_ascii_digit);
+    before || after
 }
 
 fn is_valid_before(chars: &[char], start: usize) -> bool {
@@ -565,6 +696,15 @@ fn is_valid_after(chars: &[char], lower_chars: &[char], end: usize) -> bool {
                     | "rupee"
                     | "yen"
                     | "yuan"
+                    | "zł"
+                    | "pln"
+                    | "tl"
+                    | "грн"
+                    | "руб"
+                    | "vnd"
+                    | "đ"
+                    | "idr"
+                    | "rupiah"
                     | "hrs"
                     | "am"
                     | "pm"
@@ -664,7 +804,19 @@ fn is_excluded_context(chars: &[char], lower_chars: &[char], start: usize, end: 
             let word: String = lower_chars[w_start..b].iter().collect();
             if matches!(
                 word.as_str(),
-                "rs" | "inr" | "usd" | "eur" | "gbp" | "jpy" | "cad" | "aud" | "chf" | "cny" | "brl" | "mxn"
+                "rs" | "inr"
+                    | "usd"
+                    | "eur"
+                    | "gbp"
+                    | "jpy"
+                    | "cad"
+                    | "aud"
+                    | "chf"
+                    | "cny"
+                    | "brl"
+                    | "mxn"
+                    | "rp"
+                    | "idr"
             ) {
                 return true;
             }
@@ -690,8 +842,10 @@ fn is_excluded_context(chars: &[char], lower_chars: &[char], start: usize, end: 
     // 5. Inspect up to 3 words immediately before `start` within the same clause.
     let prev_words = preceding_clause_words(lower_chars, start, 3);
     for (idx, w) in prev_words.iter().enumerate() {
-        let is_generic_code =
-            matches!(w.as_str(), "code" | "código" | "codigo" | "codice" | "kod" | "kodu" | "код" | "कोड");
+        let is_generic_code = matches!(
+            w.as_str(),
+            "code" | "código" | "codigo" | "codice" | "kod" | "kodu" | "kode" | "код" | "कोड"
+        );
         if is_generic_code {
             if prev_words.get(idx + 1).is_some_and(|prefix| NON_OTP_CODE_PREFIXES.contains(&prefix.as_str()))
             {
@@ -851,6 +1005,18 @@ mod tests {
             ("認証コードは 384920 です。", "384920"),
             ("[안내] 인증번호 [849201]을 입력해주세요.", "849201"),
             ("رمز التحقق الخاص بك هو 748291", "748291"),
+            ("Twój kod to 482913", "482913"),
+            ("Kod weryfikacyjny: 482 913. Nie podawaj go nikomu.", "482913"),
+            ("Kode Anda adalah 482913, jangan bagikan", "482913"),
+            ("482913 adalah kode verifikasi Anda", "482913"),
+            ("Mã của bạn là 482913", "482913"),
+            ("Kodunuz: 482913", "482913"),
+            ("Şifreniz 4829, kimseyle paylaşmayın", "4829"),
+            ("Ваш одноразовий код 482913", "482913"),
+            // Groups split by a space, also one that doesn't break
+            ("123 456 is your code", "123456"),
+            ("Use code 1234 5678", "12345678"),
+            ("Votre code : 482\u{A0}913", "482913"),
         ];
 
         for &(input, expected) in cases {
@@ -889,6 +1055,13 @@ mod tests {
             "Enter promo code 2026 at checkout!",
             "Delivery to zip code 94043 is scheduled.",
             "Login failed with error code 4040.",
+            "Kod pocztowy 2026 zmieniony",
+            "Posta kodu 34000 olan adres",
+            "Kode pos 12345 sudah diperbarui",
+            "Mã giảm giá 2026 cho bạn",
+            // Groups of a longer number, and amounts written with spaces
+            "Kod wypłaty: 123 456 zł",
+            "Password reset for +44 791 112 345",
             // Too short, too long, or letters stuck to digits
             "OTP 12",
             "Your verification code is 123",
@@ -1080,5 +1253,26 @@ mod tests {
             ),
             "On 10/08/2026, order 192837 for Rs. 5000: verification code [hidden]. Call 555-0100."
         );
+    }
+
+    #[test]
+    fn redaction_hides_every_code_of_a_sentence_and_leaves_the_next_one() {
+        assert_eq!(
+            redact_one_time_codes("Your backup codes: 482913, 591024 and 774411. Balance 15000.", "[hidden]"),
+            "Your backup codes: [hidden], [hidden] and [hidden]. Balance 15000."
+        );
+        assert_eq!(redact_one_time_codes("Use code 1234 5678 now", "[hidden]"), "Use code [hidden] now");
+    }
+
+    #[test]
+    fn a_code_is_hidden_in_every_part_of_a_message() {
+        let parts =
+            ["Your verification code", "482913 expires in 10 minutes", "Copy \"482913\"", "Mark as read"];
+        assert_eq!(
+            redact_parts(&parts, "•"),
+            ["Your verification code", "• expires in 10 minutes", "Copy \"•\"", "Mark as read"]
+        );
+        assert_eq!(redact_parts(&["Bank", "482 913"], "•"), ["Bank", "•"]);
+        assert_eq!(redact_parts(&["Sam", "See you at 1830"], "•"), ["Sam", "See you at 1830"]);
     }
 }

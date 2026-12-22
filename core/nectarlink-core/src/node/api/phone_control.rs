@@ -104,9 +104,6 @@ impl Node {
 
     // ---- Notifications (docs/protocol/notifications.md) ----
 
-    /// A notification appeared or changed on this phone; sent to every
-    /// connected PC the user allows. Include the app icon (PNG) each time:
-    /// the core sends it once per PC and session.
     /// On a PC: phones send no notifications at all while `held`, and catch it
     /// up with what they show when it ends.
     pub async fn hold_notifications(&self, held: bool) {
@@ -121,15 +118,10 @@ impl Node {
         self.shared.set_hidden_apps(apps).await;
     }
 
+    /// A notification appeared or changed on this phone; sent to every
+    /// connected PC the user allows. Include the app icon (PNG) each time:
+    /// the core sends it once per PC and session.
     pub async fn notification_posted(&self, notification: Notification) {
-        if let Some(clean) = notification.clone().sanitized() {
-            let mut hist = lock(&self.shared.notification_history);
-            hist.retain(|n| n.key != clean.key);
-            hist.push(clean);
-            hist.sort_by(|a, b| b.when.cmp(&a.when).then_with(|| a.key.cmp(&b.key)));
-            // Kept in memory with icons and pictures: drop the oldest past the cap.
-            hist.truncate(NOTIFICATION_HISTORY_MAX);
-        }
         self.shared.notification_posted(notification).await;
     }
 
@@ -141,39 +133,7 @@ impl Node {
     /// Everything this phone shows now (when the notification listener
     /// connects, or an empty list when access was revoked).
     pub async fn notifications_reset(&self, items: Vec<Notification>) {
-        self.record_notification_history(items.clone());
         self.shared.notifications_reset(items).await;
-    }
-
-    /// Records a batch of notifications in the local notification history for
-    /// listing and substring search.
-    pub fn record_notification_history(&self, items: Vec<Notification>) {
-        let mut clean: Vec<Notification> = items.into_iter().filter_map(Notification::sanitized).collect();
-        clean.sort_by(|a, b| b.when.cmp(&a.when).then_with(|| a.key.cmp(&b.key)));
-        *lock(&self.shared.notification_history) = clean;
-    }
-
-    /// Lists notifications in the local history (newest first), optionally
-    /// filtered by a case-insensitive substring `query` matching title, text,
-    /// subtext, app display name, or package name.
-    pub fn notification_history(&self, query: Option<&str>, limit: usize) -> Vec<Notification> {
-        let q = query.map(str::trim).filter(|s| !s.is_empty()).map(str::to_ascii_lowercase);
-        let hist = lock(&self.shared.notification_history);
-        let cap = limit.max(1);
-        hist.iter()
-            .filter(|n| match q.as_deref() {
-                None => true,
-                Some(needle) => {
-                    n.app.to_ascii_lowercase().contains(needle)
-                        || n.app_name.to_ascii_lowercase().contains(needle)
-                        || n.title.as_deref().is_some_and(|s| s.to_ascii_lowercase().contains(needle))
-                        || n.text.as_deref().is_some_and(|s| s.to_ascii_lowercase().contains(needle))
-                        || n.sub.as_deref().is_some_and(|s| s.to_ascii_lowercase().contains(needle))
-                }
-            })
-            .take(cap)
-            .cloned()
-            .collect()
     }
 
     /// Dismisses a phone's notification there. Many at once take turns, so
@@ -186,7 +146,8 @@ impl Node {
     }
 
     /// Runs an action of a phone's notification; `reply` is the text for a
-    /// reply action.
+    /// reply action. A phone that can tell refuses with [`Error::NotFound`] when the
+    /// notification shows another chat, or another button there, than it did here.
     pub async fn run_notification_action(
         &self,
         peer: DeviceId,
@@ -194,9 +155,14 @@ impl Node {
         action: String,
         reply: Option<String>,
     ) -> Result<()> {
+        let (chat, label) = if self.shared.tells_chats_apart(&peer) {
+            self.shared.notifications.shown_as(peer, &key, &action, reply.is_some())
+        } else {
+            (None, None)
+        };
         let env = Envelope::new(
             types::NOTIFY_ACTION,
-            &NotifyAction { key: key.clone(), action, reply: reply.clone() },
+            &NotifyAction { key: key.clone(), action, reply: reply.clone(), chat, label },
         )?;
         self.request(peer, env).await?.expect(types::OK)?;
         if let Some(text) = reply.as_deref().map(str::trim).filter(|t| !t.is_empty()) {

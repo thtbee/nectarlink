@@ -48,8 +48,12 @@ until the phone asks again, the adb connection ends, or the PC's node stops.
 The PC runs nothing but the app's own helper and grants, and only words the
 shell reads as single words (letters, digits and `._/=~+-:`):
 
-- `apk`: a path under `/data/app/` ending in `/base.apk`, containing
-  `app.nectarlink`, without `..`, at most 512 bytes.
+- `apk`: the app's own installed APK, `/data/app/<package>-<random>/base.apk` or
+  `/data/app/~~<random>/<package>-<random>/base.apk`, where `<package>` (the
+  folder's name up to its first `-`) **MUST** be exactly `app.nectarlink`. A path
+  that only contains that name can be another app's, whose code would then run as
+  the shell. Letters, digits and `._/=~+-` only, without `..` or `:` (`CLASSPATH`
+  splits at it), at most 512 bytes.
 - `token`: 32 to 64 hexadecimal characters.
 - `grants`: at most 8, each one of:
   - `pm grant app.nectarlink android.permission.<NAME>`

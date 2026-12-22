@@ -325,6 +325,7 @@ internal fun LocalSendCardBody(
     peers: List<LocalSendPeer>,
     pairedHidden: Int,
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
+    onAllowUnencrypted: (id: String) -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (peers.isEmpty()) {
@@ -335,7 +336,7 @@ internal fun LocalSendCardBody(
             )
         } else {
             peers.forEach { peer ->
-                LocalSendPeerRow(peer = peer, onSendFiles = onSendFiles)
+                LocalSendPeerRow(peer = peer, onSendFiles = onSendFiles, onAllowUnencrypted = onAllowUnencrypted)
             }
         }
         if (pairedHidden > 0) {

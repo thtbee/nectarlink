@@ -136,16 +136,36 @@ fn an_unreadable_index_waits_before_retrying_and_preserves_pins() {
 }
 
 #[test]
-fn clearing_an_unreadable_index_keeps_the_original_and_starts_fresh() {
+fn clearing_an_unreadable_history_deletes_it_and_starts_fresh() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
     let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
     store.clear().unwrap();
-    let backup = fs::read_dir(dir.path()).unwrap().next().unwrap().unwrap();
-    assert!(backup.file_name().to_string_lossy().starts_with("clipboard_history.unreadable-"));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "nothing is kept aside");
     assert!(store.record_text("new clip", "PC", false));
-    assert_eq!(fs::read(backup.path()).unwrap(), b"unreadable");
     assert_eq!(store.list(None).len(), 1);
+}
+
+#[test]
+fn leftovers_go_when_the_history_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let (kept, _) = open().record_image_with_id("image/png", b"kept", "Pixel", true).unwrap();
+    // Cleared while it couldn't be read, by an earlier version.
+    let aside = dir.path().join("clipboard_history.unreadable-1760000000000000000");
+    fs::write(&aside, b"old clips").unwrap();
+    let stray = dir.path().join(IMAGES_DIR).join("clip_00000099.enc");
+    fs::write(&stray, b"never noted").unwrap();
+    let store = open();
+    assert!(!aside.exists() && !stray.exists());
+    assert_eq!(store.image_bytes(&kept).unwrap().1, b"kept");
+
+    // While the history itself can't be read, nobody knows which pictures are strays.
+    let index = fs::read(dir.path().join(INDEX_FILE)).unwrap();
+    fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+    drop(open());
+    fs::write(dir.path().join(INDEX_FILE), index).unwrap();
+    assert_eq!(open().image_bytes(&kept).unwrap().1, b"kept");
 }
 
 #[test]

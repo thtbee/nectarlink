@@ -503,10 +503,13 @@ fn files_and_messages_wait_in_lanes_of_their_own() {
     store.enqueue_send_item("q-link", &peer, &link, None, 1_002).unwrap();
     assert!(store.has_active_messages_for_peer(&peer).unwrap());
 
-    let mut lanes = store.lanes_with_waiting_items().unwrap();
+    let mut lanes = store.lanes_with_waiting_items(0).unwrap();
     lanes.sort_by_key(|(_, lane)| *lane == QueueLane::Messages);
     assert_eq!(lanes, [(peer, QueueLane::Files), (peer, QueueLane::Messages)]);
-    let head = |lane| store.head_waiting_item_for_peer(&peer, lane).unwrap().map(|(item, ..)| item.id);
+    let head = |lane| match store.head_waiting_item_for_peer(&peer, lane, 0).unwrap()? {
+        QueueHead::Item(row) => Some(row.0.id),
+        QueueHead::Unreadable { id, .. } => panic!("{id} can't be read"),
+    };
     assert_eq!(head(QueueLane::Files).as_deref(), Some("q-file"));
     assert_eq!(head(QueueLane::Messages).as_deref(), Some("q-clip"), "oldest first within a lane");
 
@@ -1215,4 +1218,80 @@ fn enqueue_send_item_or_existing_deduplicates_active_file_sends_only() {
         .enqueue_send_item_or_existing("tx-s2", &peer_a, &staged_payload("tx-s2"), None, now_ms + 9)
         .unwrap();
     assert!(ins_s1 && !ins_s2 && s1.id == "tx-s1" && s2.id == "tx-s1");
+}
+
+#[test]
+fn a_finished_transfer_is_remembered_for_its_own_sender_and_not_forever() {
+    let store = Store::in_memory().unwrap();
+    let (peer, other) = (DeviceId([0x91; 32]), DeviceId([0x92; 32]));
+    let now = 1_750_000_000i64;
+    store.record_finished_transfer(&peer, "tx", now).unwrap();
+    assert!(store.is_transfer_finished(&peer, "tx").unwrap());
+    assert!(!store.is_transfer_finished(&other, "tx").unwrap());
+    // Still there when the sender's queue gives up on it, a week later.
+    let week = 7 * 24 * 60 * 60;
+    store.record_finished_transfer(&other, "later", now + week).unwrap();
+    assert!(store.is_transfer_finished(&peer, "tx").unwrap());
+    store.record_finished_transfer(&other, "much later", now + 2 * week).unwrap();
+    assert!(!store.is_transfer_finished(&peer, "tx").unwrap());
+}
+
+#[test]
+fn a_queued_item_that_cant_be_read_holds_up_nothing_and_can_be_removed() {
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x95; 32]);
+    let link = |url: &str| QueuePayload::Link { url: url.into(), title: None };
+    let mut now = 1_750_000_000_000i64;
+    store.enqueue_send_item("newer", &peer, &link("https://a.example"), None, now).unwrap();
+    store.enqueue_send_item("fine", &peer, &link("https://b.example"), None, now).unwrap();
+    let stored = |id: &str| -> String {
+        store
+            .with(|c| c.query_row("SELECT payload_json FROM send_queue WHERE id = ?1", [id], |r| r.get(0)))
+            .unwrap()
+    };
+    let write = |json: &str| {
+        store
+            .with(|c| c.execute("UPDATE send_queue SET payload_json = ?1 WHERE id = 'newer'", [json]))
+            .unwrap()
+    };
+    let readable = stored("newer");
+    write(r#"{"type":"from_a_newer_version"}"#);
+
+    let lane = QueueLane::Messages;
+    let head = |now| store.head_waiting_item_for_peer(&peer, lane, now).unwrap();
+    let Some(QueueHead::Unreadable { id, attempts: 0 }) = head(now) else { panic!("it's first") };
+    assert_eq!(id, "newer");
+    store.put_off_unreadable(&id, 0, now).unwrap();
+    // The one behind it goes on, and with that gone the lane rests until it's due.
+    assert!(matches!(head(now), Some(QueueHead::Item(row)) if row.0.id == "fine"));
+    store.complete_queue_item("fine").unwrap();
+    assert!(head(now).is_none());
+    assert!(store.lanes_with_waiting_items(now).unwrap().is_empty());
+    assert_eq!(
+        store.next_queue_wake_ms(&[peer], &std::collections::HashSet::new()).unwrap(),
+        Some(now + 60_000)
+    );
+    // A connection that comes and goes doesn't use up its tries.
+    store.clear_send_queue_retry_delays(&peer).unwrap();
+    assert!(head(now).is_none());
+
+    // The key store was only locked: it's sent, with all its tries left.
+    now += 60_000;
+    write(&readable);
+    assert!(matches!(head(now), Some(QueueHead::Item(row)) if row.0.id == "newer" && row.0.attempts == 0));
+
+    // Never again: it fails in the end, listed so it can be removed.
+    write("not json");
+    let mut tries = 0;
+    while let Some(QueueHead::Unreadable { id, attempts }) = head(now) {
+        store.put_off_unreadable(&id, attempts, now).unwrap();
+        now += 60 * 60_000;
+        tries += 1;
+        assert!(tries < 20, "it's given up at some point");
+    }
+    let listed = store.list_send_queue(Some(&peer)).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert!(matches!(listed[0].status, QueueStatus::Failed { .. }));
+    store.remove_queue_item("newer").unwrap();
+    assert!(store.list_send_queue(Some(&peer)).unwrap().is_empty());
 }

@@ -58,8 +58,8 @@ t = "sms.changed"            b = { ? thread: text }                       // pho
 
 attachment = {
   mime: "image/jpeg" | "image/png" | "image/gif" | "image/webp"
-      | "audio/aac" | "audio/mp4" | "audio/mpeg" | "audio/ogg"
-      | "audio/opus" | "audio/amr" | "audio/3gpp" | "audio/wav" | "audio/x-m4a",
+      | "audio/aac" | "audio/mp4" | "audio/m4a" | "audio/mpeg" | "audio/ogg"
+      | "audio/amr" | "audio/3gpp" | "audio/wav",
   data: bytes,            // 1 B to 900 KiB
 }
 

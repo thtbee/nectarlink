@@ -13,6 +13,8 @@ fn chat_notifications_deduplicate_reply_and_prune() {
 
     let conv = NotificationConversation {
         v: 1,
+        id: None,
+        unnamed: false,
         title: "Design Team".into(),
         group: true,
         avatar: Some(vec![0xff, 0xd8, 1]),
@@ -135,6 +137,8 @@ fn a_deleted_chat_message_stays_deleted_when_the_notification_repeats_it() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Maya".into(),
             group: false,
             avatar: None,
@@ -187,6 +191,8 @@ fn an_older_notification_doesnt_replace_the_newest_snippet() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: "Maya".into(),
             group: false,
             avatar: None,
@@ -229,6 +235,8 @@ fn a_chat_stamped_in_the_future_does_not_age_out_the_others() {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: title.into(),
             group: false,
             avatar: None,
@@ -267,6 +275,8 @@ fn chat_notification(title: &str, text: &str, when: i64) -> Notification {
         live: None,
         conversation: Some(NotificationConversation {
             v: 1,
+            id: None,
+            unnamed: false,
             title: title.into(),
             group: false,
             avatar: None,
@@ -313,4 +323,195 @@ fn a_snapshot_of_conversations_is_written_in_one_go_like_one_at_a_time() {
 
     // Nothing that is a conversation: nothing written, nothing to report.
     assert_eq!(batched.upsert_chat_notifications_batch(&peer, &[(plain, None)], true).unwrap(), None);
+}
+
+/// A private chat with its notification's key as Android makes it.
+fn chat_at(title: &str, key: &str, text: &str, when: i64) -> Notification {
+    let mut n = chat_notification(title, text, when);
+    n.key = key.into();
+    n.actions = vec![nectarlink_protocol::messages::NotificationAction {
+        id: "0:reply".into(),
+        title: "Reply".into(),
+        reply: true,
+    }];
+    n
+}
+
+#[test]
+fn two_chats_of_one_name_stay_two_and_each_replies_to_its_own_notification() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x61; 32]);
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let (first_key, second_key) = ("0|com.chat|1|a@x|10001", "0|com.chat|1|b@x|10001");
+    let first = post(&chat_at("Alex", first_key, "lunch?", now_ms));
+    let second = post(&chat_at("Alex", second_key, "rent is due", now_ms + 1_000));
+    assert_ne!(first, second);
+    assert_eq!(post(&chat_at("Alex", first_key, "1 pm", now_ms + 2_000)), first);
+    assert_eq!(store.chat_messages(&peer, &first, 10).unwrap().len(), 2);
+    assert_eq!(store.chat_messages(&peer, &second, 10).unwrap().len(), 1);
+    let key = |thread: &str| store.chat_reply_target(&peer, thread).unwrap().unwrap().key;
+    assert_eq!(key(&first), first_key);
+    assert_eq!(key(&second), second_key);
+    let title = |thread: &str| store.chat_thread(&peer, thread).unwrap().unwrap().title;
+    assert_eq!((title(&first), title(&second)), ("Alex".to_owned(), "Alex (2)".to_owned()));
+    // Dismissed, then a new message: still its own thread.
+    store.mark_chat_notification_removed(&peer, second_key).unwrap();
+    assert_eq!(post(&chat_at("Alex", second_key, "paid?", now_ms + 3_000)), second);
+    assert_eq!(key(&first), first_key);
+}
+
+#[test]
+fn the_same_app_under_another_android_user_has_chats_of_its_own() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x62; 32]);
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let own = post(&chat_at("Alex", "0|com.chat|1|a|10001", "hi", now_ms));
+    store.mark_chat_notification_removed(&peer, "0|com.chat|1|a|10001").unwrap();
+    assert_ne!(post(&chat_at("Alex", "10|com.chat|1|a|1010001", "hi", now_ms + 1_000)), own);
+}
+
+#[test]
+fn a_group_never_joins_a_private_chat_of_the_same_name() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x63; 32]);
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let private = post(&chat_at("Anna", "0|com.chat|1|anna|10001", "hi", now_ms));
+    store.mark_chat_notification_removed(&peer, "0|com.chat|1|anna|10001").unwrap();
+    let mut group = chat_at("Anna", "0|com.chat|1|group|10001", "who's in?", now_ms + 1_000);
+    group.conversation.as_mut().unwrap().group = true;
+    let thread = post(&group);
+    assert_ne!(thread, private);
+
+    // One that says it has no name keeps its thread, whoever writes next.
+    let mut next = chat_at("Ben", "0|com.chat|1|group|10001", "me", now_ms + 2_000);
+    let conversation = next.conversation.as_mut().unwrap();
+    (conversation.group, conversation.unnamed) = (true, true);
+    assert_eq!(post(&next), thread);
+}
+
+#[test]
+fn a_chat_whose_notification_shows_another_one_takes_no_reply() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x64; 32]);
+    let key = "0|com.chat|7|null|10001";
+    let post = |n: &Notification| store.upsert_chat_notification(&peer, n, None, false).unwrap().unwrap();
+    let anna = post(&chat_at("Anna", key, "hi", now_ms));
+    let ben = post(&chat_at("Ben", key, "hello", now_ms + 1_000));
+    assert!(store.chat_reply_target(&peer, &anna).unwrap().is_none());
+    assert!(!store.chat_thread(&peer, &anna).unwrap().unwrap().can_reply());
+    assert_eq!(store.chat_reply_target(&peer, &ben).unwrap().unwrap().chat.title, "Ben");
+
+    // Something that is no chat at all takes the key over.
+    assert_eq!(store.mark_chat_notification_replaced(&peer, key).unwrap(), Some(ben.clone()));
+    assert!(store.chat_reply_target(&peer, &ben).unwrap().is_none());
+    assert_eq!(store.mark_chat_notification_replaced(&peer, key).unwrap(), None);
+}
+
+#[test]
+fn the_phones_own_id_decides_which_chat_it_is() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x65; 32]);
+    let key = "0|com.chat|7|null|10001";
+    let post = |title: &str, id: &str, at: i64| {
+        let mut n = chat_at(title, key, &format!("at {at}"), now_ms + at);
+        n.conversation.as_mut().unwrap().id = Some(id.into());
+        store.upsert_chat_notification(&peer, &n, None, false).unwrap().unwrap()
+    };
+    // From before the phone sent IDs: its chat goes on under the ID it gets now.
+    let old = store
+        .upsert_chat_notification(&peer, &chat_at("Alex", key, "old", now_ms), None, false)
+        .unwrap()
+        .unwrap();
+    assert_eq!(post("Alex", "0|a", 1_000), old);
+    // One notification for both: the name and the key are the same, the chat isn't.
+    let other = post("Alex", "0|b", 2_000);
+    assert_ne!(other, old);
+    assert_eq!(post("Alex", "0|a", 3_000), old);
+    // Renamed on the phone: the same chat, with the first number its new name leaves free.
+    assert_eq!(post("Alexandra", "0|b", 4_000), other);
+    assert_eq!(store.chat_thread(&peer, &other).unwrap().unwrap().title, "Alexandra");
+}
+
+#[test]
+fn a_snapshot_without_a_chat_ends_replies_to_it() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x66; 32]);
+    let anna = chat_at("Anna", "0|com.chat|1|a|10001", "hi", now_ms);
+    let ben = chat_at("Ben", "0|com.chat|1|b|10001", "hi", now_ms);
+    store.upsert_chat_notifications_batch(&peer, &[(anna.clone(), None), (ben, None)], true).unwrap();
+    store.upsert_chat_notifications_batch(&peer, &[(anna, None)], true).unwrap();
+    let can_reply: Vec<(String, bool)> =
+        store.chat_threads(&peer).unwrap().into_iter().map(|t| (t.title.clone(), t.can_reply())).collect();
+    assert!(can_reply.contains(&("Anna".into(), true)), "{can_reply:?}");
+    assert!(can_reply.contains(&("Ben".into(), false)), "{can_reply:?}");
+    assert!(store.upsert_chat_notifications_batch(&peer, &[], true).unwrap().is_some());
+    assert!(store.chat_threads(&peer).unwrap().iter().all(|t| !t.can_reply()));
+}
+
+fn raw_rows(store: &Store, sql: &str) -> Vec<String> {
+    store.with(|c| c.prepare(sql)?.query_map([], |r| r.get(0))?.collect()).unwrap()
+}
+
+#[test]
+fn a_deleted_message_leaves_no_text_and_the_list_shows_the_one_before() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x67; 32]);
+    let post = |text: &str, at: i64| {
+        store.upsert_chat_notification(&peer, &chat_notification("Alice", text, now_ms + at), None, false)
+    };
+    let thread = post("see you", 0).unwrap().unwrap();
+    post("the door code is blue", 1_000).unwrap();
+    // One an earlier version deleted, with its text still there.
+    store.with(|c| c.execute("UPDATE chat_messages SET deleted = 1 WHERE text = 'see you'", [])).unwrap();
+    post("bye", 2_000).unwrap();
+    store.key_deleted_chats([7; 32]).unwrap();
+
+    let secret = store.chat_messages(&peer, &thread, 10).unwrap().remove(0);
+    assert_eq!(secret.text, "bye");
+    let secret = store.chat_messages(&peer, &thread, 10).unwrap().remove(1);
+    assert!(store.delete_chat_message(&peer, &thread, secret.id).unwrap());
+    let texts = raw_rows(&store, "SELECT text FROM chat_messages ORDER BY time_ms");
+    assert!(texts[0].starts_with("deleted:") && texts[1].starts_with("deleted:"), "{texts:?}");
+    assert_eq!(texts[2], "bye");
+    assert_ne!(texts[1], deleted_text(&[0; 32], "the door code is blue"), "not without the key");
+
+    // The newest one goes too: nothing of it stays in the list either.
+    let newest = store.chat_messages(&peer, &thread, 10).unwrap().remove(0);
+    assert!(store.delete_chat_message(&peer, &thread, newest.id).unwrap());
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), [""]);
+    // A repeated notification doesn't bring it back, nor its text to the list.
+    post("bye", 2_000).unwrap();
+    assert!(store.chat_messages(&peer, &thread, 10).unwrap().is_empty());
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), [""]);
+    post("hello again", 3_000).unwrap();
+    assert_eq!(raw_rows(&store, "SELECT snippet FROM chat_threads"), ["hello again"]);
+}
+
+#[test]
+fn a_senders_picture_is_kept_once() {
+    let now_ms = crate::now_unix() * 1000;
+    let store = Store::in_memory().unwrap();
+    let peer = DeviceId([0x68; 32]);
+    let post = |text: &str, face: u8, at: i64| {
+        let mut n = chat_notification("Alice", text, now_ms + at);
+        n.conversation.as_mut().unwrap().messages[0].avatar = Some(vec![face; 2_000]);
+        store.upsert_chat_notification(&peer, &n, None, false).unwrap().unwrap()
+    };
+    let thread = post("one", 1, 0);
+    post("two", 1, 1_000);
+    post("three", 2, 2_000);
+    let count = || raw_rows(&store, "SELECT CAST(COUNT(*) AS TEXT) FROM chat_pictures");
+    assert_eq!(count(), ["2"]);
+    let faces: Vec<_> =
+        store.chat_messages(&peer, &thread, 10).unwrap().into_iter().map(|m| m.avatar.unwrap()[0]).collect();
+    assert_eq!(faces, [2, 1, 1]);
+    store.delete_chat_thread(&peer, &thread).unwrap();
+    assert_eq!(count(), ["0"]);
 }
