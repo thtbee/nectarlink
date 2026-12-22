@@ -135,6 +135,7 @@ fn set_devices_preserves_proximity_and_battery_while_online_and_clears_proximity
         wifi_bars: None,
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     s.apply(&NodeEvent::Proximity { device: id, view: Some(away.clone()) });
     s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() });
@@ -193,6 +194,7 @@ fn devices_follow_core_events() {
         wifi_bars: None,
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     assert_eq!(
         s.apply(&NodeEvent::Battery { device: id, battery: battery.clone() }),

@@ -111,6 +111,7 @@ fn battery_limits_cross_the_boundary_and_out_of_range_ones_are_dropped() {
         wifi_bars: None,
         unplug_at,
         plug_in_at,
+        saver: false,
     };
     let b: core::Battery = phone(Some(80), Some(20)).into();
     assert_eq!((b.unplug_at, b.plug_in_at), (Some(80), Some(20)));

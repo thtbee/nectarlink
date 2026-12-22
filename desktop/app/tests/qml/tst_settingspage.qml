@@ -855,6 +855,11 @@ Item {
             const seg = findChild(page, "folderSyncIntervalSegmented")
             verify(seg)
             compare(seg.value, "60")
+            // The shortest is 5 s (#1599), and the row says what it costs.
+            compare(seg.options.map(o => o.value).join(), "5,15,30,60,300,900")
+            seg.picked("5")
+            compare(Preferences.folderSyncIntervalSecs, 5)
+            compare(seg.selectedIndex, 0)
             seg.picked("15")
             compare(Preferences.folderSyncIntervalSecs, 15)
             compare(seg.value, "15")

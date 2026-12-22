@@ -45,6 +45,9 @@ pub struct SyncReport {
     pub stopped: usize,
     /// Rules held back or cut short by "Sync on Wi-Fi only".
     pub held_back: usize,
+    /// How long the phones took to list the synced folders: what a pass costs
+    /// them even when it finds nothing.
+    pub listing: Duration,
 }
 
 /// A file's size and date on the phone and on the PC, where it's there.
@@ -393,8 +396,12 @@ where
     let Pass { node, peer, rule, pc_dir, phone_folder, pc_hostname, retry_failed, pc_files: io } = *pass;
     let mut report = SyncReport::default();
     let matcher = rule.ignore_matcher();
+    let started = Instant::now();
     let mut phone = match list_phone_entries(node, peer, phone_folder, &matcher).await {
-        Ok(listed) => listed,
+        Ok(listed) => {
+            report.listing = started.elapsed();
+            listed
+        }
         Err(nectarlink_core::Error::Denied) => {
             report.refused += 1;
             return (report, None, Some(RuleNotes::stopped(refused_text())));
@@ -745,6 +752,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         report.unreadable += rule_report.unreadable;
         report.pc_unreadable += rule_report.pc_unreadable;
         report.held_back += rule_report.held_back;
+        report.listing += rule_report.listing;
         if let Some(notes) = notes {
             note(&rule.id, notes);
         }
@@ -833,8 +841,8 @@ static INTERVAL_CHANGED: AtomicBool = AtomicBool::new(false);
 
 /// Default interval between background passes while files are changing (#1335).
 pub const DEFAULT_INTERVAL_SECS: u32 = 60;
-/// Allowed choices for the folder sync interval setting, in seconds (#1335).
-pub const INTERVAL_CHOICES_SECS: [u32; 5] = [15, 30, 60, 300, 900];
+/// Allowed choices for the folder sync interval setting, in seconds (#1335, #1599).
+pub const INTERVAL_CHOICES_SECS: [u32; 6] = [5, 15, 30, 60, 300, 900];
 /// After each pass that finds nothing, the poller waits twice as long, up to
 /// at least this (or the chosen interval if longer). Each pass lists the whole
 /// of every synced folder on the phone, which would keep a phone with nothing
@@ -847,8 +855,44 @@ pub fn sane_interval_secs(secs: u32) -> u32 {
     if INTERVAL_CHOICES_SECS.contains(&secs) { secs } else { DEFAULT_INTERVAL_SECS }
 }
 
-fn poll_base() -> Duration {
-    Duration::from_secs(u64::from(sane_interval_secs(settings::folder_sync_interval_secs())))
+/// The wait after a pass is at least this many times what listing took the
+/// phones, so big or slow folders don't keep them busy at a short interval.
+const LISTING_REST: u32 = 10;
+/// The longest wait [`LISTING_REST`] asks for: a folder listed slowly while
+/// the phone was away is looked at again soon once it's back.
+pub(super) const LISTING_REST_MOST: Duration = Duration::from_secs(2 * 60);
+/// The shortest interval while a synced phone's battery saver is on.
+pub(super) const SAVER_FASTEST: Duration = Duration::from_secs(60);
+
+/// The interval to keep where the user chose `chosen`, the last pass's
+/// listings took `listing`, and a phone's battery saver is on or not.
+pub(super) fn paced(chosen: Duration, listing: Duration, saver: bool) -> Duration {
+    let rest = listing.saturating_mul(LISTING_REST).min(LISTING_REST_MOST);
+    let saving = if saver { SAVER_FASTEST } else { Duration::ZERO };
+    chosen.max(rest).max(saving)
+}
+
+/// [`paced`] for the settings and phones as they are now.
+fn poll_base(listing: Duration) -> Duration {
+    let secs = sane_interval_secs(settings::folder_sync_interval_secs());
+    paced(Duration::from_secs(u64::from(secs)), listing, synced_phone_saves_battery())
+}
+
+/// Whether a connected phone with a rule that's on has its battery saver on.
+/// One pass goes over every rule, so one such phone slows them all.
+fn synced_phone_saves_battery() -> bool {
+    let synced: HashSet<DeviceId> = settings::folder_sync_rules()
+        .iter()
+        .filter(|r| r.enabled)
+        .filter_map(|r| r.phone_id.parse().ok())
+        .collect();
+    core_host::host().hub.read(|s| {
+        s.devices.iter().any(|d| {
+            synced.contains(&d.id)
+                && matches!(d.link, LinkState::Online { .. })
+                && d.battery.as_ref().is_some_and(|b| b.saver)
+        })
+    })
 }
 
 /// Wakes the background folder-sync poller to run a pass now (e.g. after rules change).
@@ -874,8 +918,8 @@ pub fn on_interval_changed() {
 /// to do, starting from `base` and doubling up to `POLL_SLOWEST.max(base)`.
 pub(super) fn poll_wait(base: Duration, quiet: u32) -> Duration {
     let slowest = POLL_SLOWEST.max(base);
-    // 2^6 = 64 covers even 15 s -> 960 s > 600 s without overflowing u32.
-    let factor = 1u32 << quiet.min(6);
+    // 2^7 = 128 covers even 5 s -> 640 s > 600 s without overflowing u32.
+    let factor = 1u32 << quiet.min(7);
     base.saturating_mul(factor).min(slowest)
 }
 
@@ -909,8 +953,12 @@ pub(super) fn fingerprint_of(rules: &[FolderSyncRule]) -> u64 {
     h.finish()
 }
 
-async fn local_fingerprint_now() -> u64 {
-    tokio::task::spawn_blocking(local_fingerprint).await.unwrap_or_default()
+/// The fingerprint now, and how long to leave this PC's folders alone after
+/// it: a big folder takes a while to go through here too.
+async fn local_fingerprint_now() -> (u64, Duration) {
+    let started = Instant::now();
+    let fingerprint = tokio::task::spawn_blocking(local_fingerprint).await.unwrap_or_default();
+    (fingerprint, started.elapsed().saturating_mul(LISTING_REST).min(LISTING_REST_MOST))
 }
 
 /// Whether `rule` syncs `path` (a folder that changed) on `device`'s storage.
@@ -954,6 +1002,11 @@ pub fn on_event(event: &NodeEvent) {
 /// interval while passes find something to do, and less often while they don't.
 /// A change in a synced folder on either side, a phone connecting, Settings'
 /// synced folders being opened or the rules changing bring it back.
+///
+/// The interval counts from the end of a pass, so passes never overlap. A
+/// short one doesn't list the phone more often while nothing changes: the phone
+/// watches the folders a pass listed and says when one changes
+/// (`storage.changed`), and the interval is how soon the next pass may follow.
 pub fn start_poller() {
     core_host::spawn(async {
         let Some(node) = core_host::wait_for_node().await else { return };
@@ -984,15 +1037,16 @@ pub fn start_poller() {
             let report = sync_now(&node, false).await;
             quiet = if found_work(&report) { 0 } else { quiet.saturating_add(1) };
             let ran = tokio::time::Instant::now();
-            let mut base = poll_base();
+            let mut base = poll_base(report.listing);
             let mut wait = poll_wait(base, quiet);
             // While slower than the chosen interval, look at this PC's folders
             // on that cadence so a file changed here goes across promptly
             // without polling the phone.
-            let mut local = if local_check_interval(base, wait).is_some() {
-                Some(local_fingerprint_now().await)
+            let (mut local, mut rest) = if local_check_interval(base, wait).is_some() {
+                let (before, rest) = local_fingerprint_now().await;
+                (Some(before), rest)
             } else {
-                None
+                (None, Duration::ZERO)
             };
             loop {
                 let left = (ran + wait).saturating_duration_since(tokio::time::Instant::now());
@@ -1000,13 +1054,16 @@ pub fn start_poller() {
                     break;
                 }
                 tokio::select! {
-                    () = tokio::time::sleep(left.min(base)) => {
+                    () = tokio::time::sleep(left.min(base.max(rest))) => {
                         if let Some(before) = local
                             && tokio::time::Instant::now() < ran + wait
-                            && local_fingerprint_now().await != before
                         {
-                            quiet = 0;
-                            break;
+                            let (now, next_rest) = local_fingerprint_now().await;
+                            if now != before {
+                                quiet = 0;
+                                break;
+                            }
+                            rest = next_rest;
                         }
                     }
                     () = POLLER_WAKE.notified() => {
@@ -1016,13 +1073,13 @@ pub fn start_poller() {
                         }
                         if INTERVAL_CHANGED.swap(false, Ordering::SeqCst) {
                             quiet = 0;
-                            base = poll_base();
+                            base = poll_base(report.listing);
                             wait = poll_wait(base, quiet);
                             local = None;
                         }
                         if HURRY.swap(false, Ordering::SeqCst) {
                             quiet = 0;
-                            base = poll_base();
+                            base = poll_base(report.listing);
                             wait = wait.min(base);
                             local = None;
                         }

@@ -151,6 +151,7 @@ mod tests {
             wifi_bars: None,
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         }
     }
 

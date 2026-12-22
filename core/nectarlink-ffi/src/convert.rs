@@ -155,6 +155,7 @@ impl From<core::Battery> for Battery {
             wifi_bars: b.wifi_bars,
             unplug_at: b.unplug_at,
             plug_in_at: b.plug_in_at,
+            saver: b.saver,
         }
     }
 }
@@ -171,6 +172,7 @@ impl From<Battery> for core::Battery {
             wifi_bars: b.wifi_bars,
             unplug_at: b.unplug_at,
             plug_in_at: b.plug_in_at,
+            saver: b.saver,
         }
         .sanitized()
     }

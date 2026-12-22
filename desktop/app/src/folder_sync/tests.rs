@@ -276,9 +276,17 @@ fn sync_interval_choices_backoff_and_local_cadence() {
     for valid in INTERVAL_CHOICES_SECS {
         assert_eq!(sane_interval_secs(valid), valid);
     }
-    for invalid in [0, 1, 10, 45, 120, 600, 3600, u32::MAX] {
+    for invalid in [0, 1, 4, 10, 45, 120, 600, 3600, u32::MAX] {
         assert_eq!(sane_interval_secs(invalid), DEFAULT_INTERVAL_SECS, "invalid {invalid}");
     }
+
+    // 5 s doubles through 10, 20, 40, 80, 160, 320 and caps at 10 min (#1599).
+    let fastest = Duration::from_secs(5);
+    assert_eq!(poll_wait(fastest, 0), Duration::from_secs(5));
+    assert_eq!(poll_wait(fastest, 1), Duration::from_secs(10));
+    assert_eq!(poll_wait(fastest, 6), Duration::from_secs(320));
+    assert_eq!(poll_wait(fastest, 7), POLL_SLOWEST);
+    assert_eq!(poll_wait(fastest, u32::MAX), POLL_SLOWEST);
 
     // 15 s doubles through 30, 60, 120, 240, 480 and caps at 10 min.
     let fast = Duration::from_secs(15);
@@ -312,6 +320,24 @@ fn sync_interval_choices_backoff_and_local_cadence() {
     assert_eq!(poll_wait(fifteen, 1), Duration::from_secs(900));
     assert_eq!(poll_wait(fifteen, u32::MAX), Duration::from_secs(900));
     assert_eq!(local_check_interval(fifteen, poll_wait(fifteen, 1)), None);
+}
+
+#[test]
+fn a_short_interval_gives_way_to_slow_folders_and_battery_saver() {
+    let (five, minute) = (Duration::from_secs(5), Duration::from_secs(60));
+    // A folder listed in no time keeps the chosen interval.
+    assert_eq!(paced(five, Duration::ZERO, false), five);
+    assert_eq!(paced(five, Duration::from_millis(400), false), five);
+    // One that takes longer waits ten times that, up to two minutes.
+    assert_eq!(paced(five, Duration::from_secs(2), false), Duration::from_secs(20));
+    assert_eq!(paced(five, minute, false), LISTING_REST_MOST);
+    assert_eq!(paced(five, Duration::MAX, false), LISTING_REST_MOST);
+    // Battery saver: once a minute at most, or slower for a slower folder.
+    assert_eq!(paced(five, Duration::ZERO, true), SAVER_FASTEST);
+    assert_eq!(paced(five, Duration::from_secs(9), true), Duration::from_secs(90));
+    // Neither ever makes a longer choice shorter.
+    let quarter = Duration::from_secs(900);
+    assert_eq!(paced(quarter, minute, true), quarter);
 }
 
 #[test]

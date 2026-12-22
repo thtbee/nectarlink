@@ -70,7 +70,8 @@ impl<'a> Folders<'a> {
         pass.pc_files.read_dir = read;
         let (report, records, _) = sync_rule_pass(&pass, self.records.clone(), go_on, |_, _, _| {}).await;
         self.records = records.expect("both folders can be read");
-        report
+        assert!(report.listing > Duration::ZERO, "it says what listing the phone took");
+        SyncReport { listing: Duration::ZERO, ..report }
     }
 
     async fn sync(&mut self) -> SyncReport {

@@ -584,6 +584,7 @@ mod tests {
             wifi_bars: Some(3),
             unplug_at: Some(80),
             plug_in_at: None,
+            saver: false,
         });
         d.info.accent = Some(0xFF8A5100);
         d.info.screen = Some(nectarlink_core::ScreenShape {
@@ -670,6 +671,7 @@ mod tests {
             wifi_bars: Some(3),
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         });
         type Change = Box<dyn Fn(&mut DeviceView)>;
         let changes: Vec<(&str, Change)> = vec![

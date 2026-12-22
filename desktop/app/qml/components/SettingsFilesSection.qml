@@ -296,10 +296,11 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Check synced folders every")
-                    description: qsTranslate("SettingsPage", "How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery.")
+                    description: qsTranslate("SettingsPage", "How often this PC checks synced folders while connected. Shorter intervals slow down to every 10 minutes while nothing changes, to save phone battery. 5 s uses more of the phone's battery.")
                     Segmented {
                         objectName: "folderSyncIntervalSegmented"
                         options: [
+                            { value: "5", label: qsTranslate("SettingsPage", "5 s") },
                             { value: "15", label: qsTranslate("SettingsPage", "15 s") },
                             { value: "30", label: qsTranslate("SettingsPage", "30 s") },
                             { value: "60", label: qsTranslate("SettingsPage", "1 min") },

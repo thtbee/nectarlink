@@ -97,6 +97,9 @@ pub struct Battery {
     /// The phone's lower charging limit, likewise.
     #[uniffi(default = None)]
     pub plug_in_at: Option<u8>,
+    /// The phone's battery saver is on.
+    #[uniffi(default = false)]
+    pub saver: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

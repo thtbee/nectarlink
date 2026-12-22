@@ -106,6 +106,7 @@ mod tests {
             wifi_bars: None,
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         };
         assert_eq!(battery("usb").sanitized().plugged.as_deref(), Some("usb"));
         assert_eq!(battery("<b>dock</b>").sanitized().plugged, None);

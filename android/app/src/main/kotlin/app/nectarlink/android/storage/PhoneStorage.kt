@@ -857,7 +857,8 @@ class PhoneStorage(
     companion object {
         private const val PREFS_NAME = "nectarlink_storage_saf"
         private const val KEY_TREES = "trees"
-        private const val MAX_WATCHED_DIRS = 16
+        /** Enough for a synced folder and the folders in it: past this, a PC finds changes only when it next looks. */
+        private const val MAX_WATCHED_DIRS = 64
         private const val STAGING_DIR = ".nectarlink-staging"
         private const val STAGED_KEPT_MS = 24L * 60 * 60 * 1000
 

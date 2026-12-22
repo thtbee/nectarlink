@@ -69,6 +69,7 @@ fn tray_summary_includes_battery_and_signal_strength() {
         wifi_bars: Some(3),
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     assert_eq!(format_tray_device_summary("Pixel 9", &b), "Pixel 9 · 85%, charging · Wi-Fi 3/4 · 5G 4/4");
 
@@ -82,6 +83,7 @@ fn tray_summary_includes_battery_and_signal_strength() {
         wifi_bars: None,
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Mobile signal 2/4");
 }

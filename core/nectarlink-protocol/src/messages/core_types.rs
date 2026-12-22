@@ -576,6 +576,11 @@ pub struct Battery {
     /// The lower limit: say "plug in" at or below this percent while unplugged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plug_in_at: Option<u8>,
+    /// The phone's battery saver is on: a PC asks less often for what can
+    /// wait, such as a synced folder's listing (#1599). Absent when it's off,
+    /// and from apps that don't know it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub saver: bool,
 }
 
 impl Battery {

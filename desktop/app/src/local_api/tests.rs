@@ -384,6 +384,7 @@ fn a_charge_estimate_shows_only_while_charging() {
         wifi_bars: None,
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     assert_eq!(battery_json(&battery), json!({ "level": 42, "charging": true, "fullInMinutes": 75 }));
     for (charging, full_in) in [(false, Some(75)), (true, None), (true, Some(0))] {

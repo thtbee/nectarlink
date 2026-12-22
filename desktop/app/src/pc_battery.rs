@@ -70,6 +70,7 @@ fn battery(level: u8, charging: bool, plugged: bool) -> Battery {
         wifi_bars: None,
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     }
 }
 

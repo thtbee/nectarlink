@@ -205,6 +205,7 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             wifi_bars: Some(4),
             unplug_at: Some(80),
             plug_in_at: Some(20),
+            saver: true,
         },
         Battery {
             level: 5,
@@ -216,6 +217,7 @@ fn device_info_and_battery_round_trip_when_already_clean() {
             wifi_bars: None,
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         },
     ]);
 }
@@ -232,6 +234,7 @@ fn what_the_app_sends_is_cleaned_on_the_way_in() {
         wifi_bars: Some(7),
         unplug_at: None,
         plug_in_at: None,
+        saver: false,
     };
     let clean = round_trip::<_, core::Battery>(wild);
     assert_eq!(clean.level, 100);

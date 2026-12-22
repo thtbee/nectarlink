@@ -155,6 +155,7 @@ mod tests {
             wifi_bars: None,
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         };
         let env = Envelope::new(types::EVENT_BATTERY, &b).unwrap();
         let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -170,6 +171,7 @@ mod tests {
                 wifi_bars: None,
                 unplug_at: None,
                 plug_in_at: None,
+                saver: false,
             }
             .sanitized(),
             Battery {
@@ -182,6 +184,7 @@ mod tests {
                 wifi_bars: None,
                 unplug_at: None,
                 plug_in_at: None,
+                saver: false,
             }
         );
     }
@@ -198,6 +201,7 @@ mod tests {
             wifi_bars: None,
             unplug_at,
             plug_in_at,
+            saver: false,
         };
         // A phone with limits on sends them, and they come back as sent.
         let with = phone(Some(80), Some(20));
@@ -235,6 +239,25 @@ mod tests {
     }
 
     #[test]
+    fn battery_saver_goes_on_the_wire_only_while_its_on() {
+        #[derive(Serialize)]
+        struct OlderPhone {
+            level: u8,
+            charging: bool,
+        }
+        let env = Envelope::new(types::EVENT_BATTERY, &OlderPhone { level: 30, charging: false }).unwrap();
+        let off: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert!(!off.saver, "a phone that doesn't say isn't saving");
+        let wire = format!("{:?}", Envelope::new(types::EVENT_BATTERY, &off).unwrap().body_value().unwrap());
+        assert!(!wire.contains("saver"), "{wire}");
+
+        let on = Battery { saver: true, ..off };
+        let env = Envelope::new(types::EVENT_BATTERY, &on).unwrap();
+        let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
+        assert_eq!(back.sanitized(), on);
+    }
+
+    #[test]
     fn battery_signal_strength_round_trips_sanitizes_and_is_backwards_compatible() {
         let valid = Battery {
             level: 85,
@@ -246,6 +269,7 @@ mod tests {
             wifi_bars: Some(3),
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         };
         let env = Envelope::new(types::EVENT_BATTERY, &valid).unwrap();
         let back: Battery = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -262,6 +286,7 @@ mod tests {
             wifi_bars: Some(255),
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         }
         .sanitized();
         assert_eq!(dirty.cell_bars, Some(4));
@@ -279,6 +304,7 @@ mod tests {
             wifi_bars: Some(0),
             unplug_at: None,
             plug_in_at: None,
+            saver: false,
         }
         .sanitized();
         assert_eq!(empty_type.cell_bars, Some(0));
@@ -306,6 +332,7 @@ mod tests {
                 wifi_bars: None,
                 unplug_at: None,
                 plug_in_at: None,
+                saver: false,
             }
         );
         // None signal fields are omitted on the wire.
