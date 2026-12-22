@@ -856,8 +856,7 @@ mod tests {
         let layout = from_json(&to_json(&layout), &catalog).unwrap();
         let device = layout.card("device").unwrap();
         assert_eq!((device.x, device.w), (1, 3));
-        let restored =
-            layout.apply(&Op::Show { card: "chat".into(), x: Some(6) }, &catalog).unwrap();
+        let restored = layout.apply(&Op::Show { card: "chat".into(), x: Some(6) }, &catalog).unwrap();
         assert_eq!(restored.card("device"), Some(device));
         let chat = restored.card("chat").unwrap();
         assert_eq!((chat.x, chat.w), (6, 5));
