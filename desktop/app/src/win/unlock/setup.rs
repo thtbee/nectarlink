@@ -91,26 +91,7 @@ pub fn installed_in_program_files() -> bool {
 }
 
 pub(super) fn reg_string(subkey: &str, name: Option<&str>) -> Option<String> {
-    let mut buf = [0u16; 2048];
-    let mut size = std::mem::size_of_val(&buf) as u32;
-    let name = name.map(HSTRING::from);
-    // SAFETY: `buf` and `size` describe a valid buffer.
-    let status = unsafe {
-        RegGetValueW(
-            HKEY_LOCAL_MACHINE,
-            &HSTRING::from(subkey),
-            name.as_ref().map_or(PCWSTR::null(), |n| PCWSTR(n.as_ptr())),
-            RRF_RT_REG_SZ,
-            None,
-            Some(buf.as_mut_ptr().cast()),
-            Some(&mut size),
-        )
-    };
-    if status != ERROR_SUCCESS {
-        return None;
-    }
-    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
-    Some(String::from_utf16_lossy(&buf[..len]))
+    crate::platform::reg_string(HKEY_LOCAL_MACHINE, subkey, name.unwrap_or_default())
 }
 
 /// Whether the credential provider is registered, for this install's DLL.
@@ -121,7 +102,8 @@ pub fn is_registered() -> bool {
         return false;
     };
     reg_string(&format!(r"{PROVIDERS}\{CLSID_TEXT}"), None).is_some()
-        && PathBuf::from(registered).eq(&dll)
+        // Windows' file names don't tell case, and the app may be started by either.
+        && registered.to_lowercase() == dll.to_string_lossy().to_lowercase()
         && protected(&dll)
         && machine_public_key().is_some()
 }

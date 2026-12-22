@@ -150,8 +150,8 @@ pub fn machine_guid() -> Option<String> {
 
 #[allow(unsafe_code)]
 pub(crate) fn reg_string(root: HKEY, key: &str, value: &str) -> Option<String> {
-    // Long enough for a path (an install folder) as well as short values.
-    let mut buf = [0u16; 1024];
+    // Long enough for a path (an install folder) or a key as well as short values.
+    let mut buf = [0u16; 2048];
     let mut size = std::mem::size_of_val(&buf) as u32;
     // SAFETY: buf/size describe a live UTF-16 buffer of the given byte size.
     let status = unsafe {

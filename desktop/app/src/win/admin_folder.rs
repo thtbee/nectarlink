@@ -57,7 +57,7 @@ pub fn windows_dir() -> Option<PathBuf> {
 
 /// Whether `path` is a real folder (not a junction or link) that only
 /// SYSTEM, administrators or TrustedInstaller own and can delete, rename or
-/// re-permission, including anything in it.
+/// re-permission. It doesn't look at who may add files to it.
 pub fn is_admin_only(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
         && security(path).is_some_and(|(owner, aces)| admin_only(&owner, &aces))
