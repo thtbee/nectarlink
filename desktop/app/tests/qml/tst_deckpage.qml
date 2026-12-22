@@ -29,6 +29,8 @@ Item {
         }
         function cleanup() {
             editor().close()
+            // Its card takes the clicks until it has faded out.
+            tryVerify(() => !editor().visible)
             DeckController.pagesJson = "[]"
         }
         function tile(id) {

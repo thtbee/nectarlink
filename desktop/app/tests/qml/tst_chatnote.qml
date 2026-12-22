@@ -32,6 +32,9 @@ Item {
             note.mine = true
             note.canEdit = true
             note.dayLabel = ""
+            // As it is before anyone touches it.
+            note.tapped = false
+            root.forceActiveFocus()
             copySpy.clear()
             editSpy.clear()
             deleteSpy.clear()

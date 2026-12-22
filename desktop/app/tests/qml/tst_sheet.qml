@@ -149,6 +149,8 @@ Item {
         // The rail and the title bar dim too, and every sheet is in the middle.
         function test_a_pages_sheet_covers_the_window_and_hides_with_its_page() {
             hostWindow.show()
+            // The window has its size once it's up.
+            tryCompare(hostWindow.contentItem, "width", 500)
             hosted.open()
             compare(hosted.parent, hostWindow.contentItem)
             compare(hosted.width, 500)
