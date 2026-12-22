@@ -274,6 +274,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **USB only takes hold at once when it's on only on the phone,** and the session stays on the cable.
+  It could drop now and then as the PC went back to Wi-Fi.
 - **With two PCs connected, the phone's Home shows the same one at every start.** It was whichever
   connected first.
 - **A phone near its PC moves off Bluetooth right away** when Wi-Fi or a cable can reach it. It could
