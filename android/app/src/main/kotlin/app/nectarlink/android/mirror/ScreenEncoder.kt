@@ -240,23 +240,7 @@ internal class ScreenEncoder(
         if (width != size.width || height != size.height) {
             Log.i(TAG, "${codec.name} can't take ${size.width}x${size.height}; sharing the screen at ${width}x$height")
         }
-        val format = MediaFormat.createVideoFormat(mime, width, height).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
-            // Keyframes when the PC asks; a periodic one heals the rest.
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10)
-            // A still screen still sends now and then, so the PC isn't stale.
-            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000)
-            // Real time, no reordering.
-            setInteger(MediaFormat.KEY_PRIORITY, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setInteger(MediaFormat.KEY_LATENCY, 1)
-            // What the PC assumes when it turns the picture into RGB.
-            setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
-            setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
-            setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
-        }
+        val format = videoFormat(mime, width, height, bitrate, fps)
         var surface: Surface? = null
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -295,6 +279,31 @@ internal class ScreenEncoder(
                 hasHardwareCodec(codecEntries(), MediaFormat.MIMETYPE_VIDEO_HEVC, encoder = false)
             }.getOrDefault(false)
         }
+
+        /** The video the encoder makes of the screen. */
+        internal fun videoFormat(mime: String, width: Int, height: Int, bitrate: Int, fps: Int): MediaFormat =
+            MediaFormat.createVideoFormat(mime, width, height).apply {
+                setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                // Keyframes when the PC asks; a periodic one heals the rest.
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10)
+                // A still screen still sends now and then, so the PC isn't stale.
+                setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000)
+                // Real time, no reordering.
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    // The rate above only describes the stream: a 90 or 120 Hz screen would
+                    // still have every frame encoded, up to twice what the PC asked for.
+                    setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
+                    setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setInteger(MediaFormat.KEY_LATENCY, 1)
+                // What the PC assumes when it turns the picture into RGB.
+                setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709)
+                setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
+                setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
+            }
 
         /** What choosing a codec needs to know of one of the phone's codecs. */
         data class CodecEntry(
