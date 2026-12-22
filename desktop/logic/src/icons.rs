@@ -46,9 +46,12 @@ pub fn save(data_dir: &Path, app: &str, png: &[u8]) -> std::io::Result<PathBuf> 
     Ok(path)
 }
 
-/// A `file:///` URL for QML and toasts.
+/// A `file:///` URL for QML and toasts. What would end the path in a URL, or
+/// read as another character, is encoded: `Invoice #12.png` is a whole name.
+/// The rest stays as it is, which both read.
 pub fn file_url(path: &Path) -> String {
     let s = path.to_string_lossy().replace('\\', "/");
+    let s = s.replace('%', "%25").replace('#', "%23").replace('?', "%3F");
     if let Some(unc) = s.strip_prefix("//") {
         format!("file://{}", unc.trim_start_matches('/'))
     } else {
@@ -165,6 +168,9 @@ mod tests {
         assert!(file_url(Path::new(r"C:\a\b.png")).starts_with("file:///C:/a/b.png"));
         assert_eq!(file_url(Path::new(r"\\server\share\a.png")), "file://server/share/a.png");
         assert_eq!(file_url(Path::new("/home/user/a.png")), "file:///home/user/a.png");
+        assert_eq!(file_url(Path::new("/p/Invoice #12.png")), "file:///p/Invoice %2312.png");
+        assert_eq!(file_url(Path::new("/p/50%25.png")), "file:///p/50%2525.png");
+        assert_eq!(file_url(Path::new("/p/why?.png")), "file:///p/why%3F.png");
     }
 
     #[test]
