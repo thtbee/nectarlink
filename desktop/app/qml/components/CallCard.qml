@@ -418,6 +418,17 @@ Card {
             text: qsTr("Mute, speaker and keypad need Elevated on the phone (Android 12 or later).")
         }
 
+        Txt {
+            objectName: "callAudioKeptNote"
+            width: parent.width
+            // Why there's no On PC button (#1431).
+            visible: !card.ringing && PhoneCall.callAudioKept
+            role: "caption"
+            muted: true
+            wrapMode: Text.WordWrap
+            text: qsTr("The call's sound stays on the phone: this phone doesn't let apps reach it.")
+        }
+
         // ---- Bluetooth HFP / PC call audio (Linux only) ----
         Row {
             visible: !card.ringing && PhoneCall.hfpDetail.length > 0

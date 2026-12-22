@@ -13,6 +13,7 @@ QtObject {
     property bool controls: false
     property bool callAudio: false
     property bool callAudioAvailable: false
+    property bool callAudioKept: false
     property real since: 0
     property string app: ""
     property string caller: ""

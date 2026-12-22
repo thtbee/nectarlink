@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use nectarlink_core::{DeviceId, MicSink, MirrorAudioConfig};
+use nectarlink_core::{DeviceId, FeatureState, MicSink, MirrorAudioConfig, features::UnsupportedReason};
 
 use crate::{
     bridge::app::{describe, show_message},
@@ -87,20 +87,38 @@ pub fn phase() -> Phase {
     state(|s| s.phase)
 }
 
+/// Where `feature` stands with the phone; `None` where calls don't sound on the PC this way.
+fn feature_state(device: DeviceId, feature: &str) -> Option<FeatureState> {
+    if !cfg!(any(windows, target_os = "macos")) {
+        return None;
+    }
+    core_host::host().hub.read(|s| s.matrices.get(&device).and_then(|m| m.state(feature)))
+}
+
 /// Whether the phone says `feature` is there to use.
 fn offers(device: DeviceId, feature: &str) -> bool {
-    cfg!(any(windows, target_os = "macos"))
-        && core_host::host().hub.read(|s| {
-            s.matrices.get(&device).and_then(|m| m.state(feature))
-                == Some(nectarlink_core::FeatureState::Available)
-        })
+    feature_state(device, feature) == Some(FeatureState::Available)
+}
+
+/// Where taking `device`'s call in progress stands.
+fn call_state(device: DeviceId) -> Option<FeatureState> {
+    let call = crate::calls::active(device)?;
+    feature_state(device, if call.app.is_some() { "calls.audio_app" } else { "calls.audio" })
 }
 
 /// Whether this PC can take `device`'s call in progress.
 pub fn available(device: DeviceId) -> bool {
-    crate::calls::active(device).is_some_and(|call| {
-        offers(device, if call.app.is_some() { "calls.audio_app" } else { "calls.audio" })
-    })
+    call_state(device) == Some(FeatureState::Available)
+}
+
+/// Whether `device`'s call can never sound here: with all it needs in place,
+/// the phone still doesn't let apps reach a call's sound (#1431).
+pub fn kept_by_phone(device: DeviceId) -> bool {
+    is_kept(call_state(device))
+}
+
+fn is_kept(state: Option<FeatureState>) -> bool {
+    matches!(state, Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice }))
 }
 
 /// Whether `device`'s call in progress (not a picked voice chat) is here.
@@ -644,6 +662,16 @@ impl MicSink for Sink {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_phone_that_cant_share_the_sound_keeps_it() {
+        assert!(is_kept(Some(FeatureState::Unsupported { reason: UnsupportedReason::NotOnThisDevice })));
+        // Too old an Android, or not known yet, isn't the phone's audio system saying no.
+        let old = UnsupportedReason::AndroidTooOld { needs: 13 };
+        assert!(!is_kept(Some(FeatureState::Unsupported { reason: old })));
+        assert!(!is_kept(Some(FeatureState::Available)));
+        assert!(!is_kept(None));
+    }
 
     #[test]
     fn an_older_start_isnt_taken_for_the_one_going_on() {

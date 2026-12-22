@@ -109,6 +109,15 @@ Item {
             PhoneCall.callAudioAvailable = false
         }
 
+        function test_a_phone_that_keeps_the_sound_says_why() {
+            verify(!part("callAudioKeptNote").visible)
+            PhoneCall.callAudioKept = true
+            verify(part("callAudioKeptNote").visible)
+            PhoneCall.ringing = true
+            verify(!part("callAudioKeptNote").visible, "not while it rings")
+            PhoneCall.callAudioKept = false
+        }
+
         function test_the_menu_holds_and_steps_the_volume() {
             PhoneCall.canHold = true
             compare(card.moreEntries.map(e => e.key).join(), "hold,volumeUp,volumeDown")

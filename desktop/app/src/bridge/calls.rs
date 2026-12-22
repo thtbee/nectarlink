@@ -84,6 +84,8 @@ pub mod qobject {
         #[qproperty(QString, hfp_detail, cxx_name = "hfpDetail")]
         /// The call in progress can sound on this PC (`call.audio`).
         #[qproperty(bool, call_audio_available, cxx_name = "callAudioAvailable")]
+        /// The phone doesn't let apps reach a call's sound, so it can't come here (#1431).
+        #[qproperty(bool, call_audio_kept, cxx_name = "callAudioKept")]
         /// The call sounds on this PC (or is moving here).
         #[qproperty(bool, call_audio, cxx_name = "callAudio")]
         /// The PC's microphones, as JSON `[{ id, name }]` (after `refreshCallMics`).
@@ -242,6 +244,7 @@ pub struct PhoneCallRust {
     hfp_connected: bool,
     hfp_detail: QString,
     call_audio_available: bool,
+    call_audio_kept: bool,
     call_audio: bool,
     call_mics: QString,
     call_mic: QString,
@@ -389,6 +392,9 @@ impl qobject::PhoneCall {
         // App calls move too, where the phone offers call.audio.app.
         self.as_mut().set_call_audio_available(
             !is_ringing && (here || call_device.is_some_and(crate::call_audio::available)),
+        );
+        self.as_mut().set_call_audio_kept(
+            !is_ringing && !here && call_device.is_some_and(crate::call_audio::kept_by_phone),
         );
 
         let (status, chats) = preferred_device.map_or(("off", "[]".into()), crate::call_audio::chats_view);
