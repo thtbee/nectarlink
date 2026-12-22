@@ -77,6 +77,43 @@ async fn a_device_that_removed_this_one_is_not_dialed_any_more() {
     assert!(!pc.node.paired_devices().unwrap()[0].removed_by_peer, "paired again");
 }
 
+/// The connection is fine, but one side stopped reading its control stream (a platform
+/// call that never returns): every request ran out of time and the device stayed online.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_whose_messages_stopped_moving_is_replaced() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let first = pc.node.session_epoch(&phone_id).expect("connected");
+
+    let mut hold = pc.node.hold_at("reply:ok");
+    let ring = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.ring(phone_id, true).await }
+    });
+    with_timeout("an answer nobody takes", hold.reached()).await;
+    let later: Vec<_> = (0..3)
+        .map(|_| {
+            let node = pc.node.clone();
+            tokio::spawn(async move { node.diag_ask(phone_id, false, false).await })
+        })
+        .collect();
+    for ask in later {
+        assert!(ask.await.unwrap().is_err(), "nothing is read any more");
+    }
+    tokio::time::timeout(Duration::from_secs(40), async {
+        while pc.node.session_epoch(&phone_id) == Some(first) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("the stuck session is closed");
+    drop(hold);
+    assert!(ring.await.unwrap().is_err());
+    eventually("connected again", || pc.node.session_epoch(&phone_id).is_some_and(|e| e != first)).await;
+}
+
 /// "Stop reconnecting" (GitHub #48): the device disconnects and stays
 /// disconnected, though the other side keeps dialing, across a restart too,
 /// until it's turned back on.
