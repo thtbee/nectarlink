@@ -120,6 +120,8 @@ missing.
 
 ### Changed
 
+- Files go faster over Wi-Fi
+  通过 Wi-Fi 传输文件更快
 - Home closes up columns no card uses
   电脑首页会自动收起没有卡片的空列
 - App clones show their own name or a number
