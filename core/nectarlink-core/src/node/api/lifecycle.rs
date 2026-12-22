@@ -25,7 +25,9 @@ impl Node {
         };
         #[cfg(target_os = "linux")]
         let proxy = relay_connector.as_ref().map(|route| route.url());
-        if let Err(e) = store.seal_queue_with(protector.clone()) {
+        let data_key =
+            Arc::new(crate::data_key::DataKey::new(&config.data_dir, "send_queue.key", protector.clone()));
+        if let Err(e) = store.seal_queue_with(data_key) {
             tracing::warn!(error = %e, "can't seal the send queue");
         }
         let key = blake3::derive_key("nectarlink deleted chat messages v1", &secret.to_bytes());

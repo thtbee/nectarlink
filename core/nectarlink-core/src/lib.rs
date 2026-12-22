@@ -19,6 +19,7 @@ pub mod clipboard_history;
 mod config;
 mod contacts;
 pub mod continuity_camera;
+mod data_key;
 pub mod deck;
 pub mod diag;
 mod diag_ask;

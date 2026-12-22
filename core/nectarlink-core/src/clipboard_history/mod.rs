@@ -18,7 +18,12 @@ use std::{
 use nectarlink_protocol::DeviceId;
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, identity::KeyProtector, otp};
+use crate::{
+    Error,
+    data_key::{DataKey, write_synced},
+    identity::KeyProtector,
+    otp,
+};
 
 /// Maximum number of clips retained in history.
 pub const MAX_CLIPBOARD_HISTORY: usize = 50;
@@ -37,6 +42,9 @@ const SAME_SEND_SECS: i64 = 120;
 
 const INDEX_FILE: &str = "clipboard_history.enc";
 const IMAGES_DIR: &str = "clipboard_images";
+const KEY_FILE: &str = "clipboard_history.key";
+/// How 0.1.7 and earlier named a history that couldn't be read when it was cleared.
+const UNREADABLE_PREFIX: &str = "clipboard_history.unreadable-";
 
 /// Whether a clipboard history item is text or an image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -87,7 +95,7 @@ use index::*;
 /// Thread-safe encrypted store for clipboard history.
 pub struct ClipboardHistoryStore {
     data_dir: PathBuf,
-    protector: Arc<dyn KeyProtector>,
+    protector: DataKey,
     state: Mutex<StoredState>,
 }
 
@@ -105,8 +113,9 @@ impl ClipboardHistoryStore {
     }
 
     pub(crate) fn open_with_pruned(data_dir: &Path, protector: Arc<dyn KeyProtector>) -> (Self, Vec<String>) {
+        let protector = DataKey::new(data_dir, KEY_FILE, protector);
         let state = match fs::read(data_dir.join(INDEX_FILE)) {
-            Ok(bytes) => Self::decode(protector.as_ref(), &bytes),
+            Ok(bytes) => Self::decode(&protector, &bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(StoredState::default()),
             Err(_) => None,
         }
@@ -132,7 +141,30 @@ impl ClipboardHistoryStore {
                 store.replace_locked(&mut s, next, removed).unwrap_or_default()
             }
         };
+        store.sweep();
         (store, pruned)
+    }
+
+    /// Removes what earlier versions left behind: a history that couldn't be read when it
+    /// was cleared, kept under another name, and pictures the history doesn't know (it was
+    /// cut off between writing one and noting it).
+    fn sweep(&self) {
+        let in_dir = |dir: &Path| fs::read_dir(dir).into_iter().flatten().flatten();
+        for file in in_dir(&self.data_dir) {
+            if file.file_name().to_string_lossy().starts_with(UNREADABLE_PREFIX) {
+                let _ = fs::remove_file(file.path());
+            }
+        }
+        let s = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if !matches!(s.index_read, IndexRead::Ready) {
+            return;
+        }
+        let known: HashSet<PathBuf> = s.items.iter().map(|i| self.image_path(&i.entry.id)).collect();
+        for file in in_dir(&self.data_dir.join(IMAGES_DIR)) {
+            if !known.contains(&file.path()) {
+                let _ = fs::remove_file(file.path());
+            }
+        }
     }
 
     fn decode(protector: &dyn KeyProtector, bytes: &[u8]) -> Option<StoredState> {
@@ -150,7 +182,7 @@ impl ClipboardHistoryStore {
         drop(state);
         let recovered = fs::read(self.data_dir.join(INDEX_FILE))
             .ok()
-            .and_then(|bytes| Self::decode(self.protector.as_ref(), &bytes))
+            .and_then(|bytes| Self::decode(&self.protector, &bytes))
             .map(|mut recovered| {
                 self.backfill_image_hashes_locked(&mut recovered);
                 sort_items(&mut recovered.items);
@@ -531,16 +563,13 @@ impl ClipboardHistoryStore {
         let mut s = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let path = self.data_dir.join(INDEX_FILE);
         if !matches!(s.index_read, IndexRead::Ready) {
-            let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
-            let backup = path.with_extension(format!("unreadable-{stamp}"));
-            if backup.try_exists()? {
-                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
-            }
-            match fs::rename(&path, backup) {
+            // Gone like any other: kept aside, it could be read again once the key store opens.
+            match fs::remove_file(&path) {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e.into()),
             }
+            self.protector.replace_unreadable();
             *s = StoredState::default();
             let _ = fs::remove_dir_all(self.data_dir.join(IMAGES_DIR));
             return Ok(());
@@ -621,7 +650,7 @@ impl ClipboardHistoryStore {
         let sealed = self.protector.protect(&plain)?;
         let path = self.data_dir.join(INDEX_FILE);
         let tmp = path.with_extension("enc.tmp");
-        fs::write(&tmp, &sealed)?;
+        write_synced(&tmp, &sealed)?;
         fs::rename(&tmp, &path)?;
         Ok(())
     }

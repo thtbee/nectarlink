@@ -332,21 +332,9 @@ async fn deliver_queued_rpc(
                     Ok(env) => match session.request(env, REQUEST_TIMEOUT).await {
                         Ok(reply) => match reply.expect(types::OK) {
                             Ok(()) => {
-                                let peer_name = shared.peer_name(&peer);
                                 // Cleared while it was on its way: don't bring it back.
-                                let recorded = if !*skip_history
-                                    && !*no_history
-                                    && shared.store.has_queue_item(&item.id)
-                                {
-                                    shared.clipboard_history.record_text_with_id(text, &peer_name, false)
-                                } else {
-                                    None
-                                };
-                                if let Some((clip_id, evicted)) = recorded {
-                                    shared.record_timeline_clip(
-                                        peer, &peer_name, false, "text", clip_id, evicted,
-                                    );
-                                    shared.emit(NodeEvent::ClipboardHistoryChanged);
+                                if !*skip_history && !*no_history && shared.store.has_queue_item(&item.id) {
+                                    crate::clipboard::record_text(shared, peer, text.clone(), false).await;
                                 }
                                 Ok(())
                             }
