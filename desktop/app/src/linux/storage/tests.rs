@@ -15,6 +15,14 @@ fn phone_failures_map_to_distinct_errnos() {
 }
 
 #[test]
+fn a_read_that_broke_off_is_an_error() {
+    assert_eq!(all_arrived(40, 100), Err(-libc::EIO));
+    assert_eq!(all_arrived(0, 1), Err(-libc::EIO));
+    assert_eq!(all_arrived(100, 100), Ok(()));
+    assert_eq!(all_arrived(0, 0), Ok(()));
+}
+
+#[test]
 fn gtk_bookmark_formatting_upsert_and_removal_preserve_unrelated_entries() {
     let mount = Path::new("/home/alice/Nectarlink/Pixel 9 Pro");
     let line = format_gtk_bookmark_line(mount, "Pixel 9 Pro");

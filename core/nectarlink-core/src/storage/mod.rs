@@ -55,6 +55,9 @@ const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
 const BUSY_RETRY_FOR: Duration = Duration::from_secs(5);
 const BUSY_RETRY_EVERY: Duration = Duration::from_millis(200);
 const CHUNK_SIZE: usize = 64 * 1024;
+/// The code a `storage/read` stream is reset with when it ends before the
+/// length its meta promised.
+const READ_BROKE_OFF: u32 = 1;
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
@@ -785,17 +788,21 @@ pub(crate) async fn serve_read(
         }
     });
 
-    while let Some(chunk) = tokio::select! {
-        () = active.cancel.cancelled() => return,
-        chunk = rx.recv() => chunk,
-    } {
-        match chunk {
-            Ok(bytes) => {
-                if send.write_chunk(bytes).await.is_err() {
-                    return;
-                }
-            }
-            Err(_) => return,
+    let mut sent = 0u64;
+    while sent < to_send {
+        let chunk = tokio::select! {
+            () = active.cancel.cancelled() => None,
+            chunk = rx.recv() => chunk,
+        };
+        // Stopped, unreadable, or shorter than it was: dropping the stream
+        // would end it like a whole file, so it's reset for the reader to see.
+        let Some(Ok(bytes)) = chunk else {
+            let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
+            return;
+        };
+        sent += bytes.len() as u64;
+        if send.write_chunk(bytes).await.is_err() {
+            return;
         }
     }
     let _ = send.finish();

@@ -80,13 +80,13 @@ fn download_to_spool(device: DeviceId, rel_path: &str) -> Result<Spool, i32> {
     let mut spool = new_spool()?;
     let rel_owned = rel_path.to_owned();
     core_host::host().runtime.block_on(async {
-        let (_, mut recv) =
+        let (meta, mut recv) =
             node.storage_read_stream(device, &rel_owned, 0, None).await.map_err(|e| storage_errno(&e))?;
         loop {
             match recv.read_chunk(STREAM_READ_CHUNK_BYTES).await {
-                Ok(Some(chunk)) if chunk.is_empty() => return Ok(()),
+                Ok(Some(chunk)) if chunk.is_empty() => {}
                 Ok(Some(chunk)) => spool.write_at(spool.len, &chunk).map_err(|e| io_errno(&e))?,
-                Ok(None) => return Ok(()),
+                Ok(None) => return all_arrived(spool.len, meta.length),
                 Err(_) => return Err(-libc::EIO),
             }
         }

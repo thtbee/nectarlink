@@ -158,6 +158,10 @@ Reads `length` bytes (or until EOF when `length` is omitted) starting at byte
 follow on the stream, or an `error` frame (`NOT_FOUND`, `DENIED`, `INVALID`)
 before any raw bytes.
 
+A read that can't go on to its end (the file got shorter, or access was taken
+away) resets the stream. Peers before 0.1.7 end it with FIN instead, so a
+reader always compares what arrived with `length`.
+
 ### 4.2 `storage.write` (`op = "write"`)
 
 ```
