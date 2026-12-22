@@ -725,8 +725,8 @@ fn commands_from_a_pc_to_a_phone() {
         &["ring", PHONE, "--off"],
         &["clip", PHONE, "hello from the PC"],
         &["clip", PHONE, "--image", hello],
-        &["dismiss", PHONE, "k1"],
         &["act", PHONE, "k1", "read"],
+        &["dismiss", PHONE, "k1"],
         &["act", PHONE, "k2", "reply", "--reply", "On my way"],
         &["open", PHONE, "https://example.com/page"],
         &["open", PHONE, "https://www.youtube.com/watch?v=abc", "--at-seconds", "42"],
@@ -1678,16 +1678,16 @@ Sent.
 --- stderr
 Error: only PNG and JPEG images can go on the clipboard
 
-==> [pc] nectarlink dismiss "Test Phone" k1 <==
-[exit 0]
---- stdout
-Dismissed.
---- stderr
-
 ==> [pc] nectarlink act "Test Phone" k1 read <==
 [exit 0]
 --- stdout
 Done.
+--- stderr
+
+==> [pc] nectarlink dismiss "Test Phone" k1 <==
+[exit 0]
+--- stdout
+Dismissed.
 --- stderr
 
 ==> [pc] nectarlink act "Test Phone" k2 reply --reply "On my way" <==
@@ -1799,8 +1799,8 @@ Phone flashlight is now on.
 <bell>🔔 Ringing! (stop it from the other device)
 🔕 Stopped ringing.
 Clipboard from a paired device: hello from the PC
-The PC dismissed k1
 The PC ran action read of k1
+The PC dismissed k1
 The PC replied to k2: On my way
 A paired device sent a link: https://example.com/page
 A paired device sent a link: https://www.youtube.com/watch?v=abc&t=42

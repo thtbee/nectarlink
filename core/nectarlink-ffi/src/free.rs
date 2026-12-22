@@ -96,7 +96,7 @@ impl From<core::HandoffKind> for HandoffKind {
 }
 
 /// Rich Handoff link metadata extracted from a URL, `geo:` URI, or shared text.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct HandoffLink {
     pub kind: HandoffKind,
     pub url: String,

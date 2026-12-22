@@ -21,7 +21,7 @@ use nectarlink_core::{DeviceId, Error, LinkState};
 
 use super::{
     app::{describe, show_message, show_offline_queued_toast},
-    shelf_items::{Shelf, ShelfClip, ShelfDevice, ShelfFile, ShelfMedia},
+    shelf_items::{Shelf, ShelfClip, ShelfDevice, ShelfFile, ShelfMedia, ShelfOnDisk},
 };
 use crate::{
     core_host,
@@ -50,14 +50,14 @@ pub mod qobject {
         /// (`seconds` 0 keeps clips until they're deleted; `until`, when timed
         /// incognito ends in Unix seconds, or 0, #1611); empty before the core is up.
         #[qproperty(QString, clipboard_history_policy)]
-        /// Latest 4 timeline entries for the Home page card, as JSON.
+        /// Latest 8 timeline entries for the Home page card, as JSON.
         #[qproperty(QString, timeline_preview)]
         /// Whether the presentation laser pointer overlay is showing, and its
         /// normalized position on the primary screen (`0.0..=1.0`).
         #[qproperty(bool, laser_active)]
         #[qproperty(f32, laser_x)]
         #[qproperty(f32, laser_y)]
-        /// Slide-out edge Shelf state and JSON items (`""` while closed so nothing runs while hidden).
+        /// Whether the slide-out edge Shelf is open. `ShelfItems` holds what it shows.
         #[qproperty(bool, shelf_open)]
         /// The Shelf opened over a full-screen app, so it doesn't take focus
         /// (that can minimise a game) until search or an edit needs the keyboard.
@@ -652,7 +652,7 @@ impl qobject::ClipboardOverlays {
             return;
         }
         if let (Some(dev), _, true) = resolve_shelf_device(super::app::current_device()) {
-            super::home_discovery::refresh_shelf_photo_if_needed(dev, true);
+            super::home_discovery::refresh_photo(dev, true);
         }
         super::shelf_items::refresh_now();
     }
@@ -984,15 +984,20 @@ impl qobject::ClipboardOverlays {
                                 Some("png") => "image/png",
                                 _ => "image/jpeg",
                             };
-                            match std::fs::read(p)
-                                .map_err(|e| e.to_string())
-                                .and_then(|b| crate::platform::clipboard::write_image(mime, &b))
-                            {
-                                Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
-                                Err(_) => {
-                                    show_message(tr!("App", "The photo couldn't be copied to the clipboard."))
+                            let p = p.to_path_buf();
+                            // Reading and decoding a whole photo takes a while.
+                            nectarlink_core::threads::spawn("copy-photo", move || {
+                                match std::fs::read(&p)
+                                    .map_err(|e| e.to_string())
+                                    .and_then(|b| crate::platform::clipboard::write_image(mime, &b))
+                                {
+                                    Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
+                                    Err(_) => show_message(tr!(
+                                        "App",
+                                        "The photo couldn't be copied to the clipboard."
+                                    )),
                                 }
-                            }
+                            });
                         }
                         _ => crate::transfers::open(p),
                     }
@@ -1077,33 +1082,36 @@ fn device_can_take_clips(
 /// The paired devices the Shelf can send to, for its device picker (#1167) and
 /// clip Send menu / drop zones (#1297). Online devices come first.
 fn shelf_devices() -> Vec<ShelfDevice> {
-    let node = core_host::node();
-    let mut entries: Vec<ShelfDevice> = core_host::host().hub.read(|s| {
+    // Copied out first: the switches come from the database, and every event
+    // and page waits for the hub while it's being read.
+    let known: Vec<_> = core_host::host().hub.read(|s| {
         s.devices
             .iter()
             .map(|d| {
-                let online = matches!(d.link, LinkState::Online { .. });
                 let feature_id = if d.is_pc() { "pc.clipboard" } else { "clipboard.pc_to_phone" };
-                let matrix_state = s.matrices.get(&d.id).and_then(|m| m.state(feature_id));
-                let toggle = if matrix_state.is_none() {
-                    node.as_ref().and_then(|n| {
-                        n.device_toggles(d.id).ok().and_then(|list| {
-                            list.into_iter().find(|(k, _)| *k == "clipboard").map(|(_, v)| v)
-                        })
-                    })
-                } else {
-                    None
-                };
-                ShelfDevice {
+                let device = ShelfDevice {
                     id: d.id.to_string(),
                     name: s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
                     is_pc: d.is_pc(),
-                    online,
-                    can_clip: device_can_take_clips(matrix_state, toggle),
-                }
+                    online: matches!(d.link, LinkState::Online { .. }),
+                    can_clip: false,
+                };
+                (d.id, device, s.matrices.get(&d.id).and_then(|m| m.state(feature_id)))
             })
             .collect()
     });
+    let node = core_host::node();
+    let clipboard_on = |id: DeviceId| {
+        let toggles = node.as_ref()?.device_toggles(id).ok()?;
+        toggles.into_iter().find(|(name, _)| *name == "clipboard").map(|(_, on)| on)
+    };
+    let mut entries: Vec<ShelfDevice> = known
+        .into_iter()
+        .map(|(id, device, matrix_state)| {
+            let toggle = if matrix_state.is_none() { clipboard_on(id) } else { None };
+            ShelfDevice { can_clip: device_can_take_clips(matrix_state, toggle), ..device }
+        })
+        .collect();
     entries.sort_by_key(|d| !d.online);
     entries
 }
@@ -1146,14 +1154,33 @@ fn shelf_clip_image_extension(mime: &str) -> &'static str {
     }
 }
 
-/// What the Shelf shows now, for the ShelfItems model.
-pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
-    use nectarlink_core::{ClipboardItemKind, Direction, TimelineKind, TimelineQuery, TransferState};
-
+/// What the Shelf shows now that needs no disk: the devices and the clip.
+pub(super) fn shelf_now(current_device_idx: i32) -> Shelf {
     let (device_opt, device_name, online) = resolve_shelf_device(current_device_idx);
     // Another PC takes what's dropped as well (#731); the Shelf names it then.
     let device_is_pc =
         device_opt.is_some_and(|d| core_host::host().hub.read(|s| s.device(&d).is_some_and(|v| v.is_pc())));
+    Shelf {
+        has_device: device_opt.is_some(),
+        device_id: device_opt.map(|d| d.to_string()).unwrap_or_default(),
+        device_name,
+        device_is_pc,
+        online,
+        devices: shelf_devices(),
+        current_clip: shelf_clip(),
+        ..Shelf::default()
+    }
+}
+
+/// The latest photo and screenshot and the recent received files, for the
+/// device `now` ([`shelf_now`]) is for. Reads the timeline and lists the
+/// folders received files go to, which on a network drive can take seconds:
+/// not on the GUI thread.
+pub(super) fn shelf_files(now: &Shelf) -> ShelfOnDisk {
+    use nectarlink_core::{Direction, TimelineKind, TimelineQuery, TransferState};
+
+    let device_opt = now.device_id.parse::<DeviceId>().ok();
+    let (device_name, online) = (now.device_name.as_str(), now.online);
     let node = core_host::node();
 
     let mut latest_photo: Option<ShelfMedia> = None;
@@ -1192,7 +1219,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
                 }
             }
             _ if online => {
-                super::home_discovery::refresh_shelf_photo_if_needed(dev, false);
+                super::home_discovery::refresh_photo(dev, false);
             }
             _ => {}
         }
@@ -1297,34 +1324,8 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
         }
     }
 
-    // 4. Current clip (from encrypted local clipboard history, or live Windows clipboard fallback).
-    let current_clip =
-        if let Some(entry) = node.as_ref().and_then(|n| n.clipboard_history(None).into_iter().next()) {
-            let (kind, image_data_url) = match entry.kind {
-                ClipboardItemKind::Text => ("text", String::new()),
-                ClipboardItemKind::Image => {
-                    ("image", crate::clipboard::thumb_for_clip(&entry.id).unwrap_or_default())
-                }
-            };
-            Some(ShelfClip {
-                id: entry.id,
-                kind,
-                text: entry.text,
-                image_data_url,
-                device_name: entry.device_name,
-            })
-        } else {
-            // Text only, read again only once something new is copied (#688).
-            crate::platform::clipboard::peek_text().map(|t| ShelfClip {
-                id: String::new(),
-                kind: "text",
-                text: t,
-                image_data_url: String::new(),
-                device_name: tr!("App", "This PC"),
-            })
-        };
-
-    // 5. Recent received files (up to 5 existing files on disk).
+    // 4. Recent received files (up to 5 existing files on disk).
+    let (a_file, a_phone) = (tr!("App", "File"), tr!("App", "Phone"));
     let mut recent_files: Vec<ShelfFile> = Vec::new();
     let mut seen_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut add_file = |recent_files: &mut Vec<ShelfFile>, path: &std::path::Path, dev_label: &str| {
@@ -1336,7 +1337,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
         if !seen_paths.insert(key) {
             return;
         }
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("File").to_owned();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or(&a_file).to_owned();
         let size = std::fs::metadata(path).map_or(0, |m| m.len());
         recent_files.push(ShelfFile { name, path: path_str, size, device_name: dev_label.to_owned() });
     };
@@ -1347,7 +1348,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
             if tv.transfer.direction == Direction::Incoming
                 && let TransferState::Done { ref saved } = tv.transfer.state
             {
-                let dname = s.name_of(&tv.transfer.device).unwrap_or_else(|| "Phone".into());
+                let dname = s.name_of(&tv.transfer.device).unwrap_or_else(|| a_phone.clone());
                 for p in saved {
                     out.push((p.clone(), dname.clone()));
                 }
@@ -1381,21 +1382,39 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
         if recent_files.len() >= 5 {
             break;
         }
-        add_file(&mut recent_files, p, if device_name.is_empty() { "Phone" } else { &device_name });
+        add_file(&mut recent_files, p, if device_name.is_empty() { &a_phone } else { device_name });
     }
 
-    Shelf {
-        has_device: device_opt.is_some(),
-        device_id: device_opt.map(|d| d.to_string()).unwrap_or_default(),
-        device_name,
-        device_is_pc,
-        online,
-        devices: shelf_devices(),
-        latest_photo,
-        latest_screenshot,
-        current_clip,
-        recent_files,
+    ShelfOnDisk { device_id: now.device_id.clone(), latest_photo, latest_screenshot, recent_files }
+}
+
+/// The current clip, from the encrypted local clipboard history, or the live
+/// clipboard's text.
+fn shelf_clip() -> Option<ShelfClip> {
+    use nectarlink_core::ClipboardItemKind;
+    if let Some(entry) = core_host::node().and_then(|n| n.clipboard_history(None).into_iter().next()) {
+        let (kind, image_data_url) = match entry.kind {
+            ClipboardItemKind::Text => ("text", String::new()),
+            ClipboardItemKind::Image => {
+                ("image", crate::clipboard::thumb_for_clip(&entry.id).unwrap_or_default())
+            }
+        };
+        return Some(ShelfClip {
+            id: entry.id,
+            kind,
+            text: entry.text,
+            image_data_url,
+            device_name: entry.device_name,
+        });
     }
+    // Text only, read again only once something new is copied (#688).
+    crate::platform::clipboard::peek_text().map(|t| ShelfClip {
+        id: String::new(),
+        kind: "text",
+        text: t,
+        image_data_url: String::new(),
+        device_name: tr!("App", "This PC"),
+    })
 }
 
 /// An unpaired device stops being the one the Shelf sends to (#1167).
@@ -1576,7 +1595,7 @@ fn resolve_online_drop_device(current_device_idx: i32) -> Option<(DeviceId, Stri
             .get(idx)
             .filter(|d| matches!(d.link, LinkState::Online { .. }))
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })));
-        chosen.map(|d| (d.id, d.info.name.clone()))
+        chosen.map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
     })
 }
 

@@ -15,14 +15,15 @@ Sheet {
     // Closed without an answer: a no.
     signal refused
 
-    onAskKeyChanged: follow()
-    Component.onCompleted: follow()
+    onAskKeyChanged: takeQuestion()
+    Component.onCompleted: takeQuestion()
     onOpenedChanged: {
         if (!opened && askKey.length > 0)
             refused()
     }
 
-    function follow() {
+    // Not "follow": Sheet has one of its own, which moves it in and out.
+    function takeQuestion() {
         opened = askKey.length > 0
         if (askKey.length > 0)
             armDelay.restart()

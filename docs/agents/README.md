@@ -35,11 +35,22 @@ isn't running.
 ## The checks
 
 In order: agent access is on; the token is known and the agent isn't paused;
-the action exists; the agent holds its permission (`messages:write`...);
-read-only is off for writes; the device is one this agent may use and that
-device's own permission is on; the rate limit; the user's confirmation when the
-action needs one. Then the action runs, and a line goes into the activity log
-whatever happened.
+the agent hasn't made more than 240 calls in the last minute; the action exists;
+the agent holds its permission (`messages:write`...); read-only is off for
+writes; the arguments make sense (their kinds, the limits in the schema, and
+what the action itself needs); the device is one this agent may use, that
+device's own permission is on, and it's connected when the action asks the user
+and can't wait for it; the action's rate limit; the user's confirmation when the
+action needs one. Then the action runs.
+
+Each call by a known agent that isn't paused leaves a line in the activity log,
+also one that was cut off. Of the calls that are refused before anyone is asked,
+only the first five in a minute get a line of their own; the rest share one.
+
+The confirmation shows who or what the call reaches first, and then the exact
+text that goes out: characters nobody can see (tags, direction marks and the
+like) are left out of both. If the notification, chat or tile changes while the
+user decides, the call is refused and nothing happens.
 
 Permissions are named after the per-device permissions and can only narrow
 them. Read includes nothing written; write includes read.
@@ -60,6 +71,9 @@ Every channel answers `{ "ok": true, "result": ... }` or
 | `RATE_LIMITED` | wait `details.retry_after_ms` | 6 |
 | `DEVICE_OFFLINE`, `UNSUPPORTED` | the device can't do it now | 7 |
 | `INVALID_ARGUMENTS`, `UNKNOWN_ACTION`, `DEVICE_AMBIGUOUS`, `DEVICE_NOT_FOUND` | fix the request | 2 |
+| `NOT_FOUND` | what it names (a chat, a notification, a file) isn't there | 1 |
+| `TIMEOUT` | it took too long and was stopped; part of it may have happened | 1 |
+| `INTERNAL` | something went wrong in NectarLink | 1 |
 
 `CONFIRM_DENIED` means stop: don't retry or rephrase. `CONFIRMATION_PENDING`
 carries `details.confirmation_id`; call the same action with the same
@@ -75,7 +89,8 @@ start from now. Kinds: `device.connected`, `device.disconnected`,
 `transfer.started`, `transfer.finished`, `transfer.failed`,
 `clipboard.received`, `photo.added`, `storage.changed`,
 `phone_settings.changed`. An agent only sees events its permissions and devices
-allow. The app keeps the last 500; `missed_some` says older ones were dropped.
+allow. The app keeps the last 500; `missed_some` says older ones were dropped, or
+that NectarLink restarted since `next_since` was given.
 
 ## Pictures and resources
 
@@ -98,6 +113,7 @@ hidden unless the agent has `notifications.sensitive:read`.
 
 | Method and path | |
 |---|---|
+| `GET /v2/hello?who=&nonce=` | how `nectarlink-agent` makes sure this is NectarLink before it sends a token |
 | `GET /v2/status` | version, this agent's permissions, read-only |
 | `GET /v2/actions` | the actions this agent may use, with input schemas |
 | `GET /v2/actions/{id}` | one action |

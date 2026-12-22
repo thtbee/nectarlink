@@ -124,7 +124,7 @@ impl qobject::PhonePicker {
         if self.rust().last.as_ref() == Some(&view) {
             return;
         }
-        let last = self.rust().last.clone();
+        let last = self.as_mut().rust_mut().last.take();
         // Compared as values: printing both lists to compare them cost more than the update.
         let differs =
             |f: fn(&phone_picker::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));

@@ -26,6 +26,15 @@ fn peer_permissions_read_as_json() {
     assert_eq!(peer_permissions_json(&old)["allows"], serde_json::Value::Null);
 }
 
+/// Releases show only the built-in guide, so it must say what the app does.
+#[test]
+fn the_built_in_guide_tells_of_the_daily_count() {
+    let guide = include_str!("guide.rs");
+    assert!(crate::settings::Settings::default().daily_count, "on until it's turned off");
+    assert!(!guide.contains("no telemetry"));
+    assert!(guide.contains("Send a daily count"), "how to turn it off");
+}
+
 #[test]
 fn a_picked_device_stays_selected_when_another_connects_first() {
     let (a, b) = (DeviceId([1; 32]), DeviceId([2; 32]));
@@ -74,7 +83,7 @@ fn tray_summary_includes_battery_and_signal_strength() {
         unplug_at: None,
         plug_in_at: None,
     };
-    assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Cell 2/4");
+    assert_eq!(format_tray_device_summary("Galaxy", &basic), "Galaxy · 40% · Mobile signal 2/4");
 }
 
 // ---- What AppController shows QML ----

@@ -46,7 +46,7 @@ mod imp {
                 .iter()
                 .find(|d| watches(&d.id))
                 .or_else(|| online.first())
-                .map(|d| (d.id, d.info.name.clone()))
+                .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
         })
     }
 

@@ -54,13 +54,7 @@ pub(crate) async fn photos(cli: &Cli, node: &Node, device: &str, action: &Option
     match action.as_ref().unwrap_or(&PhotosArg::List { album: None, before: None, limit: 30 }) {
         PhotosArg::Albums => {
             for a in node.photo_albums(id).await.context("can't list albums")? {
-                println!(
-                    "{:<24} {:>5}  {} (cover {})",
-                    a.id,
-                    a.count,
-                    a.name,
-                    a.cover.as_deref().unwrap_or("-")
-                );
+                say!("{:<24} {:>5}  {} (cover {})", a.id, a.count, a.name, a.cover.as_deref().unwrap_or("-"));
             }
         }
         PhotosArg::List { album, before, limit } => {
@@ -77,10 +71,7 @@ pub(crate) async fn photos(cli: &Cli, node: &Node, device: &str, action: &Option
                 let dur =
                     item.duration.map(|ms| format!(" video {}", clock(u64::from(ms)))).unwrap_or_default();
                 let alb = item.album.map(|a| format!(" [{a}]")).unwrap_or_default();
-                println!(
-                    "{:<18} {:>9} B  {}  {}{}{}{}",
-                    item.id, item.size, item.date, item.name, dim, dur, alb
-                );
+                say!("{:<18} {:>9} B  {}  {}{}{}{}", item.id, item.size, item.date, item.name, dim, dur, alb);
             }
         }
         PhotosArg::Thumbs { ids, out } => {
@@ -91,7 +82,7 @@ pub(crate) async fn photos(cli: &Cli, node: &Node, device: &str, action: &Option
                 let safe = t.id.replace([':', '/', '\\'], "-");
                 let path = dir.join(format!("{safe}.jpg"));
                 std::fs::write(&path, &t.data).context("can't write thumbnail")?;
-                println!("{} ({} B) -> {}", t.id, t.data.len(), path.display());
+                say!("{} ({} B) -> {}", t.id, t.data.len(), path.display());
             }
         }
         PhotosArg::Get { ids } => {
@@ -102,7 +93,7 @@ pub(crate) async fn photos(cli: &Cli, node: &Node, device: &str, action: &Option
                     Ok(NodeEvent::Transfer(t)) if t.id == transfer_id => match t.state {
                         TransferState::Done { saved } => {
                             for path in saved {
-                                println!("{}", path.display());
+                                say!("{}", path.display());
                             }
                             break;
                         }
@@ -150,7 +141,7 @@ pub(crate) async fn serve_photo(
     })
     .await
     .context("can't announce it")?;
-    println!("Announced to connected PCs that show photos.");
+    say!("Announced to connected PCs that show photos.");
     watch(node, false).await?;
     Ok(())
 }

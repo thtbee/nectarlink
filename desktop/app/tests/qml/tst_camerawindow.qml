@@ -102,13 +102,22 @@ Item {
             }
         }
 
-        function test_controls_over_the_picture_are_white_in_every_theme() {
+        // White, but for one that's on: that has the theme's color for dark
+        // surfaces, on a patch of it, as in the mirror window.
+        function test_controls_over_the_picture_are_white_unless_on_in_every_theme() {
+            const wasOnTop = win.onTop
             for (const look of ["bloom", "graphite", "hive"]) {
                 Preferences.theme = look
-                const pin = button(win, win.onTop ? "Don't keep on top" : "Keep on top")
+                compare(button(win, Format.withKeys("Turn the picture (Ctrl+R)")).iconColor.toString(), "#ffffff", look)
+                win.onTop = false
+                const pin = button(win, "Keep on top")
                 compare(pin.iconColor.toString(), "#ffffff", look)
-                verify(pin.tonal === win.onTop)
+                verify(!pin.lit, look)
+                win.onTop = true
+                verify(Qt.colorEqual(pin.iconColor, Theme.primaryOnDark), look)
+                verify(pin.lit, look)
             }
+            win.onTop = wasOnTop
             Preferences.theme = "bloom"
         }
 

@@ -9,7 +9,7 @@
 use std::{
     sync::{Arc, Condvar, Mutex},
     thread::JoinHandle,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{PcBeacon, beacon::FRAME_LEN};
@@ -30,7 +30,8 @@ use windows::{
 
 /// Bluetooth SIG test/internal company identifier used for NectarLink beacon frames.
 pub const COMPANY_ID: u16 = 0xFFFF;
-/// How often the frame is checked while starting or recovering from an error.
+/// How often the frame is checked while starting or recovering from an error,
+/// and the least time between two tries at the same frame.
 const CHECK_EVERY: Duration = Duration::from_secs(5);
 /// How often the beacon checks in while cleanly broadcasting (the rotating tag
 /// changes every 15 minutes, and `StatusChanged` wakes immediately on abort).
@@ -71,19 +72,11 @@ fn start_with(
         let mut reported = None;
         loop {
             let wake_seen = flag.0.lock().unwrap_or_else(|e| e.into_inner()).wake_gen;
-            beacon.show(frame());
-            let state = beacon.health(adapter());
+            let (state, wait) = beacon.check(frame(), adapter(), Instant::now());
             if reported != Some(state) {
                 reported = Some(state);
                 report(state);
             }
-            let wait = if beacon.frame.is_none() {
-                IDLE_CHECK
-            } else if state == PcBeacon::Broadcasting {
-                BROADCASTING_CHECK
-            } else {
-                CHECK_EVERY
-            };
             let (ctrl, wake) = &*flag;
             let guard = ctrl.lock().unwrap_or_else(|e| e.into_inner());
             let (guard, _) = wake
@@ -174,6 +167,8 @@ struct Beacon<A: Advert = Publisher> {
     publisher: Option<A>,
     frame: Option<[u8; FRAME_LEN]>,
     last_error: Option<String>,
+    /// When a broadcast was last tried.
+    tried: Option<Instant>,
     publish: Publish<A>,
 }
 
@@ -195,7 +190,52 @@ impl Beacon<Publisher> {
 
 impl<A: Advert> Beacon<A> {
     fn with(publish: Publish<A>) -> Self {
-        Self { publisher: None, frame: None, last_error: None, publish }
+        Self { publisher: None, frame: None, last_error: None, tried: None, publish }
+    }
+
+    /// Broadcasts `wanted` if the adapter can. Returns what phones are told,
+    /// and how long the next check can wait.
+    fn check(
+        &mut self,
+        wanted: Option<[u8; FRAME_LEN]>,
+        adapter: Adapter,
+        now: Instant,
+    ) -> (PcBeacon, Duration) {
+        if wanted.is_some() && adapter != Adapter::On {
+            // Windows would stop it at once. Published when the adapter is back.
+            if let Some(publisher) = self.publisher.take()
+                && !matches!(publisher.status(), Status::Ended(_))
+            {
+                publisher.stop();
+            }
+            self.frame = None;
+            self.last_error = None;
+            return (self.health(adapter), CHECK_EVERY);
+        }
+        // Windows ending a broadcast wakes the worker at once. One that ends as
+        // soon as it starts would be started over and over without this.
+        let since = self.tried.map(|tried| now.saturating_duration_since(tried));
+        if wanted.is_some()
+            && wanted == self.frame
+            && let Some(left) = since.and_then(|since| CHECK_EVERY.checked_sub(since))
+            && !left.is_zero()
+        {
+            if let Some(Status::Ended(why)) = self.publisher.as_ref().map(Advert::status) {
+                self.publisher = None;
+                self.note_error(why);
+            }
+            if self.publisher.is_none() {
+                return (self.health(adapter), left);
+            }
+        }
+        self.show(wanted);
+        let state = self.health(adapter);
+        let wait = match (wanted, state) {
+            (None, _) => IDLE_CHECK,
+            (_, PcBeacon::Broadcasting) => BROADCASTING_CHECK,
+            _ => CHECK_EVERY,
+        };
+        (state, wait)
     }
 
     /// Broadcasts `frame`, or nothing.
@@ -226,6 +266,7 @@ impl<A: Advert> Beacon<A> {
             tracing::info!("not broadcasting the Bluetooth beacon: no paired phone needs it");
             return;
         };
+        self.tried = Some(Instant::now());
         match (self.publish)(&frame) {
             Ok(publisher) => self.publisher = Some(publisher),
             Err(error) => self.note_error(error),
@@ -431,6 +472,43 @@ mod tests {
         beacon.show(Some(frame));
         assert_eq!(radio.published.load(Ordering::SeqCst), 3);
         assert_eq!(beacon.last_error, None);
+    }
+
+    #[test]
+    fn a_broadcast_windows_ends_at_once_is_tried_again_only_after_the_wait() {
+        let (mut beacon, radio) = fake();
+        let frame = Some(nectarlink_core::beacon::frame(&[3; 32], 1));
+        for _ in 0..20 {
+            let (_, wait) = beacon.check(frame, Adapter::On, Instant::now());
+            assert!(wait <= CHECK_EVERY);
+            // Ends as soon as it starts, which wakes the worker at once.
+            *radio.status.lock().unwrap() = Status::Ended("RadioNotAvailable".into());
+        }
+        assert_eq!(radio.published.load(Ordering::SeqCst), 1);
+        let (state, _) = beacon.check(frame, Adapter::On, Instant::now());
+        assert_eq!(state, PcBeacon::CantAdvertise);
+
+        let later = Instant::now() + CHECK_EVERY;
+        beacon.check(frame, Adapter::On, later);
+        assert_eq!(radio.published.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn nothing_is_broadcast_until_bluetooth_is_on() {
+        let (mut beacon, radio) = fake();
+        let frame = Some(nectarlink_core::beacon::frame(&[3; 32], 1));
+        let now = Instant::now();
+        assert_eq!(beacon.check(frame, Adapter::Off, now), (PcBeacon::BtOff, CHECK_EVERY));
+        assert_eq!(radio.published.load(Ordering::SeqCst), 0);
+        beacon.check(frame, Adapter::On, now);
+        assert_eq!(radio.published.load(Ordering::SeqCst), 1);
+
+        // Off and on again: broadcast as soon as it's back.
+        *radio.status.lock().unwrap() = Status::Ended("RadioNotAvailable".into());
+        beacon.check(frame, Adapter::Off, now);
+        assert_eq!(radio.stopped.load(Ordering::SeqCst), 0, "a dead publisher isn't stopped");
+        beacon.check(frame, Adapter::On, now);
+        assert_eq!(radio.published.load(Ordering::SeqCst), 2);
     }
 
     #[test]

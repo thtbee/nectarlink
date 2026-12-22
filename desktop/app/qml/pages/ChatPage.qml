@@ -229,7 +229,10 @@ Item {
             spacing: 6
             cacheBuffer: 960
             // A short chat sits at the bottom, by the box.
-            topMargin: Math.max(16, height - contentHeight - bottomMargin)
+            topMargin: 16
+            function sitAtBottom() {
+                topMargin = Math.max(16, height - contentHeight - bottomMargin)
+            }
             bottomMargin: 8
             boundsBehavior: Flickable.StopAtBounds
             model: ChatModel
@@ -243,8 +246,16 @@ Item {
                     positionViewAtEnd()
             }
             onCountChanged: Qt.callLater(keepAtEnd)
-            onContentHeightChanged: if (followLatest) Qt.callLater(keepAtEnd)
-            onHeightChanged: if (followLatest) Qt.callLater(keepAtEnd)
+            onContentHeightChanged: {
+                sitAtBottom()
+                if (followLatest)
+                    Qt.callLater(keepAtEnd)
+            }
+            onHeightChanged: {
+                sitAtBottom()
+                if (followLatest)
+                    Qt.callLater(keepAtEnd)
+            }
             onMovementStarted: followLatest = false
             onMovementEnded: noteEnd()
             onFlickEnded: noteEnd()

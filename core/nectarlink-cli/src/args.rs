@@ -575,6 +575,21 @@ pub(crate) enum Command {
         #[arg(long)]
         pretty: bool,
     },
+    /// For AI agents and scripts: print events as they happen, one JSON object
+    /// per line, until stopped.
+    Events {
+        #[arg(long, env = "NECTARLINK_AGENT")]
+        agent: String,
+        /// Only these kinds (comma separated), e.g. notification.posted,sms.changed.
+        #[arg(long, value_delimiter = ',')]
+        kinds: Vec<String>,
+        /// Start after this event number instead of now.
+        #[arg(long)]
+        since: Option<u64>,
+        /// Print what's there and stop instead of following.
+        #[arg(long)]
+        once: bool,
+    },
     /// For AI agents and scripts: list the actions this agent may use.
     Actions {
         #[arg(long, env = "NECTARLINK_AGENT")]

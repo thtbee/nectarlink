@@ -9,10 +9,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 
 /** The name a pairing link shows before the user says yes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class PairingLinksTest {
 
     private fun link(name: String) = "nectarlink://pair?v=0&n=" + Uri.encode(name)

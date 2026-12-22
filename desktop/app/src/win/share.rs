@@ -95,7 +95,7 @@ fn storage_items(paths: &[PathBuf]) -> windows::core::Result<IIterable<IStorageI
 fn share_title(paths: &[PathBuf]) -> String {
     match paths {
         [one] => one.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-        many => format!("{} files", many.len()),
+        many => crate::i18n::tr!("Transfers", "%1 files", many.len()),
     }
 }
 

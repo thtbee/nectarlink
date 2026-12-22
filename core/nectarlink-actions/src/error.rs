@@ -27,7 +27,6 @@ pub enum Code {
     ConfirmTimeout,
     NotFound,
     Timeout,
-    AuditUnavailable,
     AppNotReady,
     Internal,
 }

@@ -94,7 +94,8 @@ FocusScope {
     z: picked || held ? 3 : (activeFocus ? 2 : 1)
     opacity: editing && resting ? 0.6 : 1
     scale: (picked || lifted) && !Theme.reduceMotion ? 1.02 : 1
-    activeFocusOnTab: editing && shown
+    // An item with the focus can't leave the Tab order: it does once that's gone.
+    activeFocusOnTab: (editing && shown) || activeFocus
 
     // No gliding while the pointer holds it: it moves with the pointer, and
     // a resized card's side stays under it.

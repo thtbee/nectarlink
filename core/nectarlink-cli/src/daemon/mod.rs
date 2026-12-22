@@ -103,7 +103,11 @@ pub(crate) async fn run(config_flag: Option<&Path>, data_dir: Option<&Path>, che
                     let state = state.clone();
                     tokio::spawn(async move { rpc::serve(node, state, stream).await });
                 }
-                Err(e) => break Err(e),
+                // Out of file handles for a moment, say: the node goes on.
+                Err(e) => {
+                    eprintln!("Couldn't take a command: {e}");
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                }
             },
             () = stop.notified() => break Ok(()),
             () = &mut shutdown => break Ok(()),
@@ -491,7 +495,7 @@ fn name_of(node: &Node, id: DeviceId) -> String {
     node.paired_devices()
         .ok()
         .and_then(|devices| devices.into_iter().find(|d| d.id == id))
-        .map(|d| d.info.name)
+        .map(|d| crate::helpers::shown(&d.info.name))
         .unwrap_or_else(|| id.short())
 }
 

@@ -57,7 +57,7 @@ pub fn start() {
             while let Some(left) = next_check.checked_duration_since(Instant::now()) {
                 if AUTO.load(Ordering::Relaxed)
                     && AUTO_INSTALL.load(Ordering::Relaxed)
-                    && available().is_some()
+                    && available().is_some_and(|update| attempt::may_try_now(&update.version))
                     && quiet()
                     && task_may_install()
                     && task_registered()
@@ -180,8 +180,8 @@ fn announce(update: &Update) {
 }
 
 /// Nobody has used the PC for a while, and nothing is going on that an update
-/// would cut off: mirroring, an app window, a transfer, a call, screen sharing
-/// or the webcam.
+/// would cut off: what quitting would ask about ([`crate::quit::gather`]), a
+/// screen or webcam still starting, or a call.
 pub(super) fn quiet() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
     let in_use = crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
@@ -192,17 +192,10 @@ pub(super) fn quiet() -> bool {
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {
         matches!(shown.phase, crate::mirror::Phase::Asking | crate::mirror::Phase::Showing)
     });
-    let transferring = core_host::host().hub.read(|s| {
-        s.transfers.iter().any(|t| {
-            matches!(
-                t.transfer.state,
-                nectarlink_core::TransferState::Running | nectarlink_core::TransferState::Waiting
-            )
-        })
-    });
     let calling = crate::calls::active_or_ringing(None).is_some();
     let webcam = !matches!(crate::webcam::phase(), crate::webcam::Phase::Idle);
-    !(mirroring || transferring || calling || webcam || crate::pc_mirror::is_active())
+    !(mirroring || calling || webcam || crate::pc_mirror::is_active())
+        && crate::quit::gather(false).is_empty()
 }
 
 /// Whether the installer registered [`TASK`] on this PC.

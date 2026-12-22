@@ -107,7 +107,7 @@ use std::{
 };
 
 use cxx_qt::{CxxQtThread, Threading};
-use cxx_qt_lib::QString;
+use cxx_qt_lib::{QList, QString, QVariant};
 use nectarlink_core::DeviceId;
 
 use crate::state::Changes;
@@ -145,6 +145,20 @@ pub(crate) fn attach<H, R>(slot: &OnceLock<Mutex<Option<H>>>, handle: H, show: i
     #[cfg(test)]
     tests::between_attach_steps();
     show()
+}
+
+/// The roles of a changed row that QML has to read again: those whose value
+/// `values` (before, after) differs. A row that changes often, such as a
+/// download's notification, then doesn't run every binding each time.
+fn changed_roles(names: &[&str], first: i32, values: impl Fn(&str) -> (QVariant, QVariant)) -> QList<i32> {
+    let mut roles = QList::default();
+    for (role, name) in (first..).zip(names) {
+        let (before, after) = values(name);
+        if before != after {
+            roles.append(role);
+        }
+    }
+    roles
 }
 
 /// Parses a device ID coming from QML.
@@ -318,6 +332,10 @@ mod tests {
                 continue;
             }
             let source = std::fs::read_to_string(&path).unwrap();
+            // Not a bridge: `qml_names.rs` has pieces of one as text.
+            if !source.contains("#[cxx_qt::bridge]") {
+                continue;
+            }
             let (mut auto_next, mut auto) = (false, false);
             let mut attributes: Vec<String> = Vec::new();
             for line in source.lines().map(str::trim) {

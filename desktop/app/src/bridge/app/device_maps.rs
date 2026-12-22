@@ -29,6 +29,8 @@ pub(super) fn why_no_unlock(_node: &nectarlink_core::Node, _peer: DeviceId) -> O
     Some("platform")
 }
 
+/// The phone selected in the app. A taskbar task shows no name, so it acts
+/// on this one and never on another that happens to be online.
 pub(super) fn selected_device(current_device_idx: i32) -> Option<DeviceId> {
     let idx = current_device_idx.max(0) as usize;
     core_host::host().hub.read(|s| s.devices.get(idx).map(|d| d.id))

@@ -186,6 +186,10 @@ pub fn close_thread() {
     crate::badges::publish();
 }
 
+/// Reads the chats kept here, pictures included, away from where the core's
+/// events are handed out.
+static READS: crate::worker::Worker = crate::worker::Worker::new("messages-read");
+
 pub fn on_event(event: &NodeEvent) {
     let device = state(|s| s.device);
     match event {
@@ -193,11 +197,13 @@ pub fn on_event(event: &NodeEvent) {
         // The notification event itself doesn't need another read.
         NodeEvent::SmsChanged { device: d, .. } => {
             if Some(*d) == device {
-                load_threads();
-                // load_threads already refreshed an open chat.
-                if state(|s| s.thread.as_deref().is_some_and(|t| !t.starts_with("chat:"))) {
-                    load_messages(None);
-                }
+                READS.run(|| {
+                    load_threads();
+                    // load_threads already refreshed an open chat.
+                    if state(|s| s.thread.as_deref().is_some_and(|t| !t.starts_with("chat:"))) {
+                        load_messages(None);
+                    }
+                });
             }
             // A code in a new text: copied, or kept for the shortcut that types it.
             if (crate::notifications::auto_copy_otp_enabled() || crate::otp::shortcut_on())
@@ -220,13 +226,13 @@ pub fn on_event(event: &NodeEvent) {
         }
         // A contact added or renamed on the phone: its conversations get the name now.
         NodeEvent::ContactsChanged { device: d } if Some(*d) == device => {
-            reload();
+            READS.run(reload);
         }
         // Read again on a new connection, not on another path for the same one.
         NodeEvent::LinkChanged { device: d, link: LinkState::Online { .. } }
             if Some(*d) == device && core_host::link_is_news(d) =>
         {
-            load_threads();
+            READS.run(load_threads);
         }
         NodeEvent::DeviceRemoved(d) => {
             messages_local::forget(*d);
@@ -237,20 +243,20 @@ pub fn on_event(event: &NodeEvent) {
                 state(|s| *s = State { generation: s.generation.wrapping_add(1), ..State::default() });
                 changed();
             } else if device.is_some() {
-                load_threads();
-                if state(|s| s.thread.is_some()) {
-                    load_messages(None);
-                }
+                READS.run(reload);
             }
         }
         NodeEvent::LinkChanged { device: d, link: LinkState::Offline { .. } } if Some(*d) == device => {
-            load_chat_threads();
-            state(|s| {
-                if s.threads.is_empty() && !has_visible_chats(s) {
-                    s.status = Status::Offline;
-                }
+            let gone = *d;
+            READS.run(move || {
+                load_chat_threads();
+                state(|s| {
+                    if s.device == Some(gone) && s.threads.is_empty() && !has_visible_chats(s) {
+                        s.status = Status::Offline;
+                    }
+                });
+                changed();
             });
-            changed();
         }
         _ => {}
     }

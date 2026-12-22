@@ -110,9 +110,21 @@ impl State {
         Some(self.last_pick)
     }
 
+    /// Nobody looks any more: a phone that comes back isn't asked for its
+    /// photos, and a pick on its way isn't wanted.
+    fn close(&mut self) {
+        self.device = None;
+        self.generation = self.generation.wrapping_add(1);
+        self.picking = None;
+    }
+
+    fn wants(&self, token: u64) -> bool {
+        self.picking.as_ref().is_some_and(|(t, _)| *t == token)
+    }
+
     /// Whether `token` is the pick under way; it ends.
     fn finish(&mut self, token: u64) -> bool {
-        if self.picking.as_ref().is_some_and(|(t, _)| *t == token) {
+        if self.wants(token) {
             self.picking = None;
             return true;
         }
@@ -244,8 +256,7 @@ pub fn open(device: DeviceId) {
 /// The picker closed: what's still on its way is dropped.
 pub fn close() {
     state(|s| {
-        s.generation = s.generation.wrapping_add(1);
-        s.picking = None;
+        s.close();
     });
     changed();
 }
@@ -527,7 +538,8 @@ pub fn pick_file(path: String) {
     core_host::spawn(async move {
         let dir = pick_dir().join(format!("{token}"));
         let dest = dir.join(photos::sanitize_drag_filename(&name, ""));
-        match read_to_file(&node, device, path, &dest).await {
+        let wanted = || state(|s| s.wants(token));
+        match read_to_file(&node, device, path, &dest, wanted).await {
             Ok(()) => downloaded(token, dest),
             Err(e) => {
                 tracing::debug!(error = %e, "can't read the file to attach");
@@ -538,8 +550,14 @@ pub fn pick_file(path: String) {
     });
 }
 
-/// Writes the phone's file `remote` to `dest`.
-async fn read_to_file(node: &Node, device: DeviceId, remote: String, dest: &Path) -> Result<(), Error> {
+/// Writes the phone's file `remote` to `dest`, for as long as it's `wanted`.
+async fn read_to_file(
+    node: &Node,
+    device: DeviceId,
+    remote: String,
+    dest: &Path,
+    wanted: impl Fn() -> bool,
+) -> Result<(), Error> {
     use tokio::io::AsyncWriteExt;
 
     let (meta, mut recv) = node.storage_read_stream(device, remote, 0, None).await?;
@@ -552,6 +570,9 @@ async fn read_to_file(node: &Node, device: DeviceId, remote: String, dest: &Path
     let mut file = tokio::fs::File::create(dest).await?;
     let mut written = 0u64;
     while let Some(chunk) = recv.read_chunk(STREAM_CHUNK).await.map_err(|e| Error::Network(e.to_string()))? {
+        if !wanted() {
+            return Err(Error::Network("the picker was closed".into()));
+        }
         written += chunk.len() as u64;
         if written > meta.length {
             return Err(Error::Protocol("more bytes than announced".into()));
@@ -633,6 +654,18 @@ mod tests {
 
     fn entry(name: &str, is_dir: bool) -> StorageEntry {
         StorageEntry { name: name.into(), size: 2048, modified: 7, is_dir }
+    }
+
+    #[test]
+    fn a_closed_picker_has_no_phone_and_wants_nothing() {
+        let mut s = State { device: Some(DeviceId([7; 32])), ..State::default() };
+        let token = s.begin("a.jpg".into()).unwrap();
+        assert!(s.wants(token));
+        let generation = s.generation;
+        s.close();
+        assert_eq!(s.device, None, "a phone that comes back isn't asked again");
+        assert!(!s.wants(token));
+        assert_ne!(s.generation, generation, "what was on its way is dropped");
     }
 
     #[test]

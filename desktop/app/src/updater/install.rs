@@ -66,7 +66,8 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     }
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
-    if task_registered() && task_may_install() {
+    // So does one the task was asked for before and didn't install.
+    if hand_to_task(attempt::task_failed(), || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
             Err(e) => {
@@ -78,6 +79,12 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
         return Err(no_update());
     }
     install_with_prompt(&update, &staged)
+}
+
+/// Whether "Update" goes through the task: not after it `failed`, whatever
+/// the reason, or every click would only close and reopen the app.
+pub(super) fn hand_to_task(failed: bool, task_ready: impl FnOnce() -> bool) -> bool {
+    !failed && task_ready()
 }
 
 /// Why a download didn't produce a checked installer.
@@ -138,6 +145,7 @@ pub fn note_running_version(data_dir: &Path) -> Option<String> {
     {
         tracing::warn!(error = %e, "can't note the running version");
     }
+    attempt::settle(data_dir, current);
     previous.filter(|p| is_newer(current, p))
 }
 
@@ -160,6 +168,7 @@ pub fn announce_update(previous: String, shown: bool) {
     let current = env!("CARGO_PKG_VERSION");
     tracing::info!(from = previous, to = current, "updated");
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
+    std::thread::spawn(clear_used_installer);
     after_start(
         shown,
         tr!("Updater", "NectarLink is updated to %1", current),
@@ -168,9 +177,12 @@ pub fn announce_update(previous: String, shown: bool) {
 }
 
 /// The relauncher opened this version again because the update didn't
-/// install (`update.log` says why).
+/// install (`update.log` says why). Said once for each version.
 pub fn announce_update_failed(shown: bool) {
     tracing::warn!("the update didn't install");
+    if !attempt::should_tell(&core_host::host().data_dir) {
+        return;
+    }
     after_start(
         shown,
         tr!("Updater", "The update didn't install"),

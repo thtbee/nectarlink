@@ -594,7 +594,8 @@ impl qobject::Mirror {
         let Some(device) = super::parse_device(device) else { return false };
         let data_dir = &crate::core_host::host().data_dir;
         let label = String::from(label);
-        match crate::app_shortcuts::add(data_dir, device, &String::from(pkg), &label) {
+        let phone = crate::core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_default();
+        match crate::app_shortcuts::add(data_dir, device, &phone, &String::from(pkg), &label) {
             Ok(path) => {
                 tracing::info!(path = %path.display(), "added a phone app's shortcut");
                 crate::bridge::app::show_message(if cfg!(windows) {
@@ -1067,7 +1068,6 @@ fn app_failed(action: &str, label: &str, error: &AppManageError) -> String {
     format!("{failed} {why}")
 }
 
-/// A position on the screen, kept on it.
 /// Every paired phone that can't take input itself (HarmonyOS 5 and later,
 /// #541), with its HDC setup, for Settings.
 fn hdc_json() -> serde_json::Value {

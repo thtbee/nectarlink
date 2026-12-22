@@ -550,6 +550,11 @@ QtObject {
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
     function removeAutomationRule(ruleId) {}
+    function saveAutomationRule(json) {
+        const rules = JSON.parse(automationRulesJson || "[]")
+        const rule = Object.assign({ id: "auto-" + (rules.length + 1), enabled: true }, JSON.parse(json))
+        automationRulesJson = JSON.stringify(rules.concat([rule]))
+    }
     function removeFolderSyncRule(ruleId) {}
     function resetAllHomeLayouts() { return false }
     function resetReceivedFolder() {}

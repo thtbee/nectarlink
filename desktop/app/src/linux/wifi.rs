@@ -26,6 +26,9 @@ pub enum Reach {
     NotInRange,
     InRange,
     Connected,
+    /// The system doesn't say (Windows, without the location permission).
+    #[allow(dead_code)]
+    NotAllowed,
 }
 
 pub fn unescape_nmcli(raw: &str) -> String {

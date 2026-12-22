@@ -71,7 +71,9 @@ enum Command {
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
-    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build()?;
+    // One thread: it only passes JSON between the agent and the app, and there's
+    // one of these for every agent and editor window.
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     let code = runtime.block_on(async {
         match &cli.command {
             Command::Mcp { agent, dispatch, toolsets } => {

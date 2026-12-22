@@ -33,7 +33,7 @@ Item {
         function init() {
             DeckController.removed = []
             DeckController.savedTile = null
-            const tiles = [{ id: "t1", label: "One", kind: "volume_up", icon: "" }]
+            const tiles = [{ id: "t1", label: "One", kind: "volume_up", icon: "", color: "amber" }]
             DeckController.pagesJson = JSON.stringify([
                 { id: "main", name: "Main", tiles: tiles }, { id: "empty", name: "Empty", tiles: [] }
             ])

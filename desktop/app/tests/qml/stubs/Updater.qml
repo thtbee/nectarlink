@@ -7,6 +7,7 @@ import QtQuick
 QtObject {
     property bool whatsNewPending: false
     property bool canInstallUnattended: false
+    property bool offForAnotherAccount: false
     property bool canUpdate: false
     property bool updateBusy: false
     property double updateCheckedAt: 0

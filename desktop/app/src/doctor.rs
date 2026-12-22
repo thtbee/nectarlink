@@ -17,6 +17,8 @@ use crate::{core_host, platform::doctor as windows_checks};
 #[serde(rename_all = "lowercase")]
 pub enum Outcome {
     Ok,
+    /// Nothing's wrong: something the user may not need, or turned off.
+    Info,
     Warn,
     Fail,
 }
@@ -101,7 +103,7 @@ pub fn gather() -> Facts {
             .map(|d| {
                 let diag = node.as_ref().map(|n| n.peer_diagnostics(&d.id)).unwrap_or_default();
                 DeviceFact {
-                    name: d.info.name.clone(),
+                    name: s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()),
                     model: d.info.model.clone(),
                     os: d.info.os.clone(),
                     link: d.link.clone(),
@@ -371,7 +373,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         )),
         Some(AdbFact { installed: true, running: false }) => checks.push(check(
             "adb",
-            Outcome::Warn,
+            Outcome::Info,
             tr!("Doctor", "adb isn't running"),
             tr!(
                 "Doctor",
@@ -382,7 +384,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         )),
         Some(AdbFact { installed: false, .. }) => checks.push(check(
             "adb",
-            Outcome::Warn,
+            Outcome::Info,
             tr!("Doctor", "Android's USB tools aren't installed"),
             tr!(
                 "Doctor",
@@ -392,7 +394,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         )),
         None if facts.usb_debugging_off => checks.push(check(
             "adb",
-            Outcome::Warn,
+            Outcome::Info,
             tr!("Doctor", "Use USB debugging is off"),
             tr!("Doctor", "Turn it on in Settings › Connection, then restart NectarLink."),
             None,
@@ -433,14 +435,10 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         let suffix = if i == 0 { String::new() } else { format!("-{i}") };
         let online = matches!(d.link, LinkState::Online { .. });
         // Kept apart on purpose, on this PC or on the phone: the network isn't
-        // what's in the way, whatever earlier dials ran into (#964).
+        // what's in the way, whatever earlier dials ran into (#964). The row
+        // that says so is the only one: the others are about getting through.
         let reconnect_off = !online && !d.reconnect;
         let phone_declined = !online && d.reconnect && d.declined_by_peer;
-        let ap_isolated = !reconnect_off
-            && !phone_declined
-            && (!online || matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
-            && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
-            && d.dial_failures >= 1;
         if reconnect_off {
             checks.push(check(
                 &format!("reconnect-off{suffix}"),
@@ -454,7 +452,9 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 ),
                 None,
             ));
-        } else if phone_declined {
+            continue;
+        }
+        if phone_declined {
             checks.push(check(
                 &format!("phone-declined{suffix}"),
                 Outcome::Fail,
@@ -467,14 +467,17 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
                 ),
                 None,
             ));
+            continue;
         }
+        let ap_isolated = (!online
+            || matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+            && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
+            && d.dial_failures >= 1;
         // A network numbered outside the private ranges (#131): NectarLink
         // before 0.1.5 refused it without Connect over mobile data, which
         // looks the same from here as a router keeping devices apart.
         let direct = matches!(d.link, LinkState::Online { path, .. } if path == ConnectionPath::Lan || path.is_cable());
         let outside_private = !direct
-            && !reconnect_off
-            && !phone_declined
             && d.mdns_seen_ago_secs.is_some_and(|s| s <= 120)
             && !d.mdns_addrs.is_empty()
             && d.mdns_addrs.iter().all(|a| !nectarlink_core::is_lan_ip(a.ip()));
@@ -590,11 +593,13 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
         }
     }
 
-    // Failures first, then warnings, then what's fine (stable within each).
+    // Failures first, then warnings, then what's fine, then what's only worth
+    // knowing (stable within each).
     checks.sort_by_key(|c| match c.outcome {
         Outcome::Fail => 0,
         Outcome::Warn => 1,
         Outcome::Ok => 2,
+        Outcome::Info => 3,
     });
     checks
 }
@@ -794,21 +799,24 @@ mod tests {
         assert_eq!(ready.fix, None);
 
         let stopped = find(&adb(true, false)).unwrap();
-        assert_eq!(stopped.outcome, Outcome::Warn);
+        assert_eq!(stopped.outcome, Outcome::Info);
         assert_eq!(stopped.fix, Some("start-adb"));
 
         assert_eq!(find(&adb(false, false)).unwrap().fix, Some("get-adb"));
         let mut offline = adb(false, false);
         offline.devices = vec![device_fact("Pixel", LinkState::Offline { last_seen: None })];
         let missing = find(&offline).unwrap();
-        assert_eq!(missing.outcome, Outcome::Warn);
+        assert_eq!(missing.outcome, Outcome::Info);
         assert_eq!(missing.fix, Some("get-adb"));
+        // Not a warning, and below everything else.
+        assert_eq!(diagnose(&adb(false, false), 0).last().unwrap().id, "adb");
 
         // Suppressing adb in a development copy isn't a user setting.
         let mut off = facts();
         assert!(find(&off).is_none());
         off.usb_debugging_off = true;
         let disabled = find(&off).unwrap();
+        assert_eq!(disabled.outcome, Outcome::Info);
         assert_eq!(disabled.title, "Use USB debugging is off");
         assert_eq!(disabled.fix, None);
     }
@@ -917,6 +925,8 @@ mod tests {
         assert_eq!(off.outcome, Outcome::Warn);
         assert_eq!(off.title, "Not reconnecting to Tab M8");
         assert!(off.detail.contains("Reconnect on Home"), "{}", off.detail);
+        let about = |checks: &[Check]| checks.iter().filter(|c| c.title.contains("Tab M8")).count();
+        assert_eq!(about(&checks), 1, "one row says it all: {checks:?}");
         assert!(!checks.iter().any(|c| c.id == "phone-declined"));
 
         // Reconnecting off on the phone: it answered and turned this PC away.
@@ -929,6 +939,7 @@ mod tests {
         assert_eq!(declined.outcome, Outcome::Fail);
         assert_eq!(declined.title, "Tab M8 is turning this PC away");
         assert!(declined.detail.contains("tap Reconnect"), "{}", declined.detail);
+        assert_eq!(about(&checks), 1, "{checks:?}");
         assert!(!checks.iter().any(|c| c.id == "reconnect-off"));
 
         // Connected again: neither shows.

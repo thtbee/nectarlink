@@ -16,6 +16,9 @@
 //! from phones (`Downloads\Nectarlink`), voice recordings and synced folders
 //! belong to the user and are kept.
 //!
+//! On Linux there's neither window: the package manager, or `install.sh`,
+//! installs and removes the app.
+//!
 //! The renamed copies matter: the installer closes running copies of
 //! `nectarlink-desktop.exe` by name, which would otherwise include these.
 
@@ -56,6 +59,7 @@ pub enum Mode {
 }
 
 /// The copy already on this PC, from its Apps entry.
+#[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Installed {
     pub dir: PathBuf,
@@ -72,83 +76,9 @@ pub fn installed() -> Option<Installed> {
     dir.join(APP_EXE).is_file().then_some(Installed { dir, version })
 }
 
-#[cfg(target_os = "linux")]
-pub fn installed() -> Option<Installed> {
-    if let Some(version) = dpkg_installed_version("nectarlink") {
-        let dir = PathBuf::from("/usr/bin");
-        if dir.join(APP_EXE).is_file() {
-            return Some(Installed { dir, version });
-        }
-    }
-    if let Some(local_data) = dirs::data_local_dir() {
-        let user_dir = local_data.join("nectarlink-app");
-        let exe = user_dir.join(APP_EXE);
-        if exe.is_file() {
-            let version = read_installed_version(&user_dir, &exe).unwrap_or_default();
-            return Some(Installed { dir: user_dir, version });
-        }
-    }
-    for candidate in ["/opt/nectarlink", "/usr/local/bin", "/usr/bin"] {
-        let dir = PathBuf::from(candidate);
-        let exe = dir.join(APP_EXE);
-        if exe.is_file() {
-            let version = read_installed_version(&dir, &exe).unwrap_or_default();
-            return Some(Installed { dir, version });
-        }
-    }
-    None
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(windows))]
 pub fn installed() -> Option<Installed> {
     None
-}
-
-#[cfg(target_os = "linux")]
-fn dpkg_installed_version(pkg: &str) -> Option<String> {
-    let out = std::process::Command::new("dpkg-query")
-        .args(["-W", "-f=${db:Status-Status}\\t${Version}\\n", pkg])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_dpkg_query_output(&String::from_utf8_lossy(&out.stdout))
-}
-
-#[cfg(any(target_os = "linux", test))]
-fn parse_dpkg_query_output(output: &str) -> Option<String> {
-    let line = output.lines().next()?.trim();
-    let (status, version) = line.split_once('\t')?;
-    if status.eq_ignore_ascii_case("installed") && !version.trim().is_empty() {
-        Some(version.trim().to_owned())
-    } else {
-        None
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn read_installed_version(dir: &Path, exe: &Path) -> Option<String> {
-    if let Ok(text) = std::fs::read_to_string(dir.join("VERSION")) {
-        let trimmed = text.trim();
-        if !trimmed.is_empty() {
-            return Some(trimmed.to_owned());
-        }
-    }
-    let out = std::process::Command::new(exe)
-        .arg("--version")
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    let token = text.split_whitespace().last()?.trim();
-    (!token.is_empty()).then(|| token.to_owned())
 }
 
 /// How this install relates to the copy already on the PC.
@@ -194,10 +124,7 @@ impl Step {
         match self {
             Step::Closing => tr!("Setup", "Closing NectarLink"),
             Step::Files => tr!("Setup", "Copying files"),
-            #[cfg(not(target_os = "linux"))]
             Step::Firewall => tr!("Setup", "Allowing through Windows Firewall"),
-            #[cfg(target_os = "linux")]
-            Step::Firewall => tr!("Setup", "Setting up the firewall"),
             Step::Updates => tr!("Setup", "Setting up updates"),
             Step::Shortcuts => tr!("Setup", "Adding shortcuts"),
             Step::Cleanup => tr!("Setup", "Removing files"),
@@ -302,63 +229,9 @@ fn install_params(desktop_shortcut: bool, placement: Option<&Placement>, progres
     params
 }
 
-#[cfg(target_os = "linux")]
-pub fn install(
-    installer: &Path,
-    _desktop_shortcut: bool,
-    _placement: Option<&Placement>,
-    mut on_event: impl FnMut(Event),
-) -> Outcome {
-    let name = installer.file_name().and_then(|s| s.to_str()).unwrap_or_default();
-    if name.ends_with(".deb") {
-        on_event(Event::Step(Step::Closing));
-        on_event(Event::Step(Step::Files));
-        let path_str = installer.to_string_lossy();
-        match crate::platform::elevated::run_elevated(
-            Path::new("sh"),
-            &["-e", "-c", "apt-get install -y -- \"$1\" || dpkg -i -- \"$1\"", "sh", &path_str],
-        ) {
-            Ok(0) => {
-                on_event(Event::Step(Step::Shortcuts));
-                on_event(Event::Done);
-                Outcome::Done
-            }
-            Ok(126 | 127) => Outcome::Declined,
-            Ok(code) => Outcome::Failed(tr!("Setup", "Setup stopped with code %1.", code)),
-            Err(e) => Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", e)),
-        }
-    } else if name.ends_with(".tar.gz") {
-        on_event(Event::Step(Step::Closing));
-        on_event(Event::Step(Step::Files));
-        let path_str = installer.to_string_lossy();
-        match crate::platform::elevated::run_elevated(
-            Path::new("sh"),
-            &[
-                "-e",
-                "-c",
-                "dir=$(mktemp -d) && trap 'rm -rf \"$dir\"' EXIT && tar -C \"$dir\" -xzf \"$1\" && set -- \"$dir\"/Nectarlink-*/install.sh && [ -x \"$1\" ] && \"$1\"",
-                "sh",
-                &path_str,
-            ],
-        ) {
-            Ok(0) => {
-                on_event(Event::Step(Step::Shortcuts));
-                on_event(Event::Done);
-                Outcome::Done
-            }
-            Ok(126 | 127) => Outcome::Declined,
-            Ok(code) => Outcome::Failed(tr!("Setup", "Setup stopped with code %1.", code)),
-            Err(e) => Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", e)),
-        }
-    } else {
-        // Only the .deb and the tarball install this way; the Windows
-        // installer's switches mean nothing to anything else.
-        Outcome::Failed(tr!("Setup", "Couldn't start setup: %1", name))
-    }
-}
-
-/// The app installs from a disk image on macOS, not through this setup.
-#[cfg(not(any(windows, target_os = "linux")))]
+/// The app installs from a disk image on macOS and as a package on Linux, not
+/// through this setup.
+#[cfg(not(windows))]
 pub fn install(
     installer: &Path,
     _desktop_shortcut: bool,
@@ -392,67 +265,11 @@ pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     outcome
 }
 
-#[cfg(target_os = "linux")]
-pub fn remove(installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
-    on_event(Event::Step(Step::Closing));
-    let _ = crate::platform::autostart::set_enabled(false);
-    crate::platform::jumplist::unregister();
-    let _ = crate::send_to::remove_all();
-    crate::storage::unregister_all();
-
-    on_event(Event::Step(Step::Cleanup));
-    if let Some(local_data) = dirs::data_local_dir() {
-        let user_app_dir = local_data.join("nectarlink-app");
-        if installed == user_app_dir {
-            let _ = std::fs::remove_dir_all(&user_app_dir);
-            if let Some(home) = dirs::home_dir() {
-                let _ = std::fs::remove_file(home.join(".local/bin/nectarlink-desktop"));
-            }
-            let _ = std::fs::remove_file(local_data.join("applications/nectarlink.desktop"));
-            let _ = std::fs::remove_file(local_data.join("metainfo/org.nectarlink.desktop.metainfo.xml"));
-            remove_user_data();
-            on_event(Event::Done);
-            return Outcome::Done;
-        }
-    }
-    let res = if dpkg_installed_version("nectarlink").is_some()
-        || Path::new("/var/lib/dpkg/info/nectarlink.list").is_file()
-    {
-        crate::platform::elevated::run_elevated(Path::new("dpkg"), &["-r", "nectarlink"])
-    } else if installed == Path::new("/opt/nectarlink") {
-        crate::platform::elevated::run_elevated(
-            Path::new("rm"),
-            &["-rf", "--", "/opt/nectarlink", "/usr/local/bin/nectarlink-desktop"],
-        )
-    } else {
-        crate::platform::elevated::run_elevated(
-            Path::new("rm"),
-            &[
-                "-rf",
-                "--",
-                "/opt/nectarlink",
-                "/usr/local/bin/nectarlink-desktop",
-                "/usr/bin/nectarlink-desktop",
-            ],
-        )
-    };
-    match res {
-        Ok(0) => {
-            remove_user_data();
-            on_event(Event::Done);
-            Outcome::Done
-        }
-        Ok(126 | 127) => Outcome::Declined,
-        Ok(code) => Outcome::Failed(tr!("Setup", "Uninstall stopped with code %1.", code)),
-        Err(e) => Outcome::Failed(tr!("Setup", "Couldn't uninstall NectarLink: %1", e)),
-    }
-}
-
 /// Removes this user's settings, pairings, history and caches. Received
 /// files, recordings and synced folders live elsewhere and stay.
 /// On macOS the app is removed by moving it to the Trash; this removes this
 /// user's data.
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(windows))]
 pub fn remove(_installed: &Path, mut on_event: impl FnMut(Event)) -> Outcome {
     remove_user_data();
     on_event(Event::Done);
@@ -572,22 +389,7 @@ fn new_events(path: &Path, read: &mut usize) -> Vec<Event> {
 
 #[cfg_attr(not(windows), allow(dead_code))]
 fn progress_file(what: &str) -> PathBuf {
-    #[cfg(target_os = "linux")]
-    {
-        use std::os::unix::fs::{DirBuilderExt, MetadataExt};
-        let uid = std::fs::metadata("/proc/self").map(|m| m.uid()).unwrap_or(0);
-        let dir = dirs::runtime_dir()
-            .or_else(dirs::cache_dir)
-            .filter(|p| p.is_absolute())
-            .map(|base| base.join("nectarlink"))
-            .unwrap_or_else(|| std::env::temp_dir().join(format!("nectarlink-{uid}")));
-        let _ = std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir);
-        dir.join(format!("nectarlink-{what}-{}.progress", std::process::id()))
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        std::env::temp_dir().join(format!("nectarlink-{what}-{}.progress", std::process::id()))
-    }
+    std::env::temp_dir().join(format!("nectarlink-{what}-{}.progress", std::process::id()))
 }
 
 /// Starts the installed app as this user, not elevated. Through Explorer, so
@@ -608,22 +410,7 @@ pub fn open_app(dir: &Path) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-#[cfg(target_os = "linux")]
-pub fn open_app(dir: &Path) -> Result<(), String> {
-    let app = dir.join(APP_EXE);
-    if !app.is_file() {
-        return Err(format!("{} is missing", app.display()));
-    }
-    std::process::Command::new(&app)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(windows))]
 pub fn open_app(dir: &Path) -> Result<(), String> {
     let app = dir.join(APP_EXE);
     if !app.is_file() {
@@ -811,13 +598,6 @@ mod tests {
         assert_eq!(kind(Some("0.1.0"), "0.1.1"), Kind::Update);
         assert_eq!(kind(Some("0.1.0"), "0.1.0"), Kind::Reinstall);
         assert_eq!(kind(Some("0.2.0"), "0.1.0"), Kind::Older);
-    }
-
-    #[test]
-    fn dpkg_query_output_parses_only_installed_packages() {
-        assert_eq!(parse_dpkg_query_output("installed\t0.1.0\n"), Some("0.1.0".to_owned()));
-        assert_eq!(parse_dpkg_query_output("config-files\t0.1.0\n"), None);
-        assert_eq!(parse_dpkg_query_output("not-installed\t\n"), None);
     }
 
     #[test]

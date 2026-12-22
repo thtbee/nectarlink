@@ -23,7 +23,7 @@ use windows::{
             OpenFileMappingW, PAGE_READWRITE, UnmapViewOfFile,
         },
     },
-    core::{HSTRING, PCWSTR, w},
+    core::{HSTRING, PCWSTR},
 };
 
 #[cfg(windows)]
@@ -36,9 +36,6 @@ pub const DEFAULT_MAPPING_NAME: &str = "Global\\NectarlinkVcamFrame_v2";
 /// The fallback name on Unix, and on Windows the app's own session mapping
 /// while it has no camera channel to join.
 pub const LOCAL_MAPPING_NAME: &str = "Local\\NectarlinkVcamFrame_v2";
-/// Wide-string mapping name for local v2 virtual camera frame transport.
-#[cfg(windows)]
-pub const MAPPING_NAME: PCWSTR = w!("Local\\NectarlinkVirtualCamera_v2");
 
 pub const MAX_WIDTH: u32 = 3840;
 pub const MAX_HEIGHT: u32 = 2160;
@@ -151,6 +148,12 @@ impl SharedFrameMapping {
     }
     pub(crate) fn fail_control_code(&self, code: i32) {
         self.header()._pad.store(code as u32, Ordering::Release);
+    }
+
+    /// A reader said it can't open the textures. Forgotten when the app starts
+    /// sharing new ones: what was wrong with the old ones may be over.
+    pub(crate) fn clear_failure(&self) {
+        self.header()._pad.store(0, Ordering::Release);
     }
 
     pub(crate) fn control_code(&self) -> i32 {
@@ -465,11 +468,9 @@ impl SharedFrameMapping {
 
     fn store_phone_name(&self, name: &str) {
         let h = self.header();
+        let name = shortened(name, h.phone_name.len());
         let bytes = name.as_bytes();
-        let mut len = bytes.len().min(h.phone_name.len());
-        while len > 0 && !name.is_char_boundary(len) {
-            len -= 1;
-        }
+        let len = bytes.len();
         for (i, slot) in h.phone_name.iter().enumerate() {
             let b = if i < len { bytes[i] } else { 0 };
             slot.store(b, Ordering::Relaxed);
@@ -870,6 +871,16 @@ pub fn bgrx_to_nv12(bgrx: &[u8], width: u32, height: u32, nv12: &mut [u8]) {
     }
 }
 
+/// `name` in at most `room` bytes, ending in an ellipsis when it's cut.
+fn shortened(name: &str, room: usize) -> std::borrow::Cow<'_, str> {
+    const CUT: &str = "\u{2026}";
+    if name.len() <= room {
+        return name.into();
+    }
+    let kept = name.floor_char_boundary(room.saturating_sub(CUT.len()));
+    format!("{}{CUT}", name[..kept].trim_end()).into()
+}
+
 const FIGTREE_TTF: &[u8] = include_bytes!("../../../assets/fonts/Figtree.ttf");
 
 /// Honey primary (`docs/design/tokens.json`) and white ink for the NectarLink mark.
@@ -939,14 +950,15 @@ fn build_placeholder_card(width: u32, height: u32, phone_name: &str) -> CachedPl
     let h = height as usize;
     let scale = (h as f32 / 720.0).clamp(0.45, 1.6);
 
-    let headline = if phone_name.is_empty() {
+    let font = TrueTypeFont::parse(FIGTREE_TTF);
+    // A name in letters the font doesn't have would be a row of empty boxes.
+    let headline = if phone_name.is_empty() || !font.as_ref().is_some_and(|f| f.can_write(phone_name)) {
         "Start the webcam on your phone".to_owned()
     } else {
         format!("Start the webcam on {phone_name}")
     };
     let caption = "NectarLink Camera";
 
-    let font = TrueTypeFont::parse(FIGTREE_TTF);
     let head_px = (22.0 * scale).clamp(12.0, 38.0);
     let cap_px = (14.0 * scale).clamp(10.0, 24.0);
     let head_w = font.as_ref().map_or(260, |f| f.measure_text(&headline, head_px));
@@ -955,7 +967,8 @@ fn build_placeholder_card(width: u32, height: u32, phone_name: &str) -> CachedPl
     let pad_x = (44.0 * scale).round() as usize;
     let min_card_w = (360.0 * scale).round() as usize;
     let card_w = (head_w.max(cap_w) + pad_x * 2).max(min_card_w).min(w.saturating_sub(16).max(1));
-    let card_h = ((208.0 * scale).round() as usize).clamp(96.min(h), h.saturating_sub(16).max(1));
+    let most = h.saturating_sub(16).max(1);
+    let card_h = ((208.0 * scale).round() as usize).clamp(96.min(most), most);
     let card_x = (w - card_w) / 2;
     let card_y = (h - card_h) / 2;
 
@@ -1143,6 +1156,11 @@ impl TrueTypeFont {
             previous = Some(id);
         }
         (glyphs, pen)
+    }
+
+    /// Whether the font has a glyph for every letter of `text`.
+    fn can_write(&self, text: &str) -> bool {
+        text.chars().all(|ch| ch.is_whitespace() || self.font.glyph_id(ch) != GlyphId(0))
     }
 
     fn measure_text(&self, text: &str, px_size: f32) -> usize {
@@ -1440,6 +1458,35 @@ mod tests {
     fn opening_a_missing_mapping_fails() {
         let name = format!(r"Local\NectarlinkVcamMissing_{}", std::process::id());
         assert!(SharedFrameMapping::open_existing(&name).is_err());
+    }
+
+    #[test]
+    fn the_card_fits_any_frame_and_names_only_a_phone_it_can_write() {
+        for height in [2, 16, 17, 40, 96, 111, 112, 113, 480] {
+            let mut frame = vec![0u8; 320 * height as usize * 4];
+            render_placeholder_bgrx(&mut frame, 320, height, "Pixel 9");
+        }
+        let font = TrueTypeFont::parse(FIGTREE_TTF).unwrap();
+        assert!(font.can_write("Bee's Pixel 9\u{2026}"));
+        assert!(!font.can_write("\u{0422}\u{0435}\u{043b}\u{0435}\u{0444}\u{043e}\u{043d}"));
+        assert!(!font.can_write("\u{624b}\u{673a}"));
+        // Said without the name rather than with empty boxes.
+        let nameless = build_placeholder_card(1280, 720, "").card_bgrx;
+        assert_eq!(build_placeholder_card(1280, 720, "\u{624b}\u{673a}").card_bgrx, nameless);
+        assert_ne!(build_placeholder_card(1280, 720, "Pixel 9").card_bgrx, nameless);
+    }
+
+    #[test]
+    fn a_long_name_says_that_its_cut() {
+        assert_eq!(shortened("Pixel 9", 24), "Pixel 9");
+        let long = shortened("Bee's very long phone name", 24);
+        assert_eq!(long, "Bee's very long phone\u{2026}");
+        assert!(long.len() <= 24);
+        let cyrillic = shortened(
+            "\u{0422}\u{0435}\u{043b}\u{0435}\u{0444}\u{043e}\u{043d} \u{0411}\u{0438}\u{0438}!",
+            20,
+        );
+        assert!(cyrillic.len() <= 20 && cyrillic.ends_with('\u{2026}'), "{cyrillic}");
     }
 
     #[test]

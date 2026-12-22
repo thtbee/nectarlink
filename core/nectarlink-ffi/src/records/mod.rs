@@ -320,7 +320,13 @@ private_debug!(
     StorageEntry,
     ClipboardHistoryEntry,
     TimelineEntry,
-    FfiQueueItem
+    FfiQueueItem,
+    FfiQueueFile,
+    WatchFileOffer,
+    RemoteStorageEntry,
+    PcWindow,
+    crate::HandoffLink,
+    crate::OutgoingReport
 );
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, uniffi::Error)]
@@ -448,7 +454,9 @@ impl From<core::Error> for NectarlinkError {
             core::Error::NotPairing => NectarlinkError::NotPairing,
             core::Error::InvalidPairingLink(_) => NectarlinkError::InvalidPairingLink,
             core::Error::Network(reason) => NectarlinkError::Network { reason },
-            core::Error::Storage(reason) => NectarlinkError::Storage { reason },
+            core::Error::Storage(reason) | core::Error::DeviceKey(reason) => {
+                NectarlinkError::Storage { reason }
+            }
             core::Error::Io(e) => NectarlinkError::Storage { reason: e.to_string() },
             core::Error::Protocol(reason) | core::Error::Internal(reason) => {
                 NectarlinkError::Internal { reason }

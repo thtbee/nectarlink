@@ -3,6 +3,7 @@ package app.nectarlink.android.diag
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,7 +24,9 @@ internal class NewestReport(
         job?.cancel()
         job = scope.launch {
             after?.join()
-            show(turn.withLock { make() })
+            val made = turn.withLock { make() }
+            ensureActive()
+            show(made)
         }
     }
 

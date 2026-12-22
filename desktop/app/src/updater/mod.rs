@@ -29,7 +29,9 @@
 //! The installer replaces the running app, so once the download is ready the
 //! app starts a small hidden relauncher and quits; the relauncher opens the
 //! new version once the installer is done, or the old one again if the
-//! update didn't go through.
+//! update didn't go through. Each try is written down first ([`attempt`]), so
+//! an update the task can't install is tried less and less often, and
+//! "Update" then asks for an administrator.
 
 use crate::i18n::tr;
 #[cfg(windows)]
@@ -152,6 +154,7 @@ pub fn available() -> Option<Update> {
     found().clone()
 }
 
+mod attempt;
 mod channel;
 mod download;
 mod install;

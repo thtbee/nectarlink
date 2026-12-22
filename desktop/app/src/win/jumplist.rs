@@ -59,7 +59,10 @@ pub fn tasks() -> [(&'static str, String, String); 5] {
 /// `--data-dir` when running with a custom data directory.
 pub fn build_task_arguments(action: &str, custom_data_dir: Option<&Path>) -> String {
     if let Some(dir) = custom_data_dir {
-        format!("--data-dir \"{}\" {ARG} {action}", dir.display())
+        // A backslash before the closing quote would make it part of the path.
+        let dir = dir.display().to_string();
+        let dir = if dir.ends_with('\\') { format!("{dir}\\") } else { dir };
+        format!("--data-dir \"{dir}\" {ARG} {action}")
     } else {
         format!("{ARG} {action}")
     }
@@ -130,6 +133,8 @@ mod tests {
 
     #[test]
     fn task_arguments_preserve_custom_data_dir() {
+        let root = build_task_arguments("send-files", Some(Path::new(r"D:\")));
+        assert_eq!(root, r#"--data-dir "D:\\" --task send-files"#);
         assert_eq!(build_task_arguments("send-files", None), "--task send-files");
         let custom = Path::new(r"C:\Temp\nectarlink-test");
         assert_eq!(

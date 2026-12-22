@@ -21,7 +21,7 @@ Column {
         visible: progressRow.shown
         width: parent.width
         height: card.showExpandedControls ? 16 : 13
-        activeFocusOnTab: card.canSeek
+        activeFocusOnTab: card.canSeek || activeFocus
         Accessible.role: Accessible.Slider
         Accessible.name: qsTranslate("NowPlaying", "Playback position")
         Accessible.description: card.clockFromSec(card.shownSeconds)

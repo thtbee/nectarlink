@@ -65,6 +65,9 @@ fn chat_notifications_deduplicate_reply_and_prune() {
     assert!(threads[0].can_reply());
     assert!(threads[0].app_icon.is_some());
     assert!(threads[0].avatar.is_some());
+    let counted = store.chat_threads_without_pictures(&peer).unwrap();
+    assert_eq!((&counted[0].thread_id, counted[0].unread, counted[0].active), (&tid, 1, true));
+    assert!(counted[0].avatar.is_none() && counted[0].app_icon.is_none());
 
     let msgs = store.chat_messages(&peer, &tid, 20).unwrap();
     assert_eq!(msgs.len(), 2);

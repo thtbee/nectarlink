@@ -164,6 +164,14 @@ impl Node {
         self.shared.store.chat_threads(peer.borrow()).unwrap_or_default()
     }
 
+    /// [`Self::chat_threads`] without avatars and app icons: enough to count what's unread.
+    pub fn chat_threads_without_pictures(
+        &self,
+        peer: impl std::borrow::Borrow<DeviceId>,
+    ) -> Vec<crate::ChatThreadRecord> {
+        self.shared.store.chat_threads_without_pictures(peer.borrow()).unwrap_or_default()
+    }
+
     /// Looks up a single `MessagingStyle` chat thread by ID (`chat:<app>:<title>`).
     pub fn chat_thread(
         &self,

@@ -51,14 +51,22 @@ apt-get install -y -- \"$dst\" || dpkg -i -- \"$dst\"\n";
 /// Installs the RPM in `$1` with whichever package manager the system has.
 /// Its SHA-256 is checked before this runs; release RPMs aren't GPG-signed.
 #[cfg(not(windows))]
-pub(super) const RPM_INSTALL_COMMAND: &str = "\
+macro_rules! rpm_install_command {
+    () => {
+        "\
 if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
 elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
-else rpm -U --replacepkgs -- \"$1\"; fi";
+else rpm -U --replacepkgs -- \"$1\"; fi"
+    };
+}
+
+#[cfg(not(windows))]
+pub(super) const RPM_INSTALL_COMMAND: &str = rpm_install_command!();
 
 /// The `.rpm` counterpart of [`PRIVILEGED_DEB_INSTALL_SCRIPT`].
 #[cfg(target_os = "linux")]
-pub(super) const PRIVILEGED_RPM_INSTALL_SCRIPT: &str = "\
+pub(super) const PRIVILEGED_RPM_INSTALL_SCRIPT: &str = concat!(
+    "\
 dir=\"/var/cache/nectarlink-update\"\n\
 rm -rf -- \"$dir\"\n\
 install -d -m 0700 -o 0 -g 0 \"$dir\"\n\
@@ -66,10 +74,10 @@ trap 'rm -rf -- \"$dir\"' EXIT\n\
 dst=\"$dir/nectarlink-update.rpm\"\n\
 install -m 0600 -o 0 -g 0 \"$1\" \"$dst\"\n\
 printf '%s  %s\\n' \"$2\" \"$dst\" | sha256sum -c --status -\n\
-set -- \"$dst\"\n\
-if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
-elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
-else rpm -U --replacepkgs -- \"$1\"; fi\n";
+set -- \"$dst\"\n",
+    rpm_install_command!(),
+    "\n"
+);
 
 #[cfg(target_os = "linux")]
 const PRIVILEGED_TAR_INSTALL_SCRIPT: &str = "\
@@ -84,9 +92,6 @@ tar -C \"$dir\" -xzf \"$dst\"\n\
 set -- \"$dir\"/Nectarlink-*/install.sh\n\
 [ -x \"$1\" ] && \"$1\"\n";
 
-/// Starts the new version once this one has quit. If that can't be arranged
-/// the app stays open (it would otherwise just disappear) and says the update
-/// is in place.
 /// The path this app was started from, to start the new version from after a
 /// package update. Linux adds " (deleted)" once the file there was replaced (by
 /// an earlier update while this kept running); the path itself is still right.
@@ -106,6 +111,9 @@ pub(super) fn strip_deleted(exe: std::path::PathBuf) -> std::path::PathBuf {
     }
 }
 
+/// Starts the new version once this one has quit. If that can't be arranged
+/// the app stays open (it would otherwise just disappear) and says the update
+/// is in place.
 #[cfg(target_os = "linux")]
 fn relaunch_after_install(exe: &Path, version: &str) -> Result<(), String> {
     spawn_relauncher(exe, version, true).map_err(|e| {
@@ -132,15 +140,19 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
     }
 
     let staged_name = staged.file_name().and_then(|s| s.to_str()).unwrap_or_default();
-    if let Some(appimage_os) = std::env::var_os("APPIMAGE")
+    if let Some(appimage_path) = crate::platform::appimage::own()
         && staged_name.ends_with(".AppImage")
     {
-        let appimage_path = PathBuf::from(appimage_os);
         let new_path = appimage_path.with_extension("AppImage.new");
-        std::fs::copy(staged, &new_path).map_err(|e| failed(e.to_string()))?;
-        std::fs::set_permissions(&new_path, std::fs::Permissions::from_mode(0o755))
-            .map_err(|e| failed(e.to_string()))?;
-        std::fs::rename(&new_path, &appimage_path).map_err(|e| failed(e.to_string()))?;
+        let replaced = std::fs::copy(staged, &new_path)
+            .and_then(|_| std::fs::set_permissions(&new_path, std::fs::Permissions::from_mode(0o755)))
+            // On disk before it takes the old one's place, or a power cut could leave an empty program.
+            .and_then(|()| std::fs::File::open(&new_path)?.sync_all())
+            .and_then(|()| std::fs::rename(&new_path, &appimage_path));
+        if let Err(e) = replaced {
+            let _ = std::fs::remove_file(&new_path);
+            return Err(failed(e.to_string()));
+        }
         spawn_relauncher(&appimage_path, &update.version, true)?;
         crate::bridge::app::request_quit();
         return Ok(());

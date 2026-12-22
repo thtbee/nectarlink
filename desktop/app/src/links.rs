@@ -194,7 +194,7 @@ pub fn open_copied_link_on_phone() {
                     })
                 })
             })
-            .map(|d| (d.id, d.info.name.clone()))
+            .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
     });
     let Some((phone, name)) = phone else {
         return notice(

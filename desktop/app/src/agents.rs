@@ -41,8 +41,16 @@ pub const DEFAULT_PORT: u16 = 53321;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long writing a response may take.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
-/// How long a call may take, confirmation included.
-const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a call may take: waiting for the app to start and for the user,
+/// then running. The gateway's own limits end a call before this does, with an
+/// answer that says which.
+const CALL_TIMEOUT: Duration = Duration::from_secs(
+    10 + nectarlink_actions::gateway::CONFIRM_WAIT.as_secs()
+        + nectarlink_actions::gateway::RUN_TIMEOUT.as_secs()
+        + 5,
+);
+/// How long to wait after a connection couldn't be taken.
+const ACCEPT_PAUSE: Duration = Duration::from_millis(100);
 /// Maximum concurrent accepted connections handled at once.
 const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
@@ -112,7 +120,6 @@ fn agents() -> Option<&'static Agents> {
                     return None;
                 }
             };
-            upgrade_presets(&store);
             let pending = Arc::new(Mutex::new(Vec::new()));
             let host = Arc::new(DesktopHost { pending: pending.clone() });
             Some(Agents {
@@ -125,22 +132,15 @@ fn agents() -> Option<&'static Agents> {
         .as_ref()
 }
 
-/// Agents saved with a preset from before new permissions existed get the
-/// preset as it is now, so "Read only" still means every read.
-fn upgrade_presets(store: &Store) {
-    for mut c in store.clients().unwrap_or_default() {
-        if let Some(grants) = nectarlink_actions::upgrade_preset(&c.grants) {
-            c.grants = grants;
-            if let Err(e) = store.update_client(&c) {
-                tracing::warn!(error = %e, "can't update an agent");
-            }
-        }
-    }
+/// The agents if they've been needed yet: made when agent access is on, or
+/// when Settings shows them.
+fn running() -> Option<&'static Agents> {
+    AGENTS.get().and_then(Option::as_ref)
 }
 
 /// Keeps what agents may follow with `events.wait`, while agent access is on.
 pub fn on_event(event: &NodeEvent) {
-    if let Some(a) = agents().filter(|a| a.gateway.switches().enabled) {
+    if let Some(a) = running().filter(|a| a.gateway.switches().enabled) {
         if matches!(
             event,
             NodeEvent::NotificationPosted { .. }
@@ -189,7 +189,9 @@ pub fn sync_from_settings() {
 /// starting or stopping the server, follow off the GUI thread
 /// ([`sync_from_settings`] once saved).
 pub fn set_switches_now(settings: &Settings) {
-    if let Some(a) = agents() {
+    // Off, and nothing of it made yet: there's no one to hold to it.
+    let agents = if settings.agent_access_enabled { agents() } else { running() };
+    if let Some(a) = agents {
         a.gateway.set_switches(Switches {
             enabled: settings.agent_access_enabled,
             read_only: settings.agent_read_only,
@@ -199,7 +201,7 @@ pub fn set_switches_now(settings: &Settings) {
 
 pub fn stop() {
     let file = agents_dir(&core_host::host().data_dir).join("server.json");
-    let Some(a) = agents() else {
+    let Some(a) = running() else {
         let _ = std::fs::remove_file(&file);
         return;
     };
@@ -211,12 +213,20 @@ pub fn stop() {
 }
 
 fn apply(settings: &Settings) {
+    let dir = agents_dir(&core_host::host().data_dir);
+    if !settings.agent_access_enabled && running().is_none() {
+        // Saying so takes no database: agent access is off for most people.
+        if let Err(e) = make_private_dir(&dir) {
+            tracing::warn!(error = %e, "can't make the agents folder");
+        }
+        write_server_file(&dir, &Gate::Off);
+        return;
+    }
     let Some(a) = agents() else { return };
     a.gateway.set_switches(Switches {
         enabled: settings.agent_access_enabled,
         read_only: settings.agent_read_only,
     });
-    let dir = agents_dir(&core_host::host().data_dir);
     // Held while binding and writing `server.json`, so two quick changes
     // can't start two servers or leave the file saying the wrong one.
     let mut server = lock(&a.server);
@@ -302,7 +312,16 @@ fn serve(listener: std::net::TcpListener, gateway: Arc<Gateway>) -> std::io::Res
             tokio::select! {
                 _ = &mut stop_rx => break,
                 accepted = listener.accept() => {
-                    let Ok((mut stream, _)) = accepted else { continue };
+                    let (mut stream, _) = match accepted {
+                        Ok(accepted) => accepted,
+                        // Out of file handles, say: it fails at once every time
+                        // until some are free.
+                        Err(e) => {
+                            tracing::debug!(error = %e, "couldn't take an agent's connection");
+                            tokio::time::sleep(ACCEPT_PAUSE).await;
+                            continue;
+                        }
+                    };
                     let Ok(permit) = permits.clone().try_acquire_owned() else {
                         drop(stream);
                         continue;
@@ -346,6 +365,14 @@ async fn handle(gateway: &Gateway, port: u16, req: HttpRequest) -> (u16, &'stati
         .is_some_and(|h| h == &format!("127.0.0.1:{port}") || h == &format!("localhost:{port}"));
     if !host_ok {
         return (403, "Forbidden", ActionError::new(Code::Denied, "Wrong Host header.").to_json());
+    }
+    // Before its token: the agent's command asks whether this is NectarLink.
+    if (req.method.as_str(), req.path.as_str()) == ("GET", "/v2/hello") {
+        let asked = |name: &str| req.query.get(name).map(String::as_str).unwrap_or_default();
+        return match gateway.hello(asked("who"), asked("nonce"), port) {
+            Ok(proof) => (200, "OK", json!({ "ok": true, "result": { "proof": proof } })),
+            Err(e) => error_response(e),
+        };
     }
     let token =
         req.headers.get("authorization").map(String::as_str).and_then(bearer_token).unwrap_or("").to_owned();
@@ -442,7 +469,7 @@ fn error_response(e: ActionError) -> (u16, &'static str, Value) {
         Code::RateLimited => (429, "Too Many Requests"),
         Code::ConfirmationPending => (202, "Accepted"),
         Code::Timeout | Code::ConfirmTimeout => (504, "Gateway Timeout"),
-        Code::AuditUnavailable | Code::Internal => (500, "Internal Server Error"),
+        Code::Internal => (500, "Internal Server Error"),
     };
     (status, reason, e.to_json())
 }
@@ -454,7 +481,7 @@ fn status(gateway: &Gateway, c: &Client) -> Value {
         "agent": c.label,
         "name": c.display_name,
         "grants": c.grants_text(),
-        "read_only": switches.read_only || c.read_only,
+        "read_only": switches.read_only,
         "app_ready": core_host::node().is_some(),
     })
 }
@@ -493,7 +520,7 @@ impl std::fmt::Debug for Pending {
 impl ActionHost for DesktopHost {
     fn agent_called(&self) {
         // Settings > AI agents shows "last used", "Connected" and Activity.
-        core_host::host().hub.changed(Changes::PREFS);
+        core_host::host().hub.changed(Changes::AGENTS);
     }
 
     fn confirm(&self, request: ConfirmRequest, expires_s: u64) -> BoxFuture<Decision> {
@@ -502,7 +529,7 @@ impl ActionHost for DesktopHost {
         let title = request.title.clone();
         let client = request.client.clone();
         lock(&self.pending).push(Pending { request, answer: tx });
-        core_host::host().hub.changed(Changes::REMOTE);
+        core_host::host().hub.changed(Changes::AGENTS);
         crate::platform::toast::show(confirm_toast(&id, &client, &title));
         let pending = self.pending.clone();
         Box::pin(async move {
@@ -514,7 +541,7 @@ impl ActionHost for DesktopHost {
             let before = lock(&pending).len();
             lock(&pending).retain(|p| p.request.id != id);
             if lock(&pending).len() != before {
-                core_host::host().hub.changed(Changes::REMOTE);
+                core_host::host().hub.changed(Changes::AGENTS);
             }
             // Answered, expired or closed: its toast has nothing left to ask.
             crate::platform::toast::remove(TOAST_GROUP, &confirm_toast_key(&id));
@@ -720,7 +747,7 @@ fn confirm_toast(id: &str, client: &str, title: &str) -> crate::platform::toast:
 
 /// The confirmation on screen, if any.
 pub fn current_confirmation() -> Option<ConfirmRequest> {
-    agents().and_then(|a| lock(&a.pending).first().map(|p| p.request.clone()))
+    running().and_then(|a| lock(&a.pending).first().map(|p| p.request.clone()))
 }
 
 /// The user's answer to confirmation `id`.
@@ -733,7 +760,7 @@ pub fn answer(id: &str, decision: Decision) {
     if let Some(p) = taken {
         let _ = p.answer.send(decision);
     }
-    core_host::host().hub.changed(Changes::REMOTE);
+    core_host::host().hub.changed(Changes::AGENTS);
 }
 
 /// Closes every waiting request when agent access goes off or the app quits.
@@ -744,6 +771,23 @@ fn close_all(a: &Agents) {
     for p in all {
         let _ = p.answer.send(Decision::Expired);
     }
+}
+
+/// Lets agents kept to the device `old` use `new`, the same one paired again.
+/// Without agents there's no database, and none is made for this.
+pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
+    if !agents_dir(&core_host::host().data_dir).join("agents.db").exists() {
+        return false;
+    }
+    let Some(a) = agents() else { return false };
+    let moved = a.gateway.store().move_device(&old.to_string(), &new.to_string()).unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "can't move an agent's devices");
+        false
+    });
+    if moved {
+        core_host::host().hub.changed(Changes::AGENTS);
+    }
+    moved
 }
 
 pub fn clients() -> Vec<Client> {
@@ -767,7 +811,7 @@ pub fn add_client(
         let _ = a.gateway.store().delete_client(&client.id);
         return Err(e.to_string());
     }
-    core_host::host().hub.changed(Changes::PREFS);
+    core_host::host().hub.changed(Changes::AGENTS);
     Ok(client)
 }
 
@@ -786,33 +830,33 @@ pub fn remove_client(id: &str) {
         let _ =
             std::fs::remove_file(agents_dir(&core_host::host().data_dir).join(format!("{}.token", c.label)));
     }
-    core_host::host().hub.changed(Changes::PREFS);
+    core_host::host().hub.changed(Changes::AGENTS);
 }
 
 /// Changes a client's settings with `f`.
 pub fn update_client(id: &str, f: impl FnOnce(&mut Client)) {
     let Some(a) = agents() else { return };
-    if let Ok(Some(mut c)) = a.gateway.store().client(id) {
-        f(&mut c);
-        let _ = a.gateway.store().update_client(&c);
+    if let Err(e) = a.gateway.store().change_client(id, f) {
+        tracing::warn!(error = %e, "can't save an agent's settings");
     }
-    core_host::host().hub.changed(Changes::PREFS);
+    core_host::host().hub.changed(Changes::AGENTS);
 }
 
-pub fn activity(limit: usize) -> Vec<nectarlink_actions::Activity> {
-    agents().and_then(|a| a.gateway.store().activity(None, limit).ok()).unwrap_or_default()
+/// The newest activity, of every agent or only of `client`.
+pub fn activity(client: Option<&str>, limit: usize) -> Vec<nectarlink_actions::Activity> {
+    agents().and_then(|a| a.gateway.store().activity(client, limit).ok()).unwrap_or_default()
 }
 
 pub fn clear_activity() {
     if let Some(a) = agents() {
         let _ = a.gateway.store().clear_activity();
     }
-    core_host::host().hub.changed(Changes::PREFS);
+    core_host::host().hub.changed(Changes::AGENTS);
 }
 
 /// The port agents connect to, while agent access is on.
 pub fn port() -> Option<u16> {
-    agents().and_then(|a| lock(&a.server).as_ref().map(|s| s.port))
+    running().and_then(|a| lock(&a.server).as_ref().map(|s| s.port))
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {

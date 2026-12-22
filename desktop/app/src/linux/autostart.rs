@@ -37,7 +37,7 @@ pub(crate) fn escape_desktop_exec_arg(raw: &str) -> String {
 /// running from one (`exe` is then inside a mount that changes every run),
 /// the script a package starts it through when there is one, otherwise `exe`.
 pub fn launcher(exe: &Path) -> PathBuf {
-    launcher_from(exe, std::env::var_os("APPIMAGE").map(PathBuf::from), dirs::home_dir().as_deref())
+    launcher_from(exe, super::appimage::own(), dirs::home_dir().as_deref())
 }
 
 fn launcher_from(exe: &Path, appimage: Option<PathBuf>, home: Option<&Path>) -> PathBuf {
@@ -579,16 +579,10 @@ pub fn set_default(exe: &Path) -> io::Result<bool> {
     )
 }
 
-/// Alias for enabling or disabling XDG autostart for the current executable.
-pub fn set_enabled(enabled: bool) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    set(enabled, &exe).map_err(|e| e.to_string())
-}
-
 /// Whether `exe` is installed in a standard Linux application location (rather
 /// than run directly from a `target/` build directory).
 pub fn is_installed_location(exe: &Path) -> bool {
-    if std::env::var_os("APPIMAGE").is_some() {
+    if super::appimage::own().is_some() {
         return true;
     }
     let s = exe.to_string_lossy();

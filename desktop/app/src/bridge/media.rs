@@ -5,7 +5,7 @@
 use std::{pin::Pin, time::UNIX_EPOCH};
 
 use cxx_qt::{CxxQtType, Threading};
-use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QUrl, QVariant};
+use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QUrl, QVariant};
 use nectarlink_core::{DeviceId, MediaAction};
 
 use super::{Edit, diff};
@@ -40,7 +40,6 @@ pub mod qobject {
         #[qproperty(i32, count)]
         /// Bumped when players come or go, for bindings on [`first_for`].
         #[qproperty(i32, revision)]
-        #[qproperty(QString, active_art, cxx_name = "activeArt")]
         #[qproperty(QString, active_colors, cxx_name = "activeColors")]
         /// The phone Play on phone plays on (its name), or "" when none is online.
         #[qproperty(QString, play_on_phone_name, cxx_name = "playOnPhoneName")]
@@ -101,8 +100,9 @@ pub mod qobject {
         fn row_count(self: &MediaList, parent: &QModelIndex) -> i32;
 
         /// Runs "play", "pause", "next", "previous" or "seek" (to
-        /// `position_ms`) on a device's player, or for this PC's,
-        /// "play_on_phone".
+        /// `position_ms`) on a device's player; "volume" (`position_ms` is the
+        /// level) or "mute" (the level now) on the device; and for this PC's
+        /// players, "play_on_phone" or "open_app".
         #[qinvokable]
         fn command(self: &MediaList, device: &QString, player: &QString, action: &QString, position_ms: f64);
         /// The row of a device's first player (the one to show), or -1.
@@ -160,7 +160,6 @@ pub mod qobject {
 pub struct MediaListRust {
     count: i32,
     revision: i32,
-    active_art: QString,
     active_colors: QString,
     play_on_phone_name: QString,
     can_play_on_phone: bool,
@@ -330,24 +329,19 @@ impl qobject::MediaList {
                     }
                 }
                 Edit::Change(row) => {
+                    let (old, now) = (&self.rows[row], &new[row]);
+                    let roles =
+                        super::changed_roles(ROLES, USER_ROLE, |r| (role_value(old, r), role_value(now, r)));
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
                     let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    self.as_mut().data_changed(&index, &index, &roles);
                 }
             }
         }
         let count = self.rows.len() as i32;
         self.as_mut().set_count(count);
-        let (art_url, colors_json) = match media::active_artwork() {
-            Some((path, colors)) => {
-                let url = QUrl::from_local_file(&QString::from(&*path.to_string_lossy())).to_qstring();
-                (url, QString::from(&colors))
-            }
-            None => (QString::default(), QString::default()),
-        };
-        if *self.active_art() != art_url {
-            self.as_mut().set_active_art(art_url);
-        }
+        let colors_json =
+            media::active_artwork().map(|(_, colors)| QString::from(&colors)).unwrap_or_default();
         if *self.active_colors() != colors_json {
             self.as_mut().set_active_colors(colors_json);
         }
@@ -498,22 +492,8 @@ impl qobject::MediaList {
             if device == media::LOCAL_DEVICE {
                 let _ = crate::platform::audio::toggle_speaker_mute();
                 crate::deck::broadcast_live_state();
-            } else if let Some(node) = core_host::node() {
-                let target = if position_ms > 0.0 { 0u8 } else { 50u8 };
-                core_host::host().hub.update(|s| {
-                    let Some(mut next) = s.toggles.get(&device).cloned() else { return Changes::NONE };
-                    next.volume = target;
-                    s.set_toggles(device, Some(next))
-                });
-                core_host::spawn(async move {
-                    let _ = node
-                        .set_phone_toggle(
-                            device,
-                            "volume".into(),
-                            nectarlink_core::PhoneToggleValue::Level(target),
-                        )
-                        .await;
-                });
+            } else {
+                media::toggle_phone_mute(device, (position_ms.round() as i32).clamp(0, 100) as u8);
             }
             return;
         }

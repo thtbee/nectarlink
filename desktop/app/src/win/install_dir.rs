@@ -14,7 +14,10 @@
 
 #![allow(unsafe_code)]
 
-use std::path::{Component, Path, PathBuf, Prefix};
+use std::{
+    os::windows::ffi::OsStrExt,
+    path::{Component, Path, PathBuf, Prefix},
+};
 
 use windows::{
     Win32::{
@@ -76,7 +79,8 @@ pub fn check(chosen: &Path) -> Result<Placement, String> {
     let Some(letter) = drive_letter(&dir) else {
         return Err(tr!("Setup", "Choose a folder on one of this PC's drives."));
     };
-    if dir.as_os_str().len() > MAX_LEN {
+    // In characters as Windows counts them, not the bytes Rust keeps them in.
+    if dir.as_os_str().encode_wide().count() > MAX_LEN {
         return Err(tr!("Setup", "That folder's path is too long. Choose one closer to the top of a drive."));
     }
     let root = format!("{letter}:\\");

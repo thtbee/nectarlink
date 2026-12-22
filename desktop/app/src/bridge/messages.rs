@@ -44,9 +44,6 @@ pub mod qobject {
         #[qproperty(QString, app_filter, cxx_name = "appFilter")]
         /// The phone deletes texts when asked: deleting here can delete there too.
         #[qproperty(bool, phone_can_delete, cxx_name = "phoneCanDelete")]
-        /// Marking unread here marks the phone's own messages too: it offers that and the user
-        /// turned on syncing the read state.
-        #[qproperty(bool, unread_syncs, cxx_name = "unreadSyncs")]
         /// Archived conversations, listed apart, newest first: a JSON array, as `threads`.
         #[qproperty(QString, archived_threads, cxx_name = "archivedThreads")]
         /// Filter chips JSON array (`[{ key, label }, ...]`).
@@ -59,8 +56,6 @@ pub mod qobject {
         #[qproperty(QString, current_app_name, cxx_name = "currentAppName")]
         /// True when the open conversation supports sending/replying right now.
         #[qproperty(bool, current_can_reply, cxx_name = "currentCanReply")]
-        /// True when the open conversation is a group thread.
-        #[qproperty(bool, current_is_group, cxx_name = "currentIsGroup")]
         /// True when an image is staged in the composer for MMS.
         #[qproperty(bool, has_attachment, cxx_name = "hasAttachment")]
         /// File URL (`file:///...`) for previewing the staged attachment.
@@ -127,7 +122,7 @@ pub mod qobject {
         #[cxx_name = "filterByApp"]
         fn filter_by_app(self: &Messages, app: &QString);
         /// Marks a phone's conversations unread (a JSON array of IDs) until opened, and on the
-        /// phone when it offers it (`unreadSyncs`). Only while that phone is shown.
+        /// phone when it offers it. Only while that phone is shown.
         #[qinvokable]
         #[cxx_name = "markThreadsUnread"]
         fn mark_threads_unread(self: &Messages, device: &QString, ids: &QString);
@@ -169,7 +164,7 @@ pub mod qobject {
             on_phone: bool,
         );
         /// Marks messages (a JSON array of IDs) of a phone's open conversation unread, on the
-        /// phone when it offers it (`unreadSyncs`), and leaves the conversation, while it's
+        /// phone when it offers it, and leaves the conversation, while it's
         /// still the one open.
         #[qinvokable]
         #[cxx_name = "markMessagesUnread"]
@@ -236,14 +231,12 @@ pub struct MessagesRust {
     compose_body: QString,
     app_filter: QString,
     phone_can_delete: bool,
-    unread_syncs: bool,
     archived_threads: QString,
     available_apps: QString,
     has_chat_threads: bool,
     current_is_chat: bool,
     current_app_name: QString,
     current_can_reply: bool,
-    current_is_group: bool,
     has_attachment: bool,
     attachment_preview: QString,
     attachment_name: QString,
@@ -281,7 +274,7 @@ impl qobject::Messages {
         if self.rust().last.as_ref() == Some(&view) {
             return;
         }
-        let last = self.rust().last.clone();
+        let last = self.as_mut().rust_mut().last.take();
         // Compared as values: printing both lists to compare them cost more than the update.
         let differs =
             |f: fn(&messages::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
@@ -304,7 +297,6 @@ impl qobject::Messages {
         self.as_mut().set_compose_body(QString::from(&view.compose_body));
         self.as_mut().set_app_filter(QString::from(&view.app_filter));
         self.as_mut().set_phone_can_delete(view.phone_can_delete);
-        self.as_mut().set_unread_syncs(view.unread_syncs);
         if differs(|v| &v.archived_threads) {
             self.as_mut().set_archived_threads(QString::from(&view.archived_threads.to_string()));
         }
@@ -315,7 +307,6 @@ impl qobject::Messages {
         self.as_mut().set_current_is_chat(view.current_is_chat);
         self.as_mut().set_current_app_name(QString::from(&view.current_app_name));
         self.as_mut().set_current_can_reply(view.current_can_reply);
-        self.as_mut().set_current_is_group(view.current_is_group);
         self.as_mut().set_has_attachment(view.has_attachment);
         self.as_mut().set_attachment_preview(QString::from(&view.attachment_preview));
         self.as_mut().set_attachment_name(QString::from(&view.attachment_name));

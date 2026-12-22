@@ -19,7 +19,20 @@ pub fn open_device(device: DeviceId) {
 /// deleted here. A deleted one that comes back (the app repeats its recent
 /// messages in the next notification) counts as unread only what is newer.
 pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
-    let mut threads = node.chat_threads(device);
+    as_read_here(node, device, node.chat_threads(device))
+}
+
+/// [`chat_threads_of`] without pictures, for the badges.
+pub(crate) fn chat_threads_to_count(node: &nectarlink_core::Node, device: DeviceId) -> Vec<ChatThreadRecord> {
+    as_read_here(node, device, node.chat_threads_without_pictures(device))
+}
+
+/// `threads` with what was deleted here taken out of their unread counts.
+fn as_read_here(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    mut threads: Vec<ChatThreadRecord>,
+) -> Vec<ChatThreadRecord> {
     let local = messages_local::read(device);
     if threads.iter().any(|t| local.cleared_at(&t.thread_id).is_some()) {
         for t in &mut threads {
@@ -170,7 +183,6 @@ pub fn load_threads() {
                             now_ms(),
                         );
                     });
-                    crate::bridge::home_discovery::update_home_sms(device, &threads);
                     s.threads = threads;
                     s.photos.extend(photos);
                     s.status = Status::Ready;

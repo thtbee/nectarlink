@@ -87,15 +87,16 @@ HomeCardFrame {
             // Under the name, beside the picture; else across the card.
             readonly property bool beside: !deviceFrame.small && width - textX >= 300
             readonly property real textBlock: words.height + (beside ? 14 + actions.height : 0)
-            readonly property real top: Math.max(leadHeight, textBlock, inline ? actions.height : 0)
-            height: inline || beside ? top : top + 14 + actions.height
+            // Not "top": every Item has one, its anchor line.
+            readonly property real rowHeight: Math.max(leadHeight, textBlock, inline ? actions.height : 0)
+            height: inline || beside ? rowHeight : rowHeight + 14 + actions.height
             function at(x, w) { return LayoutMirroring.enabled ? width - x - w : x }
 
             Rectangle {
                 id: badge
                 visible: deviceFrame.small
                 x: hero.at(0, width)
-                y: Math.round((hero.top - height) / 2)
+                y: Math.round((hero.rowHeight - height) / 2)
                 width: 44; height: 44
                 radius: Theme.radiusMd
                 color: Qt.rgba(Theme.heroContent.r, Theme.heroContent.g, Theme.heroContent.b, 0.12)
@@ -113,7 +114,7 @@ HomeCardFrame {
                 id: phoneArt
                 visible: !deviceFrame.small
                 x: hero.at(0, width)
-                y: Math.round((hero.top - height) / 2)
+                y: Math.round((hero.rowHeight - height) / 2)
                 slotHeight: deviceFrame.width >= 480 ? 142 : 122
                 screenData: home.screenData
                 kind: home.kind
@@ -149,7 +150,7 @@ HomeCardFrame {
                 objectName: "deviceInfo"
                 width: Math.max(0, hero.width - hero.textX - (hero.inline ? actions.width + 16 : 0))
                 x: hero.at(hero.textX, width)
-                y: Math.round((hero.top - hero.textBlock) / 2)
+                y: Math.round((hero.rowHeight - hero.textBlock) / 2)
                 spacing: 4
                 Txt {
                     objectName: "deviceName"
@@ -189,8 +190,8 @@ HomeCardFrame {
                 spacing: 8
                 width: hero.inline ? natural : hero.beside ? hero.width - hero.textX : hero.width
                 x: hero.inline ? hero.at(hero.width - width, width) : hero.beside ? hero.at(hero.textX, width) : 0
-                y: hero.inline ? Math.round((hero.top - height) / 2)
-                    : hero.beside ? words.y + words.height + 14 : hero.top + 14
+                y: hero.inline ? Math.round((hero.rowHeight - height) / 2)
+                    : hero.beside ? words.y + words.height + 14 : hero.rowHeight + 14
 
                 // ---- Connected ----
                 Button {

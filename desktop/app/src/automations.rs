@@ -66,6 +66,35 @@ impl AutomationRule {
     }
 }
 
+/// A rule made in Settings, from its editor's JSON (`trigger`, `actionKind`,
+/// `actionArg`, and which phone it's for). None if there's nothing it could run.
+pub fn rule_from_editor(json: &str, id: String) -> Option<AutomationRule> {
+    let mut rule: serde_json::Value = serde_json::from_str(json).ok()?;
+    let name = format!("{} → {}", rule["trigger"].as_str()?, rule["actionKind"].as_str()?);
+    let fields = rule.as_object_mut()?;
+    fields.insert("id".into(), id.into());
+    fields.insert("name".into(), name.into());
+    fields.insert("enabled".into(), true.into());
+    let rule: AutomationRule = serde_json::from_value(rule).ok()?;
+    let trigger = matches!(
+        rule.trigger.as_str(),
+        TRIGGER_PHONE_CONNECTED
+            | TRIGGER_PHONE_DISCONNECTED
+            | TRIGGER_PHONE_MOVED_AWAY
+            | TRIGGER_PHONE_CAME_BACK
+            | TRIGGER_CALL_RINGING
+            | TRIGGER_CALL_ENDED
+            | TRIGGER_BATTERY_LOW
+            | TRIGGER_CHARGING_STARTED
+    );
+    let action = match rule.action_kind.as_str() {
+        ACTION_MUTE_PC | ACTION_UNMUTE_PC | ACTION_PAUSE_PC_MEDIA | ACTION_LOCK_PC => true,
+        ACTION_RUN_COMMAND | ACTION_DECK_TILE => !rule.action_arg.trim().is_empty(),
+        _ => false,
+    };
+    (trigger && action).then_some(rule)
+}
+
 static PREV_BATTERY: OnceLock<Mutex<HashMap<DeviceId, (u8, bool)>>> = OnceLock::new();
 
 fn battery_history() -> &'static Mutex<HashMap<DeviceId, (u8, bool)>> {
@@ -360,6 +389,7 @@ fn trigger_label(trigger: &str) -> String {
         TRIGGER_CALL_RINGING => "When phone rings",
         TRIGGER_CALL_ENDED => "When call ends",
         TRIGGER_BATTERY_LOW => "When phone battery is low",
+        TRIGGER_CHARGING_STARTED => "When phone starts charging",
         other => return other.replace('_', " "),
     };
     crate::i18n::translate("SettingsPage", text)
@@ -452,7 +482,9 @@ pub fn on_event(event: &NodeEvent) {
                 .unwrap_or_else(|e| e.into_inner())
                 .insert(*device, (battery.level, battery.charging));
             let was_low = prev.is_some_and(|(lvl, chg)| lvl <= 20 && !chg);
-            let was_charging = prev.is_some_and(|(_, chg)| chg);
+            // The first report only sets the scene: it's not a phone that was
+            // just plugged in.
+            let was_charging = prev.is_none_or(|(_, chg)| chg);
             if battery.level <= 20 && !battery.charging && !was_low {
                 fire_trigger(TRIGGER_BATTERY_LOW, device);
             }
@@ -564,6 +596,50 @@ mod tests {
         on_event(&NodeEvent::PhoneWalked { device, away: true });
         on_event(&NodeEvent::PhoneWalked { device, away: false });
         assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_MOVED_AWAY, TRIGGER_PHONE_CAME_BACK]);
+    }
+
+    #[test]
+    fn charging_starts_only_when_the_phone_is_plugged_in_while_connected() {
+        FIRED.with(|f| f.borrow_mut().clear());
+        let device = DeviceId([41; 32]);
+        let report = |level, charging| {
+            let battery = serde_json::json!({ "level": level, "charging": charging });
+            let battery = serde_json::from_value(battery).unwrap();
+            on_event(&NodeEvent::Battery { device, battery });
+        };
+        report(60, true);
+        assert!(FIRED.with(|f| f.borrow().is_empty()), "it was on its charger when the app started");
+        report(61, false);
+        report(61, true);
+        assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_CHARGING_STARTED]);
+        assert!(!trigger_label(TRIGGER_CHARGING_STARTED).contains('_'));
+    }
+
+    #[test]
+    fn the_editor_makes_only_rules_that_can_run() {
+        let made = |json: &str| rule_from_editor(json, "auto-1".into());
+        let rule = made(r#"{"trigger":"call_ended","actionKind":"unmute_pc","actionArg":""}"#).unwrap();
+        assert_eq!((rule.id.as_str(), rule.enabled), ("auto-1", true));
+        assert_eq!(
+            (rule.trigger.as_str(), rule.action_kind.as_str()),
+            (TRIGGER_CALL_ENDED, ACTION_UNMUTE_PC)
+        );
+        let command = made(r#"{"trigger":"phone_came_back","actionKind":"run_command","actionArg":"calc"}"#);
+        let command = command.unwrap();
+        assert_eq!((command.action_arg.as_str(), command.device), ("calc", None));
+        let one = made(r#"{"trigger":"phone_connected","actionKind":"lock_pc","device":"abc"}"#);
+        assert_eq!(one.unwrap().device.as_deref(), Some("abc"), "for the phone it was made for");
+        for nothing in [
+            r#"{"trigger":"phone_came_back","actionKind":"run_command","actionArg":" "}"#,
+            r#"{"trigger":"phone_came_back","actionKind":"deck_tile"}"#,
+            r#"{"trigger":"full_moon","actionKind":"lock_pc"}"#,
+            r#"{"trigger":"call_ended","actionKind":"dance"}"#,
+            r#"{"actionKind":"lock_pc"}"#,
+            "[]",
+            "",
+        ] {
+            assert_eq!(made(nothing), None, "{nothing}");
+        }
     }
 
     #[test]

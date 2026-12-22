@@ -613,7 +613,11 @@ fn cleanup_peers_merges_only_the_same_install_id() {
             mapped.collect()
         })
         .unwrap();
-    assert!(!meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string())), "{meta_keys:?}");
+    // Only which entry took its place is still known.
+    assert!(
+        !meta_keys.iter().any(|k| k.ends_with(&old_phone.to_string()) && !k.starts_with("replaced_by:")),
+        "{meta_keys:?}"
+    );
     assert!(meta_keys.contains(&notify_hidden_key(&new_phone)), "the current entry's stay");
     assert!(
         meta_keys.contains(&crate::proximity::settings_key(&new_phone)),

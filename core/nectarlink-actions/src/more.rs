@@ -14,16 +14,20 @@ use nectarlink_core::{
 };
 use nectarlink_protocol::messages::{is_valid_storage_path, toggle_ids};
 use schemars::JsonSchema;
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
+    check::parse,
     def::{Access, Grant, HandlerFuture, Scope},
     error::{ActionError, Code},
     events::{self, Event},
     gateway::Ctx,
+    handlers::may_see_transfer,
     host::UNSUPPORTED,
-    untrusted::{FIELD_MAX, clean, clean_message, clean_opt, search_query, shown_contains},
+    untrusted::{
+        FIELD_MAX, clean, clean_message, clean_notification, clean_opt, search_query, shown_contains,
+    },
 };
 
 /// The most picture data one answer carries, before base64.
@@ -33,8 +37,43 @@ const TEXT_MAX: u64 = 256 * 1024;
 /// The largest phone file `storage.save` copies to the PC.
 const SAVE_MAX: u64 = 2 * 1024 * 1024 * 1024;
 
-fn parse<T: DeserializeOwned>(args: Value) -> Result<T, ActionError> {
-    serde_json::from_value(args).map_err(|e| ActionError::invalid(format!("Invalid arguments: {e}")))
+/// What the schema can't say about the arguments of an action here, checked
+/// before the user is asked. Handlers use the same functions.
+pub(crate) fn check(id: &str, args: &Value) -> Result<(), ActionError> {
+    let path = |key: &str| {
+        let raw = args.get(key).and_then(Value::as_str).unwrap_or_default();
+        phone_path(raw, false).map(drop)
+    };
+    match id {
+        "phone.settings_set" => phone_toggle(parse(args.clone())?).map(drop),
+        "pc.audio_set" => check_audio(&parse(args.clone())?),
+        "storage.save" | "storage.mkdir" | "storage.delete" => path("path"),
+        "storage.rename" => path("from").and_then(|()| path("to")),
+        "storage.upload" => {
+            path("path")?;
+            upload_source(&parse(args.clone())?).map(drop)
+        }
+        _ => Ok(()),
+    }
+}
+
+fn check_audio(a: &PcAudioArgs) -> Result<(), ActionError> {
+    if a.volume.is_none() && a.muted.is_none() {
+        return Err(ActionError::invalid("Give volume, muted or both."));
+    }
+    if a.volume.is_some_and(|v| v > 100) {
+        return Err(ActionError::invalid("volume is 0 to 100."));
+    }
+    Ok(())
+}
+
+/// The PC's file to upload, if an agent may send it.
+fn upload_source(a: &StorageUploadArgs) -> Result<std::path::PathBuf, ActionError> {
+    let source = crate::paths::checked(&a.source)?;
+    if !source.is_file() {
+        return Err(ActionError::invalid("The source must be a file."));
+    }
+    Ok(source)
 }
 
 fn ok() -> Value {
@@ -280,7 +319,8 @@ handler!(phone_settings_get, DeviceOnly, |ctx, _a| {
     Ok(serde_json::to_value(toggles).unwrap_or_default())
 });
 
-handler!(phone_settings_set, PhoneSettingArgs, |ctx, a| {
+/// What a phone setting is set to, as the phone is told.
+fn phone_toggle(a: PhoneSettingArgs) -> Result<PhoneToggleSet, ActionError> {
     let need_on = || a.on.ok_or_else(|| ActionError::invalid("This setting needs `on`."));
     let (id, value) = match a.setting {
         PhoneSetting::Dnd => (toggle_ids::DND, PhoneToggleValue::Bool(need_on()?)),
@@ -312,6 +352,11 @@ handler!(phone_settings_set, PhoneSettingArgs, |ctx, a| {
     if !set.is_valid() {
         return Err(ActionError::invalid("That value doesn't fit this setting."));
     }
+    Ok(set)
+}
+
+handler!(phone_settings_set, PhoneSettingArgs, |ctx, a| {
+    let set = phone_toggle(a)?;
     ctx.node()?.set_phone_toggle(ctx.device()?, set.id, set.value).await?;
     Ok(ok())
 });
@@ -468,16 +513,13 @@ handler!(storage_save, StoragePathArgs, |ctx, a| {
     })?;
     Ok(json!({
         "transfer_id": started.transfer_id,
-        "name": started.name,
+        "name": clean(&started.name, 255),
         "size": started.size,
     }))
 });
 
 handler!(storage_upload, StorageUploadArgs, |ctx, a| {
-    let source = crate::paths::checked(&a.source)?;
-    if !source.is_file() {
-        return Err(ActionError::invalid("The source must be a file."));
-    }
+    let source = upload_source(&a)?;
     let path = phone_path(&a.path, false)?;
     let started = ctx.node()?.storage_upload(ctx.device()?, path.clone(), source).await?;
     Ok(json!({
@@ -539,12 +581,7 @@ handler!(pc_wake, DeviceOnly, |ctx, _a| {
 });
 
 handler!(pc_audio_set, PcAudioArgs, |ctx, a| {
-    if a.volume.is_none() && a.muted.is_none() {
-        return Err(ActionError::invalid("Give volume, muted or both."));
-    }
-    if a.volume.is_some_and(|v| v > 100) {
-        return Err(ActionError::invalid("volume is 0 to 100."));
-    }
+    check_audio(&a)?;
     ctx.node()?.set_pc_audio(ctx.device()?, a.volume, a.muted).await?;
     Ok(ok())
 });
@@ -705,7 +742,9 @@ handler!(transfer_accept, TransferIdArgs, |ctx, a| {
             "This agent is limited to specific paired devices.",
         ));
     }
-    ctx.node()?.accept_transfer(&a.id);
+    if !ctx.node()?.accept_transfer(&a.id) {
+        return Err(ActionError::new(Code::NotFound, "No transfer with that id is waiting to be accepted."));
+    }
     Ok(ok())
 });
 
@@ -758,15 +797,17 @@ handler!(events_wait, EventsArgs, |ctx, a| {
     let keep = |e: &Event| {
         a.kinds.as_ref().is_none_or(|k| k.iter().any(|k| k == e.kind))
             && ctx.holds(Grant::new(e.scope, Access::Read))
-            && e.device.is_none_or(|d| ctx.may_see(d, e.scope))
+            && e.device.is_none_or(|d| {
+                // LocalSend senders aren't paired, and transfer.accept says to look here for them.
+                if e.scope == Scope::Files { may_see_transfer(&ctx, d) } else { ctx.may_see(d, e.scope) }
+            })
             && notification_event_allowed(&ctx, e)
     };
-    let (found, missed) = log.wait(since, wait, limit(a.limit) as usize, keep).await;
-    let next = found.last().map(|e| e.seq).unwrap_or(since);
+    let found = log.wait(since, wait, limit(a.limit) as usize, keep).await;
     Ok(json!({
-        "events": found.iter().map(|e| event_json(e, ctx.show_codes)).collect::<Vec<_>>(),
-        "next_since": next,
-        "missed_some": missed,
+        "events": found.events.iter().map(|e| event_json(e, ctx.show_codes)).collect::<Vec<_>>(),
+        "next_since": found.next,
+        "missed_some": found.missed,
         "_untrusted": ["events[].data"],
     }))
 });
@@ -819,6 +860,15 @@ fn notification_event_allowed(ctx: &Ctx, e: &Event) -> bool {
 fn event_json(e: &Event, show_codes: bool) -> Value {
     let mut data = e.data.clone();
     clean_event_value(&mut data, None, show_codes);
+    // A code that only the title and the text together give away.
+    if e.kind == "notification.posted"
+        && let Some(map) = data.as_object_mut()
+    {
+        let part = |key: &str| e.data.get(key).and_then(Value::as_str).map(|t| (t, 500));
+        let (title, body, _) = clean_notification(part("title"), part("body"), &[], show_codes);
+        map.insert("title".into(), json!(title));
+        map.insert("body".into(), json!(body));
+    }
     json!({ "seq": e.seq, "time": e.ts, "kind": e.kind, "device": e.device.map(|d| d.to_string()), "data": data })
 }
 

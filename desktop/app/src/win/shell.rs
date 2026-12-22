@@ -226,13 +226,16 @@ fn lock_turned_off(user: Option<u32>, machine: Option<u32>) -> bool {
     user.is_some_and(|v| v != 0) || machine.is_some_and(|v| v != 0)
 }
 
+/// Windows' own programs' folder.
+fn system32() -> std::path::PathBuf {
+    super::admin_folder::windows_dir().unwrap_or_else(|| "C:\\Windows".into()).join("System32")
+}
+
 /// `LockWorkStation` from a new process on the interactive desktop.
 fn lock_in_own_process() -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let system =
-        std::env::var_os("SystemRoot").map_or_else(|| "C:\\Windows".into(), std::path::PathBuf::from);
-    match std::process::Command::new(system.join("System32").join("rundll32.exe"))
+    match std::process::Command::new(system32().join("rundll32.exe"))
         .arg("user32.dll,LockWorkStation")
         .creation_flags(CREATE_NO_WINDOW)
         .status()
@@ -313,9 +316,7 @@ pub fn restart() -> Result<(), String> {
 fn request_shutdown(action: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let system =
-        std::env::var_os("SystemRoot").map_or_else(|| "C:\\Windows".into(), std::path::PathBuf::from);
-    std::process::Command::new(system.join("System32").join("shutdown.exe"))
+    std::process::Command::new(system32().join("shutdown.exe"))
         .args([action, "/t", "0"])
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
@@ -351,11 +352,30 @@ pub fn launch_app(path: &std::path::Path) -> Result<(), String> {
     if result.0 as isize > 32 { Ok(()) } else { Err(format!("ShellExecute returned {}", result.0 as isize)) }
 }
 
+/// `path` as Explorer's command line takes it: in quotes, as it reads a comma
+/// as the start of an option, and with no backslash before the closing one.
+fn explorer_folder(path: &std::path::Path) -> std::ffi::OsString {
+    let text = path.as_os_str().to_string_lossy();
+    // A drive's root keeps its backslash: `D:` alone is another folder.
+    if path.parent().is_none() {
+        return path.into();
+    }
+    let mut quoted = std::ffi::OsString::from("\"");
+    if text.ends_with(['\\', '/']) {
+        quoted.push(text.trim_end_matches(['\\', '/']));
+    } else {
+        quoted.push(path);
+    }
+    quoted.push("\"");
+    quoted
+}
+
 /// Opens a directory in File Explorer.
 pub fn open_folder(path: &std::path::Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
     let windows = super::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
     std::process::Command::new(windows.join("explorer.exe"))
-        .arg(path)
+        .raw_arg(explorer_folder(path))
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -423,6 +443,14 @@ pub fn run_command(command: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folders_reach_explorer_whole() {
+        let argument = |path: &str| explorer_folder(std::path::Path::new(path)).into_string().unwrap();
+        assert_eq!(argument(r"D:\Photos,2024"), r#""D:\Photos,2024""#);
+        assert_eq!(argument(r"D:\My photos\"), r#""D:\My photos""#);
+        assert_eq!(argument(r"D:\"), r"D:\");
+    }
 
     #[test]
     fn url_scheme_registration_distinguishes_registered_and_unregistered_schemes() {

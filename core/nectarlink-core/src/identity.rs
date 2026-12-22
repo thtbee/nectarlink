@@ -105,18 +105,41 @@ fn encode(key: &SecretKey, protector: &dyn KeyProtector) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Moves a device key that can't be opened out of the way (it's kept, under
+/// a new name, never deleted), so the next start makes a new one. This device is
+/// a new one to every peer then: each has to pair again. What was sealed with
+/// the old key or belongs to it goes too: copied text, links and pictures
+/// waiting to be sent, and unlocking with a phone. Only while no
+/// [`crate::Node`] runs on `data_dir`.
+pub fn set_device_key_aside(data_dir: &Path) -> Result<()> {
+    let path = data_dir.join(FILE_NAME);
+    let now = crate::now_unix();
+    let aside = (0..)
+        .map(|n| data_dir.join(format!("identity-{}.old", now + n)))
+        .find(|aside| fs::symlink_metadata(aside).is_err())
+        .ok_or_else(|| Error::Internal("no name left for the old key".into()))?;
+    match fs::rename(&path, &aside) {
+        Ok(()) => tracing::info!("set the device key aside"),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    if let Err(e) = crate::store::Store::open(data_dir).and_then(|store| store.forget_device_key()) {
+        tracing::warn!(error = %e, "can't clear what the old device key sealed");
+    }
+    Ok(())
+}
+
 fn decode(bytes: &[u8], protector: &dyn KeyProtector) -> Result<SecretKey> {
-    let corrupt = || Error::Storage("the device key file is corrupt".into());
+    let corrupt = || Error::DeviceKey("the file is corrupt".into());
     let rest = bytes.strip_prefix(MAGIC.as_slice()).ok_or_else(corrupt)?;
     let (&method, sealed) = rest.split_first().ok_or_else(corrupt)?;
     if method != protector.id() {
-        return Err(Error::Storage(format!(
-            "the device key is protected with method {method}, but this build uses {}",
+        return Err(Error::DeviceKey(format!(
+            "it's protected with method {method}, but this build uses {}",
             protector.id()
         )));
     }
-    let plain =
-        protector.unprotect(sealed).map_err(|e| Error::Storage(format!("cannot unlock device key: {e}")))?;
+    let plain = protector.unprotect(sealed).map_err(|e| Error::DeviceKey(e.to_string()))?;
     let bytes: [u8; 32] = plain.as_slice().try_into().map_err(|_| corrupt())?;
     Ok(SecretKey::from_bytes(&bytes))
 }
@@ -763,20 +786,61 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let key = SecretKey::generate();
         write_atomically(&dir.path().join(FILE_NAME), &encode(&key, &PlainKeyProtector).unwrap()).unwrap();
-        assert!(matches!(load_or_create(dir.path(), &TestProtector), Err(Error::Storage(_))));
+        assert!(matches!(load_or_create(dir.path(), &TestProtector), Err(Error::DeviceKey(_))));
+    }
+
+    /// Stands in for a system that can't open what it sealed before, as
+    /// Windows after a password reset.
+    struct RefusingProtector;
+
+    impl KeyProtector for RefusingProtector {
+        fn id(&self) -> u8 {
+            TestProtector.id()
+        }
+        fn protect(&self, plaintext: &[u8]) -> io::Result<Vec<u8>> {
+            TestProtector.protect(plaintext)
+        }
+        fn unprotect(&self, _ciphertext: &[u8]) -> io::Result<Vec<u8>> {
+            Err(io::Error::other("refused"))
+        }
+    }
+
+    #[test]
+    fn a_key_the_system_cant_open_is_kept_until_its_set_aside() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = load_or_create(dir.path(), &TestProtector).unwrap();
+        let sealed = fs::read(dir.path().join(FILE_NAME)).unwrap();
+        for _ in 0..2 {
+            assert!(matches!(load_or_create(dir.path(), &RefusingProtector), Err(Error::DeviceKey(_))));
+        }
+        assert_eq!(fs::read(dir.path().join(FILE_NAME)).unwrap(), sealed, "refusing changes nothing");
+
+        set_device_key_aside(dir.path()).unwrap();
+        let new = load_or_create(dir.path(), &TestProtector).unwrap();
+        assert_ne!(new.public(), old.public());
+        // A second time keeps both old ones.
+        set_device_key_aside(dir.path()).unwrap();
+        let kept: Vec<Vec<u8>> = fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".old"))
+            .map(|e| fs::read(e.path()).unwrap())
+            .collect();
+        assert_eq!(kept.len(), 2);
+        assert!(kept.contains(&sealed));
     }
 
     #[test]
     fn rejects_corrupt_and_mismatched_files() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join(FILE_NAME), b"garbage").unwrap();
-        assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::Storage(_))));
+        assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::DeviceKey(_))));
 
         let mut wrong_method = MAGIC.to_vec();
         wrong_method.push(42);
         wrong_method.extend_from_slice(&[0; 32]);
         fs::write(dir.path().join(FILE_NAME), wrong_method).unwrap();
-        assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::Storage(_))));
+        assert!(matches!(load_or_create(dir.path(), &PlainKeyProtector), Err(Error::DeviceKey(_))));
     }
 
     #[test]

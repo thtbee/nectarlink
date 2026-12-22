@@ -122,14 +122,19 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
 /// Formats the tray tooltip summary for a single connected phone: battery level,
 /// charging status, and optional Wi-Fi / cellular signal bars.
 pub(crate) fn format_tray_device_summary(name: &str, b: &nectarlink_core::Battery) -> String {
-    let charging = if b.charging { ", charging" } else { "" };
-    let mut parts = vec![format!("{name} · {}%{charging}", b.level)];
+    let mut parts = vec![if b.charging {
+        tr!("App", "%1 · %2%, charging", name, b.level)
+    } else {
+        format!("{name} · {}%", b.level)
+    }];
     if let Some(w) = b.wifi_bars {
         parts.push(tr!("App", "Wi-Fi %1/4", w));
     }
     if let Some(c) = b.cell_bars {
-        let label = b.cell_type.as_deref().filter(|s| !s.is_empty()).unwrap_or("Cell");
-        parts.push(format!("{label} {c}/4"));
+        parts.push(match b.cell_type.as_deref().filter(|s| !s.is_empty()) {
+            Some(kind) => format!("{kind} {c}/4"),
+            None => tr!("App", "Mobile signal %1/4", c),
+        });
     }
     parts.join(" · ")
 }
@@ -344,9 +349,15 @@ pub(super) fn screen_phone(current_device_idx: i32) -> Option<DeviceId> {
 }
 
 /// With one phone connected, the tray shows its battery and signal strength.
-pub(super) fn tray_battery(connected: &[&crate::state::DeviceView]) -> Option<String> {
+pub(super) fn tray_battery(
+    s: &crate::state::AppState,
+    connected: &[&crate::state::DeviceView],
+) -> Option<String> {
     match connected {
-        [one] => one.battery.as_ref().map(|b| format_tray_device_summary(&one.info.name, b)),
+        [one] => one.battery.as_ref().map(|b| {
+            let name = s.name_of(&one.id).unwrap_or_else(|| one.info.name.clone());
+            format_tray_device_summary(&name, b)
+        }),
         _ => None,
     }
 }

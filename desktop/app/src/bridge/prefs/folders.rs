@@ -57,13 +57,3 @@ pub(super) fn folder_unwritable(what: &str) {
         "Files can't be saved in that folder. Choose another one."
     ));
 }
-
-pub(super) fn picked_folder(url: &QString, what: &str) -> Option<PathBuf> {
-    let path = local_folder(url, what)?;
-    if !crate::settings::folder_is_writable(&path) {
-        folder_unwritable(what);
-        return None;
-    }
-    tracing::info!(what, "a new folder was picked");
-    Some(path)
-}

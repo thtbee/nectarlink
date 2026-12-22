@@ -161,7 +161,7 @@ fn detect_linux_install_kind() -> LinuxInstallKind {
     let resolved_str = resolved.as_ref().map(|p| p.to_string_lossy());
     let pacman_owned = resolved.as_deref().is_some_and(pacman_owns);
     classify_linux_install(
-        std::env::var_os("APPIMAGE").is_some(),
+        crate::platform::appimage::own().is_some(),
         resolved_str.as_deref(),
         Path::new("/var/lib/dpkg/info/nectarlink.list").is_file(),
         rpm_installed(),

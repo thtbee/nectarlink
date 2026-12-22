@@ -265,7 +265,7 @@ fn overlapped(
 
 /// Check visibility without taking the only pipe instance from a request.
 pub fn server_present() -> bool {
-    let Ok((name, _, _)) = session_pipe() else { return false };
+    let Ok(name) = account().and_then(|account| session_pipe(&account)) else { return false };
     // SAFETY: `name` outlives the call.
     unsafe { WaitNamedPipeW(&name, 1) }.as_bool()
         || open_failure(windows::core::Error::from_thread().code()) == AskError::Busy
@@ -300,18 +300,26 @@ fn instance(user: &str, session: u32) -> Option<u128> {
 /// returned password is UTF-8: wipe it after use.
 pub fn ask(user: &str, from_phone: bool) -> Result<(Status, Vec<u8>), AskError> {
     let request = if from_phone { wire::phone_request(user) } else { wire::request(user) };
-    exchange(&request.ok_or(AskError::Broken)?, wire::ANSWER_TIMEOUT_MS, 2_000)
+    exchange(&account()?, &request.ok_or(AskError::Broken)?, wire::ANSWER_TIMEOUT_MS, 2_000)
 }
 
-pub fn phone_request_waiting() -> Result<bool, AskError> {
-    exchange(wire::PEEK_PHONE_REQUEST, 500, 20).map(|(status, mut body)| {
+/// Whether a phone asks to unlock. Asked about three times a second, so the
+/// caller looks up the `account` once: on a work PC away from its domain that
+/// can be slow.
+pub fn phone_request_waiting(account: &Account) -> Result<bool, AskError> {
+    exchange(account, wire::PEEK_PHONE_REQUEST, 500, 20).map(|(status, mut body)| {
         wire::wipe(&mut body);
         status == Status::Ready
     })
 }
 
-fn exchange(request: &[u8], timeout: u32, connect_timeout: u32) -> Result<(Status, Vec<u8>), AskError> {
-    let pipe = connect(connect_timeout)?;
+fn exchange(
+    account: &Account,
+    request: &[u8],
+    timeout: u32,
+    connect_timeout: u32,
+) -> Result<(Status, Vec<u8>), AskError> {
+    let pipe = connect(account, connect_timeout)?;
     // SAFETY (both closures): `request` and `answer` outlive the operations,
     // which `overlapped` waits for (or cancels and waits for) before returning.
     overlapped(pipe.0, timeout.min(5_000), |ov| unsafe { WriteFile(pipe.0, Some(request), None, Some(ov)) })?;
@@ -330,26 +338,45 @@ fn exchange(request: &[u8], timeout: u32, connect_timeout: u32) -> Result<(Statu
 /// the phone, so it stops offering one that no longer works.
 pub fn tell_rejected(user: &str) -> Result<(), AskError> {
     let notice = wire::rejected(user).ok_or(AskError::Broken)?;
-    let pipe = connect(2_000)?;
+    let pipe = connect(&account()?, 2_000)?;
     // SAFETY: `notice` outlives the operation, which `overlapped` waits for.
     overlapped(pipe.0, 5_000, |ov| unsafe { WriteFile(pipe.0, Some(&notice), None, Some(ov)) })?;
     Ok(())
 }
 
-fn session_pipe() -> Result<(HSTRING, u32, String), AskError> {
+/// This session, and the account signed in to it.
+#[derive(Clone)]
+pub struct Account {
+    session: u32,
+    user: String,
+}
+
+/// Never prints whose account it is.
+impl std::fmt::Debug for Account {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Account")
+    }
+}
+
+pub fn account() -> Result<Account, AskError> {
     let mut session = 0u32;
     // SAFETY: valid out pointer.
     unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) }
         .map_err(|_| AskError::Unchecked("this session"))?;
     let user = crate::session::signed_in_sid().ok_or(AskError::Unchecked("who is signed in"))?;
-    let instance = instance(&user, session).ok_or(AskError::NotRunning)?;
-    Ok((HSTRING::from(wire::pipe_name(session, instance)), session, user))
+    Ok(Account { session, user })
+}
+
+/// The pipe `account`'s NectarLink serves now: another one after it restarts.
+fn session_pipe(account: &Account) -> Result<HSTRING, AskError> {
+    let instance = instance(&account.user, account.session).ok_or(AskError::NotRunning)?;
+    Ok(HSTRING::from(wire::pipe_name(account.session, instance)))
 }
 
 /// Opens this session's unlock pipe, served by the NectarLink installed next to
 /// this DLL and nothing else. Waits at most about `wait` ms for it to be free.
-fn connect(wait: u32) -> Result<Handle, AskError> {
-    let (name, session, user) = session_pipe()?;
+fn connect(account: &Account, wait: u32) -> Result<Handle, AskError> {
+    let name = session_pipe(account)?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(u64::from(wait));
     // The pipe has one instance, which the lock screen's own check for a request
     // from the phone also uses: another client can take it between the wait
@@ -388,7 +415,7 @@ fn connect(wait: u32) -> Result<Handle, AskError> {
     // SAFETY: `pipe` is a connected pipe client handle.
     unsafe { GetNamedPipeServerProcessId(pipe.0, &mut server) }
         .map_err(|_| AskError::Unchecked("the pipe's server"))?;
-    trusted_server(server, session, &user).map_err(AskError::Untrusted)?;
+    trusted_server(server, account.session, &account.user).map_err(AskError::Untrusted)?;
     let mode = PIPE_READMODE_MESSAGE;
     // SAFETY: `pipe` is valid; `mode` outlives the call.
     unsafe { SetNamedPipeHandleState(pipe.0, Some(&mode), None, None) }.map_err(|_| AskError::Broken)?;

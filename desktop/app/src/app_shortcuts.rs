@@ -90,14 +90,36 @@ fn runs_task(text: &str, task: &str) -> bool {
     text.split_whitespace().any(|word| word.trim_matches('"') == task)
 }
 
-/// Adds the shortcut for `pkg` (shown as `label`) on `device`; where it went.
-pub fn add(data_dir: &Path, device: DeviceId, pkg: &str, label: &str) -> Result<PathBuf, String> {
+/// Where a shortcut called `stem` can go in `dir`: that name, else the one with
+/// the phone's name too, else that one numbered. Never over a file that isn't
+/// this shortcut (`own`), such as the PC's own app of the same name.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn free_path(dir: &Path, stem: &str, phone: &str, own: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let with_phone = format!("{stem} ({phone})");
+    let numbered = (2..100).map(|n| format!("{with_phone} {n}"));
+    [stem.to_owned(), with_phone.clone()]
+        .into_iter()
+        .chain(numbered)
+        .map(|name| dir.join(format!("{name}.lnk")))
+        .find(|path| std::fs::symlink_metadata(path).is_err() || own(path))
+}
+
+/// Adds the shortcut for `pkg` (shown as `label`) on `device`, which the user
+/// knows as `phone`; where it went.
+pub fn add(
+    data_dir: &Path,
+    device: DeviceId,
+    phone: &str,
+    pkg: &str,
+    label: &str,
+) -> Result<PathBuf, String> {
     if !nectarlink_core::is_app_key(pkg) {
         return Err("not an app".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let icon = crate::icons::existing(data_dir, pkg);
-    imp::add(data_dir, &exe, &task(&device, pkg), pkg, label, icon.as_deref())
+    let phone = file_stem(phone, "phone");
+    imp::add(data_dir, &exe, &task(&device, pkg), &phone, pkg, label, icon.as_deref())
 }
 
 #[cfg(windows)]
@@ -110,12 +132,15 @@ mod imp {
         data_dir: &Path,
         exe: &Path,
         task: &str,
+        phone: &str,
         pkg: &str,
         label: &str,
         icon: Option<&Path>,
     ) -> Result<PathBuf, String> {
         let desktop = shortcut::desktop_dir().ok_or("no desktop folder")?;
-        let path = desktop.join(format!("{}.lnk", super::file_stem(label, pkg)));
+        let own = |path: &Path| runs(path, task);
+        let path = super::free_path(&desktop, &super::file_stem(label, pkg), phone, own)
+            .ok_or("no free name for the shortcut")?;
         let ico = icon.and_then(|png| write_ico(data_dir, pkg, png).ok());
         let link = Shortcut {
             target: exe.to_path_buf(),
@@ -138,8 +163,13 @@ mod imp {
             .flatten()
             .map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("lnk")))
-            .filter(|p| shortcut::arguments(p).is_some_and(|args| super::runs_task(&args, task)))
+            .filter(|p| runs(p, task))
             .collect()
+    }
+
+    /// Whether the shortcut at `path` runs `task`.
+    pub fn runs(path: &Path, task: &str) -> bool {
+        shortcut::arguments(path).is_some_and(|args| super::runs_task(&args, task))
     }
 
     /// The `.ico` for `png`, written only when it's missing or older than
@@ -175,13 +205,16 @@ mod imp {
         _data_dir: &Path,
         exe: &Path,
         task: &str,
+        phone: &str,
         pkg: &str,
         label: &str,
         icon: Option<&Path>,
     ) -> Result<PathBuf, String> {
         let apps = dirs::data_dir().ok_or("no XDG data directory")?.join("applications");
         std::fs::create_dir_all(&apps).map_err(|e| e.to_string())?;
-        let path = apps.join(format!("nectarlink-app-{pkg}.desktop"));
+        let (path, only) = place(&apps, task, pkg);
+        // Two phones with the same app: the menu says whose is whose.
+        let label = &if only { label.to_owned() } else { format!("{label} ({phone})") };
         let launcher = crate::platform::autostart::launcher(exe);
         let exec = crate::platform::autostart::escape_desktop_exec_arg(&launcher.to_string_lossy());
         let program = crate::platform::autostart::try_exec(&launcher);
@@ -199,12 +232,40 @@ mod imp {
     /// The app menu entry for `pkg`, when it opens `task` (this phone's).
     pub fn existing(task: &str, pkg: &str) -> Vec<PathBuf> {
         let Some(apps) = dirs::data_dir().map(|d| d.join("applications")) else { return Vec::new() };
-        let path = apps.join(format!("nectarlink-app-{pkg}.desktop"));
-        let opens_task = std::fs::read_to_string(&path).is_ok_and(|text| {
+        names(&apps, task, pkg).into_iter().filter(|path| opens(path, task)).collect()
+    }
+
+    /// The names an entry can have. The first is from before they said which
+    /// phone they're for, when a second phone's replaced it.
+    fn names(apps: &Path, task: &str, pkg: &str) -> [PathBuf; 2] {
+        let phone = super::parse_task(task).map(|(device, _)| device.to_string()).unwrap_or_default();
+        let tag: String = phone.chars().take(8).collect();
+        [
+            apps.join(format!("nectarlink-app-{pkg}.desktop")),
+            apps.join(format!("nectarlink-app-{pkg}-{tag}.desktop")),
+        ]
+    }
+
+    /// Where the entry for `task` goes, and whether no other phone has one for
+    /// this app.
+    pub(super) fn place(apps: &Path, task: &str, pkg: &str) -> (PathBuf, bool) {
+        let [old, new] = names(apps, task, pkg);
+        let path = if opens(&old, task) { old } else { new };
+        let prefix = format!("nectarlink-app-{pkg}");
+        let others = std::fs::read_dir(apps).into_iter().flatten().flatten().any(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let same_app =
+                name.strip_prefix(&prefix).is_some_and(|rest| rest == ".desktop" || rest.starts_with('-'));
+            same_app && entry.path() != path
+        });
+        (path, !others)
+    }
+
+    fn opens(path: &Path, task: &str) -> bool {
+        std::fs::read_to_string(path).is_ok_and(|text| {
             text.lines()
                 .any(|line| line.strip_prefix("Exec=").is_some_and(|exec| super::runs_task(exec, task)))
-        });
-        if opens_task { vec![path] } else { Vec::new() }
+        })
     }
 }
 
@@ -212,7 +273,15 @@ mod imp {
 mod imp {
     use std::path::{Path, PathBuf};
 
-    pub fn add(_: &Path, _: &Path, _: &str, _: &str, _: &str, _: Option<&Path>) -> Result<PathBuf, String> {
+    pub fn add(
+        _: &Path,
+        _: &Path,
+        _: &str,
+        _: &str,
+        _: &str,
+        _: &str,
+        _: Option<&Path>,
+    ) -> Result<PathBuf, String> {
         Err("not on this system".into())
     }
 
@@ -274,6 +343,43 @@ mod tests {
             !runs_task(&format!("--task {}", task(&DeviceId([8; 32]), "com.example.app")), &t),
             "another phone"
         );
+    }
+
+    #[test]
+    fn a_shortcut_never_goes_over_one_that_isnt_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| dir.path().join(name);
+        let place = |own: &str| {
+            let own = at(own);
+            free_path(dir.path(), "Spotify", "Pixel 9", |path| path == own).unwrap()
+        };
+        assert_eq!(place(""), at("Spotify.lnk"));
+        std::fs::write(at("Spotify.lnk"), "the PC's own").unwrap();
+        assert_eq!(place(""), at("Spotify (Pixel 9).lnk"));
+        assert_eq!(place("Spotify.lnk"), at("Spotify.lnk"), "its own is written again");
+        std::fs::write(at("Spotify (Pixel 9).lnk"), "another").unwrap();
+        assert_eq!(place(""), at("Spotify (Pixel 9) 2.lnk"));
+        assert_eq!(std::fs::read(at("Spotify.lnk")).unwrap(), b"the PC's own");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn two_phones_keep_their_own_entry_for_the_same_app() {
+        let apps = tempfile::tempdir().unwrap();
+        let (one, two) = (task(&DeviceId([7; 32]), "com.spotify"), task(&DeviceId([8; 32]), "com.spotify"));
+        let write = |path: &Path, task: &str| std::fs::write(path, format!("Exec=\"nl\" --task {task}\n"));
+        let (first, only) = imp::place(apps.path(), &one, "com.spotify");
+        assert!(only);
+        write(&first, &one).unwrap();
+        let (second, only) = imp::place(apps.path(), &two, "com.spotify");
+        assert_ne!(second, first);
+        assert!(!only);
+        // One from before entries said whose they are is found and kept.
+        std::fs::remove_file(&first).unwrap();
+        let old = apps.path().join("nectarlink-app-com.spotify.desktop");
+        write(&old, &one).unwrap();
+        assert_eq!(imp::place(apps.path(), &one, "com.spotify").0, old);
+        assert_ne!(imp::place(apps.path(), &two, "com.spotify").0, old);
     }
 
     #[test]

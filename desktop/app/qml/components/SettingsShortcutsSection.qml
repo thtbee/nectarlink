@@ -284,7 +284,7 @@ SettingsSection {
                             width: parent.width
                             iconPath: Icons.bolt
                             title: page.formatTrigger(autoRuleDelegate.rule.trigger) + " → " + page.formatAction(autoRuleDelegate.rule.actionKind)
-                            description: autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
+                            description: autoRuleDelegate.rule.actionKind === "deck_tile" ? ruleEditor.tileName(autoRuleDelegate.rule.actionArg) : autoRuleDelegate.rule.actionArg && autoRuleDelegate.rule.actionArg.length > 0
                                 ? autoRuleDelegate.rule.actionArg
                                 : ""
                             reason: page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
@@ -314,8 +314,15 @@ SettingsSection {
                             width: parent.width
                             rule: autoRuleDelegate.rule
                             devices: settingsLogic.devices
+                            onPicked: (device) => Preferences.setAutomationRuleDevice(autoRuleDelegate.rule.id, device)
                         }
                     }
+                }
+                AutomationRuleEditor {
+                    id: ruleEditor
+                    width: parent.width
+                    settingsPage: page
+                    devices: settingsLogic.devices
                 }
             }
         }

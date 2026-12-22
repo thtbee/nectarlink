@@ -30,7 +30,6 @@ fn action_json(a: &ActionDef) -> Value {
         "readOnlyHint": a.read_only_hint(),
         "destructiveHint": a.destructive_hint(),
         "input": (a.input)(),
-        "output": (a.output)(),
     })
 }
 

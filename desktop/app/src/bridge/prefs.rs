@@ -585,6 +585,9 @@ pub mod qobject {
             action: &QString,
             param: &QString,
         );
+        /// Adds the automation rule Settings' editor made, as JSON.
+        #[qinvokable]
+        fn save_automation_rule(self: Pin<&mut Preferences>, rule: &QString);
         /// Removes an automation rule by ID.
         #[qinvokable]
         fn remove_automation_rule(self: Pin<&mut Preferences>, rule_id: &QString);
@@ -957,6 +960,8 @@ pub struct PreferencesRust {
     ring_sound_missing: bool,
     received_folder: QString,
     received_pick: u64,
+    /// The same for the recordings folder.
+    recordings_pick: u64,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
     timeline_retention_days: i32,
@@ -1134,7 +1139,9 @@ impl qobject::Preferences {
         if *self.stream_pc_audio_to_phone() != on {
             self.as_mut().set_stream_pc_audio_to_phone(on);
         }
-        let disk = Settings::load(&core_host::host().data_dir);
+        // With the changes still on their way to the file: one the user just
+        // made here must not be set back to what the file says.
+        let disk = crate::settings::planned(&core_host::host().data_dir);
         let disk_theme = QString::from(disk.theme.name());
         let disk_mode = QString::from(match disk.color_mode {
             ColorMode::System => "system",
@@ -1182,6 +1189,14 @@ impl qobject::Preferences {
         );
         if *self.folder_sync_rules_json() != rules {
             self.as_mut().set_folder_sync_rules_json(rules);
+            self.as_mut().save();
+        }
+        // And an automation rule's.
+        let rules = QString::from(
+            &serde_json::to_string(&crate::settings::automation_rules()).unwrap_or_else(|_| "[]".into()),
+        );
+        if *self.automation_rules_json() != rules {
+            self.as_mut().set_automation_rules_json(rules);
             self.as_mut().save();
         }
         // Only read: writing this snapshot back could undo a save that came
@@ -1349,7 +1364,15 @@ impl qobject::Preferences {
         let port = u16::try_from(port).ok().filter(|&p| p >= 1024).unwrap_or(current_port);
         let protected = if replace_password {
             let password = String::from(password);
-            if password.is_empty() { None } else { crate::settings::protect_obs_password(&password) }
+            if password.is_empty() {
+                None
+            } else if let Some(sealed) = crate::settings::protect_obs_password(&password) {
+                Some(sealed)
+            } else {
+                // The one from before stays: better than none, without a word.
+                crate::bridge::app::show_message(tr!("Prefs", "Couldn't save the password."));
+                current_password
+            }
         } else {
             current_password
         };
@@ -1671,14 +1694,30 @@ impl qobject::Preferences {
     }
 
     pub fn choose_recordings_folder(mut self: Pin<&mut Self>, url: &QString) {
-        let Some(path) = picked_folder(url, "recordings") else {
+        let pick = self.recordings_pick.wrapping_add(1);
+        self.as_mut().rust_mut().recordings_pick = pick;
+        let Some(path) = local_folder(url, "recordings") else {
             return;
         };
-        self.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
-        self.as_mut().set_recordings_folder(QString::from(&path.to_string_lossy().into_owned()));
-        self.as_mut().set_recordings_folder_is_default(false);
-        crate::recordings::set_folder(Some(path));
-        self.save();
+        let qt = self.qt_thread();
+        // Tries a file in it, which on a network drive can take seconds.
+        nectarlink_core::threads::spawn("recordings-folder", move || {
+            let writable = crate::settings::folder_is_writable(&path);
+            let _ = qt.queue(move |mut p| {
+                if p.recordings_pick != pick {
+                    return;
+                }
+                if !writable {
+                    folder_unwritable("recordings");
+                    return;
+                }
+                p.as_mut().rust_mut().custom_recordings_folder = Some(path.clone());
+                p.as_mut().set_recordings_folder(QString::from(&path.to_string_lossy().into_owned()));
+                p.as_mut().set_recordings_folder_is_default(false);
+                crate::recordings::set_folder(Some(path));
+                p.save();
+            });
+        });
     }
 
     pub fn choose_received_folder(mut self: Pin<&mut Self>, url: &QString) {
@@ -1726,6 +1765,8 @@ impl qobject::Preferences {
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
         let default = crate::recordings::default_folder();
+        let pick = self.recordings_pick.wrapping_add(1);
+        self.as_mut().rust_mut().recordings_pick = pick;
         self.as_mut().rust_mut().custom_recordings_folder = None;
         self.as_mut().set_recordings_folder(QString::from(&default.to_string_lossy().into_owned()));
         self.as_mut().set_recordings_folder_is_default(true);
@@ -1959,6 +2000,19 @@ impl qobject::Preferences {
                 device: None,
             });
         }
+        let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
+        crate::settings::set_automation_rules(rules);
+        self.as_mut().set_automation_rules_json(QString::from(&json));
+        self.save();
+    }
+
+    pub fn save_automation_rule(mut self: Pin<&mut Self>, rule: &QString) {
+        let mut rules = crate::settings::automation_rules();
+        let id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
+        let Some(rule) = crate::automations::rule_from_editor(&String::from(rule), id) else {
+            return;
+        };
+        rules.push(rule);
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));

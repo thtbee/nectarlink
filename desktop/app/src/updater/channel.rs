@@ -99,7 +99,7 @@ impl MachineAuto {
     /// lifted by another account, so nothing installs by itself.
     pub(super) fn refusal(self) -> Option<&'static str> {
         if !self.trusted {
-            Some("the place for each account's choice isn't set up; not installing by itself")
+            Some("the place for each account's choice isn't set up; updates wait for an administrator")
         } else if self.someone_off || self.legacy == Some(false) {
             Some("automatic updates are off on this PC")
         } else {
@@ -132,6 +132,19 @@ pub(super) fn machine_auto() -> MachineAuto {
 /// Whether the update task would install now.
 pub(super) fn task_may_install() -> bool {
     machine_auto().task_installs()
+}
+
+/// Whether updates don't install by themselves because another account on
+/// this PC turned that off.
+pub fn off_for_another_account() -> bool {
+    #[cfg(windows)]
+    {
+        crate::platform::update_off::another_account_off()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
 }
 
 /// Records this account's choice for the update task: its own "off" marker,

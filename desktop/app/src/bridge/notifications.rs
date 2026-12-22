@@ -9,7 +9,7 @@ use std::{
 };
 
 use cxx_qt::{CxxQtType, Threading};
-use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant};
+use cxx_qt_lib::{QByteArray, QHash, QHashPair_i32_QByteArray, QModelIndex, QString, QVariant};
 use nectarlink_core::DeviceId;
 
 use super::{Edit, diff};
@@ -796,9 +796,12 @@ impl qobject::NotificationModel {
                     }
                 }
                 Edit::Change(row) => {
+                    let (old, now) = (&self.rows[row], &new[row]);
+                    let roles =
+                        super::changed_roles(ROLES, USER_ROLE, |r| (role_value(old, r), role_value(now, r)));
                     self.as_mut().rust_mut().rows[row] = new[row].clone();
                     let index = self.index(row as i32, 0, &root);
-                    self.as_mut().data_changed(&index, &index, &QList::default());
+                    self.as_mut().data_changed(&index, &index, &roles);
                 }
             }
         }

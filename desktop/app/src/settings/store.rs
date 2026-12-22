@@ -618,6 +618,19 @@ pub fn saved(dir: &Path) -> std::sync::Arc<Settings> {
     with_store(|store| store.saved(dir))
 }
 
+/// The settings in `dir` as they'll be once every change handed over is saved:
+/// what the Settings page compares itself with. Never reads the file once the
+/// settings were read, so a file that's held, broken or a moment behind can't
+/// undo a choice just made.
+pub fn planned(dir: &Path) -> Settings {
+    let store = current_store();
+    if !store.keeps(dir) {
+        return (*store.saved(dir)).clone();
+    }
+    let writer = store.writer.lock().unwrap_or_else(|e| e.into_inner());
+    store.planned(&writer)
+}
+
 /// The app's settings store.
 static STORE: std::sync::LazyLock<std::sync::Arc<SettingsStore>> =
     std::sync::LazyLock::new(|| std::sync::Arc::new(SettingsStore::new()));

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! `HomeDiscovery`: what Home and the rail show about the phones beyond the
-//! device list: the event-driven Home card summary (unread texts, missed
-//! calls, the latest photo), the rail's badges, Continuity Camera, and the
-//! LocalSend devices nearby.
+//! device list: the rail's badges, Continuity Camera, and the LocalSend devices
+//! nearby. It also keeps the latest photo of the phone Home shows, for the
+//! Shelf.
 //!
-//! QML makes it with the main window, not at startup: the badges, the Home
-//! summary and LocalSend's copy in the hub live in Rust, and the object shows
-//! them once it's there.
+//! QML makes it with the main window, not at startup: the badges and
+//! LocalSend's copy in the hub live in Rust, and the object shows them once
+//! it's there.
 
 use std::{
     pin::Pin,
@@ -18,7 +18,7 @@ use cxx_qt_lib::QString;
 use nectarlink_core::{DeviceId, FeatureState, LinkState};
 
 use super::app::{describe, show_message};
-use crate::{core_host, i18n::tr, state::Changes};
+use crate::{core_host, state::Changes};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -32,9 +32,6 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qml_singleton]
-        /// Bumped whenever the Home card's summary (unread messages, missed calls,
-        /// latest photo) changes for the watched phone.
-        #[qproperty(i32, home_summary_revision)]
         /// What the rail's badges show: texts not read here and missed calls
         /// not looked at (for the phone shown), plus active notifications across
         /// all paired phones.
@@ -77,7 +74,8 @@ pub mod qobject {
         /// Dismisses the missing-window paste confirmation prompt, keeping the image on the clipboard.
         #[qinvokable]
         fn dismiss_continuity_paste(self: &HomeDiscovery);
-        /// Tells the event-driven Home summary which phone the Home page is showing (`""` when hidden).
+        /// Which phone the Home page is showing (`""` when hidden): its latest photo is kept for the
+        /// Shelf, and the command palette starts with it.
         #[qinvokable]
         fn watch_home_summary(self: &HomeDiscovery, device: &QString);
         /// Counts the rail's badges for this phone ("" for none).
@@ -92,9 +90,6 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setNotificationsOpen"]
         fn set_notifications_open(self: &HomeDiscovery, open: bool);
-        /// Glanceable Home summary for `device` as JSON.
-        #[qinvokable]
-        fn home_summary(self: &HomeDiscovery, device: &QString) -> QString;
     }
 
     impl cxx_qt::Threading for HomeDiscovery {}
@@ -103,7 +98,6 @@ pub mod qobject {
 
 #[derive(Default)]
 pub struct HomeDiscoveryRust {
-    home_summary_revision: i32,
     unread_messages_badge: i32,
     missed_calls_badge: i32,
     notifications_badge: i32,
@@ -266,11 +260,6 @@ impl qobject::HomeDiscovery {
     pub fn watch_home_summary(&self, device: &QString) {
         watch_home(super::parse_device(device));
     }
-
-    pub fn home_summary(&self, device: &QString) -> QString {
-        let Some(id) = super::parse_device(device) else { return QString::default() };
-        QString::from(&home_summary_json(id))
-    }
 }
 
 /// The LocalSend devices nearby, as Home's LocalSend card reads them.
@@ -293,55 +282,36 @@ fn localsend_peers_json(peers: Vec<nectarlink_core::LocalSendPeer>) -> String {
     serde_json::Value::Array(entries).to_string()
 }
 
-// ---- Event-driven Home card summary (never polled) ----
+// ---- The latest photo, for the Shelf (never polled) ----
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct HomeDeviceSummary {
-    pub(super) sms_loaded: bool,
-    pub(super) sms_busy: bool,
-    pub(super) unread_messages: u32,
-    pub(super) unread_sender: String,
-    pub(super) calls_loaded: bool,
-    pub(super) calls_busy: bool,
-    pub(super) missed_calls: u32,
-    pub(super) missed_caller: String,
+pub(super) struct PhotoSummary {
     pub(super) photo_loaded: bool,
     pub(super) photo_busy: bool,
+    /// Something changed while the phone was being asked: ask once more.
+    pub(super) photo_again: bool,
     pub(super) photo_id: String,
     pub(super) photo_name: String,
     pub(super) photo_date: i64,
     pub(super) photo_thumb: String,
-    pub(super) photo_is_video: bool,
     pub(super) photo_is_screenshot: bool,
 }
 
 #[derive(Debug, Default)]
 struct HomeSummaryStore {
     watched: Option<DeviceId>,
-    devices: std::collections::HashMap<DeviceId, HomeDeviceSummary>,
+    devices: std::collections::HashMap<DeviceId, PhotoSummary>,
 }
 
 static HOME_SUMMARY: Mutex<Option<HomeSummaryStore>> = Mutex::new(None);
 
-/// The last summary for one device, for owners that only read it.
-pub(super) fn device_summary(dev: &DeviceId) -> Option<HomeDeviceSummary> {
+/// The latest photo known for one device.
+pub(super) fn device_summary(dev: &DeviceId) -> Option<PhotoSummary> {
     home_store(|s| s.devices.get(dev).cloned())
 }
 
 fn home_store<T>(f: impl FnOnce(&mut HomeSummaryStore) -> T) -> T {
     f(HOME_SUMMARY.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
-}
-
-/// The summary of a phone changed: Home reads it again, and the Shelf, which
-/// shows its latest photo, rebuilds while it's open.
-fn bump_home_summary() {
-    if let Some(qt) = home_discovery() {
-        let _ = qt.queue(|mut object| {
-            let rev = object.home_summary_revision.wrapping_add(1);
-            object.as_mut().set_home_summary_revision(rev);
-        });
-    }
-    super::clipboard_overlays::refresh_shelf_items();
 }
 
 /// Lets go of the summaries while the window is closed to the tray.
@@ -364,85 +334,11 @@ pub(super) fn forget_home_layout(device: &str) {
     }
 }
 
-fn home_summary_json(device: DeviceId) -> String {
-    home_store(|s| {
-        let Some(d) = s.devices.get(&device) else { return String::new() };
-        serde_json::json!({
-            "smsReady": d.sms_loaded,
-            "unreadMessages": d.unread_messages,
-            "unreadSender": d.unread_sender,
-            "callsReady": d.calls_loaded,
-            "missedCalls": d.missed_calls,
-            "missedCaller": d.missed_caller,
-            "photoReady": d.photo_loaded,
-            "photoId": d.photo_id,
-            "photoName": d.photo_name,
-            "photoDate": d.photo_date,
-            "photoThumb": d.photo_thumb,
-            "photoIsVideo": d.photo_is_video,
-            "photoIsScreenshot": d.photo_is_screenshot,
-        })
-        .to_string()
-    })
-}
-
 fn watch_home(device: Option<DeviceId>) {
     crate::command_palette::set_preferred_device(device);
     home_store(|s| s.watched = device);
     if let Some(id) = device {
-        refresh_home_if_needed(id, false, false, false);
-    }
-}
-
-pub(crate) fn update_home_sms(device: DeviceId, threads: &[nectarlink_core::SmsThread]) {
-    // What was deleted on this PC doesn't count, nor does what is only unread (bold in the list):
-    // the new texts, which the phone has a notification for, do.
-    let local = crate::messages_local::read(device);
-    let unread_of = |t: &nectarlink_core::SmsThread| {
-        local.counted_of(&t.id, t.date, t.fresh.map_or(t.unread, |f| f.min(t.unread)))
-    };
-    let changed = home_store(|s| {
-        let entry = s.devices.entry(device).or_default();
-        let unread_messages: u32 = threads.iter().map(unread_of).sum();
-        let unread_sender =
-            threads.iter().find(|t| unread_of(t) > 0).map(crate::messages::title_of).unwrap_or_default();
-        let prev = (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone());
-        entry.sms_loaded = true;
-        entry.sms_busy = false;
-        entry.unread_messages = unread_messages;
-        entry.unread_sender = unread_sender;
-        prev != (entry.sms_loaded, entry.unread_messages, entry.unread_sender.clone())
-    });
-    if changed {
-        bump_home_summary();
-    }
-}
-
-pub(crate) fn update_home_calls(device: DeviceId, entries: &[nectarlink_core::CallLogEntry]) {
-    let changed = home_store(|s| {
-        let entry = s.devices.entry(device).or_default();
-        let missed_calls = entries.iter().filter(|e| e.direction == "missed").count() as u32;
-        let missed_caller = entries
-            .iter()
-            .find(|e| e.direction == "missed")
-            .map(|e| {
-                e.name
-                    .clone()
-                    .filter(|n| !n.trim().is_empty())
-                    .or_else(|| Some(e.number.clone()).filter(|n| !n.is_empty()))
-                    // A withheld number comes with no number at all.
-                    .unwrap_or_else(|| tr!("Calls", "Unknown caller"))
-            })
-            .unwrap_or_default();
-        let prev = (entry.calls_loaded, entry.missed_calls, entry.missed_caller.clone());
-        entry.calls_loaded = true;
-        entry.calls_busy = false;
-        entry.missed_calls = missed_calls;
-        entry.missed_caller = missed_caller;
-        prev != (entry.calls_loaded, entry.missed_calls, entry.missed_caller.clone())
-    });
-    if changed {
-        bump_home_summary();
+        refresh_photo(id, false);
     }
 }
 
@@ -455,32 +351,18 @@ pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
             // A new connection reads it all again; another path on the same
             // one only fills in what hasn't loaded yet.
             let news = core_host::link_is_news(device);
-            refresh_home_if_needed(*device, news, news, news);
+            refresh_photo(*device, news);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
             home_store(|s| {
                 if let Some(d) = s.devices.get_mut(device) {
-                    d.sms_busy = false;
-                    d.calls_busy = false;
                     d.photo_busy = false;
+                    d.photo_again = false;
                 }
             });
         }
         NodeEvent::Capabilities(matrix) if watched == Some(matrix.device) => {
-            refresh_home_if_needed(matrix.device, false, false, false);
-        }
-        NodeEvent::SmsChanged { device, .. } if watched == Some(*device) => {
-            refresh_home_if_needed(*device, true, false, false);
-        }
-        NodeEvent::CallLogChanged { device } if watched == Some(*device) => {
-            refresh_home_if_needed(*device, false, true, false);
-        }
-        NodeEvent::Call { device, call } if watched == Some(*device) && call.state == "ended" => {
-            let dev = *device;
-            core_host::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_millis(650)).await;
-                refresh_home_if_needed(dev, false, true, false);
-            });
+            refresh_photo(matrix.device, false);
         }
         NodeEvent::PhotoAdded { device, photo } if watched == Some(*device) || shelf_active => {
             let thumb_url = crate::photos::write_thumb(*device, &photo.id, &photo.thumb)
@@ -493,22 +375,16 @@ pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
             home_store(|s| {
                 let entry = s.devices.entry(*device).or_default();
                 entry.photo_loaded = true;
-                entry.photo_busy = false;
                 entry.photo_id.clone_from(&photo.id);
                 entry.photo_name.clone_from(&photo.name);
                 entry.photo_date = photo.taken;
                 entry.photo_thumb = thumb_url;
-                entry.photo_is_video = photo.id.starts_with("video:");
                 entry.photo_is_screenshot = photo.screenshot;
             });
-            bump_home_summary();
+            super::clipboard_overlays::refresh_shelf_items();
         }
         NodeEvent::PhotosChanged { device } if watched == Some(*device) || shelf_active => {
-            if watched == Some(*device) {
-                refresh_home_if_needed(*device, false, false, true);
-            } else {
-                refresh_shelf_photo_if_needed(*device, true);
-            }
+            refresh_photo(*device, true);
         }
         NodeEvent::DeviceRemoved(device) => {
             home_store(|s| {
@@ -522,9 +398,9 @@ pub(crate) fn on_home_event(event: &nectarlink_core::NodeEvent) {
     }
 }
 
-/// Fetches the phone's latest photo for the Shelf when it isn't known yet
-/// (or `force_photo`).
-pub(super) fn refresh_shelf_photo_if_needed(device: DeviceId, force_photo: bool) {
+/// Fetches the phone's latest photo when it isn't known yet, or when it
+/// `changed`.
+pub(super) fn refresh_photo(device: DeviceId, changed: bool) {
     let (online, photos_avail) = core_host::host().hub.read(|s| {
         let online = s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. }));
         let avail = s.matrices.get(&device).and_then(|m| m.state("files.recent_photos"))
@@ -534,137 +410,83 @@ pub(super) fn refresh_shelf_photo_if_needed(device: DeviceId, force_photo: bool)
     if !online || !photos_avail {
         return;
     }
-    let do_photo = home_store(|s| {
-        let d = s.devices.entry(device).or_default();
-        let should = !d.photo_busy && (force_photo || !d.photo_loaded);
-        if should {
-            d.photo_busy = true;
-        }
-        should
-    });
-    if do_photo {
+    if home_store(|s| s.devices.entry(device).or_default().ask(changed)) {
         spawn_home_photo_fetch(device);
+    }
+}
+
+impl PhotoSummary {
+    /// Whether to ask the phone now. A change while it's being asked is
+    /// remembered: the answer on its way may be from before it.
+    fn ask(&mut self, changed: bool) -> bool {
+        if self.photo_busy {
+            self.photo_again |= changed;
+            return false;
+        }
+        self.photo_busy = changed || !self.photo_loaded;
+        self.photo_busy
+    }
+
+    /// The phone answered, or couldn't. Whether to ask once more.
+    fn answered(&mut self) -> bool {
+        self.photo_busy = false;
+        std::mem::take(&mut self.photo_again)
     }
 }
 
 fn spawn_home_photo_fetch(device: DeviceId) {
-    let Some(node) = core_host::node() else {
-        home_store(|s| {
-            if let Some(d) = s.devices.get_mut(&device) {
-                d.photo_busy = false;
-            }
-        });
-        return;
-    };
+    let node = core_host::node();
     core_host::spawn(async move {
-        let Ok(items) = crate::photos::list(&node, device, None, None, 1).await else {
-            home_store(|s| {
-                if let Some(d) = s.devices.get_mut(&device) {
-                    d.photo_busy = false;
-                }
-            });
-            return;
+        let changed = match &node {
+            Some(node) => fetch_latest_photo(node, device).await,
+            None => false,
         };
-        let Some(item) = items.into_iter().next() else {
-            home_store(|s| {
-                let d = s.devices.entry(device).or_default();
-                d.photo_loaded = true;
-                d.photo_busy = false;
-                d.photo_id.clear();
-                d.photo_name.clear();
-                d.photo_date = 0;
-                d.photo_thumb.clear();
-            });
-            bump_home_summary();
-            return;
-        };
-        let mut disk_path = crate::photos::thumb_path(device, &item.id);
-        if !disk_path.exists()
-            && let Ok(thumbs) = node.photo_thumbs(device, vec![item.id.clone()]).await
-            && let Some(first) = thumbs.into_iter().next()
-            && let Some(saved) = crate::photos::write_thumb(device, &first.id, &first.data)
-        {
-            disk_path = saved;
+        let again = home_store(|s| s.devices.get_mut(&device).is_some_and(PhotoSummary::answered));
+        if changed {
+            super::clipboard_overlays::refresh_shelf_items();
         }
-        let thumb_url = if disk_path.exists() { crate::icons::file_url(&disk_path) } else { String::new() };
-        let lower_name = item.name.to_ascii_lowercase();
-        let is_screenshot = lower_name.contains("screenshot")
-            || item.album.as_deref().is_some_and(|a| a.to_ascii_lowercase().contains("screenshot"));
-        let is_video = item.duration.is_some() || item.id.starts_with("video:");
-        home_store(|s| {
-            let d = s.devices.entry(device).or_default();
-            d.photo_loaded = true;
-            d.photo_busy = false;
-            d.photo_id = item.id;
-            d.photo_name = item.name;
-            d.photo_date = item.date;
-            d.photo_thumb = thumb_url;
-            d.photo_is_video = is_video;
-            d.photo_is_screenshot = is_screenshot;
-        });
-        bump_home_summary();
+        if again {
+            refresh_photo(device, true);
+        }
     });
 }
 
-fn refresh_home_if_needed(device: DeviceId, force_sms: bool, force_calls: bool, force_photo: bool) {
-    let (online, sms_avail, calls_avail, photos_avail) = core_host::host().hub.read(|s| {
-        let online = s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. }));
-        let m = s.matrices.get(&device);
-        let avail = |f: &str| m.and_then(|m| m.state(f)) == Some(FeatureState::Available);
-        (online, avail("messages.sms"), avail("calls.log"), avail("files.recent_photos"))
-    });
-    let Some(node) = core_host::node().filter(|_| online) else { return };
-    let (do_sms, do_calls, do_photo) = home_store(|s| {
-        if s.watched != Some(device) {
-            return (false, false, false);
-        }
+/// Asks the phone for its latest photo and keeps it; false if it didn't answer.
+async fn fetch_latest_photo(node: &nectarlink_core::Node, device: DeviceId) -> bool {
+    let Ok(items) = crate::photos::list(node, device, None, None, 1).await else { return false };
+    let Some(item) = items.into_iter().next() else {
+        home_store(|s| {
+            let d = s.devices.entry(device).or_default();
+            d.photo_loaded = true;
+            d.photo_id.clear();
+            d.photo_name.clear();
+            d.photo_date = 0;
+            d.photo_thumb.clear();
+        });
+        return true;
+    };
+    let mut disk_path = crate::photos::thumb_path(device, &item.id);
+    if !disk_path.exists()
+        && let Ok(thumbs) = node.photo_thumbs(device, vec![item.id.clone()]).await
+        && let Some(first) = thumbs.into_iter().next()
+        && let Some(saved) = crate::photos::write_thumb(device, &first.id, &first.data)
+    {
+        disk_path = saved;
+    }
+    let thumb_url = if disk_path.exists() { crate::icons::file_url(&disk_path) } else { String::new() };
+    let lower_name = item.name.to_ascii_lowercase();
+    let is_screenshot = lower_name.contains("screenshot")
+        || item.album.as_deref().is_some_and(|a| a.to_ascii_lowercase().contains("screenshot"));
+    home_store(|s| {
         let d = s.devices.entry(device).or_default();
-        let do_sms = sms_avail && !d.sms_busy && (force_sms || !d.sms_loaded);
-        let do_calls = calls_avail && !d.calls_busy && (force_calls || !d.calls_loaded);
-        let do_photo = photos_avail && !d.photo_busy && (force_photo || !d.photo_loaded);
-        if do_sms {
-            d.sms_busy = true;
-        }
-        if do_calls {
-            d.calls_busy = true;
-        }
-        if do_photo {
-            d.photo_busy = true;
-        }
-        (do_sms, do_calls, do_photo)
+        d.photo_loaded = true;
+        d.photo_id = item.id;
+        d.photo_name = item.name;
+        d.photo_date = item.date;
+        d.photo_thumb = thumb_url;
+        d.photo_is_screenshot = is_screenshot;
     });
-    if do_sms {
-        let node = node.clone();
-        core_host::spawn(async move {
-            match node.sms_threads(device, 40).await {
-                Ok(mut threads) => {
-                    crate::messages::drop_cleared_unread(&node, device, &mut threads).await;
-                    update_home_sms(device, &threads);
-                }
-                Err(_) => home_store(|s| {
-                    if let Some(d) = s.devices.get_mut(&device) {
-                        d.sms_busy = false;
-                    }
-                }),
-            }
-        });
-    }
-    if do_calls {
-        let node = node.clone();
-        core_host::spawn(async move {
-            match node.call_log(device, None, 25).await {
-                Ok(entries) => update_home_calls(device, &entries),
-                Err(_) => home_store(|s| {
-                    if let Some(d) = s.devices.get_mut(&device) {
-                        d.calls_busy = false;
-                    }
-                }),
-            }
-        });
-    }
-    if do_photo {
-        spawn_home_photo_fetch(device);
-    }
+    true
 }
 
 #[cfg(test)]
@@ -684,54 +506,19 @@ mod tests {
         );
     }
 
-    // Home's cards read HomeDiscovery.homeSummary(device).
     #[test]
-    fn home_summary_keeps_the_shape_qml_reads() {
-        let device = DeviceId([0xA7; 32]);
-        home_store(|s| {
-            s.devices.insert(
-                device,
-                HomeDeviceSummary {
-                    sms_loaded: true,
-                    sms_busy: false,
-                    unread_messages: 3,
-                    unread_sender: "Sam".into(),
-                    calls_loaded: true,
-                    calls_busy: false,
-                    missed_calls: 1,
-                    missed_caller: "Alex".into(),
-                    photo_loaded: true,
-                    photo_busy: false,
-                    photo_id: "p1".into(),
-                    photo_name: "IMG_1.jpg".into(),
-                    photo_date: 1_700_000_000,
-                    photo_thumb: "data:image/jpeg;base64,AAAA".into(),
-                    photo_is_video: false,
-                    photo_is_screenshot: true,
-                },
-            )
-        });
-        let summary = home_summary_json(device);
-        home_store(|s| s.devices.remove(&device));
-        assert_eq!(
-            parse(&summary),
-            serde_json::json!({
-                "smsReady": true,
-                "unreadMessages": 3,
-                "unreadSender": "Sam",
-                "callsReady": true,
-                "missedCalls": 1,
-                "missedCaller": "Alex",
-                "photoReady": true,
-                "photoId": "p1",
-                "photoName": "IMG_1.jpg",
-                "photoDate": 1_700_000_000,
-                "photoThumb": "data:image/jpeg;base64,AAAA",
-                "photoIsVideo": false,
-                "photoIsScreenshot": true,
-            })
-        );
-        assert_eq!(home_summary_json(DeviceId([0xA8; 32])), "", "a phone Home hasn't read yet");
+    fn a_photo_taken_while_the_phone_is_asked_is_asked_for_once_more() {
+        let mut photo = PhotoSummary::default();
+        assert!(photo.ask(false), "not known yet");
+        assert!(!photo.ask(false), "already on its way");
+        assert!(!photo.answered());
+        photo.photo_loaded = true;
+        assert!(!photo.ask(false), "known");
+        assert!(photo.ask(true));
+        assert!(!photo.ask(true), "changed again meanwhile");
+        assert!(photo.answered(), "so it's asked once more");
+        assert!(photo.ask(true));
+        assert!(!photo.answered());
     }
 
     // Home's LocalSend card reads HomeDiscovery.localsendPeersJson.

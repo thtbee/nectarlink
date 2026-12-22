@@ -52,7 +52,7 @@ pub mod qobject {
         #[qproperty(QString, ask_name)]
         #[qproperty(bool, asking)]
         /// Why pairing failed: "rejected", "declined", "expired",
-        /// "unreachable" or "other".
+        /// "unreachable", "not_pairing" or "other".
         #[qproperty(QString, failure)]
         /// Devices nearby in pairing mode: `[{ id, name }]`.
         #[qproperty(QList_QVariant, nearby)]
@@ -76,6 +76,12 @@ pub mod qobject {
         /// Leaves pairing mode.
         #[qinvokable]
         fn cancel(self: Pin<&mut Pairing>);
+        /// This PC's key can't be opened: tries it again.
+        #[qinvokable]
+        fn try_key_again(self: &Pairing);
+        /// This PC's key can't be opened: starts over with a new one.
+        #[qinvokable]
+        fn make_new_key(self: &Pairing);
         /// Whether a pairing screen (with its list of nearby phones) is on
         /// screen: this PC then asks the LAN who's there often.
         #[qinvokable]
@@ -270,6 +276,14 @@ impl qobject::Pairing {
 
     pub fn start(self: Pin<&mut Self>) {
         host_qr();
+    }
+
+    pub fn try_key_again(&self) {
+        core_host::try_key_again();
+    }
+
+    pub fn make_new_key(&self) {
+        core_host::make_new_key();
     }
 
     pub fn pair_nearby(self: Pin<&mut Self>, device: &QString) {

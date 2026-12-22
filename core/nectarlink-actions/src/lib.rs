@@ -8,12 +8,15 @@
 //! the rate limit and the user's confirmation; then it runs the action and
 //! logs it. See `docs/agents/README.md`.
 
+mod ask;
+mod check;
 pub mod deck;
 pub mod def;
 pub mod error;
 pub mod events;
 pub mod gateway;
 pub mod handlers;
+pub mod hello;
 pub mod host;
 pub mod more;
 pub mod paths;
@@ -66,7 +69,7 @@ const EVERYDAY_WRITES: [Scope; 8] = [
 ];
 
 /// The scopes the first release had. A client saved with one of its presets
-/// gets the new scopes of that preset (see [`upgrade_preset`]).
+/// gets the new scopes of that preset, once (see [`upgrade_preset`]).
 const FIRST_SCOPES: [Scope; 10] = [
     Scope::Devices,
     Scope::Notifications,
@@ -82,7 +85,9 @@ const FIRST_SCOPES: [Scope; 10] = [
 
 /// A client's grants after an update that added scopes: a client that held
 /// exactly an old preset gets today's preset, so "Read only" keeps meaning
-/// every read. Anything the user changed by hand is left alone (`None`).
+/// every read. Anything else the user changed by hand is left alone (`None`).
+/// Only right for a client from before the new scopes: narrowed to those later,
+/// the same grants are the user's own choice ([`Store::open`] runs it once).
 pub fn upgrade_preset(
     grants: &std::collections::BTreeSet<Grant>,
 ) -> Option<std::collections::BTreeSet<Grant>> {

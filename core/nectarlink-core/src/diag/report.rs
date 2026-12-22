@@ -171,7 +171,7 @@ impl Default for Parts {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DevicePart {
     pub facts: DeviceFacts,
-    /// Doctor checks: id and `ok`, `warn` or `fail`.
+    /// Doctor checks: id and `ok`, `info`, `warn` or `fail`.
     pub checks: Vec<(String, String)>,
     pub health: Vec<Day>,
     pub crashes: Vec<CrashRecord>,

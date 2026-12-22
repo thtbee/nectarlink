@@ -222,7 +222,9 @@ impl qobject::Webcam {
             Phase::Idle => ("idle", String::new(), String::new()),
             Phase::Asking { source, device } => {
                 let dev_str = device.map(|d| d.to_string()).unwrap_or_default();
-                let name = device.and_then(|d| hub.read(|s| s.name_of(&d))).unwrap_or_else(|| "phone".into());
+                let name = device
+                    .and_then(|d| hub.read(|s| s.name_of(&d)))
+                    .unwrap_or_else(|| tr!("App", "your phone"));
                 let text = match source {
                     Source::Camera => tr!("Webcam", "Starting camera on %1…", name),
                     Source::PhoneScreen => tr!("Webcam", "Waiting for %1 to share its screen…", name),
@@ -233,7 +235,9 @@ impl qobject::Webcam {
             }
             Phase::Streaming { source, device, width, height, fps } => {
                 let dev_str = device.map(|d| d.to_string()).unwrap_or_default();
-                let name = device.and_then(|d| hub.read(|s| s.name_of(&d))).unwrap_or_else(|| "phone".into());
+                let name = device
+                    .and_then(|d| hub.read(|s| s.name_of(&d)))
+                    .unwrap_or_else(|| tr!("App", "your phone"));
                 let text = match source {
                     Source::Camera => {
                         tr!("Webcam", "Streaming %1 × %2 · %3 fps from %4", width, height, fps, name)

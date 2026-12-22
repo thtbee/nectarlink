@@ -78,6 +78,7 @@ Lists paired devices with connection state and battery status.
     {
       "id": "a1b2c3...",
       "name": "Pixel 9 Pro",
+      "nickname": "Work phone",
       "platform": "android",
       "online": true,
       "link": "lan",
@@ -98,6 +99,7 @@ Lists paired devices with connection state and battery status.
 }
 ```
 
+- `nickname` is the name the user gave the device on this PC, `null` without one. A `device` in a request can be either name.
 - `link` is `lan`, `usb` (the cable, through adb), `usbnet` (the cable, through the phone's USB tethering), `relay`, `bluetooth`, `connecting` or `offline`.
 - `devicesReady` is `false` until the app has loaded its paired devices, so an empty list then doesn't mean nothing is paired.
 - `battery.fullInMinutes` is the phone's estimate while charging, else `null`.
@@ -128,7 +130,7 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 { "ok": true }
 ```
 
-`409` with `no_device` when `device` names no paired phone; nothing is sent then.
+`409` with `no_device` when no phone is paired or `device` names none, and `unavailable` while the app is still starting; nothing is sent then.
 
 ---
 
@@ -175,10 +177,10 @@ Copies `text` to the PC clipboard and pushes it to the target phone.
 
 **Response (`200 OK`)**:
 ```json
-{ "ok": true }
+{ "ok": true, "sent": true }
 ```
 
-`409` with `no_device` when `device` names no paired phone; the PC clipboard is left as it was.
+`sent` is `false` when only the PC's clipboard has it: no phone is paired, or it couldn't be sent. `409` with `no_device` when `device` names no paired phone; the PC clipboard is left as it was.
 
 ---
 
@@ -200,7 +202,7 @@ Sends a task/alert notification to the paired phone.
 { "ok": true }
 ```
 
-`409` with `no_device` when `device` names no paired phone.
+`409` with `no_device` when no phone is paired or `device` names none, and `unavailable` while the app is still starting. When it can't be sent, the error says why (`offline`, `denied` or `send_failed`).
 
 ---
 
@@ -298,7 +300,9 @@ Returns recent cross-device timeline items. Accepts optional query parameters `?
 }
 ```
 
-`kind` is one of `file`, `clip`, `link`, `photo`, `recording`, `session` or `message` (a chat note).
+`kind` is one of `file`, `clip`, `link`, `photo`, `recording`, `session` or
+`message` (a chat note). `photo` and `message` items are only
+there while **Notifications and messages** is on.
 `timestamp` is in Unix seconds, and `target` is the saved path (several are
 separated by newlines) or the link.
 
@@ -531,7 +535,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 
 `request_only` means it was asked for; the phone doesn't confirm. `photo` answers with `transfer`, the ID of the transfer that brings it.
 
-An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (after 10,000 actions, until NectarLink restarts).
+An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
 
 ---
 

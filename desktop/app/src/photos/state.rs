@@ -151,14 +151,14 @@ pub fn on_event(event: &NodeEvent) {
     }
 }
 
-/// Whether this transfer brings a photo the user asked to open, copy, view, or
-/// save from the gallery, so the usual "saved" toast notification isn't wanted.
 /// Whether this transfer brings a file the user doesn't keep, so it isn't
 /// listed with the other transfers.
 pub fn is_private(transfer_id: &str) -> bool {
     state(|s| s.private.contains_key(transfer_id))
 }
 
+/// Whether this transfer brings a photo the user asked to open, copy, view, or
+/// save from the gallery, so the usual "saved" toast notification isn't wanted.
 pub fn handles(transfer_id: &str) -> bool {
     state(|s| {
         s.handled.contains_key(transfer_id)
@@ -300,7 +300,7 @@ pub(super) fn asked(transfer: String, intent: Intent) {
         if let (true, Some(first)) = (intent != Intent::ToastSave, ended.files().and_then(<[_]>::first)) {
             toast::remove(crate::transfers::TOAST_GROUP, &first.to_string_lossy());
         }
-        deliver(&id, device, intent, &ended);
+        deliver(id, device, intent, ended);
     }
 }
 
@@ -329,6 +329,6 @@ pub(super) fn finished(t: &Transfer) {
         }
     });
     if let Some(intent) = intent {
-        deliver(&t.id, t.device, intent, &ended);
+        deliver(t.id.clone(), t.device, intent, ended);
     }
 }

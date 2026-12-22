@@ -25,6 +25,10 @@ or turning off PCs are never in a preset; give them here if you want an agent to
 The clipboard and one-time codes (the 6-digit kind) stay private in both
 presets.
 
+An agent may use every device you've paired. To keep it to some of them, such as your phone but not
+your partner's tablet, open **Permissions** and turn on **Only chosen devices**, then switch off the
+ones it shouldn't use. Devices you pair later stay out until you choose them there.
+
 ## What always asks you first
 
 Sending a text, replying in a chat or to a notification, pressing a
@@ -40,7 +44,9 @@ Sending files to your own phone, copying photos or phone files to the PC,
 putting a file on the phone, making a folder or renaming or moving a file on
 the phone, dismissing a notification, opening a phone app on the PC, changing a
 quick setting, pressing a Deck tile, waking a PC and locking this PC ask the
-first time; you can choose **Always allow for this agent**.
+first time; you can choose **Always allow for this agent**. What you always allow is
+listed under **Permissions**, where **Ask again** takes it back. Changing an area there
+does the same for everything in it.
 
 When an agent asks, a desktop notification also appears so you don't miss the
 request. On Windows and Linux it stays on screen until you click it, dismiss it,
@@ -62,8 +68,9 @@ NectarLink, no agent can read its texts either.
 
 - **Read-only for every agent** stops all of them from changing anything at once.
 - **Pause** stops one agent until you resume it. **Remove** deletes it and its key.
-- **Activity** lists what each agent did or tried, and what you answered. It
-  records who and what, never the text of your messages.
+- **Activity** lists what each agent did or tried, and what you answered, for all of
+  them or one at a time. It records who and what, never the text of your messages. When
+  an agent keeps asking for things it may not do, those calls share one line.
 
 ## Good to know
 

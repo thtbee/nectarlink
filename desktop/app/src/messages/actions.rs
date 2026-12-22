@@ -39,10 +39,8 @@ fn close_if_open(ids: &[String]) {
 }
 
 /// What the page (and the badges) show changed with what was done to conversations.
-fn managed(device: DeviceId) {
+fn managed() {
     changed();
-    let threads = state(|s| s.threads.clone());
-    crate::bridge::home_discovery::update_home_sms(device, &threads);
     crate::badges::publish();
 }
 
@@ -180,7 +178,7 @@ fn mark_read(device: DeviceId, scope: ReadScope<'_>) {
     if MARK_READ_ON_PHONE.load(Ordering::Relaxed) {
         ask_phone_mark_read(device, done.sms_for_phone);
     }
-    managed(device);
+    managed();
 }
 
 /// Marks `device`'s conversations unread, until they're opened, and on the phone too when it
@@ -195,7 +193,7 @@ pub fn mark_threads_unread(device: DeviceId, ids: Vec<String>) {
         }
     });
     close_if_open(&ids);
-    managed(device);
+    managed();
     mark_unread_on_phone(device, ids.into_iter().map(|thread| (thread, None)).collect());
 }
 
@@ -219,7 +217,7 @@ pub fn mark_messages_unread(device: DeviceId, thread: String, ids: Vec<String>) 
     };
     messages_local::update(device, |l| l.mark_unread(&thread));
     close_if_open(std::slice::from_ref(&thread));
-    managed(device);
+    managed();
     mark_unread_on_phone(device, received.into_iter().map(|id| (thread.clone(), Some(id))).collect());
 }
 
@@ -277,7 +275,7 @@ pub fn archive_threads(device: DeviceId, ids: Vec<String>) {
         }
     });
     close_if_open(&ids);
-    managed(device);
+    managed();
 }
 
 /// Brings `device`'s archived conversations back to the main list.
@@ -290,7 +288,7 @@ pub fn unarchive_threads(device: DeviceId, ids: Vec<String>) {
             l.unarchive_thread(id);
         }
     });
-    managed(device);
+    managed();
 }
 
 /// Deletes `device`'s conversations from this PC. A text conversation stays on
@@ -318,7 +316,7 @@ pub fn delete_threads(device: DeviceId, ids: Vec<String>, on_phone: bool) {
         s.chat_threads.retain(|t| !ids.contains(&t.thread_id));
         s.recent.retain(|(t, _)| !ids.contains(t));
     });
-    managed(device);
+    managed();
     if on_phone {
         // Up to the newest text shown here: one that came since is nobody's to delete unseen.
         delete_on_phone(
@@ -460,7 +458,7 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>, on_ph
             s.failed_replies.retain(|m| !rows.contains(&m.id));
         });
     }
-    managed(device);
+    managed();
     if on_phone && !thread.starts_with("chat:") {
         // Only what the phone listed: a text still being sent has no number there yet.
         let phone_ids: Vec<String> = texts

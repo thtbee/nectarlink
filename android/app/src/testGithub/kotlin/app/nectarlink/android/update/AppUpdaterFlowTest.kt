@@ -134,6 +134,12 @@ class AppUpdaterFlowTest {
 
     private suspend inline fun <reified S : AppUpdater.State> await(): S = updater.state.first { it is S } as S
 
+    /** The app says it's installing just before it hands the file to Android. */
+    private suspend fun handedOver(times: Int = 1) {
+        await<AppUpdater.State.Installing>()
+        while (system.installed.size < times) delay(1)
+    }
+
     private suspend fun found(): AppUpdater.Update {
         updater.checkNow()
         return await<AppUpdater.State.Available>().update
@@ -181,7 +187,7 @@ class AppUpdaterFlowTest {
             }
         }
         updater.requestInstall(found())
-        await<AppUpdater.State.Installing>()
+        handedOver()
         assertEquals(listOf(0L, 400L), system.asked.filter { it.first.endsWith(".apk") }.map { it.second })
         assertTrue(system.installed.single().contentEquals(apk))
     }
@@ -192,7 +198,7 @@ class AppUpdaterFlowTest {
         File(app.cacheDir, "updates/nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
         apkAnswer = { Answer(200, apk) }
         updater.requestInstall(found())
-        await<AppUpdater.State.Installing>()
+        handedOver()
         assertTrue(system.installed.single().contentEquals(apk))
     }
 
@@ -244,7 +250,7 @@ class AppUpdaterFlowTest {
 
         feed = null
         updater.requestInstall(update)
-        await<AppUpdater.State.Installing>()
+        handedOver()
         assertEquals(1, system.installed.size)
     }
 
@@ -254,7 +260,7 @@ class AppUpdaterFlowTest {
         val update = found()
         feed = "signed:" + feedText(version = "0.0.1", seq = 1_700_000_000)
         updater.requestInstall(update)
-        await<AppUpdater.State.Installing>()
+        handedOver()
         Unit
     }
 
@@ -278,7 +284,7 @@ class AppUpdaterFlowTest {
     fun `a tap on Update downloads on any network`() = run {
         system.net = UpdateNetwork.Metered
         updater.requestInstall(found())
-        await<AppUpdater.State.Installing>()
+        handedOver()
         assertEquals(1, system.installed.size)
     }
 
@@ -291,7 +297,7 @@ class AppUpdaterFlowTest {
             if (++paused == 3) system.used = false
         }
         updater.updateIfDue()
-        await<AppUpdater.State.Installing>()
+        handedOver()
         assertEquals(1, system.installed.size)
         assertTrue("two quiet looks in a row", paused >= 4)
     }
@@ -317,7 +323,7 @@ class AppUpdaterFlowTest {
         assertEquals(2, system.installed.size)
         updater.installDeclined()
         updater.requestInstall((updater.state.value as AppUpdater.State.Available).update)
-        await<AppUpdater.State.Installing>()
+        handedOver(3)
         assertEquals(3, system.installed.size)
     }
 

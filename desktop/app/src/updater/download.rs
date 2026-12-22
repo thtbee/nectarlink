@@ -19,6 +19,27 @@ fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Removes our installers from the staging folder `dir`, except `keep`.
+pub(super) fn clear_installers(dir: &Path, keep: &[&Path]) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if !keep.contains(&path.as_path()) && is_old_installer(&entry.file_name().to_string_lossy()) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// Removes the installer this version came from, once it runs. The folder is
+/// left alone when it's a link, as in [`stage`].
+pub(super) fn clear_used_installer() {
+    if let Some(dir) = existing_staging_dir()
+        && !is_link(&dir)
+        && !dir.parent().is_some_and(is_link)
+    {
+        clear_installers(&dir, &[]);
+    }
+}
+
 /// Downloads the installer into the staging folder (continuing a download
 /// cut short before), checks it, and returns its path. Reuses one already
 /// downloaded and checked.
@@ -41,14 +62,7 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
     // Older versions' installers.
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        for entry in entries.flatten() {
-            let p = entry.path();
-            if p != path && p != part && is_old_installer(&entry.file_name().to_string_lossy()) {
-                let _ = std::fs::remove_file(p);
-            }
-        }
-    }
+    clear_installers(&dir, &[&path, &part]);
     if sha256_file(&path).is_ok_and(|h| h == expected) {
         return Ok(path);
     }

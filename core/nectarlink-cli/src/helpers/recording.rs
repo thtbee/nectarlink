@@ -21,7 +21,7 @@ pub(crate) struct RecordingStats {
 
 impl nectarlink_core::MirrorSink for Recording {
     fn config(&self, config: nectarlink_core::MirrorConfig) {
-        println!("The phone streams {}x{} {}.", config.width, config.height, config.codec);
+        say!("The phone streams {}x{} {}.", config.width, config.height, config.codec);
         self.stats.lock().unwrap().size = Some((config.width, config.height));
     }
     fn packet(&self, keyframe: bool, _time_us: u64, data: Vec<u8>) {
@@ -37,17 +37,17 @@ impl nectarlink_core::MirrorSink for Recording {
         }
     }
     fn ended(&self) {
-        println!("The stream ended.");
+        say!("The stream ended.");
     }
     fn audio_config(&self, config: nectarlink_core::MirrorAudioConfig) {
-        println!("The phone streams its sound: {} Hz, {} channels.", config.rate, config.channels);
+        say!("The phone streams its sound: {} Hz, {} channels.", config.rate, config.channels);
         self.sound.lock().unwrap().0 = Some(config);
     }
     fn audio(&self, _time_us: u64, data: Vec<u8>) {
         self.sound.lock().unwrap().1.extend_from_slice(&data);
     }
     fn audio_ended(&self) {
-        println!("The sound ended.");
+        say!("The sound ended.");
     }
 }
 
@@ -127,7 +127,7 @@ pub(crate) fn stream_sound(sound: &nectarlink_core::MirrorStream, rate: u32, cha
             break;
         }
     }
-    println!("Stopped sharing the sound.");
+    say!("Stopped sharing the sound.");
 }
 
 /// Builds a self-contained 48 kHz mono AAC-LC `.m4a` (MP4) file of `duration_secs`.
@@ -382,7 +382,7 @@ pub(crate) fn stream_screen(
             MirrorSend::Closed => break,
         }
     }
-    println!("Stopped sharing the screen ({dropped} frames dropped to keep up).");
+    say!("Stopped sharing the screen ({dropped} frames dropped to keep up).");
 }
 
 pub(crate) fn stream_webcam(
@@ -423,5 +423,5 @@ pub(crate) fn stream_webcam(
             MirrorSend::Closed => break,
         }
     }
-    println!("Stopped sharing the webcam ({dropped} frames dropped to keep up).");
+    say!("Stopped sharing the webcam ({dropped} frames dropped to keep up).");
 }

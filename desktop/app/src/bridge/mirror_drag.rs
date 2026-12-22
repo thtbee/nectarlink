@@ -133,7 +133,7 @@ impl qobject::MirrorDrag {
         if self.rust().last.as_ref() == Some(&view) {
             return;
         }
-        let last = self.rust().last.clone();
+        let last = self.as_mut().rust_mut().last.take();
         let differs =
             |f: fn(&mirror_drag::View) -> &serde_json::Value| last.as_ref().is_none_or(|l| f(l) != f(&view));
         self.as_mut().set_window_key(QString::from(&view.window));

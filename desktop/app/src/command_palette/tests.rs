@@ -183,6 +183,29 @@ fn chinese_names_are_found_by_pinyin() {
 }
 
 #[test]
+fn names_are_found_in_lowercase_in_any_alphabet() {
+    let mut candidates = sample_candidates();
+    for name in ["Иван Петров", "Ángel Ruiz", "Ömer Kaya", "Łukasz Nowak"] {
+        candidates.push(PaletteCandidate {
+            id: format!("call_contact:dev:{name}"),
+            title: format!("Call {name}"),
+            subtitle: "Pixel 9".into(),
+            category: "Calls".into(),
+            icon: "call".into(),
+            badge: "Pixel 9".into(),
+            shortcut: String::new(),
+            keywords: format!("call dial phone ring {name}"),
+            base_boost: 58,
+        });
+    }
+    let top = |q: &str| filter_and_rank(&candidates, q).first().unwrap().title.clone();
+    assert_eq!(top("иван"), "Call Иван Петров");
+    assert_eq!(top("ángel"), "Call Ángel Ruiz");
+    assert_eq!(top("ömer"), "Call Ömer Kaya");
+    assert_eq!(top("łukasz"), "Call Łukasz Nowak");
+}
+
+#[test]
 fn quit_is_found_by_name_and_never_leads_the_empty_list() {
     let mut candidates = sample_candidates();
     candidates.push(quit_candidate());
@@ -432,6 +455,8 @@ mod built {
         let x60 = "x".repeat(60);
         let photo = files.photo.display().to_string();
         let recording = files.recording.display().to_string();
+        // Listed without looking at the disk; opening it says it's gone.
+        let gone = files.dir.join("gone.pdf").display().to_string();
         let mut expected = vec![
             format!("action:send_clipboard:{a} | Send clipboard | Actions | Pixel 9 | 95"),
             format!("action:ring:{a} | Find phone | Actions | Pixel 9 | 92"),
@@ -447,7 +472,8 @@ mod built {
             format!("action:webcam:{a} | Use phone as webcam | Actions | Pixel 9 | 76"),
             format!("action:handoff_file:{a} | Hand off document to phone | Actions | Handoff · Doc | 77"),
             format!(
-                "action:phone_storage:{a} | Browse phone storage in File Explorer | Actions | Pixel 9 | 74"
+                "action:phone_storage:{a} | Browse phone storage in {} | Actions | Pixel 9 | 74",
+                if cfg!(windows) { "File Explorer" } else { "your file manager" }
             ),
             format!(
                 "action:send_clipboard:{b} | Send clipboard to Galaxy Tab | Actions | Galaxy Tab (offline) | 68"
@@ -467,7 +493,7 @@ mod built {
             "action:quit | Quit NectarLink | Actions |  | 1".to_owned(),
             format!("toggle:{a}:dnd | Toggle Do Not Disturb | Quick Toggles | On | 62"),
             format!("toggle:{a}:flashlight | Toggle Flashlight | Quick Toggles |  | 61"),
-            format!("toggle:{a}:ringer:normal | Ringer: Sound | Quick Toggles | Pixel 9 | 56"),
+            format!("toggle:{a}:ringer:ring | Ringer: Sound | Quick Toggles | Pixel 9 | 56"),
             format!("toggle:{a}:ringer:vibrate | Ringer: Vibrate | Quick Toggles | Pixel 9 | 55"),
             format!("toggle:{a}:ringer:silent | Ringer: Silent | Quick Toggles | Pixel 9 | 55"),
             format!("toggle:{a}:wifi | Toggle Wi-Fi | Quick Toggles | On | 54"),
@@ -509,6 +535,7 @@ mod built {
             "clip_copy:c2 | Copy: Copied image | Clipboard | Pinned | 46".to_owned(),
             format!("clip_copy:c4 | Copy: {x60}… | Clipboard |  | 40"),
             format!("timeline_open:{photo} | Open beach.jpg | Recent Activity | Photo | 42"),
+            format!("timeline_open:{gone} | Open gone.pdf | Recent Activity | File | 42"),
             format!("timeline_open:{recording} | Open memo.m4a | Recent Activity | Recording | 42"),
         ]);
         let summary = summary(&built);
@@ -678,6 +705,23 @@ mod built {
         // A preferred phone no longer paired.
         assert_eq!(primary([false, false, false], Some(phone(9))), Some(a));
         assert_eq!(primary_device(&[], Some(a)), None);
+    }
+
+    #[test]
+    fn every_ringer_choice_is_one_the_phone_knows() {
+        let files = Files::new("ringer");
+        let modes: Vec<String> = candidates(representative(&files))
+            .into_iter()
+            .filter_map(|c| c.id.split_once(":ringer:").map(|(_, mode)| mode.to_owned()))
+            .collect();
+        assert!(modes.len() >= 3);
+        for mode in modes {
+            let set = nectarlink_core::PhoneToggleSet {
+                id: "ringer".into(),
+                value: PhoneToggleValue::Mode(mode.clone()),
+            };
+            assert!(set.is_valid(), "{mode}");
+        }
     }
 
     #[test]

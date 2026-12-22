@@ -682,8 +682,8 @@ object CapabilityIds {
 
     /**
      * Creates folders, writes files, renames and deletes entries in its storage when a paired
-     * device asks. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by files.storage:
-     * phone. Comes with the storage permission.
+     * device asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage
+     * permission.
      */
     const val STORAGE_WRITE = "storage.write"
 

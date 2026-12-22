@@ -12,6 +12,7 @@ repository.workspace = true
 nectarlink-core.workspace = true
 nectarlink-protocol.workspace = true
 data-encoding.workspace = true
+hmac.workspace = true
 rand.workspace = true
 rusqlite.workspace = true
 schemars.workspace = true

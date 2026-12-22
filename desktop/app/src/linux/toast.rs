@@ -396,13 +396,9 @@ fn query_enabled() -> bool {
         .or_else(|_| std::env::var("DESKTOP_SESSION"))
         .map(|d| d.to_ascii_lowercase().contains("gnome"))
         .unwrap_or(false);
-    if is_gnome
-        && super::gsettings_get("org.gnome.desktop.notifications", "show-banners").as_deref() == Some("false")
-    {
-        return false;
-    }
-
-    true
+    !(is_gnome
+        && super::gsettings_get("org.gnome.desktop.notifications", "show-banners").as_deref()
+            == Some("false"))
 }
 
 pub fn set_process_id() {}

@@ -102,7 +102,7 @@ pub enum FileToSend {
 
 /// Play on phone: a video file a PC offers for the phone to play itself
 /// (`docs/protocol/media.md` §4), read with `watch_file_read`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct WatchFileOffer {
     /// Its file name, for the player to tell the format by.
     pub name: String,
@@ -119,7 +119,7 @@ pub struct WatchFileChunk {
 }
 
 /// One file or folder returned by `list_remote_storage` (`storage.list`).
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RemoteStorageEntry {
     pub name: String,
     pub path: String,
@@ -342,7 +342,7 @@ impl From<core::QueueStatus> for FfiQueueStatus {
 }
 
 /// Source or staged file metadata for a queued file, folder, handoff, or recording item.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FfiQueueFile {
     pub path: String,
     pub uri: Option<String>,

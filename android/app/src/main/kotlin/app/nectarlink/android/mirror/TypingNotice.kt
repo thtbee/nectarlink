@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -25,6 +26,7 @@ internal object TypingNotice {
         (now - before).forEach { show(context, manager, it, nameOf(it).orEmpty().ifEmpty { context.getString(R.string.your_pc) }) }
     }
 
+    @SuppressLint("MissingPermission") // Without notifications, Home's banner is what shows.
     private fun show(context: Context, manager: NotificationManagerCompat, pcId: String, name: String) {
         MirrorService.createChannel(context)
         val stop = PendingIntent.getBroadcast(
@@ -41,7 +43,6 @@ internal object TypingNotice {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .addAction(0, context.getString(R.string.keyboard_stop), stop)
             .build()
-        // Without notifications allowed, Home's banner is what shows.
         runCatching { manager.notify(TAG, pcId.hashCode(), notification) }
     }
 

@@ -194,6 +194,11 @@ mod com {
 
     /// Starts the app to send what's chosen to `device`.
     fn send(device: &str, items: Option<&IShellItemArray>) -> windows::core::Result<()> {
+        // Nor may a panic here.
+        catch_unwind(AssertUnwindSafe(|| send_to(device, items))).unwrap_or_else(|_| Err(E_FAIL.into()))
+    }
+
+    fn send_to(device: &str, items: Option<&IShellItemArray>) -> windows::core::Result<()> {
         let paths = items.map(chosen_paths).unwrap_or_default();
         if paths.is_empty() {
             return Ok(());
@@ -229,7 +234,10 @@ mod com {
 
     impl Root {
         fn menu(&self) -> Menu {
-            self.fixed.clone().unwrap_or_else(Menu::load)
+            // A panic mustn't reach Explorer: without its menu, no entry.
+            self.fixed
+                .clone()
+                .unwrap_or_else(|| catch_unwind(AssertUnwindSafe(Menu::load)).unwrap_or_default())
         }
     }
 

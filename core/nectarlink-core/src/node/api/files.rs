@@ -56,8 +56,9 @@ impl Node {
     }
 
     /// Accepts an incoming transfer waiting for user confirmation (LocalSend).
-    pub fn accept_transfer(&self, id: &str) {
-        self.shared.localsend.resolve_transfer_approval(id, true);
+    /// False when none with that ID is waiting (any more).
+    pub fn accept_transfer(&self, id: &str) -> bool {
+        self.shared.localsend.resolve_transfer_approval(id, true)
     }
 
     /// Pauses an active transfer in either direction, preserving partial files
@@ -248,6 +249,12 @@ impl Node {
             self.shared.localsend.stop(&self.shared);
         }
         Ok(())
+    }
+
+    /// Turns LocalSend v2.1 compatibility on until this process ends, without
+    /// saving it: the next start goes by the saved choice.
+    pub fn use_localsend_for_now(&self) {
+        self.shared.localsend.enable_for_now(&self.shared);
     }
 
     /// Whether this device's LocalSend HTTP/HTTPS server is actively bound and

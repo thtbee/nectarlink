@@ -688,6 +688,8 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
         ASKED.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
     for device in paired {
+        let is_pc = host.hub.read(|s| s.device(&device.id).is_some_and(|d| d.is_pc()));
+        let role = if is_pc { "PC" } else { "Phone" };
         let online = matches!(device.link, LinkState::Online { .. });
         if ask
             && online
@@ -713,7 +715,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
             ASKED.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(id, _)| *id == device.id).cloned();
         if let Some((_, peer)) = asked {
             let mut part = peer.part;
-            part.facts.role = "Phone".into();
+            part.facts.role = role.into();
             let logs = PEER_LOGS.lock().unwrap_or_else(|e| e.into_inner());
             match logs.iter().find(|(id, _, _)| *id == device.id) {
                 Some((_, _, Some(lines))) => part.log = lines.clone(),
@@ -731,7 +733,7 @@ fn build(area: Area, other: &str, text: &str, just_now: bool, parts: Parts, ask:
             LinkState::Offline { .. } => "offline".into(),
         };
         let facts = DeviceFacts {
-            role: "Phone".into(),
+            role: role.into(),
             app_version: String::new(),
             channel: String::new(),
             install: String::new(),

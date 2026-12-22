@@ -129,7 +129,6 @@ impl AppState {
         self.set_app_expanded(app, next)
     }
 
-    /// Records a user-initiated dismissal so the feed can offer Undo.
     /// Whether `n` is a post the user cleared here.
     pub fn is_cleared(&self, device: DeviceId, n: &Notification) -> bool {
         self.cleared.get(&(device, n.key.clone())).is_some_and(|&when| when == n.when)
@@ -142,6 +141,7 @@ impl AppState {
         }
     }
 
+    /// Records a user-initiated dismissal so the feed can offer Undo.
     pub fn record_dismissed(&mut self, views: Vec<NotificationView>, label: String) -> Changes {
         if views.is_empty() {
             return Changes::NONE;

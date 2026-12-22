@@ -65,9 +65,11 @@ ListModel {
             album: e.album, thumb: e.thumb, fullUrl: e.fullUrl
         })
     }
-    signal idRead()
+    // How often an id was read, in an object: a signal's spy counting inside
+    // a binding would make the binding depend on that count.
+    readonly property var reads: ({ count: 0 })
     function idAt(row) {
-        idRead()
+        reads.count++
         return row >= 0 && row < count ? get(row).itemId : ""
     }
     function dateAt(row) { return row >= 0 && row < count ? get(row).date : 0 }

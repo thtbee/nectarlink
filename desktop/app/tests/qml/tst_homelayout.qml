@@ -917,6 +917,8 @@ Item {
         }
 
         function test_full_now_playing_layout_expands_player_on_home() {
+            // Out of the way of the grid's tests otherwise.
+            player.visible = true
             Preferences.mediaLayout = "full"
             MediaList.append({
                 deviceId: "phone1",
@@ -952,6 +954,7 @@ Item {
                 MediaList.clear()
                 MediaList.revision += 1
                 Preferences.mediaLayout = "compact"
+                player.visible = false
             }
         }
     }

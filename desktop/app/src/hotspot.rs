@@ -22,6 +22,8 @@ const APPEAR_WITHIN: Duration = Duration::from_secs(45);
 /// How long Windows has to finish joining it.
 const JOIN_WITHIN: Duration = Duration::from_secs(20);
 const LOOK_EVERY: Duration = Duration::from_secs(2);
+/// How long to wait before joining it blind again: it may not be on yet.
+const RETRY_UNSEEN: Duration = Duration::from_secs(6);
 
 static NETWORKS: Mutex<Option<HashMap<DeviceId, String>>> = Mutex::new(None);
 /// Phones whose hotspot the PC is joining right now.
@@ -82,6 +84,8 @@ pub(crate) trait Wifi {
     fn scan(&self);
     fn reach(&self, profile: &str) -> Reach;
     fn connect(&self, profile: &str) -> Result<(), String>;
+    /// Joins a network that may or may not be in range, and waits for the end of it.
+    fn connect_unseen(&self, profile: &str, within: Duration) -> Result<(), String>;
     fn wait(&self, d: Duration);
 }
 
@@ -97,6 +101,15 @@ impl Wifi for Windows {
     fn connect(&self, profile: &str) -> Result<(), String> {
         crate::platform::wifi::connect(profile)
     }
+    #[cfg(windows)]
+    fn connect_unseen(&self, profile: &str, within: Duration) -> Result<(), String> {
+        crate::platform::wifi::connect_unseen(profile, within)
+    }
+    /// Only Windows refuses to say what's in range.
+    #[cfg(not(windows))]
+    fn connect_unseen(&self, profile: &str, _within: Duration) -> Result<(), String> {
+        self.connect(profile)
+    }
     fn wait(&self, d: Duration) {
         std::thread::sleep(d);
     }
@@ -108,6 +121,8 @@ pub(crate) enum JoinOutcome {
     Joined,
     /// The hotspot never showed up in time.
     NotFound,
+    /// Joining didn't work, and Windows won't say whether the hotspot is there.
+    NotAllowed(String),
     Failed(String),
 }
 
@@ -130,6 +145,7 @@ pub(crate) fn join(
         match wifi.reach(profile) {
             Reach::Connected => return JoinOutcome::Joined,
             Reach::InRange => break,
+            Reach::NotAllowed => return join_unseen(wifi, profile, appear_within, join_within),
             Reach::NotInRange if waited >= appear_within || started.elapsed() > appear_within * 2 => {
                 return JoinOutcome::NotFound;
             }
@@ -148,6 +164,45 @@ pub(crate) fn join(
         }
     }
     JoinOutcome::Failed("Windows didn't finish joining".into())
+}
+
+/// Joins `profile` without knowing whether it's there. Trying is how to find
+/// out, so it's tried until the hotspot has had time to come on.
+fn join_unseen(
+    wifi: &impl Wifi,
+    profile: &str,
+    appear_within: Duration,
+    join_within: Duration,
+) -> JoinOutcome {
+    let started = Instant::now();
+    let mut waited = Duration::ZERO;
+    loop {
+        let Err(e) = wifi.connect_unseen(profile, join_within) else { return JoinOutcome::Joined };
+        if waited >= appear_within || started.elapsed() > appear_within {
+            return JoinOutcome::NotAllowed(e);
+        }
+        tracing::debug!(error = e, "couldn't join the phone's hotspot yet");
+        wifi.wait(RETRY_UNSEEN);
+        waited += RETRY_UNSEEN;
+    }
+}
+
+/// Says that joining needs a look at the networks around, which Windows doesn't allow.
+fn say_not_allowed(name: &str, profile: &str) {
+    let message = tr!(
+        "Hotspot",
+        "Couldn't join %1's hotspot. Windows shows NectarLink the Wi-Fi networks around only while apps may use your location. Allow it, or pick %2 in Windows' Wi-Fi list.",
+        name,
+        profile
+    );
+    #[cfg(windows)]
+    crate::bridge::app::show_message_to_open(
+        message,
+        tr!("Hotspot", "Location settings"),
+        "ms-settings:privacy-location",
+    );
+    #[cfg(not(windows))]
+    show_message(message);
 }
 
 /// The phone just turned its hotspot on: join it, if a network is set for it.
@@ -183,6 +238,10 @@ pub fn hotspot_turned_on(device: DeviceId) {
                     name,
                     profile
                 )),
+                JoinOutcome::NotAllowed(e) => {
+                    tracing::warn!(error = e, "couldn't join the phone's hotspot without seeing it");
+                    say_not_allowed(&name, &profile);
+                }
                 JoinOutcome::Failed(e) => {
                     tracing::warn!(error = e, "couldn't join the phone's hotspot");
                     #[cfg(not(windows))]
@@ -216,6 +275,8 @@ mod tests {
         looks: Cell<u32>,
         connected: Cell<bool>,
         connect_works: bool,
+        /// Windows doesn't say what's in range.
+        refused: bool,
         log: RefCell<Vec<&'static str>>,
     }
 
@@ -226,6 +287,7 @@ mod tests {
                 looks: Cell::new(0),
                 connected: Cell::new(false),
                 connect_works,
+                refused: false,
                 log: RefCell::new(Vec::new()),
             }
         }
@@ -236,7 +298,9 @@ mod tests {
             self.looks.set(self.looks.get() + 1);
         }
         fn reach(&self, _profile: &str) -> Reach {
-            if self.connected.get() {
+            if self.refused {
+                Reach::NotAllowed
+            } else if self.connected.get() {
                 Reach::Connected
             } else if self.looks.get() >= self.appears_after {
                 Reach::InRange
@@ -252,6 +316,12 @@ mod tests {
             } else {
                 Err("refused".into())
             }
+        }
+        /// Works once the hotspot has come on, like Windows' own.
+        fn connect_unseen(&self, _profile: &str, _within: Duration) -> Result<(), String> {
+            self.looks.set(self.looks.get() + 1);
+            let there = self.looks.get() > self.appears_after;
+            if there && self.connect_works { Ok(()) } else { Err("not there".into()) }
         }
         fn wait(&self, _d: Duration) {}
     }
@@ -281,6 +351,16 @@ mod tests {
         assert_eq!(join(&wifi, "Pixel", APPEAR, JOIN), JoinOutcome::NotFound);
         assert!(wifi.log.borrow().is_empty(), "never connects to a network that isn't there");
         assert_eq!(wifi.looks.get(), 5, "looked for 10 s, every 2 s");
+    }
+
+    #[test]
+    fn joins_blind_when_windows_wont_say_whats_in_range() {
+        let wifi = Fake { refused: true, ..Fake::new(2, true) };
+        assert_eq!(join(&wifi, "Pixel", APPEAR, JOIN), JoinOutcome::Joined);
+
+        let never = Fake { refused: true, ..Fake::new(u32::MAX, true) };
+        assert!(matches!(join(&never, "Pixel", APPEAR, JOIN), JoinOutcome::NotAllowed(_)));
+        assert!(never.looks.get() < 6, "gives up");
     }
 
     #[test]

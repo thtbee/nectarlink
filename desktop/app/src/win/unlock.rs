@@ -28,8 +28,8 @@ use nectarlink_core::{
 use windows::{
     Win32::{
         Foundation::{
-            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_LOGON_FAILURE, ERROR_PATH_NOT_FOUND,
-            ERROR_PIPE_CONNECTED, ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree,
+            CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_LOGON_FAILURE, ERROR_OPERATION_ABORTED,
+            ERROR_PATH_NOT_FOUND, ERROR_PIPE_CONNECTED, ERROR_SUCCESS, HANDLE, HLOCAL, LocalFree,
         },
         Security::{
             Authentication::Identity::{
@@ -50,6 +50,7 @@ use windows::{
                 CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
                 TH32CS_SNAPPROCESS,
             },
+            IO::CancelSynchronousIo,
             Pipes::{
                 ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId,
                 GetNamedPipeClientSessionId, ImpersonateNamedPipeClient, PIPE_READMODE_MESSAGE,
@@ -58,8 +59,8 @@ use windows::{
             Registry::{
                 HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WRITE, REG_CREATE_KEY_DISPOSITION,
                 REG_CREATED_NEW_KEY, REG_DWORD, REG_EXPAND_SZ, REG_OPEN_CREATE_OPTIONS,
-                REG_OPTION_NON_VOLATILE, REG_OPTION_VOLATILE, REG_SZ, RRF_RT_REG_SZ, RegCloseKey,
-                RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegSetValueExW,
+                REG_OPTION_NON_VOLATILE, REG_OPTION_VOLATILE, REG_SZ, RegCloseKey, RegCreateKeyExW,
+                RegDeleteTreeW, RegSetValueExW,
             },
             RemoteDesktop::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,

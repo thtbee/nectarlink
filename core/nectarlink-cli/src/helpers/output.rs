@@ -19,32 +19,32 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
             .unwrap_or_else(|| id.short())
     };
     match event {
-        NodeEvent::LinkChanged { device, link } => println!("{}: {}", name(device), describe_link(link)),
-        NodeEvent::Battery { device, battery } => println!(
+        NodeEvent::LinkChanged { device, link } => say!("{}: {}", name(device), describe_link(link)),
+        NodeEvent::Battery { device, battery } => say!(
             "{}: battery {}%{}",
             name(device),
             battery.level,
             if battery.charging { " (charging)" } else { "" }
         ),
-        NodeEvent::RemoteRing { device, on: false } => println!("{}: stopped ringing", name(device)),
+        NodeEvent::RemoteRing { device, on: false } => say!("{}: stopped ringing", name(device)),
         NodeEvent::RemoteRing { .. } => {}
         NodeEvent::Ring { device, on } => {
-            println!("{}: {}", name(device), if *on { "asked us to ring" } else { "stopped ringing" })
+            say!("{}: {}", name(device), if *on { "asked us to ring" } else { "stopped ringing" })
         }
-        NodeEvent::DeviceAdded(d) => println!("Paired with {}", d.info.name),
-        NodeEvent::DeviceRemoved(id) => println!("{} unpaired", id.short()),
+        NodeEvent::DeviceAdded(d) => say!("Paired with {}", d.info.name),
+        NodeEvent::DeviceRemoved(id) => say!("{} unpaired", id.short()),
         NodeEvent::PeerInfoChanged { device, info } => {
-            println!("{} is now called {}", device.short(), info.name)
+            say!("{} is now called {}", device.short(), info.name)
         }
         NodeEvent::Discovered(d) => {
-            println!("Found nearby: {} ({})", d.name.as_deref().unwrap_or("unnamed"), d.id.short())
+            say!("Found nearby: {} ({})", d.name.as_deref().unwrap_or("unnamed"), d.id.short())
         }
         NodeEvent::Capabilities(m) => {
             let available = m.features.values().filter(|s| **s == FeatureState::Available).count();
-            println!("{}: {available} of {} features available", name(&m.device), m.features.len())
+            say!("{}: {available} of {} features available", name(&m.device), m.features.len())
         }
         NodeEvent::NotificationsReset { device, items } => {
-            println!("{}: {} notifications showing", name(device), items.len())
+            say!("{}: {} notifications showing", name(device), items.len())
         }
         NodeEvent::NotificationPosted { device, notification: n } => {
             let live = n
@@ -72,7 +72,7 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                     format!(" [live: {}]", parts.join(", "))
                 })
                 .unwrap_or_default();
-            println!(
+            say!(
                 "{}: {} · {}{}{}  [key {}]",
                 name(device),
                 n.app_name,
@@ -82,11 +82,11 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                 n.key
             );
             for a in &n.actions {
-                println!("    action {}: {}{}", a.id, a.title, if a.reply { " (reply)" } else { "" });
+                say!("    action {}: {}{}", a.id, a.title, if a.reply { " (reply)" } else { "" });
             }
         }
         NodeEvent::NotificationRemoved { device, .. } => {
-            println!("{}: a notification went away", name(device))
+            say!("{}: a notification went away", name(device))
         }
         NodeEvent::ClipboardReceived { device } => {
             let chip = node
@@ -94,9 +94,9 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                 .filter(|(from, _)| from == device)
                 .map(|(_, s)| format!(" [chip: {} ({})]", s.action_label(), s.kind.as_str()))
                 .unwrap_or_default();
-            println!("{}: sent its clipboard{chip}", name(device));
+            say!("{}: sent its clipboard{chip}", name(device));
         }
-        NodeEvent::Call { device, call } => println!(
+        NodeEvent::Call { device, call } => say!(
             "{}: {} call {} {}{}{}",
             name(device),
             if call.incoming { "incoming" } else { "outgoing" },
@@ -117,34 +117,34 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                 _ => String::new(),
             },
         ),
-        NodeEvent::CallLogChanged { device } => println!("{}: call log changed", name(device)),
-        NodeEvent::ContactsChanged { device } => println!("{}: contacts changed", name(device)),
-        NodeEvent::PhotosChanged { device } => println!("{}: photo library changed", name(device)),
+        NodeEvent::CallLogChanged { device } => say!("{}: call log changed", name(device)),
+        NodeEvent::ContactsChanged { device } => say!("{}: contacts changed", name(device)),
+        NodeEvent::PhotosChanged { device } => say!("{}: photo library changed", name(device)),
         NodeEvent::PhoneToggles { device, toggles } => {
-            println!("{}: toggles {}", name(device), summarize_toggles(toggles));
+            say!("{}: toggles {}", name(device), summarize_toggles(toggles));
         }
         NodeEvent::DeckLayout { device, layout } => {
             let tiles: usize = layout.pages.iter().map(|p| p.tiles.len()).sum();
-            println!("{}: deck layout ({} page(s), {tiles} tile(s))", name(device), layout.pages.len());
+            say!("{}: deck layout ({} page(s), {tiles} tile(s))", name(device), layout.pages.len());
         }
         NodeEvent::DeckState { device, state } => {
-            println!("{}: deck state {}", name(device), summarize_deck_state(state));
+            say!("{}: deck state {}", name(device), summarize_deck_state(state));
         }
         NodeEvent::Proximity { device, view } => match view {
-            Some(v) => println!(
+            Some(v) => say!(
                 "{}: proximity {} ({}){}",
                 name(device),
                 v.state.as_str(),
                 v.reason.map_or("-", |r| r.as_str()),
                 if v.notifications_held() { ", notifications held" } else { "" }
             ),
-            None => println!("{}: proximity cleared", name(device)),
+            None => say!("{}: proximity cleared", name(device)),
         },
         NodeEvent::PhoneWalked { device, away } => {
-            println!("{}: {}", name(device), if *away { "moved away" } else { "came back" });
+            say!("{}: {}", name(device), if *away { "moved away" } else { "came back" });
         }
         NodeEvent::ProximityAsked { pc } => {
-            println!("{}: asks to change what this phone limits while away", name(pc));
+            say!("{}: asks to change what this phone limits while away", name(pc));
         }
         NodeEvent::WakeInfoChanged { device, can_wake } => {
             let detail = node
@@ -160,29 +160,29 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                     format!(" ({} adapter(s), broadcasts: {b})", w.macs.len())
                 })
                 .unwrap_or_default();
-            println!("{}: Wake-on-LAN {}{detail}", name(device), if *can_wake { "ready" } else { "cleared" });
+            say!("{}: Wake-on-LAN {}{detail}", name(device), if *can_wake { "ready" } else { "cleared" });
         }
-        NodeEvent::RemoteInputRequested { device } => println!(
+        NodeEvent::RemoteInputRequested { device } => say!(
             "{}: asked to control mouse and keyboard (allow with: nectarlink toggle {} remote_input on)",
             name(device),
             device.short()
         ),
-        NodeEvent::PcMirrorRequested { device, .. } => println!(
+        NodeEvent::PcMirrorRequested { device, .. } => say!(
             "{}: asked to view this PC's screen (allow with: nectarlink toggle {} pc_mirror on)",
             name(device),
             device.short()
         ),
-        NodeEvent::StorageRequested { device } => println!(
+        NodeEvent::StorageRequested { device } => say!(
             "{}: asked to browse phone storage (allow with: nectarlink toggle {} storage on)",
             name(device),
             device.short()
         ),
-        NodeEvent::StorageChanged { device, path } => println!(
+        NodeEvent::StorageChanged { device, path } => say!(
             "{}: storage folder {} changed",
             name(device),
             if path.is_empty() { "/" } else { path.as_str() }
         ),
-        NodeEvent::PhotoAdded { device, photo } => println!(
+        NodeEvent::PhotoAdded { device, photo } => say!(
             "{}: new {} {} ({} bytes, preview {} bytes)",
             name(device),
             if photo.screenshot { "screenshot" } else { "photo" },
@@ -191,30 +191,30 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
             photo.thumb.len()
         ),
         NodeEvent::CameraCaptureRequested { device, request_id, mode } => {
-            println!("{}: requested Continuity Camera {:?} ({request_id})", name(device), mode)
+            say!("{}: requested Continuity Camera {:?} ({request_id})", name(device), mode)
         }
         NodeEvent::CameraCaptureReceived {
             device, request_id, mode, file_name, data, saved_path, ..
         } => {
             let where_str = saved_path.as_ref().map(|p| format!(" -> {}", p.display())).unwrap_or_default();
-            println!(
+            say!(
                 "{}: Continuity Camera {:?} {file_name} ({} bytes, {request_id}){where_str}",
                 name(device),
                 mode,
                 data.len()
             );
         }
-        NodeEvent::CameraCaptureCancelled { device, request_id, reason } => println!(
+        NodeEvent::CameraCaptureCancelled { device, request_id, reason } => say!(
             "{}: Continuity Camera cancelled ({request_id}{})",
             name(device),
             reason.as_deref().map(|r| format!(": {r}")).unwrap_or_default()
         ),
         NodeEvent::MediaChanged { device, players } if players.is_empty() => {
-            println!("{}: nothing playing", name(device));
+            say!("{}: nothing playing", name(device));
         }
         NodeEvent::MediaChanged { device, players } => {
             for p in players {
-                println!(
+                say!(
                     "{}: {} {} - {} ({}, {} of {}{}) [player {}]",
                     name(device),
                     if p.playing { "▶" } else { "⏸" },
@@ -230,14 +230,18 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
         }
         NodeEvent::Transfer(t) if t.direction == Direction::Incoming => match &t.state {
             TransferState::Requested => {
-                println!(
-                    "{}: incoming LocalSend transfer ({} file(s), {} bytes): {}; accepting…",
+                let accept = ACCEPT_LOCALSEND.load(std::sync::atomic::Ordering::Relaxed);
+                say!(
+                    "{}: incoming LocalSend transfer ({} file(s), {} bytes): {}; {}",
                     name(&t.device),
                     t.files,
                     t.total,
-                    t.names.join(", ")
+                    t.names.join(", "),
+                    if accept { "accepting…" } else { "not accepted (use --localsend to take files)" }
                 );
-                node.accept_transfer(&t.id);
+                if accept {
+                    node.accept_transfer(&t.id);
+                }
             }
             TransferState::Done { saved } => {
                 for path in saved {
@@ -276,18 +280,14 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
                                 .collect();
                             format!(" [markers: {}]", list.join(", "))
                         };
-                        println!(
-                            "{}: received recording {}{markers_summary}",
-                            name(&t.device),
-                            path.display()
-                        );
+                        say!("{}: received recording {}{markers_summary}", name(&t.device), path.display());
                     } else {
-                        println!("{}: received {}", name(&t.device), path.display());
+                        say!("{}: received {}", name(&t.device), path.display());
                     }
                 }
             }
-            TransferState::Failed(why) => println!("{}: a transfer failed ({why:?})", name(&t.device)),
-            TransferState::Cancelled => println!("{}: a transfer was cancelled", name(&t.device)),
+            TransferState::Failed(why) => say!("{}: a transfer failed ({why:?})", name(&t.device)),
+            TransferState::Cancelled => say!("{}: a transfer was cancelled", name(&t.device)),
             _ => {}
         },
         _ => {}
@@ -327,24 +327,28 @@ fn summarize_deck_state(state: &nectarlink_core::DeckState) -> String {
 }
 
 pub(crate) fn print_deck(layout: &nectarlink_core::DeckLayout, state: &nectarlink_core::DeckState) {
-    println!("State: {}", summarize_deck_state(state));
+    say!("State: {}", summarize_deck_state(state));
     if !state.output_devices.is_empty() {
-        println!("Audio outputs:");
+        say!("Audio outputs:");
         for d in &state.output_devices {
             let mark = if d.is_default { "* " } else { "  " };
-            println!("  {mark}{}", d.name);
+            say!("  {mark}{}", d.name);
         }
     }
     for (idx, page) in layout.pages.iter().enumerate() {
         if idx > 0 {
-            println!();
+            say!();
         }
-        println!("Page {}: {} [{}]", idx + 1, page.name, page.id);
+        say!("Page {}: {} [{}]", idx + 1, page.name, page.id);
         for tile in &page.tiles {
             let status = state.tile_status(&tile.kind).map(|s| format!("  ({s})")).unwrap_or_default();
-            println!(
+            say!(
                 "  {:<18} {:<22} [{}, {}, {}]{status}",
-                tile.id, tile.label, tile.kind, tile.icon, tile.color
+                tile.id,
+                tile.label,
+                tile.kind,
+                tile.icon,
+                tile.color
             );
         }
     }
@@ -378,7 +382,7 @@ pub(crate) fn print_phone_toggles(
             Some(state) => format!("  ({})", describe_state(&state)),
             None => String::new(),
         };
-        println!("{name:<12} {val:<10}{note}");
+        say!("{name:<12} {val:<10}{note}");
     }
     Ok(())
 }
@@ -389,10 +393,10 @@ pub(crate) fn print_capabilities(node: &Node, id: DeviceId) -> Result<()> {
     for def in FEATURES {
         if group != Some(def.group) {
             group = Some(def.group);
-            println!("\n{:?}", def.group);
+            say!("\n{:?}", def.group);
         }
         let state = matrix.state(def.id).context("feature missing from the matrix")?;
-        println!("  {:<30} {}", def.id, describe_state(&state));
+        say!("  {:<30} {}", def.id, describe_state(&state));
     }
     Ok(())
 }
@@ -450,7 +454,7 @@ fn power_name(level: PowerLevel) -> &'static str {
 
 pub(crate) fn print_device(d: &PairedDevice) {
     let wake = if d.can_wake { "  [wake]" } else { "" };
-    println!(
+    say!(
         "{:<24} {:<10} {}  {}{wake}",
         d.info.name,
         format!("{:?}", d.info.kind),
@@ -516,7 +520,7 @@ pub(crate) fn print_qr(data: &str) {
                 .light_color(qrcode::render::unicode::Dense1x2::Dark)
                 .quiet_zone(true)
                 .build();
-            println!("{image}");
+            say!("{image}");
         }
         Err(e) => tracing::warn!(error = %e, "could not render QR code"),
     }

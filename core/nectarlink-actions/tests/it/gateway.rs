@@ -34,6 +34,8 @@ struct FakeHost {
     transfers: Mutex<Vec<Value>>,
     /// Notification history reported by the host.
     history: Mutex<Vec<(DeviceId, Notification)>>,
+    /// Calls reported by the host, also cut-off ones.
+    called: std::sync::atomic::AtomicUsize,
 }
 
 impl ActionHost for FakeHost {
@@ -73,6 +75,9 @@ impl ActionHost for FakeHost {
     fn calls(&self) -> Vec<(DeviceId, Value)> {
         Vec::new()
     }
+    fn agent_called(&self) {
+        self.called.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
     fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
         self.tiles.lock().unwrap().get(tile).cloned()
     }
@@ -87,7 +92,11 @@ fn echo(_ctx: nectarlink_actions::Ctx, args: Value) -> nectarlink_actions::def::
 }
 
 fn schema() -> Value {
-    json!({ "type": "object" })
+    json!({ "type": "object", "properties": { "body": { "type": "string", "maxLength": 100 } } })
+}
+
+fn no_check(_: &Value) -> Result<(), nectarlink_actions::ActionError> {
+    Ok(())
 }
 
 const fn def(
@@ -112,7 +121,7 @@ const fn def(
         idempotent: false,
         open_world: false,
         input: schema,
-        output: schema,
+        check: no_check,
         run: echo,
     }
 }
@@ -183,6 +192,19 @@ async fn nothing_works_while_agent_access_is_off_or_with_a_wrong_token() {
     assert!(s.gw.invoke(&s.caller, "t.read", json!({})).await.is_ok());
     // Tool names work as well as ids.
     assert!(s.gw.invoke(&s.caller, "t_read", json!({})).await.is_ok());
+}
+
+#[tokio::test]
+async fn the_app_shows_an_agent_who_it_is_without_its_token() {
+    let s = setup(FakeHost::default(), &[]);
+    let hash = nectarlink_actions::store::token_hash(&s.caller.token);
+    let nonce = "0".repeat(32);
+    let who = nectarlink_actions::hello::who(&hash);
+    assert_eq!(s.gw.hello(&who, &nonce, 7).ok(), nectarlink_actions::hello::proof(&hash, &nonce, 7));
+    assert_eq!(s.gw.hello("someone", &nonce, 7).unwrap_err().code, Code::Unauthenticated);
+    assert_eq!(s.gw.hello(&who, "", 7).unwrap_err().code, Code::InvalidArguments);
+    s.gw.set_switches(Switches { enabled: false, read_only: false });
+    assert_eq!(s.gw.hello(&who, &nonce, 7).unwrap_err().code, Code::AgentAccessOff);
 }
 
 #[tokio::test]
@@ -406,6 +428,85 @@ async fn outside_text_is_flagged_and_everything_is_logged_without_content() {
     assert!(!log.iter().any(|a| a.summary.contains("private")));
 }
 
+fn slow(_ctx: nectarlink_actions::Ctx, _args: Value) -> nectarlink_actions::def::HandlerFuture {
+    Box::pin(std::future::pending())
+}
+
+static SLOW: &[ActionDef] =
+    &[ActionDef { run: slow, ..def("t.slow", Access::Write, ConfirmRule::Never, RateClass::Write, false) }];
+
+#[tokio::test(start_paused = true)]
+async fn a_call_that_is_cut_off_or_takes_too_long_still_leaves_a_row() {
+    let s = setup_with(FakeHost::default(), &[(Scope::Messages, Access::Write)], SLOW);
+    // The connection gave up first.
+    let cut = tokio::time::timeout(Duration::from_secs(5), s.gw.invoke(&s.caller, "t.slow", json!({}))).await;
+    assert!(cut.is_err());
+    // The gateway's own limit.
+    assert_eq!(code(&s, "t.slow", json!({})).await, Code::Timeout);
+    let log = s.gw.store().activity(None, 10).unwrap();
+    assert_eq!(log.len(), 2);
+    for row in &log {
+        assert_eq!((row.action.as_str(), row.decision.as_str()), ("t.slow", "timeout"));
+        assert_eq!(row.error_code.as_deref(), Some("TIMEOUT"));
+    }
+    assert_eq!(s.host.called.load(std::sync::atomic::Ordering::SeqCst), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn refused_calls_cant_fill_the_log() {
+    let s = setup(FakeHost::default(), &[(Scope::Messages, Access::Read)]);
+    s.gw.invoke(&s.caller, "t.read", json!({ "body": "looked" })).await.unwrap();
+    for i in 0..1_000 {
+        let action = if i % 2 == 0 { "x.y".to_owned() } else { format!("made.up{i}") };
+        s.gw.invoke(&s.caller, &action, json!({})).await.unwrap_err();
+    }
+    assert_eq!(code(&s, "t.write", json!({})).await, Code::RateLimited);
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    let log = s.gw.store().activity(None, 100).unwrap();
+    assert_eq!(log.len(), 7, "the read, five refusals and one row for the rest");
+    assert_eq!(log[6].action, "t.read");
+    assert_eq!(log[0].action, "996 more calls");
+    assert_eq!(log[0].decision, "refused");
+    assert_eq!(log[0].summary, "an unknown action, t.write");
+}
+
+#[tokio::test]
+async fn what_cant_work_is_refused_before_anyone_is_asked() {
+    let all: Vec<(Scope, Access)> = Scope::ALL.into_iter().map(|s| (s, Access::Write)).collect();
+    let s = setup_with(FakeHost::default(), &all, nectarlink_actions::registry::all());
+    let mut asking = 0;
+    for a in nectarlink_actions::registry::all().iter().filter(|a| a.confirm != ConfirmRule::Never) {
+        asking += 1;
+        // Lifts the minute's limits: each action gets fresh ones.
+        let s = setup_with(FakeHost::default(), &all, nectarlink_actions::registry::all());
+        let refused = code(&s, a.id, json!({ "no_such_argument": 1 })).await;
+        assert_eq!(refused, Code::InvalidArguments, "{}", a.id);
+        assert!(s.host.asked.lock().unwrap().is_empty(), "{}", a.id);
+    }
+    assert!(asking >= 20, "{asking}");
+    let long = "a".repeat(4_001);
+    for (action, args) in [
+        ("sms.send", json!({ "to": ["call me"], "body": "hi" })),
+        ("sms.send", json!({ "to": [], "body": "hi" })),
+        ("sms.send", json!({ "to": ["+15550100"], "body": "a".repeat(1_601) })),
+        // Nothing is left of it once what can't be seen is gone.
+        ("sms.send", json!({ "to": ["+15550100"], "body": "\u{E0041}\u{202E}" })),
+        ("chat.reply", json!({ "thread": "chat:a:b", "text": long })),
+        ("notification.reply", json!({ "key": "k", "action": "r", "text": long })),
+        ("call.dial", json!({ "number": "home" })),
+        ("call.control", json!({ "call": "c", "command": "dtmf", "digit": "12" })),
+        ("link.open", json!({ "url": "file:///etc/passwd" })),
+        ("files.send", json!({ "paths": ["relative.txt"] })),
+        ("phone.settings_set", json!({ "setting": "wifi" })),
+        ("photos.delete", json!({ "ids": [] })),
+        ("storage.rename", json!({ "from": "Download/a", "to": "../b" })),
+        ("storage.delete", json!({ "path": "" })),
+    ] {
+        assert_eq!(code(&s, action, args.clone()).await, Code::InvalidArguments, "{action} {args}");
+    }
+    assert!(s.host.asked.lock().unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn an_optional_device_is_only_looked_up_when_named() {
     let s = setup(FakeHost::default(), &[(Scope::Messages, Access::Read)]);
@@ -561,7 +662,7 @@ async fn transfers_list_filters_by_client_devices_and_marks_names_untrusted() {
     let list = out["transfers"].as_array().unwrap();
     assert_eq!(list.len(), 1);
     assert_eq!(list[0]["id"], "t-a");
-    assert_eq!(out["_untrusted"], json!(["transfers[].names"]));
+    assert_eq!(out["_untrusted"], json!(["transfers[].names", "transfers[].saved"]));
 }
 
 #[tokio::test]

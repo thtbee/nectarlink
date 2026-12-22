@@ -37,6 +37,18 @@ Column {
     property string byHand: ""
     // The agent whose permissions are open.
     property string editing: ""
+    // Whose activity is listed ("" for everyone's), and how much of it.
+    property string activityOf: ""
+    property int activityShown: 30
+    readonly property bool onScreen: visible && !!Window.window && Window.window.visible
+    onOnScreenChanged: Agents.showPage(onScreen)
+    Component.onCompleted: Agents.showPage(onScreen)
+    Component.onDestruction: Agents.showPage(false)
+    onActivityOfChanged: {
+        activityShown = 30
+        Agents.showActivity(activityOf, activityShown)
+    }
+    onActivityShownChanged: Agents.showActivity(activityOf, activityShown)
     // When the agent being connected last reached NectarLink, as the card opened.
     property real shownSince: 0
     // Whether it has reached NectarLink since.
@@ -91,6 +103,9 @@ Column {
         case "read_only": return qsTr("blocked, read-only")
         case "toggle_denied": return qsTr("off for that device")
         case "rate_limited": return qsTr("too many requests")
+        case "refused": return qsTr("refused")
+        case "timeout": return qsTr("stopped, took too long")
+        case "device_denied": return qsTr("not for that device")
         default: return qsTr("failed")
         }
     }
@@ -355,7 +370,7 @@ Column {
                         iconPath: StrokeIcons.terminal
                         title: modelData.name + (modelData.paused ? " · " + qsTr("paused") : "")
                         description: section.presetName(modelData.preset)
-                                     + (modelData.readOnly ? " · " + qsTr("read-only") : "")
+                                     + (Array.isArray(modelData.devices) ? " · " + qsTr("chosen devices only") : "")
                                      + " · " + (modelData.lastUsed > 0
                                                 ? qsTr("last used %1").arg(new Date(modelData.lastUsed * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                                                 : qsTr("not connected yet"))
@@ -429,6 +444,13 @@ Column {
                                 }
                             }
                         }
+                        AgentLimits {
+                            width: permissions.width
+                            topPadding: 6
+                            clientId: permissions.clientId
+                            allowed: modelData.devices
+                            remembered: modelData.remembered || []
+                        }
                     }
                 }
             }
@@ -453,13 +475,20 @@ Column {
                     onClicked: Agents.clearActivity()
                 }
             }
+            Segmented {
+                visible: section.clients.length > 1
+                options: [{ value: "", label: qsTr("All agents") }]
+                    .concat(section.clients.slice(0, 4).map(c => ({ value: c.id, label: c.name })))
+                value: section.activityOf
+                onPicked: (value) => section.activityOf = value
+            }
             Txt {
                 visible: section.activity.length === 0
                 muted: true
                 text: qsTr("Nothing yet.")
             }
             Repeater {
-                model: section.activity.slice(0, 30)
+                model: section.activity
                 Txt {
                     required property var modelData
                     width: parent.width
@@ -471,6 +500,13 @@ Column {
                           + (modelData.device ? " (" + modelData.device + ")" : "")
                           + "  " + section.decisionName(modelData.decision)
                 }
+            }
+            Button {
+                variant: "text"
+                size: "sm"
+                visible: section.activity.length >= section.activityShown && section.activityShown < 1000
+                text: qsTr("Show more")
+                onClicked: section.activityShown = Math.min(1000, section.activityShown + 100)
             }
         }
     }

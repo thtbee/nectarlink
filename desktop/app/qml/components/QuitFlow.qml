@@ -45,6 +45,15 @@ QtObject {
             case "webcam":
                 lines.push(qsTr("%1's camera is in use as a webcam.").arg(item.device))
                 break
+            case "phoneMic":
+                lines.push(qsTr("%1's microphone is in use on this PC.").arg(item.device))
+                break
+            case "phoneSound":
+                lines.push(qsTr("%1's sound is playing on this PC.").arg(item.device))
+                break
+            case "pcSound":
+                lines.push(qsTr("This PC's sound is playing on %1.").arg(item.device))
+                break
             case "update":
                 lines.push(qsTr("An update is downloading."))
                 break

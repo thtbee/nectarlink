@@ -5,7 +5,6 @@ import QtQuick
 // Stands in for the Rust HomeDiscovery in QML tests: no badges, nothing
 // summarized for Home yet, Continuity Camera idle and LocalSend off.
 QtObject {
-    property int homeSummaryRevision: 0
     property int unreadMessagesBadge: 0
     property int missedCallsBadge: 0
     property int notificationsBadge: 0
@@ -20,7 +19,6 @@ QtObject {
     property string localsendPeersJson: "[]"
     property int localsendPairedHidden: 0
     function watchHomeSummary(device) {}
-    function homeSummary(device) { return "{}" }
     function watchBadges(device) {}
     function setCallsOpen(open) {}
     function setNotificationsOpen(open) {}

@@ -14,12 +14,16 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::def::{Grant, Toolset};
+use crate::def::Grant;
 
 /// Activity is kept this many days at most.
 pub const ACTIVITY_DAYS: i64 = 30;
-/// And at most this many rows.
+/// And at most this many rows for each agent, so a busy one can't push out
+/// what another did.
 pub const ACTIVITY_ROWS: i64 = 20_000;
+/// What has been done to the database once, in `PRAGMA user_version`.
+/// 1: agents from before new permission areas got today's presets.
+const VERSION: i64 = 1;
 
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -33,9 +37,6 @@ pub struct Client {
     pub grants: BTreeSet<Grant>,
     /// Paired devices it may use; `None` means all of them.
     pub devices: Option<BTreeSet<String>>,
-    pub read_only: bool,
-    /// Toolsets listed to it; empty means the default set.
-    pub toolsets: BTreeSet<Toolset>,
     /// Actions with a first-use confirmation the user allowed for good.
     pub remembered: BTreeSet<String>,
     pub paused: bool,
@@ -121,8 +122,11 @@ impl Store {
     }
 
     fn with(conn: Connection) -> Result<Store, StoreError> {
+        // NORMAL, as the core's own database: a power cut can lose the last
+        // rows, never damage the file, and a call doesn't wait for the disk.
         conn.execute_batch(
             "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
              CREATE TABLE IF NOT EXISTS agent_clients (
                id TEXT PRIMARY KEY,
                label TEXT NOT NULL UNIQUE,
@@ -152,9 +156,29 @@ impl Store {
                error_code TEXT,
                duration_ms INTEGER NOT NULL DEFAULT 0
              );
-             CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);",
+             CREATE INDEX IF NOT EXISTS agent_activity_ts ON agent_activity(ts);
+             CREATE INDEX IF NOT EXISTS agent_activity_client ON agent_activity(client_id, id);",
         )?;
-        Ok(Store { conn: Mutex::new(conn) })
+        let store = Store { conn: Mutex::new(conn) };
+        store.upgrade()?;
+        Ok(store)
+    }
+
+    /// Agents saved with a preset from before new permission areas existed get
+    /// the preset as it is now, so "Read only" still means every read. Once for
+    /// a database: later, the same permissions are ones the user narrowed.
+    fn upgrade(&self) -> Result<(), StoreError> {
+        let version: i64 = self.lock().query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        if version >= VERSION {
+            return Ok(());
+        }
+        for client in self.clients()? {
+            if let Some(grants) = crate::upgrade_preset(&client.grants) {
+                self.change_client(&client.id, |c| c.grants = grants)?;
+            }
+        }
+        self.lock().pragma_update(None, "user_version", VERSION)?;
+        Ok(())
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {
@@ -221,6 +245,14 @@ impl Store {
             .optional()?)
     }
 
+    /// The hash of the token whose agent is `who` ([`crate::hello::who`]).
+    pub fn token_hash_of(&self, who: &str) -> Result<Option<String>, StoreError> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare("SELECT token_sha256 FROM agent_clients")?;
+        let hashes = stmt.query_map([], |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
+        Ok(hashes.into_iter().find(|hash| crate::hello::who(hash) == who))
+    }
+
     pub fn clients(&self) -> Result<Vec<Client>, StoreError> {
         let conn = self.lock();
         let mut stmt = conn.prepare(&format!("SELECT {COLUMNS} FROM agent_clients ORDER BY created"))?;
@@ -228,40 +260,60 @@ impl Store {
         Ok(rows)
     }
 
-    /// Saves the settings a user can change on a client.
+    /// Changes the settings a user can change on a client with `change`, and
+    /// returns it as it is then (`None` when it's gone). Nothing else can
+    /// change it in between, so one change never undoes another.
+    pub fn change_client(
+        &self,
+        id: &str,
+        change: impl FnOnce(&mut Client),
+    ) -> Result<Option<Client>, StoreError> {
+        let conn = self.lock();
+        let Some(mut client) = conn
+            .query_row(&format!("SELECT {COLUMNS} FROM agent_clients WHERE id = ?1"), [id], row_client)
+            .optional()?
+        else {
+            return Ok(None);
+        };
+        change(&mut client);
+        save_client(&conn, &client)?;
+        Ok(Some(client))
+    }
+
+    /// Lets the clients kept to the device `old` use `new` instead, the same
+    /// device paired again. Whether any were.
+    pub fn move_device(&self, old: &str, new: &str) -> Result<bool, StoreError> {
+        let mut moved = false;
+        for client in self.clients()? {
+            if client.devices.is_some_and(|devices| devices.contains(old)) {
+                self.change_client(&client.id, |c| {
+                    if let Some(devices) = c.devices.as_mut()
+                        && devices.remove(old)
+                    {
+                        devices.insert(new.to_owned());
+                        moved = true;
+                    }
+                })?;
+            }
+        }
+        Ok(moved)
+    }
+
+    /// Saves the settings a user can change on a client, all of them.
     pub fn update_client(&self, c: &Client) -> Result<(), StoreError> {
-        let devices = c.devices.as_ref().map(|d| d.iter().cloned().collect::<Vec<_>>().join(","));
-        let toolsets = c.toolsets.iter().map(|t| t.as_str()).collect::<Vec<_>>().join(",");
-        let remembered = c.remembered.iter().cloned().collect::<Vec<_>>().join(",");
-        self.lock().execute(
-            "UPDATE agent_clients SET display_name = ?2, grants = ?3, devices = ?4, read_only = ?5,
-               toolsets = ?6, remembered = ?7, paused = ?8 WHERE id = ?1",
-            params![
-                c.id,
-                c.display_name,
-                join_grants(&c.grants),
-                devices,
-                c.read_only,
-                toolsets,
-                remembered,
-                c.paused
-            ],
-        )?;
-        Ok(())
+        save_client(&self.lock(), c)
     }
 
     pub fn delete_client(&self, id: &str) -> Result<bool, StoreError> {
         Ok(self.lock().execute("DELETE FROM agent_clients WHERE id = ?1", [id])? > 0)
     }
 
-    pub fn touch(&self, id: &str) {
-        let _ =
-            self.lock().execute("UPDATE agent_clients SET last_used = ?2 WHERE id = ?1", params![id, now()]);
-    }
-
-    /// Appends an activity row and prunes old ones now and then.
-    pub fn log(&self, a: &Activity) -> Result<(), StoreError> {
+    /// Appends an activity row, notes that its agent was here, and prunes that
+    /// agent's old rows now and then.
+    pub fn log_call(&self, a: &Activity) -> Result<(), StoreError> {
         let conn = self.lock();
+        let conn = conn.unchecked_transaction()?;
+        conn.execute("UPDATE agent_clients SET last_used = ?2 WHERE id = ?1", params![a.client_id, a.ts])?;
         conn.execute(
             "INSERT INTO agent_activity (ts, client_id, client_name, channel, action, device, summary,
                decision, confirm, error_code, duration_ms)
@@ -283,11 +335,9 @@ impl Store {
         let id = conn.last_insert_rowid();
         if id % 100 == 0 {
             conn.execute("DELETE FROM agent_activity WHERE ts < ?1", [now() - ACTIVITY_DAYS * 86_400])?;
-            conn.execute(
-                "DELETE FROM agent_activity WHERE id <= (SELECT MAX(id) FROM agent_activity) - ?1",
-                [ACTIVITY_ROWS],
-            )?;
+            conn.execute(PRUNE, params![a.client_id, ACTIVITY_ROWS])?;
         }
+        conn.commit()?;
         Ok(())
     }
 
@@ -326,13 +376,28 @@ impl Store {
     }
 }
 
-const COLUMNS: &str = "id, label, display_name, kind, grants, devices, read_only, toolsets, remembered, paused, created, last_used";
+const COLUMNS: &str =
+    "id, label, display_name, kind, grants, devices, remembered, paused, created, last_used";
+
+/// Keeps the newest `?2` rows of agent `?1`.
+const PRUNE: &str = "DELETE FROM agent_activity WHERE client_id = ?1 AND id <= (
+       SELECT id FROM agent_activity WHERE client_id = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)";
+
+fn save_client(conn: &Connection, c: &Client) -> Result<(), StoreError> {
+    let devices = c.devices.as_ref().map(|d| d.iter().cloned().collect::<Vec<_>>().join(","));
+    let remembered = c.remembered.iter().cloned().collect::<Vec<_>>().join(",");
+    conn.execute(
+        "UPDATE agent_clients SET display_name = ?2, grants = ?3, devices = ?4, remembered = ?5,
+           paused = ?6 WHERE id = ?1",
+        params![c.id, c.display_name, join_grants(&c.grants), devices, remembered, c.paused],
+    )?;
+    Ok(())
+}
 
 fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
     let grants: String = r.get(4)?;
     let devices: Option<String> = r.get(5)?;
-    let toolsets: String = r.get(7)?;
-    let remembered: String = r.get(8)?;
+    let remembered: String = r.get(6)?;
     Ok(Client {
         id: r.get(0)?,
         label: r.get(1)?,
@@ -340,12 +405,10 @@ fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
         kind: r.get(3)?,
         grants: grants.split(',').filter_map(Grant::parse).collect(),
         devices: devices.map(|d| d.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect()),
-        read_only: r.get(6)?,
-        toolsets: toolsets.split(',').filter_map(Toolset::parse).collect(),
         remembered: remembered.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect(),
-        paused: r.get(9)?,
-        created: r.get(10)?,
-        last_used: r.get(11)?,
+        paused: r.get(7)?,
+        created: r.get(8)?,
+        last_used: r.get(9)?,
     })
 }
 
@@ -402,8 +465,6 @@ mod tests {
         let (mut c, _) = store.create_client("script", "Script", "cli", &BTreeSet::new()).unwrap();
         c.grants = grants(&[(Scope::Files, Access::Write), (Scope::Devices, Access::Read)]);
         c.devices = Some(["abc".to_owned()].into());
-        c.read_only = true;
-        c.toolsets = [Toolset::Files].into();
         c.remembered = ["files.send".to_owned()].into();
         c.paused = true;
         store.update_client(&c).unwrap();
@@ -414,9 +475,27 @@ mod tests {
     }
 
     #[test]
-    fn activity_is_listed_newest_first_and_per_client() {
+    fn a_device_limit_follows_a_device_that_was_paired_again() {
         let store = Store::in_memory().unwrap();
-        let row = |client: &str, action: &str| Activity {
+        let make = |label: &str, devices: Option<&[&str]>| {
+            let (client, _) = store.create_client(label, label, "cli", &BTreeSet::new()).unwrap();
+            let devices = devices.map(|d| d.iter().map(|d| (*d).to_owned()).collect());
+            store.change_client(&client.id, |c| c.devices = devices).unwrap();
+            client.id
+        };
+        let kept = make("kept", Some(&["old", "other"]));
+        let another = make("another", Some(&["other"]));
+        let all = make("all", None);
+        assert!(store.move_device("old", "new").unwrap());
+        let devices = |id: &str| store.client(id).unwrap().unwrap().devices;
+        assert_eq!(devices(&kept), Some(["new".to_owned(), "other".to_owned()].into()));
+        assert_eq!(devices(&another), Some(["other".to_owned()].into()), "it never had this one");
+        assert_eq!(devices(&all), None);
+        assert!(!store.move_device("old", "new").unwrap(), "once");
+    }
+
+    fn row(client: &str, action: &str) -> Activity {
+        Activity {
             id: 0,
             ts: now(),
             client_id: client.into(),
@@ -429,10 +508,76 @@ mod tests {
             confirm: "none".into(),
             error_code: None,
             duration_ms: 1,
+        }
+    }
+
+    #[test]
+    fn an_old_preset_grows_once_and_a_narrowed_one_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("agents.db");
+        let old: BTreeSet<Grant> = crate::preset_read_only()
+            .into_iter()
+            .filter(|g| {
+                !matches!(
+                    g.scope,
+                    Scope::Photos | Scope::Storage | Scope::PhoneSettings | Scope::Mirroring | Scope::Deck
+                )
+            })
+            .collect();
+        let id = {
+            let store = Store::open(&path).unwrap();
+            let (client, _) = store.create_client("old", "Old", "cli", &old).unwrap();
+            // As a release before the new areas left it.
+            store.lock().pragma_update(None, "user_version", 0).unwrap();
+            client.id
         };
-        store.log(&row("a", "devices.list")).unwrap();
-        store.log(&row("b", "sms.send")).unwrap();
-        store.log(&row("a", "media.control")).unwrap();
+        let grants = |store: &Store| store.client(&id).unwrap().unwrap().grants;
+        let store = Store::open(&path).unwrap();
+        assert_eq!(grants(&store), crate::preset_read_only());
+        // The user takes the new areas away again: that's what they want now.
+        store.change_client(&id, |c| c.grants = old.clone()).unwrap();
+        drop(store);
+        for _ in 0..2 {
+            assert_eq!(grants(&Store::open(&path).unwrap()), old);
+        }
+    }
+
+    #[test]
+    fn a_change_keeps_what_changed_meanwhile() {
+        let store = Store::in_memory().unwrap();
+        let (c, _) = store.create_client("script", "Script", "cli", &crate::preset_everyday()).unwrap();
+        store.change_client(&c.id, |c| c.grants = crate::preset_read_only()).unwrap();
+        let after = store.change_client(&c.id, |c| c.paused = true).unwrap().unwrap();
+        assert!(after.paused);
+        assert_eq!(after.grants, crate::preset_read_only());
+        assert!(store.change_client("c_gone", |c| c.paused = true).unwrap().is_none());
+    }
+
+    #[test]
+    fn pruning_one_agents_rows_leaves_the_others() {
+        let store = Store::in_memory().unwrap();
+        store.log_call(&row("quiet", "sms.send")).unwrap();
+        for i in 0..20 {
+            store.log_call(&row("busy", &i.to_string())).unwrap();
+        }
+        store.lock().execute(PRUNE, params!["busy", 5]).unwrap();
+        let busy = store.activity(Some("busy"), 100).unwrap();
+        assert_eq!(
+            busy.iter().map(|a| a.action.as_str()).collect::<Vec<_>>(),
+            ["19", "18", "17", "16", "15"]
+        );
+        assert_eq!(store.activity(Some("quiet"), 100).unwrap().len(), 1);
+        // Fewer than are kept: nothing goes.
+        store.lock().execute(PRUNE, params!["busy", 5]).unwrap();
+        assert_eq!(store.activity(Some("busy"), 100).unwrap().len(), 5);
+    }
+
+    #[test]
+    fn activity_is_listed_newest_first_and_per_client() {
+        let store = Store::in_memory().unwrap();
+        store.log_call(&row("a", "devices.list")).unwrap();
+        store.log_call(&row("b", "sms.send")).unwrap();
+        store.log_call(&row("a", "media.control")).unwrap();
         let all = store.activity(None, 10).unwrap();
         assert_eq!(
             all.iter().map(|a| a.action.as_str()).collect::<Vec<_>>(),

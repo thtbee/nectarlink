@@ -16,9 +16,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -54,9 +51,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -92,9 +86,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -130,9 +121,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -183,9 +171,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -236,9 +221,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -279,9 +261,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -326,9 +305,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -379,9 +355,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -424,9 +397,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -477,9 +447,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -529,9 +496,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -583,9 +547,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -636,9 +597,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -688,9 +646,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -736,9 +691,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -774,9 +726,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -827,9 +776,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -865,9 +811,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -914,9 +857,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -985,9 +925,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -1038,9 +975,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1067,9 +1001,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Medium",
@@ -1112,9 +1043,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Medium",
@@ -1157,9 +1085,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1198,9 +1123,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1234,9 +1156,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -1282,9 +1201,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -1325,9 +1241,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -1354,9 +1267,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1405,9 +1315,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1443,9 +1350,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1511,9 +1415,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1540,9 +1441,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1594,9 +1492,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -1630,9 +1525,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1683,9 +1575,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -1719,9 +1608,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1800,9 +1686,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -1836,9 +1719,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1902,9 +1782,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -1950,9 +1827,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Medium",
@@ -1998,9 +1872,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -2046,9 +1917,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -2089,9 +1957,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2149,9 +2014,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Medium",
@@ -2192,9 +2054,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -2240,9 +2099,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -2283,9 +2139,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -2330,9 +2183,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -2373,9 +2223,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -2409,9 +2256,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2437,9 +2281,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2480,9 +2321,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -2523,9 +2361,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Low",
@@ -2566,9 +2401,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "High",
@@ -2594,9 +2426,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2631,9 +2460,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Write",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -2690,9 +2516,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2727,9 +2550,6 @@
         "type": "object"
       },
       "openWorld": true,
-      "output": {
-        "type": "object"
-      },
       "rate": "Sensitive",
       "readOnlyHint": false,
       "risk": "Medium",
@@ -2755,9 +2575,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2798,9 +2615,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",
@@ -2866,9 +2680,6 @@
         "type": "object"
       },
       "openWorld": false,
-      "output": {
-        "type": "object"
-      },
       "rate": "Read",
       "readOnlyHint": true,
       "risk": "Low",

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.mirror
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -30,6 +31,7 @@ internal object AppWindowRequests {
     private val waiting = ConcurrentHashMap<String, Waiting>()
 
     /** Asks for [app] in a window on [pcId]; [open] runs on a yes. False if it can't ask. */
+    @SuppressLint("MissingPermission") // Without notifications it fails, and the caller is told.
     fun ask(context: Context, pcId: String, session: UInt, pcName: String, app: String, open: () -> Unit): Boolean {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false

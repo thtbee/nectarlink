@@ -11,7 +11,12 @@ Sheet {
     Column {
         width: parent.width
         spacing: 14
-        Txt { text: qsTranslate("DeckPage", "Reset Deck to defaults?"); role: "headline" }
+        Txt {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTranslate("DeckPage", "Reset Deck to defaults?")
+            role: "headline"
+        }
         Txt {
             width: parent.width
             wrapMode: Text.WordWrap

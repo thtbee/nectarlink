@@ -146,6 +146,7 @@ mod volume_keys;
 mod web_share;
 mod webcam;
 mod webcam_sources;
+mod worker;
 // The platform layer: one module per OS with the same API, so the rest of
 // the app names it once (`platform::shell::lock()`, ...).
 #[cfg(windows)]
@@ -259,6 +260,9 @@ fn quiet_second_start(minimized: bool, request: &Request) -> bool {
     minimized && *request == Request::Show
 }
 
+/// The app's event loop has ended: nothing here can act on a request any more.
+static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
+
 /// Whether this run started without the main window (`--minimized`, or a
 /// start that only sends, shares or runs a task), so the tray icon is the
 /// first thing it shows.
@@ -342,6 +346,15 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         };
+    }
+    // Only Windows' installer opens these windows. Removing files here would go
+    // behind the package manager's back.
+    #[cfg(target_os = "linux")]
+    if options.setup.is_some() || options.remove {
+        eprintln!(
+            "nectarlink: use your package manager to install or remove NectarLink, or install.sh (--uninstall) if you installed it from the archive"
+        );
+        return ExitCode::FAILURE;
     }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
         return run_setup_window(setup::Mode::Install { installer });
@@ -464,17 +477,21 @@ fn main() -> ExitCode {
         // nothing to ask of the copy already running, and waking it would
         // show its window.
         Ok(Instance::Secondary) if quiet_second_start(options.minimized, &request) => {
-            tracing::info!("already running; started at login again, nothing to do");
-            return ExitCode::SUCCESS;
+            // Opened again after an update, the old copy may still be quitting.
+            let place = options.updated.then(|| take_over(&data_dir, QUITTING_TAKES, || false)).flatten();
+            let Some(primary) = place else {
+                tracing::info!("already running; started at login again, nothing to do");
+                return ExitCode::SUCCESS;
+            };
+            Some(&*Box::leak(Box::new(primary)))
         }
         Ok(Instance::Secondary) => {
-            // Without the request, the running instance still shows itself.
-            if let Err(e) = launch::queue(&data_dir, &request) {
-                tracing::warn!(error = %e, "can't pass the request on");
-            }
-            single_instance::wake(&data_dir);
-            tracing::info!("already running; passed the request on");
-            return ExitCode::SUCCESS;
+            let Some(primary) = pass_on(&data_dir, &request, QUITTING_TAKES) else {
+                tracing::info!("already running; passed the request on");
+                return ExitCode::SUCCESS;
+            };
+            tracing::info!("the copy that was running quit; carrying on in its place");
+            Some(&*Box::leak(Box::new(primary)))
         }
         Err(e) => {
             tracing::warn!(error = %e, "single-instance check failed; continuing");
@@ -756,6 +773,10 @@ fn main() -> ExitCode {
     if let Some(instance) = instance {
         let data_dir = data_dir.clone();
         instance.watch(move || {
+            // Left for the start that takes this copy's place.
+            if SHUTTING_DOWN.load(Ordering::Acquire) || bridge::app::is_quit_requested() {
+                return;
+            }
             let requests = launch::drain(&data_dir);
             if requests.is_empty() {
                 bridge::app::request_activation();
@@ -786,6 +807,7 @@ fn main() -> ExitCode {
     }
     let code = if bridge::app::is_quit_requested() { 0 } else { app.as_mut().map_or(1, |app| app.exec()) };
 
+    SHUTTING_DOWN.store(true, Ordering::Release);
     tracing::info!(code, "shutting down");
     disconnect_alerts::shutdown();
     // Before the deadline below: a recording that isn't finished doesn't play.

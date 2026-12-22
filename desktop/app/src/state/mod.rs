@@ -92,6 +92,9 @@ impl Changes {
     pub const SHARE_TO: Changes = Changes(1 << 37);
     /// What a synced folder's row says (kept by crate::folder_sync).
     pub const FOLDER_SYNC: Changes = Changes(1 << 38);
+    /// AI agents: what they did, their settings, or a request for the user
+    /// (kept by crate::agents).
+    pub const AGENTS: Changes = Changes(1 << 39);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

@@ -171,15 +171,15 @@ Item {
 
         // A paired PC has no camera to lend, so it isn't offered as the phone.
         function test_only_phones_can_be_the_webcams_phone() {
-            DeviceList.append({ deviceId: "pc", name: "Desk", kind: "desktop", os: "windows" })
-            DeviceList.append({ deviceId: "a", name: "Pixel", kind: "phone", os: "android" })
+            DeviceList.append({ deviceId: "pc", name: "Desk", kind: "desktop", os: "windows", online: true, proximity: "", awayControl: false })
+            DeviceList.append({ deviceId: "a", name: "Pixel", kind: "phone", os: "android", online: true, proximity: "", awayControl: false })
             DeviceList.revision += 1
             const page = makeCameraPage()
             const row = findChild(page, "webcamPhoneRow")
             verify(row)
             verify(!row.visible, "one phone is no choice")
 
-            DeviceList.append({ deviceId: "b", name: "Tab", kind: "tablet", os: "android" })
+            DeviceList.append({ deviceId: "b", name: "Tab", kind: "tablet", os: "android", online: true, proximity: "", awayControl: false })
             DeviceList.revision += 1
             tryVerify(() => row.visible)
             const chips = findChild(page, "webcamPhoneRepeater")

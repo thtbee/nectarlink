@@ -114,10 +114,10 @@ pub mod qobject {
         /// Opens a file, photo, recording, or web link in its default application.
         #[qinvokable]
         fn open_entry(self: &TimelineModel, entry_id: &QString);
-        /// Reveals a saved file, folder, photo, or recording in File Explorer.
+        /// Reveals a saved file, folder, photo, or recording in the file manager.
         #[qinvokable]
         fn reveal_entry(self: &TimelineModel, entry_id: &QString);
-        /// Copies a clip, link URL, or saved photo to the Windows clipboard.
+        /// Copies a clip, link URL, or saved photo to the clipboard.
         #[qinvokable]
         fn copy_entry(self: &TimelineModel, entry_id: &QString);
         /// Sends a file, folder, clip, or link again to `device` (or the entry's device when `""`).
@@ -164,6 +164,9 @@ pub struct TimelineModelRust {
     kind_filter: QString,
     device_filter: QString,
     rows: Vec<Row>,
+    /// How often older entries were added below: a read that began before
+    /// doesn't have them.
+    grown: u32,
 }
 
 const ROLES: &[&str] = &[
@@ -244,6 +247,42 @@ impl cxx_qt::Initialize for qobject::TimelineModel {
     }
 }
 
+/// What the page shows for a query.
+struct Loaded {
+    rows: Vec<Row>,
+    /// There are entries at all, whatever the filters leave.
+    has_any: bool,
+    has_more: bool,
+}
+
+/// Reads the newest `query.limit` entries that fit `query`, and looks at the
+/// files they name.
+fn load(node: &nectarlink_core::Node, query: &TimelineQuery) -> Loaded {
+    let mut all_entries = Vec::new();
+    let mut has_more = false;
+    let mut offset = 0u32;
+    while offset < query.limit {
+        let chunk = (query.limit - offset).min(nectarlink_core::MAX_TIMELINE_PAGE_LIMIT);
+        let Ok(page) = node.timeline_page(&TimelineQuery { offset, limit: chunk, ..query.clone() }) else {
+            break;
+        };
+        let fetched = page.entries.len() as u32;
+        has_more = page.has_more;
+        all_entries.extend(page.entries);
+        if !has_more || fetched == 0 {
+            break;
+        }
+        offset += fetched;
+    }
+    let filtered = query.kind.is_some() || query.device.is_some() || query.search.is_some();
+    let has_any = !all_entries.is_empty()
+        || (filtered
+            && node
+                .timeline_page(&TimelineQuery { limit: 1, ..TimelineQuery::default() })
+                .is_ok_and(|p| !p.entries.is_empty()));
+    Loaded { rows: build_rows(&all_entries, None), has_any, has_more }
+}
+
 impl qobject::TimelineModel {
     fn current_query(&self, offset: u32, limit: u32) -> TimelineQuery {
         let search_raw = String::from(&self.search_query);
@@ -272,35 +311,37 @@ impl qobject::TimelineModel {
         self.refresh_with_limit(loaded);
     }
 
-    fn refresh_with_limit(mut self: Pin<&mut Self>, limit: u32) {
+    /// Reads the newest `limit` entries for the filters set now, away from the
+    /// GUI thread, and shows them. The first time nothing is shown yet: that
+    /// one is waited for, or the page would say it's empty first.
+    fn refresh_with_limit(self: Pin<&mut Self>, limit: u32) {
+        static READS: crate::worker::Latest = crate::worker::Latest::new("timeline-read");
         let Some(node) = core_host::node() else { return };
-        let mut all_entries = Vec::new();
-        let mut has_more = false;
-        let mut offset = 0u32;
-        while offset < limit {
-            let chunk = (limit - offset).min(nectarlink_core::MAX_TIMELINE_PAGE_LIMIT);
-            let query = self.current_query(offset, chunk);
-            let Ok(page) = node.timeline_page(&query) else { break };
-            let fetched = page.entries.len() as u32;
-            has_more = page.has_more;
-            all_entries.extend(page.entries);
-            if !has_more || fetched == 0 {
-                break;
-            }
-            offset += fetched;
+        let query = self.current_query(0, limit);
+        if !self.has_any {
+            let loaded = load(&node, &query);
+            self.show(loaded);
+            return;
         }
-        let new = build_rows(&all_entries, None);
-        let has_any = if !all_entries.is_empty() {
-            true
-        } else {
-            let q = self.current_query(0, 1);
-            if q.kind.is_none() && q.device.is_none() && q.search.is_none() {
-                false
-            } else {
-                node.timeline_page(&TimelineQuery { limit: 1, ..TimelineQuery::default() })
-                    .is_ok_and(|p| !p.entries.is_empty())
-            }
-        };
+        let qt = self.qt_thread();
+        let asked = query.clone();
+        let grown = self.grown;
+        READS.ask(
+            move || load(&node, &asked),
+            move |loaded| {
+                let _ = qt.queue(move |model| {
+                    // Another filter was picked, or older entries loaded, meanwhile:
+                    // this answers neither.
+                    if model.current_query(0, limit) == query && model.grown == grown {
+                        model.show(loaded);
+                    }
+                });
+            },
+        );
+    }
+
+    fn show(mut self: Pin<&mut Self>, loaded: Loaded) {
+        let Loaded { rows: new, has_any, has_more } = loaded;
         self.as_mut().set_has_any(has_any);
         self.as_mut().set_has_more(has_more);
 
@@ -360,6 +401,8 @@ impl qobject::TimelineModel {
             self.as_mut().rust_mut().rows.extend(appended);
             self.as_mut().end_insert_rows();
         }
+        let grown = self.grown.wrapping_add(1);
+        self.as_mut().rust_mut().grown = grown;
         let count = self.rows.len() as i32;
         self.set_count(count);
     }
@@ -533,7 +576,13 @@ pub(super) fn open(entry: &TimelineEntry, primary_path: &str) {
 }
 
 /// Copies the picture at `path` to the clipboard. The Timeline and the chat share it.
+/// Not on the GUI thread: it reads and decodes the whole photo.
 pub(super) fn copy_image(path: &Path) {
+    let path = path.to_path_buf();
+    nectarlink_core::threads::spawn("copy-photo", move || copy_image_now(&path));
+}
+
+fn copy_image_now(path: &Path) {
     if !path.exists() {
         return show_message(tr!("Timeline", "That photo was moved or deleted."));
     }
@@ -567,7 +616,7 @@ pub(super) fn media_kind(path: &str) -> &'static str {
     }
 }
 
-/// Shows an entry's saved file, folder, photo or recording in File Explorer.
+/// Shows an entry's saved file, folder, photo or recording in the file manager.
 pub(super) fn reveal(primary_path: &str) {
     if !primary_path.is_empty() {
         let path = Path::new(primary_path);
@@ -659,8 +708,9 @@ fn existing_paths(target: &str) -> Vec<std::path::PathBuf> {
 }
 
 fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Row> {
-    let device_names: std::collections::HashMap<DeviceId, String> =
-        core_host::host().hub.read(|s| s.devices.iter().map(|d| (d.id, d.info.name.clone())).collect());
+    let device_names: std::collections::HashMap<DeviceId, String> = core_host::host().hub.read(|s| {
+        s.devices.iter().map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone()))).collect()
+    });
 
     let mut rows = Vec::with_capacity(entries.len());
     let mut prev_ts = initial_prev_ts.unwrap_or(0);
@@ -736,9 +786,9 @@ fn describe_entry(
             let exists = !paths.is_empty();
             let title = if entry.title.is_empty() {
                 match entry.kind {
-                    TimelineKind::Photo => "Photo".into(),
+                    TimelineKind::Photo => tr!("Timeline", "Photo"),
                     TimelineKind::Recording => tr!("Timeline", "Voice recording"),
-                    _ => "File".into(),
+                    _ => tr!("Timeline", "File"),
                 }
             } else {
                 entry.title.clone()
@@ -864,15 +914,15 @@ fn format_duration(secs: u32) -> String {
     let m = (secs % 3600) / 60;
     let s = secs % 60;
     if h > 0 {
-        format!("{h}h {m:02}m")
+        tr!("Timeline", "%1h %2m", h, format!("{m:02}"))
     } else if m > 0 {
-        format!("{m}m {s:02}s")
+        tr!("Timeline", "%1m %2s", m, format!("{s:02}"))
     } else {
-        format!("{s}s")
+        tr!("Timeline", "%1s", s)
     }
 }
 
-/// Compact JSON summary of the latest 4 timeline items for the Home page card.
+/// Compact JSON summary of the latest 8 timeline items for the Home page card.
 pub fn preview_json() -> String {
     let Some(node) = core_host::node() else {
         return "[]".into();

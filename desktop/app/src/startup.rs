@@ -22,8 +22,24 @@ static LINUX_DEFAULT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 static TURNED_OFF_THERE: AtomicBool = AtomicBool::new(false);
 
 /// Whether the app starts with Windows, given what the user chose (if
-/// anything).
+/// anything) and what they turned off in Windows itself.
 pub fn effective(choice: Option<bool>) -> bool {
+    wanted(choice) && !blocked()
+}
+
+/// Whether Windows skips the app at sign-in because it was turned off there.
+pub fn blocked() -> bool {
+    #[cfg(windows)]
+    {
+        MANAGED.load(Ordering::Relaxed) && autostart::turned_off_in_windows()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+fn wanted(choice: Option<bool>) -> bool {
     #[cfg(target_os = "linux")]
     if TURNED_OFF_THERE.load(Ordering::Relaxed) {
         return false;
@@ -57,14 +73,24 @@ pub fn start(choice: Option<bool>) {
         TURNED_OFF_THERE.store(true, Ordering::Relaxed);
         return;
     }
-    if let Err(e) = apply(effective(choice)) {
+    if let Err(e) = write(wanted(choice)) {
         tracing::warn!(error = %e, "can't change starting with Windows");
     }
 }
 
-/// Starts this copy with Windows, or stops doing so. A registry or file
+/// The user turned starting with Windows on or off. A registry or file
 /// write: keep it off the GUI thread. An error says why it couldn't.
 pub fn apply(on: bool) -> Result<(), String> {
+    write(on)?;
+    #[cfg(windows)]
+    if on && blocked() {
+        autostart::allow_in_windows().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Starts this copy with Windows, or stops doing so.
+fn write(on: bool) -> Result<(), String> {
     if !MANAGED.load(Ordering::Relaxed) {
         return Ok(());
     }

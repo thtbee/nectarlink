@@ -2,9 +2,11 @@
 //! The gateway: every agent request, from any channel, passes through
 //! [`Gateway::invoke`] and nothing else reaches the node for an agent.
 //!
-//! In order: agent access on, the token, the action, the scope, read-only,
-//! the device and its permission, the rate limit, the user's confirmation,
-//! then the handler, and an activity row whatever happened.
+//! In order: agent access on, the token, how often this agent calls at all,
+//! the action, the scope, read-only, the arguments, the device and its
+//! permission, the action's own rate limit, the user's confirmation, then the
+//! handler. Each call leaves an activity row, also one that was cut off;
+//! refused ones past the first few in a minute share one.
 
 use std::{
     collections::{BTreeSet, HashMap},
@@ -18,12 +20,14 @@ use sha2::{Digest, Sha256};
 use tokio::{sync::watch, time::Instant as TokioInstant};
 
 use crate::{
+    ask::{self, Shown},
+    check,
     deck::TileEffects,
     def::{Access, ActionDef, ConfirmRule, Grant, Scope, Target},
     error::{ActionError, Code},
     events::EventLog,
     host::{ActionHost, ConfirmRequest, Decision},
-    ratelimit::RateLimiter,
+    ratelimit::{RateLimiter, Refusal, Refusals},
     registry,
     store::{Activity, Client, Store, now},
     untrusted,
@@ -34,7 +38,7 @@ pub const CONFIRM_WAIT: Duration = Duration::from_secs(45);
 /// How long a confirmation stays open in the window.
 pub const CONFIRM_EXPIRES_S: u64 = 120;
 /// How long a handler may run.
-const RUN_TIMEOUT: Duration = Duration::from_secs(60);
+pub const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Denials in this window pause the client.
 const DENIAL_WINDOW: Duration = Duration::from_secs(600);
 const DENIALS_TO_PAUSE: usize = 3;
@@ -45,13 +49,16 @@ const DECK_RUN: &str = "deck.run";
 /// The permission `pc.power` needs, which a tile that shuts the PC down needs too.
 pub const POWER_GRANT: Grant = Grant { scope: Scope::PcActions, access: Access::Write };
 
-/// What a call needs beyond its action's own rule, from what it acts on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Actions that wait for a device that's away instead of failing.
+const WAIT_FOR_DEVICE: [&str; 3] = ["files.send", "link.open", "pc.wake"];
+
+/// What a call acts on, for an action the user is asked about.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Review {
     /// Ask every time, whatever the action's rule and "Always allow" say.
     always_ask: bool,
-    /// Shown in the confirmation window instead of the raw arguments.
-    details: Vec<(String, String)>,
+    /// The confirmation window's lines.
+    shown: Shown,
 }
 
 /// Who is calling, and over what.
@@ -108,7 +115,7 @@ impl Ctx {
     }
 
     pub fn node(&self) -> Result<&Arc<Node>, ActionError> {
-        self.node.as_ref().ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))
+        self.node.as_ref().ok_or_else(not_ready)
     }
 
     pub fn device(&self) -> Result<DeviceId, ActionError> {
@@ -141,6 +148,7 @@ pub struct Gateway {
     store: Arc<Store>,
     switches: RwLock<Switches>,
     limits: Mutex<RateLimiter>,
+    refusals: Arc<Mutex<Refusals>>,
     pending: Mutex<HashMap<String, Pending>>,
     denials: Mutex<HashMap<String, Vec<Instant>>>,
     actions: &'static [ActionDef],
@@ -165,6 +173,7 @@ impl Gateway {
             store,
             switches: RwLock::new(Switches::default()),
             limits: Mutex::new(RateLimiter::default()),
+            refusals: Arc::new(Mutex::new(Refusals::default())),
             pending: Mutex::new(HashMap::new()),
             denials: Mutex::new(HashMap::new()),
             actions,
@@ -206,12 +215,11 @@ impl Gateway {
 
     /// The actions a client may see: its scopes, not hidden by read-only.
     pub fn visible(&self, client: &Client) -> Vec<&'static ActionDef> {
-        let read_only = self.switches().read_only || client.read_only;
+        let read_only = self.switches().read_only;
         self.actions
             .iter()
             .filter(|a| client.holds(a.grant()))
             .filter(|a| !(read_only && a.access == Access::Write))
-            .filter(|a| client.toolsets.is_empty() || client.toolsets.contains(&a.toolset))
             .collect()
     }
 
@@ -220,18 +228,29 @@ impl Gateway {
         if !self.switches().enabled {
             return Err(access_off());
         }
-        let client =
-            self.store.client_by_token(token).map_err(|e| ActionError::internal(e.to_string()))?.ok_or_else(
-                || {
-                    ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
-                        .user_action("Add the agent in NectarLink: Settings > AI agents.")
-                },
-            )?;
+        let client = self
+            .store
+            .client_by_token(token)
+            .map_err(|e| ActionError::internal(e.to_string()))?
+            .ok_or_else(unknown_agent)?;
         if client.paused {
             return Err(ActionError::new(Code::ClientPaused, "This agent is paused in NectarLink.")
                 .user_action("Resume it in NectarLink: Settings > AI agents."));
         }
         Ok(client)
+    }
+
+    /// Shows the agent `who` that this is NectarLink on `port` ([`crate::hello`]).
+    pub fn hello(&self, who: &str, nonce: &str, port: u16) -> Result<String, ActionError> {
+        if !self.switches().enabled {
+            return Err(access_off());
+        }
+        let hash = self
+            .store
+            .token_hash_of(who)
+            .map_err(|e| ActionError::internal(e.to_string()))?
+            .ok_or_else(unknown_agent)?;
+        crate::hello::proof(&hash, nonce, port).ok_or_else(|| ActionError::invalid("That isn't a nonce."))
     }
 
     /// Runs one action for a caller. The result is the action's output, or
@@ -248,36 +267,32 @@ impl Gateway {
             .as_object_mut()
             .and_then(|m| m.remove("confirmation_id"))
             .and_then(|v| v.as_str().map(str::to_owned));
-        let Some(def) = self.actions.iter().find(|a| a.id == action_id || a.tool_name() == action_id) else {
-            let err =
-                ActionError::new(Code::UnknownAction, format!("There's no action named {action_id:?}."));
-            let record = Record {
-                client: &client,
-                channel: &caller.channel,
-                action: untrusted::clean(action_id, 60),
-                device: None,
-                summary: String::new(),
-                confirm: "none",
-                started,
-            };
-            let outcome = Err(err);
-            self.audit(&record, &outcome);
-            self.host.agent_called();
-            return outcome;
-        };
+        let def = self.actions.iter().find(|a| a.id == action_id || a.tool_name() == action_id);
         let mut record = Record {
+            gateway: self,
             client: &client,
             channel: &caller.channel,
-            action: def.id.to_owned(),
+            action: def.map_or_else(|| untrusted::one_line(action_id, 60), |d| d.id.to_owned()),
             device: None,
-            summary: summarize(&args),
+            summary: if def.is_some() { summarize(&args) } else { String::new() },
             confirm: "none",
             started,
+            reached: false,
+            open: true,
         };
-        let outcome = self.run(&caller.token, &client, def, args, confirmation_id, &mut record).await;
-        self.audit(&record, &outcome);
-        self.store.touch(&client.id);
-        self.host.agent_called();
+        // Every call counts here, also one that is refused below.
+        let allowed = lock(&self.limits).check_any(&client.id, Instant::now()).map_err(too_many);
+        let outcome = match (allowed, def) {
+            (Err(e), _) => Err(e),
+            (Ok(()), None) => {
+                Err(ActionError::new(Code::UnknownAction, format!("There's no action named {action_id:?}.")))
+            }
+            (Ok(()), Some(def)) => {
+                let args = check::as_sent(def.id, args);
+                self.run(&caller.token, &client, def, args, confirmation_id, &mut record).await
+            }
+        };
+        record.close(&outcome);
         outcome
     }
 
@@ -291,6 +306,10 @@ impl Gateway {
         record: &mut Record<'_>,
     ) -> Result<Value, ActionError> {
         self.check_grant(client, def)?;
+        if def.access == Access::Write {
+            check::limits(&(def.input)(), &args)?;
+        }
+        (def.check)(&args)?;
         let node = self.node.read().unwrap_or_else(|e| e.into_inner()).clone();
         let mut device_name = None;
         let named = args.get("device").and_then(Value::as_str).is_some_and(|d| !d.trim().is_empty());
@@ -298,55 +317,51 @@ impl Gateway {
             Target::None => None,
             Target::OptionalDevice if !named => None,
             Target::Device | Target::OptionalDevice => {
-                let node = node
-                    .as_ref()
-                    .ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+                let node = node.as_ref().ok_or_else(not_ready)?;
                 let wanted = args.get("device").and_then(Value::as_str).map(str::to_owned);
                 let (id, name) = resolve_device(node, client, wanted.as_deref())?;
                 record.device = Some(name.clone());
                 device_name = Some(name);
                 check_toggle(node, id, def.scope)?;
+                // Nobody is asked about something that can't happen now.
+                if def.confirm != ConfirmRule::Never
+                    && !WAIT_FOR_DEVICE.contains(&def.id)
+                    && !is_online(node, id)?
+                {
+                    return Err(nectarlink_core::Error::Offline.into());
+                }
                 Some(id)
             }
         };
-        let class = def.rate;
-        if let Err(wait) = lock(&self.limits).check(&client.id, class, Instant::now()) {
-            return Err(ActionError::new(
-                Code::RateLimited,
-                "Too many requests from this agent. Wait a little.",
-            )
-            .details(json!({ "retry_after_ms": wait.as_millis() as u64 })));
-        }
         let review = self.review(client, def, &args, device, node.as_deref())?;
-        record.confirm = self
-            .confirm(client, def, &args, review.as_ref(), device_name.as_deref(), confirmation_id)
-            .await?;
+        lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)?;
+        record.reached = true;
+        let asked = Asked { args: &args, device, device_name: device_name.as_deref(), node: node.as_deref() };
+        record.confirm = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await?;
         // Access can change while the user is deciding: turning agent access
         // off, removing or pausing the agent, a new key, narrower scopes or
         // devices, read-only mode, or the device's own permission must win
         // over an approval that was already open.
         let current = self.authenticate(token)?;
         if current.id != client.id {
-            return Err(ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
-                .user_action("Add the agent in NectarLink: Settings > AI agents."));
+            return Err(unknown_agent());
         }
         self.check_grant(&current, def)?;
         if let Some(id) = device {
             if current.devices.as_ref().is_some_and(|set| !set.contains(&id.to_string())) {
                 return Err(ActionError::new(Code::DeviceNotAllowed, "This agent may not use this device."));
             }
-            let node = node
-                .as_ref()
-                .ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            let node = node.as_ref().ok_or_else(not_ready)?;
             check_toggle(node, id, def.scope)?;
         }
-        // The user may have edited the tile while the window was open: what
-        // runs must still be what they approved. Check it with the access the
-        // agent has now, not the access it had when the window opened.
+        // The tile, the notification or the chat may have changed while the
+        // window was open: what runs must still be what the user approved.
+        // Check it with the access the agent has now, not the access it had
+        // when the window opened.
         if review.is_some() && self.review(&current, def, &args, device, node.as_deref())? != review {
             return Err(ActionError::new(
                 Code::InvalidArguments,
-                "The tile changed while waiting for the user. Ask again.",
+                "What it acts on changed while waiting for the user. Ask again.",
             ));
         }
         let ctx = Ctx {
@@ -378,17 +393,18 @@ impl Gateway {
             ))
             .details(json!({ "scope": def.grant().to_text() })));
         }
-        if def.access == Access::Write && (self.switches().read_only || client.read_only) {
+        if def.access == Access::Write && self.switches().read_only {
             return Err(ActionError::new(Code::ReadOnly, "Agents are read-only in NectarLink right now.")
                 .user_action("Turn off read-only in NectarLink: Settings > AI agents."));
         }
         Ok(())
     }
 
-    /// Looks at what the call acts on, for actions whose risk depends on
-    /// it. Today that is `deck.run`: a tile that runs a command or shuts the
-    /// PC down is asked about every time and needs what doing that directly
-    /// needs, and agents can't press a tile that restarts the PC.
+    /// Looks at what the call acts on, for actions the user is asked about:
+    /// whether the agent may touch it, and the window's lines for it. A Deck
+    /// tile that runs a command or shuts the PC down is asked about every time
+    /// and needs what doing that directly needs, and agents can't press a tile
+    /// that restarts the PC.
     fn review(
         &self,
         client: &Client,
@@ -397,30 +413,34 @@ impl Gateway {
         device: Option<DeviceId>,
         node: Option<&Node>,
     ) -> Result<Option<Review>, ActionError> {
-        if matches!(def.id, "notification.dismiss" | "notification.action" | "notification.reply") {
-            if let Some(id) = device
-                && let Some(key) = args.get("key").and_then(Value::as_str)
-                && self.host.is_notification_hidden(id, key)
-            {
-                return Err(ActionError::new(Code::NotFound, "No notification with that key."));
-            }
+        if def.confirm == ConfirmRule::Never {
             return Ok(None);
         }
-        if def.id == "chat.reply" {
-            if let Some(id) = device {
-                let node =
-                    node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
-                check_toggle(node, id, Scope::Notifications)?;
-                let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
-                if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
-                    return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
-                }
+        if matches!(def.id, "notification.dismiss" | "notification.action" | "notification.reply")
+            && let Some(id) = device
+            && let Some(key) = args.get("key").and_then(Value::as_str)
+            && self.host.is_notification_hidden(id, key)
+        {
+            return Err(ActionError::new(Code::NotFound, "No notification with that key."));
+        }
+        if def.id == "chat.reply"
+            && let Some(id) = device
+        {
+            let node = node.ok_or_else(not_ready)?;
+            check_toggle(node, id, Scope::Notifications)?;
+            let thread = args.get("thread").and_then(Value::as_str).unwrap_or_default();
+            if node.chat_thread(id, thread).is_none_or(|t| self.host.is_app_hidden(&t.app)) {
+                return Err(ActionError::new(Code::NotFound, "No chat thread with that id."));
             }
-            return Ok(None);
+        }
+        if def.id == "transfer.accept" && client.devices.is_some() {
+            return Err(ActionError::new(
+                Code::DeviceNotAllowed,
+                "This agent is limited to specific paired devices.",
+            ));
         }
         if def.id == "clipboard.history_delete" {
-            let node =
-                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            let node = node.ok_or_else(not_ready)?;
             let Some(id) = args.get("id").and_then(Value::as_str) else {
                 return Err(ActionError::invalid("Invalid arguments: missing or non-string id."));
             };
@@ -429,10 +449,10 @@ impl Gateway {
             })? {
                 return Err(ActionError::new(Code::NotFound, "No clipboard entry with that id."));
             }
-            return Ok(None);
         }
         if def.id != DECK_RUN {
-            return Ok(None);
+            let shown = ask::lines(def.id, args, device, node, self.host.as_ref())?;
+            return Ok(Some(Review { always_ask: false, shown }));
         }
         let id = args.get("tile").and_then(Value::as_str).unwrap_or_default();
         let tile = self.host.deck_tile(id).ok_or_else(|| {
@@ -461,8 +481,7 @@ impl Gateway {
             .details(json!({ "scope": POWER_GRANT.to_text() })));
         }
         if effects.runs_command {
-            let node =
-                node.ok_or_else(|| ActionError::new(Code::AppNotReady, "NectarLink is still starting."))?;
+            let node = node.ok_or_else(not_ready)?;
             if !on_for_any_device(node, client, nectarlink_core::DECK_COMMANDS_TOGGLE)? {
                 return Err(ActionError::new(
                     Code::Denied,
@@ -473,7 +492,8 @@ impl Gateway {
                 ));
             }
         }
-        Ok(Some(Review { always_ask: effects.always_ask(), details: self.host.deck_tile_details(&tile) }))
+        let shown = Shown { target: Vec::new(), details: self.host.deck_tile_details(&tile) };
+        Ok(Some(Review { always_ask: effects.always_ask(), shown }))
     }
 
     /// Asks the user when the rule says so. Returns how it was confirmed.
@@ -481,9 +501,8 @@ impl Gateway {
         &self,
         client: &Client,
         def: &'static ActionDef,
-        args: &Value,
+        call: Asked<'_>,
         review: Option<&Review>,
-        device: Option<&str>,
         confirmation_id: Option<String>,
     ) -> Result<&'static str, ActionError> {
         let rule = if review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
@@ -494,8 +513,11 @@ impl Gateway {
         }
         // An approval covers what the window showed, not only the arguments.
         let hash = match review {
-            Some(r) => args_hash(def.id, &json!({ "args": args, "shown": r.details })),
-            None => args_hash(def.id, args),
+            Some(r) => {
+                let shown = json!([r.shown.target, r.shown.details]);
+                args_hash(def.id, &json!({ "args": call.args, "shown": shown }))
+            }
+            None => args_hash(def.id, call.args),
         };
         let mut decision = match confirmation_id {
             Some(id) => {
@@ -515,14 +537,17 @@ impl Gateway {
                 (id, p.decision.clone())
             }
             None => {
+                let mut shown = review.map(|r| r.shown.clone()).unwrap_or_default();
+                ask::add_names(def.id, &mut shown, call.device, call.node).await;
                 let id = format!("cf_{}", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()));
                 let request = ConfirmRequest {
                     id: id.clone(),
                     client: client.display_name.clone(),
                     action: def.id.to_owned(),
                     title: def.title.to_owned(),
-                    device: device.map(str::to_owned),
-                    details: review.map_or_else(|| details(args), |r| r.details.clone()),
+                    device: call.device_name.map(|name| untrusted::one_line(name, 80)),
+                    target: shown.target,
+                    details: shown.details,
                     can_remember: rule == ConfirmRule::FirstUse,
                 };
                 let (tx, rx) = watch::channel(None);
@@ -571,11 +596,10 @@ impl Gateway {
                 match answer {
                     Decision::Allow => Ok("pc"),
                     Decision::AllowAlways => {
-                        if rule == ConfirmRule::FirstUse
-                            && let Ok(Some(mut c)) = self.store.client(&client.id)
-                        {
-                            c.remembered.insert(def.id.to_owned());
-                            let _ = self.store.update_client(&c);
+                        if rule == ConfirmRule::FirstUse {
+                            let _ = self.store.change_client(&client.id, |c| {
+                                c.remembered.insert(def.id.to_owned());
+                            });
                         }
                         Ok("pc")
                     }
@@ -604,15 +628,29 @@ impl Gateway {
         list.push(now);
         if list.len() >= DENIALS_TO_PAUSE {
             list.clear();
-            if let Ok(Some(mut c)) = self.store.client(&client.id) {
-                c.paused = true;
-                let _ = self.store.update_client(&c);
+            if let Ok(Some(c)) = self.store.change_client(&client.id, |c| c.paused = true) {
                 tracing::warn!(client = %c.label, "agent paused after repeated denials");
             }
         }
     }
 
+    /// Writes the call's activity row. A refused call only gets one of its own
+    /// while there are few: the rest of the minute's share one, or an agent
+    /// could push out what it did before by asking for things it can't have.
     fn audit(&self, r: &Record<'_>, outcome: &Result<Value, ActionError>) {
+        if outcome.is_err() && !r.reached {
+            let known = self.actions.iter().any(|a| a.id == r.action);
+            let action = if known { r.action.as_str() } else { "an unknown action" };
+            let refusal = lock(&self.refusals).note(&r.client.id, action, Instant::now());
+            match refusal {
+                Refusal::Own => {}
+                Refusal::Shared => return,
+                Refusal::FirstShared => {
+                    self.log_shared_refusals(r);
+                    return;
+                }
+            }
+        }
         let (decision, code) = match outcome {
             Ok(_) => ("ok".to_owned(), None),
             Err(e) => (decision_of(e.code).to_owned(), Some(e.code.as_str())),
@@ -631,13 +669,56 @@ impl Gateway {
             error_code: code,
             duration_ms: r.started.elapsed().as_millis() as i64,
         };
-        if let Err(e) = self.store.log(&row) {
+        if let Err(e) = self.store.log_call(&row) {
             tracing::warn!(error = %e, "agent activity not saved");
         }
     }
+
+    /// Writes one row for the refused calls that share it, once their minute is over.
+    fn log_shared_refusals(&self, r: &Record<'_>) {
+        let (store, refusals) = (self.store.clone(), self.refusals.clone());
+        let (client_id, client_name) = (r.client.id.clone(), r.client.display_name.clone());
+        let channel = r.channel.to_owned();
+        // A call always comes in on the runtime; without one there's nothing to wait on.
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else { return };
+        runtime.spawn(async move {
+            tokio::time::sleep(Refusals::WINDOW).await;
+            let Some((count, actions)) = lock(&refusals).take(&client_id) else { return };
+            let row = Activity {
+                id: 0,
+                ts: now(),
+                client_id,
+                client_name,
+                channel,
+                action: format!("{count} more calls"),
+                device: None,
+                summary: actions.join(", "),
+                decision: "refused".into(),
+                confirm: "none".into(),
+                error_code: None,
+                duration_ms: 0,
+            };
+            if let Err(e) = store.log_call(&row) {
+                tracing::warn!(error = %e, "agent activity not saved");
+            }
+        });
+    }
 }
 
+/// What a confirmation is about, beside what [`Gateway::review`] found.
+#[derive(Clone, Copy)]
+struct Asked<'a> {
+    args: &'a Value,
+    device: Option<DeviceId>,
+    device_name: Option<&'a str>,
+    node: Option<&'a Node>,
+}
+
+/// One call as the activity log will have it. Dropped before it's closed (the
+/// connection's own limit ran out, or the app is quitting), it's logged as cut
+/// off: what the action did by then has happened.
 struct Record<'a> {
+    gateway: &'a Gateway,
     client: &'a Client,
     channel: &'a str,
     action: String,
@@ -645,6 +726,45 @@ struct Record<'a> {
     summary: String,
     confirm: &'static str,
     started: Instant,
+    /// It got past every check, to the user or to its handler.
+    reached: bool,
+    open: bool,
+}
+
+impl Record<'_> {
+    fn close(&mut self, outcome: &Result<Value, ActionError>) {
+        if std::mem::replace(&mut self.open, false) {
+            self.gateway.audit(self, outcome);
+            self.gateway.host.agent_called();
+        }
+    }
+}
+
+impl Drop for Record<'_> {
+    fn drop(&mut self) {
+        self.reached = true;
+        self.close(&Err(ActionError::new(Code::Timeout, "It was cut off.")));
+    }
+}
+
+fn unknown_agent() -> ActionError {
+    ActionError::new(Code::Unauthenticated, "This agent isn't known to NectarLink.")
+        .user_action("Add the agent in NectarLink: Settings > AI agents.")
+}
+
+fn not_ready() -> ActionError {
+    ActionError::new(Code::AppNotReady, "NectarLink is still starting.")
+}
+
+fn too_many(wait: Duration) -> ActionError {
+    ActionError::new(Code::RateLimited, "Too many requests from this agent. Wait a little.")
+        .details(json!({ "retry_after_ms": wait.as_millis() as u64 }))
+}
+
+/// Whether paired device `id` is connected now.
+pub(crate) fn is_online(node: &Node, id: DeviceId) -> Result<bool, ActionError> {
+    let devices = node.paired_devices().map_err(ActionError::from)?;
+    Ok(devices.iter().any(|d| d.id == id && matches!(d.link, nectarlink_core::LinkState::Online { .. })))
 }
 
 fn access_off() -> ActionError {
@@ -662,6 +782,7 @@ fn decision_of(code: Code) -> &'static str {
         Code::ConfirmDenied => "confirm_denied",
         Code::ConfirmTimeout => "confirm_timeout",
         Code::ConfirmationPending => "confirm_pending",
+        Code::Timeout => "timeout",
         _ => "error",
     }
 }
@@ -810,29 +931,12 @@ fn canonical(v: &Value) -> String {
     }
 }
 
-/// The arguments as label and value pairs for the confirmation window, in full.
-fn details(args: &Value) -> Vec<(String, String)> {
-    let Value::Object(m) = args else { return Vec::new() };
-    m.iter()
-        .filter(|(k, _)| k.as_str() != "device")
-        .map(|(k, v)| {
-            let value = match v {
-                Value::String(s) => untrusted::clean(s, 20_000),
-                Value::Array(a) => a
-                    .iter()
-                    .map(|x| x.as_str().map(|s| untrusted::clean(s, 2_000)).unwrap_or_else(|| x.to_string()))
-                    .collect::<Vec<_>>()
-                    .join("\n"),
-                other => other.to_string(),
-            };
-            (k.replace('_', " "), value)
-        })
-        .collect()
-}
-
 /// Who and what for the activity log, never message content.
 fn summarize(args: &Value) -> String {
-    const KEEP: [&str; 8] = ["to", "number", "paths", "url", "action", "app", "command", "kind"];
+    const KEEP: [&str; 13] = [
+        "to", "number", "paths", "path", "source", "from", "url", "action", "app", "command", "kind",
+        "setting", "tile",
+    ];
     let Value::Object(m) = args else { return String::new() };
     m.iter()
         .filter(|(k, _)| k.as_str() != "device")
@@ -889,10 +993,10 @@ mod tests {
     }
 
     #[test]
-    fn the_confirmation_shows_everything_but_the_device() {
-        let d = details(&json!({ "body": "Running late", "to": ["+1", "+2"], "device": "x" }));
-        assert!(d.contains(&("body".into(), "Running late".into())));
-        assert!(d.contains(&("to".into(), "+1\n+2".into())));
-        assert!(d.iter().all(|(k, _)| k != "device"));
+    fn the_log_says_which_file_and_setting() {
+        assert_eq!(summarize(&json!({ "path": "Download/old.pdf" })), "path=Download/old.pdf");
+        let s = summarize(&json!({ "setting": "wifi", "on": false }));
+        assert!(s.contains("setting=wifi") && s.contains("on=false"), "{s}");
+        assert!(summarize(&json!({ "path": "a".repeat(500) })).len() < 100);
     }
 }

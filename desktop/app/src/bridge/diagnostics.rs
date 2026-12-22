@@ -383,7 +383,7 @@ impl qobject::Diagnostics {
             s.devices
                 .iter()
                 .filter(|d| matches!(d.link, LinkState::Online { .. }))
-                .map(|d| (d.id, d.info.name.clone()))
+                .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
                 .collect()
         });
         self.as_mut().set_link_test_busy(true);
@@ -521,62 +521,73 @@ impl qobject::Diagnostics {
 
     pub fn clear_notification_history(self: Pin<&mut Self>) {
         core_host::host().hub.update(|s| s.clear_notification_history() | Changes::DATA_RETENTION);
-        crate::notification_store::clear_disk();
-        self.refresh_data_retention();
+        self.clear_away(crate::notification_store::clear_disk);
+    }
+
+    /// Runs `clear` away from the GUI thread (it empties whole folders), then
+    /// has the sizes worked out again.
+    fn clear_away(&self, clear: impl FnOnce() + Send + 'static) {
+        static CLEAR: crate::worker::Worker = crate::worker::Worker::new("clear-data");
+        let qt = self.qt_thread();
+        CLEAR.run(move || {
+            clear();
+            core_host::host().hub.changed(Changes::DATA_RETENTION);
+            let _ = qt.queue(|object| object.refresh_data_retention());
+        });
     }
 
     pub fn clear_message_cache(self: Pin<&mut Self>) {
-        if let Some(Err(e)) = core_host::node().map(|node| node.clear_message_cache()) {
-            tracing::warn!(error = %e, "can't clear the message cache");
-            show_message(tr!("App", "Some messages couldn't be cleared. Try again."));
-        }
-        crate::messages::clear_cache();
-        core_host::host().hub.changed(Changes::DATA_RETENTION);
-        self.refresh_data_retention();
+        self.clear_away(|| {
+            if let Some(Err(e)) = core_host::node().map(|node| node.clear_message_cache()) {
+                tracing::warn!(error = %e, "can't clear the message cache");
+                show_message(tr!("App", "Some messages couldn't be cleared. Try again."));
+            }
+            crate::messages::clear_cache();
+        });
     }
 
     pub fn clear_photo_thumbnails(self: Pin<&mut Self>) {
-        crate::photos::clear_cache();
-        core_host::host().hub.changed(Changes::DATA_RETENTION);
-        self.refresh_data_retention();
+        self.clear_away(crate::photos::clear_cache);
     }
 
     pub fn clear_received_file_history(self: Pin<&mut Self>) {
-        if let Some(Err(e)) = core_host::node().map(|node| node.clear_received_file_history()) {
-            tracing::warn!(error = %e, "can't clear the received file history");
-            show_message(tr!("App", "The received file history couldn't be cleared. Try again."));
-        }
-        core_host::host()
-            .hub
-            .update(|s| s.clear_transfer_history() | Changes::TIMELINE | Changes::DATA_RETENTION);
-        self.refresh_data_retention();
+        self.clear_away(|| {
+            if let Some(Err(e)) = core_host::node().map(|node| node.clear_received_file_history()) {
+                tracing::warn!(error = %e, "can't clear the received file history");
+                show_message(tr!("App", "The received file history couldn't be cleared. Try again."));
+            }
+            core_host::host()
+                .hub
+                .update(|s| s.clear_transfer_history() | Changes::TIMELINE | Changes::DATA_RETENTION);
+        });
     }
 
-    pub fn clear_everything(mut self: Pin<&mut Self>) {
-        let failed = match core_host::node().map(|node| node.clear_all_local_data()) {
-            Some(Err(e)) => {
-                tracing::warn!(error = %e, "can't clear local data");
-                true
+    pub fn clear_everything(self: Pin<&mut Self>) {
+        self.clear_away(|| {
+            let failed = match core_host::node().map(|node| node.clear_all_local_data()) {
+                Some(Err(e)) => {
+                    tracing::warn!(error = %e, "can't clear local data");
+                    true
+                }
+                _ => false,
+            };
+            crate::clipboard::clear_history();
+            core_host::host().hub.update(|s| {
+                s.clear_notification_history()
+                    | s.clear_transfer_history()
+                    | Changes::CLIPBOARD
+                    | Changes::TIMELINE
+                    | Changes::DATA_RETENTION
+            });
+            crate::notification_store::clear_disk();
+            crate::messages::clear_cache();
+            crate::photos::clear_cache();
+            if failed {
+                show_message(tr!("App", "Some history couldn't be cleared. Try again."));
+            } else {
+                emit_toast(tr!("App", "Cleared all local history and caches"));
             }
-            _ => false,
-        };
-        crate::clipboard::clear_history();
-        core_host::host().hub.update(|s| {
-            s.clear_notification_history()
-                | s.clear_transfer_history()
-                | Changes::CLIPBOARD
-                | Changes::TIMELINE
-                | Changes::DATA_RETENTION
         });
-        crate::notification_store::clear_disk();
-        crate::messages::clear_cache();
-        crate::photos::clear_cache();
-        self.as_mut().refresh_data_retention();
-        if failed {
-            show_message(tr!("App", "Some history couldn't be cleared. Try again."));
-        } else {
-            emit_toast(tr!("App", "Cleared all local history and caches"));
-        }
     }
 }
 

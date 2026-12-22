@@ -5,38 +5,71 @@ use super::*;
 /// Above every other item (the highest otherwise is 100).
 pub(super) const CLIPBOARD_BOOST: i64 = 150;
 
-/// Filters and ranks `candidates` against `query` using fast fuzzy matching,
-/// synthesizing direct `"Text <query>"` / `"Call <query>"` actions when the
-/// user types an explicit prefix like `text ...` or `call ...`.
-pub(crate) fn filter_and_rank(candidates: &[PaletteCandidate], query: &str) -> Vec<PaletteCandidate> {
-    let trimmed = query.trim();
-    if trimmed.is_empty() {
-        let mut initial: Vec<PaletteCandidate> = candidates.to_vec();
-        initial.sort_by(|a, b| b.base_boost.cmp(&a.base_boost).then_with(|| a.title.cmp(&b.title)));
-        initial.truncate(MAX_RESULTS);
-        return initial;
-    }
+/// A candidate's words as a search compares them ([`fold`]): made once when the
+/// palette opens, not again for each letter typed.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Folded {
+    title: String,
+    subtitle: String,
+    keywords: String,
+    category: String,
+}
 
-    let mut scored: Vec<(i64, PaletteCandidate)> = Vec::new();
-    for c in candidates {
-        if let Some(score) = score_candidate(c, trimmed) {
-            scored.push((score + c.base_boost, c.clone()));
-        }
-    }
+pub(crate) fn fold_all(candidates: &[PaletteCandidate]) -> Vec<Folded> {
+    candidates
+        .iter()
+        .map(|c| Folded {
+            title: fold(&c.title),
+            subtitle: fold(&c.subtitle),
+            keywords: fold(&c.keywords),
+            category: fold(&c.category),
+        })
+        .collect()
+}
+
+/// [`rank_folded`] for candidates that weren't kept folded.
+#[cfg(test)]
+pub(crate) fn filter_and_rank(candidates: &[PaletteCandidate], query: &str) -> Vec<PaletteCandidate> {
+    rank_folded(candidates, &fold_all(candidates), query)
+}
+
+/// Filters and ranks `candidates` (`folded`: the same ones, by [`fold_all`])
+/// against `query` using fast fuzzy matching, synthesizing direct `"Text
+/// <query>"` / `"Call <query>"` actions when the user types an explicit prefix
+/// like `text ...` or `call ...`. Only the ones shown are copied.
+pub(crate) fn rank_folded(
+    candidates: &[PaletteCandidate],
+    folded: &[Folded],
+    query: &str,
+) -> Vec<PaletteCandidate> {
+    let trimmed = query.trim();
+    let all = trimmed.is_empty();
+    let folded_query = fold(trimmed);
+    let mut scored: Vec<(i64, &PaletteCandidate)> = candidates
+        .iter()
+        .zip(folded)
+        .filter_map(|(c, f)| {
+            let score = if all { 0 } else { score_candidate(c, f, &folded_query)? };
+            Some((score + c.base_boost, c))
+        })
+        .collect();
 
     // Synthesize ad-hoc "Text <target>" or "Call <target>" if the user typed a direct prefix
-    if let Some(synth) = synthesize_direct_command(candidates, trimmed) {
-        let already_exact = scored.iter().any(|(_, c)| c.title.eq_ignore_ascii_case(&synth.title));
+    let direct = if all { None } else { synthesize_direct_command(candidates, trimmed) };
+    if let Some(direct) = &direct {
+        let title = fold(&direct.title);
+        let already_exact = scored.iter().any(|(_, c)| fold(&c.title) == title);
         if !already_exact {
-            scored.push((1_800, synth));
+            scored.push((1_800, direct));
         }
     }
 
     scored.sort_by(|(sa, ca), (sb, cb)| sb.cmp(sa).then_with(|| ca.title.cmp(&cb.title)));
-    scored.into_iter().take(MAX_RESULTS).map(|(_, c)| c).collect()
+    scored.into_iter().take(MAX_RESULTS).map(|(_, c)| c.clone()).collect()
 }
 
 fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Option<PaletteCandidate> {
+    // ASCII only: the prefix is cut off `query` by its length.
     let lower = query.to_ascii_lowercase();
     let dev_id = candidates.iter().find_map(|c| {
         c.id.strip_prefix("action:send_clipboard:")
@@ -85,12 +118,9 @@ fn synthesize_direct_command(candidates: &[PaletteCandidate], query: &str) -> Op
     None
 }
 
-fn score_candidate(c: &PaletteCandidate, query: &str) -> Option<i64> {
-    let q_lower = query.to_ascii_lowercase();
-    let title_lower = c.title.to_ascii_lowercase();
-    let sub_lower = c.subtitle.to_ascii_lowercase();
-    let kw_lower = c.keywords.to_ascii_lowercase();
-    let cat_lower = c.category.to_ascii_lowercase();
+/// How well `c` (`folded`: its words) fits the folded query `q_lower`.
+fn score_candidate(c: &PaletteCandidate, folded: &Folded, q_lower: &str) -> Option<i64> {
+    let Folded { title: title_lower, subtitle: sub_lower, keywords: kw_lower, category: cat_lower } = folded;
 
     // Multi-token queries: every whitespace-separated token must match somewhere
     // in title, subtitle, keywords, or category, and each token's best score sums.
@@ -104,26 +134,26 @@ fn score_candidate(c: &PaletteCandidate, query: &str) -> Option<i64> {
     // Bonus for full-query match on title
     if title_lower == q_lower {
         total += 2_000;
-    } else if title_lower.starts_with(&q_lower) {
+    } else if title_lower.starts_with(q_lower) {
         total += 1_200;
-    } else if let Some(pos) = title_lower.find(&q_lower) {
+    } else if let Some(pos) = title_lower.find(q_lower) {
         total += 850 - (pos as i64 * 4).min(200);
-    } else if let Some(fscore) = fuzzy_subsequence_score(&title_lower, &q_lower) {
+    } else if let Some(fscore) = fuzzy_subsequence_score(title_lower, q_lower) {
         total += fscore;
     }
 
     for tok in &tokens {
         let mut best_tok: Option<i64> = None;
-        if let Some(s) = token_score(&title_lower, tok, 500) {
+        if let Some(s) = token_score(title_lower, tok, 500) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
-        if let Some(s) = token_score(&kw_lower, tok, 300) {
+        if let Some(s) = token_score(kw_lower, tok, 300) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
-        if let Some(s) = token_score(&sub_lower, tok, 240) {
+        if let Some(s) = token_score(sub_lower, tok, 240) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
-        if let Some(s) = token_score(&cat_lower, tok, 180) {
+        if let Some(s) = token_score(cat_lower, tok, 180) {
             best_tok = Some(best_tok.map_or(s, |b| b.max(s)));
         }
         // Chinese names in a title (a contact, a conversation, an app, or any

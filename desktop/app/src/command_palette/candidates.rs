@@ -54,13 +54,16 @@ pub(super) fn build_candidates() -> Vec<PaletteCandidate> {
 /// Reads what the candidates are built from, in the order building them
 /// has always read it.
 fn read_inputs() -> PaletteInputs {
-    let settings = Settings::load(&core_host::host().data_dir);
+    let settings = (*crate::settings::saved(&core_host::host().data_dir)).clone();
     let (devices, toggles_map, wake_subtitle) = core_host::host().hub.read(|s| {
         let devs: Vec<(usize, DeviceId, String, bool)> = s
             .devices
             .iter()
             .enumerate()
-            .map(|(idx, d)| (idx, d.id, d.info.name.clone(), matches!(d.link, LinkState::Online { .. })))
+            .map(|(idx, d)| {
+                let name = s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone());
+                (idx, d.id, name, matches!(d.link, LinkState::Online { .. }))
+            })
             .collect();
         let wake_sub = match s.wake.primary() {
             Some(a) if s.wake.state_str() == "enabled" => tr!("CommandPalette", "Ready on %1", a.label),
@@ -450,8 +453,16 @@ fn push_primary_device_actions(
     });
     out.push(PaletteCandidate {
         id: format!("action:phone_storage:{dev_id}"),
-        title: tr!("CommandPalette", "Browse phone storage in File Explorer"),
-        subtitle: tr!("CommandPalette", "Open %1's Cloud Files folder in Explorer", dev_name),
+        title: if cfg!(windows) {
+            tr!("CommandPalette", "Browse phone storage in File Explorer")
+        } else {
+            tr!("CommandPalette", "Browse phone storage in your file manager")
+        },
+        subtitle: if cfg!(windows) {
+            tr!("CommandPalette", "Open %1's Cloud Files folder in Explorer", dev_name)
+        } else {
+            tr!("CommandPalette", "Open %1's folder", dev_name)
+        },
         category: tr!("CommandPalette", "Actions"),
         icon: "folder".into(),
         badge: dev_name.clone(),
@@ -572,7 +583,7 @@ fn push_pc_actions(out: &mut Vec<PaletteCandidate>, wake_subtitle: String, has_p
         title: tr!("CommandPalette", "Features guide"),
         subtitle: tr!(
             "CommandPalette",
-            "Browse all 28 features, live capability status, and where to find them"
+            "Browse every feature, live capability status, and where to find them"
         ),
         category: tr!("CommandPalette", "Actions"),
         icon: "book".into(),
@@ -644,7 +655,7 @@ fn push_primary_toggles(
         base_boost: 61,
     });
     out.push(PaletteCandidate {
-        id: format!("toggle:{dev_id}:ringer:normal"),
+        id: format!("toggle:{dev_id}:ringer:{}", nectarlink_core::ringer_modes::RING),
         title: tr!("CommandPalette", "Ringer: Sound"),
         subtitle: tr!("CommandPalette", "Set %1's ringer mode to normal sound", dev_name),
         category: tr!("CommandPalette", "Quick Toggles"),
@@ -711,7 +722,7 @@ fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &Palette
         if clean.is_empty() {
             continue;
         }
-        let key = clean.to_ascii_lowercase();
+        let key = fold(clean);
         if !seen_text.insert(key) {
             continue;
         }
@@ -740,7 +751,7 @@ fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &Palette
         if clean_name.is_empty() || clean_num.is_empty() {
             continue;
         }
-        let text_key = clean_name.to_ascii_lowercase();
+        let text_key = fold(clean_name);
         if seen_text.insert(text_key) {
             out.push(PaletteCandidate {
                 id: format!("text_contact:{dev_id}:{clean_num}\t{clean_name}"),
@@ -754,7 +765,7 @@ fn push_device_people_and_apps(out: &mut Vec<PaletteCandidate>, device: &Palette
                 base_boost: 52,
             });
         }
-        let call_key = format!("{}|{}", clean_name.to_ascii_lowercase(), clean_num);
+        let call_key = format!("{}|{}", fold(clean_name), clean_num);
         if seen_call.insert(call_key) {
             let subtitle = if clean_name == clean_num {
                 tr!("CommandPalette", "Place call on %1", dev_name)
@@ -937,7 +948,9 @@ fn push_recent_clips(out: &mut Vec<PaletteCandidate>, clips: Vec<ClipboardHistor
     }
 }
 
-/// Step 5: recent timeline files from local SQLite that are still there.
+/// Step 5: recent timeline files from local SQLite. Whether each is still there
+/// is found out when it's opened: a folder on a drive that's asleep can take
+/// seconds to say, and the palette would wait for it.
 fn push_recent_files(out: &mut Vec<PaletteCandidate>, timeline_entries: Vec<TimelineEntry>) {
     for item in timeline_entries.into_iter().take(12) {
         let target = item.target.lines().next().unwrap_or("").trim();
@@ -950,10 +963,6 @@ fn push_recent_files(out: &mut Vec<PaletteCandidate>, timeline_entries: Vec<Time
             TimelineKind::File => "folder",
             _ => continue,
         };
-        let p = PathBuf::from(target);
-        if !p.exists() {
-            continue;
-        }
         out.push(PaletteCandidate {
             id: format!("timeline_open:{target}"),
             title: tr!("CommandPalette", "Open %1", item.title),

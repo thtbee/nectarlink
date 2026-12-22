@@ -119,7 +119,7 @@ fun inCapitals(text: String): Boolean = text.trim().split(Regex("\\s+")).size <=
 @Composable
 fun labelText(text: String): String {
     if (!LocalGraphiteTheme.current || !inCapitals(text)) return text
-    return text.uppercase(LocalConfiguration.current.locales[0] ?: Locale.getDefault())
+    return text.uppercase(LocalConfiguration.current.locales[0] ?: Locale.ROOT)
 }
 
 /** The style that goes with [labelText]; [other] is what the other looks use. */

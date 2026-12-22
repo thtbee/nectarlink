@@ -99,6 +99,11 @@ pub enum Error {
     Network(String),
     #[error("storage error: {0}")]
     Storage(String),
+    /// `identity.key` is there but can't be opened here: Windows reset the
+    /// user's password, or the folder came from another computer. Trying again
+    /// may help; [`crate::set_device_key_aside`] starts over with a new key.
+    #[error("can't open this device's key: {0}")]
+    DeviceKey(String),
     #[error("i/o error: {0}")]
     Io(#[from] std::io::Error),
     #[error("internal error: {0}")]

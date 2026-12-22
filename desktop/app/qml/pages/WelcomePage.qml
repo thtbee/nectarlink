@@ -42,7 +42,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: page.status === "failed"
+                text: page.status === "failed" || page.status === "keyLocked"
                       ? qsTr("NectarLink couldn't start.")
                       : qsTr("Your phone and this PC, together. Pair once and they find each other from then on.")
             }
@@ -52,6 +52,15 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: page.status === "starting"
             width: 28; height: 28
+        }
+
+        KeyLockedPanel {
+            width: parent.width
+            visible: page.status === "keyLocked"
+            detail: AppController.error
+            onNewKeyRequested: Pairing.makeNewKey()
+            onRetryRequested: Pairing.tryKeyAgain()
+            onLogsRequested: Qt.openUrlExternally(Diagnostics.logsUrl())
         }
 
         Column {

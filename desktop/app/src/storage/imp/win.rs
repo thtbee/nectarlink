@@ -2367,7 +2367,9 @@ fn open_shared(path: &Path) -> Option<HANDLE> {
 #[cfg(windows)]
 fn open_alone(path: &Path) -> Option<HANDLE> {
     open_file(path, FILE_WRITE_DATA.0 | FILE_WRITE_ATTRIBUTES.0, FILE_SHARE_NONE)
-        .or_else(|| open_file(path, FILE_WRITE_ATTRIBUTES.0, FILE_SHARE_NONE))
+        // A read-only file. Reading counts as well: with attributes alone,
+        // Windows doesn't look at who else has it open.
+        .or_else(|| open_file(path, FILE_READ_DATA.0 | FILE_WRITE_ATTRIBUTES.0, FILE_SHARE_NONE))
 }
 
 #[cfg(windows)]

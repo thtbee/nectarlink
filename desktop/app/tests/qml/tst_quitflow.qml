@@ -59,6 +59,18 @@ Item {
             compare(root.presentCalls, 0, "no sheet with nothing to lose")
         }
 
+        function test_sound_with_a_phone_is_named() {
+            compare(flow.liveLines([
+                { kind: "phoneMic", device: "Pixel 9" },
+                { kind: "phoneSound", device: "Pixel 9" },
+                { kind: "pcSound", device: "Pixel 9" }
+            ]), [
+                "Pixel 9's microphone is in use on this PC.",
+                "Pixel 9's sound is playing on this PC.",
+                "This PC's sound is playing on Pixel 9."
+            ])
+        }
+
         function test_asks_when_something_live_would_stop() {
             AppController.liveWorkJson = JSON.stringify([
                 { kind: "sending", device: "Pixel 9", files: 1 },

@@ -2578,6 +2578,7 @@ name = "nectarlink-actions"
 version = "0.1.7"
 dependencies = [
  "data-encoding",
+ "hmac",
  "nectarlink-core",
  "nectarlink-protocol",
  "rand",
@@ -2766,9 +2767,13 @@ version = "0.1.7"
 dependencies = [
  "anyhow",
  "clap",
+ "data-encoding",
  "dirs",
+ "hmac",
+ "rand",
  "rmcp",
  "serde_json",
+ "sha2",
  "tempfile",
  "tokio",
 ]

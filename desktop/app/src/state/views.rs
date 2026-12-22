@@ -6,8 +6,14 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CoreStatus {
     Starting,
-    Ready { device_id: DeviceId, name: String },
+    Ready {
+        device_id: DeviceId,
+        name: String,
+    },
     Failed(String),
+    /// This PC's key is there but can't be opened: the core waits for the user
+    /// to have it tried again, or start over with a new one.
+    KeyLocked(String),
 }
 
 /// A paired device as the UI shows it.

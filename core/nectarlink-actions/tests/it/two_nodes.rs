@@ -97,6 +97,7 @@ struct Host {
     asked: Mutex<Vec<ConfirmRequest>>,
     pressed: Mutex<Vec<String>>,
     transfers: Mutex<Vec<Value>>,
+    notes: Mutex<Vec<(DeviceId, Notification)>>,
     history: Mutex<Vec<(DeviceId, Notification)>>,
     hidden_apps: Mutex<BTreeSet<String>>,
     hidden_keys: Mutex<BTreeSet<(DeviceId, String)>>,
@@ -110,6 +111,7 @@ impl Host {
             asked: Mutex::new(Vec::new()),
             pressed: Mutex::new(Vec::new()),
             transfers: Mutex::new(Vec::new()),
+            notes: Mutex::new(Vec::new()),
             history: Mutex::new(Vec::new()),
             hidden_apps: Mutex::new(BTreeSet::new()),
             hidden_keys: Mutex::new(BTreeSet::new()),
@@ -131,7 +133,7 @@ impl ActionHost for Host {
         })
     }
     fn notifications(&self) -> Vec<(DeviceId, Notification)> {
-        Vec::new()
+        self.notes.lock().unwrap().clone()
     }
     fn notification_history(&self) -> Vec<(DeviceId, Notification)> {
         self.history.lock().unwrap().clone()
@@ -488,6 +490,41 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
         .await
         .unwrap_err();
     assert_eq!(hidden_note_reply.code, Code::NotFound);
+
+    // The window says who gets it and through what first, then exactly the
+    // text that goes out, whatever an agent puts in it.
+    host.notes
+        .lock()
+        .unwrap()
+        .push((phone.device_id(), chat_note("k-show", "com.visible", "Alice\n\n\u{202E}", "hello")));
+    let sneaky = format!("{}ok\u{E0041}\u{202E} 👩\u{200D}👧", "\n".repeat(20));
+    let sent = format!("{}ok 👩\u{200D}👧", "\n".repeat(20));
+    // What the phone makes of it doesn't matter here.
+    let _ =
+        gw.invoke(&caller, "chat.reply", json!({ "thread": "chat:com.visible:alice", "text": sneaky })).await;
+    let _ = gw
+        .invoke(&caller, "notification.reply", json!({ "key": "k-show", "action": "reply", "text": sneaky }))
+        .await;
+    let lines = |lines: &[(&str, &str)]| -> Vec<(String, String)> {
+        lines.iter().map(|(label, value)| ((*label).to_owned(), (*value).to_owned())).collect()
+    };
+    {
+        let mut asked = host.asked.lock().unwrap();
+        assert_eq!(asked.len(), 2);
+        assert_eq!(asked[0].target, lines(&[("to", "Alice"), ("app", "com.visible")]));
+        assert_eq!(asked[0].details, lines(&[("message", &sent)]));
+        assert_eq!(
+            asked[1].target,
+            lines(&[("notification", "Alice"), ("app", "com.visible"), ("button", "Reply")])
+        );
+        assert_eq!(asked[1].details, lines(&[("message", &sent)]));
+        asked.clear();
+    }
+    // A button that isn't there, and a notification that's gone, aren't asked about.
+    for args in [json!({ "key": "k-show", "action": "nope" }), json!({ "key": "k-gone", "action": "reply" })]
+    {
+        assert_eq!(gw.invoke(&caller, "notification.action", args).await.unwrap_err().code, Code::NotFound);
+    }
 
     // Turning off the device's notifications toggle also gates chat.* actions.
     pc.set_device_toggle(phone.device_id(), "notifications", false).unwrap();

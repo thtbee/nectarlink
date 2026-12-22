@@ -32,6 +32,7 @@ Item {
         Pairing.setNearbyShown(running)
         if (running && state_ !== "comparing" && state_ !== "confirmed" && state_ !== "connecting")
             Pairing.start()
+        takeAsk()
         armAnswer()
     }
     Component.onDestruction: {
@@ -46,8 +47,15 @@ Item {
     }
 
     // On the nearby list a code is what the user came for.
-    readonly property bool takesAsk: Pairing.asking && showNearby
-    onTakesAskChanged: if (takesAsk) Pairing.compareAsk()
+    function takeAsk() {
+        if (Pairing.asking && showNearby)
+            Pairing.compareAsk()
+    }
+    onShowNearbyChanged: takeAsk()
+    Connections {
+        target: Pairing
+        function onAskingChanged() { panel.takeAsk() }
+    }
 
     // "Codes match" waits a moment after the code comes up, so a click meant
     // for what was there before can't answer it.
@@ -215,6 +223,8 @@ Item {
                 variant: "text"
                 size: "sm"
                 iconPath: Icons.usb
+                width: Math.min(implicitWidth, parent.width)
+                wraps: true
                 text: qsTr("No app on the phone yet? Install it over USB")
                 onClicked: AppController.triggerHighlight("settings:install_phone")
             }

@@ -60,7 +60,7 @@ pub(crate) async fn input(
     }
     // Let it leave before this client goes.
     tokio::time::sleep(Duration::from_millis(500)).await;
-    println!("Sent.");
+    say!("Sent.");
     Ok(())
 }
 
@@ -146,7 +146,7 @@ pub(crate) async fn remote(cli: &Cli, node: &Node, device: &str, action: &Remote
             }
         }
     }
-    println!("Sent.");
+    say!("Sent.");
     Ok(())
 }
 
@@ -158,7 +158,7 @@ pub(crate) async fn apps(node: &Node, device: &str, at: &[SocketAddr]) -> Result
     }
     wait_until_online(node, id).await?;
     for app in node.mirror_apps(id).await.context("no apps")? {
-        println!(
+        say!(
             "{:<40} {}{}",
             app.pkg,
             app.label,
@@ -217,21 +217,17 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
         notification_key: None,
         camera: false,
     };
-    node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
-    println!("Asked the phone; accept on the phone. Recording for {seconds} s after the first frame.");
     let mut events = node.events();
-    loop {
-        if let Ok(NodeEvent::Mirroring { on: true, .. }) = events.recv().await {
-            break;
-        }
-    }
+    node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
+    say!("Asked the phone; accept on the phone. Recording for {seconds} s after the first frame.");
+    mirror_begins(&mut events, id).await?;
     let started = std::time::Instant::now();
     if let Some(dim) = resize {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         let (w, h) = dim.split_once('x').context("--resize takes WxH")?;
         let (w, h): (u32, u32) = (w.trim().parse()?, h.trim().parse()?);
         node.mirror_resize(id, session, w, h, 100, None).await.context("resize not sent")?;
-        println!("Resized to {w}x{h}.");
+        say!("Resized to {w}x{h}.");
     }
     for at in tap {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
@@ -243,7 +239,7 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
                 .await
                 .context("not sent")?;
         }
-        println!("Tapped {x},{y}.");
+        say!("Tapped {x},{y}.");
     }
     let left = std::time::Duration::from_secs(seconds).saturating_sub(started.elapsed());
     let _ = tokio::time::timeout(left, async {
@@ -259,7 +255,7 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
     node.mirror_stop(id, session).await;
     let RecordingStats { frames, keyframes, bytes, size } = *recording.stats.lock().unwrap();
     let secs = started.elapsed().as_secs_f64();
-    println!(
+    say!(
         "{frames} frames ({keyframes} keyframes) in {secs:.1} s: {:.1} fps, {:.1} Mbit/s{}",
         f64::from(frames) / secs,
         bytes as f64 * 8.0 / secs / 1e6,
@@ -278,9 +274,9 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
                     .unwrap_or(0);
                 let ms = samples.len() as u64 * 1000 / (u64::from(config.rate) * config.frame_bytes() as u64);
                 write_wav(path, config.rate, config.channels, &samples).context("can't save the sound")?;
-                println!("Sound: {ms} ms, peak {peak} of 32767.");
+                say!("Sound: {ms} ms, peak {peak} of 32767.");
             }
-            None => println!("No sound came."),
+            None => say!("No sound came."),
         }
     }
     Ok(())
@@ -316,7 +312,7 @@ pub(crate) async fn mic(
     node.update_power(node_power(cli), with_base_caps(caps)).await;
     let id = resolve(node, device)?;
     wait_until_online(node, id).await?;
-    println!("Waiting for the PC to ask for the microphone.");
+    say!("Waiting for the PC to ask for the microphone.");
     let asked_by = tokio::time::timeout(std::time::Duration::from_secs(wait), asks.recv())
         .await
         .ok()
@@ -351,7 +347,7 @@ pub(crate) async fn mic(
             if stream.send(nectarlink_core::PacketKind::Frame, i as u64 * 10_000, chunk.to_vec())
                 == nectarlink_core::MirrorSend::Closed
             {
-                println!("The PC stopped listening.");
+                say!("The PC stopped listening.");
                 break;
             }
             sent += chunk.len();
@@ -361,7 +357,7 @@ pub(crate) async fn mic(
     })
     .await?;
     node.mic_stop(id).await;
-    println!("Sent {} ms of sound.", sent / 96);
+    say!("Sent {} ms of sound.", sent / 96);
     Ok(())
 }
 
@@ -389,7 +385,7 @@ pub(crate) async fn watch_playback(
     node.update_power(node_power(cli), with_base_caps(caps)).await;
     let id = resolve(node, device)?;
     wait_until_online(node, id).await?;
-    println!("Waiting for the PC to offer something to watch (Play on phone on its media card).");
+    say!("Waiting for the PC to offer something to watch (Play on phone on its media card).");
     let (player, file) = tokio::time::timeout(std::time::Duration::from_secs(wait), async {
         while let Some((from, player, _, file)) = offers.recv().await {
             if from == id {
@@ -421,7 +417,7 @@ pub(crate) async fn watch_playback(
             offset += bytes.len() as u64;
         }
         let secs = started.elapsed().as_secs_f64().max(0.001);
-        println!(
+        say!(
             "Read {} ({offset} bytes) in {secs:.1} s, {:.1} MB/s; it plays from {} ms.",
             file.name,
             offset as f64 / secs / 1e6,
@@ -449,12 +445,8 @@ pub(crate) async fn watch_playback(
         camera: false,
     };
     node.mirror_start(id, options).await.context("the PC didn't stream it")?;
-    println!("Watching {player}; recording for {seconds} s after the first frame.");
-    loop {
-        if let Ok(NodeEvent::Mirroring { on: true, .. }) = events.recv().await {
-            break;
-        }
-    }
+    say!("Watching {player}; recording for {seconds} s after the first frame.");
+    mirror_begins(&mut events, id).await?;
     let started = std::time::Instant::now();
     let mut sound_bytes: Vec<u8> = Vec::new();
     let mut sound_format = None;
@@ -475,7 +467,7 @@ pub(crate) async fn watch_playback(
     node.mirror_stop(id, nectarlink_core::MIRROR_SCREEN).await;
     let RecordingStats { frames, keyframes, bytes, size } = *recording.stats.lock().unwrap();
     let secs = started.elapsed().as_secs_f64();
-    println!(
+    say!(
         "{frames} frames ({keyframes} keyframes) in {secs:.1} s: {:.1} fps, {:.1} Mbit/s{}",
         f64::from(frames) / secs,
         bytes as f64 * 8.0 / secs / 1e6,
@@ -484,12 +476,12 @@ pub(crate) async fn watch_playback(
     match sound_format {
         Some((rate, channels)) => {
             let ms = sound_bytes.len() as u64 * 1000 / (u64::from(rate) * u64::from(channels) * 2);
-            println!("Sound: {ms} ms at {rate} Hz, {channels} channels.");
+            say!("Sound: {ms} ms at {rate} Hz, {channels} channels.");
             if let Some(path) = sound {
                 write_wav(path, rate, channels, &sound_bytes).context("can't save the sound")?;
             }
         }
-        None => println!("No sound came."),
+        None => say!("No sound came."),
     }
     Ok(())
 }
@@ -569,7 +561,7 @@ pub(crate) async fn screen(cli: &Cli, node: &Node, args: ScreenArgs<'_>) -> Resu
         })
         .await;
     }
-    println!("Sharing a {width}x{height} screen ({} frames) with PCs that ask.", units.len());
+    say!("Sharing a {width}x{height} screen ({} frames) with PCs that ask.", units.len());
     let streamer = node.clone();
     let (width, height, fps) = (width, height, fps);
     tokio::spawn(async move {
@@ -577,7 +569,7 @@ pub(crate) async fn screen(cli: &Cli, node: &Node, args: ScreenArgs<'_>) -> Resu
             let mirror = match streamer.mirror_open(pc).await {
                 Ok(mirror) => std::sync::Arc::new(mirror),
                 Err(e) => {
-                    println!("Couldn't open the stream: {e}");
+                    say!("Couldn't open the stream: {e}");
                     continue;
                 }
             };
@@ -601,7 +593,7 @@ pub(crate) async fn screen(cli: &Cli, node: &Node, args: ScreenArgs<'_>) -> Resu
                     Ok(stream) => {
                         std::thread::spawn(move || stream_sound(&stream, rate, channels, &samples));
                     }
-                    Err(e) => println!("Couldn't open the sound stream: {e}"),
+                    Err(e) => say!("Couldn't open the sound stream: {e}"),
                 }
             }
         }
@@ -636,7 +628,7 @@ pub(crate) async fn webcam(cli: &Cli, node: &Node, args: WebcamArgs<'_>) -> Resu
     let mut offers = cli.offers.clone();
     offers.push(nectarlink_core::WEBCAM_STREAM.into());
     node.update_power(node_power(cli), with_base_caps(offers)).await;
-    println!("Sharing a {width}x{height} webcam ({} frames) with PCs.", units.len());
+    say!("Sharing a {width}x{height} webcam ({} frames) with PCs.", units.len());
     if let Some(target) = to {
         let pc = resolve(node, target)?;
         wait_until_online(node, pc).await?;
@@ -649,7 +641,7 @@ pub(crate) async fn webcam(cli: &Cli, node: &Node, args: WebcamArgs<'_>) -> Resu
             let webcam = match streamer.webcam_open(pc).await {
                 Ok(s) => std::sync::Arc::new(s),
                 Err(e) => {
-                    println!("Couldn't open the webcam stream: {e}");
+                    say!("Couldn't open the webcam stream: {e}");
                     continue;
                 }
             };
@@ -690,7 +682,7 @@ pub(crate) async fn media(
     node.media_command(id, player.clone(), (*action).into(), position.map(|s| s * 1000))
         .await
         .context("media command failed")?;
-    println!("Done ({player}).");
+    say!("Done ({player}).");
     Ok(())
 }
 
@@ -709,4 +701,33 @@ pub(crate) async fn play_media(
     node.update_power(node_power(cli), with_base_caps(offers)).await;
     play(node, title, artist, app, length, art.as_deref()).await?;
     Ok(())
+}
+
+/// How long the phone's request to share stays up.
+const ASKED_FOR: Duration = Duration::from_secs(120);
+
+/// Returns once `device`'s picture starts coming, or says why it doesn't:
+/// its user said no, it went away, or nobody answered.
+async fn mirror_begins(
+    events: &mut tokio::sync::broadcast::Receiver<NodeEvent>,
+    device: DeviceId,
+) -> Result<()> {
+    let begins = async {
+        loop {
+            match events.recv().await {
+                Ok(NodeEvent::Mirroring { device: d, on, .. }) if d == device => {
+                    if on {
+                        return Ok(());
+                    }
+                    bail!("it was declined, or ended before it began");
+                }
+                Ok(NodeEvent::LinkChanged { device: d, link: LinkState::Offline { .. } }) if d == device => {
+                    bail!("the device went offline")
+                }
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => bail!("node stopped"),
+            }
+        }
+    };
+    tokio::time::timeout(ASKED_FOR, begins).await.context("nobody answered on the device")?
 }
