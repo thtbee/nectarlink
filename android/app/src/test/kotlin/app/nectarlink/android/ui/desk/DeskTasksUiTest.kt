@@ -246,7 +246,7 @@ class DeskTasksUiTest {
     }
 
     @Test
-    fun theReminderPillOffersNoDoneAtNight() {
+    fun aRingingReminderSaysStopAndOffersNoDoneAtNight() {
         val task = DeskTask("a", "Meeting", due = LocalDateTime.of(2030, 1, 7, 12, 0), alerting = true, ringingSince = 1L)
         val said = mutableListOf<String>()
         var night by mutableStateOf(false)
@@ -254,7 +254,8 @@ class DeskTasksUiTest {
         compose.onNodeWithContentDescription(string(R.string.desk_task_snooze)).performClick()
         compose.onNodeWithText(string(R.string.action_done)).performClick()
         compose.onNodeWithText("Meeting").performClick()
-        assertEquals(listOf("snooze", "done", "stop"), said)
+        compose.onNodeWithText(string(R.string.action_stop)).performClick()
+        assertEquals(listOf("snooze", "done", "stop", "stop"), said)
         night = true
         compose.waitForIdle()
         compose.onNodeWithText(string(R.string.action_done)).assertDoesNotExist()

@@ -125,8 +125,9 @@ internal fun DueTag(task: DeskTask, minute: Long, modifier: Modifier = Modifier)
 
 /**
  * A reminder on the clock, in place of a dialog: what it is and when, 10 more minutes, and
- * Done. A tap on the words puts it away and stops the ringing; the task stays. At night
- * there's no Done, so a sleepy hand can't tick it.
+ * Done. A tap on the words puts it away and stops the ringing; the task stays. A ringing
+ * one says Stop too, with its answers under the words so they all fit. At night there's no
+ * Done, so a sleepy hand can't tick it.
  */
 @Composable
 internal fun ReminderPill(
@@ -184,6 +185,15 @@ internal fun ReminderPill(
     }
     val answers: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (ringing) {
+                PillButton(
+                    stop,
+                    spoken = null,
+                    fill = if (look.graphite) Color.Transparent else ink.copy(alpha = 0.12f),
+                    ink = ink,
+                    onClick = onStop,
+                )
+            }
             PillButton(
                 stringResource(R.string.desk_task_snooze_short),
                 spoken = stringResource(R.string.desk_task_snooze),
@@ -208,7 +218,7 @@ internal fun ReminderPill(
         .background(if (look.graphite) Color.Transparent else colors.primaryContainer)
         .then(if (look.graphite) Modifier.border(1.dp, ink, shape) else Modifier)
         .padding(4.dp)
-    if (LocalDensity.current.fontScale > LARGE_TEXT) {
+    if (ringing || LocalDensity.current.fontScale > LARGE_TEXT) {
         Column(horizontalAlignment = Alignment.End, modifier = pill) {
             words(Modifier)
             answers()
