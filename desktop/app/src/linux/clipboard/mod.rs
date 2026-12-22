@@ -264,7 +264,7 @@ fn watcher_loop() {
             let mut text = String::new();
             let mut html = String::new();
             let mut rtf = String::new();
-            let mut png = Vec::new();
+            let mut png = crate::bridge::native::ffi::empty_image_bytes();
             if crate::bridge::native::ffi::linux_clipboard_read(
                 true,
                 &mut is_priv,
@@ -272,7 +272,7 @@ fn watcher_loop() {
                 &mut text,
                 &mut html,
                 &mut rtf,
-                &mut png,
+                png.pin_mut(),
             ) {
                 seeded_from_qt = true;
                 seed_initial_clipboard();

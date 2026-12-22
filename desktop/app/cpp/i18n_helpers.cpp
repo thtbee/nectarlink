@@ -174,15 +174,19 @@ bool app_layout_right_to_left()
     return QGuiApplication::layoutDirection() == Qt::RightToLeft;
 }
 
-rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
+std::unique_ptr<ImageBytes> empty_image_bytes()
 {
-    rust::Vec<uint8_t> result;
+    return std::make_unique<ImageBytes>();
+}
+
+std::unique_ptr<ImageBytes> decode_image(rust::Slice<const uint8_t> bytes)
+{
     if (bytes.empty())
-        return result;
+        return empty_image_bytes();
     QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
     QBuffer input(&source);
     if (!input.open(QIODevice::ReadOnly))
-        return result;
+        return empty_image_bytes();
     QImageReader reader(&input);
     const QSize size = reader.size();
     // A compressed image can describe far more pixels than its bytes suggest.
@@ -191,46 +195,52 @@ rust::Vec<uint8_t> decode_image(rust::Slice<const uint8_t> bytes)
     // allocation limit.
     constexpr qint64 MAX_PIXELS = 100000000;
     if (size.isValid() && static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
-        return result;
+        return empty_image_bytes();
     QImage img = reader.read();
     if (img.isNull())
-        return result;
-    const QImage argb = img.convertToFormat(QImage::Format_ARGB32);
-    const uint32_t width = static_cast<uint32_t>(argb.width());
-    const uint32_t height = static_cast<uint32_t>(argb.height());
-    const size_t byteCount = static_cast<size_t>(argb.sizeInBytes());
-    result.reserve(8 + byteCount);
-    for (int i = 0; i < 4; ++i)
-        result.push_back(static_cast<uint8_t>((width >> (i * 8)) & 0xFF));
-    for (int i = 0; i < 4; ++i)
-        result.push_back(static_cast<uint8_t>((height >> (i * 8)) & 0xFF));
-    const uint8_t *bits = argb.constBits();
-    for (size_t i = 0; i < byteCount; ++i)
-        result.push_back(bits[i]);
-    return result;
+        return empty_image_bytes();
+    return std::make_unique<ImageBytes>(img);
 }
 
-rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality)
+std::unique_ptr<ImageBytes> encode_image(
+    rust::Slice<const uint8_t> bgra, uint32_t width, uint32_t height, bool jpeg, int32_t quality)
 {
-    rust::Vec<uint8_t> result;
+    constexpr uint64_t MAX_SIDE = 1u << 24;
+    if (width == 0 || height == 0 || width > MAX_SIDE || height > MAX_SIDE
+        || uint64_t { width } * height * 4 > bgra.size())
+        return empty_image_bytes();
+    // Reads the caller's pixels where they are. In memory ARGB32 is B, G, R, A.
+    const QImage image(bgra.data(), static_cast<int>(width), static_cast<int>(height),
+        static_cast<qsizetype>(width) * 4, jpeg ? QImage::Format_RGB32 : QImage::Format_ARGB32);
+    QByteArray encoded;
+    QBuffer output(&encoded);
+    // For a PNG, Qt takes the quality for how little to compress: 80 is zlib's
+    // level 1, several times faster than its usual one and nearly as small.
+    if (!output.open(QIODevice::WriteOnly) || !image.save(&output, jpeg ? "JPEG" : "PNG", jpeg ? quality : 80))
+        return empty_image_bytes();
+    return std::make_unique<ImageBytes>(encoded);
+}
+
+std::unique_ptr<ImageBytes> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t max_side, int32_t quality)
+{
     if (bytes.empty() || max_side <= 0)
-        return result;
+        return empty_image_bytes();
     QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
     QBuffer input(&source);
     if (!input.open(QIODevice::ReadOnly))
-        return result;
+        return empty_image_bytes();
     QImageReader reader(&input);
     // A photo's orientation is in its metadata; the copy has none, so apply it.
     reader.setAutoTransform(true);
     constexpr qint64 MAX_PIXELS = 100000000;
     const QSize size = reader.size();
     if (size.isEmpty() || static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
-        return result;
+        return empty_image_bytes();
     if (size.width() > max_side || size.height() > max_side)
         reader.setScaledSize(size.scaled(max_side, max_side, Qt::KeepAspectRatio));
     QImage image = reader.read();
     if (image.isNull())
-        return result;
+        return empty_image_bytes();
     if (image.width() > max_side || image.height() > max_side)
         image = image.scaled(max_side, max_side, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     if (image.hasAlphaChannel()) {
@@ -245,22 +255,18 @@ rust::Vec<uint8_t> shrink_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t m
     QByteArray encoded;
     QBuffer output(&encoded);
     if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "JPEG", quality))
-        return result;
-    result.reserve(static_cast<size_t>(encoded.size()));
-    for (char byte : encoded)
-        result.push_back(static_cast<uint8_t>(byte));
-    return result;
+        return empty_image_bytes();
+    return std::make_unique<ImageBytes>(encoded);
 }
 
-rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality)
+std::unique_ptr<ImageBytes> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t width, int32_t height, int32_t quality)
 {
-    rust::Vec<uint8_t> result;
     if (bytes.empty() || width <= 0 || height <= 0)
-        return result;
+        return empty_image_bytes();
     QByteArray source(reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size()));
     QBuffer input(&source);
     if (!input.open(QIODevice::ReadOnly))
-        return result;
+        return empty_image_bytes();
     QImageReader reader(&input);
     // A photo's orientation is in its metadata; the copy has none, so apply it.
     reader.setAutoTransform(true);
@@ -269,10 +275,10 @@ rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t wi
     constexpr qint64 MAX_PIXELS = 100000000;
     const QSize size = reader.size();
     if (size.isValid() && static_cast<qint64>(size.width()) * size.height() > MAX_PIXELS)
-        return result;
+        return empty_image_bytes();
     QImage image = reader.read();
     if (image.isNull())
-        return result;
+        return empty_image_bytes();
     // Scaled so it covers the frame, then its middle cut out.
     image = image.scaled(width, height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
     const int x = qMax(0, (image.width() - width) / 2);
@@ -289,11 +295,8 @@ rust::Vec<uint8_t> cover_image_jpeg(rust::Slice<const uint8_t> bytes, int32_t wi
     QByteArray encoded;
     QBuffer output(&encoded);
     if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "JPEG", quality))
-        return result;
-    result.reserve(static_cast<size_t>(encoded.size()));
-    for (char byte : encoded)
-        result.push_back(static_cast<uint8_t>(byte));
-    return result;
+        return empty_image_bytes();
+    return std::make_unique<ImageBytes>(encoded);
 }
 
 rust::Vec<rust::String> readable_image_formats()

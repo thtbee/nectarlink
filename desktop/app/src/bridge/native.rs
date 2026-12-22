@@ -130,18 +130,40 @@ pub mod ffi {
         #[allow(dead_code)]
         fn app_layout_right_to_left() -> bool;
 
-        /// Decodes image bytes into a byte vector: 4-byte width (LE), 4-byte height (LE), followed by ARGB32 bytes.
+        /// What Qt made of a picture: decoded pixels, or an encoded file.
+        /// [`crate::qt_image`] copies it out. Empty when it failed.
+        type ImageBytes;
         #[allow(dead_code)]
-        fn decode_image(bytes: &[u8]) -> Vec<u8>;
+        fn width(self: &ImageBytes) -> u32;
+        #[allow(dead_code)]
+        fn height(self: &ImageBytes) -> u32;
+        fn bytes(self: &ImageBytes) -> &[u8];
+        #[allow(dead_code)]
+        fn empty_image_bytes() -> UniquePtr<ImageBytes>;
+
+        /// Decodes image bytes into 32-bit pixels, B, G, R, A in memory.
+        #[allow(dead_code)]
+        fn decode_image(bytes: &[u8]) -> UniquePtr<ImageBytes>;
+
+        /// Encodes B, G, R, A pixels as a PNG, or as a JPEG at `quality`
+        /// (0 to 100) without their transparency.
+        #[allow(dead_code)]
+        fn encode_image(
+            bgra: &[u8],
+            width: u32,
+            height: u32,
+            jpeg: bool,
+            quality: i32,
+        ) -> UniquePtr<ImageBytes>;
 
         /// Re-encodes an image as a JPEG of at most `max_side` pixels a side
         /// at `quality` (0 to 100); empty when Qt can't read or write it.
-        fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
+        fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> UniquePtr<ImageBytes>;
 
         /// Re-encodes an image as a `width` × `height` JPEG at `quality`,
         /// scaled to cover that frame with its middle kept (the phone
         /// picture's custom image); empty when Qt can't read or write it.
-        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> Vec<u8>;
+        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> UniquePtr<ImageBytes>;
 
         /// The image formats Qt can read here, as lowercase file extensions.
         /// Run after the `QGuiApplication` exists.
@@ -282,7 +304,7 @@ pub mod ffi {
             text: &mut String,
             html: &mut String,
             rtf: &mut String,
-            png_bytes: &mut Vec<u8>,
+            png: Pin<&mut ImageBytes>,
         ) -> bool;
 
         #[allow(dead_code)]
