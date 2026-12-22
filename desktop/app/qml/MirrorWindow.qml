@@ -609,7 +609,7 @@ Window {
     // (#549): room for it, and for the navigation keys under it when the
     // window is too narrow for them beside it. The window is that much taller.
     readonly property real strip: toolbarOutside && !sideToolbar
-        ? (!info.app && !navPill.besideToolbar ? 96 : 52) : 0
+        ? (navKeys && !navPill.besideToolbar ? 96 : 52) : 0
     // The side bar's strip beside the picture instead, with the navigation
     // keys at its other end. The window is that much wider.
     readonly property real sideStrip: toolbarOutside && sideToolbar ? 52 : 0
