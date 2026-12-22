@@ -21,6 +21,7 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     use tracing_subscriber::{EnvFilter, prelude::*};
     let diag_dir = std::path::PathBuf::from(diag_dir);
     let _ = DIAG_DIR.set(diag_dir.clone());
+    crate::offload::init(&diag_dir);
     diag::init_roots(std::path::Path::new(&data_dir));
     diag::crash::configure(&diag_dir, &version);
     diag::health::init(&diag_dir);
@@ -36,7 +37,12 @@ pub fn init_logging(filter: String, diag_dir: String, data_dir: String, version:
     let ring = RingLog::open(&diag_dir.join("logs"), PHONE_LOG_SEGMENT_BYTES)
         .ok()
         .map(|r| RingLayer::new(Arc::new(r)));
-    let _ = tracing_subscriber::registry().with(filter).with(layer).with(ring).try_init();
+    let _ = tracing_subscriber::registry()
+        .with(filter)
+        .with(layer)
+        .with(ring)
+        .with(crate::offload::OffloadWatch)
+        .try_init();
 }
 
 /// Counts one `feature` that went `code` in the feature health counts
