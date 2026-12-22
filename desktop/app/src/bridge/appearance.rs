@@ -379,7 +379,10 @@ mod tests {
     #[test]
     fn appearance_keeps_every_invokable_and_signal_qml_calls() {
         let members = bridge_members(&sources(SOURCES));
-        assert_eq!(members.invokables, owned(&["refreshToastsEnabled()"]));
+        assert_eq!(
+            members.invokables,
+            owned(&["refreshToastsEnabled()", "tintTitleBars(&QString, &QString)"])
+        );
         assert!(members.signals.is_empty());
     }
 
