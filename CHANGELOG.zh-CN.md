@@ -119,6 +119,7 @@ missing.
 ### Changed
 
 - Home closes up columns no card uses
+  电脑首页会自动收起没有卡片的空列
 - App clones show their own name or a number
   应用分身会显示各自的名称或编号，更易区分
 - The phone says when it's Android that asks
@@ -480,8 +481,3 @@ missing.
   通话结束后，电脑媒体能更可靠地恢复播放
 - A text sent from the PC goes into the conversation its number already has
   从电脑发送的短信会归入该号码已有的对话
-
-## Unused
-
-- A calmer Home
-  电脑首页更简洁，常用操作更突出
