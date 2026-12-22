@@ -2,34 +2,10 @@
 
 use super::*;
 
-/// A direction for Move up, Move down and the keyboard's Left and Right.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Dir {
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-/// One change to a layout: a menu item, a key, a chip or (later) a drag.
+/// One change to a layout: a menu item, a key, a chip or a drag.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Op {
-    /// One step within the card's column or band (up, down), or to the next
-    /// column at the same position, or its end (left, right). `lanes` is how
-    /// many columns show.
-    Move {
-        card: String,
-        dir: Dir,
-        lanes: usize,
-    },
-    /// To `index` in the list, in column `lane`.
-    MoveTo {
-        card: String,
-        index: usize,
-        lane: usize,
-    },
     SetSize {
         card: String,
         size: Size,
@@ -39,23 +15,16 @@ pub enum Op {
         card: String,
         by: i32,
     },
-    SetWide {
-        card: String,
-        on: bool,
-    },
     Hide {
         card: String,
     },
-    /// Back on Home, at the end of column `lane`. On a grid: at the end of
-    /// the order, starting at column `x` when given.
+    /// Back on Home, at the end of the order, starting at column `x` when given.
     Show {
         card: String,
         #[serde(default)]
-        lane: usize,
-        #[serde(default)]
         x: Option<usize>,
     },
-    /// On a grid: to `index` in the order, starting at column `x` and `w`
+    /// To `index` in the order, starting at column `x` and `w`
     /// columns wide, at `size` when given. One drag, resize or key step.
     Place {
         card: String,
@@ -73,33 +42,6 @@ pub enum Op {
         card: String,
         items: Vec<String>,
     },
-}
-
-/// Where a card is: the top band, the columns, or the bottom band.
-#[cfg_attr(not(test), allow(dead_code))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Band {
-    Top,
-    Lanes,
-    Bottom,
-}
-
-/// A card's place on the page, in pixels.
-#[cfg_attr(not(test), allow(dead_code))]
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Rect {
-    pub x: f64,
-    pub y: f64,
-    pub w: f64,
-    pub h: f64,
-}
-
-/// Every shown card's place, and how tall the cards are together.
-#[cfg_attr(not(test), allow(dead_code))]
-#[derive(Clone, Debug, PartialEq)]
-pub struct Placement {
-    pub rects: BTreeMap<String, Rect>,
-    pub height: f64,
 }
 
 impl HomeLayout {
@@ -254,20 +196,8 @@ impl HomeLayout {
     /// The layout after `op`, or `None` when it changes nothing or isn't
     /// allowed (an unknown card, a size it doesn't have, hiding the device).
     pub fn apply(&self, op: &Op, catalog: &Catalog) -> Option<HomeLayout> {
-        let on_grid = self.grid > 0;
-        // Columns and bands don't exist on a grid, and the grid only on a grid.
-        let fits = match op {
-            Op::Move { .. } | Op::MoveTo { .. } | Op::SetWide { .. } => !on_grid,
-            Op::Place { .. } => on_grid,
-            _ => true,
-        };
-        if !fits {
-            return None;
-        }
         let mut next = self.clone();
         let changed = match op {
-            Op::Move { card, dir, lanes } => next.move_card(card, *dir, *lanes),
-            Op::MoveTo { card, index, lane } => next.move_to(card, *index, *lane),
             Op::SetSize { card, size } => {
                 let spec = catalog.spec(card)?;
                 let i = next.index_of(card)?;
@@ -286,11 +216,6 @@ impl HomeLayout {
                 next.cards[i].size = size;
                 true
             }
-            Op::SetWide { card, on } => {
-                let spec = catalog.spec(card)?;
-                let i = next.index_of(card)?;
-                spec.wide && std::mem::replace(&mut next.cards[i].wide, *on) != *on
-            }
             Op::Hide { card } => {
                 let spec = catalog.spec(card)?;
                 let i = next.index_of(card)?;
@@ -302,7 +227,7 @@ impl HomeLayout {
                 target.fresh = false;
                 true
             }
-            Op::Show { card, lane, x } => next.show(card, *lane, *x),
+            Op::Show { card, x } => next.show(card, *x),
             Op::Place { card, index, x, w, size } => {
                 let spec = catalog.spec(card)?;
                 let i = next.index_of(card)?;
@@ -337,111 +262,11 @@ impl HomeLayout {
         if !changed {
             return None;
         }
-        if on_grid {
-            next.sync_lanes(catalog);
-        } else {
-            normalize(&mut next.cards);
-        }
+        next.sync_lanes(catalog);
         (next != *self).then_some(next)
     }
 
-    fn move_card(&mut self, id: &str, dir: Dir, lanes: usize) -> bool {
-        let lanes = lanes.clamp(1, MAX_LANES);
-        let Some(i) = self.index_of(id) else { return false };
-        if self.cards[i].hidden {
-            return false;
-        }
-        if self.cards[i].wide {
-            return self.move_wide(i, dir);
-        }
-        let lane = effective_lane(self.cards[i].lane, lanes);
-        let in_lane = |c: &Card, lane: usize| !c.hidden && !c.wide && effective_lane(c.lane, lanes) == lane;
-        match dir {
-            Dir::Up | Dir::Down => {
-                let target = if dir == Dir::Up {
-                    (0..i).rev().find(|&j| in_lane(&self.cards[j], lane))
-                } else {
-                    (i + 1..self.cards.len()).find(|&j| in_lane(&self.cards[j], lane))
-                };
-                let Some(j) = target else { return false };
-                // Removing it first leaves the neighbor where inserting at `j`
-                // lands before it (up) or after it (down).
-                let card = self.cards.remove(i);
-                self.cards.insert(j, card);
-                true
-            }
-            Dir::Left | Dir::Right => {
-                let to = if dir == Dir::Left { lane.checked_sub(1) } else { Some(lane + 1) };
-                let Some(to) = to.filter(|&t| t < lanes) else { return false };
-                let rank = self.cards[..i].iter().filter(|c| in_lane(c, lane)).count();
-                let there: Vec<usize> =
-                    (0..self.cards.len()).filter(|&j| in_lane(&self.cards[j], to)).collect();
-                let mut card = self.cards.remove(i);
-                card.lane = to;
-                let shift = |j: usize| if j > i { j - 1 } else { j };
-                let at = match (there.get(rank), there.last()) {
-                    (Some(&j), _) => shift(j),
-                    (None, Some(&last)) => shift(last) + 1,
-                    (None, None) => i,
-                };
-                self.cards.insert(at, card);
-                true
-            }
-        }
-    }
-
-    /// Up and down within a band; past its edge, to the near end of the other band.
-    fn move_wide(&mut self, i: usize, dir: Dir) -> bool {
-        let first_lane = self.cards.iter().position(|c| !c.hidden && !c.wide);
-        let on_top = first_lane.is_none_or(|f| i < f);
-        let same_band = |j: usize, c: &Card| {
-            c.wide && !c.hidden && first_lane.is_none_or(|f| if on_top { j < f } else { j > f })
-        };
-        match dir {
-            Dir::Left | Dir::Right => false,
-            Dir::Up => {
-                if let Some(j) = (0..i).rev().find(|&j| same_band(j, &self.cards[j])) {
-                    let card = self.cards.remove(i);
-                    self.cards.insert(j, card);
-                    true
-                } else if let (false, Some(f)) = (on_top, first_lane) {
-                    let card = self.cards.remove(i);
-                    self.cards.insert(f, card);
-                    true
-                } else {
-                    false
-                }
-            }
-            Dir::Down => {
-                if let Some(j) = (i + 1..self.cards.len()).find(|&j| same_band(j, &self.cards[j])) {
-                    let card = self.cards.remove(i);
-                    self.cards.insert(j, card);
-                    true
-                } else if on_top && first_lane.is_some() {
-                    let card = self.cards.remove(i);
-                    let after =
-                        self.cards.iter().rposition(|c| !c.hidden && !c.wide).map_or(0, |last| last + 1);
-                    self.cards.insert(after, card);
-                    true
-                } else {
-                    false
-                }
-            }
-        }
-    }
-
-    fn move_to(&mut self, id: &str, index: usize, lane: usize) -> bool {
-        let Some(i) = self.index_of(id) else { return false };
-        let mut card = self.cards.remove(i);
-        if !card.wide {
-            card.lane = lane.min(MAX_LANES - 1);
-        }
-        let at = index.min(self.cards.len());
-        self.cards.insert(at, card);
-        true
-    }
-
-    pub(super) fn show(&mut self, id: &str, lane: usize, x: Option<usize>) -> bool {
+    fn show(&mut self, id: &str, x: Option<usize>) -> bool {
         let Some(i) = self.index_of(id) else { return false };
         if !self.cards[i].hidden {
             return false;
@@ -449,186 +274,11 @@ impl HomeLayout {
         let mut card = self.cards.remove(i);
         card.hidden = false;
         card.fresh = false;
-        if self.grid > 0 {
-            // Its kept width, at the end of the order: under everything in its columns.
-            card.w = card.w.clamp(1, GRID_COLUMNS);
-            card.x = x.unwrap_or(card.x).min(GRID_COLUMNS - card.w);
-            self.cards.push(card);
-            return true;
-        }
-        card.lane = lane.min(MAX_LANES - 1);
-        let at = if card.wide {
-            self.cards.len()
-        } else {
-            match self.cards.iter().rposition(|c| !c.hidden && !c.wide) {
-                Some(last) => last + 1,
-                None => self.cards.iter().take_while(|c| c.wide && !c.hidden).count(),
-            }
-        };
-        self.cards.insert(at, card);
+        // Its kept width, at the end of the order: under everything in its columns.
+        card.w = card.w.clamp(1, GRID_COLUMNS);
+        card.x = x.unwrap_or(card.x).min(GRID_COLUMNS - card.w);
+        self.cards.push(card);
         true
-    }
-
-    /// Each column's left edge and width.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub fn lane_geometry(&self, width: f64, lanes: usize) -> Vec<(f64, f64)> {
-        let lanes = lanes.clamp(1, MAX_LANES);
-        if lanes == 1 {
-            return vec![(0.0, width)];
-        }
-        let weights = self
-            .weights
-            .get(&lanes.to_string())
-            .filter(|w| w.len() == lanes && w.iter().all(|&v| v > 0))
-            .cloned()
-            .unwrap_or_else(|| vec![1; lanes]);
-        let sum: u32 = weights.iter().sum();
-        let usable = width - GUTTER * (lanes - 1) as f64;
-        let mut x = 0.0;
-        weights
-            .iter()
-            .map(|&v| {
-                let w = (usable * f64::from(v) / f64::from(sum)).round();
-                let lane = (x, w);
-                x += w + GUTTER;
-                lane
-            })
-            .collect()
-    }
-
-    /// Where every shown card goes, given each card's height: the top band
-    /// stacked, then each lane card at the bottom of its column in list
-    /// order, then the bottom band below the tallest column. Hidden cards and
-    /// the ones in `gone` (nothing to show right now) take no space.
-    #[cfg_attr(not(test), allow(dead_code))] // Drag (phase 2) places candidate slots with it.
-    pub fn place(
-        &self,
-        heights: &BTreeMap<String, f64>,
-        width: f64,
-        lanes: usize,
-        gone: &BTreeSet<String>,
-    ) -> Placement {
-        let geometry = self.lane_geometry(width, lanes);
-        let shown: Vec<&Card> = self.cards.iter().filter(|c| !c.hidden && !gone.contains(&c.id)).collect();
-        let height_of = |c: &Card| heights.get(&c.id).copied().unwrap_or(0.0);
-        let mut rects = BTreeMap::new();
-        let mut y = 0.0;
-        let top = shown.iter().take_while(|c| c.wide).count();
-        for &card in &shown[..top] {
-            let h = height_of(card);
-            rects.insert(card.id.clone(), Rect { x: 0.0, y, w: width, h });
-            y += h + GUTTER;
-        }
-        let mut tops = vec![y; geometry.len()];
-        let mut any_lane_card = false;
-        for card in shown[top..].iter().copied().filter(|c| !c.wide) {
-            any_lane_card = true;
-            let lane = effective_lane(card.lane, geometry.len());
-            let (x, w) = geometry[lane];
-            let h = height_of(card);
-            rects.insert(card.id.clone(), Rect { x, y: tops[lane], w, h });
-            tops[lane] += h + GUTTER;
-        }
-        if any_lane_card {
-            y = tops.iter().copied().fold(y, f64::max);
-        }
-        for card in shown[top..].iter().copied().filter(|c| c.wide) {
-            let h = height_of(card);
-            rects.insert(card.id.clone(), Rect { x: 0.0, y, w: width, h });
-            y += h + GUTTER;
-        }
-        Placement { rects, height: (y - GUTTER).max(0.0) }
-    }
-
-    /// Each shown card's band.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(super) fn bands(&self, gone: &BTreeSet<String>) -> BTreeMap<&str, Band> {
-        let mut seen_lane_card = false;
-        let mut out = BTreeMap::new();
-        for card in self.cards.iter().filter(|c| !c.hidden && !gone.contains(&c.id)) {
-            let band = if !card.wide {
-                seen_lane_card = true;
-                Band::Lanes
-            } else if seen_lane_card {
-                Band::Bottom
-            } else {
-                Band::Top
-            };
-            out.insert(card.id.as_str(), band);
-        }
-        out
-    }
-
-    /// Where a dragged card lands: of every place in the list and column it
-    /// could go, the one whose slot is nearest `want` (the card's top-left
-    /// corner as dragged), counting vertical distance a little more and
-    /// preferring fewer list and column changes. Places that would push
-    /// another card into a different band aren't offered, and a wide card
-    /// only goes to the bands. Ties go to the smallest list change.
-    #[cfg_attr(not(test), allow(dead_code))] // Drag (phase 2) uses it.
-    pub fn best_slot(
-        &self,
-        id: &str,
-        want: (f64, f64),
-        heights: &BTreeMap<String, f64>,
-        width: f64,
-        lanes: usize,
-        gone: &BTreeSet<String>,
-    ) -> Option<HomeLayout> {
-        const EPSILON: f64 = 1e-9;
-        let lanes = lanes.clamp(1, MAX_LANES);
-        let from = self.index_of(id)?;
-        let me = self.cards[from].clone();
-        let mut rest = self.cards.clone();
-        rest.remove(from);
-        let others_before: BTreeMap<&str, Band> =
-            self.bands(gone).into_iter().filter(|&(other, _)| other != id).collect();
-        let my_lane = effective_lane(me.lane, lanes);
-        let lane_choices: Vec<usize> = if me.wide { vec![me.lane] } else { (0..lanes).collect() };
-
-        let mut best: Option<(f64, usize, bool, HomeLayout)> = None;
-        for i in 0..=rest.len() {
-            // Right after a hidden card is the same place as right before it.
-            if i > 0 && i < rest.len() && rest[i - 1].hidden {
-                continue;
-            }
-            for &lane in &lane_choices {
-                let mut candidate = me.clone();
-                candidate.lane = lane;
-                let mut cards = rest.clone();
-                cards.insert(i, candidate);
-                normalize(&mut cards);
-                let trial = HomeLayout { cards, ..self.clone() };
-                let same_bands = {
-                    let others_after: BTreeMap<&str, Band> =
-                        trial.bands(gone).into_iter().filter(|&(other, _)| other != id).collect();
-                    others_after == others_before
-                };
-                if !same_bands {
-                    continue;
-                }
-                let Some(rect) = trial.place(heights, width, lanes, gone).rects.get(id).copied() else {
-                    continue;
-                };
-                let moved_lane = !me.wide && lane != my_lane;
-                let index_change = i.abs_diff(from);
-                let distance = (rect.x - want.0).hypot((rect.y - want.1) * 1.2)
-                    + 0.5 * index_change as f64
-                    + if moved_lane { 0.25 } else { 0.0 };
-                let better = match &best {
-                    None => true,
-                    Some((d, changes, lane_change, _)) => {
-                        distance < d - EPSILON
-                            || ((distance - d).abs() <= EPSILON
-                                && (index_change, moved_lane) < (*changes, *lane_change))
-                    }
-                };
-                if better {
-                    best = Some((distance, index_change, moved_lane, trial));
-                }
-            }
-        }
-        best.map(|(_, _, _, layout)| layout)
     }
 }
 

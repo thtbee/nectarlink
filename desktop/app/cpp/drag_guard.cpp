@@ -2,6 +2,43 @@
 #include "app_helpers_internal.h"
 
 namespace {
+// A picture dragged with its file. Targets that want PNG bytes get them made
+// when they ask, so a drag starts at once and most never need them.
+class PictureMimeData final : public QMimeData {
+public:
+    explicit PictureMimeData(const QImage &image)
+        : m_image(image)
+    {
+    }
+
+    QStringList formats() const override
+    {
+        QStringList all = QMimeData::formats();
+        if (!all.contains(pngType()))
+            all.append(pngType());
+        return all;
+    }
+
+protected:
+    QVariant retrieveData(const QString &type, QMetaType wanted) const override
+    {
+        if (type != pngType())
+            return QMimeData::retrieveData(type, wanted);
+        if (m_png.isEmpty()) {
+            QBuffer buffer(&m_png);
+            if (!buffer.open(QIODevice::WriteOnly) || !m_image.save(&buffer, "PNG"))
+                m_png.clear();
+        }
+        return m_png;
+    }
+
+private:
+    static QString pngType() { return QStringLiteral("image/png"); }
+
+    QImage m_image;
+    mutable QByteArray m_png;
+};
+
 // QDrag::exec runs a nested OS event loop; one drag at a time, whichever
 // function started it, so a second drag cannot tear down Qt's active
 // QDragManager (#1143).
@@ -28,17 +65,17 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
     inDrag = true;
     ExternalDragGuard guard { inDrag };
 
-    const QString path = QString::fromUtf8(file_path.data(), static_cast<qsizetype>(file_path.size())).trimmed();
+    const QString path = QString::fromUtf8(file_path.data(), static_cast<qsizetype>(file_path.size()));
     const QString text = QString::fromUtf8(text_fallback.data(), static_cast<qsizetype>(text_fallback.size()));
     if (path.isEmpty() && text.isEmpty())
         return false;
 
-    auto *mime = new QMimeData();
+    QMimeData *mime = nullptr;
     QPixmap dragPixmap;
     bool isFile = false;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
         isFile = true;
-        mime->setUrls({QUrl::fromLocalFile(path)});
+        QImage picture;
         // Targets that take only image data (an image editor, a chat box)
         // get the picture too, decoded once at a bounded size rather than a
         // full multi-megapixel camera image on the GUI thread; the preview
@@ -61,17 +98,19 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
                     image = image.scaled(kImageSide, kImageSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
                 dragPixmap = QPixmap::fromImage(
                     image.scaled(kPreviewSide, kPreviewSide, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-                mime->setImageData(image);
-                QByteArray pngBytes;
-                QBuffer buffer(&pngBytes);
-                if (buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG"))
-                    mime->setData(QStringLiteral("image/png"), pngBytes);
+                picture = image;
             }
         }
+        // The file first: targets that take both go by the order.
+        mime = picture.isNull() ? new QMimeData() : new PictureMimeData(picture);
+        mime->setUrls({QUrl::fromLocalFile(path)});
+        if (!picture.isNull())
+            mime->setImageData(picture);
     } else if (!text.isEmpty()) {
         // Plain text in all forms browsers look for (#1295): Qt's text/plain
         // (mapped to CF_UNICODETEXT and CF_TEXT on Windows), explicit UTF-8
         // plain text (Wayland/X11/browsers), and Gecko's text/unicode.
+        mime = new QMimeData();
         mime->setText(text);
         mime->setData(QStringLiteral("text/plain;charset=utf-8"), text.toUtf8());
         const QByteArray utf16(
@@ -79,7 +118,6 @@ bool start_external_drag(rust::Str file_path, rust::Str text_fallback)
             text.size() * static_cast<qsizetype>(sizeof(char16_t)));
         mime->setData(QStringLiteral("text/unicode"), utf16);
     } else {
-        delete mime;
         return false;
     }
 
@@ -110,7 +148,7 @@ bool start_external_drag_files(rust::Slice<const rust::String> paths)
         return false;
     QList<QUrl> urls;
     for (const rust::String &p : paths) {
-        const QString path = QString::fromUtf8(p.data(), static_cast<qsizetype>(p.size())).trimmed();
+        const QString path = QString::fromUtf8(p.data(), static_cast<qsizetype>(p.size()));
         if (!path.isEmpty() && QFileInfo::exists(path))
             urls.append(QUrl::fromLocalFile(path));
     }

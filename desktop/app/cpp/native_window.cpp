@@ -556,6 +556,26 @@ void NativeWindow::setDarkFrame(bool dark)
     emit darkFrameChanged();
 }
 
+void NativeWindow::setSurfaceColor(const QColor &color)
+{
+    if (m_surfaceColor == color)
+        return;
+    m_surfaceColor = color;
+#ifndef _WIN32
+    applyFrame();
+#endif
+    emit surfaceColorChanged();
+}
+
+#ifndef _WIN32
+QColor NativeWindow::frameColor() const
+{
+    if (m_surfaceColor.isValid())
+        return m_surfaceColor;
+    return m_darkFrame ? QColor(0x14, 0x13, 0x11) : QColor(0xF8, 0xF6, 0xF2);
+}
+#endif
+
 void NativeWindow::setCaptionHeight(qreal height)
 {
     if (qFuzzyCompare(m_captionHeight, height))
@@ -689,8 +709,13 @@ void NativeWindow::setCloseGuard(bool on)
 
 bool NativeWindow::event(QEvent *event)
 {
-    if (QQmlEngine *engine = qmlEngine(this))
-        register_qml_engine(engine);
+    // Once: this runs for every event, each mouse move too.
+    if (!m_engineRegistered) {
+        if (QQmlEngine *engine = qmlEngine(this)) {
+            m_engineRegistered = true;
+            register_qml_engine(engine);
+        }
+    }
     if (event->type() == QEvent::Close) {
         if (m_closeGuard && !close_guard_suspended()) {
             event->ignore();
@@ -756,13 +781,13 @@ void NativeWindow::applyFrame()
         DwmSetWindowAttribute(hwnd, kCaptionColor, &none, sizeof(none));
     }
 #elif defined(__linux__)
-    setColor(m_darkFrame ? QColor(0x14, 0x13, 0x11) : QColor(0xF8, 0xF6, 0xF2));
+    setColor(frameColor());
     if (!property("_nl_linux_filter").toBool()) {
         setProperty("_nl_linux_filter", true);
         installEventFilter(new LinuxWindowEventFilter(this));
     }
 #else
-    setColor(m_darkFrame ? QColor(0x14, 0x13, 0x11) : QColor(0xF8, 0xF6, 0xF2));
+    setColor(frameColor());
 #endif
 }
 

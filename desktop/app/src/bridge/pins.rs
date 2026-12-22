@@ -482,6 +482,8 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "peerTakesPointer(&QString) -> bool",
     "accessibilityGranted() -> bool",
     "openAccessibilitySettings()",
+    "clipboardBlocked() -> bool",
+    "openClipboardSettings()",
     "sectionStatuses(&QString, &QString) -> QMap_QString_QVariant",
     "missingPermissions(&QString) -> i32",
     "askPeer(&QString, &QString)",

@@ -74,8 +74,13 @@ unsafe extern "C" {
 }
 
 fn default_output_device() -> Option<AudioObjectID> {
+    default_device(K_AUDIO_HARDWARE_PROPERTY_DEFAULT_OUTPUT_DEVICE)
+}
+
+/// The system's default device for `selector` (input or output).
+fn default_device(selector: u32) -> Option<AudioObjectID> {
     let addr = AudioObjectPropertyAddress {
-        m_selector: K_AUDIO_HARDWARE_PROPERTY_DEFAULT_OUTPUT_DEVICE,
+        m_selector: selector,
         m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_GLOBAL,
         m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
     };
@@ -95,11 +100,11 @@ fn default_output_device() -> Option<AudioObjectID> {
     if status == 0 && device != 0 { Some(device) } else { None }
 }
 
-fn coreaudio_speaker_state() -> Option<(u8, bool)> {
-    let dev = default_output_device()?;
+/// The main volume (0 to 100) of `dev` in `scope`, or `None` when it has none.
+fn main_volume(dev: AudioObjectID, scope: u32) -> Option<u8> {
     let vol_addr = AudioObjectPropertyAddress {
         m_selector: K_AUDIO_HARDWARE_SERVICE_VIRTUAL_MAIN_VOLUME,
-        m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
+        m_scope: scope,
         m_element: K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN,
     };
     let mut scalar: f32 = 0.0;
@@ -115,10 +120,12 @@ fn coreaudio_speaker_state() -> Option<(u8, bool)> {
             (&raw mut scalar).cast::<c_void>(),
         )
     };
-    if vol_status != 0 {
-        return None;
-    }
+    (vol_status == 0).then(|| (scalar.clamp(0.0, 1.0) * 100.0).round() as u8)
+}
 
+fn coreaudio_speaker_state() -> Option<(u8, bool)> {
+    let dev = default_output_device()?;
+    let vol = main_volume(dev, K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT)?;
     let mute_addr = AudioObjectPropertyAddress {
         m_selector: K_AUDIO_DEVICE_PROPERTY_MUTE,
         m_scope: K_AUDIO_OBJECT_PROPERTY_SCOPE_OUTPUT,
@@ -137,7 +144,6 @@ fn coreaudio_speaker_state() -> Option<(u8, bool)> {
             (&raw mut muted).cast::<c_void>(),
         )
     };
-    let vol = (scalar.clamp(0.0, 1.0) * 100.0).round() as u8;
     Some((vol, mute_status == 0 && muted != 0))
 }
 
@@ -263,16 +269,11 @@ pub fn speaker_volume_down() -> Result<(u8, bool), String> {
 
 static LAST_MIC_VOL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(75);
 
+/// The microphone's volume (0 to 100), or `None` when there is no microphone
+/// or macOS has no volume for it.
 pub fn mic_volume() -> Option<u8> {
-    let output = std::process::Command::new("osascript")
-        .args(["-e", "input volume of (get volume settings)"])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    text.trim().parse().ok()
+    let dev = default_device(K_AUDIO_HARDWARE_PROPERTY_DEFAULT_INPUT_DEVICE)?;
+    main_volume(dev, K_AUDIO_OBJECT_PROPERTY_SCOPE_INPUT)
 }
 
 pub fn mic_muted() -> Option<bool> {
@@ -611,6 +612,7 @@ mod tests {
         if let Some((vol, _muted)) = speaker_state() {
             assert!(vol <= 100);
         }
+        assert!(mic_volume().is_none_or(|vol| vol <= 100));
     }
 
     #[test]

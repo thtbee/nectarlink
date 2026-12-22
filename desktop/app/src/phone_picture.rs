@@ -473,7 +473,8 @@ pub fn pick_custom(path: PathBuf) {
                     CUSTOM_HEIGHT,
                     CUSTOM_QUALITY,
                 );
-                if jpeg.is_empty() { Err("unreadable") } else { Ok(jpeg) }
+                let jpeg = jpeg.as_ref().map_or(&[][..], |jpeg| jpeg.bytes());
+                if jpeg.is_empty() { Err("unreadable") } else { Ok(jpeg.to_vec()) }
             })
             .and_then(|jpeg| keep(&dir, CUSTOM_PREFIX, &jpeg).map_err(|_| "unreadable"));
         with(|s| {

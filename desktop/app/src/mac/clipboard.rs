@@ -98,7 +98,8 @@ pub fn start(on_copy: impl Fn(Clip, bool) + Send + Sync + 'static) {
                                 cb(clip, false);
                             }
                         }
-                        _ => {}
+                        // Something else was copied: the same text again is a new copy.
+                        _ => *last_text = None,
                     }
                 }
             }
@@ -125,13 +126,30 @@ pub fn write_secret(text: &str) -> Result<Option<u64>, String> {
     Ok(u64::try_from(write_text(text, true)?).ok())
 }
 
-/// Snapshots plain text currently on the pasteboard before a Shelf paste so it
-/// can be restored afterwards (#1414). Skips private content.
+/// Snapshots the text currently on the pasteboard, with its formatting, before
+/// a Shelf paste so it can be restored afterwards (#1414). Skips private content.
 pub fn snapshot_for_restore() -> Option<crate::paste::RestorableClip> {
+    let of_type = |kind: &str| {
+        let data = crate::bridge::native::ffi::mac_clipboard_read_type(kind);
+        (!data.is_empty()).then_some(data)
+    };
     match read() {
-        Clip::Text { text, html, rtf } => Some(crate::paste::RestorableClip { text, html, rtf }),
+        Clip::Text { text, .. } => Some(crate::paste::RestorableClip {
+            text,
+            html: of_type("public.html"),
+            rtf: of_type("public.rtf"),
+        }),
         _ => None,
     }
+}
+
+/// Whether the user set macOS never to let NectarLink read what other apps
+/// copied (Privacy & Security; macOS 15.4 and later). Reading then gives
+/// nothing, as an empty clipboard does.
+pub fn blocked() -> bool {
+    /// `NSPasteboardAccessBehaviorAlwaysDeny`.
+    const ALWAYS_DENY: i32 = 3;
+    crate::bridge::native::ffi::mac_clipboard_access() == ALWAYS_DENY
 }
 
 /// Current NSPasteboard changeCount, for checking whether anything else copied
@@ -145,7 +163,17 @@ pub fn restore_if_unchanged(previous: &crate::paste::RestorableClip, mark: u64) 
     if u64::try_from(crate::bridge::native::ffi::mac_clipboard_change_count()) != Ok(mark) {
         return false;
     }
-    write_text(&previous.text, false).is_ok()
+    let mut last_text = LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner());
+    if !crate::bridge::native::ffi::mac_clipboard_write_rich(
+        &previous.text,
+        previous.html.as_deref().unwrap_or_default(),
+        previous.rtf.as_deref().unwrap_or_default(),
+    ) {
+        return false;
+    }
+    *last_text = Some(previous.text.clone());
+    LAST_COUNT.store(crate::bridge::native::ffi::mac_clipboard_change_count(), Ordering::Relaxed);
+    true
 }
 
 /// Empties the clipboard if it's still our copy of `text` that `mark`
@@ -244,7 +272,11 @@ pub fn write_image(mime: &str, bytes: &[u8]) -> Result<(), String> {
     let res = std::process::Command::new("osascript").args(["-e", &script]).output();
     let _ = std::fs::remove_file(&tmp);
     match res {
-        Ok(out) if out.status.success() => Ok(()),
+        Ok(out) if out.status.success() => {
+            // The text from before is gone: copied again, it's sent again.
+            *LAST_TEXT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            Ok(())
+        }
         Ok(out) => Err(String::from_utf8_lossy(&out.stderr).into_owned()),
         Err(e) => Err(e.to_string()),
     }

@@ -2,27 +2,20 @@
 //! Home you can arrange (#476): which cards a device's Home shows, in what
 //! order, column and size, and the rules that change them.
 //!
-//! A layout is one ordered list of cards. Each card has a lane (a column on
-//! the widest layout), a named size and, where the card allows it, a Wide
-//! flag that takes it out of the lanes into a band above or below them.
-//! Positions never depend on another card's height, so nothing changes
-//! column when a card grows. Nothing here knows about Qt: the Home page asks
-//! these rules for every change, and the Android app has the same rules in
-//! `HomeLayout.kt`. Both run the cases in `docs/design/home-layout-cases.json`.
+//! A layout is one ordered list of cards on a grid of [`GRID_COLUMNS`]
+//! columns: each card has a named size, starts at any column (`x`) and spans
+//! any number of them (`w`). Each one sits right under the lowest card already
+//! in its columns, so there are no holes and every gap is one gutter. A card's
+//! height is its content's at its size. Nothing here knows about Qt: the Home
+//! page asks these rules for every change.
 //!
-//! The PC's Home goes further (free-form): its layouts sit on a grid of
-//! [`GRID_COLUMNS`] columns, where each card starts at any column (`x`) and
-//! spans any number of them (`w`). Cards still keep their order: each one
-//! sits right under the lowest card already in its columns, so there are no
-//! holes and every gap is one gutter. A card's height stays its content at
-//! its size. A layout saved before the grid comes onto it on load, looking
-//! just as its columns did, and `lane` and `wide` are kept in step for an
-//! older build that reads them.
+//! Before the grid, a card had a lane (a column) or was Wide (in a band above
+//! or below the columns). A layout saved then comes onto the grid on load,
+//! looking just as its columns did, and `lane` and `wide` are kept in step for
+//! an older build that reads them. The Android app still has columns, in
+//! `HomeLayout.kt`; both run the cases in `docs/design/home-layout-cases.json`.
 
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::LazyLock,
-};
+use std::{collections::BTreeMap, sync::LazyLock};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeMap};
 use serde_json::{Map, Value};
@@ -183,20 +176,6 @@ pub fn normalize(cards: &mut Vec<Card>) {
     cards.extend(top);
     cards.extend(middle);
     cards.extend(bottom);
-}
-
-/// How many columns fit in `grid_width`: each is at least [`LANE_MIN_WIDTH`].
-/// The Home page counts the same way; the cases pin both down.
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn lanes_that_fit(grid_width: f64) -> usize {
-    let fit = ((grid_width + GUTTER) / (LANE_MIN_WIDTH + GUTTER)).floor();
-    if fit.is_finite() { (fit.max(1.0) as usize).min(MAX_LANES) } else { 1 }
-}
-
-/// How many columns show: what the user asked for, or fewer when they don't fit.
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn lanes_for_width(grid_width: f64, columns: usize) -> usize {
-    columns.clamp(1, MAX_LANES).min(lanes_that_fit(grid_width))
 }
 
 /// The column a card saved in `lane` shows in when `lanes` show.
@@ -396,32 +375,11 @@ mod tests {
         layout.cards.iter().map(compact).collect()
     }
 
-    fn layout_of(case: &Value, catalog: &Catalog) -> HomeLayout {
-        match case.get("layout").and_then(Value::as_array) {
-            Some(cards) => HomeLayout {
-                cards: cards.iter().map(|c| parse_compact(c.as_str().expect("a card"), catalog)).collect(),
-                ..catalog.default.clone()
-            },
-            None => catalog.default.clone(),
-        }
-    }
-
     fn strings(value: &Value) -> Vec<String> {
         value
             .as_array()
             .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
             .unwrap_or_default()
-    }
-
-    fn heights(case: &Value) -> BTreeMap<String, f64> {
-        case["heights"]
-            .as_object()
-            .map(|h| h.iter().map(|(k, v)| (k.clone(), v.as_f64().expect("a height"))).collect())
-            .unwrap_or_default()
-    }
-
-    fn gone(case: &Value) -> BTreeSet<String> {
-        strings(&case["gone"]).into_iter().collect()
     }
 
     fn check_items(case: &Value, layout: &HomeLayout) {
@@ -458,15 +416,6 @@ mod tests {
     #[test]
     fn shared_lane_cases() {
         let cases = cases();
-        for case in cases["lanes"].as_array().unwrap() {
-            let width = case["width"].as_f64().unwrap();
-            let columns = case["columns"].as_u64().unwrap() as usize;
-            assert_eq!(
-                lanes_for_width(width, columns),
-                case["expect"].as_u64().unwrap() as usize,
-                "{width} px, {columns} columns"
-            );
-        }
         for case in cases["effectiveLane"].as_array().unwrap() {
             let lane = case["lane"].as_u64().unwrap() as usize;
             let lanes = case["lanes"].as_u64().unwrap() as usize;
@@ -506,7 +455,7 @@ mod tests {
         let cases = cases();
         let catalog = case_catalog(&cases);
         for case in cases["ops"].as_array().unwrap() {
-            let layout = layout_of(case, &catalog);
+            let layout = catalog.default.clone();
             let op: Op = serde_json::from_value(case["op"].clone())
                 .unwrap_or_else(|e| panic!("{}: the op reads: {e}", case["name"]));
             let result = layout.apply(&op, &catalog);
@@ -517,50 +466,6 @@ mod tests {
             let result = result.unwrap_or_else(|| panic!("{} should change the layout", case["name"]));
             assert_eq!(compact_all(&result), strings(&case["expect"]), "{}", case["name"]);
             check_items(case, &result);
-        }
-    }
-
-    #[test]
-    fn shared_place_cases() {
-        let cases = cases();
-        let catalog = case_catalog(&cases);
-        for case in cases["place"].as_array().unwrap() {
-            let layout = layout_of(case, &catalog);
-            let placed = layout.place(
-                &heights(case),
-                case["width"].as_f64().unwrap(),
-                case["lanes"].as_u64().unwrap() as usize,
-                &gone(case),
-            );
-            let expected = case["expect"].as_object().unwrap();
-            assert_eq!(placed.rects.len(), expected.len(), "{}: how many cards show", case["name"]);
-            for (id, xyw) in expected {
-                let rect = placed.rects.get(id).unwrap_or_else(|| panic!("{}: {id} shows", case["name"]));
-                let xyw: Vec<f64> = xyw.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
-                assert_eq!([rect.x, rect.y, rect.w], [xyw[0], xyw[1], xyw[2]], "{}: {id}", case["name"]);
-            }
-            assert_eq!(placed.height, case["height"].as_f64().unwrap(), "{}: height", case["name"]);
-        }
-    }
-
-    #[test]
-    fn shared_best_slot_cases() {
-        let cases = cases();
-        let catalog = case_catalog(&cases);
-        for case in cases["bestSlot"].as_array().unwrap() {
-            let layout = layout_of(case, &catalog);
-            let want = case["want"].as_array().unwrap();
-            let best = layout
-                .best_slot(
-                    case["card"].as_str().unwrap(),
-                    (want[0].as_f64().unwrap(), want[1].as_f64().unwrap()),
-                    &heights(case),
-                    case["width"].as_f64().unwrap(),
-                    case["lanes"].as_u64().unwrap() as usize,
-                    &gone(case),
-                )
-                .unwrap_or_else(|| panic!("{} finds a slot", case["name"]));
-            assert_eq!(compact_all(&best), strings(&case["expect"]), "{}", case["name"]);
         }
     }
 
@@ -643,16 +548,6 @@ mod tests {
         assert!(plain.contains("\"autoHide\":true"));
     }
 
-    /// The phone's default as it was before the grid: in columns and bands.
-    fn in_lanes(mut layout: HomeLayout) -> HomeLayout {
-        layout.grid = 0;
-        for card in &mut layout.cards {
-            card.x = 0;
-            card.w = 0;
-        }
-        layout
-    }
-
     /// Each card as "id x w", in order.
     fn spans(layout: &HomeLayout) -> Vec<String> {
         layout.cards.iter().map(|c| format!("{} {} {}", c.id, c.x, c.w)).collect()
@@ -665,38 +560,13 @@ mod tests {
     #[test]
     fn hidden_cards_keep_their_place_and_settings_for_coming_back() {
         let catalog = Catalog::phone();
-        let start = in_lanes(catalog.default.clone());
-        let sized =
-            start.apply(&Op::SetSize { card: "notifications".into(), size: Size::L }, &catalog).unwrap();
+        let size = Op::SetSize { card: "notifications".into(), size: Size::L };
+        let sized = catalog.default.apply(&size, &catalog).unwrap();
         let hidden = sized.apply(&Op::Hide { card: "notifications".into() }, &catalog).unwrap();
         assert_eq!(hidden.index_of("notifications"), sized.index_of("notifications"));
-        let gone = BTreeSet::new();
-        let heights: BTreeMap<String, f64> = hidden.cards.iter().map(|c| (c.id.clone(), 100.0)).collect();
-        assert!(!hidden.place(&heights, 1000.0, 2, &gone).rects.contains_key("notifications"));
-        let back =
-            hidden.apply(&Op::Show { card: "notifications".into(), lane: 1, x: None }, &catalog).unwrap();
+        let back = hidden.apply(&Op::Show { card: "notifications".into(), x: None }, &catalog).unwrap();
         let card = back.card("notifications").unwrap();
-        assert_eq!((card.size, card.lane, card.hidden), (Size::L, 1, false));
-        // At the end of its new column.
-        let last_in_lane_1 = back.cards.iter().rfind(|c| !c.hidden && !c.wide && c.lane == 1).unwrap();
-        assert_eq!(last_in_lane_1.id, "notifications");
-    }
-
-    #[test]
-    fn merged_lanes_come_back_when_there_is_room() {
-        let catalog = Catalog::phone();
-        let mut layout = catalog.default.clone();
-        layout.columns = 3;
-        layout.cards.iter_mut().find(|c| c.id == "timeline").unwrap().lane = 2;
-        let heights: BTreeMap<String, f64> = layout.cards.iter().map(|c| (c.id.clone(), 100.0)).collect();
-        let gone = BTreeSet::new();
-        let narrow = layout.place(&heights, 800.0, lanes_for_width(800.0, 3), &gone);
-        let wide = layout.place(&heights, 1400.0, lanes_for_width(1400.0, 3), &gone);
-        let chat_x = narrow.rects["chat"].x;
-        assert_eq!(narrow.rects["timeline"].x, chat_x, "lane 2 shows in lane 1");
-        assert!(narrow.rects["timeline"].y > narrow.rects["chat"].y, "list order kept");
-        assert!(wide.rects["timeline"].x > wide.rects["chat"].x, "widening restores it");
-        assert_eq!(layout.card("timeline").unwrap().lane, 2);
+        assert_eq!((card.size, card.hidden), (Size::L, false));
     }
 
     #[test]
@@ -720,9 +590,7 @@ mod tests {
         for op in [
             Op::Hide { card: "ghost".into() },
             Op::SetSize { card: "ghost".into(), size: Size::S },
-            Op::Move { card: "ghost".into(), dir: Dir::Up, lanes: 2 },
-            Op::MoveTo { card: "ghost".into(), index: 0, lane: 0 },
-            Op::Show { card: "ghost".into(), lane: 0, x: None },
+            Op::Show { card: "ghost".into(), x: None },
             place("ghost", 0, 0, 6),
         ] {
             assert_eq!(layout.apply(&op, &catalog), None, "{op:?}");
@@ -731,10 +599,7 @@ mod tests {
 
     #[test]
     fn ops_read_the_json_the_home_page_sends() {
-        assert_eq!(
-            op_from_json(r#"{"op":"move","card":"chat","dir":"up","lanes":2}"#),
-            Some(Op::Move { card: "chat".into(), dir: Dir::Up, lanes: 2 })
-        );
+        assert_eq!(op_from_json(r#"{"op":"hide","card":"chat"}"#), Some(Op::Hide { card: "chat".into() }));
         assert_eq!(
             op_from_json(r#"{"op":"setItems","card":"quickActions","items":["mirror"]}"#),
             Some(Op::SetItems { card: "quickActions".into(), items: vec!["mirror".into()] })
@@ -972,32 +837,14 @@ mod tests {
     }
 
     #[test]
-    fn columns_and_bands_ops_dont_apply_to_a_grid_and_place_only_to_one() {
-        let catalog = Catalog::phone();
-        let grid = catalog.default.clone();
-        for op in [
-            Op::Move { card: "chat".into(), dir: Dir::Up, lanes: 2 },
-            Op::MoveTo { card: "chat".into(), index: 0, lane: 0 },
-            Op::SetWide { card: "notifications".into(), on: true },
-        ] {
-            assert_eq!(grid.apply(&op, &catalog), None, "{op:?}");
-        }
-        assert_eq!(in_lanes(grid.clone()).apply(&place("chat", 0, 0, 6), &catalog), None);
-        // The rest work on both.
-        assert!(grid.apply(&Op::SetSize { card: "chat".into(), size: Size::L }, &catalog).is_some());
-        assert!(grid.apply(&Op::StepSize { card: "chat".into(), by: -1 }, &catalog).is_some());
-        assert!(grid.apply(&Op::SetAutoHide { card: "nowPlaying".into(), on: false }, &catalog).is_some());
-    }
-
-    #[test]
     fn a_card_shown_again_on_a_grid_goes_last_with_its_width() {
         let catalog = Catalog::phone();
         let start = catalog.default.apply(&place("chat", 1, 3, 4), &catalog).unwrap();
         let hidden = start.apply(&Op::Hide { card: "chat".into() }, &catalog).unwrap();
-        let back = hidden.apply(&Op::Show { card: "chat".into(), lane: 0, x: Some(10) }, &catalog).unwrap();
+        let back = hidden.apply(&Op::Show { card: "chat".into(), x: Some(10) }, &catalog).unwrap();
         let chat = back.cards.last().unwrap();
         assert_eq!((chat.id.as_str(), chat.hidden, chat.x, chat.w), ("chat", false, 8, 4));
-        let kept = hidden.apply(&Op::Show { card: "chat".into(), lane: 0, x: None }, &catalog).unwrap();
+        let kept = hidden.apply(&Op::Show { card: "chat".into(), x: None }, &catalog).unwrap();
         assert_eq!((kept.card("chat").unwrap().x, kept.card("chat").unwrap().w), (3, 4));
     }
 
@@ -1018,11 +865,11 @@ mod tests {
         );
         assert_eq!(
             op_from_json(r#"{"op":"show","card":"chat","lane":0,"x":5}"#),
-            Some(Op::Show { card: "chat".into(), lane: 0, x: Some(5) })
+            Some(Op::Show { card: "chat".into(), x: Some(5) })
         );
         assert_eq!(
-            op_from_json(r#"{"op":"show","card":"chat","lane":1}"#),
-            Some(Op::Show { card: "chat".into(), lane: 1, x: None })
+            op_from_json(r#"{"op":"show","card":"chat"}"#),
+            Some(Op::Show { card: "chat".into(), x: None })
         );
     }
 
@@ -1080,7 +927,7 @@ mod tests {
         assert_loads_as_saved(&hidden, &catalog, "hidden at the first column");
         let back = from_json(&to_json(&hidden), &catalog)
             .unwrap()
-            .apply(&Op::Show { card: "chat".into(), lane: 0, x: None }, &catalog)
+            .apply(&Op::Show { card: "chat".into(), x: None }, &catalog)
             .unwrap();
         assert_eq!((back.card("chat").unwrap().x, back.card("chat").unwrap().w), (0, 7));
     }

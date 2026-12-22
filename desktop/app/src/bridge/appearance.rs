@@ -128,7 +128,6 @@ impl qobject::Appearance {
             platform::accent_colors().map(|(light, dark)| accent_json(light, dark)).unwrap_or_default(),
         ));
         self.as_mut().set_reduce_motion(crate::settings::reduce_motion());
-        self.as_mut().set_power_saver(platform::power_saver());
         refresh_wallpaper_colors(self.qt_thread());
         self.refresh_toasts_enabled();
     }
@@ -141,10 +140,10 @@ impl qobject::Appearance {
         }
     }
 
-    pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
+    pub fn refresh_toasts_enabled(self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
         // have changed meanwhile.
-        self.as_mut().set_power_saver(platform::power_saver());
+        refresh_power_saver(self.qt_thread());
         #[cfg(target_os = "linux")]
         {
             let qt = self.qt_thread();
@@ -155,6 +154,27 @@ impl qobject::Appearance {
         #[cfg(not(target_os = "linux"))]
         self.set_toasts_enabled(platform::toast::enabled());
         core_host::spawn(core_host::refresh_wake());
+    }
+}
+
+/// Bumped per battery saver refresh, as for the wallpaper below.
+static POWER_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+/// Asks whether battery saver is on and hands the answer to QML. On a worker
+/// thread: Linux starts a program for it, which held up the window each time it
+/// came to the front.
+fn refresh_power_saver(qt: CxxQtThread<qobject::Appearance>) {
+    let generation = POWER_GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    let spawned = std::thread::Builder::new().name("power-saver".into()).spawn(move || {
+        let on = platform::power_saver();
+        let _ = qt.queue(move |object| {
+            if POWER_GENERATION.load(Ordering::SeqCst) == generation {
+                object.set_power_saver(on);
+            }
+        });
+    });
+    if let Err(e) = spawned {
+        tracing::warn!(error = %e, "can't start reading battery saver");
     }
 }
 

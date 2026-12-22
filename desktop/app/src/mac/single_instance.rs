@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! macOS single-instance lock and IPC using Unix domain sockets.
+//! macOS single instance: `flock` on `<data_dir>/instance.lock` says who runs,
+//! and a Unix domain socket wakes it.
 
 use std::{
-    io::{Read, Write},
+    fs::{File, OpenOptions},
+    io::{self, Read, Write},
+    os::fd::AsRawFd,
     os::unix::{
         ffi::OsStrExt,
-        fs::{DirBuilderExt, MetadataExt},
+        fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
         net::{UnixListener, UnixStream},
     },
     path::{Path, PathBuf},
@@ -17,6 +20,8 @@ use std::{
 pub struct PrimaryInstance {
     listener: Mutex<Option<UnixListener>>,
     sock_path: PathBuf,
+    /// Held for the app's life; macOS lets go of it however the app ends.
+    _lock: File,
 }
 
 #[derive(Debug)]
@@ -43,25 +48,52 @@ fn socket_path(data_dir: &Path) -> PathBuf {
     direct
 }
 
+/// The lock file, locked, or `None` when another instance has it.
+#[allow(unsafe_code)]
+fn lock(data_dir: &Path) -> io::Result<Option<File>> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .custom_flags(libc::O_NOFOLLOW)
+        .mode(0o600)
+        .open(data_dir.join("instance.lock"))?;
+    // SAFETY: an open file descriptor that `file` owns.
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        return Ok(Some(file));
+    }
+    match io::Error::last_os_error() {
+        e if e.kind() == io::ErrorKind::WouldBlock => Ok(None),
+        e => Err(e),
+    }
+}
+
 pub fn acquire(data_dir: &Path) -> Result<Instance, String> {
     let _ = std::fs::create_dir_all(data_dir);
+    let Some(lock) = lock(data_dir).map_err(|e| format!("can't lock instance.lock: {e}"))? else {
+        return Ok(Instance::Secondary);
+    };
     let sock_path = socket_path(data_dir);
+    let primary = |listener, sock_path| {
+        Ok(Instance::Primary(PrimaryInstance {
+            listener: Mutex::new(Some(listener)),
+            sock_path,
+            _lock: lock,
+        }))
+    };
 
     match UnixListener::bind(&sock_path) {
-        Ok(listener) => {
-            Ok(Instance::Primary(PrimaryInstance { listener: Mutex::new(Some(listener)), sock_path }))
-        }
+        Ok(listener) => primary(listener, sock_path),
         Err(_) => {
-            // Check if another instance is actively responding
+            // A version from before the lock file may be running.
             if UnixStream::connect(&sock_path).is_ok() {
                 return Ok(Instance::Secondary);
             }
             // Stale socket from previous crash or exit
             let _ = std::fs::remove_file(&sock_path);
             match UnixListener::bind(&sock_path) {
-                Ok(listener) => {
-                    Ok(Instance::Primary(PrimaryInstance { listener: Mutex::new(Some(listener)), sock_path }))
-                }
+                Ok(listener) => primary(listener, sock_path),
                 Err(e) => Err(format!("can't bind single-instance socket: {e}")),
             }
         }
@@ -115,6 +147,28 @@ impl Drop for PrimaryInstance {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn starts_at_the_same_moment_after_a_crash_give_one_primary() {
+        let dir = tempfile::tempdir().unwrap();
+        // The socket a crash leaves behind: nobody listens on it.
+        drop(UnixListener::bind(socket_path(dir.path())).unwrap());
+        let go = std::sync::Barrier::new(4);
+        let started: Vec<Instance> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..4)
+                .map(|_| {
+                    scope.spawn(|| {
+                        go.wait();
+                        acquire(dir.path()).unwrap()
+                    })
+                })
+                .collect();
+            threads.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        assert_eq!(started.iter().filter(|i| matches!(i, Instance::Primary(_))).count(), 1);
+        drop(started);
+        assert!(matches!(acquire(dir.path()), Ok(Instance::Primary(_))), "free again once it's gone");
+    }
 
     #[test]
     fn only_the_wake_after_queueing_activates() {

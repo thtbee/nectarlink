@@ -57,6 +57,16 @@ pub fn apply(on: bool) -> Result<(), String> {
     autostart::set(on, &exe).map_err(|e| e.to_string())
 }
 
+/// What Settings says when [`apply`] failed with `error`.
+pub fn why_not(error: &str) -> String {
+    #[cfg(target_os = "macos")]
+    if error == autostart::NOT_INSTALLED {
+        return crate::i18n::tr!("Prefs", "Move NectarLink to the Applications folder first.");
+    }
+    let _ = error;
+    crate::i18n::tr!("Prefs", "Couldn't change this. Your system didn't allow it.")
+}
+
 /// Removes the entry (when uninstalling).
 pub fn remove() {
     if let Ok(exe) = std::env::current_exe()

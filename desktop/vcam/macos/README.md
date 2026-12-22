@@ -1,7 +1,7 @@
 # macOS Virtual Camera (CoreMediaIO Camera Extension)
 
-`NectarLinkCamera` is a macOS 12.3+ CoreMediaIO Camera Extension
-(`com.apple.cmio.camera-extension`) that exposes `"NectarLink Webcam"` to
+`NectarLinkCamera` is a CoreMediaIO Camera Extension
+(`com.apple.cmio.camera-extension`, for macOS 14.4 and later as the app) that exposes `"NectarLink Webcam"` to
 video conferencing apps (Zoom, Microsoft Teams, Google Meet, FaceTime, Photo Booth).
 It is what a phone's **Start webcam** feeds on a Mac.
 
@@ -151,6 +151,9 @@ universal (x86_64) slice of the extension. The development-profile path above is
   Camera Extensions**, then reports Ready. It stops waiting after 15 minutes.
 - A failure (not in `/Applications`, missing entitlement, rejected signature, a restart
   needed) is shown in the same row.
+- After an app update, NectarLink asks macOS at start to replace the installed extension when its
+  version differs from the one in the app (`mac::vcam::update_in_background`); macOS doesn't do
+  that by itself. Every Nightly and release has its own `CFBundleVersion`.
 - **Remove** asks macOS to deactivate it.
 - Outside developer mode (`systemextensionsctl developer on`, which needs SIP off), macOS
   only loads Developer ID signed and notarized extensions, and only from `/Applications`.

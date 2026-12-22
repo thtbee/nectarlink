@@ -132,6 +132,8 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 
 **Linux:** the camera is a `v4l2loopback` device. Any local program allowed to open that device can read or write it, as with any V4L2 camera.
 
+**macOS:** the app writes frames to the camera extension's input stream through CoreMediaIO. macOS lets a program reach it only once the user has allowed it to use the camera; any such program can write frames too. The extension checks each frame's format and size before it reads it.
+
 ---
 
 ## Surface 7: Phone storage and PC folders

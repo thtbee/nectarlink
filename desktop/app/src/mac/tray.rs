@@ -188,6 +188,9 @@ fn parse_tray_action(action: &str) -> Option<TrayEvent> {
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "QUIT" => Some(TrayEvent::Quit),
+        // From `mac_system.mm`.
+        "APPEARANCE" => Some(TrayEvent::AppearanceChanged),
+        "RESUMED" => Some(TrayEvent::Resumed),
         _ => None,
     }
 }
@@ -224,7 +227,7 @@ impl Tray {
             .name("mac-tray".into())
             .spawn(move || {
                 while !worker_stop.load(Ordering::Acquire) {
-                    let action = ffi::linux_tray_wait_action(250);
+                    let action = ffi::linux_tray_wait_action(u32::MAX);
                     if let Some(event) = parse_tray_action(&action) {
                         handler(event);
                     }
@@ -270,9 +273,6 @@ impl Drop for Tray {
 }
 
 pub fn update_hotkeys(_photo_spec: &str, _scan_spec: &str, _palette_spec: &str, _shelf_spec: &str) {}
-
-#[allow(dead_code)]
-pub fn record_foreground_window() {}
 
 /// Makes the window titled `title` an overlay: above other windows, on every
 /// Space, and still shown when NectarLink isn't the active app. Runs on the
@@ -421,6 +421,8 @@ mod tests {
         assert_eq!(parse_tray_action("PAUSE_NOTIFICATIONS"), Some(TrayEvent::ToggleNotificationsPause));
         assert_eq!(parse_tray_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
         assert_eq!(parse_tray_action("QUIT"), Some(TrayEvent::Quit));
+        assert_eq!(parse_tray_action("APPEARANCE"), Some(TrayEvent::AppearanceChanged));
+        assert_eq!(parse_tray_action("RESUMED"), Some(TrayEvent::Resumed));
         assert_eq!(parse_tray_action(""), None);
         assert_eq!(parse_tray_action("unknown"), None);
     }

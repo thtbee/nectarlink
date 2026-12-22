@@ -310,14 +310,14 @@ bool linux_clipboard_read(
     rust::String &text,
     rust::String &html,
     rust::String &rtf,
-    rust::Vec<uint8_t> &png_bytes)
+    ImageBytes &png)
 {
     is_private = false;
     has_files = false;
     text = rust::String();
     html = rust::String();
     rtf = rust::String();
-    png_bytes.clear();
+    png.set_file(QByteArray());
 #ifdef __linux__
     bool ran = false;
     bool priv = false;
@@ -411,12 +411,7 @@ bool linux_clipboard_read(
     text = rust::String(outText);
     html = rust::String(outHtml);
     rtf = rust::String(outRtf);
-    if (!outPng.isEmpty()) {
-        png_bytes.reserve(static_cast<size_t>(outPng.size()));
-        const auto *raw = reinterpret_cast<const uint8_t *>(outPng.constData());
-        for (qsizetype i = 0; i < outPng.size(); ++i)
-            png_bytes.push_back(raw[i]);
-    }
+    png.set_file(outPng);
     return true;
 #else
     (void)check_privacy;

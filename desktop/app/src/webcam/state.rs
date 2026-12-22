@@ -160,7 +160,10 @@ pub fn init(settings: &Settings) {
     let saved_source = Source::parse(&settings.webcam_source);
     let saved_file = settings.webcam_file.clone().filter(|p| !p.trim().is_empty());
     #[cfg(target_os = "macos")]
-    vcam::set_status_hook(|| core_host::host().hub.changed(Changes::WEBCAM));
+    {
+        vcam::set_status_hook(|| core_host::host().hub.changed(Changes::WEBCAM));
+        vcam::update_in_background();
+    }
     let registered = vcam::is_registered();
     let vcam_handle = if registered {
         match VirtualCameraHandle::start() {

@@ -255,7 +255,7 @@ pub(super) fn read_from_os(check_privacy: bool) -> Option<Clip> {
     let mut qt_text = String::new();
     let mut qt_html = String::new();
     let mut qt_rtf = String::new();
-    let mut qt_png = Vec::new();
+    let mut qt_png = crate::bridge::native::ffi::empty_image_bytes();
     if !super::data_control::active()
         && !wayland_helpers()
         && crate::bridge::native::ffi::linux_clipboard_read(
@@ -265,14 +265,15 @@ pub(super) fn read_from_os(check_privacy: bool) -> Option<Clip> {
             &mut qt_text,
             &mut qt_html,
             &mut qt_rtf,
-            &mut qt_png,
+            qt_png.pin_mut(),
         )
     {
         if is_private {
             return Some(Clip::Private);
         }
-        if !qt_png.is_empty() {
-            return Some(Clip::Image(Image::Png(qt_png)));
+        let png = qt_png.bytes();
+        if !png.is_empty() {
+            return Some(Clip::Image(Image::Png(png.to_vec())));
         }
         if has_files {
             return Some(Clip::Empty);

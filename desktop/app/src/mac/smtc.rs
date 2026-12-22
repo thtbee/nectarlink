@@ -14,5 +14,3 @@ pub struct Shown {
 
 pub fn start(_on_command: impl Fn(DeviceId, String, MediaAction, Option<u64>) + Send + Sync + 'static) {}
 pub fn show(_shown: Option<Shown>) {}
-#[allow(dead_code)]
-pub fn clear() {}

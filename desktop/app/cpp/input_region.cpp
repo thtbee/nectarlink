@@ -4,12 +4,16 @@
 #include <QtGui/QPainterPath>
 #include <QtGui/QPlatformSurfaceEvent>
 
+#include <utility>
+
 #ifdef Q_OS_MACOS
 #include <QtGui/QCursor>
 #include <QtGui/QGuiApplication>
 
 // mac_window.mm.
 extern "C" void nl_mac_set_ignores_mouse_events(void *view, bool ignore);
+extern "C" void *nl_mac_watch_pointer(void (*moved)(void *context), void *context);
+extern "C" void nl_mac_unwatch_pointer(void *watch);
 #endif
 
 #ifdef Q_OS_WIN
@@ -58,8 +62,9 @@ InputRegion::InputRegion(QObject *parent)
     : QObject(parent)
 {
 #ifdef Q_OS_MACOS
-    // Often enough that the pill takes the pointer as it arrives.
-    m_pointerTimer.setInterval(40);
+    // The pointer's own moves decide (watchPointer). This only catches what
+    // comes without one, such as the pill growing under a still pointer.
+    m_pointerTimer.setInterval(500);
     connect(&m_pointerTimer, &QTimer::timeout, this, &InputRegion::followPointer);
 #endif
 #ifdef Q_OS_WIN
@@ -71,7 +76,12 @@ InputRegion::InputRegion(QObject *parent)
 #endif
 }
 
-InputRegion::~InputRegion() = default;
+InputRegion::~InputRegion()
+{
+#ifdef Q_OS_MACOS
+    watchPointer(false);
+#endif
+}
 
 void InputRegion::setWindow(QWindow *window)
 {
@@ -180,18 +190,34 @@ void InputRegion::apply()
     if (follow && !m_pointerTimer.isActive()) {
         m_lastIgnore = -1;
         m_pointerTimer.start();
+        watchPointer(true);
         followPointer();
     } else if (!follow && m_pointerTimer.isActive()) {
         m_pointerTimer.stop();
+        watchPointer(false);
         m_lastIgnore = -1;
         if (m_window->handle())
             nl_mac_set_ignores_mouse_events(reinterpret_cast<void *>(m_window->winId()),
                 m_window->flags().testFlag(Qt::WindowTransparentForInput));
+    } else if (follow) {
+        followPointer();
     }
 #endif
 }
 
 #ifdef Q_OS_MACOS
+void InputRegion::watchPointer(bool on)
+{
+    if (on == (m_pointerWatch != nullptr))
+        return;
+    if (on) {
+        m_pointerWatch = nl_mac_watch_pointer(
+            [](void *context) { static_cast<InputRegion *>(context)->followPointer(); }, this);
+    } else {
+        nl_mac_unwatch_pointer(std::exchange(m_pointerWatch, nullptr));
+    }
+}
+
 // Qt sets the window to take every click once it has taken none
 // (WindowTransparentForInput off), and AppKit can't go back to passing
 // clicks through where the window is clear. So the window takes the mouse

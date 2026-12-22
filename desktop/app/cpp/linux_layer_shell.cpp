@@ -366,6 +366,11 @@ void linux_tray_setup(
     const QString pauseStr = QString::fromUtf8(pause_notifications_label.data(), static_cast<qsizetype>(pause_notifications_label.size()));
     const QString showIslandStr = QString::fromUtf8(show_island_label.data(), static_cast<qsizetype>(show_island_label.size()));
     const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
+    {
+        auto &st = linuxTray();
+        std::lock_guard<std::mutex> lock(st.mutex);
+        st.closing = false;
+    }
 
     runOnQtMainThread([=]() {
         if (!qobject_cast<QApplication *>(QCoreApplication::instance()))
@@ -678,6 +683,10 @@ void linux_tray_teardown()
 {
 #if defined(__linux__) || defined(__APPLE__)
     auto &st = linuxTray();
+    {
+        std::lock_guard<std::mutex> lock(st.mutex);
+        st.closing = true;
+    }
     st.cv.notify_all();
     runOnQtMainThread([]() {
         auto &s = linuxTray();
@@ -701,9 +710,11 @@ rust::String linux_tray_wait_action(uint32_t timeout_ms)
 #if defined(__linux__) || defined(__APPLE__)
     auto &st = linuxTray();
     std::unique_lock<std::mutex> lock(st.mutex);
-    if (st.actions.empty() && timeout_ms > 0) {
-        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms));
-    }
+    const auto ready = [&st]() { return !st.actions.empty() || st.closing; };
+    if (timeout_ms == UINT32_MAX)
+        st.cv.wait(lock, ready);
+    else
+        st.cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), ready);
     if (!st.actions.empty()) {
         std::string next = std::move(st.actions.front());
         st.actions.pop_front();

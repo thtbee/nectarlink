@@ -45,6 +45,7 @@ const QML: &[&str] = &[
     "qml/components/CaptionButtons.qml",
     "qml/components/CaptionHole.qml",
     "qml/components/Card.qml",
+    "qml/components/ClipboardAccessCard.qml",
     "qml/components/Chip.qml",
     "qml/components/ClipboardExcludedAppsRow.qml",
     "qml/components/ClipboardExcludedAppsSheet.qml",
@@ -1052,12 +1053,16 @@ fn main() {
         build_macos_contacts();
         build_macos_share();
         build_macos_window();
+        build_macos_system();
         build_macos_status_item();
         build_macos_notify();
         build_macos_beacon();
         build_macos_sysext();
         build_macos_vcam();
+        println!("cargo:rustc-link-lib=framework=Accelerate");
         println!("cargo:rustc-link-lib=framework=AppKit");
+        println!("cargo:rustc-link-lib=framework=Carbon");
+        println!("cargo:rustc-link-lib=framework=Network");
         println!("cargo:rustc-link-lib=framework=Security");
         println!("cargo:rustc-link-lib=framework=SystemExtensions");
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
@@ -1125,6 +1130,15 @@ fn build_macos_share() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_share");
+}
+
+fn build_macos_system() {
+    println!("cargo::rerun-if-changed=cpp/mac_system.mm");
+    cc::Build::new()
+        .file("cpp/mac_system.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_system");
 }
 
 fn build_macos_window() {

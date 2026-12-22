@@ -130,18 +130,40 @@ pub mod ffi {
         #[allow(dead_code)]
         fn app_layout_right_to_left() -> bool;
 
-        /// Decodes image bytes into a byte vector: 4-byte width (LE), 4-byte height (LE), followed by ARGB32 bytes.
+        /// What Qt made of a picture: decoded pixels, or an encoded file.
+        /// [`crate::qt_image`] copies it out. Empty when it failed.
+        type ImageBytes;
         #[allow(dead_code)]
-        fn decode_image(bytes: &[u8]) -> Vec<u8>;
+        fn width(self: &ImageBytes) -> u32;
+        #[allow(dead_code)]
+        fn height(self: &ImageBytes) -> u32;
+        fn bytes(self: &ImageBytes) -> &[u8];
+        #[allow(dead_code)]
+        fn empty_image_bytes() -> UniquePtr<ImageBytes>;
+
+        /// Decodes image bytes into 32-bit pixels, B, G, R, A in memory.
+        #[allow(dead_code)]
+        fn decode_image(bytes: &[u8]) -> UniquePtr<ImageBytes>;
+
+        /// Encodes B, G, R, A pixels as a PNG, or as a JPEG at `quality`
+        /// (0 to 100) without their transparency.
+        #[allow(dead_code)]
+        fn encode_image(
+            bgra: &[u8],
+            width: u32,
+            height: u32,
+            jpeg: bool,
+            quality: i32,
+        ) -> UniquePtr<ImageBytes>;
 
         /// Re-encodes an image as a JPEG of at most `max_side` pixels a side
         /// at `quality` (0 to 100); empty when Qt can't read or write it.
-        fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> Vec<u8>;
+        fn shrink_image_jpeg(bytes: &[u8], max_side: i32, quality: i32) -> UniquePtr<ImageBytes>;
 
         /// Re-encodes an image as a `width` × `height` JPEG at `quality`,
         /// scaled to cover that frame with its middle kept (the phone
         /// picture's custom image); empty when Qt can't read or write it.
-        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> Vec<u8>;
+        fn cover_image_jpeg(bytes: &[u8], width: i32, height: i32, quality: i32) -> UniquePtr<ImageBytes>;
 
         /// The image formats Qt can read here, as lowercase file extensions.
         /// Run after the `QGuiApplication` exists.
@@ -155,6 +177,21 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn mac_clipboard_write_text(text: &str, is_private: bool) -> bool;
+
+        /// The clipboard's data of `kind` ("public.html", "public.rtf") as
+        /// text; empty without any.
+        #[allow(dead_code)]
+        fn mac_clipboard_read_type(kind: &str) -> String;
+
+        /// Writes text with its HTML and RTF, each left out when empty.
+        #[allow(dead_code)]
+        fn mac_clipboard_write_rich(text: &str, html: &str, rtf: &str) -> bool;
+
+        /// How macOS lets this app read the clipboard
+        /// (`NSPasteboardAccessBehavior`: 3 is never), or -1 where it has no
+        /// such setting.
+        #[allow(dead_code)]
+        fn mac_clipboard_access() -> i32;
 
         /// Shows or hides the Dock icon (macOS; does nothing elsewhere).
         #[allow(dead_code)]
@@ -212,6 +249,8 @@ pub mod ffi {
         #[allow(dead_code)]
         fn linux_tray_teardown();
 
+        /// The tray's next click or menu pick, or "" after `timeout_ms` without
+        /// one (`u32::MAX` waits as long as it takes) and once it's torn down.
         #[allow(dead_code)]
         fn linux_tray_wait_action(timeout_ms: u32) -> String;
 
@@ -282,7 +321,7 @@ pub mod ffi {
             text: &mut String,
             html: &mut String,
             rtf: &mut String,
-            png_bytes: &mut Vec<u8>,
+            png: Pin<&mut ImageBytes>,
         ) -> bool;
 
         #[allow(dead_code)]

@@ -20,10 +20,9 @@ use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideActio
 
 use crate::mac_input::{
     CLICK_GAP, EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE,
-    FIELD_MOUSE_DELTA_X, FIELD_MOUSE_DELTA_Y, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction, Rect,
-    SCROLL_UNIT_LINE, TextSegment, VK_ANSI_V, VK_RETURN, active_within_ms, button_event_type,
-    clamp_to_displays, display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key,
-    split_text_chunks,
+    FIELD_MOUSE_DELTA_X, FIELD_MOUSE_DELTA_Y, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction, KeyLayout,
+    Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type, clamp_to_displays,
+    display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key, split_text_chunks,
 };
 
 #[repr(C)]
@@ -116,7 +115,30 @@ unsafe impl Send for EventSource {}
 
 static EVENT_SOURCE: Mutex<Option<EventSource>> = Mutex::new(None);
 static STATE: Mutex<InputState> = Mutex::new(InputState::new());
+/// The Mac's keyboard layout, kept up to date by `mac_system.mm`.
+static LAYOUT: Mutex<KeyLayout> = Mutex::new(KeyLayout::us());
 static LOGGED_NO_ACCESSIBILITY: AtomicBool = AtomicBool::new(false);
+
+fn layout() -> std::sync::MutexGuard<'static, KeyLayout> {
+    LAYOUT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// What each key types now, from `nl_mac_system_watch`: at start, and each
+/// time the user picks another input source.
+///
+/// # Safety
+/// `units` points at `count` values that stay put during the call, or `count`
+/// is 0.
+#[allow(unsafe_code)]
+pub(super) unsafe extern "C" fn layout_changed(units: *const u16, count: usize) {
+    let units = if units.is_null() || count == 0 {
+        &[][..]
+    } else {
+        // SAFETY: the caller's promise above.
+        unsafe { std::slice::from_raw_parts(units, count) }
+    };
+    *layout() = KeyLayout::from_units(units);
+}
 
 /// Runs `f` with a shared `CGEventSourceRef` configured with zero local-event
 /// suppression interval (or null if CoreGraphics fails to allocate one).
@@ -498,7 +520,8 @@ pub fn press_key(key: &str, mods: &[KeyMod]) {
     if !can_inject() {
         return;
     }
-    let Some(action) = resolve_key(key, mods) else {
+    let action = resolve_key(key, mods, &layout());
+    let Some(action) = action else {
         return;
     };
     match action {
@@ -527,7 +550,10 @@ pub fn send_cmd_v() -> bool {
     if !can_inject() {
         return false;
     }
-    post_key(VK_ANSI_V, FLAG_COMMAND)
+    let Some((code, flags)) = layout().key(b'v', FLAG_COMMAND) else {
+        return false;
+    };
+    post_key(code, flags)
 }
 
 /// Whether the session received keyboard, mouse or trackpad input recently.

@@ -89,6 +89,43 @@ void nl_mac_set_ignores_mouse_events(void *view, bool ignore)
     }
 }
 
+// Calls `moved(context)` on the main thread each time the pointer moves, over
+// this app's windows and others', until nl_mac_unwatch_pointer with what this
+// returns. Watching the mouse needs no permission.
+void *nl_mac_watch_pointer(void (*moved)(void *context), void *context)
+{
+    @autoreleasepool {
+        const NSEventMask mask = NSEventMaskMouseMoved | NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp;
+        NSMutableArray *monitors = [NSMutableArray array];
+        id elsewhere = [NSEvent addGlobalMonitorForEventsMatchingMask:mask
+                                                              handler:^(NSEvent *event) {
+                                                                  (void)event;
+                                                                  moved(context);
+                                                              }];
+        if (elsewhere)
+            [monitors addObject:elsewhere];
+        id here = [NSEvent addLocalMonitorForEventsMatchingMask:mask
+                                                        handler:^NSEvent *(NSEvent *event) {
+                                                            moved(context);
+                                                            return event;
+                                                        }];
+        if (here)
+            [monitors addObject:here];
+        return const_cast<void *>(CFBridgingRetain(monitors));
+    }
+}
+
+void nl_mac_unwatch_pointer(void *watch)
+{
+    if (!watch)
+        return;
+    @autoreleasepool {
+        NSArray *monitors = CFBridgingRelease(watch);
+        for (id monitor in monitors)
+            [NSEvent removeMonitor:monitor];
+    }
+}
+
 // Frontmost external application's PID, or 0 if NectarLink itself is frontmost.
 int32_t nl_mac_frontmost_external_pid()
 {
