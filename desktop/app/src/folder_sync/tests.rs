@@ -1597,8 +1597,8 @@ impl nectarlink_core::Platform for TestStoragePlatform {
     }
 }
 
-fn remove_file(path: &Path) -> Result<(), String> {
-    std::fs::remove_file(path).map_err(|e| e.to_string())
+fn remove_file(path: &Path) -> Result<(), NotRecycled> {
+    std::fs::remove_file(path).map_err(|e| NotRecycled::Failed(e.to_string()))
 }
 
 /// A pass of `rule` with the phone it names.

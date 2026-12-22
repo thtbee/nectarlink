@@ -1040,6 +1040,7 @@ fn main() {
         build_macos_audio_loopback();
         build_macos_contacts();
         build_macos_share();
+        build_macos_trash();
         build_macos_window();
         build_macos_system();
         build_macos_status_item();
@@ -1127,6 +1128,15 @@ fn build_macos_system() {
         .flag("-fobjc-arc")
         .flag("-std=c++17")
         .compile("nectarlink_mac_system");
+}
+
+fn build_macos_trash() {
+    println!("cargo::rerun-if-changed=cpp/mac_trash.mm");
+    cc::Build::new()
+        .file("cpp/mac_trash.mm")
+        .flag("-fobjc-arc")
+        .flag("-std=c++17")
+        .compile("nectarlink_mac_trash");
 }
 
 fn build_macos_window() {

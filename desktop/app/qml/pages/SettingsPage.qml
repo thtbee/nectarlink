@@ -2068,8 +2068,8 @@ Item {
                     visible: sheet.mode !== "one_way_pc_to_phone"
                     title: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
                     description: sheet.mode === "two_way"
-                    ? qsTr("A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.")
-                    : qsTr("A synced file you delete on the phone goes to the PC's Recycle Bin.")
+                    ? qsTr("A synced file you delete on one side leaves the other. On the PC it goes to the Recycle Bin, or stays if its drive has none. On the phone, photos and videos go to its trash where Android has one, and other files are gone for good.")
+                    : qsTr("A synced file you delete on the phone goes to the PC's Recycle Bin. It stays if its drive has none.")
                 Toggle {
                         label: sheet.mode === "two_way" ? qsTr("Also remove deleted files") : qsTr("Also remove from the PC")
                         checked: sheet.removeDeleted

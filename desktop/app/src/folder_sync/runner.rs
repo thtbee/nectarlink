@@ -29,6 +29,9 @@ pub struct SyncReport {
     /// Files changed on both sides, or on the side they'd have been written
     /// over: that version was kept beside the other.
     pub kept_both: usize,
+    /// Files gone from the phone that stay on this PC, as the Recycle Bin
+    /// can't take them.
+    pub no_bin: usize,
     /// Files that should have been copied but couldn't be.
     pub failed: usize,
     /// Rules whose phone said no: its "browse this phone's storage" switch
@@ -307,7 +310,21 @@ fn gone_from_pc(pc_dir: &Path, rel_path: &str) -> bool {
 #[derive(Clone, Copy)]
 pub(super) struct PcFiles {
     pub(super) read_dir: fn(&Path) -> DirEntries,
-    pub(super) remove: fn(&Path) -> Result<(), String>,
+    pub(super) remove: fn(&Path) -> Result<(), NotRecycled>,
+}
+
+/// Why a file didn't go to the Recycle Bin (or the Trash). It's still where it was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotRecycled {
+    /// The bin can't take it: its drive has none, or the file is too large.
+    NoBin,
+    Failed(String),
+}
+
+impl From<String> for NotRecycled {
+    fn from(reason: String) -> Self {
+        Self::Failed(reason)
+    }
 }
 
 /// What a pass is about to do.
@@ -520,9 +537,9 @@ where
         let pc_dir_for_remove = pc_dir.to_path_buf();
         let rel_for_remove = rel_path.clone();
         let recycled = tokio::task::spawn_blocking(move || {
-            let path =
-                resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(|e| e.to_string())?;
-            if !still_as_listed(&path, Some(listed)).map_err(|e| e.to_string())? {
+            let failed = |e: std::io::Error| NotRecycled::Failed(e.to_string());
+            let path = resolve_inside_pc_dir(&pc_dir_for_remove, &rel_for_remove).map_err(failed)?;
+            if !still_as_listed(&path, Some(listed)).map_err(failed)? {
                 return Ok(false);
             }
             (io.remove)(&path).map(|()| true)
@@ -534,7 +551,9 @@ where
                 updated_baseline.remove(&sync_key(&rel_path));
                 report.removed += 1;
             }
-            Ok(Err(reason)) => tracing::warn!(reason, "can't remove a synced file"),
+            // Never deleted for good instead. The rule's row says it's still here.
+            Ok(Err(NotRecycled::NoBin)) => report.no_bin += 1,
+            Ok(Err(NotRecycled::Failed(reason))) => tracing::warn!(reason, "can't remove a synced file"),
             Err(error) => tracing::warn!(%error, "can't remove a synced file"),
         }
     }
@@ -644,6 +663,7 @@ pub async fn sync_now(node: &Node, retry_failed: bool) -> SyncReport {
         report.copied += rule_report.copied;
         report.removed += rule_report.removed;
         report.kept_both += rule_report.kept_both;
+        report.no_bin += rule_report.no_bin;
         report.failed += rule_report.failed;
         report.refused += rule_report.refused;
         report.unreadable += rule_report.unreadable;

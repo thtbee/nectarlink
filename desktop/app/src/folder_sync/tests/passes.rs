@@ -299,6 +299,29 @@ async fn deletions_go_across_only_while_the_rule_says_so() {
     two.stop().await;
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_the_bin_cant_take_stays_on_the_pc() {
+    let two = Two::start().await;
+    for mode in [MODE_TWO_WAY, MODE_PHONE_TO_PC] {
+        let mut s = Folders::new(&two, mode, mode, true);
+        s.both("video.mp4", "synced");
+        s.both("other.txt", "synced");
+        s.sync().await;
+        std::fs::remove_file(s.phone.join("video.mp4")).unwrap();
+        for _ in 0..2 {
+            let mut pass = pass(&two.pc, &s.rule, &s.rule.phone_folder, &s.pc);
+            pass.pc_files.remove = |_| Err(NotRecycled::NoBin);
+            let (report, records) =
+                sync_rule_pass(&pass, s.records.clone(), |_| GoOn::Yes, |_, _, _| {}).await;
+            assert_eq!((report.no_bin, report.removed, report.copied), (1, 0, 0), "{mode}");
+            s.records = records.unwrap();
+            assert_eq!(text(&s.pc, "video.mp4").as_deref(), Some("synced"));
+            assert_eq!(files(&s.phone), ["other.txt"], "and it doesn't go back to the phone");
+        }
+    }
+    two.stop().await;
+}
+
 #[test]
 fn a_pass_stops_when_its_rule_changes() {
     let began = rule(MODE_TWO_WAY, true);
