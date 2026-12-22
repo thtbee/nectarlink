@@ -1496,14 +1496,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /**
      * Elevated over USB (`docs/protocol/elevated-usb.md`): asks each connected
      * PC to start this phone's helper; only one it's plugged into with USB
-     * debugging allowed can. Returns the helper's port, or `null`.
+     * debugging allowed can. Each is asked with a token of its own
+     * ([newToken]), so only the one that starts the helper knows its token.
+     * Returns the helper's port and token, or `null`.
      */
-    suspend fun elevatedUsbStart(apk: String, token: String, grants: List<String>): Int? {
+    suspend fun elevatedUsbStart(apk: String, newToken: () -> String, grants: List<String>): Pair<Int, String>? {
         startJob?.join()
         val node = node ?: return null
-        for (pc in _state.value.devices.filter { it.online }) {
+        val pcs = app.nectarlink.android.elevated.ElevatedPaths.usbStarters(_state.value.devices) { pc ->
+            runCatching { node.peerOffers(pc.id, CapabilityIds.ELEVATED_USB) }.getOrDefault(false)
+        }
+        for (pc in pcs) {
+            val token = newToken()
             val port = runCatching { node.elevatedUsbStart(pc.id, apk, token, grants) }.getOrNull()
-            if (port != null) return port.toInt()
+            if (port != null) return port.toInt() to token
         }
         return null
     }

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import app.nectarlink.android.core.Device
 import app.nectarlink.android.elevated.ElevatedPaths.Path
+import app.nectarlink.core.DeviceKind
+import app.nectarlink.core.Link
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -155,5 +158,20 @@ class HelperRestartsTest {
         restarts.reset()
         assertFalse(restarts.holdsOff(1_500L))
         assertEquals(2_000L, restarts.nextWait())
+    }
+
+    private fun device(id: String, kind: DeviceKind, link: Link) = Device(id = id, name = id, kind = kind, model = null, pairedAt = 0, link = link)
+
+    @Test
+    fun onlyConnectedPcsThatOfferItAreAskedTheCablesFirst() {
+        val wifi = Link.Online(relayed = false, rttMs = 5u)
+        val devices = listOf(
+            device("phone", DeviceKind.PHONE, Link.Online(relayed = false, usb = true, rttMs = 5u)),
+            device("wifi", DeviceKind.LAPTOP, wifi),
+            device("old", DeviceKind.DESKTOP, wifi),
+            device("away", DeviceKind.DESKTOP, Link.Offline(null)),
+            device("cable", DeviceKind.DESKTOP, Link.Online(relayed = false, usb = true, rttMs = 5u)),
+        )
+        assertEquals(listOf("cable", "wifi"), ElevatedPaths.usbStarters(devices) { it.id != "old" }.map { it.id })
     }
 }
