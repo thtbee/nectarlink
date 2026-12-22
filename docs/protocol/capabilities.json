@@ -676,7 +676,7 @@
     {
       "id": "storage.write",
       "doc": "Creates folders, writes files, renames and deletes entries in its storage when a paired device asks",
-      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "sent_by": ["phone/android"],
       "needed_by": ["files.storage: phone"],
       "permission": "storage"
     },

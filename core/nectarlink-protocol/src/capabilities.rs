@@ -469,8 +469,7 @@ pub const STORAGE_READ: &str = "storage.read";
 pub const STORAGE_THUMB: &str = "storage.thumb";
 
 /// Creates folders, writes files, renames and deletes entries in its storage when a paired device
-/// asks. Sent by phone/android, pc/windows, pc/linux, pc/macos. Needed by files.storage: phone.
-/// Comes with the storage permission.
+/// asks. Sent by phone/android. Needed by files.storage: phone. Comes with the storage permission.
 pub const STORAGE_WRITE: &str = "storage.write";
 
 /// Sends or shows watched PC task notifications. Sent by phone/android, pc/windows, pc/linux,

@@ -292,6 +292,11 @@ class CapabilityListPinTest {
     }
 
     @Test
+    fun whatAHuaweiPhoneAdds() {
+        assertEquals(listOf("os.harmony", "input.assist_blocked"), HarmonyOs.capabilities(HarmonyOs.Kind.NEXT, assistBlocked = true))
+    }
+
+    @Test
     fun theCompanionsGroups() {
         fun constant(name: String): Any? =
             Core::class.java.getDeclaredField(name).apply { isAccessible = true }.get(null)

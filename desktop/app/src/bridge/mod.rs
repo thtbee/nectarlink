@@ -318,6 +318,10 @@ mod tests {
                 continue;
             }
             let source = std::fs::read_to_string(&path).unwrap();
+            // Not a bridge: `qml_names.rs` has pieces of one as text.
+            if !source.contains("#[cxx_qt::bridge]") {
+                continue;
+            }
             let (mut auto_next, mut auto) = (false, false);
             let mut attributes: Vec<String> = Vec::new();
             for line in source.lines().map(str::trim) {
