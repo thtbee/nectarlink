@@ -331,7 +331,7 @@ internal class CoreTransfers(
                     OutgoingFiles.openResultAndNotify(
                         open = { OutgoingFiles.open(context, uris) },
                         onTooMany = { err ->
-                            val msg = err.limit?.let { context.getString(R.string.transfer_too_many_picked, it) }
+                            val msg = err.limit?.let { context.resources.getQuantityString(R.plurals.transfer_too_many_picked, it, it) }
                                 ?: context.getString(R.string.transfer_too_many)
                             host.message(msg)
                             if (showOfflineToast) {

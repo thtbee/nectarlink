@@ -84,7 +84,7 @@
     <string name="settings_notifications">Notifications</string>
     <string name="connection_notifications_text">NectarLink shows your connection, requests from your PC and the pairing code prompt in notifications.</string>
     <string name="notifications_title">Show notifications on your PC</string>
-    <string name="notifications_off">NectarLink needs notification access to show this phone’s notifications on your PC.</string>
+    <string name="notifications_off">NectarLink needs notification access to show this phone\'s notifications on your PC.</string>
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
     <string name="action_allow">Allow</string>
     <string name="clip_share_label">Send with NectarLink</string>
@@ -103,7 +103,7 @@
     <string name="action_send_files">Send files</string>
     <string name="action_send_folder">Send a folder</string>
     <string name="input_service_label">NectarLink: control from your PC</string>
-    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC or type on it from the PC. It reads nothing else.</string>
+    <string name="input_service_description">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone while you share its screen with a paired PC or type on it from the PC. To type, it reads the text field you\'re typing in and finds the Send button. It doesn\'t collect or share what\'s on your screen.</string>
     <string name="control_title">Use your PC\'s mouse and keyboard</string>
     <string name="control_off">Tap, swipe and type from your PC while it shows this screen. Turn on NectarLink in Accessibility.</string>
     <string name="control_harmony_blocked">Not available on HarmonyOS. HarmonyOS doesn\'t let Android apps control the screen.</string>
@@ -147,7 +147,7 @@
     <string name="elevated_turn_off">Turn off</string>
     <string name="elevated_try_again">Try again</string>
     <string name="elevated_steps_title">Set up Wireless debugging</string>
-    <string name="elevated_steps">One-time codes in notifications Android hides as sensitive also reach your PC.\n\n1. Turn on Developer options: in Settings › About phone, tap Build number 7 times.\n2. In Developer options, turn on Wireless debugging (on Wi-Fi), open it and tap Pair device with pairing code.\n3. Type the 6-digit code into NectarLink\'s notification, without closing the code.</string>
+    <string name="elevated_steps">1. Turn on Developer options: in Settings › About phone, tap Build number 7 times.\n2. In Developer options, turn on Wireless debugging (on Wi-Fi), open it and tap Pair device with pairing code.\n3. Type the 6-digit code into NectarLink\'s notification, without closing the code.\n\nWith Elevated on, one-time codes in notifications that Android hides as sensitive reach your PC too.</string>
     <string name="elevated_open_developer">Open Developer options</string>
     <string name="elevated_pair_title">Pair NectarLink with Wireless debugging</string>
     <string name="elevated_pair_text">In Wireless debugging, tap Pair device with pairing code, then type the code here.</string>
@@ -191,7 +191,7 @@
     <string name="sms_title">Text from your PC</string>
     <string name="sms_off">Read and send texts from your PC. Needs access to messages and contacts.</string>
     <string name="calls_title">Calls on your PC</string>
-    <string name="calls_off">See who\'s calling and start or answer calls from your PC. Audio stays on the phone. Needs access to calls, call history and contacts.</string>
+    <string name="calls_off">See who\'s calling and start or answer calls from your PC. Needs access to calls, call history and contacts.</string>
     <string name="contacts_title">Contacts on your PC</string>
     <string name="contacts_off">Search contacts and call or text from your PC. Needs access to contacts.</string>
     <string name="photos_title">Photos and videos on your PC</string>
@@ -199,7 +199,10 @@
     <string name="photos_off">Browse photos and videos on your PC and get new screenshots right away. Needs access to photos and videos.</string>
     <string name="action_select_photos">Allow all</string>
     <string name="transfer_too_many">That folder has too many files to send at once.</string>
-    <string name="transfer_too_many_picked">You can pick up to %1$d files at once. Send them in smaller groups, or send a folder instead.</string>
+    <plurals name="transfer_too_many_picked">
+        <item quantity="one">You can pick %1$d file at once. Send them in smaller groups, or send a folder instead.</item>
+        <item quantity="other">You can pick up to %1$d files at once. Send them in smaller groups, or send a folder instead.</item>
+    </plurals>
     <string name="transfers_title">Transfers</string>
     <string name="transfers_clear">Clear</string>
     <string name="transfers_clear_description">Clear finished transfers</string>
@@ -215,21 +218,21 @@
     <string name="transfer_waiting">Waiting for %1$s</string>
     <string name="transfer_paused_progress">Paused · %1$s / %2$s</string>
     <string name="transfer_received_from">From %1$s · in Download/Nectarlink</string>
-    <string name="transfer_unsaved">Arrived, but couldn’t be saved to Downloads.</string>
-    <!-- %1$d files of %2$d couldn’t be copied from the app to Downloads. -->
-    <string name="transfer_unsaved_some">%1$d of %2$d files arrived, but couldn’t be saved to Downloads.</string>
+    <string name="transfer_unsaved">Arrived, but couldn\'t be saved to Downloads.</string>
+    <!-- %1$d files of %2$d couldn\'t be copied from the app to Downloads. -->
+    <string name="transfer_unsaved_some">%1$d of %2$d files arrived, but couldn\'t be saved to Downloads.</string>
     <!-- Follows one of the two texts above, before a Try again button. -->
     <string name="transfer_unsaved_no_space">The phone is too full. Make some space, then try again.</string>
     <string name="transfer_app_received_from">From %1$s · tap to install</string>
     <string name="transfer_install">Install</string>
     <string name="transfer_sent_to">Sent to %1$s</string>
     <string name="transfer_cancelled">Cancelled</string>
-    <string name="transfer_denied">%1$s doesn’t accept files from this phone.</string>
-    <string name="transfer_unreachable">Couldn’t reach %1$s.</string>
-    <string name="transfer_no_space">There isn’t enough space.</string>
-    <string name="transfer_failed_integrity">File failed integrity check; partial file kept to resume</string>
-    <string name="transfer_failed">The transfer didn’t go through.</string>
-    <string name="transfer_nothing">Those files can’t be opened.</string>
+    <string name="transfer_denied">%1$s doesn\'t accept files from this phone.</string>
+    <string name="transfer_unreachable">Couldn\'t reach %1$s.</string>
+    <string name="transfer_no_space">There isn\'t enough space.</string>
+    <string name="transfer_failed_integrity">The file arrived damaged. Send it again.</string>
+    <string name="transfer_failed">The transfer didn\'t go through.</string>
+    <string name="transfer_nothing">Those files can\'t be opened.</string>
     <string name="transfer_off_for">Files are turned off for %1$s.</string>
     <string name="transfer_pick_pc">Send to which PC?</string>
     <string name="clip_tile_label">Send clipboard</string>
@@ -237,15 +240,15 @@
     <string name="clip_sent_to">Sent to %1$s</string>
     <string name="clip_no_pc">No PC is connected right now.</string>
     <string name="clip_off_for">The clipboard is turned off for %1$s.</string>
-    <string name="clip_too_large">That’s too much text to send at once.</string>
-    <string name="clip_private">What you copied is marked private by its app, so it wasn’t sent.</string>
-    <string name="clip_empty">There’s no text or image on the clipboard.</string>
+    <string name="clip_too_large">That\'s too much text to send at once.</string>
+    <string name="clip_private">What you copied is marked private by its app, so it wasn\'t sent.</string>
+    <string name="clip_empty">There\'s no text or image on the clipboard.</string>
     <string name="clip_image_too_large">That image is too large to send.</string>
     <string name="clip_auto_image_too_large_title">Copied image not sent</string>
-    <string name="clip_auto_image_too_large">Images over %1$d MB aren’t sent automatically.</string>
-    <string name="clip_image_unreadable">That image can’t be read.</string>
+    <string name="clip_auto_image_too_large">Images over %1$d MB aren\'t sent automatically.</string>
+    <string name="clip_image_unreadable">That image can\'t be read.</string>
     <string name="clip_image_unsupported">Update NectarLink on %1$s to send it images.</string>
-    <string name="clip_nothing_shared">There’s no text to send.</string>
+    <string name="clip_nothing_shared">There\'s no text to send.</string>
     <string name="clipboard_history_title">Clipboard history</string>
     <string name="clipboard_history_subtitle">Your last 50 clips with your PCs, plus any you pin, kept encrypted on this phone.</string>
     <string name="clipboard_history_empty">Nothing yet. Clips shared with your PCs appear here.</string>
@@ -264,13 +267,13 @@
     <string name="clipboard_clear_title">Clear clipboard history?</string>
     <string name="clipboard_clear_text">The clips on this phone are deleted, pinned ones too. Your PCs keep theirs.</string>
     <string name="clip_hidden">Copied text</string>
-    <string name="clip_hidden_hint">looks secret, tap to show</string>
+    <string name="clip_hidden_hint">may be private, tap to show</string>
     <string name="clipboard_history_done">Done</string>
     <string name="settings_clipboard_title">Clipboard</string>
     <string name="settings_clipboard_passwords">Sync copied passwords</string>
     <string name="settings_clipboard_passwords_hint">Also sends what password managers mark private. It leaves the PC\'s clipboard after a minute, and is never kept in history.</string>
     <string name="settings_clipboard_screenshots">Copy screenshots to PC</string>
-    <string name="settings_clipboard_screenshots_hint">New screenshots go to the clipboard on connected PCs you share your clipboard with. Requires full photo access.</string>
+    <string name="settings_clipboard_screenshots_hint">New screenshots go to the clipboard on connected PCs you share your clipboard with. Needs access to all photos.</string>
     <string name="settings_clipboard_suggestions">Suggest actions for copied text</string>
     <string name="settings_clipboard_suggestions_hint">Suggest actions for text from your PC: open links, maps, calls, parcels and email.</string>
     <string name="clip_received_from">Copied from %1$s</string>
@@ -357,17 +360,17 @@
     <string name="update_waiting_network">Waiting for a connection. The download continues where it stopped.</string>
     <string name="update_installing">Installing. Android may ask you to confirm.</string>
     <string name="update_not_allowed">Allow NectarLink to install its updates. The update continues when you come back.</string>
-    <string name="update_damaged">The download was damaged, so it wasn’t installed. Try again.</string>
-    <string name="update_offline">The update couldn’t be downloaded. Try again when you’re online.</string>
-    <string name="update_install_failed">Android didn’t install the update. Try again.</string>
-    <string name="update_withdrawn">This version isn’t available any more.</string>
-    <string name="update_whats_new">What’s new</string>
+    <string name="update_damaged">The download was damaged, so it wasn\'t installed. Try again.</string>
+    <string name="update_offline">The update couldn\'t be downloaded. Try again when you\'re online.</string>
+    <string name="update_install_failed">Android didn\'t install the update. Try again.</string>
+    <string name="update_withdrawn">This version isn\'t available any more.</string>
+    <string name="update_whats_new">What\'s new</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_up_to_date_version">NectarLink %1$s is up to date.</string>
     <string name="update_current_version">You have NectarLink %1$s.</string>
-    <string name="update_check_failed">Couldn’t check for updates. Check your internet connection.</string>
-    <string name="update_unverified">Couldn’t check for updates: the update list wasn’t signed by NectarLink. Try again later.</string>
+    <string name="update_check_failed">Couldn\'t check for updates. Check your internet connection.</string>
+    <string name="update_unverified">Couldn\'t check for updates: the update list wasn\'t signed by NectarLink. Try again later.</string>
     <string name="action_lock_pc">Lock PC</string>
     <string name="action_unlock_pc">Unlock PC</string>
     <string name="pc_unlock_unavailable">Lock the PC, then try again while connected to the same network.</string>
@@ -413,7 +416,7 @@
     <string name="watch_back_10">Back 10 seconds</string>
     <string name="watch_forward_10">Forward 10 seconds</string>
     <string name="watch_seek">Position</string>
-    <string name="watch_file_failed">Couldn’t play this video.</string>
+    <string name="watch_file_failed">Couldn\'t play this video.</string>
     <string name="watch_offer_action">Watch</string>
     <string name="watch_from">From %1$s</string>
     <string name="watch_close">Close</string>
@@ -426,7 +429,7 @@
 
     <!-- Notifications -->
     <string name="channel_connection">Connection</string>
-    <string name="channel_ringing">Find my phone</string>
+    <string name="channel_ringing">Find phone</string>
     <string name="notification_connected_to">Connected to %1$s</string>
     <plurals name="notification_connected_pcs">
         <item quantity="one">Connected to %1$d PC</item>
@@ -643,7 +646,7 @@
     <string name="mic_request_start">Start</string>
     <string name="mic_request_card_text">It stays on until you or the PC stop it.</string>
     <string name="mic_pc_toggle">Use this phone as a microphone</string>
-    <string name="mic_pc_toggle_hint">On by default. This PC can ask for the microphone. It only turns on when you tap Start.</string>
+    <string name="mic_pc_toggle_hint">On by default. This PC can ask for the microphone, but it stays off until you tap Start.</string>
     <string name="channel_unlock_requests">Unlocking your PC</string>
     <string name="unlock_enroll_title">Let %1$s unlock with this phone?</string>
     <string name="unlock_enroll_text">From now on your fingerprint can unlock %1$s. It asks for it every time.</string>
@@ -737,15 +740,15 @@
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">All files access</string>
-    <string name="storage_all_files_off">Browse this phone\'s folders in File Explorer on your PC. Needs All files access, or pick specific folders below.</string>
+    <string name="storage_all_files_off">Browse this phone\'s folders on your PC. Needs All files access, or pick specific folders below.</string>
     <string name="storage_saf_title">Selected folders only</string>
     <string name="storage_saf_hint">Share only the folders you pick.</string>
     <string name="storage_add_folder">Add folder</string>
     <string name="storage_remove_folder">Remove</string>
-    <string name="storage_pc_toggle">Browse this phone’s storage in File Explorer</string>
+    <string name="storage_pc_toggle">Browse this phone\'s storage</string>
     <string name="storage_pc_toggle_hint">Off by default. Lets this PC list, open, upload, rename and delete your shared files.</string>
-    <string name="storage_request_title">%1$s wants to browse this phone’s storage</string>
-    <string name="storage_request_text">Allow %1$s to browse your shared storage (or selected folders) in File Explorer?</string>
+    <string name="storage_request_title">%1$s wants to browse this phone\'s storage</string>
+    <string name="storage_request_text">Allow %1$s to browse your shared storage (or the folders you picked)?</string>
     <string name="action_not_now">Not now</string>
 
     <!-- Phone as webcam to PC -->
@@ -765,14 +768,14 @@
     <string name="webcam_stop">Stop webcam</string>
     <string name="webcam_direction_phone_to_pc">Phone → PC</string>
     <string name="webcam_direction_pc_to_phone">PC → Phone</string>
-    <string name="webcam_pc_camera_ready">Watch %1$s’s webcam</string>
+    <string name="webcam_pc_camera_ready">Watch %1$s\'s webcam</string>
     <string name="webcam_pc_camera_hint">The first time, allow it on %1$s.</string>
     <string name="webcam_pc_camera_start">View PC webcam</string>
     <string name="webcam_pc_camera_stop">Stop viewing</string>
     <string name="webcam_camera_back">Back</string>
     <string name="webcam_camera_front">Front</string>
     <string name="webcam_front_camera">Front camera</string>
-    <string name="webcam_torch">Torch</string>
+    <string name="webcam_torch">Flashlight</string>
     <string name="webcam_switch_camera">Flip camera</string>
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
@@ -820,10 +823,10 @@
     <string name="data_timeline_subtitle">Files, clips, links, photos, recordings and sessions · up to 5,000 items</string>
     <string name="data_messages_title">Message cache</string>
     <string name="data_messages_subtitle">Texts and chat apps\' notifications are read from Android when needed. Pictures on their way are kept for up to 5 minutes. Your PC keeps conversations for 90 days.</string>
-    <string name="data_photos_title">Photo thumbnails &amp; camera cache</string>
+    <string name="data_photos_title">Photo thumbnails and camera cache</string>
     <string name="data_photos_subtitle">Photos are read when your PC asks for them. Pictures you take for your PC are kept here for up to 24 hours.</string>
     <string name="data_received_files_title">Received-file history</string>
-    <string name="data_received_files_subtitle">Transfer log kept with Timeline (saved files in Downloads are never deleted)</string>
+    <string name="data_received_files_subtitle">The list of transfers, kept as long as the Timeline. Files in Downloads are never deleted.</string>
     <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, chat messages, transfer records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_button">Clear everything…</string>
     <string name="data_clear_everything_dialog_title">Clear all local data?</string>
@@ -997,9 +1000,6 @@
     <string name="widget_pc_send_clipboard">Clipboard</string>
     <string name="widget_power">Power</string>
     <string name="widget_power_lock">Lock</string>
-    <string name="widget_power_suspend">Suspend</string>
-    <string name="widget_power_off">Power off</string>
-    <string name="widget_power_off_title">Power off %1$s?</string>
     <string name="widget_choose_pc">Choose a PC</string>
     <!-- A widget's button was tapped after Quit NectarLink. -->
     <string name="widget_app_off">NectarLink is off. Open it to turn it on.</string>
@@ -1035,12 +1035,12 @@
     <string name="pc_files_empty">This folder is empty.</string>
     <string name="pc_files_loading">Loading files…</string>
     <string name="pc_files_downloading">Downloading %1$s…</string>
-    <string name="pc_files_failed">Couldn’t download %1$s</string>
-    <string name="pc_files_not_shared">On %1$s, open NectarLink’s Settings › Files. Turn on “Your PC in your pocket”, and “See this PC’s folders” for this phone.</string>
-    <string name="pc_files_offline">%1$s isn’t connected.</string>
+    <string name="pc_files_failed">Couldn\'t download %1$s</string>
+    <string name="pc_files_not_shared">On %1$s, open NectarLink\'s Settings › Files. Turn on “Your PC in your pocket”, and “See this PC\'s folders” for this phone.</string>
+    <string name="pc_files_offline">%1$s isn\'t connected.</string>
     <string name="pc_files_update">Update NectarLink on %1$s to browse its files.</string>
-    <string name="pc_files_not_found">This folder isn’t on %1$s anymore.</string>
-    <string name="pc_files_error">Couldn’t list this folder on %1$s. Try again.</string>
+    <string name="pc_files_not_found">This folder isn\'t on %1$s anymore.</string>
+    <string name="pc_files_error">Couldn\'t list this folder on %1$s. Try again.</string>
     <string name="pc_files_folder_downloads">Downloads</string>
     <string name="pc_files_folder_documents">Documents</string>
     <string name="pc_files_folder_desktop">Desktop</string>
@@ -1055,7 +1055,7 @@
     <string name="action_open_controls">Controls</string>
     <string name="remote_input_requested_title">Your PC tried to control this phone</string>
     <string name="remote_input_requested_text">Turn on “NectarLink: control from your PC” in Accessibility to use your PC\'s mouse and keyboard on this phone.</string>
-    <string name="permissions_setup_title">Permissions &amp; setup (%1$d remaining)</string>
+    <string name="permissions_setup_title">Permissions and setup (%1$d remaining)</string>
     <string name="permissions_setup_subtitle">Notifications, calls, texts, photos and background access</string>
     <string name="permissions_setup_optional_title">Optional permissions</string>
     <string name="permissions_setup_optional">Optional</string>
@@ -1073,20 +1073,20 @@
     <string name="send_queue_sending">Sending…</string>
     <string name="send_queue_failed_reason">Failed · %1$s</string>
     <string name="send_queue_expired_reason">Expired · %1$s</string>
-    <string name="queue_label_refused">Refused by receiving device</string>
+    <string name="queue_label_refused">The other device refused it</string>
     <string name="queue_label_unreachable">Device unreachable</string>
-    <string name="queue_label_space">Not enough storage space on receiving device</string>
+    <string name="queue_label_space">Not enough space on the other device</string>
     <string name="queue_label_interrupted">Interrupted by shutdown</string>
-    <string name="queue_label_integrity">BLAKE3 integrity check failed</string>
+    <string name="queue_label_integrity">The file arrived damaged. Send it again.</string>
     <string name="queue_label_disabled">File sharing is disabled for this device</string>
-    <string name="queue_label_read_files">Cannot read source files</string>
-    <string name="queue_label_send">Failed to send</string>
+    <string name="queue_label_read_files">Couldn\'t read the files</string>
+    <string name="queue_label_send">Couldn\'t send</string>
     <string name="queue_label_camera_expiry">camera requests expire after 2 minutes</string>
     <string name="queue_label_day_expiry">waited more than 24 hours</string>
     <string name="queue_label_week_expiry">waited more than 7 days</string>
     <string name="queue_label_deleted">File was deleted before sending: %1$s</string>
     <string name="queue_label_modified">File was modified before sending: %1$s</string>
-    <string name="queue_label_read">Cannot read source file: %1$s</string>
+    <string name="queue_label_read">Couldn\'t read the file: %1$s</string>
     <string name="queue_label_photo">Take photo with phone</string>
     <string name="queue_label_scan">Scan document with phone</string>
     <string name="queue_label_image">Copied image</string>
@@ -1096,12 +1096,15 @@
     <string name="send_queue_dismiss">Dismiss</string>
     <string name="send_queue_offline_toast">%1$s is offline. Will send when it\'s back.</string>
     <string name="send_queue_undo">Undo</string>
-    <string name="send_queue_full_title">Couldn\'t add to send queue</string>
-    <string name="send_queue_full_bytes">Selected %1$s, which exceeds the %2$s limit for copied files in the send queue. Send them in smaller groups.</string>
-    <string name="send_queue_full_bytes_with_used">Selected %1$s, but only %2$s of copied files can wait in the send queue (%3$s already waiting). Wait for queued items to finish or clear them, then try again.</string>
-    <string name="send_queue_full_items">The send queue already has %1$d items waiting (limit %2$d). Wait for them to finish or clear them before sending more.</string>
-    <string name="send_queue_full_clipboard_image">This clipboard image is %1$s, which exceeds the %2$s offline queue limit.</string>
-    <string name="send_queue_dropped_unpair">Dropped %1$d queued item(s) for %2$s (device unpaired).</string>
+    <string name="send_queue_full_title">Couldn\'t add it to what waits to be sent</string>
+    <string name="send_queue_full_bytes">You picked %1$s. Copied files that wait can be %2$s in all. Send them in smaller groups.</string>
+    <string name="send_queue_full_bytes_with_used">You picked %1$s, but only %2$s of copied files can wait to be sent, and %3$s already does. Wait for those or cancel them, then try again.</string>
+    <string name="send_queue_full_items">%1$d items already wait to be sent, and %2$d is the most. Wait for them or cancel some before sending more.</string>
+    <string name="send_queue_full_clipboard_image">This picture is %1$s. Only pictures up to %2$s can wait for an offline device.</string>
+    <plurals name="send_queue_dropped_unpair">
+        <item quantity="one">%2$s is unpaired. %1$d item that waited for it was removed.</item>
+        <item quantity="other">%2$s is unpaired. %1$d items that waited for it were removed.</item>
+    </plurals>
 
     <!-- Setup Walkthrough -->
     <string name="walkthrough_step_named">Step %1$d of %2$d, %3$s</string>
@@ -1119,19 +1122,19 @@
     <string name="walkthrough_welcome_card_heading">Private by design</string>
     <string name="walkthrough_welcome_tls_title">Only your devices can read it</string>
     <string name="walkthrough_welcome_tls_body">Everything between your phone and PC is encrypted from one to the other.</string>
-    <string name="walkthrough_welcome_lan_title">Stays on your network</string>
+    <string name="walkthrough_welcome_lan_title">Stays on your network by default</string>
     <string name="walkthrough_welcome_lan_body">Over Wi-Fi, Ethernet or USB. A relay is used only when you turn on Connect over mobile data.</string>
     <string name="walkthrough_welcome_local_title">No account</string>
     <string name="walkthrough_welcome_local_body">Nothing to sign up for, and nothing kept in a cloud.</string>
 
     <string name="walkthrough_permissions_title">Permissions</string>
-    <string name="walkthrough_permissions_subtitle">Grant only what you use. Change any permission later in Settings.</string>
+    <string name="walkthrough_permissions_subtitle">Allow only what you use. Change any permission later in Settings.</string>
     <string name="walkthrough_permissions_granted_badge">%1$d of %2$d granted</string>
     <string name="walkthrough_perm_counter">Permission %1$d of %2$d</string>
     <string name="walkthrough_perm_counter_optional">Permission %1$d of %2$d · Optional</string>
-    <string name="walkthrough_perm_status_granted">Granted</string>
-    <string name="walkthrough_perm_status_not_granted">Not granted</string>
-    <string name="walkthrough_perm_action_grant">Grant</string>
+    <string name="walkthrough_perm_status_granted">Allowed</string>
+    <string name="walkthrough_perm_status_not_granted">Not allowed</string>
+    <string name="walkthrough_perm_action_grant">Allow</string>
     <string name="walkthrough_perm_action_manage">Manage</string>
     <string name="walkthrough_perm_action_next">Next</string>
     <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
@@ -1144,7 +1147,7 @@
     <string name="walkthrough_restricted_body">Android holds back some permissions for apps installed from a file instead of an app store. To allow this one:</string>
     <string name="walkthrough_restricted_step1">Tap Open app info.</string>
     <string name="walkthrough_restricted_step2">Tap ⋮ at the top right, then Allow restricted settings, and confirm.</string>
-    <string name="walkthrough_restricted_step3">Come back here and tap Grant again.</string>
+    <string name="walkthrough_restricted_step3">Come back here and tap Allow again.</string>
     <string name="walkthrough_restricted_note">The menu shows this option only after you have tried to grant the permission once. Some phones word it differently.</string>
     <string name="walkthrough_restricted_open">Open app info</string>
 
@@ -1153,19 +1156,19 @@
     <string name="walkthrough_perm_battery_requires">Keeps the link to your PC active while the phone is locked.</string>
 
     <string name="walkthrough_perm_calls_title">Calls</string>
-    <string name="walkthrough_perm_calls_does">See incoming calls on your PC and answer, reject, or dial from your desktop.</string>
+    <string name="walkthrough_perm_calls_does">See incoming calls on your PC, answer or decline them, and dial from there.</string>
     <string name="walkthrough_perm_calls_requires">Android requires Phone and Call log permissions.</string>
 
     <string name="walkthrough_perm_sms_title">Messages</string>
-    <string name="walkthrough_perm_sms_does">Read and send SMS and MMS messages from your PC.</string>
+    <string name="walkthrough_perm_sms_does">Read and send texts and picture messages from your PC.</string>
     <string name="walkthrough_perm_sms_requires">Android requires SMS permission. Contact names need Contacts, which you allow separately.</string>
 
     <string name="walkthrough_perm_photos_title">Photos</string>
     <string name="walkthrough_perm_photos_does">Browse recent phone photos on your PC and save originals.</string>
     <string name="walkthrough_perm_photos_requires">Android requires Photos and videos access.</string>
 
-    <string name="walkthrough_perm_storage_title">Storage in File Explorer</string>
-    <string name="walkthrough_perm_storage_does">Browse your phone folders from your PC in File Explorer.</string>
+    <string name="walkthrough_perm_storage_title">Phone storage on your PC</string>
+    <string name="walkthrough_perm_storage_does">Browse the phone\'s folders from your PC.</string>
     <string name="walkthrough_perm_storage_requires">Android requires All files access or selected folders.</string>
 
     <string name="walkthrough_perm_access_title">Assist</string>
@@ -1250,12 +1253,12 @@
     <string name="guide_numbered_step">%1$d. %2$s</string>
 
     <string name="guide_area_all">All</string>
-    <string name="guide_area_notifications_calls">Notifications &amp; Calls</string>
+    <string name="guide_area_notifications_calls">Notifications and calls</string>
     <string name="guide_area_messages">Messages</string>
-    <string name="guide_area_clipboard_files">Clipboard &amp; Files</string>
-    <string name="guide_area_mirroring_camera">Mirroring &amp; Camera</string>
-    <string name="guide_area_input_control">Input &amp; Control</string>
-    <string name="guide_area_power_network">Power &amp; Network</string>
+    <string name="guide_area_clipboard_files">Clipboard and files</string>
+    <string name="guide_area_mirroring_camera">Mirroring and camera</string>
+    <string name="guide_area_input_control">Input and control</string>
+    <string name="guide_area_power_network">Power and network</string>
 
     <string name="guide_badge_available">Ready</string>
     <string name="guide_badge_needs_permission">Needs %1$s</string>
@@ -1273,9 +1276,9 @@
     <string name="guide_req_elevated">Elevated</string>
     <string name="guide_req_assist_or_elevated">Assist or Elevated</string>
 
-    <string name="guide_fix_grant">Grant</string>
+    <string name="guide_fix_grant">Allow</string>
     <string name="guide_fix_allow">Allow</string>
-    <string name="guide_fix_enable">Enable</string>
+    <string name="guide_fix_enable">Turn on</string>
     <string name="guide_fix_pair">Pair</string>
 
     <!-- Features Guide Entries -->
@@ -1284,61 +1287,61 @@
     <string name="guide_notif_summary">See phone notifications on your PC, dismiss them, or reply inline.</string>
     <string name="guide_notif_where">Settings › Notifications</string>
     <string name="guide_notif_needs">Notification access, Notifications toggle on for the PC</string>
-    <string name="guide_notif_need_1">Android Notification Access enabled for NectarLink.</string>
-    <string name="guide_notif_need_2">On Android 13+, Allow restricted settings enabled in App info if sideloaded.</string>
+    <string name="guide_notif_need_1">Notification access allowed for NectarLink.</string>
+    <string name="guide_notif_need_2">On Android 13+, Allow restricted settings in App info, if you installed the app from a file.</string>
     <string name="guide_notif_need_3">PC paired and online.</string>
     <string name="guide_notif_phone_1">Open Settings › Notifications and tap Allow.</string>
-    <string name="guide_notif_phone_2">Turn on NectarLink in Android Notification Access.</string>
+    <string name="guide_notif_phone_2">Turn on NectarLink in Android\'s notification access.</string>
     <string name="guide_notif_pc_1">View phone notifications in the PC notification center or NectarLink window.</string>
     <string name="guide_notif_pc_2">Type a reply on the card and press Send, or dismiss to clear on both devices.</string>
-    <string name="guide_notif_opt_1">Allow / Manage: Opens Android Notification Access settings.</string>
-    <string name="guide_notif_opt_2">Per-PC Notifications toggle: Controls whether a paired PC receives notifications.</string>
-    <string name="guide_notif_privacy">Notifications stream over TLS 1.3 and stay in memory on this phone.</string>
-    <string name="guide_notif_limits">Ongoing system notifications cannot be dismissed remotely.</string>
+    <string name="guide_notif_opt_1">Allow / Manage: Opens Android\'s notification access settings.</string>
+    <string name="guide_notif_opt_2">Notifications switch for each PC: Whether that PC gets this phone\'s notifications.</string>
+    <string name="guide_notif_privacy">Notifications go to your PCs encrypted and aren\'t kept a second time on this phone.</string>
+    <string name="guide_notif_limits">Notifications Android keeps in place can\'t be dismissed from the PC.</string>
 
     <!-- 2. Calls -->
     <string name="guide_calls_title">Calls</string>
-    <string name="guide_calls_summary">See incoming calls on your PC, answer or reject, and dial numbers from your desktop.</string>
+    <string name="guide_calls_summary">See incoming calls on your PC, answer or decline them, and dial from there.</string>
     <string name="guide_calls_where">Settings › Calls and messages</string>
     <string name="guide_calls_needs">Phone and Call log permissions</string>
-    <string name="guide_calls_need_1">Phone and Call log permissions granted on Android.</string>
-    <string name="guide_calls_need_2">Contacts permission granted for caller names and photos.</string>
+    <string name="guide_calls_need_1">Phone and Call log permissions allowed on Android.</string>
+    <string name="guide_calls_need_2">Contacts permission, for callers\' names and photos.</string>
     <string name="guide_calls_phone_1">Open Settings › Calls and messages and tap Allow.</string>
     <string name="guide_calls_phone_2">Use the active call notification for Mute, Speaker, and Hang up controls.</string>
-    <string name="guide_calls_pc_1">Answer, reject, or reply with SMS from the incoming call banner on your PC.</string>
+    <string name="guide_calls_pc_1">Answer, silence or decline a call from its pop-up, Home or Calls on your PC.</string>
     <string name="guide_calls_pc_2">Open Calls on your PC to browse call history or dial a number.</string>
-    <string name="guide_calls_opt_1">Answer / Reject: Accepts or declines the incoming call on your phone.</string>
-    <string name="guide_calls_opt_2">Mute / Speaker: Toggles phone mic mute or speakerphone during a call.</string>
+    <string name="guide_calls_opt_1">Answer / Decline: Takes or declines the incoming call on your phone.</string>
+    <string name="guide_calls_opt_2">Mute / Speaker: Turns the phone\'s microphone or speakerphone on or off during a call.</string>
     <string name="guide_calls_privacy">Call history is read from Android when your PC connects and never leaves your paired devices.</string>
-    <string name="guide_calls_limits">Call audio stays on your phone or headset. In-call mute and hold from PC require Elevated on Android 12+.</string>
+    <string name="guide_calls_limits">Mute and hold from the PC need Elevated on Android 12+. On phones that allow it, with Android 13+, Elevated can also move the call\'s sound to your PC.</string>
 
     <!-- 3. Now playing -->
     <string name="guide_media_title">Now playing</string>
     <string name="guide_media_summary">Control phone and PC media playback, adjust PC volume, or stream PC audio to your phone speaker.</string>
     <string name="guide_media_where">Home › Sound</string>
     <string name="guide_media_needs">Notification access for phone media, online paired PC for PC audio</string>
-    <string name="guide_media_need_1">Notification Access on Android to read active media sessions.</string>
+    <string name="guide_media_need_1">Notification access, to see what plays on this phone.</string>
     <string name="guide_media_need_2">Online paired PC.</string>
     <string name="guide_media_phone_1">On Home, use the Sound card to play your PC\'s sound here or set its volume.</string>
     <string name="guide_media_phone_2">Adjust the PC volume slider or turn on Use phone as speaker.</string>
     <string name="guide_media_pc_1">Control phone playback with Play, Pause, Next, and Previous on your PC.</string>
-    <string name="guide_media_opt_1">Use phone as speaker: Streams audio from your PC to your phone with low latency.</string>
-    <string name="guide_media_opt_2">Volume and Mute: Controls the default playback device on your PC.</string>
-    <string name="guide_media_privacy">Media metadata and artwork come from the local media session over TLS 1.3.</string>
-    <string name="guide_media_limits">Live PC audio streaming requires a stable Wi-Fi or USB connection.</string>
+    <string name="guide_media_opt_1">Use phone as speaker: Plays your PC\'s sound on this phone.</string>
+    <string name="guide_media_opt_2">Volume and Mute: Changes the volume of your PC\'s current sound output.</string>
+    <string name="guide_media_privacy">Titles and artwork come from the players on your devices and go between them encrypted.</string>
+    <string name="guide_media_limits">Playing the PC\'s sound here needs a steady Wi-Fi or USB connection.</string>
 
     <!-- 4. Messages -->
     <string name="guide_sms_title">Messages</string>
-    <string name="guide_sms_summary">Read conversation threads, view MMS attachments, and send texts from your PC.</string>
+    <string name="guide_sms_summary">Read conversations, see picture messages and send texts from your PC.</string>
     <string name="guide_sms_where">Settings › Calls and messages</string>
     <string name="guide_sms_needs">SMS permission</string>
-    <string name="guide_sms_need_1">SMS permission granted on Android.</string>
-    <string name="guide_sms_need_2">Contacts permission granted for contact names and avatars.</string>
+    <string name="guide_sms_need_1">SMS permission allowed on Android.</string>
+    <string name="guide_sms_need_2">Contacts permission, for names and photos.</string>
     <string name="guide_sms_phone_1">Open Settings › Calls and messages and allow Text from your PC and Contacts.</string>
-    <string name="guide_sms_pc_1">Open Messages on your PC to read threads or send SMS and MMS replies.</string>
+    <string name="guide_sms_pc_1">Open Messages on your PC to read conversations and answer with texts or pictures.</string>
     <string name="guide_sms_opt_1">Allow / Manage: Opens Android permission settings for SMS and Contacts.</string>
-    <string name="guide_sms_opt_2">Message cache: Clear staged MMS files in Settings › Storage and privacy.</string>
-    <string name="guide_sms_privacy">Messages are read from Android telephony on demand.</string>
+    <string name="guide_sms_opt_2">Message cache: Clears temporary picture message files in Settings › Storage and privacy.</string>
+    <string name="guide_sms_privacy">Messages are read from Android when your PC asks for them.</string>
     <string name="guide_sms_limits">Sending uses your phone SIM card and carrier plan.</string>
 
     <!-- 5. Clipboard -->
@@ -1368,36 +1371,36 @@
     <string name="guide_tile_need_1">At least one paired PC.</string>
     <string name="guide_tile_phone_1">Add the Send clipboard tile to Quick Settings once, then tap it after copying.</string>
     <string name="guide_tile_pc_1">Paste on your PC with Ctrl+V.</string>
-    <string name="guide_tile_opt_1">Send clipboard tile: Reads the current phone clipboard once on tap and sends or queues it.</string>
-    <string name="guide_tile_privacy">Reads the clipboard only when tapped. Offline clips queue for up to 24 hours.</string>
-    <string name="guide_tile_limits">Used when Elevated background clipboard sync is not active.</string>
+    <string name="guide_tile_opt_1">Send clipboard tile: Reads the clipboard once when you tap it, and sends it or keeps it until your PC is back.</string>
+    <string name="guide_tile_privacy">Reads the clipboard only when tapped. For an offline PC, a clip waits up to 24 hours.</string>
+    <string name="guide_tile_limits">You don\'t need it while Elevated sends what you copy by itself.</string>
 
     <!-- 7. Send files -->
     <string name="guide_files_title">Send files</string>
-    <string name="guide_files_summary">Transfer files or folders between phone and PC over Wi-Fi, Ethernet, or USB with pause and resume.</string>
+    <string name="guide_files_summary">Send files or folders between phone and PC over Wi-Fi, Ethernet or USB. You can pause and resume.</string>
     <string name="guide_files_where">Home › Your PC\'s card › Send files, and Home › Files and chat</string>
     <string name="guide_files_needs">Paired PC</string>
-    <string name="guide_files_need_1">Paired PC (offline files wait in Send queue for up to 7 days).</string>
+    <string name="guide_files_need_1">Paired PC. For an offline one, files wait up to 7 days.</string>
     <string name="guide_files_phone_1">On Home, tap Send files on your PC\'s card, or Send a folder under Files and chat.</string>
-    <string name="guide_files_phone_2">Pause, resume, or cancel active transfers in the Transfers card on Home.</string>
-    <string name="guide_files_pc_1">Drag files onto the NectarLink window or top-edge island on your PC.</string>
-    <string name="guide_files_opt_1">Send files / Send a folder: Transfers individual files or full folder trees.</string>
-    <string name="guide_files_opt_2">Pause / Resume: Resumes interrupted transfers without re-sending completed bytes.</string>
-    <string name="guide_files_privacy">Files stream over QUIC TLS 1.3 with BLAKE3 integrity verification into Download/Nectarlink.</string>
+    <string name="guide_files_phone_2">Pause, resume or cancel transfers in the Transfers card on Home.</string>
+    <string name="guide_files_pc_1">Drag files onto the NectarLink window or its Shelf on your PC.</string>
+    <string name="guide_files_opt_1">Send files / Send a folder: Sends the files you pick, or a folder with everything in it.</string>
+    <string name="guide_files_opt_2">Pause / Resume: Goes on where it stopped, without sending anything twice.</string>
+    <string name="guide_files_privacy">Files go to your PC encrypted, and each one is checked when it arrives. Received files are in Download/Nectarlink.</string>
     <string name="guide_files_limits">Up to 5,000 files per batch.</string>
 
     <!-- 8. Send queue -->
-    <string name="guide_queue_title">Send queue</string>
-    <string name="guide_queue_summary">Queue files, links, clips, and recordings while your PC is offline and deliver them when it reconnects.</string>
-    <string name="guide_queue_where">Home › Waiting to send card</string>
+    <string name="guide_queue_title">Waiting to send</string>
+    <string name="guide_queue_summary">Files, links, clips and recordings wait while your PC is offline and go when it reconnects.</string>
+    <string name="guide_queue_where">Home › Waiting to send</string>
     <string name="guide_queue_needs">Paired PC</string>
     <string name="guide_queue_need_1">At least one paired PC.</string>
     <string name="guide_queue_phone_1">Send files, clips, or links to an offline PC; they appear in Waiting to send on Home.</string>
-    <string name="guide_queue_phone_2">Queued items send automatically in order as soon as your PC reconnects.</string>
-    <string name="guide_queue_pc_1">Items queued on your PC while your phone is offline also deliver when reconnected.</string>
-    <string name="guide_queue_opt_1">Retry / Dismiss / Cancel all: Manage individual or all queued items on Home.</string>
-    <string name="guide_queue_privacy">Queued payloads stay in private app storage and are deleted upon delivery or unpairing.</string>
-    <string name="guide_queue_limits">Holds up to 200 items or 10 GiB. Files expire after 7 days; clips and links after 24 hours.</string>
+    <string name="guide_queue_phone_2">They go by themselves, in order, as soon as your PC reconnects.</string>
+    <string name="guide_queue_pc_1">What you send from your PC while this phone is offline waits there the same way.</string>
+    <string name="guide_queue_opt_1">Retry / Dismiss / Cancel all: For one item or everything that waits.</string>
+    <string name="guide_queue_privacy">What waits stays in NectarLink\'s private storage and is deleted once it\'s sent or you unpair.</string>
+    <string name="guide_queue_limits">Up to 200 items, and 10 GiB of copied files. Files wait 7 days; clips and links 24 hours.</string>
 
     <!-- 9. Send to PC -->
     <string name="guide_share_title">Send to PC</string>
@@ -1414,93 +1417,93 @@
     <string name="guide_share_limits">Only safe document types auto-open; all other files save to Downloads.</string>
 
     <!-- 10. Storage in File Explorer -->
-    <string name="guide_storage_title">Storage in File Explorer</string>
-    <string name="guide_storage_summary">Browse this phone\'s shared storage or selected folders in Windows File Explorer.</string>
+    <string name="guide_storage_title">Phone storage on your PC</string>
+    <string name="guide_storage_summary">Browse this phone\'s shared storage, or the folders you pick, from your PC.</string>
     <string name="guide_storage_where">Settings › Files and photos (and Settings › Your devices)</string>
-    <string name="guide_storage_needs">All files access (or selected folders) and per-PC storage toggle</string>
+    <string name="guide_storage_needs">All files access (or picked folders), and the PC\'s switch</string>
     <string name="guide_storage_need_1">All files access or selected folders in Settings › Files and photos.</string>
-    <string name="guide_storage_need_2">Browse this phone\'s storage in File Explorer enabled for the PC in Settings › Your devices.</string>
-    <string name="guide_storage_phone_1">Grant All files access or pick folders in Settings › Files and photos.</string>
-    <string name="guide_storage_phone_2">Turn on the storage switch for your PC in Settings › Your devices.</string>
-    <string name="guide_storage_pc_1">Open your phone storage from NectarLink or Windows File Explorer on your PC.</string>
-    <string name="guide_storage_opt_1">All files access / Selected folders only: Share full storage or only picked SAF folders.</string>
+    <string name="guide_storage_need_2">Browse this phone\'s storage, turned on for the PC in Settings › Your devices.</string>
+    <string name="guide_storage_phone_1">Allow All files access or pick folders in Settings › Files and photos.</string>
+    <string name="guide_storage_phone_2">Turn on Browse this phone\'s storage for your PC in Settings › Your devices.</string>
+    <string name="guide_storage_pc_1">Open Photos › Files in NectarLink on your PC, or the phone\'s folder in File Explorer, Finder or your file manager.</string>
+    <string name="guide_storage_opt_1">All files access / Selected folders only: Shares everything, or only the folders you pick.</string>
     <string name="guide_storage_privacy">Storage browsing is off by default for every PC until you turn it on.</string>
-    <string name="guide_storage_limits">Android blocks access to private app directories in /Android/data.</string>
+    <string name="guide_storage_limits">Android keeps apps\' private folders in /Android/data closed.</string>
 
     <!-- 11. Browse PC files -->
-    <string name="guide_pc_files_title">Browse PC files</string>
-    <string name="guide_pc_files_summary">Browse folders shared by your PC from your phone and download files to Downloads.</string>
+    <string name="guide_pc_files_title">PC files</string>
+    <string name="guide_pc_files_summary">Look through the folders your PC shares and download files from them.</string>
     <string name="guide_pc_files_where">Home › Files and chat › PC files</string>
-    <string name="guide_pc_files_needs">Online paired PC with storage sharing enabled</string>
+    <string name="guide_pc_files_needs">Online PC that shares its folders with this phone</string>
     <string name="guide_pc_files_need_1">Online paired PC that shares its folders (Your PC in your pocket).</string>
     <string name="guide_pc_files_phone_1">On Home, tap PC files under Files and chat, then tap any file to download it.</string>
-    <string name="guide_pc_files_pc_1">In NectarLink’s Settings › Files on your PC, turn on Your PC in your pocket, and See this PC’s folders for this phone.</string>
-    <string name="guide_pc_files_opt_1">Browse PC files sheet: Navigate PC folders and download files into Downloads.</string>
-    <string name="guide_pc_files_privacy">Downloaded files save locally in your phone Downloads folder.</string>
-    <string name="guide_pc_files_limits">Requires the paired PC to be online.</string>
+    <string name="guide_pc_files_pc_1">In NectarLink\'s Settings › Files on your PC, turn on Your PC in your pocket, and See this PC\'s folders for this phone.</string>
+    <string name="guide_pc_files_opt_1">PC files: Tap a folder to open it, or a file to download it.</string>
+    <string name="guide_pc_files_privacy">You can look and download, but not change anything on the PC.</string>
+    <string name="guide_pc_files_limits">The PC has to be online.</string>
 
     <!-- 12. Photos -->
     <string name="guide_photos_title">Photos</string>
     <string name="guide_photos_summary">Browse your phone\'s photos, screenshots, and videos on your PC and save full-resolution originals.</string>
     <string name="guide_photos_where">Settings › Files and photos</string>
     <string name="guide_photos_needs">Photos and videos permission</string>
-    <string name="guide_photos_need_1">Photos and videos permission granted on Android.</string>
+    <string name="guide_photos_need_1">Photos and videos permission allowed on Android.</string>
     <string name="guide_photos_phone_1">Open Settings › Files and photos and tap Allow.</string>
     <string name="guide_photos_pc_1">Open Photos on your PC to browse thumbnails and copy or save originals.</string>
-    <string name="guide_photos_opt_1">Allow all: Grants full gallery access when partial photo access is active on Android 14+.</string>
-    <string name="guide_photos_privacy">Thumbnails are generated locally on your phone on demand.</string>
-    <string name="guide_photos_limits">Partial photo access on Android 14+ shows only the photos you selected.</string>
+    <string name="guide_photos_opt_1">Allow all: Shows your whole gallery when only some photos are shared (Android 14+).</string>
+    <string name="guide_photos_privacy">This phone makes the thumbnails, only when your PC asks for them.</string>
+    <string name="guide_photos_limits">When only some photos are shared (Android 14+), your PC shows only those.</string>
 
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Search a local history of files, clips, links, photos, recordings, and sessions shared with your PCs.</string>
     <string name="guide_timeline_where">Home › Timeline (and Settings › Storage and privacy)</string>
     <string name="guide_timeline_needs">No extra permissions</string>
-    <string name="guide_timeline_need_1">At least one shared item so the Timeline card appears on Home.</string>
+    <string name="guide_timeline_need_1">Nothing to set up. It fills as things move between your devices.</string>
     <string name="guide_timeline_phone_1">Tap Timeline on Home to search, filter by type, or tap Send again on past items.</string>
-    <string name="guide_timeline_pc_1">Open Timeline on your PC to search activity history from your desktop.</string>
+    <string name="guide_timeline_pc_1">Open Timeline at the top of Home on your PC.</string>
     <string name="guide_timeline_opt_1">Keep timeline items (30d, 90d, 1y, All): Set retention in Settings › Storage and privacy › Timeline.</string>
-    <string name="guide_timeline_privacy">Stored only in a local SQLite database on your device.</string>
-    <string name="guide_timeline_limits">Retains up to 5,000 entries locally.</string>
+    <string name="guide_timeline_privacy">Kept only on this phone.</string>
+    <string name="guide_timeline_limits">Keeps up to 5,000 items.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">Send and receive files with nearby LocalSend devices on the same Wi-Fi network without pairing.</string>
     <string name="guide_localsend_where">Settings › Files and photos › LocalSend (and Home › LocalSend nearby)</string>
-    <string name="guide_localsend_needs">LocalSend enabled in Settings › Files and photos</string>
+    <string name="guide_localsend_needs">LocalSend on in Settings › Files and photos</string>
     <string name="guide_localsend_need_1">LocalSend switch turned on in Settings › Files and photos.</string>
-    <string name="guide_localsend_phone_1">Enable LocalSend in Settings › Files and photos, then use the LocalSend nearby card on Home.</string>
-    <string name="guide_localsend_pc_1">Send or accept files with any LocalSend device on the same LAN.</string>
-    <string name="guide_localsend_opt_1">LocalSend switch: Controls LAN multicast discovery on port 53317.</string>
+    <string name="guide_localsend_phone_1">Turn on LocalSend in Settings › Files and photos, then use the LocalSend nearby card on Home.</string>
+    <string name="guide_localsend_pc_1">Send files to and take them from any LocalSend device on the same network.</string>
+    <string name="guide_localsend_opt_1">LocalSend switch: Finds LocalSend devices nearby and lets them find this phone.</string>
     <string name="guide_localsend_privacy">Off by default; incoming transfers always ask before saving.</string>
     <string name="guide_localsend_limits">Works only on the same local network.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Screen mirroring</string>
-    <string name="guide_mirror_summary">Stream your phone screen and internal audio to a window on your PC, or view your PC screen on your phone.</string>
+    <string name="guide_mirror_summary">See and hear your phone in a window on your PC, or see your PC\'s screen on your phone.</string>
     <string name="guide_mirror_where">Settings › Power and permissions (or Home › Control PC)</string>
     <string name="guide_mirror_needs">Online paired PC; Assist or Elevated for mouse and keyboard control</string>
     <string name="guide_mirror_need_1">Online paired PC.</string>
-    <string name="guide_mirror_need_2">Optional: Assist (Accessibility) or Elevated for PC mouse and keyboard input.</string>
+    <string name="guide_mirror_need_2">Optional: Assist or Elevated, to use the PC\'s mouse and keyboard.</string>
     <string name="guide_mirror_phone_1">Tap Start now on Android\'s capture prompt when mirroring starts from your PC.</string>
     <string name="guide_mirror_phone_2">Tap Stop on the Home banner anytime to end screen sharing.</string>
     <string name="guide_mirror_pc_1">Start Screen mirroring on your PC to open a live window of your phone.</string>
-    <string name="guide_mirror_opt_1">Stop: Ends screen capture immediately from Home or the notification.</string>
-    <string name="guide_mirror_privacy">Requires confirmation on your phone unless started via Elevated virtual display.</string>
-    <string name="guide_mirror_limits">Apps with FLAG_SECURE appear black in standard MediaProjection streams.</string>
+    <string name="guide_mirror_opt_1">Stop: Ends screen sharing from Home or the notification.</string>
+    <string name="guide_mirror_privacy">Asks on your phone each time, unless Elevated can share the screen by itself. Ask before sharing my screen makes it ask then too.</string>
+    <string name="guide_mirror_limits">Apps that block screenshots, such as banking apps, show black.</string>
 
     <!-- 16. App streams -->
-    <string name="guide_apps_title">App streams</string>
-    <string name="guide_apps_summary">Open individual Android apps in dedicated windows on your PC while your phone screen stays independent.</string>
+    <string name="guide_apps_title">Apps</string>
+    <string name="guide_apps_summary">Open the phone\'s apps on your PC, each in a window of its own, while the phone\'s screen stays as it is.</string>
     <string name="guide_apps_where">Settings › Power and permissions › Elevated</string>
     <string name="guide_apps_needs">Elevated (Wireless debugging)</string>
     <string name="guide_apps_need_1">Elevated, set up through Wireless debugging.</string>
     <string name="guide_apps_need_2">Online paired PC.</string>
     <string name="guide_apps_phone_1">Set up Wireless debugging in Settings › Power and permissions › Elevated.</string>
-    <string name="guide_apps_pc_1">Open App streams on your PC and click any phone app to launch it in its own window.</string>
-    <string name="guide_apps_opt_1">Close all: Closes all active virtual-display app windows from the Home banner.</string>
-    <string name="guide_apps_privacy">App windows stream over TLS 1.3 from a local virtual display on this phone.</string>
-    <string name="guide_apps_limits">Requires Elevated to create virtual displays on Android.</string>
+    <string name="guide_apps_pc_1">Open Apps on your PC and click an app to open it in its own window.</string>
+    <string name="guide_apps_opt_1">Close all: Closes every app window from the Home banner.</string>
+    <string name="guide_apps_privacy">App windows go to your PC encrypted.</string>
+    <string name="guide_apps_limits">Needs Elevated and Android 11 or later.</string>
 
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Phone as webcam</string>
@@ -1509,22 +1512,22 @@
     <string name="guide_webcam_needs">Camera permission, online paired PC</string>
     <string name="guide_webcam_need_1">Camera permission on Android and an online paired PC.</string>
     <string name="guide_webcam_phone_1">On Home, tap Webcam under Use this phone as, pick a resolution and lens, and tap Start webcam.</string>
-    <string name="guide_webcam_pc_1">View or record the live camera stream in NectarLink on your PC.</string>
-    <string name="guide_webcam_opt_1">Flip camera / Torch / Zoom / Resolution (720p, 1080p, 4K): Live camera controls.</string>
+    <string name="guide_webcam_pc_1">Pick NectarLink Webcam as the camera in your video call, or watch it in NectarLink on your PC.</string>
+    <string name="guide_webcam_opt_1">Flip camera / Flashlight / Zoom / Resolution (720p, 1080p, 4K): Change these while the webcam runs.</string>
     <string name="guide_webcam_privacy">Never starts silently; shows an ongoing notification while streaming.</string>
-    <string name="guide_webcam_limits">1080p 60 fps and 4K require hardware encoder support and fast Wi-Fi or USB.</string>
+    <string name="guide_webcam_limits">60 fps at 1080p and 4K need a phone that can record them, and fast Wi-Fi or USB.</string>
 
     <!-- 18. Continuity camera -->
-    <string name="guide_continuity_title">Continuity camera</string>
-    <string name="guide_continuity_summary">Capture a photo or scan and crop a document with your phone camera directly into your PC.</string>
-    <string name="guide_continuity_where">Requested from your PC › Continuity camera prompt on phone</string>
+    <string name="guide_continuity_title">Take photo and Scan document</string>
+    <string name="guide_continuity_summary">Take a photo or scan a document with this phone, straight to your PC.</string>
+    <string name="guide_continuity_where">Asked for from your PC › Notification on this phone</string>
     <string name="guide_continuity_needs">Camera permission, online paired PC</string>
     <string name="guide_continuity_need_1">Camera permission on Android and an online paired PC.</string>
-    <string name="guide_continuity_phone_1">Tap the request notification or banner, take a photo or adjust document corners, and tap Send.</string>
-    <string name="guide_continuity_pc_1">Trigger Take photo or Scan document from NectarLink on your PC.</string>
-    <string name="guide_continuity_opt_1">Adjust corners / Enhance document: Perspective crop and contrast enhancement for scans.</string>
+    <string name="guide_continuity_phone_1">Tap the request, take a photo or line up the document\'s corners, and tap Send.</string>
+    <string name="guide_continuity_pc_1">Pick Take photo or Scan document in NectarLink on your PC.</string>
+    <string name="guide_continuity_opt_1">Adjust corners / Enhance document: Straightens a scan and makes its text clearer.</string>
     <string name="guide_continuity_privacy">Captures are sent only when you tap Use photo or Send scan.</string>
-    <string name="guide_continuity_limits">Camera requests expire after 2 minutes if not answered.</string>
+    <string name="guide_continuity_limits">A request goes away after 2 minutes without an answer.</string>
 
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Voice recorder</string>
@@ -1533,11 +1536,11 @@
     <string name="guide_recorder_needs">Microphone permission, paired PC</string>
     <string name="guide_recorder_need_1">Microphone permission on Android and a paired PC.</string>
     <string name="guide_recorder_phone_1">On Home, tap Record under Use this phone as, then tap Start recording.</string>
-    <string name="guide_recorder_phone_2">Tap Add marker to bookmark moments; recordings send or queue when finished.</string>
+    <string name="guide_recorder_phone_2">Tap Add marker to mark a moment. The recording goes to your PC when you tap Send.</string>
     <string name="guide_recorder_pc_1">Completed recordings arrive in your PC Downloads folder and Timeline.</string>
     <string name="guide_recorder_opt_1">Add marker / Send again / Delete: Manage markers and saved recordings.</string>
     <string name="guide_recorder_privacy">Uses the microphone only while recording; saved in private storage until delivered.</string>
-    <string name="guide_recorder_limits">Offline recordings queue automatically and send when your PC reconnects.</string>
+    <string name="guide_recorder_limits">For an offline PC, a recording waits here and goes when it reconnects.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Control PC</string>
@@ -1549,32 +1552,32 @@
     <string name="guide_remote_phone_2">Switch between Touchpad, Air mouse, Slides, Screen and Keyboard.</string>
     <string name="guide_remote_pc_1">Approve remote control on your PC when prompted.</string>
     <string name="guide_remote_opt_1">Touchpad speed: Adjust sensitivity in Settings › Screen and control.</string>
-    <string name="guide_remote_privacy">Input events travel over encrypted QUIC streams to your paired PC.</string>
+    <string name="guide_remote_privacy">What you do goes to your paired PC encrypted.</string>
     <string name="guide_remote_limits">Air mouse requires a hardware gyroscope on your phone.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Let your PC mouse and keyboard tap, swipe, and type on this phone using the Accessibility service.</string>
+    <string name="guide_assist_summary">Lets your PC\'s mouse and keyboard tap, swipe and type on this phone.</string>
     <string name="guide_assist_where">Settings › Power and permissions › Assist</string>
-    <string name="guide_assist_needs">Accessibility service enabled</string>
-    <string name="guide_assist_need_1">NectarLink Accessibility service enabled in Android Settings.</string>
+    <string name="guide_assist_needs">Assist, turned on in Android\'s Accessibility settings</string>
+    <string name="guide_assist_need_1">NectarLink turned on in Android\'s Accessibility settings.</string>
     <string name="guide_assist_phone_1">Open Settings › Power and permissions and tap Allow under Assist.</string>
     <string name="guide_assist_pc_1">Click, drag, scroll, and type inside the phone mirror window on your PC.</string>
-    <string name="guide_assist_opt_1">Stop typing: Ends remote PC keyboard typing from the Home banner.</string>
-    <string name="guide_assist_privacy">Injects gestures and text from your paired PC; reads no screen content or passwords.</string>
-    <string name="guide_assist_limits">Sideloaded APKs on Android 13+ must enable Allow restricted settings in App info first.</string>
+    <string name="guide_assist_opt_1">Stop typing: Ends typing from the PC, on the Home banner.</string>
+    <string name="guide_assist_privacy">Reads the text field you\'re typing in, to put text there and press Send. It only acts on what you do on the PC, and doesn\'t collect or share what\'s on your screen.</string>
+    <string name="guide_assist_limits">If you installed the app from a file, Android 13+ asks you to Allow restricted settings in App info first.</string>
 
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
-    <string name="guide_elevated_summary">Real touch and keys, App streams, background clipboard sync and in-call controls, through Wireless debugging, Shizuku or root.</string>
+    <string name="guide_elevated_summary">Real touch and keys, phone apps in PC windows, background clipboard sync and call controls, through Wireless debugging, Shizuku or root.</string>
     <string name="guide_elevated_where">Settings › Power and permissions › Elevated</string>
     <string name="guide_elevated_needs">Wireless debugging</string>
     <string name="guide_elevated_need_1">Developer options and Wireless debugging turned on.</string>
     <string name="guide_elevated_phone_1">Open Settings › Power and permissions and tap Set up under Elevated.</string>
     <string name="guide_elevated_phone_2">In Wireless debugging, tap Pair device with pairing code and enter the 6-digit code in the notification.</string>
-    <string name="guide_elevated_pc_1">Use App streams, background clipboard sync, and low-latency input from your PC.</string>
+    <string name="guide_elevated_pc_1">Open phone apps in windows, and use the mouse and keyboard like a real touchscreen.</string>
     <string name="guide_elevated_opt_1">Set up / Turn off: Pairs or stops the local Wireless debugging helper.</string>
-    <string name="guide_elevated_privacy">Runs locally on this phone via loopback ADB; no external server is involved.</string>
+    <string name="guide_elevated_privacy">Runs only on this phone. No outside server is involved.</string>
     <string name="guide_elevated_limits">First-time Wireless debugging pairing requires Wi-Fi.</string>
 
     <!-- 23. Deck -->
@@ -1609,50 +1612,50 @@
     <string name="guide_wake_need_1">Paired PC connected over LAN at least once so NectarLink learns its MAC address.</string>
     <string name="guide_wake_need_2">Wake-on-LAN enabled in Windows network adapter settings and BIOS/UEFI.</string>
     <string name="guide_wake_phone_1">When your PC is offline, tap Wake PC on its card on Home.</string>
-    <string name="guide_wake_pc_1">Enable Wake-on-LAN packet wake in Device Manager › Network adapters › Power Management.</string>
+    <string name="guide_wake_pc_1">Turn on Wake on Magic Packet for the network adapter in Device Manager.</string>
     <string name="guide_wake_opt_1">Wake: Sends a Wake-on-LAN packet on the local network.</string>
     <string name="guide_wake_privacy">Uses the MAC address learned during a previous authenticated LAN session.</string>
-    <string name="guide_wake_limits">Requires Ethernet or a Wi-Fi adapter that supports Wake on Wireless LAN.</string>
+    <string name="guide_wake_limits">Needs Ethernet, or Wi-Fi that can wake the PC.</string>
 
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Quick actions</string>
-    <string name="guide_quick_summary">Ring, Lock, or Sleep your PC from Home or the home-screen widget, and control phone DND, flashlight, and brightness from your PC.</string>
-    <string name="guide_quick_where">Home › System &amp; power (and Settings › Screen and control)</string>
-    <string name="guide_quick_needs">Do Not Disturb access and Screen brightness permission for PC-to-phone toggles</string>
+    <string name="guide_quick_summary">Ring, lock or put your PC to sleep from Home or a widget, and change this phone\'s Do Not Disturb, flashlight and brightness from your PC.</string>
+    <string name="guide_quick_where">Home › System and power (and Settings › Screen and control)</string>
+    <string name="guide_quick_needs">Do Not Disturb and Screen brightness access, for changing those from the PC</string>
     <string name="guide_quick_need_1">Ring PC, Lock PC, Sleep, and phone flashlight work without extra permissions.</string>
-    <string name="guide_quick_need_2">Do Not Disturb and silent mode require Do Not Disturb access.</string>
+    <string name="guide_quick_need_2">Do Not Disturb and silent mode need Do Not Disturb access.</string>
     <string name="guide_quick_need_3">Phone brightness control requires Screen brightness permission or Elevated.</string>
     <string name="guide_quick_phone_1">Use Lock PC, Unlock PC and Power on Home, and Ring PC under Files and chat, or add the PC at a glance or Quick actions widget.</string>
-    <string name="guide_quick_pc_1">Toggle phone DND, ringer, flashlight, volume, and brightness from NectarLink on your PC.</string>
-    <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Grant in Settings › Screen and control.</string>
-    <string name="guide_quick_privacy">Commands are authenticated per device over TLS 1.3.</string>
+    <string name="guide_quick_pc_1">Change this phone\'s Do Not Disturb, ringer, flashlight, volume and brightness from Home on your PC.</string>
+    <string name="guide_quick_opt_1">Do Not Disturb / Screen brightness: Allow them in Settings › Screen and control.</string>
+    <string name="guide_quick_privacy">Only your paired devices can do this, over an encrypted connection.</string>
     <string name="guide_quick_limits">Locking and sleeping the PC can be toggled per phone in PC Settings › Lock, unlock and wake.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Connect over mobile data</string>
-    <string name="guide_away_summary">Stay connected to your PC over cellular data when away from Wi-Fi, or link over a USB cable.</string>
+    <string name="guide_away_summary">Stay connected to your PC over mobile data when you\'re away from Wi-Fi.</string>
     <string name="guide_away_where">Settings › Connection › Connect over mobile data</string>
-    <string name="guide_away_needs">Unrestricted battery, Connect over mobile data enabled</string>
+    <string name="guide_away_needs">Unrestricted battery, and Connect over mobile data on</string>
     <string name="guide_away_need_1">Unrestricted battery in Settings › Battery and background.</string>
-    <string name="guide_away_need_2">Connect over mobile data enabled in Settings › Connection.</string>
+    <string name="guide_away_need_2">Connect over mobile data, on here and on the PC.</string>
     <string name="guide_away_phone_1">Turn on Connect over mobile data in Settings › Connection.</string>
-    <string name="guide_away_pc_1">Your PC card shows Connected while away or On USB based on the active link.</string>
-    <string name="guide_away_opt_1">Connect over mobile data: Uses an end-to-end encrypted relay when LAN or USB is unavailable.</string>
-    <string name="guide_away_privacy">Relay traffic is encrypted end to end with your paired TLS 1.3 device keys.</string>
-    <string name="guide_away_limits">File transfers over mobile data use your cellular data plan.</string>
+    <string name="guide_away_pc_1">Turn on Connect over mobile data in Settings › Connection on the PC too.</string>
+    <string name="guide_away_opt_1">Connect over mobile data: Uses an encrypted relay when your devices can\'t reach each other directly.</string>
+    <string name="guide_away_privacy">Relays can\'t read what passes through them: it\'s encrypted between your devices.</string>
+    <string name="guide_away_limits">Sending files this way uses your mobile data plan.</string>
 
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Connection Doctor</string>
-    <string name="guide_doctor_summary">Check background battery settings, Companion Device wake, and local network access so your phone stays reachable.</string>
+    <string name="guide_doctor_summary">Checks battery settings, waking near your PC and local network access, so your PC can reach this phone.</string>
     <string name="guide_doctor_where">Settings › Battery and background</string>
     <string name="guide_doctor_needs">Unrestricted battery</string>
-    <string name="guide_doctor_need_1">Unrestricted background battery usage enabled.</string>
-    <string name="guide_doctor_need_2">Optional: Wake when PC is nearby (Companion Device) associated.</string>
+    <string name="guide_doctor_need_1">Unrestricted battery use allowed.</string>
+    <string name="guide_doctor_need_2">Optional: Wake when PC is nearby.</string>
     <string name="guide_doctor_phone_1">Open Settings › Battery and background and allow unrestricted battery usage.</string>
-    <string name="guide_doctor_phone_2">Follow the OEM battery guide if your phone vendor restricts background apps.</string>
-    <string name="guide_doctor_pc_1">Open Connection Doctor on your PC to inspect transport latency, ports, and link health.</string>
+    <string name="guide_doctor_phone_2">If your phone\'s maker closes apps in the background, follow the steps for it there.</string>
+    <string name="guide_doctor_pc_1">Open Connection Doctor on your PC to check the firewall, the network and the connection to this phone.</string>
     <string name="guide_doctor_opt_1">Wake when PC is nearby: Android wakes NectarLink when your PC is in Bluetooth range.</string>
-    <string name="guide_doctor_privacy">Diagnostics run locally between your phone and paired PC.</string>
+    <string name="guide_doctor_privacy">The checks run on your own devices.</string>
     <string name="guide_doctor_limits">Some phone makers\' battery savers must be set to Unrestricted.</string>
     <string name="pair_link_ask_title">Pair from a link?</string>
     <string name="pair_link_ask_body">Continue only if you just scanned or opened a code from your own device. A paired PC can use this phone\'s notifications, texts, calls, contacts, photos and screen. Next, both devices show a code to compare.</string>
@@ -1677,9 +1680,9 @@
     <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Releases, tested and less often.</string>
-    <string name="update_channel_nightly_text">The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this phone keeps its build until the next release is newer.</string>
+    <string name="update_channel_nightly_text">A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this phone keeps its build until the next release is newer.</string>
 
-    <string name="home_whats_new_guide">What is new: Features guide</string>
+    <string name="home_whats_new_guide">What\'s new: Features guide</string>
     <string name="home_guide_card_body">Explore every NectarLink feature, check live permissions, or tap Show me to jump straight to any control.</string>
     <string name="home_no_pc_paired">No PC paired yet</string>
     <string name="home_no_pc_body">Open NectarLink on your Windows, Mac or Linux PC, then pair it here.</string>
@@ -1688,8 +1691,8 @@
     <string name="device_paired_on">paired %1$s</string>
     <string name="core_failed_title">NectarLink couldn\'t start</string>
     <string name="core_failed_text">Close the app and open it again. If that doesn\'t help, restart your phone. Your pairings and history are kept.</string>
-    <string name="home_background_clipboard_title">Background clipboard &amp; full control</string>
-    <string name="home_background_clipboard_body">Sync clipboard in the background and enable touch control via Wireless Debugging.</string>
+    <string name="home_background_clipboard_title">Background clipboard and full control</string>
+    <string name="home_background_clipboard_body">Send what you copy by itself and use real touch from your PC, through Wireless debugging.</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>
     <string name="settings_usb_only_title">USB only</string>
     <string name="settings_usb_only_body">Connect to PCs only through a USB cable: no Wi-Fi, mobile data or local discovery</string>
@@ -1780,7 +1783,7 @@
     <string name="queue_kind_task_alert">Task alert</string>
     <string name="queue_kind_camera_request">Camera request</string>
 
-    <string name="settings_theme_artwork_body">Sync app &amp; glass colors with playing media artwork</string>
+    <string name="settings_theme_artwork_body">Match the app\'s colors to the artwork of what\'s playing</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Pause for banking apps</string>
@@ -1843,7 +1846,7 @@
     <string name="relay_invalid_address">Enter an HTTP or HTTPS relay address without credentials, a path or a query.</string>
     <string name="relay_duplicate">This relay is already in the list.</string>
     <string name="relay_limit">The list can hold up to 16 custom relays.</string>
-    <string name="relay_save_failed">Couldn’t save the relay settings.</string>
+    <string name="relay_save_failed">Couldn\'t save the relay settings.</string>
     <string name="relay_region_na_east">North America · East</string>
     <string name="relay_region_na_west">North America · West</string>
     <string name="relay_region_europe">Europe</string>
@@ -1888,7 +1891,7 @@
     <string name="channel_report_requests">Problem report requests</string>
     <string name="report_log_request_title">%1$s asks for this phone\'s log</string>
     <string name="channel_permission_asks">Requests to allow</string>
-    <string name="permission_ask_power_title">%1$s asks for more power</string>
+    <string name="permission_ask_power_title">%1$s asks for a higher power level</string>
     <string name="permission_ask_power_text">Tap to choose a higher power level for NectarLink.</string>
     <string name="permission_ask_permission_title">%1$s asks for a permission</string>
     <string name="permission_ask_permission_text">Tap to see what NectarLink needs and allow it.</string>
@@ -1908,7 +1911,7 @@
     <string name="device_battery_full_title">%1$s is fully charged</string>
     <string name="device_battery_full_text">You can unplug it.</string>
     <string name="battery_limits_title">Battery limit alerts</string>
-    <string name="battery_limits_hint">Reminds you to unplug or plug in. Android does not let apps stop charging.</string>
+    <string name="battery_limits_hint">Reminds you to unplug or plug in. Android doesn\'t let apps stop charging.</string>
     <string name="battery_limits_upper">Unplug alert</string>
     <string name="battery_limits_lower">Plug in alert</string>
     <string name="battery_limits_level">%1$d%%</string>
@@ -2089,7 +2092,7 @@
     <string name="proximity_notify_title">Hide notifications while I\'m away</string>
     <string name="proximity_notify_hint">%1$s gets your notifications, new texts, calls and photos only while this phone is near it. What comes in meanwhile shows up there when you\'re back, without pop-ups.</string>
     <string name="proximity_control_title">Mirroring and control only while I\'m near</string>
-    <string name="proximity_control_hint">Mirroring, app windows, control from %1$s, files, photos, sending texts and calling need this phone nearby. If you walk away, they stop. Find my phone still works.</string>
+    <string name="proximity_control_hint">Mirroring, app windows, control from %1$s, files, photos, sending texts and calling need this phone nearby. If you walk away, they stop. Find phone still works.</string>
     <string name="proximity_clipboard_title">Clipboard sync only while I\'m near</string>
     <string name="proximity_clipboard_hint">Your clipboard goes to %1$s automatically only while this phone is near it. Sending it yourself still works.</string>
     <string name="proximity_level_title">How near</string>
@@ -2135,7 +2138,7 @@
     <string name="home_reset_layout">Reset layout</string>
     <string name="home_use_for_all_pcs">Use for all PCs</string>
     <string name="home_use_for_all_peers">Use for all phones and tablets</string>
-    <string name="home_edit_note">For %1$s. Alerts and transfers always show at the top.</string>
+    <string name="home_edit_note">For %1$s. Waiting to send and Transfers show only when there\'s something in them, and can\'t be hidden.</string>
     <string name="home_undo">Undo</string>
     <string name="home_redo">Redo</string>
     <string name="home_more_options">More options</string>
@@ -2175,7 +2178,7 @@
     <string name="home_card_control">Use this phone as</string>
     <string name="home_card_send">Files and chat</string>
     <string name="home_card_sound">Sound</string>
-    <string name="home_card_system_power">System &amp; power</string>
+    <string name="home_card_system_power">System and power</string>
     <string name="home_card_desc_now_playing">Play, pause and switch where media plays.</string>
     <string name="home_card_desc_control">Deck, Desk clock, webcam and recorder for your PC.</string>
     <string name="home_card_desc_send">Send a folder, look through your PC\'s files, chat and ring your PC.</string>
