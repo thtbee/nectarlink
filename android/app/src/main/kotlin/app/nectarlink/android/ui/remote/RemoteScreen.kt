@@ -224,6 +224,8 @@ fun RemoteScreen(
     val onStatus: (Core.RemoteAccess) -> Unit = { next -> access = next }
 
     val turnSlides = volumeKeysTurnSlides(mode, pageActive, device.online, access)
+    val controlBlocked = mode != RemoteMode.Screen && device.online &&
+        (access == Core.RemoteAccess.Denied || access == Core.RemoteAccess.Unsupported)
     val reportVolumeKeys by rememberUpdatedState(onVolumeKeysChange)
     DisposableEffect(turnSlides) {
         reportVolumeKeys(turnSlides)
@@ -360,12 +362,14 @@ fun RemoteScreen(
                 }
             }
 
-            // Status banner when offline, denied, or unsupported
+            // Status banner when offline; denied or unsupported, the controls themselves make
+            // way for it, except on Screen, which can be watched without controlling the PC.
             when {
                 !device.online || access == Core.RemoteAccess.Offline -> OfflineWakeBanner(
                     device = device,
                     onWake = { core.wake(device.id) },
                 )
+                controlBlocked -> {}
                 access == Core.RemoteAccess.Denied -> StatusBanner(
                     title = stringResource(R.string.remote_denied_title, device.name),
                     text = stringResource(R.string.remote_denied_text, device.name),
@@ -381,7 +385,21 @@ fun RemoteScreen(
         }
 
         val reducedMotion = LocalReducedMotion.current
-        AnimatedContent(
+        if (controlBlocked) {
+            ControlBlocked(
+                title = stringResource(R.string.remote_denied_title, device.name)
+                    .takeIf { access == Core.RemoteAccess.Denied },
+                text = stringResource(
+                    when {
+                        access == Core.RemoteAccess.Denied -> R.string.remote_denied_text
+                        device.isAndroid -> R.string.remote_unsupported_device_text
+                        else -> R.string.remote_unsupported_text
+                    },
+                    device.name,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        } else AnimatedContent(
             targetState = mode,
             transitionSpec = {
                 if (reducedMotion) {
