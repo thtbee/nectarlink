@@ -145,6 +145,7 @@ ModalLayer {
                 }
             }
             IconButton {
+                id: closeButton
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -153,7 +154,7 @@ ModalLayer {
                 iconPath: Icons.close
                 iconSize: Theme.iconXs
                 label: qsTr("Close")
-                onClicked: panel.close()
+                onClicked: panel.close(Theme.focusVisible(closeButton))
             }
         }
 

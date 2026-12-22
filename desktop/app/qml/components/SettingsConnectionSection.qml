@@ -43,6 +43,7 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Connect over mobile data")
                 description: qsTranslate("SettingsPage", "Stay connected over LTE/5G or relay when away from Wi-Fi.")
                 Toggle {
+                    label: qsTranslate("SettingsPage", "Connect over mobile data")
                     checked: Preferences.awayMode
                     onToggled: function(v) { Preferences.awayMode = v }
                 }

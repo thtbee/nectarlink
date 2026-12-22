@@ -11,21 +11,18 @@ pub(super) enum ToastAction {
 
 pub(super) static LAST_TOAST_ACTION: OnceLock<Mutex<Option<ToastAction>>> = OnceLock::new();
 
-pub(super) fn set_last_toast_action(action: Option<ToastAction>) {
-    *LAST_TOAST_ACTION.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = action;
+/// What pressing the toast with an action does. A plain message leaves it:
+/// the window shows that one after the toast that can be pressed.
+pub(super) fn set_last_toast_action(action: ToastAction) {
+    *LAST_TOAST_ACTION.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner()) = Some(action);
 }
 
 /// Shows a short message in the app (from any thread).
 pub(crate) fn show_message(message: impl Into<String>) {
-    let message = message.into();
-    set_last_toast_action(None);
-    if let Some(qt) = controller() {
-        let _ = qt.queue(move |object| object.toast(QString::from(&message)));
-    }
+    emit_toast(message);
 }
 
-/// Shows a short message in the app (from any thread) for a toast of
-/// another singleton, leaving the last toast's action chip as it is.
+/// The same, for a toast of another singleton.
 pub(crate) fn emit_toast(message: impl Into<String>) {
     let message = message.into();
     if let Some(qt) = controller() {
@@ -37,7 +34,7 @@ pub(crate) fn emit_toast(message: impl Into<String>) {
 pub(crate) fn show_message_with_action(message: impl Into<String>, action_label: impl Into<String>) {
     let message = message.into();
     let action_label = action_label.into();
-    set_last_toast_action(Some(ToastAction::ClipSuggestion));
+    set_last_toast_action(ToastAction::ClipSuggestion);
     if let Some(qt) = controller() {
         let _ = qt.queue(move |object| {
             object.toast_with_action(QString::from(&message), QString::from(&action_label));
@@ -77,7 +74,7 @@ pub(crate) fn show_offline_queued_toast(device: DeviceId, item_id: Option<String
             })
         })
     });
-    set_last_toast_action(Some(ToastAction::UndoQueuedSend { device, item_id: resolved_item_id }));
+    set_last_toast_action(ToastAction::UndoQueuedSend { device, item_id: resolved_item_id });
     let message = tr!("SendTo", "%1 is offline. Will send when it's back.", device_name);
     let undo = tr!("App", "Undo");
     if let Some(qt) = controller() {

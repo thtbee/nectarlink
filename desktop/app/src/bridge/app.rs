@@ -286,10 +286,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "askPeer"]
         fn ask_peer(self: &AppController, device: &QString, what: &QString);
-        /// The Wi-Fi networks Windows has saved, as a JSON array of names.
+        /// Looks up the Wi-Fi networks this PC has saved, which can take a
+        /// while; `wifiNetworksFound` answers.
         #[qinvokable]
-        #[cxx_name = "wifiNetworks"]
-        fn wifi_networks(self: &AppController) -> QString;
+        #[cxx_name = "findWifiNetworks"]
+        fn find_wifi_networks(self: &AppController);
         /// The saved network the PC joins when this phone turns its hotspot on ("" for none).
         #[qinvokable]
         #[cxx_name = "hotspotNetwork"]
@@ -402,6 +403,10 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "unlockResult"]
         fn unlock_result(self: Pin<&mut AppController>, device: QString, result: QString);
+        /// The Wi-Fi networks this PC has saved, as a JSON array of names.
+        #[qsignal]
+        #[cxx_name = "wifiNetworksFound"]
+        fn wifi_networks_found(self: Pin<&mut AppController>, networks: QString);
         /// The phone didn't take a change to one of its quick settings.
         #[qsignal]
         #[cxx_name = "phoneToggleFailed"]
@@ -1000,10 +1005,14 @@ impl qobject::AppController {
         feature_state_map(state)
     }
 
-    pub fn wifi_networks(&self) -> QString {
-        QString::from(
-            &serde_json::to_string(&crate::platform::wifi::saved_networks()).unwrap_or_else(|_| "[]".into()),
-        )
+    pub fn find_wifi_networks(&self) {
+        // Not on the GUI thread: on Linux it waits for a program to answer.
+        let qt = self.qt_thread();
+        nectarlink_core::threads::spawn("wifi-networks", move || {
+            let found = serde_json::to_string(&crate::platform::wifi::saved_networks())
+                .unwrap_or_else(|_| "[]".into());
+            let _ = qt.queue(move |object| object.wifi_networks_found(QString::from(&found)));
+        });
     }
 
     pub fn hotspot_network(&self, device: &QString) -> QString {

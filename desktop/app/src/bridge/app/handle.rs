@@ -176,7 +176,6 @@ pub(crate) fn open_text_link(to: Vec<String>, body: Option<String>) {
         }
         None => {
             object.as_mut().activate_requested();
-            set_last_toast_action(None);
             object.toast(QString::from(&tr!("Messages", "No phone can send texts from this PC right now.")));
         }
     });

@@ -75,7 +75,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Clipboard history")
                     description: {
                         const count = Number(page.retentionSummary.clipboardItems || 0)
-                        const size = page.formatRetentionBytes(page.retentionSummary.clipboardBytes)
+                        const size = Format.bytes(page.retentionSummary.clipboardBytes)
                         const seconds = Number(page.clipboardPolicy.seconds)
                         if (seconds === 0)
                             return qsTranslate("SettingsPage", "%1 clips · %2 · kept until deleted").arg(count).arg(size)
@@ -140,7 +140,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Notification history")
                     description: {
                         const count = Number(page.retentionSummary.notificationHistory || 0)
-                        const size = page.formatRetentionBytes(page.retentionSummary.notificationImageBytes)
+                        const size = Format.bytes(page.retentionSummary.notificationImageBytes)
                         return qsTranslate("SettingsPage", "%1 alerts · %2").arg(count).arg(size)
                     }
                     Row {
@@ -276,7 +276,7 @@ SettingsSection {
                     const convs = chatThreads + smsThreads
                     const totalMsgs = Number(page.retentionSummary.chatMessages || 0)
                                       + Number(page.retentionSummary.cachedSmsMessages || 0)
-                    const size = page.formatRetentionBytes(page.retentionSummary.messageAttachmentBytes)
+                    const size = Format.bytes(page.retentionSummary.messageAttachmentBytes)
                     const convPart = convs === 1 ? qsTranslate("SettingsPage", "1 chat") : qsTranslate("SettingsPage", "%1 chats").arg(convs)
                     const msgPart = totalMsgs === 1 ? qsTranslate("SettingsPage", "1 message") : qsTranslate("SettingsPage", "%1 messages").arg(totalMsgs)
                     return qsTranslate("SettingsPage", "%1 · %2 · %3 · kept 90 days")
@@ -320,7 +320,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Photo thumbnails")
                     description: {
                         const files = Number(page.retentionSummary.photoThumbFiles || 0)
-                        const size = page.formatRetentionBytes(page.retentionSummary.photoThumbBytes)
+                        const size = Format.bytes(page.retentionSummary.photoThumbBytes)
                         return qsTranslate("SettingsPage", "%1 cached · %2 · kept 30 days").arg(files).arg(size)
                     }
                     Button {

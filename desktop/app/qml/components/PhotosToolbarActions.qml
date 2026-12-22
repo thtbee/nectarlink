@@ -57,6 +57,7 @@ Row {
         visible: Photos.count > 0
         raised: true
         verbatim: true
+        Accessible.name: qsTranslate("PhotosPage", "Photos are saved in %1").arg(Photos.saveFolder || "")
         iconPath: Icons.folder
         interactive: true
         text: {

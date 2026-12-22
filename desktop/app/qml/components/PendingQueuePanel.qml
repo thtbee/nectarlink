@@ -243,13 +243,14 @@ ModalLayer {
                     }
                 }
                 IconButton {
+                    id: closeButton
                     objectName: "pendingCloseBtn"
                     width: 28
                     height: 28
                     iconPath: Icons.close
                     iconSize: Theme.iconXs
                     label: qsTr("Close")
-                    onClicked: panel.close()
+                    onClicked: panel.close(Theme.focusVisible(closeButton))
                 }
             }
         }

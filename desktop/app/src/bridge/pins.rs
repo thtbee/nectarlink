@@ -488,7 +488,7 @@ pub(super) const BEFORE_SPLIT_INVOKABLES: &[&str] = &[
     "sectionStatuses(&QString, &QString) -> QMap_QString_QVariant",
     "missingPermissions(&QString) -> i32",
     "askPeer(&QString, &QString)",
-    "wifiNetworks() -> QString",
+    "findWifiNetworks()",
     "hotspotNetwork(&QString) -> QString",
     "setHotspotNetwork(&QString, &QString)",
     "setDeviceToggle(&QString, &QString, bool)",
@@ -566,6 +566,7 @@ pub(super) const BEFORE_SPLIT_SIGNALS: &[&str] = &[
     "toast(QString)",
     "shelfPressedAway()",
     "unlockResult(QString, QString)",
+    "wifiNetworksFound(QString)",
     "phoneToggleFailed(QString, QString)",
     "deviceToggleFailed(QString, QString, QString)",
     "toastWithAction(QString, QString)",
@@ -615,8 +616,8 @@ fn the_split_keeps_every_member_qml_uses() {
     assert_eq!(
         (BEFORE_SPLIT_PROPERTIES.len(), BEFORE_SPLIT_INVOKABLES.len(), BEFORE_SPLIT_SIGNALS.len()),
         // 91, 140 and 21 at the split, then localsendPairedHidden, onHyprland and placeIslandOnHyprland,
-        // startIncognito (#1611), contrastColors and tintTitleBars.
-        (94, 143, 21)
+        // startIncognito (#1611), contrastColors, tintTitleBars and wifiNetworksFound.
+        (94, 143, 22)
     );
     for gone in BECAME_MODELS {
         assert!(BEFORE_SPLIT_PROPERTIES.contains(gone), "{gone} wasn't AppController's");

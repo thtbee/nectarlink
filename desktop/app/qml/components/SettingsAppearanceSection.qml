@@ -264,7 +264,7 @@ SettingsSection {
                                     border.width: selected || Theme.focusVisible(swatch) ? 2 : 0
                                     border.color: Theme.focusVisible(swatch) ? Theme.primary : Theme.surfaceContent
                                     Accessible.role: Accessible.RadioButton
-                                    Accessible.name: modelData.charAt(0).toUpperCase() + modelData.slice(1)
+                                    Accessible.name: page.seedName(modelData)
                                     Accessible.checked: selected
                                     Accessible.onPressAction: Preferences.seed = modelData
                                     Keys.onPressed: (event) => {

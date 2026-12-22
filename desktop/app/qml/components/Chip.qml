@@ -56,7 +56,11 @@ Rectangle {
     Accessible.role: interactive ? Accessible.Button : Accessible.StaticText
     Accessible.name: chip.text
     Accessible.description: chip.description
+    Accessible.selectable: chip.interactive
+    Accessible.selected: chip.selected
     Accessible.onPressAction: if (chip.interactive) chip.clicked()
+    // For a chip used as a checkbox, whose readers toggle rather than press.
+    Accessible.onToggleAction: if (chip.interactive) chip.clicked()
     Keys.onPressed: (event) => {
         if (chip.interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
             if (!event.isAutoRepeat)

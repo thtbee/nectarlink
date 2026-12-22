@@ -19,14 +19,18 @@ Column {
     }
 
     Repeater {
-        model: section.logic ? section.logic.devices : []
+        // By ID: a phone coming near or going would otherwise make its card,
+        // unfolded and focused as it may be, again.
+        model: section.logic && section.logic.deviceIds.length > 0 ? section.logic.deviceIds.split(",") : []
         delegate: Card {
             id: card
-            required property var modelData
-            readonly property string deviceId: modelData.id
-            readonly property string deviceName: modelData.name
-            readonly property string role: modelData.role
-            readonly property bool online: modelData.online
+            // The device's ID.
+            required property string modelData
+            readonly property var device: section.logic.device(modelData) || ({})
+            readonly property string deviceId: modelData
+            readonly property string deviceName: device.name || ""
+            readonly property string role: device.role || ""
+            readonly property bool online: Boolean(device.online)
             readonly property var perms: section.logic.permissionsOf(deviceId)
             readonly property bool canAsk: online && Boolean(perms.canAsk)
             readonly property var missing: (perms.permissions || []).filter(p => !p.allowed)

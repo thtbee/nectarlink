@@ -192,8 +192,7 @@ SettingsSection {
                                     const sheet = hotspotSheet.load()
                                     sheet.deviceId = deviceCard.deviceId
                                     sheet.row = hotspotRow
-                                    sheet.networks = JSON.parse(AppController.wifiNetworks() || "[]")
-                                    sheet.open()
+                                    sheet.show()
                             }
                         }
                     }

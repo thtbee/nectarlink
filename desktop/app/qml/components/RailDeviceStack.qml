@@ -195,7 +195,7 @@ Item {
             return
         menuDeviceId = deviceId
         menuByKeyboard = byKeyboard
-        menu.openAt(source, x, y, entries)
+        menu.openAt(source, x, y, entries, byKeyboard)
     }
 
     function act(key, deviceId) {

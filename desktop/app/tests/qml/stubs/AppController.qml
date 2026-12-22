@@ -259,5 +259,6 @@ QtObject {
     function setReconnect(device, on) {}
     function unpair(device) {}
     property string version: "0.1.7"
-    function wifiNetworks() { return "[]" }
+    signal wifiNetworksFound(string networks)
+    function findWifiNetworks() { wifiNetworksFound("[]") }
 }

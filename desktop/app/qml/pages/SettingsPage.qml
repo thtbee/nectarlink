@@ -495,6 +495,19 @@ Item {
     // The Camera section's preview, once that section is built (it registers
     // itself: the section loads lazily, so its ids aren't visible from here).
     property Item webcamPreview: null
+    // The phone whose signal is shown while "At the desk" is on screen, or "".
+    property string measuredDevice: ""
+    // Bloom's colors by name, for screen readers.
+    function seedName(seed) {
+        switch (seed) {
+        case "honey": return qsTr("Honey")
+        case "sage": return qsTr("Sage")
+        case "lavender": return qsTr("Lavender")
+        case "ocean": return qsTr("Ocean")
+        case "black": return qsTr("Black")
+        default: return seed
+        }
+    }
 
     function syncWebcamPreview() {
         Webcam.setPreviewVisible("settings", page.active && page.sectionShown("camera")
@@ -681,22 +694,6 @@ Item {
         clearOneSheet.load().ask(title,
             qsTr("Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay."),
             apply, qsTr("Delete"))
-    }
-
-    function formatRetentionBytes(bytes) {
-        const b = Number(bytes || 0)
-        const locale = Qt.locale()
-        if (b <= 0)
-            return qsTr("%1 B").arg(0)
-        if (b < 1024)
-            return qsTr("%1 B").arg(b)
-        if (b < 1024 * 1024)
-            return qsTr("%1 KB").arg(Math.max(1, Math.round(b / 1024)))
-        if (b < 1024 * 1024 * 1024)
-            return qsTr("%1 MB").arg(locale.toString(b / (1024 * 1024), "f", 1))
-        if (b < 1024 * 1024 * 1024 * 1024)
-            return qsTr("%1 GB").arg(locale.toString(b / (1024 * 1024 * 1024), "f", 1))
-        return qsTr("%1 TB").arg(locale.toString(b / (1024 * 1024 * 1024 * 1024), "f", 1))
     }
 
     visible: active
@@ -2276,6 +2273,21 @@ Item {
         property string deviceId
         property var row: null
         property var networks: []
+        // Still asking the system which it has.
+        property bool looking: false
+        function show() {
+            networks = []
+            looking = true
+            open()
+            AppController.findWifiNetworks()
+        }
+        Connections {
+            target: AppController
+            function onWifiNetworksFound(networks) {
+                sheet.networks = JSON.parse(networks || "[]")
+                sheet.looking = false
+            }
+        }
         cardWidth: 420
         Column {
             width: parent.width
@@ -2285,6 +2297,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 role: "body"
+                visible: !sheet.looking
                 muted: true
                 text: Qt.platform.os === "linux"
                         ? (sheet.networks.length > 0
@@ -2293,6 +2306,10 @@ Item {
                         : (sheet.networks.length > 0
                         ? qsTr("Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.")
                         : qsTr("This PC hasn't saved any Wi-Fi networks yet. Join the phone's hotspot once from Windows' Wi-Fi list first."))
+            }
+            Spinner {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: sheet.looking
             }
             // A PC can have saved dozens of networks: the list scrolls.
             ListView {
