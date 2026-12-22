@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-use std::{fmt, path::PathBuf};
+use std::{fmt, path::PathBuf, sync::Arc};
 
 use nectarlink_protocol::messages::{DeviceInfo, PowerLevel};
 
@@ -91,15 +91,16 @@ pub enum Congestion {
     /// the queue short.
     Bbr3,
     /// Loss-based (RFC 9002, the QUIC specification's own), with gentler
-    /// growth than Cubic. The default: on a Wi-Fi 6 network it moved files
-    /// as fast as Cubic with about half the added delay for other traffic,
-    /// and without the dropped packets Cubic caused (2026-10-23).
+    /// growth than Cubic. Every lost packet costs it seconds on Wi-Fi.
     NewReno,
+    /// By loss and by how long packets wait (`congestion.rs`). The default:
+    /// see docs/technical/transfer-speed.md.
+    Steady,
 }
 
 /// Transport settings for bulk data. The defaults are what ships; the
 /// environment can override them for measurements on real networks:
-/// `NECTARLINK_CONGESTION` (`cubic`, `bbr3`, `newreno`) and
+/// `NECTARLINK_CONGESTION` (`cubic`, `bbr3`, `newreno`, `steady`) and
 /// `NECTARLINK_WINDOW_MB` (the per-stream window; the connection gets twice it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransportTuning {
@@ -119,7 +120,7 @@ impl Default for TransportTuning {
         // Room for a file transfer to keep the link busy through Wi-Fi's
         // latency spikes (the QUIC defaults suit ~100 Mbit/s at 100 ms).
         TransportTuning {
-            congestion: Congestion::NewReno,
+            congestion: Congestion::Steady,
             stream_window: 16 << 20,
             connection_window: 32 << 20,
             segmentation_offload: true,
@@ -136,12 +137,23 @@ impl TransportTuning {
         )
     }
 
+    /// What makes the controller for each path of a connection.
+    pub fn controller(&self) -> Arc<dyn iroh::endpoint::ControllerFactory + Send + Sync> {
+        match self.congestion {
+            Congestion::Cubic => Arc::new(noq_proto::congestion::CubicConfig::default()),
+            Congestion::Bbr3 => Arc::new(noq_proto::congestion::Bbr3Config::default()),
+            Congestion::NewReno => Arc::new(noq_proto::congestion::NewRenoConfig::default()),
+            Congestion::Steady => Arc::new(crate::congestion::SteadyConfig),
+        }
+    }
+
     /// The defaults with the given overrides; unknown values keep the default.
     pub fn parse(congestion: Option<&str>, window_mb: Option<&str>) -> Self {
         let mut tuning = TransportTuning::default();
         match congestion.map(|c| c.trim().to_ascii_lowercase()).as_deref() {
             Some("cubic") => tuning.congestion = Congestion::Cubic,
             Some("bbr" | "bbr3") => tuning.congestion = Congestion::Bbr3,
+            Some("steady") => tuning.congestion = Congestion::Steady,
             Some("newreno" | "reno") => tuning.congestion = Congestion::NewReno,
             _ => {}
         }
@@ -1096,11 +1108,12 @@ mod tests {
     fn transport_overrides_parse_and_bad_values_keep_the_defaults() {
         let default = TransportTuning::default();
         assert_eq!(TransportTuning::parse(None, None), default);
-        assert_eq!(default.congestion, Congestion::NewReno);
+        assert_eq!(default.congestion, Congestion::Steady);
         assert_eq!(TransportTuning::parse(Some("cubic"), None).congestion, Congestion::Cubic);
         assert_eq!(TransportTuning::parse(Some(" BBR3 "), None).congestion, Congestion::Bbr3);
         assert_eq!(TransportTuning::parse(Some("bbr"), None).congestion, Congestion::Bbr3);
         assert_eq!(TransportTuning::parse(Some("newreno"), None).congestion, Congestion::NewReno);
+        assert_eq!(TransportTuning::parse(Some("steady"), None).congestion, Congestion::Steady);
         assert_eq!(TransportTuning::parse(Some("vegas"), None), default, "unknown controller");
         let small = TransportTuning::parse(None, Some("4"));
         assert_eq!((small.stream_window, small.connection_window), (4 << 20, 8 << 20));

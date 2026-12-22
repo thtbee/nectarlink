@@ -61,17 +61,6 @@ pub(super) async fn bind_endpoint(
     #[cfg(feature = "test-support")] pin_first_path: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<Endpoint> {
     let tuning = config.transport;
-    let controller: std::sync::Arc<dyn iroh::endpoint::ControllerFactory + Send + Sync> = match tuning
-        .congestion
-    {
-        crate::config::Congestion::Cubic => {
-            std::sync::Arc::new(noq_proto::congestion::CubicConfig::default())
-        }
-        crate::config::Congestion::Bbr3 => std::sync::Arc::new(noq_proto::congestion::Bbr3Config::default()),
-        crate::config::Congestion::NewReno => {
-            std::sync::Arc::new(noq_proto::congestion::NewRenoConfig::default())
-        }
-    };
     tracing::info!(
         congestion = ?tuning.congestion,
         stream_window = tuning.stream_window,
@@ -85,7 +74,7 @@ pub(super) async fn bind_endpoint(
         .stream_receive_window(VarInt::from_u32(tuning.stream_window))
         .receive_window(VarInt::from_u32(tuning.connection_window))
         .send_window(u64::from(tuning.connection_window))
-        .congestion_controller_factory(controller)
+        .congestion_controller_factory(tuning.controller())
         .enable_segmentation_offload(tuning.segmentation_offload)
         .build();
     let mut builder = Endpoint::builder(presets::Minimal)

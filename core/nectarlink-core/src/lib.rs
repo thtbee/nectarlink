@@ -17,6 +17,7 @@ pub mod clip_kind;
 mod clipboard;
 pub mod clipboard_history;
 mod config;
+mod congestion;
 mod contacts;
 pub mod continuity_camera;
 mod data_key;

@@ -403,16 +403,11 @@ async fn bench_raw_quic() {
     let size = big_size();
     let tuning = nectarlink_core::TransportTuning::from_env();
     let bind = async || {
-        let controller: Arc<dyn iroh::endpoint::ControllerFactory + Send + Sync> = match tuning.congestion {
-            nectarlink_core::Congestion::Cubic => Arc::new(noq_proto::congestion::CubicConfig::default()),
-            nectarlink_core::Congestion::Bbr3 => Arc::new(noq_proto::congestion::Bbr3Config::default()),
-            nectarlink_core::Congestion::NewReno => Arc::new(noq_proto::congestion::NewRenoConfig::default()),
-        };
         let transport = QuicTransportConfig::builder()
             .stream_receive_window(VarInt::from_u32(tuning.stream_window))
             .receive_window(VarInt::from_u32(tuning.connection_window))
             .send_window(u64::from(tuning.connection_window))
-            .congestion_controller_factory(controller)
+            .congestion_controller_factory(tuning.controller())
             .build();
         iroh::Endpoint::builder(presets::Minimal)
             .relay_mode(iroh::RelayMode::Disabled)
