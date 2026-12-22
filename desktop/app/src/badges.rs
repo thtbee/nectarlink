@@ -882,7 +882,7 @@ mod tests {
                 b.waiting.insert(device, Waiting { texts: Vec::new(), missed });
             }
         });
-        publish();
+        publish_now();
         let shown = state(|b| {
             for device in [busy, quiet] {
                 b.remembered.remove(&device);
