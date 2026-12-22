@@ -84,7 +84,7 @@ Column {
         deviceId: levels.deviceId
         toggleId: "alarm_volume"
         title: qsTranslate("HomePage", "Alarm volume")
-        iconPath: Icons.history
+        iconPath: Icons.alarm
         known: levels.has("alarm_volume")
         tolerance: 10
         phoneValue: levels.level("alarm_volume")
