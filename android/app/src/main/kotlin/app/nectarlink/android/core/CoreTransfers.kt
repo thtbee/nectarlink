@@ -279,18 +279,18 @@ internal class CoreTransfers(
      *
      * [onOpened] runs once every URI has been opened (or rejected), before
      * the transfer starts, so a short-lived caller can hold its temporary
-     * read URI grants until the file descriptors are detached.
+     * read URI grants until the file descriptors are detached. [fromApp]: another
+     * app handed them over, so the PC saves them and leaves its clipboard alone.
      */
     fun sendFiles(
         pcId: String,
         uris: List<Uri>,
-        handoff: Boolean,
+        fromApp: Boolean,
         showOfflineToast: Boolean,
         onOpened: (() -> Unit)?,
     ) {
         val sendKey = if (uris.isNotEmpty()) {
-            // A handoff of a file being sent normally is a different send.
-            pcId to (uris.map { it.toString() }.sorted() + if (handoff) listOf("handoff") else emptyList())
+            pcId to uris.map { it.toString() }.sorted()
         } else {
             null
         }
@@ -328,7 +328,7 @@ internal class CoreTransfers(
                 send(
                     pcId,
                     opened.files,
-                    handoff,
+                    fromApp,
                     holdToken = opened.holdToken,
                     showOfflineToast = showOfflineToast,
                     onSettled = sendKey?.let { key -> { inFlightFileSends.remove(key) } },
@@ -378,7 +378,7 @@ internal class CoreTransfers(
     fun send(
         pcId: String,
         files: List<FileToSend>,
-        handoff: Boolean = false,
+        fromApp: Boolean = false,
         holdToken: Long? = null,
         showOfflineToast: Boolean = false,
         onSettled: (() -> Unit)? = null,
@@ -409,21 +409,8 @@ internal class CoreTransfers(
                 val isLocalSend = host.state.value.localsendPeers.any { it.id == pcId }
                 val wasOnline = host.state.value.device(pcId)?.online == true || isLocalSend
                 try {
-                    val singleFileName = if (files.size == 1) {
-                        when (val f = files[0]) {
-                            is FileToSend.Fd -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Path -> f.name.takeIf { f.folder == null }
-                            is FileToSend.Uri -> f.name.takeIf { f.folder == null }
-                        }
-                    } else {
-                        null
-                    }
                     handedToCore = true
-                    val returnedId = if (handoff && singleFileName != null && app.nectarlink.core.isSafeHandoffDocument(singleFileName)) {
-                        node.sendHandoffFiles(pcId, files)
-                    } else {
-                        node.sendFiles(pcId, files)
-                    }
+                    val returnedId = if (fromApp) node.sendFilesFromApp(pcId, files) else node.sendFiles(pcId, files)
                     if (holdToken != null) {
                         if (isLocalSend || returnedId.startsWith("ls_")) {
                             OutgoingFiles.bindGrantHoldToTransfer(holdToken, returnedId)

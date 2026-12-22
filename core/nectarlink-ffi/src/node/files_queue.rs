@@ -24,6 +24,15 @@ impl NectarlinkNode {
         self.run(async move { Ok(node.send_handoff_files(id, files).await?) }).await
     }
 
+    /// Sends files another app on this phone handed over: the receiver saves
+    /// them, but doesn't put them on its clipboard.
+    pub async fn send_files_from_app(&self, id: String, files: Vec<FileToSend>) -> Result<String> {
+        let files = files_to_send(files)?;
+        let id = parse_id(&id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.send_files_from_app(id, files).await?) }).await
+    }
+
     /// Sends files and asks the receiver to show its share chooser on arrival.
     pub async fn send_share_files(&self, id: String, files: Vec<FileToSend>) -> Result<String> {
         let files = files_to_send(files)?;

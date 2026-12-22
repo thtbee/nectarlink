@@ -63,6 +63,12 @@ requires the user to pick where to share. The request uses the existing
 also set `open_on_arrival`. The field defaults to false. Receivers without
 chooser support save the files as usual.
 
+**From another app.** A phone starts `id` with `app_` when another app on it
+handed the files over (Android's share screen, which any app can open), so the
+phone's user may not have picked them. The receiver saves such files and
+doesn't put them on its clipboard. Receivers from before 0.1.8 treat the ID as
+any other.
+
 Receivers **MUST** reject an offer that breaks these rules with
 `BAD_MESSAGE`, and still pick their own safe names for writing (see §4). The
 whole offer is one frame (v0 §3), which limits how many files with long
