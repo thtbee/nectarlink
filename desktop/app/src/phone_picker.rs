@@ -327,7 +327,7 @@ fn list_photos(mut before: Option<(i64, String)>) {
         let mut cursor = None;
         let mut more = false;
         for _ in 0..SKIPPED_PAGES {
-            let page = match node.photo_list(device, None, before.clone(), PAGE).await {
+            let page = match photos::list(&node, device, None, before.clone(), PAGE).await {
                 Ok(page) => page,
                 Err(e) => {
                     tracing::debug!(error = %e, "can't list photos for the picker");

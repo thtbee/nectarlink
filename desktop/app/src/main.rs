@@ -39,6 +39,7 @@ mod dev_qml;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
+mod drag_files;
 mod feed;
 mod folder_sync;
 pub(crate) use nectarlink_desktop_logic::fonts;
@@ -501,6 +502,7 @@ fn main() -> ExitCode {
     // Files staged to drag out of a mirror window last time (D845).
     mirror_drag::clean_up_at(&data_dir);
     phone_files::clean_up_at(&data_dir);
+    drag_files::clean_up_at(&data_dir);
     if let Err(e) = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform)) {
         tracing::error!(error = %e, "can't start the core runtime");
         return ExitCode::FAILURE;
@@ -805,6 +807,7 @@ fn main() -> ExitCode {
     phone_picker::clean_up();
     phone_files::clean_up();
     mirror_drag::clean_up();
+    drag_files::clean_up();
     quit.at(Step::LocalApi);
     local_api::stop();
     quit.at(Step::Agents);

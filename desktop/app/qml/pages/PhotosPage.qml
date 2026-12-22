@@ -81,6 +81,27 @@ Item {
     property point bandPointer: Qt.point(0, 0)
     property var bandBase: ({})
 
+    // Dragging a photo out: it comes over first, and the drag starts once it's
+    // here, if the button is still held. Let go before, it's here for the next one.
+    property string dragId: ""
+    property bool dragHeld: false
+    readonly property bool dragWaiting: dragHeld && Photos.dragReady !== dragId
+    function dragPhoto(id) {
+        dragId = id
+        dragHeld = true
+        if (Photos.dragReady === id) Qt.callLater(dragIfHeld)
+        else Photos.prepareDrag(id)
+    }
+    function releaseDrag() { dragHeld = false }
+    // Queued, so the system's nested drag loop starts outside the pointer's
+    // delivery and a gallery refresh can't recycle the tile meanwhile (#1143).
+    // By then the button may be up.
+    function dragIfHeld() {
+        if (!dragHeld || Photos.dragReady !== dragId) return
+        dragHeld = false
+        Photos.startDrag(dragId)
+    }
+
     // In-app viewer index (-1 when closed).
     property int viewerIndex: -1
     // The photo the viewer shows: its row moves when the grid's columns change
@@ -103,6 +124,7 @@ Item {
                 page.lastClickedIndex = Photos.rowOf(page.lastClickedId)
         }
         function onMoreChanged() { grid.maybeLoadOlder() }
+        function onDragReadyChanged() { if (page.dragHeld) Qt.callLater(page.dragIfHeld) }
     }
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
     // The viewer's Delete asks once more too, for the photo it shows (#734).

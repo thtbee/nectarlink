@@ -69,7 +69,7 @@ pub(super) fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended
             let ext = first.extension().and_then(|e| e.to_str()).filter(|e| !e.is_empty()).unwrap_or("jpg");
             let dir = thumbs_dir(device);
             let kind = if viewed == ViewedAs::Shown { "shown" } else { "full" };
-            let cached = dir.join(format!("{kind}-{:016x}.{ext}", fingerprint(&item_id)));
+            let cached = dir.join(format!("{kind}-{}.{ext}", cache_key(device, &item_id)));
             let final_path =
                 if std::fs::create_dir_all(&dir).and_then(|()| move_or_copy(first, &cached)).is_ok() {
                     cached
@@ -77,6 +77,10 @@ pub(super) fn deliver(transfer_id: &str, device: DeviceId, intent: Intent, ended
                     first.clone()
                 };
             gallery_state(|g| {
+                // The Shelf asks for its own device's photos too.
+                if g.device != Some(device) {
+                    return;
+                }
                 match viewed {
                     ViewedAs::Shown => {
                         g.shown_files.insert(item_id.clone(), final_path);

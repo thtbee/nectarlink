@@ -220,15 +220,19 @@ fn copy_item_with_rotation(id: String, rotation_quarter_turns: u8) {
         copy_file_to_clipboard(&existing, false, true, turns);
         return;
     }
+    let Some(node) = core_host::node() else {
+        show_photo_error(&Error::Offline);
+        return;
+    };
     let Some(device) = gallery_state(|s| {
+        let device = s.device?;
         s.saving = true;
         s.busy_item = Some(id.clone());
-        s.device
+        Some(device)
     }) else {
         return;
     };
     gallery_changed();
-    let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         match node.fetch_photo(device, id.clone()).await {
             Ok(transfer) => asked(
@@ -408,98 +412,92 @@ pub(crate) fn sanitize_drag_filename(raw_name: &str, fallback_ext: &str) -> Stri
     if Path::new(&name).extension().is_none() { format!("{name}.{ext}") } else { name }
 }
 
-pub(super) fn stage_for_drag_in(id: &str, drag_dir: &Path) -> Option<PathBuf> {
-    if id.is_empty() {
-        return None;
-    }
-    let (device, name, is_video, full_now) = gallery_state(|s| {
-        let item = s.items.iter().find(|i| i.id == id);
-        let name = item
-            .map(|i| i.name.clone())
-            .filter(|n| !n.is_empty())
-            .unwrap_or_else(|| format!("photo-{:016x}.jpg", fingerprint(id)));
-        let is_video = id.starts_with("video:") || item.is_some_and(|i| i.duration.is_some());
-        let mut full = s.full_files.get(id).filter(|p| p.exists()).cloned();
-        if full.is_none()
-            && let Some(dev) = s.device
-        {
-            let dir = thumbs_dir(dev);
-            for ext in ["jpg", "jpeg", "png", "webp", "heic"] {
-                let candidate = dir.join(format!("full-{:016x}.{ext}", fingerprint(id)));
-                if candidate.exists() {
-                    s.full_files.insert(id.to_owned(), candidate.clone());
-                    full = Some(candidate);
-                    break;
-                }
-            }
-        }
-        (s.device, name, is_video, full)
-    });
-
-    let mut source = full_now;
-    if source.is_none() && !is_video && device.is_some() {
-        ensure_full(id.to_owned());
-        let deadline = Instant::now() + Duration::from_millis(2500);
-        while Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(25));
-            if let Some(full) = gallery_state(|s| s.full_files.get(id).filter(|p| p.exists()).cloned()) {
-                source = Some(full);
-                break;
-            }
-        }
-    }
-
-    let preview = source.is_none();
-    if preview {
-        source = gallery_state(|s| {
-            s.thumbs.get(id).filter(|p| p.exists()).cloned().or_else(|| {
-                let dev = s.device.or(device)?;
-                let path = thumb_path(dev, id);
-                path.exists().then_some(path)
-            })
-        });
-    }
-
-    let src = source?;
-    if !src.exists() {
-        return None;
-    }
-    let fallback_ext = src.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
-    let mut file_name = sanitize_drag_filename(&name, fallback_ext);
-    // The thumbnail, when the photo itself didn't come in time: named so,
-    // not as if it were the full photo.
-    if preview {
-        file_name = match file_name.rsplit_once('.') {
-            Some((stem, ext)) => format!("{stem} (preview).{ext}"),
-            None => format!("{file_name} (preview)"),
-        };
-    }
-    std::fs::create_dir_all(drag_dir).ok()?;
-    let dst = drag_dir.join(file_name);
-    if dst != src {
-        let _ = std::fs::remove_file(&dst);
-        if std::fs::hard_link(&src, &dst).is_err() {
-            std::fs::copy(&src, &dst).ok()?;
-        }
-    }
-    Some(dst)
-}
-
 /// The photo or video `id` from `device` as it came, if the gallery already
 /// brought it over (opened in the viewer, say): a mirror window's drag-out
 /// (`crate::mirror_drag`) takes it from here instead of asking again.
 pub(crate) fn cached_full(device: DeviceId, id: &str) -> Option<PathBuf> {
-    let dir = thumbs_dir(device);
-    let prefix = format!("full-{:016x}.", fingerprint(id));
-    std::fs::read_dir(&dir).ok()?.flatten().map(|e| e.path()).find(|p| {
+    let prefix = format!("full-{}.", cache_key(device, id));
+    std::fs::read_dir(thumbs_dir(device)).ok()?.flatten().map(|e| e.path()).find(|p| {
         p.is_file() && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(&prefix))
     })
 }
 
-/// Stages a gallery photo on disk under `<data_dir>/cache/photos/drag/<name>`
-/// so dragging a tile out to the Desktop or File Explorer drops the photo with
-/// its real filename. Prefers the full-resolution image (waiting up to ~2.5s
-/// if it is still arriving), falling back to the cached thumbnail.
+/// The gallery's own copy of `id` and the name it has on the phone, once the
+/// photo or video itself is here. Never its thumbnail: a small picture with
+/// the photo's name would be taken for it.
+pub(super) fn drag_source(s: &GalleryState, id: &str) -> Option<(PathBuf, String)> {
+    let path = s.full_files.get(id).filter(|p| p.exists())?.clone();
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
+    let name = s.items.iter().find(|i| i.id == id).map(|i| i.name.as_str()).unwrap_or_default();
+    let name = sanitize_drag_filename(name, ext);
+    Some((path, name))
+}
+
+/// Brings `id` over so it can be dragged onto the PC; the gallery's
+/// `drag_ready` says when it's here.
+pub fn prepare_drag(id: String) {
+    if id.is_empty() {
+        return;
+    }
+    let fetch = gallery_state(|s| {
+        let device = s.device?;
+        s.drag_wanted = Some(id.clone());
+        if drag_source(s, &id).is_some() {
+            return None;
+        }
+        if let Some(cached) = cached_full(device, &id) {
+            s.full_files.insert(id.clone(), cached);
+            return None;
+        }
+        // Pressing the tile asked for it already.
+        if s.busy_item.as_deref() == Some(id.as_str()) {
+            return None;
+        }
+        s.busy_item = Some(id.clone());
+        Some(device)
+    });
+    gallery_changed();
+    let Some(device) = fetch else { return };
+    core_host::spawn(async move {
+        if let Err(e) = bring_full(device, id).await {
+            show_photo_error(&e);
+        }
+    });
+}
+
+/// A copy of `id` with its own name for a drag to carry, when it's here.
 pub fn stage_for_drag(id: &str) -> Option<PathBuf> {
-    stage_for_drag_in(id, &photos_drag_dir())
+    let (path, name) = gallery_state(|s| drag_source(s, id))?;
+    staged(&path, &name)
+}
+
+/// The Shelf's drag of the photo `id` from `device`, called `name` on the
+/// phone: a copy to carry when it's here. Otherwise it's asked for, and
+/// the user is told to drag it again.
+pub(crate) fn stage_shelf_photo(device: DeviceId, id: &str, name: &str) -> Option<PathBuf> {
+    if let Some(path) = cached_full(device, id) {
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("jpg").to_owned();
+        return staged(&path, &sanitize_drag_filename(name, &ext));
+    }
+    let coming = state(|s| {
+        s.pending.values().any(
+            |i| matches!(i, Intent::View { device: d, item_id, to_show: false } if *d == device && item_id == id),
+        )
+    });
+    show_message(tr!("Photos", "Bringing the photo over. Drag it again in a moment."));
+    if !coming {
+        let id = id.to_owned();
+        core_host::spawn(async move {
+            if let Err(e) = bring_full(device, id).await {
+                show_photo_error(&e);
+            }
+        });
+    }
+    None
+}
+
+fn staged(path: &Path, name: &str) -> Option<PathBuf> {
+    crate::drag_files::stage(path, name)
+        .inspect_err(|error| tracing::warn!(%error, "can't get a photo ready to drag"))
+        .ok()
 }

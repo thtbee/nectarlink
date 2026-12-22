@@ -34,10 +34,6 @@ fn photos_cache_root() -> PathBuf {
     core_host::host().data_dir.join("cache").join("photos-thumbs")
 }
 
-pub(super) fn photos_drag_dir() -> PathBuf {
-    core_host::host().data_dir.join("cache").join("photos").join("drag")
-}
-
 pub(super) fn thumbs_dir(device: DeviceId) -> PathBuf {
     photos_cache_root().join(device.to_string())
 }
@@ -47,9 +43,31 @@ pub(super) fn thumbs_dir(device: DeviceId) -> PathBuf {
 const THUMBS_BUDGET: u64 = 64 << 20;
 const FULL_BUDGET: u64 = 512 << 20;
 
-/// Retention limits for cached photo thumbnails (30 days, max 500 files).
+/// Retention limits for cached photos: 30 days, and a number of files that
+/// thumbnails (small, thousands of them) and full photos each have.
 pub const MAX_PHOTO_CACHE_AGE_SECS: u64 = 30 * 86_400;
-pub const MAX_PHOTO_CACHE_FILES: usize = 500;
+const MAX_THUMB_FILES: usize = 4_000;
+const MAX_FULL_FILES: usize = 500;
+
+/// Whether a cached file is a thumbnail, not a photo opened in the viewer.
+fn is_thumb(path: &Path) -> bool {
+    path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("thumb-"))
+}
+
+/// The files of `newest_first` past what's kept of each kind.
+pub(super) fn over_the_limit(newest_first: &[PathBuf], thumbs: usize, full: usize) -> Vec<PathBuf> {
+    let (mut thumbs, mut full) = (thumbs, full);
+    newest_first
+        .iter()
+        .filter(|path| {
+            let left = if is_thumb(path) { &mut thumbs } else { &mut full };
+            let over = *left == 0;
+            *left = left.saturating_sub(1);
+            over
+        })
+        .cloned()
+        .collect()
+}
 
 fn collect_cache_files(dir: &Path, out: &mut Vec<(std::time::SystemTime, u64, PathBuf)>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -66,7 +84,7 @@ fn collect_cache_files(dir: &Path, out: &mut Vec<(std::time::SystemTime, u64, Pa
 }
 
 /// Trims the photo thumbnail and viewer cache to the 30-day age limit,
-/// 500-file cap, and per-phone byte budgets.
+/// file caps, and per-phone byte budgets.
 pub fn prune_cache() {
     let root = photos_cache_root();
     let now = std::time::SystemTime::now();
@@ -84,12 +102,11 @@ pub fn prune_cache() {
         !expired
     });
 
-    // 2. Enforce the 500-file cap across the thumbnail cache (newest first).
-    if all_files.len() > MAX_PHOTO_CACHE_FILES {
-        all_files.sort_by_key(|f| std::cmp::Reverse(f.0));
-        for (_, _, path) in all_files.drain(MAX_PHOTO_CACHE_FILES..) {
-            let _ = std::fs::remove_file(path);
-        }
+    // 2. Enforce the file caps across all phones (newest first).
+    all_files.sort_by_key(|f| std::cmp::Reverse(f.0));
+    let paths: Vec<PathBuf> = all_files.into_iter().map(|(_, _, path)| path).collect();
+    for path in over_the_limit(&paths, MAX_THUMB_FILES, MAX_FULL_FILES) {
+        let _ = std::fs::remove_file(path);
     }
 
     // 3. Enforce per-device byte budgets for thumbnails and full-res viewer files.
@@ -105,9 +122,7 @@ pub fn prune_cache() {
                 let meta = e.metadata().ok().filter(|m| m.is_file())?;
                 Some((meta.modified().ok()?, meta.len(), e.path()))
             })
-            .partition(|(_, _, path)| {
-                path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("thumb-"))
-            });
+            .partition(|(_, _, path)| is_thumb(path));
         for (files, budget) in [(&mut thumbs, THUMBS_BUDGET), (&mut full, FULL_BUDGET)] {
             files.sort_by_key(|f| std::cmp::Reverse(f.0));
             let mut kept = 0u64;
@@ -121,13 +136,13 @@ pub fn prune_cache() {
     }
 }
 
-/// Deletes all cached photo thumbnails, drag staging files, and toast previews
+/// Deletes all cached photo thumbnails, copies made for a drag, and toast previews
 /// under `data_dir` on disk (used both by [`clear_cache`] and at startup before
 /// `core_host::start` runs).
 pub fn clear_cache_at(data_dir: &Path) {
     let cache = data_dir.join("cache");
     let _ = std::fs::remove_dir_all(cache.join("photos-thumbs"));
-    let _ = std::fs::remove_dir_all(cache.join("photos").join("drag"));
+    crate::drag_files::clean_up_at(data_dir);
     if let Ok(entries) = std::fs::read_dir(cache.join("images")) {
         for entry in entries.flatten() {
             let path = entry.path();
@@ -176,16 +191,8 @@ pub(super) fn reset_gallery_for_offline(s: &mut GalleryState, device: DeviceId) 
     true
 }
 
-pub(super) fn clear_device_disk_cache_at(
-    cache_root: &Path,
-    images_dir: &Path,
-    drag_dir: Option<&Path>,
-    device: DeviceId,
-) {
+pub(super) fn clear_device_disk_cache_at(cache_root: &Path, images_dir: &Path, device: DeviceId) {
     let _ = std::fs::remove_dir_all(cache_root.join(device.to_string()));
-    if let Some(drag_dir) = drag_dir {
-        let _ = std::fs::remove_dir_all(drag_dir);
-    }
     let prefix = format!("photo-{device}-");
     if let Ok(entries) = std::fs::read_dir(images_dir) {
         for entry in entries.flatten() {
@@ -205,16 +212,13 @@ pub fn clear_device_cache(device: DeviceId) {
     }
     let cache_root = photos_cache_root();
     let images_dir = crate::notifications::images_dir();
-    let drag_dir = photos_drag_dir();
     let any_online =
         core_host::host().hub.read(|s| s.devices.iter().any(|d| matches!(d.link, LinkState::Online { .. })));
     let _ = std::thread::Builder::new().name("photos-clear-device".into()).spawn(move || {
-        clear_device_disk_cache_at(
-            &cache_root,
-            &images_dir,
-            (!any_online).then_some(drag_dir.as_path()),
-            device,
-        );
+        clear_device_disk_cache_at(&cache_root, &images_dir, device);
+        if !any_online {
+            crate::drag_files::clean_up();
+        }
         core_host::host().hub.changed(Changes::DATA_RETENTION);
     });
 }
@@ -236,12 +240,13 @@ pub fn clear_offline_devices_cache() {
     }
     let cache_root = photos_cache_root();
     let images_dir = crate::notifications::images_dir();
-    let drag_dir = photos_drag_dir();
     let _ = std::thread::Builder::new().name("photos-clear-offline".into()).spawn(move || {
-        for (idx, device) in offline.into_iter().enumerate() {
+        if !any_online {
+            crate::drag_files::clean_up();
+        }
+        for device in offline {
             crate::phone_files::clear_thumbnails(Some(device));
-            let clear_drag = (!any_online && idx == 0).then_some(drag_dir.as_path());
-            clear_device_disk_cache_at(&cache_root, &images_dir, clear_drag, device);
+            clear_device_disk_cache_at(&cache_root, &images_dir, device);
         }
         core_host::host().hub.changed(Changes::DATA_RETENTION);
     });
