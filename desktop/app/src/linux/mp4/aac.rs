@@ -33,91 +33,106 @@ unsafe extern "C" {
 }
 
 /// Encodes 16-bit signed little-endian interleaved PCM (`pcm_s16le`) into raw AAC-LC packets
-/// in-process using the FFmpeg ABI adapter (`linux_video_codec.cpp`).
+/// in-process using the FFmpeg ABI adapter (`linux_video_codec.cpp`). Reads it
+/// a second or so at a time: an hour of it is 700 MB.
 #[cfg(linux_ffmpeg_video)]
-pub(super) fn encode_pcm_to_aac(rate: u32, channels: u8, pcm_s16le: &[u8]) -> Option<EncodedAacTrack> {
+pub(super) fn encode_pcm_to_aac(
+    rate: u32,
+    channels: u8,
+    mut pcm: impl std::io::Read,
+) -> Option<EncodedAacTrack> {
+    // Whole AAC frames, so the encoder keeps nothing over from one to the next.
+    const FRAMES_AT_ONCE: usize = 48 * 1024;
     let ch = channels.clamp(1, 2) as usize;
-    let total_pcm_frames = pcm_s16le.len() / (ch * 2);
-    if total_pcm_frames == 0 || rate == 0 {
+    if rate == 0 {
         return None;
     }
-    let samples: Vec<i16> = pcm_s16le
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .copied()
-        .take(total_pcm_frames * ch)
-        .map(i16::from_le_bytes)
-        .collect();
 
-    unsafe {
-        let mut error = [0 as std::ffi::c_char; 256];
-        let enc = nectarlink_video_aac_encoder_create(
-            rate as std::ffi::c_int,
-            ch as std::ffi::c_int,
-            error.as_mut_ptr(),
-            error.len(),
-        );
-        if enc.is_null() {
-            return None;
+    struct Encoder(*mut std::ffi::c_void);
+    impl Drop for Encoder {
+        fn drop(&mut self) {
+            // SAFETY: made by `create` and destroyed once, here.
+            unsafe { nectarlink_video_aac_encoder_destroy(self.0) };
         }
-        struct Guard(*mut std::ffi::c_void);
-        impl Drop for Guard {
-            fn drop(&mut self) {
-                unsafe { nectarlink_video_aac_encoder_destroy(self.0) };
+    }
+    let mut error = [0 as std::ffi::c_char; 256];
+    // SAFETY: plain values and a buffer of its stated length.
+    let encoder = Encoder(unsafe {
+        nectarlink_video_aac_encoder_create(rate as _, ch as _, error.as_mut_ptr(), error.len())
+    });
+    // Dropping it then is fine: `destroy` takes null.
+    if encoder.0.is_null() {
+        return None;
+    }
+
+    let (mut frame_sizes, mut payload) = (Vec::new(), Vec::new());
+    let mut bytes = vec![0u8; FRAMES_AT_ONCE * ch * 2];
+    loop {
+        // A full block, or what's left at the end.
+        let mut filled = 0;
+        while filled < bytes.len() {
+            match pcm.read(&mut bytes[filled..]) {
+                Ok(0) => break,
+                Ok(n) => filled += n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(_) => return None,
             }
         }
-        let guard = Guard(enc);
-        if nectarlink_video_aac_encoder_send(
-            guard.0,
-            samples.as_ptr(),
-            total_pcm_frames,
-            error.as_mut_ptr(),
-            error.len(),
-        ) < 0
-            || nectarlink_video_aac_encoder_send(
-                guard.0,
-                std::ptr::null(),
-                0,
-                error.as_mut_ptr(),
-                error.len(),
-            ) < 0
+        let samples: Vec<i16> =
+            bytes[..filled].as_chunks::<2>().0.iter().copied().map(i16::from_le_bytes).collect();
+        let frames = samples.len() / ch;
+        // No frames: that was the end, and the encoder gives what it holds.
+        let data = if frames == 0 { std::ptr::null() } else { samples.as_ptr() };
+        // SAFETY: `data` holds `frames` frames of `ch` samples, or is null for none.
+        if unsafe {
+            nectarlink_video_aac_encoder_send(encoder.0, data, frames, error.as_mut_ptr(), error.len())
+        } < 0
         {
             return None;
         }
-
-        let mut frame_sizes = Vec::new();
-        let mut payload = Vec::new();
         loop {
-            let mut ptr: *const u8 = std::ptr::null();
-            let mut len = 0usize;
-            let status = nectarlink_video_aac_encoder_receive(
-                guard.0,
-                &mut ptr,
-                &mut len,
-                error.as_mut_ptr(),
-                error.len(),
-            );
+            let mut packet: *const u8 = std::ptr::null();
+            let mut length = 0usize;
+            // SAFETY: the encoder is alive and the out parameters are live locals.
+            let status = unsafe {
+                nectarlink_video_aac_encoder_receive(
+                    encoder.0,
+                    &mut packet,
+                    &mut length,
+                    error.as_mut_ptr(),
+                    error.len(),
+                )
+            };
             if status < 0 {
                 return None;
             }
             if status == 0 {
                 break;
             }
-            if !ptr.is_null() && len > 0 {
-                frame_sizes.push(len as u32);
-                payload.extend_from_slice(std::slice::from_raw_parts(ptr, len));
+            if !packet.is_null() && length > 0 {
+                frame_sizes.push(length as u32);
+                // SAFETY: the packet stays valid until the next call on the encoder.
+                payload.extend_from_slice(unsafe { std::slice::from_raw_parts(packet, length) });
             }
         }
-        if frame_sizes.is_empty() || payload.is_empty() {
-            return None;
+        if frames == 0 {
+            break;
         }
-        Some(EncodedAacTrack { sample_rate: rate, channels: ch as u8, frame_sizes, payload })
     }
+    (!payload.is_empty()).then_some(EncodedAacTrack {
+        sample_rate: rate,
+        channels: ch as u8,
+        frame_sizes,
+        payload,
+    })
 }
 
 #[cfg(not(linux_ffmpeg_video))]
-pub(super) fn encode_pcm_to_aac(_rate: u32, _channels: u8, _pcm_s16le: &[u8]) -> Option<EncodedAacTrack> {
+pub(super) fn encode_pcm_to_aac(
+    _rate: u32,
+    _channels: u8,
+    _pcm: impl std::io::Read,
+) -> Option<EncodedAacTrack> {
     None
 }
 

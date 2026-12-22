@@ -24,6 +24,29 @@ fn mp4_full_box(fourcc: &[u8; 4], version: u8, flags: u32, body: &[u8]) -> Vec<u
     out
 }
 
+/// How long each frame shows, in ticks. Each ends where the next one's own
+/// time falls, counted from the start: rounding every length by itself let the
+/// picture run ahead of the sound, a second in an hour.
+pub(super) fn sample_deltas(frames: &[RecordedFrame], fps: u32) -> Vec<u32> {
+    let Some(first) = frames.first() else { return Vec::new() };
+    let ticks = |frame: &RecordedFrame| {
+        frame.pts_100ns.saturating_sub(first.pts_100ns) * u64::from(TIMESCALE) / 10_000_000
+    };
+    let mut shown_until = 0u64;
+    let mut deltas: Vec<u32> = frames
+        .iter()
+        .skip(1)
+        .map(|next| {
+            // At least one tick, taken back from the frames after it.
+            let delta = ticks(next).saturating_sub(shown_until).max(1);
+            shown_until += delta;
+            u32::try_from(delta).unwrap_or(u32::MAX)
+        })
+        .collect();
+    deltas.push((TIMESCALE / fps.max(1)).max(1));
+    deltas
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn write_mp4_container(
     path: &Path,
@@ -36,21 +59,12 @@ pub(super) fn write_mp4_container(
     frames: &[RecordedFrame],
     audio_track: Option<&EncodedAacTrack>,
 ) -> Result<(), String> {
-    let default_delta = (TIMESCALE / fps.max(1)).max(1);
     let mut sample_sizes = Vec::with_capacity(frames.len());
-    let mut sample_deltas = Vec::with_capacity(frames.len());
+    let sample_deltas = sample_deltas(frames, fps);
     let mut sync_samples = Vec::new();
 
     for (idx, frame) in frames.iter().enumerate() {
         sample_sizes.push(frame.size);
-
-        let delta = if let Some(next) = frames.get(idx + 1) {
-            let diff_100ns = next.pts_100ns.saturating_sub(frame.pts_100ns);
-            ((diff_100ns * u64::from(TIMESCALE)) / 10_000_000).max(1) as u32
-        } else {
-            default_delta
-        };
-        sample_deltas.push(delta);
 
         if frame.keyframe {
             sync_samples.push((idx + 1) as u32);
