@@ -381,7 +381,6 @@
     <string name="action_stop_reconnecting">إيقاف إعادة الاتصال</string>
     <string name="action_reconnect">إعادة الاتصال</string>
     <string name="wake_waking">جارٍ إيقاظ %1$s…</string>
-    <string name="wake_timeout_title">\u200F%1$s لم يستيقظ بعد</string>
     <string name="wake_timeout_text">تحقق مما يلي:\n• تفعيل Wake-on-LAN في BIOS/UEFI وفي إعدادات محوّل الشبكة في Windows (إدارة الطاقة وWake on Magic Packet).\n• اتصال %1$s عبر Ethernet إذا كان قد أُوقف تشغيله (نادرًا ما يعمل الإيقاظ عبر Wi-Fi بعد إيقاف التشغيل).\n• وجود هذا الهاتف على الشبكة نفسها التي يتصل بها %1$s.</string>
     <string name="wake_not_ready">اتصل بـ %1$s مرة واحدة ليتعرّف هذا الهاتف على عنوانه في الشبكة.</string>
     <string name="wake_send_failed">تعذّر إرسال حزمة الإيقاظ إلى %1$s. تأكد من تشغيل Wi-Fi ومن أن VPN لا يحظر حركة البيانات المحلية.</string>

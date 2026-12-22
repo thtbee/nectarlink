@@ -64,8 +64,13 @@ internal fun OfflineWakeBanner(device: Device, onWake: () -> Unit) {
                 }
                 device.wakeState == WakeState.TimedOut -> {
                     Text(
-                        stringResource(R.string.wake_timeout_title, device.name),
+                        stringResource(R.string.wake_not_connected_title, device.name),
                         style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.wake_sign_in_text),
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(

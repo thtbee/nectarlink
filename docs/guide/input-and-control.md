@@ -229,6 +229,7 @@ The alerts come while NectarLink runs on the phone. To turn off their sound only
   - On the local network, your phone sends Wake-on-LAN UDP packets to every MAC and broadcast address stored for your PC during prior connections.
   - If you have another NectarLink device online on your home LAN while you are on mobile data (**Connect over mobile data**), NectarLink can also relay the wake request through your online home device.
   - Check **Settings › Lock, unlock and wake › Wake from your phone** on your PC to verify whether your Windows network adapter has Wake on LAN enabled in Device Manager.
+  - A PC that was shut down starts at its sign-in screen. NectarLink runs in your account, so the phone can connect only once you've signed in on the PC, with its password or PIN: nothing of NectarLink runs before that, and unlocking with the phone doesn't work for the first sign-in after a restart. The phone can't tell a PC waiting there from one that's off, so after about a minute it says the PC may be waiting for sign-in and lists what to check if it didn't wake.
 
 #### Unlock the PC with the phone (Windows)
 

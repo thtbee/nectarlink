@@ -482,8 +482,14 @@ private fun WakeTimedOut(device: Device, colors: HeroColors) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            stringResource(R.string.wake_timeout_title, device.name),
+            stringResource(R.string.wake_not_connected_title, device.name),
             style = MaterialTheme.typography.titleSmall,
+            color = colors.ink,
+        )
+        // Nothing on the PC answers before the first sign-in, so this can only be a "may" (#1291).
+        Text(
+            stringResource(R.string.wake_sign_in_text),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.ink,
         )
         Text(

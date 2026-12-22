@@ -385,7 +385,6 @@
     <string name="action_stop_reconnecting">Przerwij ponowne łączenie</string>
     <string name="action_reconnect">Połącz ponownie</string>
     <string name="wake_waking">Wybudzanie %1$s…</string>
-    <string name="wake_timeout_title">%1$s jeszcze się nie wybudził</string>
     <string name="wake_timeout_text">Sprawdź, czy:\n• Funkcja Wake-on-LAN jest włączona w BIOS/UEFI oraz w ustawieniach karty sieciowej w systemie Windows (Zarządzanie energią i Wake on Magic Packet).\n• %1$s ma połączenie przez Ethernet, jeśli był wyłączony (wybudzanie przez Wi-Fi rzadko działa po wyłączeniu).\n• Ten telefon jest w tej samej sieci co %1$s.</string>
     <string name="wake_not_ready">Połącz się raz z %1$s, aby telefon zapamiętał adres sieciowy komputera.</string>
     <string name="wake_send_failed">Nie udało się wysłać pakietu wybudzania do %1$s. Sprawdź, czy Wi-Fi jest włączone i czy VPN nie blokuje ruchu lokalnego.</string>

@@ -375,7 +375,6 @@
     <string name="action_stop_reconnecting">停止自動重新連線</string>
     <string name="action_reconnect">重新連線</string>
     <string name="wake_waking">正在喚醒 %1$s…</string>
-    <string name="wake_timeout_title">%1$s 尚未喚醒</string>
     <string name="wake_timeout_text">請檢查：\n• 已在 BIOS/UEFI 和 Windows 的網路卡設定中啟用網路喚醒（電源管理與「魔術封包喚醒」）。\n• 若 %1$s 是關機狀態，請使用有線網路（關機狀態下 Wi-Fi 喚醒通常無效）。\n• 本手機與 %1$s 處於同一網路。</string>
     <string name="wake_not_ready">請先連線一次 %1$s，讓本手機取得它的網路位址。</string>
     <string name="wake_send_failed">無法向 %1$s 傳送喚醒封包。請檢查 Wi-Fi 是否已開啟，且沒有 VPN 攔截區域網路流量。</string>

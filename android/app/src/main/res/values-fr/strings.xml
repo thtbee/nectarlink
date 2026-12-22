@@ -374,7 +374,6 @@
     <string name="action_stop_reconnecting">Arrêter la reconnexion</string>
     <string name="action_reconnect">Reconnecter</string>
     <string name="wake_waking">Réveil de %1$s…</string>
-    <string name="wake_timeout_title">%1$s ne s\'est pas encore réveillé</string>
     <string name="wake_timeout_text">Vérifiez que :\n• Wake-on-LAN est activé dans le BIOS/UEFI et dans les paramètres de la carte réseau sous Windows (Gestion de l\'alimentation et Wake on Magic Packet).\n• %1$s est branché en Ethernet s\'il était éteint (le réveil en Wi-Fi fonctionne rarement après un arrêt).\n• Ce téléphone est sur le même réseau que %1$s.</string>
     <string name="wake_not_ready">Connectez-vous une fois à %1$s pour que ce téléphone apprenne son adresse réseau.</string>
     <string name="wake_send_failed">Impossible d\'envoyer le paquet de réveil à %1$s. Vérifiez que le Wi-Fi est activé et qu\'aucun VPN ne bloque le trafic local.</string>
