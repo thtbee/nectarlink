@@ -115,6 +115,7 @@ mod quit;
 pub(crate) use nectarlink_desktop_logic::quit_watchdog;
 mod recordings;
 mod remote;
+mod replaced;
 mod report_requests;
 mod ring_sound;
 pub(crate) use nectarlink_desktop_logic::search;
@@ -784,6 +785,9 @@ fn main() -> ExitCode {
     // The Settings page's last changes are on disk before what follows them stops.
     if !settings::flush(Duration::from_secs(2)) {
         tracing::warn!("settings changes weren't all saved before quitting");
+    }
+    if let Some(host) = core_host::try_host() {
+        notification_store::flush(&host.data_dir);
     }
     quit.at(Step::Decoders);
     mirror::stop_decoders();

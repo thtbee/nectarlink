@@ -1129,6 +1129,14 @@ impl qobject::Preferences {
             self.as_mut().set_rail_devices(rail);
             self.as_mut().save();
         }
+        // The phone beside this PC was paired again: its handler saves it.
+        let beside = String::from(self.phone_beside());
+        if let Ok(old) = beside.parse::<nectarlink_core::DeviceId>()
+            && let Some(replaced) = core_host::node().and_then(|node| node.replaced_devices().ok())
+            && let Some((_, new)) = replaced.into_iter().find(|(from, _)| *from == old)
+        {
+            self.as_mut().set_phone_beside(QString::from(&new.to_string()));
+        }
         // So did a synced folder's phone.
         let rules = QString::from(
             &serde_json::to_string(&crate::settings::folder_sync_rules()).unwrap_or_else(|_| "[]".into()),

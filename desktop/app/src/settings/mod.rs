@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 mod clipboard;
 mod model;
+mod moved;
 mod persistence;
 mod runtime;
 mod store;
@@ -21,6 +22,7 @@ mod types;
 
 pub use clipboard::*;
 pub use model::*;
+pub use moved::*;
 pub(crate) use persistence::*;
 pub use runtime::*;
 pub use store::*;

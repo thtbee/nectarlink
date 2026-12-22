@@ -286,6 +286,17 @@ pub(super) fn cleanup_peers_in_tx(
             conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(&row.id)])?;
             conn.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(&row.id)])?;
             conn.execute("DELETE FROM peers WHERE id = ?1", [row.id.as_bytes().as_slice()])?;
+            // What the app keeps for the device is still under its old identity.
+            conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(&winner_id)])?;
+            conn.execute(
+                "UPDATE meta SET value = ?1 WHERE value = ?2 AND key GLOB 'replaced_by:*'",
+                params![&winner_str, &stale_str],
+            )?;
+            conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![replaced_by_key(&row.id), &winner_str],
+            )?;
         }
     }
 

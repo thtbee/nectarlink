@@ -12,6 +12,12 @@ pub(super) fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
 }
 
+/// The identity a device has since it was paired again after a reinstall, by
+/// the one it had before ([`Store::replaced_devices`]).
+pub(super) fn replaced_by_key(old: &DeviceId) -> String {
+    format!("replaced_by:{old}")
+}
+
 /// PC side: this PC's own beacon secret.
 const OWN_BEACON_KEY: &str = "beacon_key";
 
@@ -248,6 +254,24 @@ impl Store {
             )?;
             self.toggle_cache().remove(id);
             Ok(())
+        })
+    }
+
+    /// Devices that were paired again under a new identity: the old one and
+    /// the one each has now. Kept, so an app that stopped halfway through
+    /// moving what it keeps for one can go on at its next start.
+    pub fn replaced_devices(&self) -> Result<Vec<(DeviceId, DeviceId)>> {
+        self.with(|c| {
+            let mut stmt = c.prepare("SELECT key, value FROM meta WHERE key GLOB 'replaced_by:*'")?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows
+                .iter()
+                .filter_map(|(key, now)| {
+                    Some((key.strip_prefix("replaced_by:")?.parse().ok()?, now.parse().ok()?))
+                })
+                .collect())
         })
     }
 
