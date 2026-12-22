@@ -105,18 +105,15 @@ impl Node {
     }
 
     /// Tests only (`test-support`): unpins connections that were kept on their
-    /// initial path and advertises this endpoint's bound loopback port as a
-    /// fresh direct address so iroh starts a new NAT-traversal round right away
-    /// (bypassing iroh's 5 s / 60 s re-holepunch intervals if the initial round
-    /// already closed the direct path while pinned).
+    /// initial path. The direct path often opened while pinned, and was closed
+    /// for it; iroh tries again only a minute later, or as soon as there's an
+    /// address it didn't have. So this gives it one, where nothing listens: this
+    /// endpoint's own, 127.0.0.1 with its port, has been known from the start.
     #[cfg(feature = "test-support")]
     pub async fn unpin_first_path(&self) {
         if let Some(pinned) = &self.shared.pin_first_path {
             pinned.store(false, std::sync::atomic::Ordering::Relaxed);
-            if let Some(port) = self.shared.bound_v4_port() {
-                self.shared.endpoint.add_external_addr(SocketAddr::from(([127, 0, 0, 1], port))).await;
-            }
-            self.shared.endpoint.network_change().await;
+            self.shared.endpoint.add_external_addr(SocketAddr::from(([127, 0, 0, 1], 9))).await;
         }
     }
 

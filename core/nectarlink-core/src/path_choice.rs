@@ -5,10 +5,12 @@
 //! cable's: its tunnel goes through adb, and two devices on one Wi-Fi find each other's
 //! address there within seconds of connecting. With "USB only" on, that moved every
 //! session off the cable. So the cable's tunnel comes first while the switch is on; in
-//! every other case this chooses exactly as iroh does.
+//! every other case this chooses exactly as iroh does, but for Bluetooth: it carries only
+//! light messages, so any other direct path is better, however slow it starts. A path that
+//! isn't chosen is closed, and iroh tries again only a minute later.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -34,33 +36,52 @@ enum Kind {
     /// The tunnel through a USB cable, while nothing else is wanted.
     Cable,
     Direct,
+    /// The tunnel over Bluetooth.
+    Bluetooth,
     Relay,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct PathChoice {
     pub(crate) usb_only: Arc<AtomicBool>,
-    /// The local ports of the tunnels; one over Bluetooth is closed while only the cable is wanted.
+    /// The local ports of the tunnels, over a cable or Bluetooth.
     pub(crate) tunnels: Arc<Mutex<HashMap<u16, DeviceId>>>,
+    /// The ones of them over Bluetooth.
+    pub(crate) bluetooth: Arc<Mutex<HashSet<u16>>>,
 }
 
 impl PathChoice {
     pub(crate) fn new(usb_only: bool) -> Self {
-        Self { usb_only: Arc::new(AtomicBool::new(usb_only)), tunnels: Arc::default() }
+        Self {
+            usb_only: Arc::new(AtomicBool::new(usb_only)),
+            tunnels: Arc::default(),
+            bluetooth: Arc::default(),
+        }
     }
 
-    fn is_tunnel(&self, path: &FourTuple) -> bool {
+    /// The kind of `path` when it's a tunnel with a place of its own, `None` for any other.
+    fn tunnel(&self, path: &FourTuple) -> Option<Kind> {
         // A tunnel's near end is on this device.
-        matches!(path, FourTuple::Ip { remote, .. } if remote.ip().to_canonical().is_loopback()
-            && self.tunnels.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&remote.port()))
+        let FourTuple::Ip { remote, .. } = path else { return None };
+        if !remote.ip().to_canonical().is_loopback()
+            || !self.tunnels.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&remote.port())
+        {
+            return None;
+        }
+        if self.bluetooth.lock().unwrap_or_else(|e| e.into_inner()).contains(&remote.port()) {
+            return Some(Kind::Bluetooth);
+        }
+        self.usb_only.load(Ordering::Relaxed).then_some(Kind::Cable)
     }
 }
 
-/// `on_cable`: the path is a cable's tunnel and nothing else is wanted.
-fn rank(path: &FourTuple, rtt: Duration, on_cable: bool) -> Rank {
+/// `tunnel`: see [`PathChoice::tunnel`].
+fn rank(path: &FourTuple, rtt: Duration, tunnel: Option<Kind>) -> Rank {
     let rtt = rtt.as_nanos() as i128;
+    if let Some(kind) = tunnel {
+        return (kind, rtt);
+    }
     match path {
-        _ if on_cable => (Kind::Cable, rtt),
         FourTuple::Ip { remote, .. } if remote.is_ipv6() => {
             (Kind::Direct, rtt - IPV6_ADVANTAGE.as_nanos() as i128)
         }
@@ -77,14 +98,12 @@ fn moves(current: Option<Rank>, best: Rank) -> bool {
 
 impl PathSelector for PathChoice {
     fn select(&self, ctx: &PathSelectionContext<'_>) -> PathSelection {
-        let usb_only = self.usb_only.load(Ordering::Relaxed);
         let mut best = None;
         let mut current: Option<Rank> = None;
         for path in ctx.paths() {
             // Closed just now.
             let Some(stats) = path.stats() else { continue };
-            let on_cable = usb_only && self.is_tunnel(path.network_path());
-            let rank = rank(path.network_path(), stats.rtt, on_cable);
+            let rank = rank(path.network_path(), stats.rtt, self.tunnel(path.network_path()));
             if Some(path.network_path()) == ctx.current() && current.is_none_or(|c| rank < c) {
                 current = Some(rank);
             }
@@ -116,26 +135,41 @@ mod tests {
         let ms = Duration::from_millis;
         let (cable, wifi) = (ip("127.0.0.1:4000"), ip("192.168.1.5:4000"));
         // Usually: the shorter round trip.
-        let (slow, fast) = (rank(&cable, ms(20), false), rank(&wifi, ms(2), false));
+        let (slow, fast) = (rank(&cable, ms(20), None), rank(&wifi, ms(2), None));
         assert!(fast < slow && moves(Some(slow), fast));
         // USB only: the cable, however slow, and it's never left for Wi-Fi.
-        let (cable, wifi) = (rank(&cable, ms(20), true), rank(&wifi, ms(2), false));
+        let (cable, wifi) = (rank(&cable, ms(20), Some(Kind::Cable)), rank(&wifi, ms(2), None));
         assert!(cable < wifi && moves(Some(wifi), cable));
     }
 
     #[test]
-    fn only_a_tunnels_own_port_is_the_cable() {
+    fn any_direct_path_is_better_than_bluetooth_and_bluetooth_better_than_a_relay() {
+        let ms = Duration::from_millis;
+        let bluetooth = rank(&ip("127.0.0.1:4000"), ms(30), Some(Kind::Bluetooth));
+        let wifi = rank(&ip("192.168.1.5:4000"), ms(300), None);
+        assert!(wifi < bluetooth && moves(Some(bluetooth), wifi));
+        assert!(bluetooth < (Kind::Relay, 0));
+    }
+
+    #[test]
+    fn only_a_tunnels_own_port_is_one() {
         let choice = PathChoice::new(true);
-        choice.tunnels.lock().unwrap().insert(4000, DeviceId([7; 32]));
-        assert!(choice.is_tunnel(&ip("127.0.0.1:4000")) && choice.is_tunnel(&ip("[::ffff:127.0.0.1]:4000")));
-        assert!(!choice.is_tunnel(&ip("127.0.0.1:4001")) && !choice.is_tunnel(&ip("192.168.1.5:4000")));
+        choice.tunnels.lock().unwrap().extend([(4000, DeviceId([7; 32])), (4002, DeviceId([8; 32]))]);
+        choice.bluetooth.lock().unwrap().insert(4002);
+        let kind = |addr: &str| choice.tunnel(&ip(addr));
+        assert_eq!(kind("127.0.0.1:4000"), Some(Kind::Cable));
+        assert_eq!(kind("[::ffff:127.0.0.1]:4000"), Some(Kind::Cable));
+        assert_eq!(kind("127.0.0.1:4002"), Some(Kind::Bluetooth));
+        assert_eq!((kind("127.0.0.1:4001"), kind("192.168.1.5:4000")), (None, None));
+        choice.usb_only.store(false, Ordering::Relaxed);
+        assert_eq!((kind("127.0.0.1:4000"), kind("127.0.0.1:4002")), (None, Some(Kind::Bluetooth)));
     }
 
     #[test]
     fn paths_of_one_kind_need_a_clear_gain_and_a_relay_is_the_last_choice() {
         let ms = Duration::from_millis;
-        let v4 = |rtt| rank(&ip("192.168.1.5:4000"), ms(rtt), false);
-        let v6 = |rtt| rank(&ip("[fd00::5]:4000"), ms(rtt), false);
+        let v4 = |rtt| rank(&ip("192.168.1.5:4000"), ms(rtt), None);
+        let v6 = |rtt| rank(&ip("[fd00::5]:4000"), ms(rtt), None);
         assert!(v6(12) < v4(10), "IPv6 wins unless it's clearly slower");
         assert!(!moves(Some(v4(10)), v4(6)));
         assert!(moves(Some(v4(10)), v4(5)));

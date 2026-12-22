@@ -228,7 +228,7 @@ impl Node {
             usb_bridge_ports: path_choice.tunnels,
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
-            bt_bridge_ports: Arc::new(Mutex::new(std::collections::HashSet::new())),
+            bt_bridge_ports: path_choice.bluetooth,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
             wireless_adb_serials: Mutex::new(HashMap::new()),

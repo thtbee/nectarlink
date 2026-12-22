@@ -212,6 +212,43 @@ async fn a_bluetooth_link_carries_light_messages_only() {
     phone.node.shutdown().await;
 }
 
+/// A direct path takes over from Bluetooth although it isn't faster: Bluetooth carries only
+/// light messages, and a Wi-Fi that was asleep answers slowly at first. A path that isn't
+/// taken is closed, and the next one is tried a minute later.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_leaves_bluetooth_for_a_direct_path_that_is_no_faster() {
+    use nectarlink_core::ConnectionPath;
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = start_usb_device("Pixel", DeviceKind::Phone, None, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let (TestDevice { node: pc_node, dir: pc_dir, .. }, TestDevice { node: phone_node, dir: phone_dir, .. }) =
+        (pc, phone);
+    pc_node.shutdown().await;
+    phone_node.shutdown().await;
+    drop((pc_node, phone_node));
+    for dir in [&pc_dir, &phone_dir] {
+        let db = rusqlite::Connection::open(dir.path().join("nectarlink.db")).unwrap();
+        db.execute("UPDATE peers SET last_addrs = ''", []).unwrap();
+    }
+
+    // Both know no address, so only the Bluetooth link brings them together. On one
+    // computer it's as fast as the direct path.
+    let pc = start_usb_device_in(pc_dir, "Desktop", DeviceKind::Desktop, None, &[]).await;
+    let phone = start_usb_device_in(phone_dir, "Pixel", DeviceKind::Phone, None, &[]).await;
+    let port = phone.node.start_bluetooth_listener().expect("the Bluetooth listener is up");
+    let link = SocketAddr::from(([127, 0, 0, 1], port));
+    with_timeout("connect over Bluetooth", pc.node.connect_bluetooth(link)).await.expect("connected");
+    for dev in [&pc, &phone] {
+        until("the session on the direct path", || {
+            let devices = dev.node.paired_devices().unwrap();
+            matches!(devices[0].link, LinkState::Online { path: ConnectionPath::Lan, .. })
+        })
+        .await;
+    }
+    with_timeout("ring", pc.node.ring(phone_id, true)).await.expect("ring works");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn link_state_follows_path_migration_without_waiting_for_heartbeat() {
     use nectarlink_core::ConnectionPath;
