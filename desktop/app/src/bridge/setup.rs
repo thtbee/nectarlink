@@ -127,7 +127,7 @@ impl cxx_qt::Initialize for qobject::Setup {
         self.as_mut().set_reduce_motion(crate::platform::reduce_motion());
         self.as_mut().set_phase(QString::from("welcome"));
         self.as_mut().set_icon_url(QString::from(&setup::icon_url(192)));
-        self.as_mut().set_qr_url(QString::from(&setup::android_qr("#2C1600", "#FFFFFF")));
+        self.as_mut().set_qr_url(QString::from(&setup::android_qr([0x2C, 0x16, 0x00], [0xFF; 3])));
         match mode() {
             Some(Mode::Remove { installed }) => {
                 *INSTALLED_DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(installed.clone());

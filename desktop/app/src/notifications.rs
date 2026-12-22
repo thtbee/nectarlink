@@ -402,7 +402,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
     items
         .into_iter()
         .filter_map(|n| {
-            let Some(image) = n.image.as_ref() else {
+            let Some(image) = n.image.as_ref().filter(|i| crate::icons::is_picture(i)) else {
                 return Some(((device, n.key.clone()), None));
             };
             // Named after the notification and the picture: an update with a

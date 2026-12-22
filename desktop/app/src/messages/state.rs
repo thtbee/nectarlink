@@ -71,7 +71,8 @@ pub(super) struct State {
     pub(super) more: bool,
     pub(super) loading_older: bool,
     pub(super) sending: bool,
-    /// Pictures fetched, by part ID.
+    /// Pictures fetched, by part ID; an empty path for one that came but
+    /// isn't a picture the app shows.
     pub(super) pictures: HashMap<String, PathBuf>,
     /// Contact/conversation photos saved, by thread ID.
     pub(super) photos: HashMap<String, PathBuf>,

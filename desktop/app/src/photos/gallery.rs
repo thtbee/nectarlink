@@ -200,7 +200,7 @@ pub(super) fn full_url_of(s: &GalleryState, id: &str) -> String {
         .get(id)
         .filter(|p| p.exists())
         .or_else(|| s.full_files.get(id).filter(|p| p.exists()))
-        .map(|p| crate::icons::file_url(p))
+        .map(|p| crate::icons::photo_url(p))
         .unwrap_or_default()
 }
 

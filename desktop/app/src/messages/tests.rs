@@ -15,6 +15,22 @@ fn text(id: &str, body: &str, date: i64, outgoing: bool, status: Option<&str>) -
 }
 
 #[test]
+fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
+    let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
+    let message = super::SmsMessage {
+        parts: vec![part("shown"), part("loading"), part("odd")],
+        ..text("1", "", 1, false, None)
+    };
+    let pictures = std::collections::HashMap::from([
+        ("shown".to_owned(), std::path::PathBuf::from("C:/cache/sms-part-1.jpg")),
+        ("odd".to_owned(), std::path::PathBuf::new()),
+    ]);
+    let json = super::json::message_json(&message, &pictures, None);
+    assert_eq!(json["images"], serde_json::json!(["file:///C:/cache/sms-part-1.jpg", ""]));
+    assert_eq!(json["attachments"], 1);
+}
+
+#[test]
 fn a_text_sent_from_here_stays_until_the_phone_lists_it() {
     let shown = vec![
         text("local:1000:1", "on my way", 1_000, true, Some("sent")),

@@ -18,8 +18,8 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Nectarlink</DisplayName>
-    <PublisherDisplayName>The Nectarlink contributors</PublisherDisplayName>
+    <DisplayName>NectarLink</DisplayName>
+    <PublisherDisplayName>The NectarLink contributors</PublisherDisplayName>
     <Logo>Assets\Square150x150Logo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
   </Properties>
@@ -43,14 +43,14 @@
            sheet and File Explorer's menu. -->
       <uap:VisualElements
         AppListEntry="none"
-        DisplayName="Nectarlink"
+        DisplayName="NectarLink"
         Description="Your phone, on your PC"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
         BackgroundColor="transparent" />
       <Extensions>
         <uap:Extension Category="windows.shareTarget">
-          <uap:ShareTarget Description="Send to your phone with Nectarlink">
+          <uap:ShareTarget Description="Send to your phone with NectarLink">
             <uap:SupportedFileTypes>
               <uap:SupportsAnyFileType />
             </uap:SupportedFileTypes>
@@ -78,7 +78,7 @@
         </desktop4:Extension>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:SurrogateServer DisplayName="Nectarlink">
+            <com:SurrogateServer DisplayName="NectarLink">
               <com:Class Id="728FB82F-EBAF-4A6F-B8E2-64008ED454BF" Path="nectarlink_shellmenu.dll" ThreadingModel="STA" />
             </com:SurrogateServer>
           </com:ComServer>

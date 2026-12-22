@@ -64,6 +64,8 @@ pub(super) fn hidden_powershell(script: &str) -> std::process::Command {
         .map(|windows| windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
         .unwrap_or_else(|| "powershell.exe".into());
     let mut cmd = std::process::Command::new(exe);
+    // Not in this app's folder: setup can't put a new one in place of a folder something runs in.
+    cmd.current_dir(std::env::temp_dir());
     cmd.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand"])
         .arg(data_encoding::BASE64.encode(&encoded))
         .stdin(std::process::Stdio::null())

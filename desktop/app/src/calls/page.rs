@@ -432,7 +432,7 @@ fn save_log_photos(device: DeviceId, entries: &[CallLogEntry]) -> HashMap<String
     entries
         .iter()
         .filter_map(|e| {
-            let photo = e.photo.as_ref()?;
+            let photo = e.photo.as_ref().filter(|p| crate::icons::is_picture(p))?;
             let path = dir.join(format!(
                 "call-log-{:016x}.jpg",
                 crate::photos::fingerprint(&format!("{device} {}", e.id))
@@ -454,7 +454,7 @@ fn save_contact_photos(device: DeviceId, contacts: &[Contact]) -> HashMap<String
     contacts
         .iter()
         .filter_map(|c| {
-            let photo = c.photo.as_ref()?;
+            let photo = c.photo.as_ref().filter(|p| crate::icons::is_picture(p))?;
             let path = dir.join(format!(
                 "contact-{:016x}.jpg",
                 crate::photos::fingerprint(&format!("{device} {}", c.id))

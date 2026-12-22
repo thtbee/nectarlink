@@ -104,6 +104,14 @@ $identity = Join-Path $data 'identity.key'
 Check "$oldVersion made its data" (Test-Path $identity)
 $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 
+Write-Host "Updating to $newVersion while a file is in use"
+$heldLog = Join-Path $work 'held.progress'
+$held = [IO.File]::Open((Join-Path $dir 'Qt6Core.dll'), 'Open', 'Read', 'Read')
+try { $update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$heldLog" -Wait -PassThru } finally { $held.Dispose() }
+Check "setup says it couldn't" ($update.ExitCode -eq 2 -and (Select-String -Path $heldLog -Pattern '^error Some of' -Quiet) -and
+    -not (Select-String -Path $heldLog -Pattern '^done' -Quiet))
+Check "$oldVersion is still the version recorded" ((DisplayVersion) -eq $oldVersion)
+
 Write-Host "Updating to $newVersion"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
@@ -122,6 +130,13 @@ if (Test-Path $staged) {
         -not (Test-Path $installed) -or (Get-FileHash $installed).Hash -ne (Get-FileHash $_.FullName).Hash
     } | ForEach-Object { $_.Name })
     Check "the update put every file in place$(if ($stale) { " (not: $($stale -join ', '))" })" ($stale.Count -eq 0)
+    # Qt loads whatever is in its plugin folders: none of the old version's stay.
+    $extra = @('imageformats', 'iconengines', 'platforms' | ForEach-Object {
+        $plugins = $_
+        Get-ChildItem (Join-Path $dir $plugins) -File -ErrorAction SilentlyContinue |
+            Where-Object { -not (Test-Path (Join-Path $staged "$plugins\$($_.Name)")) } | ForEach-Object { $_.Name }
+    })
+    Check "the update left no old plugins$(if ($extra) { " (left: $($extra -join ', '))" })" ($extra.Count -eq 0)
 }
 RunOnce $newVersion
 Check "the update kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)

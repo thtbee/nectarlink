@@ -82,6 +82,10 @@ fn an_answered_or_missed_call_keeps_the_photo_it_rang_with() {
     let missed = CallState { state: "ended".into(), missed: true, photo: None, ..ringing.clone() };
     assert_eq!(caller_photo_in(dir.path(), device, &missed), Some(kept));
 
+    // What isn't a picture isn't kept.
+    let odd = CallState { id: "3".into(), photo: Some(b"<svg/>".to_vec()), ..ringing.clone() };
+    assert_eq!(caller_photo_in(dir.path(), device, &odd), None);
+
     let another = CallState { id: "2".into(), photo: None, ..ringing };
     assert_eq!(caller_photo_in(dir.path(), device, &another), None, "another call's photo isn't reused");
 }

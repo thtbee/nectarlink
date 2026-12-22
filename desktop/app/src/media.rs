@@ -130,7 +130,7 @@ pub fn save_art(event: &NodeEvent) -> HashMap<String, PathBuf> {
     for player in players {
         let Some(key) = &player.art_key else { continue };
         let slot = (*device, key.clone());
-        if let Some(bytes) = &player.art {
+        if let Some(bytes) = player.art.as_ref().filter(|b| crate::icons::is_picture(b)) {
             let ext = if bytes.starts_with(b"\x89PNG") { "png" } else { "jpg" };
             // Keys are the sender's; the file name is ours.
             let name = format!("{}-{:016x}.{ext}", device.short(), fnv(key));

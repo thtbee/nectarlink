@@ -687,7 +687,7 @@ mod tests {
     fn files_photos_and_recordings_sit_among_the_notes_in_time_order() {
         let dir = tempfile::tempdir().unwrap();
         let photo = dir.path().join("beach.png");
-        std::fs::write(&photo, b"png").unwrap();
+        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n").unwrap();
         let photo = photo.to_string_lossy().into_owned();
         let (entries, has_more) = newest_first(
             vec![
@@ -764,17 +764,19 @@ mod tests {
     #[test]
     fn pictures_and_videos_are_told_apart_by_their_names() {
         let dir = tempfile::tempdir().unwrap();
-        let file = |name: &str| {
+        let save = |name: &str, content: &[u8]| {
             let path = dir.path().join(name);
-            std::fs::write(&path, b"x").unwrap();
+            std::fs::write(&path, content).unwrap();
             path.to_string_lossy().into_owned()
         };
+        let file = |name: &str| save(name, b"\xff\xd8\xff\xe0");
         let media =
             |target: &str| timeline::attachment(&sent(1, TimelineKind::File, 100, true, target)).media;
         assert_eq!(media(&file("IMG_1.JPG")), "image");
         assert_eq!(media(&file("clip.webp")), "image");
         assert_eq!(media(&file("trip.mp4")), "video");
         assert_eq!(media(&file("VID_2.MOV")), "video");
+        assert_eq!(media(&save("note.jpg", b"<svg/>")), "", "a picture by name only is a file");
         assert_eq!(media(&file("report.pdf")), "", "other files open in their own app");
         assert_eq!(media(&file("photo.heic")), "", "Qt can't draw HEIC");
         let two = format!("{}\n{}", file("a.jpg"), file("b.jpg"));

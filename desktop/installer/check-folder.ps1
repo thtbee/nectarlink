@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 param([ValidateSet('0', '1')][string]$AdminOnly = '1', [switch]$Existing)
+# Only Windows' own modules.
+$env:PSModulePath = "$PSHOME\Modules"
 $ErrorActionPreference = 'Stop'
 $trusted = @(
     'S-1-5-18', 'S-1-5-32-544',
@@ -87,9 +89,9 @@ if ($Existing) {
         $file.SetAccessControl($owner)
     }
 } else {
-    # LockFolder takes ownership of an empty folder the user made.
+    # Setup puts a new folder in place of an empty one the user made.
     try { Check-Link $target }
     catch [IO.DirectoryNotFoundException], [IO.FileNotFoundException] { exit 0 }
-    # Check before changing ownership. LockFolder checks again once locked.
+    # Setup removes only an empty folder, so it checks again by doing that.
     foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($target)) { exit 1 }
 }
