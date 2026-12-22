@@ -123,6 +123,7 @@ class NectarIconsTest {
         NectarIconSpec(NectarIcons.ArrowRight, "ic_arrow_right", "arrow_forward"),
         NectarIconSpec(NectarIcons.Edit, "ic_edit", "edit"),
         NectarIconSpec(NectarIcons.Redo, "ic_redo", "redo", autoMirrored = true),
+        NectarIconSpec(NectarIcons.Checklist, "ic_checklist", "checklist"),
         NectarIconSpec(NectarIcons.DragIndicator, "ic_drag_indicator", "drag_indicator"),
         NectarIconSpec(NectarIcons.VisibilityOff, "ic_visibility_off", "visibility_off"),
         NectarIconSpec(NectarIcons.Tune, "ic_tune", "tune"),

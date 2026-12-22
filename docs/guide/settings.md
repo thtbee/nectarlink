@@ -673,10 +673,11 @@ Each paired device keeps its own Home layout. Live banners and incoming requests
 | **History › Notification history** | | Notifications go to your PCs live and aren't kept a second time on the phone. |
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
 | **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). **Clear** asks first. Messages in your chats stay: **Clear chat** in a chat's **⋮** deletes that chat's. |
+| **History › Desk clock tasks** | **Clear**, after you confirm | Your [to-do list on the Desk clock](input-and-control.md#to-do-list). It's kept only on this phone. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
 | **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
-| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, transfer records and caches on this phone. Your paired devices and settings stay. |
+| **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, Desk clock tasks, transfer records and caches on this phone. Your paired devices and settings stay. |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; in the Google Play build too until you switch it on, here or on setup's last page) | As on the PC. |
 | **Privacy › Privacy policy** *(Play)* | | Opens nectarlink.org/privacy. |
 

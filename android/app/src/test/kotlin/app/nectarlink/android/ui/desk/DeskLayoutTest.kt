@@ -129,6 +129,61 @@ class DeskLayoutTest {
     }
 
     @Test
+    fun theListLeavesTheTimeBiggest() {
+        val list = DeskClockSize.dp(640f, 360f, 48f, 64f, DeskStyle.Face.Mono, true, true, true, false, false, tasks = true)
+        val song = size(640f, 360f, DeskStyle.Face.Mono, h12 = true, seconds = true, media = true)
+        assertTrue(list < song)
+        val stacked = DeskClockSize.dp(412f, 700f, 48f, 64f, DeskStyle.Face.Serif, false, false, false, false, true, tasks = true)
+        assertTrue(stacked < size(412f, 700f, DeskStyle.Face.Serif, stacked = true))
+        // Upright and wide, the time doesn't change at all.
+        assertEquals(
+            size(360f, 640f),
+            DeskClockSize.dp(360f, 640f, 48f, 64f, DeskStyle.Face.Sans, false, false, false, false, false, tasks = true),
+            0.01f,
+        )
+    }
+
+    @Test
+    fun onlyWholeRowsShowAndTheRestAreCounted() {
+        fun fit(room: Int, open: Int, done: Int = 0, media: Boolean = false) =
+            DeskTaskLayout.fit(room.toFloat(), 48f, open, done, media).let { it.rows to it.more }
+        assertEquals(0 to 0, fit(400, open = 0))
+        assertEquals(3 to 0, fit(400, open = 3))
+        assertEquals(4 to 2, fit(400, open = 6))
+        assertEquals(3 to 3, fit(400, open = 6, media = true))
+        // Done ones only fill what's left, and aren't missed.
+        assertEquals(4 to 0, fit(400, open = 2, done = 9))
+        // Too little room: the last row makes way for the count.
+        assertEquals(3 to 0, fit(150, open = 3))
+        assertEquals(2 to 2, fit(150, open = 4))
+        assertEquals(0 to 4, fit(50, open = 4))
+        assertEquals(0 to 0, fit(40, open = 4))
+        // Large text makes taller rows, never less than a finger.
+        assertEquals(48f, DeskTaskLayout.rowHeight(22f), 0.01f)
+        assertEquals(76f, DeskTaskLayout.rowHeight(64f), 0.01f)
+    }
+
+    @Test
+    fun backClosesTheTasksBeforeAnythingElse() {
+        assertEquals(DeskPages.BackAction.CloseTasks, DeskPages.backAction(DeskPage.Clock, customizing = false, awake = true, tasks = true))
+        assertEquals(DeskPages.BackAction.HideTray, DeskPages.backAction(DeskPage.Clock, customizing = false, awake = true))
+    }
+
+    @Test
+    fun aDraggedTaskPassesItsNeighborsHalfway() {
+        val order = listOf("a", "b", "c")
+        val tall = { id: String -> if (id == "b") 100 else 50 }
+        assertEquals(order to 40f, TaskDrag.step(order, "a", 40f, tall))
+        assertEquals(listOf("b", "a", "c") to -40f, TaskDrag.step(order, "a", 60f, tall))
+        assertEquals(listOf("b", "c", "a") to 0f, TaskDrag.step(order, "a", 150f, tall))
+        assertEquals(listOf("c", "a", "b") to 0f, TaskDrag.step(order, "c", -150f, tall))
+        // Past the end it only stretches, and a row not measured yet doesn't move.
+        assertEquals(order to 500f, TaskDrag.step(order, "c", 500f, tall))
+        assertEquals(order to 60f, TaskDrag.step(order, "a", 60f) { 0 })
+        assertEquals(order to 0f, TaskDrag.step(order, "gone", 60f, tall))
+    }
+
+    @Test
     fun theStyleDefaultsAreTheDesignsAndTheThemePicksTheFace() {
         val style = DeskStyle()
         assertEquals(DeskStyle.Layout.Wide, style.layout)
@@ -140,6 +195,9 @@ class DeskLayoutTest {
         assertEquals(DeskStyle.Face.Serif, style.face(graphite = true))
         assertEquals(DeskStyle.Face.Mono, style.copy(font = DeskStyle.Font.Mono).face(graphite = true))
         assertEquals(DeskStyle.AutoReturn.Off, style.autoReturn)
+        assertTrue(style.tasks)
+        assertEquals(DeskStyle.TasksAtNight.Dim, style.tasksAtNight)
+        assertFalse(style.clearTasksDaily)
         assertNull(DeskStyle.AutoReturn.Off.seconds)
         assertEquals(45, DeskStyle.AutoReturn.Seconds45.seconds)
         assertEquals(90, DeskStyle.AutoReturn.Seconds90.seconds)

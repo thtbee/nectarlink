@@ -47,8 +47,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.android.ui.AppLanguage
 import app.nectarlink.android.ui.Link
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -433,6 +435,28 @@ internal fun StoragePage(env: SettingsEnv) {
                     value.toUIntOrNull()?.let(env.onSetTimelineRetentionDays)
                 },
                 onDismiss = { picking = false },
+            )
+        }
+        val deskTasks = remember(context) { DeskTaskStore.get(context) }
+        val tasks by deskTasks.tasks.collectAsStateWithLifecycle()
+        var askTasks by remember { mutableStateOf(false) }
+        ActionRow(
+            key = SettingRow.DESK_TASKS.key,
+            title = stringResource(R.string.data_desk_tasks_title),
+            hint = stringResource(R.string.data_desk_tasks_subtitle),
+            button = if (tasks.isNotEmpty()) stringResource(R.string.data_action_clear) else null,
+            onClick = { askTasks = true },
+        )
+        if (askTasks) {
+            ConfirmDialog(
+                title = stringResource(R.string.data_desk_tasks_clear_title),
+                text = stringResource(R.string.data_desk_tasks_clear_text),
+                confirm = stringResource(R.string.data_action_clear),
+                onConfirm = {
+                    askTasks = false
+                    deskTasks.clear()
+                },
+                onDismiss = { askTasks = false },
             )
         }
         if (askClipboard) {

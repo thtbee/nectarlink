@@ -831,10 +831,14 @@
     <string name="data_photos_subtitle">Photos are read when your PC asks for them. Pictures you take for your PC are kept here for up to 24 hours.</string>
     <string name="data_received_files_title">Received-file history</string>
     <string name="data_received_files_subtitle">The list of transfers, kept as long as the Timeline. Files in Downloads are never deleted.</string>
-    <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, chat messages, transfer records and caches on this phone. Paired devices and settings are kept.</string>
+    <string name="data_desk_tasks_title">Desk clock tasks</string>
+    <string name="data_desk_tasks_subtitle">Your to-do list is kept only on this phone, never sent to a PC or backed up.</string>
+    <string name="data_desk_tasks_clear_title">Delete your tasks?</string>
+    <string name="data_desk_tasks_clear_text">The whole to-do list on the Desk clock is deleted, done or not.</string>
+    <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, chat messages, Desk clock tasks, transfer records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_button">Clear everything…</string>
     <string name="data_clear_everything_dialog_title">Clear all local data?</string>
-    <string name="data_clear_everything_dialog_body">Deletes clipboard history, Timeline, your chat messages, received-file records and caches on this phone. Paired devices and settings are kept.</string>
+    <string name="data_clear_everything_dialog_body">Deletes clipboard history, Timeline, your chat messages, Desk clock tasks, received-file records and caches on this phone. Paired devices and settings are kept.</string>
     <string name="data_clear_everything_confirm">Clear everything</string>
     <string name="data_cleared_everything_toast">Cleared all local data on this phone.</string>
 
@@ -1777,6 +1781,35 @@
     <string name="desk_auto_return_3m">3 min</string>
     <string name="desk_auto_return_note">Slides back from Deck or Remote when untouched, keeping day or night.</string>
     <string name="desk_unlocking">Unlocking…</string>
+    <!-- The to-do list on the Desk clock (#1470) -->
+    <string name="desk_tasks">Tasks</string>
+    <string name="desk_tasks_section">To-do list</string>
+    <string name="desk_tasks_add_first_hint">A short to-do list beside the time</string>
+    <string name="desk_tasks_all_done">All done</string>
+    <plurals name="desk_tasks_open">
+        <item quantity="one">%1$d to do</item>
+        <item quantity="other">%1$d to do</item>
+    </plurals>
+    <plurals name="desk_tasks_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="desk_tasks_show">Show on the clock</string>
+    <string name="desk_tasks_night">At night, the list</string>
+    <string name="desk_tasks_night_dim">Dims</string>
+    <string name="desk_tasks_night_hide">Hides</string>
+    <string name="desk_tasks_clear_daily">Clear done tasks each day</string>
+    <string name="desk_tasks_clear_daily_hint">Early in the morning</string>
+    <string name="desk_tasks_open_list">Show all tasks</string>
+    <string name="desk_tasks_close">Close Tasks</string>
+    <string name="desk_tasks_clear_done">Clear done</string>
+    <string name="desk_tasks_cleared">Done tasks cleared</string>
+    <string name="desk_tasks_empty">Nothing on your list yet</string>
+    <string name="desk_tasks_private">Your tasks stay on this phone. They\'re never sent to a PC or backed up.</string>
+    <string name="desk_task_hint">Add a task</string>
+    <string name="desk_task_deleted">Task deleted</string>
+    <string name="desk_task_mark_done">Mark as done</string>
+    <string name="desk_task_mark_open">Mark as not done</string>
     <string name="queue_kind_clipboard">Clipboard</string>
     <string name="queue_kind_clipboard_image">Clipboard image</string>
     <string name="queue_kind_files">Files</string>

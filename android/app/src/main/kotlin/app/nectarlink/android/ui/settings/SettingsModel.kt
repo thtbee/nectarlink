@@ -283,6 +283,7 @@ internal enum class SettingRow(
     NOTIFICATION_HISTORY("storage.notif", sec(SettingsSection.STORAGE), R.string.data_notifications_title, R.string.data_notifications_subtitle),
     CLIPBOARD_HISTORY("storage.clipHist", sec(SettingsSection.STORAGE), R.string.data_clipboard_title, R.string.data_clipboard_subtitle),
     TIMELINE("storage.timeline", sec(SettingsSection.STORAGE), R.string.data_timeline_title, R.string.data_timeline_subtitle),
+    DESK_TASKS("storage.deskTasks", sec(SettingsSection.STORAGE), R.string.data_desk_tasks_title, R.string.data_desk_tasks_subtitle),
     MESSAGE_CACHE("storage.msg", sec(SettingsSection.STORAGE), R.string.data_messages_title, R.string.data_messages_subtitle, "MMS"),
     PHOTO_CACHE("storage.photos", sec(SettingsSection.STORAGE), R.string.data_photos_title, R.string.data_photos_subtitle),
     RECEIVED_HISTORY("storage.recv", sec(SettingsSection.STORAGE), R.string.data_received_files_title, R.string.data_received_files_subtitle),

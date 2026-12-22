@@ -207,14 +207,25 @@ The **Phone controls** section on your PC's Home screen lets you check and toggl
 
 Put your phone on a stand or charger and tap **Desk clock** under **Use this phone as** on Home. It opens with the PC asleep or off too, as a bedside clock.
 
-- **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press. The time follows your phone's 12 or 24 hour setting.
+- **At rest** it shows only the time, as big as the screen allows, the date, one line with the phone's battery and the PC, and what the PC plays. Nothing to press, unless you keep a [to-do list](#to-do-list) there. The time follows your phone's 12 or 24 hour setting.
 - **Swipe between pages** when your PC is connected: the clock is the first page, followed by **Deck** and **Remote** (Touchpad, Air mouse, and Presentation), with small page dots along the top edge and day or night brightness carried across them. **Back** from any page returns to the clock. Full-screen flows that lock orientation or own the display (**Screen** mirror and **Gamepad**) still open over the clock and return to it on Back.
-- **Tap anywhere** on the clock to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** (both jump straight to that page) and **Lock PC** or **Unlock PC**, then **Night**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player.
+- **Tap anywhere** on the clock to bring up one tray from the bottom: the song with its controls and the PC's volume, then **Remote**, **Deck** (both jump straight to that page) and **Lock PC** or **Unlock PC**, then **Night**, **Tasks**, **Customize** and **Exit**. It slips away 6 seconds after your last touch. In landscape the song and its controls are on the left and the actions on the right. With the PC asleep, the tray offers **Wake** instead of the player.
 - **Lock PC / Unlock PC** follows whether the PC is locked: **Lock PC** while it's unlocked (held until it fills so a stray tap on a bedside clock can't lock your PC; a tap just says **Hold to lock**, and TalkBack locks at once), **Unlock PC** while it's locked when unlocking with this phone is set up and turned on (using the same checks and fingerprint prompt as Unlock PC in the app), and hidden when the PC is offline or doesn't support it.
 - **Night** takes the screen as dim as it goes, dims the time and hides seconds and album art. Turn it on from the tray, or leave **Dim in the dark** on (the default) to follow the light sensor.
 - **Burn-in:** everything lit on the screen moves together a little once a minute, so no pixel shows the same thing all night.
-- **Customize** sets the background (Black, Graphite or Accent), the clock's font (Theme follows your theme: Figtree in Bloom, Instrument Serif in Graphite), **Wide** or **Stacked** digits (hours above minutes, in portrait), what to show (date, battery, PC media, seconds), **Go back to the clock after** (Off by default, or 45 s, 90 s, or 3 min untouched on Deck or Remote, pausing while a drag, keyboard, dictation, air mouse, laser, or dialog is active), and **Charging limits**.
+- **Customize** sets the background (Black, Graphite or Accent), the clock's font (Theme follows your theme: Figtree in Bloom, Instrument Serif in Graphite), **Wide** or **Stacked** digits (hours above minutes, in portrait), what to show (date, battery, PC media, seconds), the **To-do list**, **Go back to the clock after** (Off by default, or 45 s, 90 s, or 3 min untouched on Deck or Remote, pausing while a drag, keyboard, dictation, air mouse, laser, or dialog is active), and **Charging limits**.
 - On a charger the screen stays on; on battery it stays on for 10 minutes after your last touch, and not at all once the battery is at its lower limit.
+
+#### To-do list
+
+Keep a few short tasks beside the time. Tap the clock, then **Tasks**, and write one down (or start from **Customize › To-do list**). The list then shows under the clock, or beside it with the phone sideways. With nothing on it, the clock looks as it always did.
+
+- **On the clock:** tap a task's circle to tick it, and its text to change or delete it. A ticked task stays put for a moment, so a second tap lands where you meant it, then moves below the others. As many tasks as fit are shown, up to four, then **+3 more**, which opens the whole list.
+- **In Tasks:** add, change, tick and delete (with **Undo**), drag a task by its handle to sort, and **Clear done**. TalkBack has **Move up** and **Move down** for each task instead of the handle.
+- **At night** the list dims with the clock and can't be ticked by a stray touch: the first tap brings up the tray, as everywhere on the clock. **Customize › To-do list** can hide it at night instead.
+- **Customize** also has **Show on the clock**, and **Clear done tasks each day**, which takes ticked ones off early in the morning (off by default).
+
+It's one list for the phone, whichever PC's clock you open. It's kept only on the phone, in NectarLink's private storage: never sent to a PC, never in a report, and left out of Android's backups. Delete it in **Settings › Storage and privacy › Desk clock tasks**; **Clear everything** takes it too.
 
 #### Charging limits
 

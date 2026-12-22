@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -96,7 +97,7 @@ internal const val HOLD_TO_LOCK_MS = 700
 
 /**
  * The one tray (#1219), rising from the bottom on a tap: the song, its
- * transport and the PC's volume; then Remote, Deck and Lock PC; then Night,
+ * transport and the PC's volume; then Remote, Deck and Lock PC; then Night, Tasks,
  * Customize and Exit along the bottom edge. In landscape the song and its
  * controls take the left, the actions the right. With no player (media off,
  * PC asleep with no Wake) it's one column.
@@ -117,6 +118,7 @@ internal fun DeskTrayHost(
     onHolding: (Boolean) -> Unit,
     onHeight: (Int) -> Unit,
     onNight: () -> Unit,
+    onTasks: () -> Unit,
     onCustomize: () -> Unit,
     onExit: () -> Unit,
     onRemote: () -> Unit,
@@ -210,26 +212,24 @@ internal fun DeskTrayHost(
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        UtilityButton(
-                            icon = NectarIcons.DarkMode,
-                            label = stringResource(R.string.desk_night),
-                            on = night,
-                            stacked = landscape && small,
-                            onClick = onNight,
-                        )
-                        UtilityButton(
-                            icon = NectarIcons.Tune,
-                            label = stringResource(R.string.desk_customize),
-                            stacked = landscape && small,
-                            onClick = onCustomize,
-                        )
-                        UtilityButton(
-                            icon = NectarIcons.Close,
-                            label = stringResource(R.string.desk_leave),
-                            stacked = landscape && small,
-                            onClick = onExit,
-                        )
+                    val dim: @Composable RowScope.() -> Unit = {
+                        UtilityButton(NectarIcons.DarkMode, stringResource(R.string.desk_night), onNight, on = night)
+                    }
+                    val tasks: @Composable RowScope.() -> Unit = {
+                        UtilityButton(NectarIcons.Checklist, stringResource(R.string.desk_tasks), onTasks)
+                    }
+                    val customize: @Composable RowScope.() -> Unit = {
+                        UtilityButton(NectarIcons.Tune, stringResource(R.string.desk_customize), onCustomize)
+                    }
+                    val exit: @Composable RowScope.() -> Unit = {
+                        UtilityButton(NectarIcons.Close, stringResource(R.string.desk_leave), onExit)
+                    }
+                    val buttons = listOf(dim, tasks, customize, exit)
+                    // Four across; large text gets two rows, so the names stay readable.
+                    buttons.chunked(if (LocalDensity.current.fontScale > LARGE_TEXT) 2 else 4).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            row.forEach { button -> button() }
+                        }
                     }
                 }
                 if (two) {
@@ -706,12 +706,14 @@ private fun RowScope.UnlockTile(onUnlock: () -> Unit) {
     }
 }
 
-/** Night, Customize, Exit: along the bottom edge, quiet until on. */
+/** From this font scale on, four names don't fit side by side. */
+private const val LARGE_TEXT = 1.3f
+
+/** Night, Tasks, Customize, Exit: along the bottom edge, the icon over its name, quiet until on. */
 @Composable
 private fun RowScope.UtilityButton(
     icon: Int,
     label: String,
-    stacked: Boolean,
     onClick: () -> Unit,
     on: Boolean? = null,
 ) {
@@ -730,33 +732,18 @@ private fun RowScope.UtilityButton(
     } else {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     }
-    val content: @Composable () -> Unit = {
-        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(if (stacked) 20.dp else 24.dp))
-        Text(
-            look.caps(label, locale),
-            style = look.label(if (stacked) 11.5.sp else 12.5.sp).copy(color = ink),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    val base = Modifier
-        .weight(1f)
-        .heightIn(min = 48.dp)
-        .clip(shape)
-        .background(if (lit) (if (look.graphite) colors.onSurface else colors.primaryContainer) else Color.Transparent)
-        .then(tap)
-        .padding(horizontal = 6.dp, vertical = 4.dp)
-    if (stacked) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            modifier = base,
-        ) { content() }
-    } else {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = base,
-        ) { content() }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (lit) (if (look.graphite) colors.onSurface else colors.primaryContainer) else Color.Transparent)
+            .then(tap)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
+        Text(look.caps(label, locale), style = look.label(11.5.sp).copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

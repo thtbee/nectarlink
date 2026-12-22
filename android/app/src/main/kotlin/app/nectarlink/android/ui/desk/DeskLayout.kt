@@ -72,7 +72,8 @@ internal object DeskClockSize {
     /**
      * The font size in dp for a screen of [widthDp] by [heightDp] with [insetX] and
      * [insetY] taken off in all, the clock in [face], with AM/PM ([h12]) or [seconds].
-     * In landscape with [media] the clock has the left 58%.
+     * In landscape with [media] the clock has the left 58%, and with the to-do list ([tasks])
+     * the left [DeskTaskLayout.CLOCK_FRACTION]; stacked digits then leave the list some height.
      */
     fun dp(
         widthDp: Float,
@@ -85,14 +86,52 @@ internal object DeskClockSize {
         landscape: Boolean,
         media: Boolean,
         stacked: Boolean,
+        tasks: Boolean = false,
     ): Float {
         val w = max(0f, widthDp - insetX - 2 * DeskDrift.X_DP)
         val h = max(0f, heightDp - insetY)
-        if (!landscape && stacked) return min(w / TALL.getValue(face), h * 0.55f / STACKED_ROWS)
+        if (!landscape && stacked) return min(w / TALL.getValue(face), h * (if (tasks) 0.44f else 0.55f) / STACKED_ROWS)
         val ems = WIDE.getValue(face) + (if (h12) EXTRA else 0f) + (if (seconds) EXTRA else 0f)
         if (!landscape) return min(w / ems, heightDp * 0.17f)
-        return min((if (media) w * 0.58f else w) / ems, h * 0.42f)
+        val beside = when {
+            tasks -> DeskTaskLayout.CLOCK_FRACTION
+            media -> 0.58f
+            else -> 1f
+        }
+        return min(w * beside / ems, h * 0.42f)
     }
+}
+
+/** How much of the to-do list (#1470) fits beside or under the time, which stays the biggest thing there. */
+internal object DeskTaskLayout {
+    /** The time's share of the width in landscape while the list is beside it. */
+    const val CLOCK_FRACTION = 0.54f
+
+    /** The most rows at rest, and with what the PC plays under them. */
+    private const val MAX_ROWS = 4
+    private const val MAX_ROWS_WITH_MEDIA = 3
+
+    /** What's shown: [rows] tasks, then a line for the [more] open ones that aren't. */
+    data class Fit(val rows: Int, val more: Int)
+
+    /**
+     * What fits in [room], with rows (and the line for the rest) of [row] each, for [open]
+     * tasks still to do followed by [done] ones. Only whole rows: with too little room for
+     * one there's just the line, and with none for that either nothing.
+     */
+    fun fit(room: Float, row: Float, open: Int, done: Int, media: Boolean): Fit {
+        if (row <= 0f || open + done <= 0) return Fit(0, 0)
+        val lines = (room / row).toInt().coerceAtLeast(0)
+        val rows = minOf(open + done, lines, if (media) MAX_ROWS_WITH_MEDIA else MAX_ROWS)
+        val more = max(0, open - rows)
+        if (more == 0 || rows + 1 <= lines) return Fit(rows, more)
+        if (lines == 0) return Fit(0, 0)
+        // The last row makes way for the line that says how many there are.
+        return Fit(rows - 1, open - (rows - 1))
+    }
+
+    /** A row's height for a line of text [line] high: a finger's 48 dp, more for large text. */
+    fun rowHeight(line: Float): Float = max(48f, line + 12f)
 }
 
 /** The pages in the Desk clock's horizontal pager (#1356): the clock is always first. */
@@ -159,14 +198,15 @@ internal object DeskPages {
         return (currentPage + offsetFraction).roundToInt().coerceIn(0, pageCount - 1)
     }
 
-    enum class BackAction { CloseCustomize, HideTray, ReturnToClock, ExitDesk }
+    enum class BackAction { CloseTasks, CloseCustomize, HideTray, ReturnToClock, ExitDesk }
 
     /**
      * What Back does inside the Desk pager: returns to Clock from any other page;
-     * on Clock closes Customize, then hides the tray, then leaves Desk clock.
+     * on Clock closes Tasks or Customize, then hides the tray, then leaves Desk clock.
      */
-    fun backAction(page: DeskPage, customizing: Boolean, awake: Boolean): BackAction = when {
+    fun backAction(page: DeskPage, customizing: Boolean, awake: Boolean, tasks: Boolean = false): BackAction = when {
         page != DeskPage.Clock -> BackAction.ReturnToClock
+        tasks -> BackAction.CloseTasks
         customizing -> BackAction.CloseCustomize
         awake -> BackAction.HideTray
         else -> BackAction.ExitDesk
@@ -247,11 +287,11 @@ internal object DeskLock {
 
 /**
  * Direction-aware geometry helpers for the Desk clock screen (#1600):
- * - Landscape Customize sheet slides from the `CenterEnd` edge it aligns to.
+ * - The landscape sheets (Customize, Tasks) slide from the `CenterEnd` edge they align to.
  * - Hold-to-lock fill grows from the reading start edge.
  */
 internal object DeskDirection {
-    /** Horizontal slide-in/out offset for the landscape Customize sheet aligned to `CenterEnd`. */
+    /** Horizontal slide-in/out offset for a landscape sheet aligned to `CenterEnd`. */
     fun customizeSlideOffset(widthPx: Int, rtl: Boolean): Int = if (rtl) -widthPx else widthPx
 
     /** Left edge (x) of the hold-to-lock fill rect of width [fillWidthPx] inside [totalWidthPx]. */

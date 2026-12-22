@@ -2,6 +2,8 @@
 package app.nectarlink.android.core
 
 import android.app.Application
+import app.nectarlink.android.tasks.DeskTask
+import app.nectarlink.android.tasks.DeskTaskStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,8 +66,12 @@ class CoreTimelineTest {
 
     @Test
     fun clearEverythingWithNoNodeStillEmptiesTheLocalListsAndSaysSo() {
+        val tasks = DeskTaskStore.get(RuntimeEnvironment.getApplication())
+        tasks.add("private")
         timeline.clearEverything()
         host.settle()
+
+        assertEquals(emptyList<DeskTask>(), tasks.tasks.value)
 
         // The local caches and lists go even when the core's half can't run.
         assertEquals(1, clipboardReloads)

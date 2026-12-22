@@ -6,6 +6,7 @@ import android.util.Log
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.ClipboardNotifications
 import app.nectarlink.android.files.ReceivedFiles
+import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.TimelineEntry
@@ -299,6 +300,7 @@ internal class CoreTimeline(
                 .onFailure { Log.w(TAG, "couldn't clear local data", it) }
                 .isFailure
             ClipboardNotifications.dismiss(context)
+            DeskTaskStore.get(context).clear()
             listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE, PC_DOWNLOADS).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach

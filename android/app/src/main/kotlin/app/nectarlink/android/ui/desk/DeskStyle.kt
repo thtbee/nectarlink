@@ -26,6 +26,11 @@ data class DeskStyle(
     val autoNight: Boolean = true,
     /** Slide back to the clock page after this long untouched on another page (#1356). */
     val autoReturn: AutoReturn = AutoReturn.Off,
+    /** The to-do list (#1470); with nothing on it, there's nothing to show. */
+    val tasks: Boolean = true,
+    val tasksAtNight: TasksAtNight = TasksAtNight.Dim,
+    /** Done tasks leave the list by themselves early each morning. */
+    val clearTasksDaily: Boolean = false,
 ) {
     enum class Background { Black, Graphite, Accent }
 
@@ -37,6 +42,9 @@ data class DeskStyle(
 
     /** Wide: "07:42" on one line. Stacked: the hours above the minutes, in portrait. */
     enum class Layout { Wide, Stacked }
+
+    /** The to-do list at night: as dim as the time, or not at all. */
+    enum class TasksAtNight { Dim, Hide }
 
     /** How long an untouched non-clock page waits before sliding back to the clock (#1356). */
     enum class AutoReturn(val seconds: Int?) {
@@ -74,6 +82,9 @@ data class DeskStyle(
             .putBoolean(BATTERY, battery)
             .putBoolean(AUTO_NIGHT, autoNight)
             .putString(AUTO_RETURN, autoReturn.name)
+            .putBoolean(TASKS, tasks)
+            .putString(TASKS_AT_NIGHT, tasksAtNight.name)
+            .putBoolean(CLEAR_TASKS_DAILY, clearTasksDaily)
             .apply()
     }
 
@@ -88,6 +99,9 @@ data class DeskStyle(
         private const val BATTERY = "battery"
         private const val AUTO_NIGHT = "auto_night"
         private const val AUTO_RETURN = "auto_return"
+        private const val TASKS = "tasks"
+        private const val TASKS_AT_NIGHT = "tasks_at_night"
+        private const val CLEAR_TASKS_DAILY = "clear_tasks_daily"
 
         private fun prefs(context: Context) =
             context.applicationContext.getSharedPreferences("desk", Context.MODE_PRIVATE)
@@ -109,6 +123,10 @@ data class DeskStyle(
                 autoNight = p.getBoolean(AUTO_NIGHT, default.autoNight),
                 autoReturn = p.getString(AUTO_RETURN, null)
                     ?.let { name -> AutoReturn.entries.firstOrNull { it.name == name } } ?: default.autoReturn,
+                tasks = p.getBoolean(TASKS, default.tasks),
+                tasksAtNight = p.getString(TASKS_AT_NIGHT, null)
+                    ?.let { name -> TasksAtNight.entries.firstOrNull { it.name == name } } ?: default.tasksAtNight,
+                clearTasksDaily = p.getBoolean(CLEAR_TASKS_DAILY, default.clearTasksDaily),
             )
         }
     }

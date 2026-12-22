@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -92,6 +94,7 @@ import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.PhoneBatteryAlerts
+import app.nectarlink.android.tasks.DeskTaskStore
 import app.nectarlink.android.ui.deck.DeckScreen
 import app.nectarlink.android.ui.rememberControlsTimeout
 import app.nectarlink.android.ui.remote.RemoteMode
@@ -139,6 +142,12 @@ internal fun DeskContent(
 
     var awake by remember { mutableStateOf(false) }
     var customizing by remember { mutableStateOf(false) }
+    // The to-do list (#1470): its sheet, and the task to open in it.
+    val taskStore = remember(context) { DeskTaskStore.get(context) }
+    val tasks by taskStore.tasks.collectAsStateWithLifecycle()
+    var tasksOpen by remember { mutableStateOf(false) }
+    var taskToEdit by remember { mutableStateOf<String?>(null) }
+    val sheetOpen = customizing || tasksOpen
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var holding by remember { mutableStateOf(false) }
     val touch = { lastTouch = System.currentTimeMillis() }
@@ -154,6 +163,13 @@ internal fun DeskContent(
     var scrollJob by remember { mutableStateOf<Job?>(null) }
     var scrollToken by remember { mutableLongStateOf(0L) }
     var returningToClock by remember { mutableStateOf(false) }
+
+    fun openTasks(edit: String? = null) {
+        taskToEdit = edit
+        tasksOpen = true
+        customizing = false
+        awake = false
+    }
 
     fun launchPageScroll(index: Int, durationMs: Int, toClock: Boolean = false) {
         val targetIndex = index.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
@@ -184,6 +200,7 @@ internal fun DeskContent(
         val index = DeskPages.indexOf(pages, target)
         awake = false
         customizing = false
+        tasksOpen = false
         lastPageTouch = SystemClock.uptimeMillis()
         launchPageScroll(index, durationMs = 280, toClock = target == DeskPage.Clock)
     }
@@ -236,6 +253,7 @@ internal fun DeskContent(
         if (currentPage != DeskPage.Clock) {
             awake = false
             customizing = false
+            tasksOpen = false
         }
     }
     LaunchedEffect(settled) {
@@ -253,8 +271,8 @@ internal fun DeskContent(
 
     // The tray slips away 6 s after the last touch, never while the volume or Lock PC is held.
     val hideAfter = rememberControlsTimeout(DeskTray.HIDE_AFTER_MS)
-    LaunchedEffect(awake, lastTouch, holding, customizing, pointerDown, hideAfter) {
-        if (!awake || customizing || pointerDown) return@LaunchedEffect
+    LaunchedEffect(awake, lastTouch, holding, sheetOpen, pointerDown, hideAfter) {
+        if (!awake || sheetOpen || pointerDown) return@LaunchedEffect
         val wait = DeskTray.remaining(System.currentTimeMillis(), lastTouch, holding, hideAfter)
             ?: return@LaunchedEffect
         delay(wait)
@@ -323,7 +341,7 @@ internal fun DeskContent(
     WindowBrightness(
         when {
             !night -> null
-            currentPage != DeskPage.Clock || awake || customizing -> DeskNight.BRIGHTNESS_AWAKE
+            currentPage != DeskPage.Clock || awake || sheetOpen -> DeskNight.BRIGHTNESS_AWAKE
             else -> DeskNight.BRIGHTNESS
         },
     )
@@ -352,10 +370,27 @@ internal fun DeskContent(
             }
         }
     }
+    LaunchedEffect(minute, style.clearTasksDaily) {
+        if (style.clearTasksDaily) taskStore.clearDaily()
+    }
     val (driftX, driftY) = DeskDrift.offset(minute)
     val driftSpec = tween<Float>(if (reduced) 0 else 1_600, easing = FastOutSlowInEasing)
     val dx by animateFloatAsState(driftX.toFloat(), driftSpec, label = "driftX")
     val dy by animateFloatAsState(driftY.toFloat(), driftSpec, label = "driftY")
+
+    // The to-do list, once there's something on it. It keeps its place until it has faded for the night.
+    val tasksWanted = style.tasks && !(night && style.tasksAtNight == DeskStyle.TasksAtNight.Hide)
+    val tasksAlpha = animateFloatAsState(
+        when {
+            tasks.isEmpty() || !tasksWanted || awake -> 0f
+            night -> 0.4f
+            else -> 1f
+        },
+        tween(if (reduced) 120 else if (awake) 200 else 1_400),
+        label = "tasksAlpha",
+    )
+    val tasksFading by remember { derivedStateOf { tasksAlpha.value > 0.01f } }
+    val showTasks = tasks.isNotEmpty() && (tasksWanted || tasksFading)
 
     // What the PC plays.
     val summaries by core.pcMedia.summaries.collectAsStateWithLifecycle()
@@ -364,10 +399,11 @@ internal fun DeskContent(
     val hasMedia = summary != null && summary.title.isNotBlank()
     val lockAction = DeskLock.action(device)
 
-    val backAction = DeskPages.backAction(currentPage, customizing, awake)
+    val backAction = DeskPages.backAction(currentPage, customizing, awake, tasksOpen)
     BackHandler(enabled = backAction != DeskPages.BackAction.ExitDesk) {
         when (backAction) {
             DeskPages.BackAction.ReturnToClock -> goToPage(DeskPage.Clock)
+            DeskPages.BackAction.CloseTasks -> tasksOpen = false
             DeskPages.BackAction.CloseCustomize -> customizing = false
             DeskPages.BackAction.HideTray -> awake = false
             DeskPages.BackAction.ExitDesk -> onBack()
@@ -410,7 +446,7 @@ internal fun DeskContent(
         HorizontalPager(
             state = pagerState,
             key = { pages.getOrNull(it)?.name ?: it },
-            userScrollEnabled = pages.size > 1 && !customizing && !holding && !pageLocksSwipe,
+            userScrollEnabled = pages.size > 1 && !sheetOpen && !holding && !pageLocksSwipe,
             modifier = Modifier.fillMaxSize(),
         ) { pageIndex ->
             when (DeskPages.at(pages, pageIndex)) {
@@ -421,7 +457,7 @@ internal fun DeskContent(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            enabled = !customizing,
+                            enabled = !sheetOpen,
                             onClickLabel = stringResource(if (awake) R.string.desk_hide_controls else R.string.desk_show_controls),
                         ) {
                             touch()
@@ -447,6 +483,7 @@ internal fun DeskContent(
                         landscape = landscape,
                         media = hasMedia,
                         stacked = stacked,
+                        tasks = showTasks,
                     ).dp
 
                     // With the tray up, the time, date and status lift and shrink to sit above it.
@@ -465,9 +502,14 @@ internal fun DeskContent(
                     val fitSpec = if (reduced) tween<Float>(120) else spring(dampingRatio = 0.77f, stiffness = 380f)
                     val scale by animateFloatAsState(fitScale, fitSpec, label = "faceScale")
                     val lift by animateFloatAsState(fitLift, fitSpec, label = "faceLift")
-                    // In landscape, the time has the left 58% beside the song; with the tray up it centers.
+                    // In landscape, the time has the left 58% beside the song, a bit less beside the tasks; with the tray up it centers.
                     val topFraction by animateFloatAsState(
-                        if (landscape && hasMedia && !awake) 0.58f else 1f,
+                        when {
+                            !landscape || awake -> 1f
+                            showTasks -> DeskTaskLayout.CLOCK_FRACTION
+                            hasMedia -> 0.58f
+                            else -> 1f
+                        },
                         if (reduced) tween(120) else spring(dampingRatio = 0.77f, stiffness = 380f),
                         label = "topFraction",
                     )
@@ -497,8 +539,8 @@ internal fun DeskContent(
                                 translationX = dx.dp.toPx()
                                 translationY = dy.dp.toPx()
                             }
-                            // Behind Customize, TalkBack finds only the sheet.
-                            .then(if (customizing) Modifier.clearAndSetSemantics {} else Modifier),
+                            // Behind a sheet, TalkBack finds only the sheet.
+                            .then(if (sheetOpen) Modifier.clearAndSetSemantics {} else Modifier),
                     ) {
                         val top: @Composable (Modifier) -> Unit = { m ->
                             Column(
@@ -544,56 +586,73 @@ internal fun DeskContent(
                                 }
                             }
                         }
-                        if (landscape) {
-                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                top(Modifier.fillMaxWidth(topFraction))
-                                if (hasMedia && summary != null) {
-                                    NowPlayingStrip(
-                                        title = summary.title,
-                                        subtitle = summary.subtitle,
-                                        artwork = summary.artwork,
-                                        playing = summary.playing,
-                                        landscape = true,
-                                        night = night,
-                                        onClick = {
-                                            touch()
-                                            awake = true
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(start = 8.dp)
-                                            .fades(stripAlpha),
-                                        enabled = !awake,
-                                    )
-                                }
-                            }
-                        } else {
-                            top(Modifier.fillMaxWidth().padding(top = topGap))
+                        val strip: @Composable (Boolean, Modifier) -> Unit = { wide, m ->
                             if (hasMedia && summary != null) {
                                 NowPlayingStrip(
                                     title = summary.title,
                                     subtitle = summary.subtitle,
                                     artwork = summary.artwork,
                                     playing = summary.playing,
-                                    landscape = false,
+                                    landscape = wide,
                                     night = night,
                                     onClick = {
                                         touch()
                                         awake = true
                                     },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .fillMaxWidth()
-                                        .padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
-                                        .fades(stripAlpha),
+                                    modifier = m.fades(stripAlpha),
                                     enabled = !awake,
                                 )
                             }
                         }
+                        val list: @Composable (Modifier) -> Unit = { m ->
+                            DeskTaskLines(
+                                tasks = tasks,
+                                night = night,
+                                media = hasMedia,
+                                landscape = landscape,
+                                enabled = !awake && tasksWanted,
+                                onToggle = taskStore::toggle,
+                                onOpen = { openTasks(it) },
+                                modifier = m,
+                            )
+                        }
+                        if (landscape) {
+                            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                                top(Modifier.fillMaxWidth(topFraction))
+                                if (showTasks) {
+                                    // The tasks, clear of the page dots, over what plays.
+                                    Column(Modifier.weight(1f).fillMaxHeight().padding(start = 16.dp, top = 16.dp)) {
+                                        list(Modifier.weight(1f).fillMaxWidth().fades(tasksAlpha))
+                                        if (hasMedia) {
+                                            DeskRule(Modifier.fades(tasksAlpha))
+                                            strip(false, Modifier.fillMaxWidth().padding(top = 12.dp))
+                                        }
+                                    }
+                                } else {
+                                    strip(true, Modifier.weight(1f).padding(start = 8.dp))
+                                }
+                            }
+                        } else if (showTasks) {
+                            Column(Modifier.fillMaxSize()) {
+                                top(Modifier.fillMaxWidth().padding(top = topGap))
+                                DeskRule(Modifier.padding(top = 20.dp, bottom = 8.dp).fades(tasksAlpha))
+                                list(Modifier.weight(1f).fillMaxWidth().fades(tasksAlpha))
+                                strip(false, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp))
+                            }
+                        } else {
+                            top(Modifier.fillMaxWidth().padding(top = topGap))
+                            strip(
+                                false,
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(start = 8.dp, end = 8.dp, bottom = 10.dp),
+                            )
+                        }
                     }
 
                     DeskTrayHost(
-                        visible = awake && !customizing,
+                        visible = awake && !sheetOpen,
                         device = device,
                         core = core,
                         summary = summary,
@@ -610,6 +669,7 @@ internal fun DeskContent(
                             session.nightByHand = !night
                             touch()
                         },
+                        onTasks = { openTasks() },
                         onCustomize = {
                             customizing = true
                             awake = false
@@ -634,8 +694,25 @@ internal fun DeskContent(
                         },
                         limits = limits,
                         onLimits = { BatteryLimits.save(context, it) },
+                        tasks = tasks,
+                        onTasks = { openTasks() },
                         landscape = landscape,
                         onDismiss = { customizing = false },
+                    )
+
+                    DeskTasksSheet(
+                        visible = tasksOpen,
+                        store = taskStore,
+                        edit = taskToEdit,
+                        landscape = landscape,
+                        // Adding the first task is what turns the list on.
+                        onFirst = {
+                            if (!style.tasks) {
+                                style = style.copy(tasks = true)
+                                style.save(context)
+                            }
+                        },
+                        onDismiss = { tasksOpen = false },
                     )
                 }
 
@@ -697,7 +774,7 @@ internal fun DeskContent(
             val drifting = currentPage == DeskPage.Clock && !pagerState.isScrollInProgress
             val indicatorAlpha = animateFloatAsState(
                 targetValue = when {
-                    customizing -> 0f
+                    sheetOpen -> 0f
                     currentPage != DeskPage.Clock -> if (night) 0.65f else 0.85f
                     awake || pagerState.isScrollInProgress -> 0.85f
                     night -> 0.14f
@@ -707,7 +784,7 @@ internal fun DeskContent(
                 label = "indicatorAlpha",
             )
             AnimatedVisibility(
-                visible = !customizing,
+                visible = !sheetOpen,
                 enter = fadeIn(tween(if (reduced) 0 else 200)),
                 exit = fadeOut(tween(if (reduced) 0 else 150)),
                 modifier = Modifier
@@ -730,6 +807,12 @@ internal fun DeskContent(
             }
         }
     }
+}
+
+/** One faint line between the time and the tasks, or the tasks and what plays. */
+@Composable
+private fun DeskRule(modifier: Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
 }
 
 /** Calm page dots along the top edge: small, understated, tappable, and TalkBack-friendly (#1356). */

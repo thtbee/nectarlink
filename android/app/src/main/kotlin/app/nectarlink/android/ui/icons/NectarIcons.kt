@@ -139,6 +139,7 @@ object NectarIcons {
     // ---- Home cards & Edit Home (opsz 20) ----
     @DrawableRes val Edit: Int = R.drawable.ic_edit
     @DrawableRes val Redo: Int = R.drawable.ic_redo
+    @DrawableRes val Checklist: Int = R.drawable.ic_checklist
     @DrawableRes val DragIndicator: Int = R.drawable.ic_drag_indicator
     @DrawableRes val VisibilityOff: Int = R.drawable.ic_visibility_off
     @DrawableRes val Tune: Int = R.drawable.ic_tune
