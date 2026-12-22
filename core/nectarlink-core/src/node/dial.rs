@@ -75,6 +75,19 @@ pub(super) fn next_dial_backoff(
     if woken && wake_resets(now, last_wake_reset) { BACKOFF_MIN } else { (backoff * 2).min(BACKOFF_MAX) }
 }
 
+/// How long to wait before the next dial, given the backoff (before jitter).
+/// With the phone's screen off, waits at [`BACKOFF_MAX`] go on doubling up to
+/// [`BACKOFF_MAX_SCREEN_OFF`]; `quiet` is the next of those.
+pub(super) fn redial_wait(backoff: Duration, screen_on: bool, quiet: &mut Duration) -> Duration {
+    if screen_on || backoff < BACKOFF_MAX {
+        *quiet = BACKOFF_MAX;
+        return backoff;
+    }
+    let wait = *quiet;
+    *quiet = (wait * 2).min(BACKOFF_MAX_SCREEN_OFF);
+    wait
+}
+
 /// Whether a wake at `now` may cut a wait short: at most once per
 /// [`WAKE_BACKOFF_RESET_COOLDOWN`] per device. Records it when it may.
 pub(super) fn wake_resets(now: std::time::Instant, last_wake_reset: &mut Option<std::time::Instant>) -> bool {
@@ -308,6 +321,7 @@ pub(super) async fn maintain(
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
+    let mut quiet = BACKOFF_MAX;
     // Set once this phone has given its PC the chance to dial through the cable.
     let mut waited_for_usb = false;
     loop {
@@ -435,11 +449,21 @@ pub(super) async fn maintain(
         if ok {
             continue;
         }
+        let Some(node) = shared.upgrade() else { return };
+        let screen_on = node.screen_on.clone();
+        // Listening from before the look at the screen, so it can't come on in between.
+        let screen_on = screen_on.notified();
+        tokio::pin!(screen_on);
+        screen_on.as_mut().enable();
+        let wait = redial_wait(backoff, node.screen_interactive(), &mut quiet);
+        drop(node);
         // Up to 20% jitter so many devices don't retry in lockstep.
-        let jitter = backoff.mul_f64(rand::random::<f64>() * 0.2);
+        let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);
         let woken = tokio::select! {
-            _ = tokio::time::sleep(backoff + jitter) => false,
+            _ = tokio::time::sleep(wait + jitter) => false,
             _ = wake.notified() => true,
+            // Someone may be about to use the phone: one try now, at most as often as they turn it on.
+            _ = &mut screen_on, if wait > BACKOFF_MAX => false,
             _ = cancel.cancelled() => return,
         };
         // A Reconnect turned on while the dial was under way: its wake came

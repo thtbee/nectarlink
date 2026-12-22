@@ -182,8 +182,9 @@ impl Node {
     /// When `false` (Android screen off), LAN discovery stays alive so incoming
     /// peer queries are still answered immediately and lookups remain intact,
     /// while periodic mDNS announcements/queries slow from [`MDNS_SLOW`] to
-    /// [`MDNS_SCREEN_OFF`]. Turning the screen back on restores [`MDNS_SLOW`]
-    /// right away.
+    /// [`MDNS_SCREEN_OFF`], and offline devices are dialed less often
+    /// ([`BACKOFF_MAX_SCREEN_OFF`]). Turning the screen back on restores
+    /// [`MDNS_SLOW`] and dials them right away.
     pub fn set_screen_interactive(&self, interactive: bool) {
         let was = self.shared.screen_interactive.swap(interactive, std::sync::atomic::Ordering::Relaxed);
         if let Err(e) = apply_mdns_cadence(&self.shared, false) {
@@ -191,6 +192,9 @@ impl Node {
         }
         if was != interactive {
             self.shared.localsend.on_screen_interactive_changed(interactive);
+            if interactive {
+                self.shared.screen_on.notify_waiters();
+            }
         }
     }
 
