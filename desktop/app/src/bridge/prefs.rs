@@ -1942,9 +1942,10 @@ impl qobject::Preferences {
         let arg = String::from(param).trim().to_owned();
         let mut rules = crate::settings::automation_rules();
         // The same rule twice would act twice: the one there is turned on.
-        if let Some(same) = rules.iter_mut().find(|r| {
-            r.trigger == trig && r.action_kind == act && r.action_arg == arg && r.device.is_none()
-        }) {
+        if let Some(same) = rules
+            .iter_mut()
+            .find(|r| r.trigger == trig && r.action_kind == act && r.action_arg == arg && r.device.is_none())
+        {
             same.enabled = true;
         } else {
             let next_id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
