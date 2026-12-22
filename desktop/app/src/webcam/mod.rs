@@ -264,11 +264,11 @@ pub fn addon_status() -> String {
     {
         return tr!("Webcam", "If other apps only show a still image after updating, restart your PC.");
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         vcam::setup_status()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         String::new()
     }

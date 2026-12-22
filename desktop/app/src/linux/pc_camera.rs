@@ -137,15 +137,22 @@ fn gst_elements_installed() -> bool {
     })
 }
 
+fn query_capability(fd: libc::c_int) -> Option<V4l2Capability> {
+    // SAFETY: `cap` is a plain C struct of the size VIDIOC_QUERYCAP writes.
+    let mut cap: V4l2Capability = unsafe { std::mem::zeroed() };
+    (unsafe { libc::ioctl(fd, VIDIOC_QUERYCAP, &mut cap) } >= 0).then_some(cap)
+}
+
+/// Whether `file` is a device of the v4l2loopback module.
+pub(super) fn is_loopback(file: &std::fs::File) -> bool {
+    query_capability(file.as_raw_fd()).is_some_and(|cap| c_text(&cap.driver).contains("loopback"))
+}
+
 fn probe(path: PathBuf) -> Option<Camera> {
     // Opening a node doesn't start the camera; only streaming does.
     let file = OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(&path).ok()?;
     let fd = file.as_raw_fd();
-    // SAFETY: `cap` is a plain C struct of the size VIDIOC_QUERYCAP writes.
-    let mut cap: V4l2Capability = unsafe { std::mem::zeroed() };
-    if unsafe { libc::ioctl(fd, VIDIOC_QUERYCAP, &mut cap) } < 0 {
-        return None;
-    }
+    let cap = query_capability(fd)?;
     let caps = if cap.capabilities & V4L2_CAP_DEVICE_CAPS != 0 { cap.device_caps } else { cap.capabilities };
     let driver = c_text(&cap.driver);
     let name = c_text(&cap.card);
