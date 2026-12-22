@@ -52,6 +52,38 @@ pub unsafe extern "C" fn nectarlink_note_qt_fatal(ptr: *const u8, len: usize) {
     }
 }
 
+/// Called from `endWithoutDisplay` in `cpp/frame_log.cpp` when Qt found no way
+/// to open a window, before it ends the app: `x11_refused` and
+/// `wayland_refused` say which displays it couldn't connect to. With no display
+/// at all the app ends here with a plain line and code 1; otherwise this
+/// returns and it stays a crash, as something is wrong with the app's files.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+#[unsafe(no_mangle)]
+pub extern "C" fn nectarlink_end_without_display(x11_refused: bool, wayland_refused: bool) {
+    use std::io::Write;
+    let set = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    if !no_display(set("DISPLAY"), x11_refused, set("WAYLAND_DISPLAY"), wayland_refused) {
+        return;
+    }
+    tracing::warn!(x11_refused, wayland_refused, "no display to open a window on");
+    let _ = writeln!(
+        std::io::stderr(),
+        "nectarlink: there's no display to open a window on. Start NectarLink from your desktop."
+    );
+    crash::end_run();
+    // SAFETY: ends the process at once. Qt is half started, so nothing of it may
+    // be taken down first.
+    unsafe { libc::_exit(1) }
+}
+
+/// Whether there's nowhere to open a window: of X11 and Wayland, each is either
+/// not there or refused the app.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn no_display(x11: bool, x11_refused: bool, wayland: bool, wayland_refused: bool) -> bool {
+    (!x11 || x11_refused) && (!wayland || wayland_refused)
+}
+
 /// From now on a crash outside Rust leaves a note in `diag_dir` for the next
 /// start (Windows; elsewhere nothing).
 pub fn install(diag_dir: &Path) {
@@ -451,6 +483,16 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_start_with_no_display_at_all_ends_plainly() {
+        assert!(no_display(false, false, false, false), "over SSH, from a service");
+        assert!(no_display(true, true, false, true), "a display that's gone");
+        assert!(no_display(true, true, true, true));
+        // A display Qt never got to: its plugin's libraries are missing (#1595).
+        assert!(!no_display(true, false, false, true));
+        assert!(!no_display(false, false, true, false));
+    }
 
     fn event(time: &str, app: &str, module: &str) -> String {
         format!(

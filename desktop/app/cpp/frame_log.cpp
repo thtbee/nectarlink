@@ -9,6 +9,11 @@
 #endif
 
 extern "C" void nectarlink_note_qt_fatal(const char *msg, std::size_t len);
+#ifdef __linux__
+// crash_events.rs: ends the app with a plain line when there's no display to
+// open a window on; returns when there is one.
+extern "C" void nectarlink_end_without_display(bool x11_refused, bool wayland_refused);
+#endif
 
 namespace {
 // QSG_RENDER_TIMING, QSG_INFO or NECTARLINK_QT_DEBUG: Qt's debug messages about
@@ -99,8 +104,30 @@ QString &qmlLogDir()
     return dir;
 }
 
+#ifdef __linux__
+// Started where there's no display (over SSH, from a service), Qt says it
+// reached none and then ends the app as if it had crashed. That's no crash:
+// it ends with a line that says why instead (#1595).
+void endWithoutDisplay(QtMsgType type, const QString &msg)
+{
+    static std::atomic<bool> x11Refused { false };
+    static std::atomic<bool> waylandRefused { false };
+    if (type == QtWarningMsg) {
+        if (msg.startsWith(QStringLiteral("could not connect to display")))
+            x11Refused = true;
+        else if (msg.startsWith(QStringLiteral("Failed to create wl_display")))
+            waylandRefused = true;
+    } else if (type == QtFatalMsg && msg.contains(QStringLiteral("no Qt platform plugin could be initialized"))) {
+        nectarlink_end_without_display(x11Refused, waylandRefused);
+    }
+}
+#endif
+
 void qtLogMessageHandler(QtMsgType type, const QMessageLogContext &ctx, const QString &msg)
 {
+#ifdef __linux__
+    endWithoutDisplay(type, msg);
+#endif
     // Qt calls qAbort() (`c0000409` on Windows, bypassing exception filters)
     // right after this handler returns for QtFatalMsg; capture the redacted
     // reason and live stack first (#1354).
