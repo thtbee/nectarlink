@@ -286,6 +286,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "askPeer"]
         fn ask_peer(self: &AppController, device: &QString, what: &QString);
+        /// Whether Windows skips NectarLink at sign-in because it was turned
+        /// off in Task Manager or in Windows' Settings.
+        #[qinvokable]
+        #[cxx_name = "startBlocked"]
+        fn start_blocked(self: &AppController) -> bool;
         /// Looks up the Wi-Fi networks this PC has saved, which can take a
         /// while; `wifiNetworksFound` answers.
         #[qinvokable]
@@ -1010,6 +1015,10 @@ impl qobject::AppController {
             core_host::host().hub.read(|s| s.matrices.get(&id).and_then(|m| m.state(&feature)))
         });
         feature_state_map(state)
+    }
+
+    pub fn start_blocked(&self) -> bool {
+        crate::startup::blocked()
     }
 
     pub fn find_wifi_networks(&self) {

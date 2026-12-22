@@ -259,6 +259,8 @@ QtObject {
     function setReconnect(device, on) {}
     function unpair(device) {}
     property string version: "0.1.7"
+    property bool startBlockedForTest: false
+    function startBlocked() { return startBlockedForTest }
     signal wifiNetworksFound(string networks)
     function findWifiNetworks() { wifiNetworksFound("[]") }
 }

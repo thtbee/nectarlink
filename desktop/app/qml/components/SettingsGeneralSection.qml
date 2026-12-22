@@ -73,7 +73,9 @@ SettingsSection {
                         width: startupPairRow.colWidth
                         iconPath: StrokeIcons.power
                         title: Qt.platform.os === "windows" ? qsTranslate("SettingsPage", "Start with Windows") : qsTranslate("SettingsPage", "Start at login")
-                        description: Preferences.hideTrayIcon
+                        description: !Preferences.startWithWindows && AppController.startBlocked()
+                            ? qsTr("Turned off in Windows' startup apps. Turn it on here to allow it again.")
+                            : Preferences.hideTrayIcon
                             ? qsTranslate("SettingsPage", "Launch in the background when you sign in.")
                             : (page.onMac
                                 ? qsTranslate("SettingsPage", "Launch in the menu bar when you sign in.")
