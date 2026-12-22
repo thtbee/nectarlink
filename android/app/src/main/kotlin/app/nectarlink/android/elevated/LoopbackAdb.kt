@@ -74,28 +74,57 @@ internal object LoopbackAdb {
 
     /**
      * Connects the usual way ([found], through mDNS), or else on 127.0.0.1
-     * ([loopback]). adbd saying it no longer knows this phone isn't a miss:
-     * it goes to the caller, so the user is asked to pair again.
+     * ([loopback]). adbd saying it no longer knows this phone goes to the
+     * caller when that finds nothing either, so the user is asked to pair
+     * again: what mDNS found need not be this phone's adbd.
      */
     suspend fun foundOrLoopback(
         found: suspend () -> Boolean,
         loopback: suspend () -> Boolean,
         onMissed: (Exception) -> Unit = {},
     ): Boolean {
+        var forgotten: AdbPairingRequiredException? = null
         val connected = try {
             found()
-        } catch (e: AdbPairingRequiredException) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
+        } catch (e: AdbPairingRequiredException) {
+            forgotten = e
+            false
         } catch (e: Exception) {
             onMissed(e)
             false
         }
-        return connected || loopback()
+        if (connected || loopback()) return true
+        forgotten?.let { throw it }
+        return false
     }
 
-    /** adbd's port for connecting (it answers an adb hello), among [open]. */
-    suspend fun connectPort(open: List<Int>): Int? = withContext(Dispatchers.IO) {
-        open.firstOrNull(::answersLikeAdbd)
+    /**
+     * Tries [ports] in turn until [attempt] says one is this phone's wireless
+     * debugging. A port that says it doesn't know this phone doesn't end it;
+     * when none works, that goes to the caller.
+     */
+    suspend fun firstThatIs(ports: List<Int>, attempt: suspend (Int) -> Boolean): Boolean {
+        var forgotten: AdbPairingRequiredException? = null
+        for (port in ports) {
+            try {
+                if (attempt(port)) return true
+            } catch (e: AdbPairingRequiredException) {
+                forgotten = e
+            }
+        }
+        forgotten?.let { throw it }
+        return false
+    }
+
+    /**
+     * The ports among [open] that answer an adb hello as wireless debugging
+     * does. There may be several: which is the phone's own shows only once
+     * connected ([ShellCheck]).
+     */
+    suspend fun connectPorts(open: List<Int>): List<Int> = withContext(Dispatchers.IO) {
+        open.map { port -> async { port.takeIf(::answersLikeAdbd) } }.awaitAll().filterNotNull()
     }
 
     /**
@@ -120,7 +149,7 @@ internal object LoopbackAdb {
         true
     }.getOrDefault(false)
 
-    /** Sends adb's opening CNXN message and checks the reply is adb's. */
+    /** Sends adb's opening CNXN message and checks the reply is wireless debugging's. */
     private fun answersLikeAdbd(port: Int): Boolean = runCatching {
         Socket().use { socket ->
             socket.connect(InetSocketAddress(HOST, port), ANSWER_MS)
@@ -131,13 +160,12 @@ internal object LoopbackAdb {
             }
             val header = ByteArray(HEADER_BYTES)
             DataInputStream(socket.getInputStream()).readFully(header)
-            isAdbReply(header)
+            asksForTls(header)
         }
     }.getOrDefault(false)
 
-    private const val HEADER_BYTES = 24
+    internal const val HEADER_BYTES = 24
     private const val A_CNXN = 0x4e584e43
-    private const val A_AUTH = 0x48545541
     private const val A_STLS = 0x534c5453
     private const val VERSION = 0x01000001
     private const val MAX_DATA = 256 * 1024
@@ -157,12 +185,14 @@ internal object LoopbackAdb {
             .array()
     }
 
-    /** Whether a 24-byte message header is adbd answering a hello. */
-    internal fun isAdbReply(header: ByteArray): Boolean {
+    /**
+     * Whether a 24-byte message header is wireless debugging answering a hello:
+     * it asks for TLS (`STLS`), always. Plain adb's answers (`AUTH`, `CNXN`)
+     * don't count.
+     */
+    internal fun asksForTls(header: ByteArray): Boolean {
         if (header.size < HEADER_BYTES) return false
         val fields = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
-        val command = fields.getInt(0)
-        val magic = fields.getInt(20)
-        return command in setOf(A_STLS, A_AUTH, A_CNXN) && magic == command.inv()
+        return fields.getInt(0) == A_STLS && fields.getInt(20) == A_STLS.inv()
     }
 }

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import app.nectarlink.android.core.Device
+import app.nectarlink.core.Link
+
 /**
  * Which way Elevated starts its helper, and how soon it starts it again (#1272).
  *
@@ -32,6 +35,15 @@ internal object ElevatedPaths {
             if (paired && !(usbCable && usbGrace)) add(Path.WirelessDebugging)
             if (!usbCable) add(Path.Usb)
         }
+
+    /**
+     * The devices asked to start the helper over USB, in order: connected PCs
+     * that offer it ([offers]), the ones on a cable first. A PC may also reach
+     * this phone's adb over Wi-Fi, so the others are asked too.
+     */
+    fun usbStarters(devices: List<Device>, offers: (Device) -> Boolean): List<Device> =
+        devices.filter { it.online && !it.isAndroid && offers(it) }
+            .sortedByDescending { pc -> (pc.link as? Link.Online)?.let { it.usb || it.usbNetwork } == true }
 
     /** Whether a helper that ended at [endedAt] (over USB, or null) still holds Wireless debugging back at [now]. */
     fun inUsbGrace(endedAt: Long?, now: Long): Boolean = endedAt != null && now - endedAt in 0 until USB_GRACE_MS

@@ -730,7 +730,7 @@ internal class CoreClipboard(
     fun pinClipboardHistory(id: String, pinned: Boolean) {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
-            node?.pinClipboardHistory(id, pinned)
+            whileOpen { node?.pinClipboardHistory(id, pinned) }
             refreshClipboardHistory()
         }
     }
@@ -738,7 +738,7 @@ internal class CoreClipboard(
     fun deleteClipboardHistory(id: String) {
         host.scope.launch(Dispatchers.IO) {
             host.awaitStart()
-            node?.deleteClipboardHistory(id)
+            whileOpen { node?.deleteClipboardHistory(id) }
             refreshClipboardHistory()
         }
     }
@@ -753,7 +753,7 @@ internal class CoreClipboard(
 
     suspend fun clipboardHistoryImage(id: String): ByteArray? = withContext(Dispatchers.IO) {
         host.awaitStart()
-        node?.clipboardHistoryImage(id)
+        whileOpen { node?.clipboardHistoryImage(id) }
     }
 
     /** Saves an image clip from history (or Timeline) into `Pictures/Nectarlink` (#1361). */

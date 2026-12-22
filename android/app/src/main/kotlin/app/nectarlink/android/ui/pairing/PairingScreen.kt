@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.pairing
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -37,8 +35,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,7 +61,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalNetwork
 import app.nectarlink.android.core.PairingState
-import app.nectarlink.android.ui.home.openAppDetailsSettings
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalAppFonts
@@ -132,6 +132,9 @@ fun PairingScreen(
     var nearby by rememberSaveable { mutableStateOf(false) }
     var showing by rememberSaveable { mutableStateOf(false) }
     var showCodeLink by remember { mutableStateOf<String?>(null) }
+    // The core couldn't make a code: said, with a way to try again.
+    var showCodeFailed by remember { mutableStateOf(false) }
+    var showCodeTry by remember { mutableIntStateOf(0) }
     val live = state.pairing
     // Leaving after a pairing or a cancel resets the pairing to idle, and idle
     // shows the scanner, which asks for the camera the moment it appears: a
@@ -150,9 +153,13 @@ fun PairingScreen(
         onStopOrDispose { actions.visible(false) }
     }
 
-    LaunchedEffect(showing) {
+    LaunchedEffect(showing, showCodeTry) {
+        showCodeFailed = false
         if (showing) {
-            if (showCodeLink == null) showCodeLink = actions.showCode()
+            if (showCodeLink == null) {
+                showCodeLink = actions.showCode()
+                showCodeFailed = showCodeLink == null
+            }
         } else {
             showCodeLink = null
         }
@@ -179,6 +186,7 @@ fun PairingScreen(
         onDone()
     }
 
+    CompositionLocalProvider(LocalCodeFailed provides if (showCodeFailed) { { showCodeTry++ } } else null) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -228,6 +236,7 @@ fun PairingScreen(
                 onCancel = cancel,
             )
         }
+    }
     }
 }
 
@@ -530,10 +539,7 @@ private fun PairingAnimatedContent(
                 // offer the permission instead of blaming the network (#1204).
                 val context = LocalContext.current
                 var localNetwork by remember { mutableStateOf(LocalNetwork.granted(context)) }
-                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                    localNetwork = granted
-                    if (!granted) openAppDetailsSettings(context)
-                }
+                val ask = rememberPermissionRequest { localNetwork = LocalNetwork.granted(context) }
                 val blocked = current.failure == PairingFailure.Unreachable && !localNetwork
                 Outcome(
                     false,
@@ -541,7 +547,7 @@ private fun PairingAnimatedContent(
                 )
                 Spacer(Modifier.height(16.dp))
                 if (blocked) {
-                    Button(onClick = { ask.launch(LocalNetwork.PERMISSION) }) {
+                    Button(onClick = { ask.ask(LocalNetwork.PERMISSION) }) {
                         Text(stringResource(R.string.action_allow))
                     }
                     TextButton(onClick = actions::reset) { Text(stringResource(R.string.action_try_again)) }
@@ -636,6 +642,9 @@ private fun ShowCode(link: String?) {
     }
 }
 
+/** Tries again to make the code, once that failed; null otherwise. */
+private val LocalCodeFailed = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 private fun QrCodeBox(link: String?, side: Dp) {
     val label = stringResource(R.string.pair_show_qr_desc)
@@ -648,7 +657,19 @@ private fun QrCodeBox(link: String?, side: Dp) {
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        if (link == null) {
+        val tryAgain = LocalCodeFailed.current
+        if (link == null && tryAgain != null) {
+            // On the code's white square, in every theme.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(R.string.pair_code_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = androidx.compose.ui.graphics.Color.Black,
+                    textAlign = TextAlign.Center,
+                )
+                Button(onClick = tryAgain, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.action_try_again)) }
+            }
+        } else if (link == null) {
             CircularProgressIndicator()
         } else {
             QrCode(link)

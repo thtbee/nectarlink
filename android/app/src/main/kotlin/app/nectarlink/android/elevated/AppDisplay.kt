@@ -455,16 +455,12 @@ class AppDisplay(
     }
 
     /**
-     * The window manager's own density for [display] ([dpi] null: none).
-     * Resizing a display to the size it has with another density reached
-     * the app only seconds later, or with the next touch; this is applied
-     * at once (the app draws anew within half a second). Taken off when the
-     * window closes: it's remembered by the display's name, which another
-     * window may get.
-     */
-    /**
      * Forces (or with `null` resets) the density of an app window's own
-     * display. Never the phone's screen: a forced density on it would stay
+     * display, through the window manager: resizing a display to the size it
+     * has with another density reached the app only seconds later, or with the
+     * next touch; this is applied at once. Taken off when the window closes,
+     * as it's remembered by the display's name, which another window may get.
+     * Never the phone's screen: a forced density on it would stay
      * after the window, and after a restart. [WindowDensity] watches the
      * phone's screen while it does this, and stops for good if it changes
      * (#1421). Whether it was applied.
@@ -491,9 +487,9 @@ class AppDisplay(
 
     private fun launch(pkg: String, display: Int, userId: Int, cloned: Boolean) {
         val command = launchCommand(pkg, display, userId, cloned, ::launcherActivity)
-        val process = Runtime.getRuntime().exec(command)
-        val said = process.inputStream.bufferedReader().readText() + process.errorStream.bufferedReader().readText()
-        process.waitFor()
+        // One that hangs leaves the window without its app, and is given up: closing the window still works.
+        val said = InputServer.runForResult(command.asList(), timeoutMs = LAUNCH_MS)?.second
+            ?: "Error: starting the app took too long"
         if (said.contains("Error", ignoreCase = true) || said.contains("Warning", ignoreCase = true)) {
             System.err.println("launching $pkg (user $userId): ${said.trim().lines().joinToString(" | ")}")
         }
@@ -502,14 +498,14 @@ class AppDisplay(
 
     /** `pkg/.Activity` for the package's launcher activity in [userId], or null. */
     private fun launcherActivity(pkg: String, userId: Int): String? = runCatching {
-        val process = Runtime.getRuntime().exec(
-            arrayOf(
+        val said = InputServer.runForResult(
+            listOf(
                 "cmd", "package", "resolve-activity", "--brief", "--user", userId.toString(),
                 "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg,
             ),
-        )
-        val last = process.inputStream.bufferedReader().readLines().lastOrNull { it.isNotBlank() }?.trim()
-        process.waitFor()
+            timeoutMs = LAUNCH_MS,
+        )?.second
+        val last = said?.lines()?.lastOrNull { it.isNotBlank() }?.trim()
         last?.takeIf { it.startsWith("$pkg/") }
     }.getOrNull()
 
@@ -692,6 +688,8 @@ class AppDisplay(
 
         /** How often an open window counts as activity; well under any screen timeout. */
         private const val KEEP_ACTIVE_MS = 4_000L
+        /** How long finding or starting the app may take. */
+        private const val LAUNCH_MS = 10_000L
         private const val INTERACTIVE_CHECK_MS = 500L
         private const val ROTATION_CHECK_MS = 250L
 
@@ -897,7 +895,6 @@ internal object UserActivity {
         }
     }
 
-    /** A call answering whether the phone is interactive (null: it can't say), or null if there is none. */
     /**
      * Whether [display] (its power group) is interactive, for Android 14+'s
      * per-display interactivity; null where there's no such call.
@@ -910,6 +907,7 @@ internal object UserActivity {
         return { runCatching { method.invoke(manager, display) as? Boolean }.getOrNull() }
     }
 
+    /** A call answering whether the phone is interactive (null: it can't say), or null if there is none. */
     fun interactive(): (() -> Boolean?)? {
         val manager = power ?: return null
         val method = runCatching { manager.javaClass.getMethod("isInteractive") }

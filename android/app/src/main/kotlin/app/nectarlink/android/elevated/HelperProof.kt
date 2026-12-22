@@ -3,7 +3,7 @@ package app.nectarlink.android.elevated
 
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
+import java.io.Reader
 import java.net.InetAddress
 import java.net.Socket
 import java.security.MessageDigest
@@ -12,77 +12,109 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * How the app knows it reached the helper it started, before it sends the
- * helper's token or anything else. The app sends a random challenge; the
- * helper answers with an HMAC of it keyed by the token it was started with.
- * Something else listening on that port (say, after the helper stopped and
- * another app took the port) can't answer, so the app sends it nothing.
+ * How the app and the helper it started know each other, before a command
+ * goes either way. Both know the token the helper was started with; it's never
+ * sent. Each shows it does with an HMAC keyed by it:
  *
- * After the answer the connection goes on as before: the token, then the
- * first line. A client that sends the token first is still served.
+ *   app:    HELLO <app's nonce>
+ *   helper: HELPER <helper's nonce> <HMAC>
+ *   app:    APP <HMAC> <first line>
+ *
+ * Each HMAC covers who made it, both nonces and both ends of this one
+ * connection (address and port of each, as that side sees them), and the app's
+ * also its first line. So an answer is good for the connection it was made on
+ * and no other: something else on the port, or in between, gets nothing it can
+ * use, and the app says nothing to it.
+ *
+ * App and helper come from the same APK. A helper left by an earlier install
+ * doesn't know these lines and closes the connection; the app forgets it, and
+ * it ends by itself once its APK is gone ([InputServer]).
  */
 internal object HelperProof {
-    const val CHALLENGE = "PROVE "
-    const val ANSWER = "PROOF "
+    const val HELLO = "HELLO "
+    const val HELPER = "HELPER "
+    const val APP = "APP "
     private const val NONCE_BYTES = 32
-    private const val MAX_ANSWER_CHARS = 256
-    private const val CONTEXT = "nectarlink-helper-proof\n"
+    private const val MAC_CHARS = 64
+    /** A line of signing in, the first request with it: an app window's is the longest, a few hundred. */
+    internal const val MAX_SIGN_IN_CHARS = 1024
+    private const val CONTEXT = "nectarlink-helper-2"
 
     fun nonce(): String = ByteArray(NONCE_BYTES).also(SecureRandom()::nextBytes).toHex()
 
-    /** The answer to [nonce] for [token]; null when [nonce] isn't one the app could have sent. */
-    fun answer(token: String, nonce: String): String? {
-        if (nonce.length !in 32..128 || !nonce.all { it in '0'..'9' || it in 'a'..'f' }) return null
+    /** The two ends of a connection, the same text on both sides of it. */
+    internal fun ends(listener: InetAddress, listenerPort: Int, client: InetAddress, clientPort: Int): String =
+        "${listener.address.toHex()} $listenerPort ${client.address.toHex()} $clientPort"
+
+    /** What the side [who] ([HELPER] or [APP]) answers on the connection [ends], with [request] the app's first line. */
+    internal fun answer(token: String, who: String, ends: String, appNonce: String, helperNonce: String, request: String = ""): String {
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(token.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-        return mac.doFinal((CONTEXT + nonce).toByteArray(Charsets.UTF_8)).toHex()
+        // The request is last and has no line break in it: no two sets of parts read the same.
+        val said = listOf(CONTEXT, who.trim(), ends, appNonce, helperNonce, request).joinToString("\n")
+        return mac.doFinal(said.toByteArray(Charsets.UTF_8)).toHex()
     }
 
-    /** Whether [given] is the right answer to [nonce] for [token], compared in constant time. */
-    fun verify(token: String, nonce: String, given: String): Boolean {
-        val expected = answer(token, nonce) ?: return false
-        return MessageDigest.isEqual(expected.toByteArray(), given.toByteArray())
-    }
+    /** Compared in constant time. */
+    private fun same(expected: String, given: String): Boolean =
+        MessageDigest.isEqual(expected.toByteArray(Charsets.UTF_8), given.toByteArray(Charsets.UTF_8))
+
+    private fun isHex(text: String, chars: Int): Boolean =
+        text.length == chars && text.all { it in '0'..'9' || it in 'a'..'f' }
 
     /**
-     * The helper's side: answers [line] if it's a challenge. True when it was
-     * one (and answered), false when it's something else, such as the token.
+     * The helper's side of [client], read through [reader]: the app's first
+     * line once it showed it's the app, or null when it's anything else.
      */
-    fun answerIfChallenge(line: String, token: String, out: OutputStream): Boolean {
-        if (!line.startsWith(CHALLENGE)) return false
-        val answer = answer(token, line.removePrefix(CHALLENGE)) ?: throw IOException("bad challenge")
-        out.write("$ANSWER$answer\n".toByteArray(Charsets.UTF_8))
-        out.flush()
-        return true
+    fun admit(client: Socket, token: String, reader: Reader): String? {
+        val hello = with(InputServer) { reader.nextLine(MAX_SIGN_IN_CHARS) } ?: return null
+        if (!hello.startsWith(HELLO)) return null
+        val appNonce = hello.removePrefix(HELLO).takeIf { isHex(it, NONCE_BYTES * 2) } ?: return null
+        val ends = ends(client.localAddress, client.localPort, client.inetAddress, client.port)
+        val helperNonce = nonce()
+        client.getOutputStream().apply {
+            write("$HELPER$helperNonce ${answer(token, HELPER, ends, appNonce, helperNonce)}\n".toByteArray(Charsets.UTF_8))
+            flush()
+        }
+        val app = with(InputServer) { reader.nextLine(MAX_SIGN_IN_CHARS) } ?: return null
+        if (!app.startsWith(APP)) return null
+        val given = app.removePrefix(APP).substringBefore(' ')
+        val request = app.removePrefix(APP).substringAfter(' ', "")
+        if (request.isEmpty() || !same(answer(token, APP, ends, appNonce, helperNonce, request), given)) return null
+        return request
     }
 
     /**
      * The app's side: connects to the helper on [port], checks it holds
-     * [token], then sends the token and [request]. Throws when it doesn't
-     * answer in [timeoutMs] or answers wrong; nothing was sent to it then.
+     * [token] on this very connection, then sends [request] the same way.
+     * Throws when it doesn't answer in [timeoutMs] or answers wrong; it was
+     * told nothing then.
      *
      * Each of [addresses] is tried in turn, since the helper may have got only
-     * `127.0.0.1` ([Loopback], #1250), and something else may hold the port on
-     * the other one.
+     * `127.0.0.1` ([Loopback], #1250). The first that takes the connection is
+     * the one: a helper that is busy isn't looked for on the other address.
      */
-    fun open(port: Int, token: String, request: String, timeoutMs: Int, addresses: List<InetAddress> = Loopback.candidates()): Socket =
-        Loopback.firstThatWorks(addresses) { openAt(it, port, token, request, timeoutMs) }
-
-    private fun openAt(address: InetAddress, port: Int, token: String, request: String, timeoutMs: Int): Socket {
-        val socket = Loopback.connect(port, timeoutMs, listOf(address))
+    fun open(port: Int, token: String, request: String, timeoutMs: Int, addresses: List<InetAddress> = Loopback.candidates()): Socket {
+        require('\n' !in request && '\r' !in request) { "one line" }
+        val socket = Loopback.connect(port, timeoutMs, addresses)
         try {
             socket.tcpNoDelay = true
-            socket.soTimeout = timeoutMs
+            val input = TimedInput(socket, timeoutMs.toLong())
             val out = socket.getOutputStream()
-            val nonce = nonce()
-            out.write("$CHALLENGE$nonce\n".toByteArray(Charsets.UTF_8))
+            val appNonce = nonce()
+            out.write("$HELLO$appNonce\n".toByteArray(Charsets.UTF_8))
             out.flush()
-            val reply = readLine(socket.getInputStream())
-            if (!reply.startsWith(ANSWER) || !verify(token, nonce, reply.removePrefix(ANSWER))) {
-                throw IOException("the helper on port $port didn't prove it's ours")
+            val ends = ends(socket.inetAddress, socket.port, socket.localAddress, socket.localPort)
+            val reply = readLine(input)
+            val helperNonce = reply.removePrefix(HELPER).substringBefore(' ')
+            val given = reply.substringAfterLast(' ', "")
+            if (!reply.startsWith(HELPER) || !isHex(helperNonce, NONCE_BYTES * 2) || !isHex(given, MAC_CHARS) ||
+                !same(answer(token, HELPER, ends, appNonce, helperNonce), given)
+            ) {
+                throw IOException("the helper on port $port didn't show it's ours")
             }
-            socket.soTimeout = 0
-            out.write("$token\n$request\n".toByteArray(Charsets.UTF_8))
+            input.noLimit()
+            out.write("$APP${answer(token, APP, ends, appNonce, helperNonce, request)} $request\n".toByteArray(Charsets.UTF_8))
             out.flush()
             return socket
         } catch (e: Exception) {
@@ -97,7 +129,7 @@ internal object HelperProof {
         while (true) {
             val b = input.read()
             if (b < 0 || b == '\n'.code) return line.toString()
-            if (line.length >= MAX_ANSWER_CHARS) throw IOException("answer too long")
+            if (line.length >= MAX_SIGN_IN_CHARS) throw IOException("answer too long")
             line.append(b.toChar())
         }
     }

@@ -205,7 +205,8 @@ internal class CoreTimeline(
     fun pruneOldTempCaches() {
         val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
         ReceivedFiles.pruneShareCache(context, cutoff)
-        listOf("continuity_camera", "clipboard").forEach { dirName ->
+        // A file from a PC that Android cut off halfway stays in the last one.
+        listOf("continuity_camera", "clipboard", PC_DOWNLOADS).forEach { dirName ->
             java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                 if (file.isFile && file.lastModified() in 1 until cutoff) {
                     runCatching { file.delete() }
@@ -286,7 +287,7 @@ internal class CoreTimeline(
                 .onFailure { Log.w(TAG, "couldn't clear local data", it) }
                 .isFailure
             ClipboardNotifications.dismiss(context)
-            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE).forEach { dirName ->
+            listOf("mms", "continuity_camera", "clipboard", "clipboard_save_tmp", "received", ReceivedFiles.SHARE_CACHE, PC_DOWNLOADS).forEach { dirName ->
                 java.io.File(context.cacheDir, dirName).listFiles()?.forEach { file ->
                     if (dirName == "received" && file.name == ".nectarlink-incoming") return@forEach
                     runCatching { file.deleteRecursively() }
@@ -303,8 +304,11 @@ internal class CoreTimeline(
         }
     }
 
-    private companion object {
-        const val TAG = "Nectarlink"
+    internal companion object {
+        private const val TAG = "Nectarlink"
+
+        /** Where a file goes while it's fetched from a PC, in the app's cache. */
+        const val PC_DOWNLOADS = "pc_downloads"
 
         /** The most entries the core gives in one page (`MAX_TIMELINE_PAGE_LIMIT`). */
         const val CHAT_PAGE = 250

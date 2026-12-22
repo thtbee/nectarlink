@@ -1,20 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import io.github.muntashirakon.adb.AdbPairingRequiredException
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.DataInputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
 
 class LoopbackAdbTest {
+    private companion object {
+        const val STLS = 0x534c5453
+        const val AUTH = 0x48545541
+        const val CNXN = 0x4e584e43
+    }
+
     private fun header(command: Int, magic: Int = command.inv()): ByteArray =
         ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
             .putInt(command).putInt(0).putInt(0).putInt(0).putInt(0).putInt(magic)
@@ -31,12 +39,13 @@ class LoopbackAdbTest {
     }
 
     @Test
-    fun onlyAdbRepliesCount() {
-        assertTrue(LoopbackAdb.isAdbReply(header(0x534c5453))) // STLS: wireless debugging wants TLS
-        assertTrue(LoopbackAdb.isAdbReply(header(0x48545541))) // AUTH
-        assertFalse(LoopbackAdb.isAdbReply(header(0x534c5453, magic = 0)))
-        assertFalse(LoopbackAdb.isAdbReply("HTTP/1.1 400 Bad Request\r\n".toByteArray()))
-        assertFalse(LoopbackAdb.isAdbReply(ByteArray(3)))
+    fun onlyWirelessDebuggingsReplyCounts() {
+        assertTrue(LoopbackAdb.asksForTls(header(STLS)))
+        assertFalse(LoopbackAdb.asksForTls(header(AUTH)))
+        assertFalse(LoopbackAdb.asksForTls(header(CNXN)))
+        assertFalse(LoopbackAdb.asksForTls(header(STLS, magic = 0)))
+        assertFalse(LoopbackAdb.asksForTls("HTTP/1.1 400 Bad Request\r\n".toByteArray()))
+        assertFalse(LoopbackAdb.asksForTls(ByteArray(3)))
     }
 
     /** A loopback server on a port in the range adbd uses, answering each client with [reply]. */
@@ -49,7 +58,7 @@ class LoopbackAdbTest {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
                 client.use {
                     runCatching {
-                        DataInputStream(it.getInputStream()).readFully(ByteArray(24))
+                        DataInputStream(it.getInputStream()).readFully(ByteArray(LoopbackAdb.hello().size))
                         it.getOutputStream().write(reply)
                         it.getOutputStream().flush()
                     }
@@ -60,14 +69,56 @@ class LoopbackAdbTest {
     }
 
     @Test
-    fun findsTheServerThatAnswersLikeAdbd() = runBlocking {
-        server(header(0x534c5453)).use { adbd ->
-            server("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n".toByteArray()).use { other ->
-                assertEquals(adbd.localPort, LoopbackAdb.connectPort(listOf(other.localPort, adbd.localPort)))
-                assertNull(LoopbackAdb.connectPort(listOf(other.localPort)))
-                assertTrue(LoopbackAdb.openPorts().containsAll(listOf(adbd.localPort, other.localPort)))
+    fun findsEveryPortThatAnswersLikeWirelessDebugging() = runBlocking {
+        server(header(STLS)).use { one ->
+            server(header(STLS)).use { two ->
+                server(header(AUTH)).use { plain ->
+                    server("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n".toByteArray()).use { other ->
+                        val ports = listOf(other.localPort, one.localPort, plain.localPort, two.localPort)
+                        assertEquals(listOf(one.localPort, two.localPort), LoopbackAdb.connectPorts(ports))
+                        assertTrue(LoopbackAdb.openPorts().containsAll(ports))
+                    }
+                }
             }
         }
+    }
+
+    @Test
+    fun thePhonesOwnIsFoundBehindOthersThatAnswerTheSame() = runBlocking {
+        val tried = mutableListOf<Int>()
+        assertTrue(LoopbackAdb.firstThatIs(listOf(1, 2, 3, 4)) { port ->
+            tried += port
+            if (port == 1) throw AdbPairingRequiredException("pair again")
+            port == 3
+        })
+        assertEquals(listOf(1, 2, 3), tried)
+        assertFalse(LoopbackAdb.firstThatIs(listOf(1, 2)) { false })
+    }
+
+    @Test(expected = AdbPairingRequiredException::class)
+    fun aForgottenPairingIsToldWhenNoPortWorks() {
+        runBlocking {
+            LoopbackAdb.firstThatIs(listOf(1, 2)) { port -> if (port == 1) throw AdbPairingRequiredException("pair again") else false }
+        }
+    }
+
+    /** A hello sent through an [AdbGate] to a server that answers with [reply], and what came back. */
+    private fun throughTheGate(reply: ByteArray): ByteArray = server(reply).use { target ->
+        AdbGate(target.localPort).use { gate ->
+            gate.start()
+            Socket(LoopbackAdb.HOST, gate.port).use { socket ->
+                socket.soTimeout = 5_000
+                socket.getOutputStream().write(LoopbackAdb.hello())
+                runCatching { socket.getInputStream().readBytes() }.getOrDefault(ByteArray(0))
+            }
+        }
+    }
+
+    @Test
+    fun onlyAnAnswerThatAsksForTlsReachesTheAdbLibrary() {
+        assertArrayEquals(header(STLS), throughTheGate(header(STLS)))
+        assertEquals(0, throughTheGate(header(AUTH)).size)
+        assertEquals(0, throughTheGate(header(CNXN)).size)
     }
 
     @Test
