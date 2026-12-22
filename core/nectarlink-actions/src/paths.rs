@@ -8,7 +8,7 @@ use crate::error::ActionError;
 
 /// Folder names that hold keys, logins or browser data. Matched anywhere in
 /// the resolved path, ignoring case.
-const NEVER: [&str; 20] = [
+const NEVER: [&str; 21] = [
     ".ssh",
     ".gnupg",
     ".aws",
@@ -33,10 +33,12 @@ const NEVER: [&str; 20] = [
     // Opera on macOS, and KDE's wallet.
     "com.operasoftware.opera",
     "kwalletd",
+    // Where VS Code and the editors made from it keep their extensions' logins.
+    "globalstorage",
 ];
 
 /// File names that are logins, wherever they are.
-const NEVER_FILES: [&str; 9] = [
+const NEVER_FILES: [&str; 22] = [
     ".git-credentials",
     ".netrc",
     "_netrc",
@@ -46,14 +48,30 @@ const NEVER_FILES: [&str; 9] = [
     ".env",
     ".pgpass",
     "pgpass.conf",
+    "application_default_credentials.json",
+    "kubeconfig",
+    "rclone.conf",
+    ".boto",
+    ".s3cfg",
+    ".vault-token",
+    // SSH keys kept outside `.ssh`.
+    "id_rsa",
+    "id_ecdsa",
+    "id_ed25519",
+    // What was typed in a terminal, tokens included.
+    "consolehost_history.txt",
+    ".bash_history",
+    ".zsh_history",
+    "fish_history",
 ];
 
-/// File extensions of password vaults, certificate and signing keys, and VPN logins.
-const NEVER_EXTENSIONS: [&str; 9] = ["kdbx", "kdb", "pem", "p12", "pfx", "jks", "keystore", "ppk", "ovpn"];
+/// File extensions of password vaults, certificate and signing keys, and VPN and cluster logins.
+const NEVER_EXTENSIONS: [&str; 10] =
+    ["kdbx", "kdb", "pem", "p12", "pfx", "jks", "keystore", "ppk", "ovpn", "kubeconfig"];
 
 /// Folder pairs for browser profiles, apps' logins and data (GitHub's CLI,
 /// Signal, Thunderbird) and NectarLink's own data (its keys and tokens).
-const NEVER_PAIRS: [(&str, &str); 27] = [
+const NEVER_PAIRS: [(&str, &str); 29] = [
     (".config", "gh"),
     ("roaming", "signal"),
     (".config", "signal"),
@@ -72,6 +90,9 @@ const NEVER_PAIRS: [(&str, &str); 27] = [
     ("roaming", "gcloud"),
     ("roaming", "github cli"),
     ("mozilla", "firefox"),
+    // Windows' own vault, and the keys it's locked with.
+    ("microsoft", "vault"),
+    ("microsoft", "protect"),
     ("bravesoftware", "brave-browser"),
     // Chromium's profile on Linux (Flatpak's config, snap's common), and
     // browsers whose macOS folder is a single name.
@@ -205,6 +226,15 @@ mod tests {
             "/home/bee/keys/release.keystore",
             "/home/bee/putty/server.ppk",
             "/home/bee/vpn/work.ovpn",
+            "/home/bee/.config/Code/User/globalStorage/state.vscdb",
+            "/Users/bee/Library/Application Support/Cursor/User/globalStorage/storage.json",
+            "/home/bee/Documents/kubeconfig",
+            "/home/bee/Documents/work.kubeconfig",
+            "/home/bee/backup/application_default_credentials.json",
+            "/home/bee/.config/rclone/rclone.conf",
+            "/home/bee/backup/id_ed25519",
+            "/home/bee/.bash_history",
+            "/home/bee/.local/share/fish/fish_history",
         ] {
             assert!(is_private(Path::new(p)), "{p}");
         }
@@ -219,6 +249,9 @@ mod tests {
             "/home/bee/Music/Vivaldi/Spring.flac",
             "/home/bee/project/env.txt",
             "/home/bee/project/environment.json",
+            "/home/bee/Documents/history.txt",
+            "/home/bee/.config/Code/User/settings.json",
+            "/home/bee/Documents/Microsoft/report.docx",
         ] {
             assert!(!is_private(Path::new(p)), "{p}");
         }
@@ -230,6 +263,10 @@ mod tests {
             r"C:\Users\bee\AppData\Roaming\GitHub CLI\hosts.yml",
             r"C:\Users\bee\AppData\Roaming\Opera Software\Opera Stable\Default\Login Data",
             r"C:\Users\bee\AppData\Roaming\gcloud\credentials.db",
+            r"C:\Users\bee\AppData\Roaming\Code\User\globalStorage\storage.json",
+            r"C:\Users\bee\AppData\Local\Microsoft\Vault\4BF4C442\Policy.vpol",
+            r"C:\Users\bee\AppData\Roaming\Microsoft\Protect\S-1-5-21\key",
+            r"C:\Users\bee\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt",
         ] {
             assert!(is_private(Path::new(p)), "{p}");
         }
