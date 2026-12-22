@@ -2354,8 +2354,8 @@
     <string name="backup_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر الاحتفاظ بنسخة مشفّرة من رسائلك النصية ورسائل الوسائط وسجل المكالمات. يقرأها فقط: لا يتغير شيء على هذا الهاتف.</string>
     <string name="backup_contacts_pc_toggle">نسخ جهات الاتصال احتياطيًا على هذا الكمبيوتر</string>
     <string name="backup_contacts_pc_toggle_hint">متوقف افتراضيًا. يتيح لهذا الكمبيوتر الاحتفاظ بجهات اتصالك كملف vCard غير مشفّر. يقرأها فقط: لا يتغير شيء على هذا الهاتف.</string>
-    <string name="clipboard_startup_title">هل تريد مشاركة آخر ما نسخته عند البدء؟</string>
-    <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، هل تريد إرسال آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي تفعّل مشاركة الحافظة؟ النص المعلَّم بأنه حساس يبقى على هذا الهاتف.</string>
+    <string name="clipboard_startup_title">مشاركة آخر ما نسخته عند البدء</string>
+    <string name="clipboard_startup_text">عند بدء NectarLink أو إعادة اتصال Elevated، يُرسل آخر نص نسخته إلى أجهزة الكمبيوتر المقترنة التي شُغّلت فيها مشاركة الحافظة. يبقى النص المعلَّم بأنه حساس على هذا الهاتف.</string>
     <string name="mirror_request_title_both">هل تريد مشاركة الشاشة والصوت مع %1$s؟</string>
     <string name="mirror_request_text_both">يتلقى جهاز الكمبيوتر شاشتك والصوت الذي يعمل على هذا الهاتف، وليس الميكروفون. انقر على إيقاف في الإشعار لإنهاء المشاركة.</string>
     <plurals name="transfer_too_many_picked">

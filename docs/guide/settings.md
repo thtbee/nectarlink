@@ -566,7 +566,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **Sync copied passwords** | **Off** | Sends what a password manager marks as private too. It leaves the PC's clipboard after a minute and is never kept in history. |
 | **Copy screenshots to PC** | **Off** | A new screenshot lands on your PC's clipboard. Needs the photos permission, which it asks for; **Allow** under it while it's missing. |
 | **Save copied images automatically** | **Off** | Keeps images copied on your other devices in `Pictures/Nectarlink`. |
-| **Share the last copy on startup?** *(Play)* | **Off** | Sends the last text you copied when NectarLink starts or Elevated reconnects. |
+| **Share the last copy on startup** *(Play)* | **Off** | Sends the last text you copied when NectarLink starts or Elevated reconnects. |
 | **Suggest actions for copied text** | **On** | Shows chips (**Open**, **Open in Maps**, **Call**, **Track**, **Email**) when text arrives from your PC. |
 | **Clipboard history** | | Leads to the history in Storage and privacy. |
 | *Each device: Share and accept* | | Leads to that device's clipboard switches. |

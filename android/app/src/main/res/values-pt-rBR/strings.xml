@@ -2447,8 +2447,8 @@
     <string name="backup_pc_toggle_hint">Desativado por padrão. Este PC guarda uma cópia criptografada dos seus SMS, MMS e histórico de chamadas. Ele só lê: nada muda neste telefone.</string>
     <string name="backup_contacts_pc_toggle">Fazer backup dos contatos neste PC</string>
     <string name="backup_contacts_pc_toggle_hint">Desativado por padrão. Permite que este PC guarde seus contatos como um arquivo vCard, que não é criptografado. Ele só os lê: nada muda neste celular.</string>
-    <string name="clipboard_startup_title">Compartilhar a última cópia ao iniciar?</string>
-    <string name="clipboard_startup_text">Quando o NectarLink iniciar ou o Elevated se reconectar, enviar o último texto copiado para os PCs pareados com o compartilhamento da área de transferência ativado? Texto marcado como confidencial fica neste celular.</string>
+    <string name="clipboard_startup_title">Compartilhar a última cópia ao iniciar</string>
+    <string name="clipboard_startup_text">Quando o NectarLink inicia ou o Elevated se reconecta, o último texto copiado vai para os PCs pareados com o compartilhamento da área de transferência ativado. Texto marcado como confidencial fica neste celular.</string>
     <string name="mirror_request_title_both">Compartilhar sua tela e o som com %1$s?</string>
     <string name="mirror_request_text_both">O PC recebe sua tela e o som que toca neste celular, não o microfone. Toque em Parar na notificação para encerrar o compartilhamento.</string>
     <plurals name="transfer_too_many_picked">

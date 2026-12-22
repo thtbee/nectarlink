@@ -2428,8 +2428,8 @@
     <string name="backup_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
     <string name="backup_contacts_pc_toggle">이 PC에 연락처 백업</string>
     <string name="backup_contacts_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 연락처를 암호화되지 않은 vCard 파일로 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
-    <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용을 공유할까요?</string>
-    <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
+    <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용 공유</string>
+    <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보냅니다. 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
     <string name="mirror_request_text_both">PC는 이 휴대폰의 화면과 재생 중인 소리를 받으며, 마이크는 사용하지 않습니다. 공유를 끝내려면 알림에서 중지를 탭하세요.</string>
     <plurals name="transfer_too_many_picked">

@@ -2472,8 +2472,8 @@
     <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten komputer przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
     <string name="backup_contacts_pc_toggle">Kopia kontaktów na tym komputerze</string>
     <string name="backup_contacts_pc_toggle_hint">Domyślnie wyłączone. Ten komputer przechowuje Twoje kontakty jako plik vCard, który nie jest szyfrowany. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
-    <string name="clipboard_startup_title">Udostępnić ostatnio skopiowany tekst przy starcie?</string>
-    <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
+    <string name="clipboard_startup_title">Udostępniaj ostatnio skopiowany tekst przy starcie</string>
+    <string name="clipboard_startup_text">Gdy NectarLink się uruchamia lub Elevated łączy się ponownie, ostatnio skopiowany tekst trafia do sparowanych komputerów z udostępnianiem schowka. Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
     <plurals name="transfer_too_many_picked">

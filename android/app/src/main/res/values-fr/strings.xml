@@ -2309,8 +2309,8 @@
     <string name="backup_pc_toggle_hint">Désactivé par défaut. Ce PC garde une copie chiffrée de vos SMS, MMS et de votre historique d\'appels. Il les lit seulement : rien ne change sur ce téléphone.</string>
     <string name="backup_contacts_pc_toggle">Sauvegarder les contacts sur ce PC</string>
     <string name="backup_contacts_pc_toggle_hint">Désactivé par défaut. Ce PC garde vos contacts dans un fichier vCard, qui n\'est pas chiffré. Il les lit seulement : rien ne change sur ce téléphone.</string>
-    <string name="clipboard_startup_title">Partager la dernière copie au démarrage ?</string>
-    <string name="clipboard_startup_text">Quand NectarLink démarre ou qu\'Elevated se reconnecte, envoyer le dernier texte copié aux PC associés qui partagent le presse-papiers ? Le texte marqué comme sensible reste sur ce téléphone.</string>
+    <string name="clipboard_startup_title">Partager la dernière copie au démarrage</string>
+    <string name="clipboard_startup_text">Quand NectarLink démarre ou qu\'Elevated se reconnecte, le dernier texte copié est envoyé aux PC associés qui partagent le presse-papiers. Le texte marqué comme sensible reste sur ce téléphone.</string>
     <string name="mirror_request_title_both">Partager votre écran et le son avec %1$s ?</string>
     <string name="mirror_request_text_both">Le PC reçoit votre écran et le son qui joue sur ce téléphone, pas votre micro. Touchez Arrêter dans la notification pour mettre fin au partage.</string>
     <plurals name="transfer_too_many_picked">

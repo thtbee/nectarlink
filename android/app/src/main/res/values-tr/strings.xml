@@ -2443,8 +2443,8 @@
     <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayar, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
     <string name="backup_contacts_pc_toggle">Kişileri bu bilgisayara yedekle</string>
     <string name="backup_contacts_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayar, kişilerinizi şifrelenmemiş bir vCard dosyası olarak saklar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
-    <string name="clipboard_startup_title">Başlarken son kopyalanan paylaşılsın mı?</string>
-    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşleştirilmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
+    <string name="clipboard_startup_title">Başlarken son kopyalananı paylaş</string>
+    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşleştirilmiş bilgisayarlara gönderilir. Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
     <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
     <plurals name="transfer_too_many_picked">

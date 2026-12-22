@@ -2473,8 +2473,8 @@
     <string name="backup_pc_toggle_hint">Типово вимкнено. Цей ПК зберігає зашифровану копію SMS, MMS та журналу дзвінків. Він лише читає їх: на телефоні нічого не змінюється.</string>
     <string name="backup_contacts_pc_toggle">Копіювати контакти на цей ПК</string>
     <string name="backup_contacts_pc_toggle_hint">За замовчуванням вимкнено. Цей ПК зберігає ваші контакти у файлі vCard, який не зашифрований. Він їх лише читає: на цьому телефоні нічого не змінюється.</string>
-    <string name="clipboard_startup_title">Надсилати останнє скопійоване під час запуску?</string>
-    <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, надсилати останній скопійований текст на спряжені ПК зі спільним буфером обміну? Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
+    <string name="clipboard_startup_title">Надсилати останнє скопійоване під час запуску</string>
+    <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, останній скопійований текст надсилається на спряжені ПК зі спільним буфером обміну. Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
     <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Стоп» у сповіщенні.</string>
     <plurals name="transfer_too_many_picked">

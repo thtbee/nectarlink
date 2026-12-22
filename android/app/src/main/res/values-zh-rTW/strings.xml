@@ -2300,8 +2300,8 @@
     <string name="backup_pc_toggle_hint">預設關閉。讓這台電腦保存你的簡訊、多媒體簡訊和通話記錄的加密副本。只讀取：這支手機上的內容不會改變。</string>
     <string name="backup_contacts_pc_toggle">在這台電腦上備份聯絡人</string>
     <string name="backup_contacts_pc_toggle_hint">預設關閉。允許這台電腦將你的聯絡人儲存為 vCard 檔案，該檔案不加密。僅讀取聯絡人：此手機上不會有任何變更。</string>
-    <string name="clipboard_startup_title">啟動時分享最後複製的內容？</string>
-    <string name="clipboard_startup_text">在 NectarLink 啟動或 Elevated 重新連線時，是否將最後複製的文字傳送到已開啟剪貼簿共用的已配對電腦？標示為敏感的文字會留在這支手機上。</string>
+    <string name="clipboard_startup_title">啟動時分享最後複製的內容</string>
+    <string name="clipboard_startup_text">NectarLink 啟動或 Elevated 重新連線時，會將最後複製的文字傳送到已開啟剪貼簿共用的已配對電腦。標示為敏感的文字會留在這支手機上。</string>
     <string name="mirror_request_title_both">與 %1$s 分享螢幕和聲音？</string>
     <string name="mirror_request_text_both">電腦會收到你的螢幕和這支手機正在播放的聲音，不包括麥克風。輕觸通知中的「停止」即可結束分享。</string>
     <plurals name="transfer_too_many_picked">

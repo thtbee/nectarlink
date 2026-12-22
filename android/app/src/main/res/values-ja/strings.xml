@@ -2427,8 +2427,8 @@
     <string name="backup_pc_toggle_hint">既定ではオフです。このPCにSMS、MMS、通話履歴の暗号化されたコピーを保存します。読み取るだけで、このスマートフォンでは何も変わりません。</string>
     <string name="backup_contacts_pc_toggle">このPCに連絡先をバックアップ</string>
     <string name="backup_contacts_pc_toggle_hint">既定ではオフです。このPCに連絡先を vCard ファイルとして保存します。ファイルは暗号化されません。読み取るだけで、このスマートフォンでは何も変わりません。</string>
-    <string name="clipboard_startup_title">起動時に最後にコピーした内容を共有しますか？</string>
-    <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送りますか？機密として指定されたテキストはこのスマートフォンに残ります。</string>
+    <string name="clipboard_startup_title">起動時に最後にコピーした内容を共有</string>
+    <string name="clipboard_startup_text">NectarLink の起動時や Elevated の再接続時に、最後にコピーしたテキストをクリップボード共有がオンのペアリング済み PC に送ります。機密として指定されたテキストはこのスマートフォンに残ります。</string>
     <string name="mirror_request_title_both">%1$s と画面と音声を共有しますか？</string>
     <string name="mirror_request_text_both">PC にはこのスマートフォンの画面と再生中の音声が送られます。マイクは使いません。共有を終えるには通知の「停止」をタップしてください。</string>
     <plurals name="transfer_too_many_picked">

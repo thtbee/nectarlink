@@ -2367,8 +2367,8 @@
     <string name="backup_pc_toggle_hint">Tắt theo mặc định. PC này giữ một bản sao được mã hóa của SMS, MMS và nhật ký cuộc gọi. Chỉ đọc: không có gì thay đổi trên điện thoại này.</string>
     <string name="backup_contacts_pc_toggle">Sao lưu danh bạ trên PC này</string>
     <string name="backup_contacts_pc_toggle_hint">Tắt theo mặc định. Cho phép PC này giữ danh bạ của bạn dưới dạng tệp vCard, không được mã hóa. PC chỉ đọc danh bạ: không có gì thay đổi trên điện thoại này.</string>
-    <string name="clipboard_startup_title">Chia sẻ nội dung sao chép gần nhất khi khởi động?</string>
-    <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, gửi văn bản bạn sao chép gần nhất đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm? Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
+    <string name="clipboard_startup_title">Chia sẻ nội dung sao chép gần nhất khi khởi động</string>
+    <string name="clipboard_startup_text">Khi NectarLink khởi động hoặc Elevated kết nối lại, văn bản bạn sao chép gần nhất được gửi đến các PC đã ghép nối có bật chia sẻ bảng nhớ tạm. Văn bản được đánh dấu là nhạy cảm sẽ ở lại trên điện thoại này.</string>
     <string name="mirror_request_title_both">Chia sẻ màn hình và âm thanh với %1$s?</string>
     <string name="mirror_request_text_both">PC nhận màn hình và âm thanh đang phát trên điện thoại này, không phải micrô của bạn. Chạm vào Dừng trong thông báo để ngừng chia sẻ.</string>
     <plurals name="transfer_too_many_picked">

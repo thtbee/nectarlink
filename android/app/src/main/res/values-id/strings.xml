@@ -2348,8 +2348,8 @@
     <string name="backup_pc_toggle_hint">Mati secara default. PC ini menyimpan salinan terenkripsi SMS, MMS, dan riwayat panggilan Anda. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
     <string name="backup_contacts_pc_toggle">Cadangkan kontak di PC ini</string>
     <string name="backup_contacts_pc_toggle_hint">Mati secara default. PC ini menyimpan kontak Anda sebagai file vCard, yang tidak dienkripsi. Hanya membacanya: tidak ada yang berubah di ponsel ini.</string>
-    <string name="clipboard_startup_title">Bagikan salinan terakhir saat mulai?</string>
-    <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, kirim teks terakhir yang Anda salin ke PC tersanding yang berbagi papan klip? Teks yang ditandai sensitif tetap di ponsel ini.</string>
+    <string name="clipboard_startup_title">Bagikan salinan terakhir saat mulai</string>
+    <string name="clipboard_startup_text">Saat NectarLink mulai atau Elevated tersambung lagi, teks terakhir yang Anda salin dikirim ke PC tersanding yang berbagi papan klip. Teks yang ditandai sensitif tetap di ponsel ini.</string>
     <string name="mirror_request_title_both">Bagikan layar dan suara dengan %1$s?</string>
     <string name="mirror_request_text_both">PC menerima layar Anda dan suara yang diputar di ponsel ini, bukan mikrofon Anda. Ketuk Hentikan di notifikasi untuk mengakhiri berbagi.</string>
     <plurals name="transfer_too_many_picked">

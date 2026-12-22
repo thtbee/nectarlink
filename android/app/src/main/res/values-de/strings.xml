@@ -2444,8 +2444,8 @@
     <string name="backup_pc_toggle_hint">Standardmäßig aus. Dieser PC behält eine verschlüsselte Kopie deiner SMS, MMS und Anrufliste. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
     <string name="backup_contacts_pc_toggle">Kontakte auf diesem PC sichern</string>
     <string name="backup_contacts_pc_toggle_hint">Standardmäßig aus. Dieser PC behält deine Kontakte als vCard-Datei, die nicht verschlüsselt ist. Er liest sie nur: Auf diesem Telefon ändert sich nichts.</string>
-    <string name="clipboard_startup_title">Zuletzt Kopiertes beim Start teilen?</string>
-    <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, den zuletzt kopierten Text an gekoppelte PCs mit Zwischenablage-Freigabe senden? Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
+    <string name="clipboard_startup_title">Zuletzt Kopiertes beim Start teilen</string>
+    <string name="clipboard_startup_text">Wenn NectarLink startet oder Elevated sich neu verbindet, geht der zuletzt kopierte Text an gekoppelte PCs mit Zwischenablage-Freigabe. Als vertraulich markierter Text bleibt auf diesem Telefon.</string>
     <string name="mirror_request_title_both">Bildschirm und Ton mit %1$s teilen?</string>
     <string name="mirror_request_text_both">Der PC bekommt deinen Bildschirm und den Ton, der auf diesem Telefon läuft, nicht dein Mikrofon. Tippe in der Benachrichtigung auf Stopp, um das Teilen zu beenden.</string>
     <plurals name="transfer_too_many_picked">

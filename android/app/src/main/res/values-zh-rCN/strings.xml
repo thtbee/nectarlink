@@ -2300,8 +2300,8 @@
     <string name="backup_pc_toggle_hint">默认关闭。让这台电脑保存你的短信、彩信和通话记录的加密副本。只读取：这部手机上的内容不会改变。</string>
     <string name="backup_contacts_pc_toggle">在这台电脑上备份联系人</string>
     <string name="backup_contacts_pc_toggle_hint">默认关闭。允许这台电脑将你的联系人保存为 vCard 文件，该文件不加密。仅读取联系人：此手机上不会有任何更改。</string>
-    <string name="clipboard_startup_title">启动时分享最后复制的内容？</string>
-    <string name="clipboard_startup_text">在 NectarLink 启动或 Elevated 重新连接时，是否将最后复制的文本发送到已开启剪贴板共享的已配对电脑？标记为敏感的文本会留在这部手机上。</string>
+    <string name="clipboard_startup_title">启动时分享最后复制的内容</string>
+    <string name="clipboard_startup_text">NectarLink 启动或 Elevated 重新连接时，会将最后复制的文本发送到已开启剪贴板共享的已配对电脑。标记为敏感的文本会留在这部手机上。</string>
     <string name="mirror_request_title_both">与 %1$s 共享屏幕和声音？</string>
     <string name="mirror_request_text_both">电脑会收到你的屏幕和这部手机正在播放的声音，不包括麦克风。点按通知中的“停止”即可结束共享。</string>
     <plurals name="transfer_too_many_picked">
