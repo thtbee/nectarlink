@@ -360,6 +360,14 @@ pub struct PhoneToggles {
     pub bluetooth: bool,
     /// Location is on (#746); `None` when it can't be read.
     pub location: Option<bool>,
+    /// Ring volume, `0..=100` (#1447); `None` when it can't be read, like the ones below.
+    pub ring_volume: Option<u8>,
+    /// Notification volume, `0..=100`.
+    pub notification_volume: Option<u8>,
+    /// Alarm volume, `0..=100`.
+    pub alarm_volume: Option<u8>,
+    /// Automatic brightness is on; `None` on a phone without it.
+    pub auto_brightness: Option<bool>,
 }
 
 impl From<core::PhoneToggles> for PhoneToggles {
@@ -373,6 +381,10 @@ impl From<core::PhoneToggles> for PhoneToggles {
             wifi: t.wifi,
             bluetooth: t.bluetooth,
             location: t.location,
+            ring_volume: t.ring_volume,
+            notification_volume: t.notification_volume,
+            alarm_volume: t.alarm_volume,
+            auto_brightness: t.auto_brightness,
         }
     }
 }
@@ -388,6 +400,10 @@ impl From<PhoneToggles> for core::PhoneToggles {
             wifi: t.wifi,
             bluetooth: t.bluetooth,
             location: t.location,
+            ring_volume: t.ring_volume,
+            notification_volume: t.notification_volume,
+            alarm_volume: t.alarm_volume,
+            auto_brightness: t.auto_brightness,
         }
     }
 }

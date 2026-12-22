@@ -481,11 +481,15 @@ pub const STORAGE_WRITE: &str = "storage.write";
 /// pc/macos.
 pub const TASK_NOTIFY: &str = "task.notify";
 
+/// Turns automatic brightness on or off. Sent by phone/android. Needed by toggles.auto_brightness:
+/// phone.
+pub const TOGGLES_AUTO_BRIGHTNESS: &str = "toggles.auto_brightness";
+
 /// Turns Bluetooth on or off. Sent by phone/android. Needed by toggles.bluetooth: phone.
 pub const TOGGLES_BLUETOOTH: &str = "toggles.bluetooth";
 
-/// Changes the screen brightness. Sent by phone/android. Needed by toggles.brightness: phone. Comes
-/// with the write_settings permission.
+/// Changes the screen brightness. Sent by phone/android. Needed by toggles.brightness: phone,
+/// toggles.auto_brightness: phone. Comes with the write_settings permission.
 pub const TOGGLES_BRIGHTNESS: &str = "toggles.brightness";
 
 /// Turns Do Not Disturb on or off and sets the ringer to `silent`. Sent by phone/android. Needed by
@@ -514,12 +518,17 @@ pub const TOGGLES_RINGER: &str = "toggles.ringer";
 
 /// Shows a phone's quick settings and sends toggle changes. Sent by pc/windows, pc/linux, pc/macos.
 /// Needed by toggles.dnd: desktop, toggles.ringer: desktop, toggles.limit.silent: desktop,
-/// toggles.flashlight: desktop, toggles.volume: desktop, toggles.brightness: desktop, toggles.wifi:
-/// desktop, toggles.bluetooth: desktop, toggles.location: desktop.
+/// toggles.flashlight: desktop, toggles.volume: desktop, toggles.volumes: desktop,
+/// toggles.brightness: desktop, toggles.auto_brightness: desktop, toggles.wifi: desktop,
+/// toggles.bluetooth: desktop, toggles.location: desktop.
 pub const TOGGLES_SHOW: &str = "toggles.show";
 
 /// Changes the media volume. Sent by phone/android. Needed by toggles.volume: phone.
 pub const TOGGLES_VOLUME: &str = "toggles.volume";
+
+/// Changes the ring, notification and alarm volumes. Sent by phone/android. Needed by
+/// toggles.volumes: phone.
+pub const TOGGLES_VOLUMES: &str = "toggles.volumes";
 
 /// Turns Wi-Fi on or off. Sent by phone/android. Needed by toggles.wifi: phone.
 pub const TOGGLES_WIFI: &str = "toggles.wifi";
@@ -674,6 +683,7 @@ pub const ALL: &[&str] = &[
     STORAGE_THUMB,
     STORAGE_WRITE,
     TASK_NOTIFY,
+    TOGGLES_AUTO_BRIGHTNESS,
     TOGGLES_BLUETOOTH,
     TOGGLES_BRIGHTNESS,
     TOGGLES_DND,
@@ -685,6 +695,7 @@ pub const ALL: &[&str] = &[
     TOGGLES_RINGER,
     TOGGLES_SHOW,
     TOGGLES_VOLUME,
+    TOGGLES_VOLUMES,
     TOGGLES_WIFI,
     UNLOCK_KEY,
     UNLOCK_LINUX_KEY,

@@ -381,6 +381,10 @@ mod built {
                 wifi: true,
                 bluetooth: false,
                 location: None,
+                ring_volume: None,
+                notification_volume: None,
+                alarm_volume: None,
+                auto_brightness: None,
             },
         )]);
         let pixel = DeviceLists {

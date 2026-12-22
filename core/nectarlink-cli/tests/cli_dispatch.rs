@@ -1503,7 +1503,9 @@ Device
   toggles.ringer                 ✓ available
   toggles.flashlight             ✓ available
   toggles.volume                 ✓ available
+  toggles.volumes                ✓ available
   toggles.brightness             ✓ available
+  toggles.auto_brightness        ✓ available
   toggles.wifi                   🔒 raise the phone to Elevated · ~2 min
   toggles.bluetooth              🔒 raise the phone to Elevated · ~2 min
   toggles.location               🔒 raise the phone to Elevated · ~2 min

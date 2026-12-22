@@ -429,7 +429,8 @@ pub trait Platform: Send + Sync {
     fn backup_part(&self, id: i64, offset: u64, max: u32) -> Option<BackupPartChunk>;
     /// A PC asked to change one of this phone's quick settings (`id`: `"dnd"`,
     /// `"ringer"`, `"flashlight"`, `"volume"`, `"brightness"`, `"wifi"`,
-    /// `"bluetooth"`). False if the phone couldn't.
+    /// `"bluetooth"`, `"location"`, `"ring_volume"`, `"notification_volume"`,
+    /// `"alarm_volume"`, `"auto_brightness"`). False if the phone couldn't.
     fn set_phone_toggle(&self, id: String, value: PhoneToggleValue) -> bool;
     /// A PC shows this phone's wallpaper on its Home: read the home-screen
     /// wallpaper and shrink it to a JPEG (see [`PhoneWallpaper`]). Called off

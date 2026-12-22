@@ -758,6 +758,10 @@ fn phone_toggles_follow_events_and_clear_on_offline_or_unpair() {
         wifi: true,
         bluetooth: true,
         location: Some(false),
+        ring_volume: Some(70),
+        notification_volume: Some(50),
+        alarm_volume: Some(90),
+        auto_brightness: Some(true),
     };
     assert_eq!(
         s.apply(&NodeEvent::PhoneToggles { device: phone, toggles: toggles.clone() }),

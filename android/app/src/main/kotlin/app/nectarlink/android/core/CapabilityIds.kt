@@ -700,12 +700,18 @@ object CapabilityIds {
      */
     const val TASK_NOTIFY = "task.notify"
 
+    /**
+     * Turns automatic brightness on or off. Sent by phone/android. Needed by
+     * toggles.auto_brightness: phone.
+     */
+    const val TOGGLES_AUTO_BRIGHTNESS = "toggles.auto_brightness"
+
     /** Turns Bluetooth on or off. Sent by phone/android. Needed by toggles.bluetooth: phone. */
     const val TOGGLES_BLUETOOTH = "toggles.bluetooth"
 
     /**
-     * Changes the screen brightness. Sent by phone/android. Needed by toggles.brightness: phone.
-     * Comes with the write_settings permission.
+     * Changes the screen brightness. Sent by phone/android. Needed by toggles.brightness: phone,
+     * toggles.auto_brightness: phone. Comes with the write_settings permission.
      */
     const val TOGGLES_BRIGHTNESS = "toggles.brightness"
 
@@ -745,13 +751,20 @@ object CapabilityIds {
     /**
      * Shows a phone's quick settings and sends toggle changes. Sent by pc/windows, pc/linux,
      * pc/macos. Needed by toggles.dnd: desktop, toggles.ringer: desktop, toggles.limit.silent:
-     * desktop, toggles.flashlight: desktop, toggles.volume: desktop, toggles.brightness: desktop,
-     * toggles.wifi: desktop, toggles.bluetooth: desktop, toggles.location: desktop.
+     * desktop, toggles.flashlight: desktop, toggles.volume: desktop, toggles.volumes: desktop,
+     * toggles.brightness: desktop, toggles.auto_brightness: desktop, toggles.wifi: desktop,
+     * toggles.bluetooth: desktop, toggles.location: desktop.
      */
     const val TOGGLES_SHOW = "toggles.show"
 
     /** Changes the media volume. Sent by phone/android. Needed by toggles.volume: phone. */
     const val TOGGLES_VOLUME = "toggles.volume"
+
+    /**
+     * Changes the ring, notification and alarm volumes. Sent by phone/android. Needed by
+     * toggles.volumes: phone.
+     */
+    const val TOGGLES_VOLUMES = "toggles.volumes"
 
     /** Turns Wi-Fi on or off. Sent by phone/android. Needed by toggles.wifi: phone. */
     const val TOGGLES_WIFI = "toggles.wifi"
@@ -920,6 +933,7 @@ object CapabilityIds {
         STORAGE_THUMB,
         STORAGE_WRITE,
         TASK_NOTIFY,
+        TOGGLES_AUTO_BRIGHTNESS,
         TOGGLES_BLUETOOTH,
         TOGGLES_BRIGHTNESS,
         TOGGLES_DND,
@@ -931,6 +945,7 @@ object CapabilityIds {
         TOGGLES_RINGER,
         TOGGLES_SHOW,
         TOGGLES_VOLUME,
+        TOGGLES_VOLUMES,
         TOGGLES_WIFI,
         UNLOCK_KEY,
         UNLOCK_LINUX_KEY,

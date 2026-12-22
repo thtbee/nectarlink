@@ -4,7 +4,7 @@ import QtQuick.Window
 import app.nectarlink
 
 // Home's quick settings card: the phone's toggles and this PC's, and Sound &
-// display (ringer, volume, brightness).
+// display (ringer, volumes, brightness).
 HomeCardFrame {
     id: phoneControls
     required property Item home
@@ -59,7 +59,9 @@ HomeCardFrame {
     readonly property var flashlightFeature: home.feature("toggles.flashlight")
     readonly property var ringerFeature: home.feature("toggles.ringer")
     readonly property var volumeFeature: home.feature("toggles.volume")
+    readonly property var volumesFeature: home.feature("toggles.volumes")
     readonly property var brightnessFeature: home.feature("toggles.brightness")
+    readonly property var autoBrightnessFeature: home.feature("toggles.auto_brightness")
     readonly property var wifiFeature: home.feature("toggles.wifi")
     readonly property var bluetoothFeature: home.feature("toggles.bluetooth")
     readonly property var locationFeature: home.feature("toggles.location")
@@ -354,26 +356,17 @@ HomeCardFrame {
                 }
             }
 
-            // Media volume slider.
-            HomeToggleSlider {
+            // The volumes and brightness.
+            HomeSoundLevels {
                 width: parent.width
                 deviceId: home.deviceId
-                toggleId: "volume"
-                title: qsTranslate("HomePage", "Volume")
-                iconPath: shownValue === 0 ? Icons.soundOff : Icons.speaker
-                phoneValue: phoneControls.state ? phoneControls.state.volume : 0
-                feature: phoneControls.volumeFeature
-            }
-
-            // Screen brightness slider.
-            HomeToggleSlider {
-                width: parent.width
-                deviceId: home.deviceId
-                toggleId: "brightness"
-                title: qsTranslate("HomePage", "Brightness")
-                iconPath: Icons.brightness
-                phoneValue: phoneControls.state ? phoneControls.state.brightness : 0
-                feature: phoneControls.brightnessFeature
+                deviceName: home.name
+                phoneState: phoneControls.state
+                volumeFeature: phoneControls.volumeFeature
+                volumesFeature: phoneControls.volumesFeature
+                dndFeature: phoneControls.dndFeature
+                brightnessFeature: phoneControls.brightnessFeature
+                autoBrightnessFeature: phoneControls.autoBrightnessFeature
             }
         }
     }

@@ -14,7 +14,7 @@ NectarLink lets you control your PC from your phone and control your phone from 
 | **Gamepad** | The **Remote mouse, keyboard and Deck** toggle on the PC, as above. On Windows, the free [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) driver installed on the PC (many PCs already have it from DS4Windows or similar). On Linux, access to `/dev/uinput`, which the mouse and keyboard already use. Not on macOS yet. |
 | **Type on phone from PC keyboard (without mirroring)** | `Assist` (Android Accessibility Service) or `Elevated` (Wireless Debugging) on the phone. |
 | **`Deck` macro pad** | Per-phone **Remote mouse, keyboard and Deck** (`remote_input`) toggle enabled on the PC. Tiles that run custom PC shell commands also require the separate per-phone **Run Deck shell commands** (`commands`) toggle in PC **Settings › Control** (off by default). |
-| **Phone controls on PC Home** | `Standard` for Media volume, Ringer mode (Ring/Vibrate), and Flashlight. **Do Not Disturb and silent mode** requires Android Notification Policy Access (**Settings › Power and permissions**). **Screen brightness** requires Android Modify system settings. **Wi-Fi** and **Bluetooth** toggles require `Elevated` (which also grants DND and brightness permissions automatically). |
+| **Phone controls on PC Home** | `Standard` for the volumes (media, ring, notification, alarm), Ringer mode (Ring/Vibrate), and Flashlight. **Do Not Disturb and silent mode** requires Android Notification Policy Access (**Settings › Power and permissions**). **Screen brightness** and **Automatic brightness** require Android Modify system settings. **Wi-Fi** and **Bluetooth** toggles require `Elevated` (which also grants DND and brightness permissions automatically). |
 | **Lock, Sleep, and Wake-on-LAN** | **Lock, sleep and wake PC** (`pc_actions`) toggle enabled in PC **Settings › Lock, unlock and wake** (on by default). Wake-on-LAN requires a PC network adapter with Wake on LAN enabled in Windows Device Manager and BIOS/UEFI (typically Ethernet). |
 
 ## Step-by-Step Use
@@ -186,10 +186,12 @@ To have one thing play at a time, turn on **Play one at a time** in **Settings �
 The **Phone controls** section on your PC's Home screen lets you check and toggle your phone's hardware and sound settings from your desk:
 
 - **Media volume**: Drag the slider to change your phone's media playback volume.
+- **Ring, notification and alarm volume**: Drag their sliders under **Sound and display**. Notification volume waits while the ringer is on **Vibrate** or **Silent**, as it does on the phone, and on many phones it moves together with the ring volume. While the ringer is silent, changing the ring volume needs Do Not Disturb access on the phone.
 - **Ringer mode**: Switch between **Ring**, **Vibrate**, and **Silent**.
 - **Do Not Disturb**: Turn Do Not Disturb on or off.
 - **Flashlight**: Turn your phone's rear flashlight on or off.
 - **Screen brightness**: Drag the slider to adjust your phone's display brightness.
+- **Automatic brightness**: Turn it on or off. It needs the same permission as the brightness.
 - **Wi-Fi and Bluetooth** (available at `Elevated`): Toggle your phone's Wi-Fi or Bluetooth radios. Turning Wi-Fi off from the PC asks for confirmation first so you do not accidentally drop a Wi-Fi connection.
 - **Location**: Turn your phone's location (GPS) on or off. It shows while `Elevated` runs on the phone through Wireless debugging, USB, Shizuku or root.
 
@@ -250,7 +252,7 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 - **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on macOS) (`Settings › Control` on PC, default: **Off**): Allows the selected phone or PC to control the PC's mouse and keyboard (plus presentation remote and standard `Deck` tiles on Windows and Linux). A device with this on can do anything you can do at the PC with a mouse and keyboard, opening a terminal and typing commands too, so turn it on only for devices you trust.
 - **Run Deck shell commands** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to trigger `Deck` tiles that execute custom shell commands on the PC. It guards against a wrong press; it doesn't limit a device that may use the mouse and keyboard.
-- **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volume, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
+- **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volumes, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
 - **Lock, sleep and wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows, default: **Off**): Which side of the PC the phone sits on, for the mouse to go over that edge of the screen onto it. One phone at a time.
 - **Crossing zone** and **Zone height** (`Settings › Control` on PC, on the card of the device beside it, Windows, default: **Whole**): Limits which part of the screen edge (**Whole**, **Top**, **Middle**, or **Bottom**) and how tall a share of that edge (15% to 75%) sends the mouse over, saved per device. Changing the setting briefly highlights the zone on that edge.

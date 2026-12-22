@@ -258,6 +258,10 @@ async fn photos_storage_and_quick_settings_through_the_gateway() {
             wifi: true,
             bluetooth: false,
             location: None,
+            ring_volume: None,
+            notification_volume: None,
+            alarm_volume: None,
+            auto_brightness: None,
         })
         .await
         .unwrap();

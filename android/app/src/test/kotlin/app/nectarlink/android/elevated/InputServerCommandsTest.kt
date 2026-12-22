@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.elevated
 
+import android.media.AudioManager
 import app.nectarlink.android.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +42,15 @@ class InputServerCommandsTest {
         assertTrue(InputServer.isAllowedCommand("svc wifi enable"))
         assertTrue(InputServer.isAllowedCommand("hotspot on"))
         assertTrue(InputServer.isAllowedCommand("settings put system screen_brightness 128"))
+        // #1447: automatic brightness, and the ring, notification and alarm volumes only.
+        for (on in listOf(true, false)) assertTrue(InputServer.isAllowedCommand(InputServer.autoBrightnessCommand(on)))
+        assertFalse(InputServer.isAllowedCommand("settings put system screen_brightness_mode 2"))
+        for (stream in listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_ALARM)) {
+            assertTrue(InputServer.isAllowedCommand(InputServer.volumeCommand(stream, 7)))
+        }
+        assertFalse(InputServer.isAllowedCommand(InputServer.volumeCommand(AudioManager.STREAM_VOICE_CALL, 3)))
+        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set 7; reboot"))
+        assertFalse(InputServer.isAllowedCommand("media volume --stream 2 --set -1"))
         assertTrue(InputServer.isAllowedCommand("settings put system accelerometer_rotation 0"))
         assertTrue(InputServer.isAllowedCommand("settings put system user_rotation 1"))
         assertFalse(InputServer.isAllowedCommand("settings put system user_rotation 4"))

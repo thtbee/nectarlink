@@ -14,11 +14,11 @@ use std::{
 pub use nectarlink_protocol::messages::{
     PhoneToggleSet, PhoneToggleValue, PhoneToggles, ringer_modes, toggle_ids,
     toggles::{
-        BLUETOOTH as TOGGLES_BLUETOOTH, BRIGHTNESS as TOGGLES_BRIGHTNESS, DND as TOGGLES_DND,
-        FLASHLIGHT as TOGGLES_FLASHLIGHT, LOCATION as TOGGLES_LOCATION,
-        PC_ACTIVE_OPT_IN as TOGGLES_PC_ACTIVE_OPT_IN, PC_ACTIVE_WANT as TOGGLES_PC_ACTIVE_WANT,
-        READ as TOGGLES_READ, RINGER as TOGGLES_RINGER, SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME,
-        WIFI as TOGGLES_WIFI,
+        AUTO_BRIGHTNESS as TOGGLES_AUTO_BRIGHTNESS, BLUETOOTH as TOGGLES_BLUETOOTH,
+        BRIGHTNESS as TOGGLES_BRIGHTNESS, DND as TOGGLES_DND, FLASHLIGHT as TOGGLES_FLASHLIGHT,
+        LOCATION as TOGGLES_LOCATION, PC_ACTIVE_OPT_IN as TOGGLES_PC_ACTIVE_OPT_IN,
+        PC_ACTIVE_WANT as TOGGLES_PC_ACTIVE_WANT, READ as TOGGLES_READ, RINGER as TOGGLES_RINGER,
+        SHOW as TOGGLES_SHOW, VOLUME as TOGGLES_VOLUME, VOLUMES as TOGGLES_VOLUMES, WIFI as TOGGLES_WIFI,
     },
 };
 use nectarlink_protocol::{DeviceId, Envelope, ErrorCode, messages::types};
@@ -74,6 +74,10 @@ pub fn required_capability(id: &str) -> Option<&'static str> {
         toggle_ids::WIFI | toggle_ids::HOTSPOT => TOGGLES_WIFI,
         toggle_ids::BLUETOOTH => TOGGLES_BLUETOOTH,
         toggle_ids::LOCATION => TOGGLES_LOCATION,
+        toggle_ids::RING_VOLUME | toggle_ids::NOTIFICATION_VOLUME | toggle_ids::ALARM_VOLUME => {
+            TOGGLES_VOLUMES
+        }
+        toggle_ids::AUTO_BRIGHTNESS => TOGGLES_AUTO_BRIGHTNESS,
         toggle_ids::PC_ACTIVE => TOGGLES_READ,
         _ => return None,
     })
@@ -219,9 +223,12 @@ async fn run_set(shared: &Arc<Shared>, peer: &DeviceId, req: PhoneToggleSet) -> 
         && matches!(&req.value, PhoneToggleValue::Mode(m) if m == ringer_modes::SILENT);
     let no_flash =
         req.id == toggle_ids::FLASHLIGHT && shared.toggles.get().is_some_and(|t| t.flashlight.is_none());
+    let no_auto_brightness = req.id == toggle_ids::AUTO_BRIGHTNESS
+        && shared.toggles.get().is_some_and(|t| t.auto_brightness.is_none());
     if !caps.iter().any(|c| c == cap)
         || (silent_needs_dnd && !caps.iter().any(|c| c == TOGGLES_DND))
         || no_flash
+        || no_auto_brightness
     {
         return Envelope::error(ErrorCode::Unsupported, "this toggle is not available");
     }

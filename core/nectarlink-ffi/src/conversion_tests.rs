@@ -125,6 +125,10 @@ fn proximity_settings_and_phone_toggles_round_trip() {
             wifi: true,
             bluetooth: false,
             location: Some(true),
+            ring_volume: Some(70),
+            notification_volume: Some(50),
+            alarm_volume: Some(90),
+            auto_brightness: Some(true),
         },
         PhoneToggles {
             dnd: false,
@@ -135,6 +139,10 @@ fn proximity_settings_and_phone_toggles_round_trip() {
             wifi: false,
             bluetooth: true,
             location: None,
+            ring_volume: None,
+            notification_volume: None,
+            alarm_volume: None,
+            auto_brightness: None,
         },
     ]);
 }

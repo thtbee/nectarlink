@@ -197,6 +197,29 @@ fn phone_toggles_reflect_permissions_hardware_and_power() {
 }
 
 #[test]
+fn newer_volume_and_brightness_toggles_say_what_they_need() {
+    let update = Some(locked(UpgradeAction::UpdateApp(Role::Phone), Effort::Minutes(2)));
+    let allow = Some(locked(UpgradeAction::GrantPermission(Permission::WriteSettings), Effort::Instant));
+    let phone = |caps: &[&str]| matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, caps));
+
+    // A phone from before #1447: update it, whatever it was allowed.
+    let older = phone(BASIC_PHONE);
+    assert_eq!(older.state("toggles.volumes"), update);
+    assert_eq!(older.state("toggles.auto_brightness"), update);
+
+    // A newer one that may not change system settings: allow it there.
+    let not_allowed = phone(&["toggles.read", "toggles.volume", "toggles.volumes"]);
+    assert_eq!(not_allowed.state("toggles.volumes"), Some(FeatureState::Available));
+    assert_eq!(not_allowed.state("toggles.auto_brightness"), allow);
+
+    let mut caps = BASIC_PHONE.to_vec();
+    caps.extend(["toggles.volumes", "toggles.auto_brightness"]);
+    let newer = phone(&caps);
+    assert_eq!(newer.state("toggles.volumes"), Some(FeatureState::Available));
+    assert_eq!(newer.state("toggles.auto_brightness"), Some(FeatureState::Available));
+}
+
+#[test]
 fn missing_capability_at_the_right_power_is_unsupported() {
     // Elevated, but this phone can't do auto clipboard: manual still works.
     let m = matrix(&facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE));
@@ -1330,7 +1353,9 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "toggles.ringer: phone=toggles.ringer phone=toggles.dnd desktop=toggles.show | toggles.limit.silent: phone=toggles.ringer desktop=toggles.show",
             "toggles.flashlight: phone=toggles.flashlight desktop=toggles.show",
             "toggles.volume: phone=toggles.volume desktop=toggles.show",
+            "toggles.volumes: phone=toggles.volumes desktop=toggles.show",
             "toggles.brightness: phone=toggles.brightness desktop=toggles.show",
+            "toggles.auto_brightness: phone=toggles.brightness phone=toggles.auto_brightness desktop=toggles.show",
             "toggles.wifi: phone=toggles.wifi desktop=toggles.show",
             "toggles.bluetooth: phone=toggles.bluetooth desktop=toggles.show",
             "toggles.location: phone=toggles.location desktop=toggles.show",
@@ -1579,11 +1604,11 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked GrantPermission(Photos): files.recent_photos",
         "locked GrantPermission(Sms): messages.sms",
         "locked GrantPermission(Storage): files.storage files.browse_phone",
-        "locked GrantPermission(WriteSettings): toggles.brightness",
+        "locked GrantPermission(WriteSettings): toggles.brightness toggles.auto_brightness",
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
         "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     let silent_phone = facts(DeviceKind::Phone, "android", "", PowerLevel::Basic, &[]);
@@ -1617,11 +1642,11 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked GrantPermission(Photos): files.recent_photos",
         "locked GrantPermission(Sms): messages.sms",
         "locked GrantPermission(Storage): files.storage files.browse_phone",
-        "locked GrantPermission(WriteSettings): toggles.brightness",
+        "locked GrantPermission(WriteSettings): toggles.brightness toggles.auto_brightness",
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
         "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off device.links_to_pc files.send files.recordings mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): toggles.volume calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Phone): toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     for os in ["windows", "macos", "linux"] {

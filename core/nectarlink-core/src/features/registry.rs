@@ -259,11 +259,37 @@ pub const FEATURES: &[FeatureDef] = &[
         ],
         partial: None,
     },
+    // Ring, notification and alarm volume (#1447).
+    FeatureDef {
+        id: "toggles.volumes",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone(cap::TOGGLES_VOLUMES, UPDATE),
+            desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
+            DeviceToggle("toggles"),
+        ],
+        partial: None,
+    },
     FeatureDef {
         id: "toggles.brightness",
         group: FeatureGroup::Device,
         requires: &[
             phone(cap::TOGGLES_BRIGHTNESS, Unlock::Permission(Permission::WriteSettings)),
+            desktop(cap::TOGGLES_SHOW, UPDATE),
+            Requirement::PhoneAllows("toggles"),
+            DeviceToggle("toggles"),
+        ],
+        partial: None,
+    },
+    // Asks for the brightness too, so a phone without the permission says to
+    // allow it, and one that has it but no such switch says to update.
+    FeatureDef {
+        id: "toggles.auto_brightness",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone(cap::TOGGLES_BRIGHTNESS, Unlock::Permission(Permission::WriteSettings)),
+            phone(cap::TOGGLES_AUTO_BRIGHTNESS, UPDATE),
             desktop(cap::TOGGLES_SHOW, UPDATE),
             Requirement::PhoneAllows("toggles"),
             DeviceToggle("toggles"),

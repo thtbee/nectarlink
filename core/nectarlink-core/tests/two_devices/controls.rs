@@ -223,9 +223,9 @@ async fn two_pcs_open_links_on_each_other() {
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_toggle() {
     use nectarlink_core::{
-        PhoneToggleValue, PhoneToggles, TOGGLES_BLUETOOTH, TOGGLES_BRIGHTNESS, TOGGLES_DND,
-        TOGGLES_FLASHLIGHT, TOGGLES_READ, TOGGLES_RINGER, TOGGLES_SHOW, TOGGLES_VOLUME, TOGGLES_WIFI,
-        ringer_modes, toggle_ids,
+        PhoneToggleValue, PhoneToggles, TOGGLES_AUTO_BRIGHTNESS, TOGGLES_BLUETOOTH, TOGGLES_BRIGHTNESS,
+        TOGGLES_DND, TOGGLES_FLASHLIGHT, TOGGLES_READ, TOGGLES_RINGER, TOGGLES_SHOW, TOGGLES_VOLUME,
+        TOGGLES_VOLUMES, TOGGLES_WIFI, ringer_modes, toggle_ids,
     };
 
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[TOGGLES_SHOW]).await;
@@ -245,6 +245,10 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         wifi: true,
         bluetooth: true,
         location: None,
+        ring_volume: None,
+        notification_volume: None,
+        alarm_volume: None,
+        auto_brightness: None,
     };
     phone.node.toggles_changed(initial.clone()).await.unwrap();
 
@@ -400,6 +404,10 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
         bluetooth: true,
         // Location travels too (#746).
         location: Some(true),
+        ring_volume: Some(70),
+        notification_volume: Some(50),
+        alarm_volume: Some(90),
+        auto_brightness: Some(true),
     };
     phone.node.toggles_changed(updated.clone()).await.unwrap();
     let got_updated = wait_for(&mut pc, "updated toggles", |e| match e {
@@ -410,6 +418,53 @@ async fn phone_toggles_arrive_on_connect_change_and_respect_capabilities_and_tog
     })
     .await;
     assert_eq!(got_updated, updated);
+
+    // The newer volumes and automatic brightness (#1447) need their own capabilities.
+    assert!(matches!(
+        pc.node.set_phone_toggle(phone_id, toggle_ids::RING_VOLUME.into(), PhoneToggleValue::Level(30)).await,
+        Err(Error::Unsupported)
+    ));
+    phone
+        .node
+        .update_power(
+            PowerLevel::Basic,
+            vec![
+                TOGGLES_READ.into(),
+                TOGGLES_VOLUME.into(),
+                TOGGLES_VOLUMES.into(),
+                TOGGLES_BRIGHTNESS.into(),
+                TOGGLES_AUTO_BRIGHTNESS.into(),
+            ],
+        )
+        .await;
+    wait_for(&mut pc, "toggles.auto_brightness available", |e| match e {
+        NodeEvent::Capabilities(m)
+            if m.device == phone_id
+                && m.state("toggles.auto_brightness") == Some(FeatureState::Available) =>
+        {
+            Some(())
+        }
+        _ => None,
+    })
+    .await;
+    for (id, value) in [
+        (toggle_ids::RING_VOLUME, PhoneToggleValue::Level(30)),
+        (toggle_ids::ALARM_VOLUME, PhoneToggleValue::Level(100)),
+        (toggle_ids::AUTO_BRIGHTNESS, PhoneToggleValue::Bool(false)),
+    ] {
+        with_timeout("set a newer toggle", pc.node.set_phone_toggle(phone_id, id.into(), value.clone()))
+            .await
+            .unwrap();
+        assert_eq!(phone.platform.phone_toggles.lock().unwrap().last(), Some(&(id.into(), value)));
+    }
+    // A phone without automatic brightness refuses to switch it.
+    phone.node.toggles_changed(PhoneToggles { auto_brightness: None, ..updated }).await.unwrap();
+    assert!(
+        pc.node
+            .set_phone_toggle(phone_id, toggle_ids::AUTO_BRIGHTNESS.into(), PhoneToggleValue::Bool(true))
+            .await
+            .is_err()
+    );
 
     // Turning off the `toggles` device toggle on the phone refuses `phone.toggle.set`.
     phone.node.set_device_toggle(pc_id, "toggles", false).unwrap();

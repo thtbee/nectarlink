@@ -160,9 +160,11 @@ pub(crate) async fn demo(
             nectarlink_core::TOGGLES_READ,
             nectarlink_core::TOGGLES_RINGER,
             nectarlink_core::TOGGLES_VOLUME,
+            nectarlink_core::TOGGLES_VOLUMES,
             nectarlink_core::TOGGLES_FLASHLIGHT,
             nectarlink_core::TOGGLES_DND,
             nectarlink_core::TOGGLES_BRIGHTNESS,
+            nectarlink_core::TOGGLES_AUTO_BRIGHTNESS,
             nectarlink_core::STORAGE_READ,
             nectarlink_core::STORAGE_WRITE,
         ]

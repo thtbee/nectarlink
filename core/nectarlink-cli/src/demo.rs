@@ -357,6 +357,10 @@ pub(crate) fn sample_toggles() -> nectarlink_core::PhoneToggles {
         wifi: true,
         bluetooth: true,
         location: Some(true),
+        ring_volume: Some(70),
+        notification_volume: Some(50),
+        alarm_volume: Some(90),
+        auto_brightness: Some(true),
     })
     .clone()
 }

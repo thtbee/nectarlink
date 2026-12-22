@@ -691,6 +691,12 @@
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
+      "id": "toggles.auto_brightness",
+      "doc": "Turns automatic brightness on or off",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.auto_brightness: phone"]
+    },
+    {
       "id": "toggles.bluetooth",
       "doc": "Turns Bluetooth on or off",
       "sent_by": ["phone/android"],
@@ -700,7 +706,7 @@
       "id": "toggles.brightness",
       "doc": "Changes the screen brightness",
       "sent_by": ["phone/android"],
-      "needed_by": ["toggles.brightness: phone"],
+      "needed_by": ["toggles.brightness: phone", "toggles.auto_brightness: phone"],
       "permission": "write_settings"
     },
     {
@@ -747,13 +753,19 @@
       "id": "toggles.show",
       "doc": "Shows a phone's quick settings and sends toggle changes",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
-      "needed_by": ["toggles.dnd: desktop", "toggles.ringer: desktop", "toggles.limit.silent: desktop", "toggles.flashlight: desktop", "toggles.volume: desktop", "toggles.brightness: desktop", "toggles.wifi: desktop", "toggles.bluetooth: desktop", "toggles.location: desktop"]
+      "needed_by": ["toggles.dnd: desktop", "toggles.ringer: desktop", "toggles.limit.silent: desktop", "toggles.flashlight: desktop", "toggles.volume: desktop", "toggles.volumes: desktop", "toggles.brightness: desktop", "toggles.auto_brightness: desktop", "toggles.wifi: desktop", "toggles.bluetooth: desktop", "toggles.location: desktop"]
     },
     {
       "id": "toggles.volume",
       "doc": "Changes the media volume",
       "sent_by": ["phone/android"],
       "needed_by": ["toggles.volume: phone"]
+    },
+    {
+      "id": "toggles.volumes",
+      "doc": "Changes the ring, notification and alarm volumes",
+      "sent_by": ["phone/android"],
+      "needed_by": ["toggles.volumes: phone"]
     },
     {
       "id": "toggles.wifi",

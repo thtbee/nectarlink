@@ -1299,10 +1299,11 @@ impl qobject::AppController {
         let id = String::from(id);
         let raw = String::from(value);
         let parsed = match id.as_str() {
-            "dnd" | "flashlight" | "wifi" | "bluetooth" | "location" | "hotspot" | "pc_active" => {
-                Some(PhoneToggleValue::Bool(raw == "true"))
+            "dnd" | "flashlight" | "wifi" | "bluetooth" | "location" | "auto_brightness" | "hotspot"
+            | "pc_active" => Some(PhoneToggleValue::Bool(raw == "true")),
+            "volume" | "ring_volume" | "notification_volume" | "alarm_volume" | "brightness" => {
+                raw.parse::<u8>().ok().map(|v| PhoneToggleValue::Level(v.min(100)))
             }
-            "volume" | "brightness" => raw.parse::<u8>().ok().map(|v| PhoneToggleValue::Level(v.min(100))),
             "ringer" => Some(PhoneToggleValue::Mode(raw)),
             _ => None,
         };
@@ -1317,7 +1318,11 @@ impl qobject::AppController {
                 ("wifi", PhoneToggleValue::Bool(on)) => next.wifi = *on,
                 ("bluetooth", PhoneToggleValue::Bool(on)) => next.bluetooth = *on,
                 ("location", PhoneToggleValue::Bool(on)) => next.location = Some(*on),
+                ("auto_brightness", PhoneToggleValue::Bool(on)) => next.auto_brightness = Some(*on),
                 ("volume", PhoneToggleValue::Level(v)) => next.volume = *v,
+                ("ring_volume", PhoneToggleValue::Level(v)) => next.ring_volume = Some(*v),
+                ("notification_volume", PhoneToggleValue::Level(v)) => next.notification_volume = Some(*v),
+                ("alarm_volume", PhoneToggleValue::Level(v)) => next.alarm_volume = Some(*v),
                 ("brightness", PhoneToggleValue::Level(v)) => next.brightness = *v,
                 ("ringer", PhoneToggleValue::Mode(m)) => next.ringer.clone_from(m),
                 _ => {}

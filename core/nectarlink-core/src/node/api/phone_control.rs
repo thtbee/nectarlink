@@ -192,7 +192,7 @@ impl Node {
     }
 
     /// Asks a paired phone to change one quick setting (`id`: `dnd`, `ringer`,
-    /// `flashlight`, `volume`, `brightness`, `wifi`, `bluetooth`).
+    /// `flashlight`, `volume`, `brightness`, `wifi`, `bluetooth` and the others in `toggle_ids`).
     pub async fn set_phone_toggle(
         &self,
         peer: DeviceId,

@@ -29,6 +29,10 @@ mod tests {
             wifi: false,
             bluetooth: true,
             location: Some(true),
+            ring_volume: Some(70),
+            notification_volume: Some(50),
+            alarm_volume: Some(90),
+            auto_brightness: Some(true),
         };
         // An older PC reads a newer phone's state, location left aside.
         let env = Envelope::new(types::PHONE_TOGGLES, &newer).unwrap();
@@ -50,11 +54,18 @@ mod tests {
         let env = Envelope::new(types::PHONE_TOGGLES, &older).unwrap();
         let read: PhoneToggles = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(read.location, None);
+        // The volumes and automatic brightness (#1447) are unknown too.
+        assert_eq!((read.ring_volume, read.notification_volume, read.alarm_volume), (None, None, None));
+        assert_eq!(read.auto_brightness, None);
         assert_eq!(read.flashlight, Some(false));
         // And a phone that doesn't share it leaves it off the wire.
-        let without = PhoneToggles { location: None, ..newer };
+        let without = PhoneToggles { location: None, ring_volume: None, auto_brightness: None, ..newer };
         let env = Envelope::new(types::PHONE_TOGGLES, &without).unwrap();
-        assert!(!format!("{:?}", env.body_value().unwrap()).contains("location"));
+        let wire = format!("{:?}", env.body_value().unwrap());
+        assert!(
+            !wire.contains("location") && !wire.contains("ring_volume") && !wire.contains("auto_brightness")
+        );
+        assert!(wire.contains("alarm_volume"));
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PhoneToggles>().unwrap(), without);
     }
 
@@ -69,6 +80,10 @@ mod tests {
             wifi: true,
             bluetooth: true,
             location: Some(false),
+            ring_volume: Some(70),
+            notification_volume: Some(50),
+            alarm_volume: Some(90),
+            auto_brightness: Some(true),
         };
         assert!(state.is_valid());
         let env = Envelope::new(types::PHONE_TOGGLES, &state).unwrap();
@@ -86,7 +101,10 @@ mod tests {
         assert!(!PhoneToggles { ringer: "loud".into(), ..state.clone() }.is_valid());
         assert_eq!(PhoneToggles { ringer: "loud".into(), ..state.clone() }.sanitized(), None);
         assert!(!PhoneToggles { volume: 120, ..state.clone() }.is_valid());
-        assert_eq!(PhoneToggles { volume: 120, brightness: 200, ..state }.sanitized().unwrap().volume, 100);
+        assert!(!PhoneToggles { alarm_volume: Some(101), ..state.clone() }.is_valid());
+        let loud = PhoneToggles { volume: 120, brightness: 200, ring_volume: Some(255), ..state };
+        let loud = loud.sanitized().unwrap();
+        assert_eq!((loud.volume, loud.ring_volume, loud.alarm_volume), (100, Some(100), Some(90)));
 
         // `phone.toggle.set` validation for every toggle ID and value kind.
         for id in [
@@ -95,6 +113,7 @@ mod tests {
             toggle_ids::WIFI,
             toggle_ids::BLUETOOTH,
             toggle_ids::LOCATION,
+            toggle_ids::AUTO_BRIGHTNESS,
         ] {
             let set = PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Bool(true) };
             assert!(set.is_valid(), "{id}");
@@ -103,7 +122,13 @@ mod tests {
             assert!(!PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Level(1) }.is_valid());
             assert!(!PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Mode("on".into()) }.is_valid());
         }
-        for id in [toggle_ids::VOLUME, toggle_ids::BRIGHTNESS] {
+        for id in [
+            toggle_ids::VOLUME,
+            toggle_ids::BRIGHTNESS,
+            toggle_ids::RING_VOLUME,
+            toggle_ids::NOTIFICATION_VOLUME,
+            toggle_ids::ALARM_VOLUME,
+        ] {
             for level in [0, 50, 100] {
                 let set = PhoneToggleSet { id: id.into(), value: PhoneToggleValue::Level(level) };
                 assert!(set.is_valid());

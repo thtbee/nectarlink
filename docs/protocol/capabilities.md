@@ -109,9 +109,11 @@ rest on a server.
 | `toggles.read` | Shares quick settings state ([toggles](toggles.md)) | app update |
 | `toggles.ringer` | Changes the ringer mode between `ring` and `vibrate` ([toggles](toggles.md)) | app update |
 | `toggles.volume` | Changes the media volume ([toggles](toggles.md)) | app update |
+| `toggles.volumes` | Changes the ring, notification and alarm volumes ([toggles](toggles.md)) | app update |
 | `toggles.flashlight` | Turns the flashlight on or off ([toggles](toggles.md)) | hardware flash unit |
 | `toggles.dnd` | Turns Do Not Disturb on or off and sets the ringer to `silent` ([toggles](toggles.md)) | Do Not Disturb access or Elevated |
 | `toggles.brightness` | Changes the screen brightness ([toggles](toggles.md)) | Modify system settings or Elevated |
+| `toggles.auto_brightness` | Turns automatic brightness on or off ([toggles](toggles.md)) | Modify system settings or Elevated |
 | `toggles.wifi` | Turns Wi-Fi on or off ([toggles](toggles.md)) | Elevated |
 | `toggles.bluetooth` | Turns Bluetooth on or off ([toggles](toggles.md)) | Elevated |
 | `toggles.location` | Turns location on or off ([toggles](toggles.md)) | Elevated |

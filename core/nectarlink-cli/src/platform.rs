@@ -654,6 +654,22 @@ impl Platform for TerminalPlatform {
                 t.location = Some(*on);
                 say!("Phone location is now {}.", if *on { "on" } else { "off" });
             }
+            ("ring_volume", V::Level(level)) => {
+                t.ring_volume = Some(*level);
+                say!("Phone ring volume is now {level}%.");
+            }
+            ("notification_volume", V::Level(level)) => {
+                t.notification_volume = Some(*level);
+                say!("Phone notification volume is now {level}%.");
+            }
+            ("alarm_volume", V::Level(level)) => {
+                t.alarm_volume = Some(*level);
+                say!("Phone alarm volume is now {level}%.");
+            }
+            ("auto_brightness", V::Bool(on)) => {
+                t.auto_brightness = Some(*on);
+                say!("Phone automatic brightness is now {}.", if *on { "on" } else { "off" });
+            }
             _ => return Err("invalid toggle".into()),
         }
         *TOGGLES.lock().unwrap() = Some(t.clone());

@@ -4,7 +4,7 @@ import QtQuick
 // What Home's Phone controls card shows (#1093). Every size has the toggles
 // chosen, the phone's and this PC's (Phone as speaker, Play on phone, Phone
 // sound on this PC), on one grid. Medium adds Phone sound volume while phone
-// sound plays here, and Large opens Sound and display (ringer, volume,
+// sound plays here, and Large opens Sound and display (ringer, volumes,
 // brightness).
 //
 // The card's Sound and display button opens and closes that part at any size

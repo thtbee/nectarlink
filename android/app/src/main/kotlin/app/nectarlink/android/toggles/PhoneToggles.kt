@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -102,6 +103,11 @@ class PhoneToggles(
                 settingsObserver,
             )
             context.contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
+                false,
+                settingsObserver,
+            )
+            context.contentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.BLUETOOTH_ON),
                 false,
                 settingsObserver,
@@ -150,9 +156,12 @@ class PhoneToggles(
         add(CapabilityIds.TOGGLES_READ)
         add(CapabilityIds.TOGGLES_RINGER)
         add(CapabilityIds.TOGGLES_VOLUME)
+        add(CapabilityIds.TOGGLES_VOLUMES)
         if (torchCameraId != null) add(CapabilityIds.TOGGLES_FLASHLIGHT)
         if (canChangeDnd(context)) add(CapabilityIds.TOGGLES_DND)
         if (canChangeBrightness(context)) add(CapabilityIds.TOGGLES_BRIGHTNESS)
+        // Through the helper's shell otherwise: a ROM's service has no such call (#1447).
+        if (hasWriteSettings(context) || Elevated.helperRunning) add(CapabilityIds.TOGGLES_AUTO_BRIGHTNESS)
         if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)) {
             add(CapabilityIds.TOGGLES_WIFI)
             add(CapabilityIds.TOGGLES_BLUETOOTH)
@@ -167,11 +176,15 @@ class PhoneToggles(
         dnd = readDnd(),
         ringer = readRinger(),
         flashlight = readFlashlight(),
-        volume = readVolume().toUByte(),
+        volume = readVolume(AudioManager.STREAM_MUSIC).toUByte(),
         brightness = readBrightness().toUByte(),
         wifi = readWifi(),
         bluetooth = readBluetooth(),
         location = readLocation(),
+        ringVolume = readVolume(AudioManager.STREAM_RING).toUByte(),
+        notificationVolume = readVolume(AudioManager.STREAM_NOTIFICATION).toUByte(),
+        alarmVolume = readVolume(AudioManager.STREAM_ALARM).toUByte(),
+        autoBrightness = readAutoBrightness(),
     )
 
     /** Forces an immediate snapshot push to `nectarlink-core`. */
@@ -201,6 +214,21 @@ class PhoneToggles(
                 "volume" -> {
                     val level = (value as? PhoneToggleValue.Level)?.level?.toInt() ?: return false
                     setVolume(level)
+                }
+                "ring_volume", "notification_volume", "alarm_volume" -> {
+                    val level = (value as? PhoneToggleValue.Level)?.level?.toInt() ?: return false
+                    setOtherVolume(
+                        when (id) {
+                            "ring_volume" -> AudioManager.STREAM_RING
+                            "notification_volume" -> AudioManager.STREAM_NOTIFICATION
+                            else -> AudioManager.STREAM_ALARM
+                        },
+                        level,
+                    )
+                }
+                "auto_brightness" -> {
+                    val on = (value as? PhoneToggleValue.Bool)?.on ?: return false
+                    setAutoBrightness(on)
                 }
                 "brightness" -> {
                     val level = (value as? PhoneToggleValue.Level)?.level?.toInt() ?: return false
@@ -324,38 +352,76 @@ class PhoneToggles(
         }
     }
 
-    private fun readVolume(): Int {
+    /** The lowest step [stream] takes: an alarm never goes to 0. */
+    private fun minIndex(am: AudioManager, stream: Int): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) am.getStreamMinVolume(stream) else 0
+
+    private fun readVolume(stream: Int): Int {
         val am = audio ?: return 0
-        val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            am.getStreamMinVolume(AudioManager.STREAM_MUSIC)
-        } else {
-            0
-        }
-        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(min + 1)
-        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(min, max)
-        return (((cur - min) * 100f) / (max - min)).roundToInt().coerceIn(0, 100)
+        return levelOf(am.getStreamVolume(stream), minIndex(am, stream), am.getStreamMaxVolume(stream))
     }
 
     private fun setVolume(level: Int): Boolean {
         val am = audio ?: return false
-        val clamped = level.coerceIn(0, 100)
-        val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            am.getStreamMinVolume(AudioManager.STREAM_MUSIC)
-        } else {
-            0
-        }
-        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(min + 1)
-        val index = min + ((clamped / 100f) * (max - min)).roundToInt()
-        val wanted = index.coerceIn(min, max)
-        am.setStreamVolume(AudioManager.STREAM_MUSIC, wanted, 0)
+        val stream = AudioManager.STREAM_MUSIC
+        val wanted = indexFor(level, minIndex(am, stream), am.getStreamMaxVolume(stream))
+        am.setStreamVolume(stream, wanted, 0)
         // Some phones ignore this without a word (FuntouchOS, #266). Elevated's
         // helper can still get there with the volume keys.
-        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) != wanted &&
+        if (am.getStreamVolume(stream) != wanted &&
             Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)
         ) {
             Elevated.setMusicVolume(wanted)
         }
         return true
+    }
+
+    /**
+     * The ring, notification or alarm volume (#1447). A phone that ignores the
+     * app's request takes the helper's, where it runs. False when neither did.
+     */
+    private fun setOtherVolume(stream: Int, level: Int): Boolean {
+        val am = audio ?: return false
+        val wanted = indexFor(level, minIndex(am, stream), am.getStreamMaxVolume(stream))
+        // Refused while silent without Do Not Disturb access: thrown, and caught by [set].
+        am.setStreamVolume(stream, wanted, 0)
+        if (am.getStreamVolume(stream) == wanted) return true
+        // A volume Do Not Disturb holds quiet reads 0 whatever it's set to.
+        if (readDnd()) return true
+        return Elevated.helperRunning &&
+            Elevated.runCommand(app.nectarlink.android.elevated.InputServer.volumeCommand(stream, wanted))
+    }
+
+    /** Whether brightness follows the light around the phone; null on a phone that can't. */
+    private fun readAutoBrightness(): Boolean? {
+        if (!hasAutoBrightness) return null
+        return runCatching {
+            Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE) ==
+                Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+        }.getOrNull()
+    }
+
+    private fun setAutoBrightness(on: Boolean): Boolean {
+        if (!hasAutoBrightness) return false
+        if (Settings.System.canWrite(context)) {
+            return Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+        }
+        return Elevated.helperRunning &&
+            Elevated.runCommand(app.nectarlink.android.elevated.InputServer.autoBrightnessCommand(on))
+    }
+
+    /** What Android's own settings go by, or a light sensor where a phone maker doesn't say. */
+    private val hasAutoBrightness: Boolean by lazy {
+        val system = android.content.res.Resources.getSystem()
+        val said = runCatching {
+            system.getIdentifier("config_automatic_brightness_available", "bool", "android")
+                .takeIf { it != 0 }?.let(system::getBoolean)
+        }.getOrNull()
+        said == true || context.packageManager.hasSystemFeature(PackageManager.FEATURE_SENSOR_LIGHT)
     }
 
     private fun readBrightness(): Int {
@@ -429,6 +495,18 @@ class PhoneToggles(
         private const val FOLLOW_UP_MS = 450L
         internal const val CAP_PC_ACTIVE_OPT_IN = CapabilityIds.TOGGLES_PC_ACTIVE_OPT_IN
         internal const val CAP_PC_ACTIVE_WANT = CapabilityIds.TOGGLES_PC_ACTIVE_WANT
+
+        /** A volume's step [index] as 0 to 100, from its lowest step to its highest. */
+        internal fun levelOf(index: Int, min: Int, max: Int): Int {
+            val top = max.coerceAtLeast(min + 1)
+            return (((index.coerceIn(min, top) - min) * 100f) / (top - min)).roundToInt().coerceIn(0, 100)
+        }
+
+        /** The step nearest to [level] (0 to 100) for a volume that goes from [min] to [max]. */
+        internal fun indexFor(level: Int, min: Int, max: Int): Int {
+            val top = max.coerceAtLeast(min + 1)
+            return (min + ((level.coerceIn(0, 100) / 100f) * (top - min)).roundToInt()).coerceIn(min, top)
+        }
 
         internal fun pcActiveCapabilities(quietWhileUsingPc: Boolean): List<String> =
             if (quietWhileUsingPc) {

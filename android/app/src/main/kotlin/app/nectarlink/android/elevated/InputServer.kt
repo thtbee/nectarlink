@@ -230,6 +230,9 @@ object InputServer {
         // Location from the PC (#746): Android 11+, and the setting before that.
         *locationCommands(true).toTypedArray(),
         *locationCommands(false).toTypedArray(),
+        // Automatic brightness from the PC (#1447).
+        autoBrightnessCommand(true),
+        autoBrightnessCommand(false),
         "hotspot on",
         "hotspot off",
     ) + if (app.nectarlink.android.BuildConfig.BANKING_PAUSE) {
@@ -319,6 +322,19 @@ object InputServer {
         "settings put secure location_mode ${if (on) 3 else 0}",
     )
 
+    /** The command that turns automatic brightness on or off. */
+    internal fun autoBrightnessCommand(on: Boolean): String =
+        "settings put system screen_brightness_mode ${if (on) 1 else 0}"
+
+    /**
+     * The command that sets the ring, notification or alarm volume ([stream]) to step
+     * [index], for a phone that ignores the app's own request (#1447).
+     */
+    internal fun volumeCommand(stream: Int, index: Int): String = "media volume --stream $stream --set $index"
+
+    /** [volumeCommand] for `AudioManager`'s STREAM_RING (2), STREAM_ALARM (4) and STREAM_NOTIFICATION (5) only. */
+    private val VOLUME_COMMAND = Regex("media volume --stream [245] --set [0-9]{1,3}")
+
     internal const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
     // Rotate from the PC (#473): held while mirrored, then put back.
     private const val AUTO_ROTATE_PREFIX = "settings put system accelerometer_rotation "
@@ -327,13 +343,14 @@ object InputServer {
 
     /**
      * Whether the app may run [cmd] through the helper: one of [allowedCommands],
-     * a screen brightness, the screen's rotation, NectarLink's own notification access off and
-     * on ([listenerReconnectCommand]), or uninstalling another app (a PC asked, D349), never
-     * NectarLink itself.
+     * a screen brightness, a ring, notification or alarm volume ([volumeCommand]), the screen's
+     * rotation, NectarLink's own notification access off and on ([listenerReconnectCommand]), or
+     * uninstalling another app (a PC asked, D349), never NectarLink itself.
      */
     internal fun isAllowedCommand(cmd: String): Boolean {
         if (cmd in allowedCommands) return true
         if (listenerReconnectUser(cmd) != null) return true
+        if (VOLUME_COMMAND.matches(cmd)) return true
         if (cmd.startsWith(BRIGHTNESS_PREFIX)) {
             val v = cmd.removePrefix(BRIGHTNESS_PREFIX).toIntOrNull()
             return v != null && v in 0..255

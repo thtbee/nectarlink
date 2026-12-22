@@ -82,6 +82,10 @@ async fn state_sent_on_connect_comes_after_the_peer_is_online() {
         wifi: true,
         bluetooth: true,
         location: None,
+        ring_volume: None,
+        notification_volume: None,
+        alarm_volume: None,
+        auto_brightness: None,
     };
     phone.node.toggles_changed(toggles).await.unwrap();
 

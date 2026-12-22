@@ -2,7 +2,7 @@
 import QtQuick
 import app.nectarlink
 
-// Debounced 0..=100 slider for a phone setting (media volume, screen brightness).
+// Debounced 0..=100 slider for a phone setting (a volume, screen brightness).
 Column {
     id: slider
     property string deviceId
@@ -11,8 +11,19 @@ Column {
     property string iconPath
     property int phoneValue: 0
     property var feature: ({})
+    // Whether the phone reports it: without, no number shows.
+    property bool known: true
+    // Whether what unlocks it shows under it.
+    property bool showLock: true
+    // Why it can't be changed right now, when nothing needs unlocking.
+    property string note: ""
+    // How far the phone's nearest step may be from what was asked.
+    property real tolerance: 7
     readonly property bool available: feature.state === "available"
-    readonly property HeldValue level: HeldValue { actual: Math.max(0, Math.min(100, slider.phoneValue)) }
+    readonly property HeldValue level: HeldValue {
+        actual: Math.max(0, Math.min(100, slider.phoneValue))
+        tolerance: slider.tolerance
+    }
     readonly property int shownValue: Math.round(level.shown)
     function set(value) {
         const next = Math.max(0, Math.min(100, value))
@@ -54,6 +65,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             role: "caption"
             muted: true
+            visible: slider.known
             text: qsTranslate("HomePage", "%1%").arg(slider.shownValue)
         }
     }
@@ -65,7 +77,8 @@ Column {
         activeFocusOnTab: slider.available
         Accessible.role: Accessible.Slider
         Accessible.name: slider.title
-        Accessible.description: qsTranslate("HomePage", "%1%").arg(slider.shownValue)
+        Accessible.description: slider.note.length > 0 ? slider.note
+            : slider.known ? qsTranslate("HomePage", "%1%").arg(slider.shownValue) : ""
         Accessible.onIncreaseAction: if (slider.available) slider.set(slider.shownValue + 5)
         Accessible.onDecreaseAction: if (slider.available) slider.set(slider.shownValue - 5)
         Accessible.onPressAction: if (slider.available) slider.set(slider.shownValue >= 80 ? 25 : slider.shownValue + 20)
@@ -163,9 +176,20 @@ Column {
         }
     }
 
+    Txt {
+        objectName: "note"
+        width: parent.width
+        visible: slider.note.length > 0
+        role: "caption"
+        muted: true
+        wrapMode: Text.WordWrap
+        text: slider.note
+    }
+
     LockChip {
+        objectName: "lock"
         anchors.left: parent.left
-        visible: !slider.available && label.length > 0 && slider.feature.action !== "enableToggle"
+        visible: slider.showLock && !slider.available && label.length > 0 && slider.feature.action !== "enableToggle"
         feature: slider.feature
         maxWidth: parent.width
     }

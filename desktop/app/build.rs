@@ -272,6 +272,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsHelpSection.qml",
     "qml/components/HomeActionTile.qml",
     "qml/components/HomeToggleSlider.qml",
+    "qml/components/HomeSoundLevels.qml",
     "qml/components/HomeTransferRows.qml",
     "qml/components/HomeLocalSendPeers.qml",
     "qml/components/HomeWhatsNewCard.qml",
