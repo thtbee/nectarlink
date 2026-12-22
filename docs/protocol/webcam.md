@@ -59,7 +59,11 @@ without a prior `webcam.start` from the PC; in that case the phone opens the
 { t: "webcam.stop" }
 ```
 
-Stops the webcam stream. Either side may also stop by closing or resetting the
+Stops the webcam stream. From a phone that was asked and sent no video yet, it's
+the answer: its user said no, let the request time out, or the camera didn't
+start, and the PC stops waiting. Phones before 0.1.7 don't send it then, so a PC
+also gives up by itself a little over two minutes after `webcam.ok` (how long the
+phone shows the request). Either side may also stop by closing or resetting the
 `webcam/video` stream with application error code `12` (`webcam::STOPPED`).
 
 ### `webcam.keyframe` (PC → phone, notification)
