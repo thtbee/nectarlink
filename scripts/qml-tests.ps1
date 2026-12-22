@@ -177,3 +177,23 @@ if ($scaleExit -ne 0) {
     if (Test-Path $scaleResults) { Get-Content $scaleResults }
     throw "QML tests with two screens failed"
 }
+
+# With each translation: that no text runs out of its row, sheet or panel.
+# Qt's language tools (lrelease) come with Qt; without them only English runs.
+$lrelease = Join-Path $QtRoot 'bin\lrelease.exe'
+if (Test-Path $lrelease) {
+    $languages = Join-Path $tests 'languages'
+    $languageResults = Join-Path $imports 'language-results.txt'
+    foreach ($ts in Get-ChildItem (Join-Path $repo 'desktop\app\i18n') -Filter 'nectarlink_*.ts') {
+        $qm = Join-Path $imports "$($ts.BaseName).qm"
+        & $lrelease -silent $ts.FullName -qm $qm
+        if ($LASTEXITCODE -ne 0) { throw "couldn't compile $($ts.Name)" }
+        & $runner -platform offscreen -translation $qm -import $imports -input $languages -o "-,txt" -o "$languageResults,txt"
+        if ($LASTEXITCODE -ne 0) {
+            if (Test-Path $languageResults) { Get-Content $languageResults }
+            throw "text doesn't fit with $($ts.BaseName)"
+        }
+    }
+} else {
+    Write-Warning "lrelease not found under $QtRoot; the pages were checked in English only"
+}

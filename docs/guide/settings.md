@@ -396,7 +396,7 @@ Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a l
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click **Reset**. |
+| **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click the arrow beside it to go back to this one. |
 | **File shelf** | `Ctrl+Alt+S` | Global shortcut on Windows and Linux to slide out the `Shelf` edge panel. |
 | **Take photo** | `Ctrl+Alt+C` | Global shortcut on Windows and Linux to trigger Continuity Camera in Photo mode on your phone. |
 | **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to trigger Continuity Camera in Document Scan mode on your phone. |

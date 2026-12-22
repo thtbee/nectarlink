@@ -143,12 +143,12 @@ Row {
 
     spacing: 6
 
-    Button {
+    IconButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: field.value !== field.fallback
-        variant: "text"
-        size: "sm"
-        text: qsTranslate("SettingsPage", "Reset")
+        compact: true
+        iconPath: Icons.undo
+        label: qsTranslate("SettingsPage", "Reset")
         onClicked: field.take(field.fallback)
     }
     Rectangle {

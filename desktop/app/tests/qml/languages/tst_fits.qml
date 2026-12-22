@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick
+import QtTest
+import app.nectarlink
+import "../../../qml/pages" as Pages
+
+// Pages and sheets with their words in them: nothing written runs out of its
+// row, its sheet or its panel. scripts/qml-tests.ps1 runs this once in
+// English and then with every translation the app has.
+Item {
+    id: root
+    width: 1120
+    height: 800
+
+    FontLoader { id: figtree; source: "../../../../../assets/fonts/Figtree.ttf" }
+
+    Component {
+        id: settings
+        SettingsPage { width: root.width; height: root.height; active: true }
+    }
+    Component {
+        id: pairing
+        Pages.PairingPanel { width: 432; running: true }
+    }
+    Component {
+        id: timeline
+        Pages.TimelinePage { width: root.width; height: root.height; active: true }
+    }
+    Component { id: clearShelf; ShelfClearSheet {} }
+    Component { id: deletePhotos; PhotosDeleteSheet { page: Item { property bool canTransfer: true; property string deviceId: "" } } }
+    Component { id: resetDeck; DeckResetSheet { page: Item {} } }
+
+    TestCase {
+        name: "Languages"
+        when: windowShown
+
+        function initTestCase() {
+            tryCompare(figtree, "status", FontLoader.Ready)
+        }
+
+        function cleanup() {
+            root.width = 1120
+            DeviceList.clear()
+            DeviceList.revision += 1
+            TimelineModel.hasAny = false
+        }
+
+        // Everything under `item` with a text of its own that shows. What a
+        // view scrolls sideways is out of sight on purpose.
+        function written(item, out) {
+            const list = out || []
+            for (const child of item.children || []) {
+                if (!child.visible || child.width <= 0 || child.opacity === 0)
+                    continue
+                if (child.contentX !== undefined && child.contentWidth > child.width + 1)
+                    continue
+                if (typeof child.text === "string" && child.text.length > 0)
+                    list.push(child)
+                written(child, list)
+            }
+            return list
+        }
+
+        // What of it runs out of `box` sideways, in words for the failure.
+        function outside(item, box) {
+            const out = []
+            for (const child of written(item)) {
+                const x = child.mapToItem(box, 0, 0).x
+                if (x < -1.5 || x + child.width > box.width + 1.5)
+                    out.push("“" + child.text + "” from " + Math.round(x) + " to " + Math.round(x + child.width) + " in " + Math.round(box.width))
+            }
+            return out
+        }
+
+        function rows(item, out) {
+            const list = out || []
+            for (const child of item.children || []) {
+                if (child.visible && child.fullRoom !== undefined && child.stackTrailing !== undefined)
+                    list.push(child)
+                rows(child, list)
+            }
+            return list
+        }
+
+        function addDevices() {
+            for (const id of ["one", "two"]) {
+                DeviceList.append({
+                    deviceId: id, name: "Pixel 9 Pro XL", rawName: "Pixel 9 Pro XL", hasNickname: false,
+                    kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
+                    path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
+                    batteryFullIn: -1, cellBars: -1, cellType: "", wifiBars: 3, power: "assist",
+                    lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
+                    proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
+                    awayControl: true, proximityLevel: "room", proximityRssi: -999
+                })
+            }
+            DeviceList.revision += 1
+        }
+
+        // The smallest window, the default one and a wide one.
+        function test_settings_rows_data() {
+            return [{ tag: "smallest", width: 784 }, { tag: "default", width: 1024 }, { tag: "wide", width: 1400 }]
+        }
+        function test_settings_rows(data) {
+            addDevices()
+            root.width = data.width
+            const page = createTemporaryObject(settings, root)
+            tryVerify(() => page.categories.every((c) => page.sectionItem(c.id).loaded), 15000)
+            const wrong = []
+            for (const category of page.categories) {
+                page.showSection(category.id)
+                wait(20)
+                for (const row of rows(page.sectionItem(category.id))) {
+                    for (const out of outside(row, row))
+                        wrong.push(category.id + ", " + row.title + ": " + out)
+                }
+            }
+            compare(wrong.join("\n"), "")
+        }
+
+        function test_sheets_data() {
+            return [
+                { tag: "clear the Shelf", sheet: clearShelf },
+                { tag: "delete photos", sheet: deletePhotos },
+                { tag: "reset the Deck", sheet: resetDeck }
+            ]
+        }
+        function test_sheets(data) {
+            const sheet = createTemporaryObject(data.sheet, root)
+            sheet.open()
+            wait(20)
+            const body = findChild(sheet, "sheetBody")
+            compare(outside(body, body).join("\n"), "")
+        }
+
+        function test_pairing_steps() {
+            const panel = createTemporaryObject(pairing, root)
+            wait(20)
+            verify(findChild(panel, "pairingSteps").visible)
+            compare(outside(panel, panel).join("\n"), "")
+        }
+
+        function test_timeline_filters_at_the_smallest_window() {
+            addDevices()
+            root.width = 784
+            TimelineModel.hasAny = true
+            const page = createTemporaryObject(timeline, root)
+            wait(20)
+            const kinds = findChild(page, "timelineKinds")
+            verify(kinds.visible)
+            compare(outside(kinds, kinds).join("\n"), "")
+        }
+    }
+}
