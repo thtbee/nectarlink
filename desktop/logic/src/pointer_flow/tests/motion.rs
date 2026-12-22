@@ -410,3 +410,27 @@ fn on_android_13_the_mouse_comes_back_only_once_the_pointer_is_at_the_edge() {
         }
     }
 }
+
+#[test]
+fn a_page_is_most_of_the_screen_at_the_pointer() {
+    use nectarlink_core::MirrorInput;
+    let page = |width, height, down| {
+        let screen = PointerScreen { width, height, scale: 1.0 };
+        OnPhone::new(screen, PointerEdge::Left, 0.5).page(down)
+    };
+    let (step, notches) = page(1080, 2400, true);
+    assert_eq!(notches, 10);
+    let MirrorInput::Scroll { x, y, dx, dy } = step else { panic!("a scroll") };
+    assert_eq!((dx, dy), (0.0, 1.0), "down is positive");
+    assert!((0.05..=0.95).contains(&x) && (y - 0.5).abs() < 0.01, "{x} {y}");
+    let (up, _) = page(1080, 2400, false);
+    assert!(matches!(up, MirrorInput::Scroll { dy: -1.0, .. }));
+    // The same phone at another resolution or turned, a tablet, and nonsense.
+    assert_eq!(page(720, 1600, true).1, 10);
+    assert_eq!(page(2400, 1080, true).1, 5);
+    assert_eq!(page(2560, 1600, true).1, 8);
+    for (width, height) in [(0, 0), (1, 100_000), (100_000, 1)] {
+        let (step, notches) = page(width, height, true);
+        assert!((1..=20).contains(&notches) && step.is_valid(), "{width}x{height}");
+    }
+}

@@ -40,6 +40,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU8, AtomicU32, Ordering},
     mpsc,
 };
+use std::time::Instant;
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 use windows::Win32::{
@@ -942,6 +943,9 @@ enum State {
         /// The held cursor was found moved during this handoff (logged once).
         held_again: bool,
         entry_edge: Option<(i32, i32)>,
+        /// Until when Page Up or Page Down still scrolls: a held key's repeats
+        /// don't pile up behind it.
+        paging: Option<Instant>,
     },
 }
 
@@ -1096,6 +1100,7 @@ impl Flow {
                     asked_where: false,
                     held_again: false,
                     entry_edge: Some((x - cx, py - cy)),
+                    paging: None,
                 };
                 ON_PHONE.store(true, Ordering::Release);
                 // A touchpad's scrolling goes to the window under the cursor.
@@ -1118,7 +1123,7 @@ impl Flow {
                 self.state = State::Watching(watch);
             }
             (
-                State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge },
+                State::OnPhone { track, out, buttons, drag, asked_where, held_again, entry_edge, .. },
                 Event::Delta(dx, dy, ms),
             ) => {
                 // Moves are measured from where the cursor is held: one that
@@ -1280,6 +1285,7 @@ impl Flow {
                 }
                 _ => None,
             },
+            KeyAction::Page { down } => return self.page(down),
             KeyAction::Leave => {
                 let fraction = match &self.state {
                     State::OnPhone { track, .. } => track.height_fraction(),
@@ -1324,6 +1330,27 @@ impl Flow {
         if let Some(input) = input.filter(RemoteInput::is_valid) {
             let _ = out.send(Out::Remote(input));
         }
+    }
+
+    /// Page Up or Page Down: scrolls the phone by a page, a notch at a time.
+    /// Once the mouse leaves, nothing takes the rest.
+    fn page(&mut self, down: bool) {
+        let State::OnPhone { track, out, drag, paging, .. } = &mut self.state else { return };
+        let now = Instant::now();
+        if drag.is_active() || paging.is_some_and(|until| now < until) {
+            return;
+        }
+        let (notch, count) = track.page(down);
+        *paging = Some(now + pointer_flow::PAGE_NOTCH * u32::from(count));
+        let out = out.clone();
+        crate::core_host::spawn(async move {
+            for _ in 0..count {
+                if out.send(Out::Input(notch.clone())).is_err() {
+                    return;
+                }
+                tokio::time::sleep(pointer_flow::PAGE_NOTCH).await;
+            }
+        });
     }
 
     /// Asks the phone to show its pointer, from the PC's mouse at (`x`, `y`).
@@ -1495,6 +1522,7 @@ mod tests {
                 asked_where: true,
                 held_again: false,
                 entry_edge: None,
+                paging: None,
             },
             mods: Mods::default(),
             events,
@@ -1537,6 +1565,7 @@ mod tests {
                 asked_where: false,
                 held_again: false,
                 entry_edge: None,
+                paging: None,
             },
             mods: Mods::default(),
             events,

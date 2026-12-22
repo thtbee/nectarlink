@@ -35,6 +35,8 @@ pub enum KeyAction {
     /// A new line, typed as text: Shift+Enter or Ctrl+Enter with "Enter
     /// sends messages" on.
     NewLine,
+    /// Page Up or Page Down: scrolls by a page ([`OnPhone::page`], #1633).
+    Page { down: bool },
     /// Ctrl+Alt+Esc: the mouse comes back to the PC, wherever it is.
     Leave,
     /// Nothing on the phone.
@@ -92,6 +94,9 @@ pub fn key_action(code: u16, ctrl: bool, alt: bool) -> KeyAction {
     }
     if code == vk::ESCAPE && ctrl && alt {
         return KeyAction::Leave;
+    }
+    if matches!(code, vk::PRIOR | vk::NEXT) {
+        return if ctrl || alt { KeyAction::Ignore } else { KeyAction::Page { down: code == vk::NEXT } };
     }
     let plain = match code {
         vk::ESCAPE => Some(keys::BACK),

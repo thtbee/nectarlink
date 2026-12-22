@@ -68,6 +68,14 @@ fn keys_do_on_the_phone_what_they_do_in_a_mirror_window() {
 }
 
 #[test]
+fn page_keys_scroll_the_phone_by_a_page() {
+    assert_eq!(key_action(vk::NEXT, false, false), KeyAction::Page { down: true });
+    assert_eq!(key_action(vk::PRIOR, false, false), KeyAction::Page { down: false });
+    assert_eq!(key_action(vk::NEXT, true, false), KeyAction::Ignore, "Ctrl+Page Down is another tab");
+    assert_eq!(phone_key_action(vk::PRIOR, false, false, false, true), KeyAction::Page { down: false });
+}
+
+#[test]
 fn enter_sends_presses_send_and_a_modifier_makes_a_new_line() {
     use nectarlink_core::mirror_keys as keys;
     let on = |code, ctrl, alt, shift| phone_key_action(code, ctrl, alt, shift, true);

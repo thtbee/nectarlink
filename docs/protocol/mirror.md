@@ -352,7 +352,8 @@ t = "pointer.leave"          b = {}
   PC's mouse only while `remote_input` is on for it: the first
   `pointer.enter` while it's off is `DENIED` and asks the user once, like
   `remote.check`. Keys to a PC go as `remote.input` ([remote.md](remote.md));
-  to a phone, as `mirror.input` `key` and `text`.
+  to a phone, as `mirror.input` `key` and `text`. Page Up and Page Down go to a
+  phone as `mirror.input` `scroll`, one notch after another at the pointer.
 - A PC places its cursor rather than nudging it (`scale` 1), so its pointer
   speed doesn't change the distances counted, and lets go of any held button
   on `pointer.leave` or when the session ends.
