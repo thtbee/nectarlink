@@ -39,6 +39,9 @@ pub(super) const FUSE_RENAME2: u32 = 45;
 /// renameat2(2)'s flag: fail with EEXIST rather than replace.
 pub(super) const RENAME_NOREPLACE: u32 = 1;
 
+/// The inode number of a listed name nobody has looked up yet, as libfuse gives it.
+pub(super) const FUSE_UNKNOWN_INO: u64 = 0xffff_ffff;
+
 pub(super) const DT_DIR: u32 = 4;
 pub(super) const DT_REG: u32 = 8;
 
@@ -276,6 +279,27 @@ pub struct FuseFsyncIn {
     pub fh: u64,
     pub fsync_flags: u32,
     pub padding: u32,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct FuseForgetIn {
+    pub nlookup: u64,
+}
+
+#[repr(C)]
+#[allow(dead_code)]
+#[derive(Debug, Clone, Copy)]
+pub struct FuseBatchForgetIn {
+    pub count: u32,
+    pub dummy: u32,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct FuseForgetOne {
+    pub nodeid: u64,
+    pub nlookup: u64,
 }
 
 #[repr(C)]

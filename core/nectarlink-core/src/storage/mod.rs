@@ -592,8 +592,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             let platform = shared.platform.clone();
             let path = req.path.clone();
-            let confirmed = req.confirmed;
-            let res = tokio::task::spawn_blocking(move || platform.storage_delete(&path, confirmed))
+            let (confirmed, only_empty) = (req.confirmed, req.only_empty);
+            let remove = move || {
+                if only_empty {
+                    platform.storage_remove_empty_folder(&path)
+                } else {
+                    platform.storage_delete(&path, confirmed)
+                }
+            };
+            let res = tokio::task::spawn_blocking(remove)
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {

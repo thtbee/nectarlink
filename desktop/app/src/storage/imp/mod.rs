@@ -62,6 +62,29 @@ impl Rereads {
     }
 }
 
+/// How a phone's shared storage tells names apart: letter case and the way
+/// accents are written don't count (the phone app's `PhoneStorage.nameKey`).
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub fn name_key(name: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    name.to_lowercase().nfc().collect()
+}
+
+/// The entry in a listed folder that `name` means on the phone: the one by
+/// exactly that name, else one the phone takes for the same. Without this,
+/// saving `Readme.txt` would replace `readme.txt` with no question asked.
+#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
+pub fn find_named<'a>(
+    entries: &'a [nectarlink_core::StorageEntry],
+    name: &str,
+) -> Option<&'a nectarlink_core::StorageEntry> {
+    let shown = |e: &'a nectarlink_core::StorageEntry| e.name.trim_matches('/');
+    entries.iter().find(|e| shown(e) == name).or_else(|| {
+        let key = name_key(name);
+        entries.iter().find(|e| name_key(shown(e)) == key)
+    })
+}
+
 /// Which version of a file the phone has: its size and date there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -78,7 +101,7 @@ impl PhoneVersion {
 }
 
 /// What a placeholder carries for the app: the file's path on the phone, and
-/// the phone's version it was made from. Versions before 0.1.7 wrote only the
+/// the phone's version it was made from. Versions before 0.1.8 wrote only the
 /// path.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn identity_of(rel: &str, version: Option<PhoneVersion>) -> Vec<u8> {

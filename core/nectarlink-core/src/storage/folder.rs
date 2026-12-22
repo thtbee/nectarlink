@@ -291,6 +291,15 @@ impl FolderStorage {
         std::fs::rename(&src, &dst).map_err(|e| StorageError::Failed(e.to_string()))
     }
 
+    /// Deletes a folder only if nothing at all is in it.
+    pub fn remove_empty_folder(&self, path: &str) -> std::result::Result<(), StorageError> {
+        let (target, meta) = self.resolve_entry(path)?;
+        if !meta.is_dir() {
+            return Err(StorageError::NotFound);
+        }
+        std::fs::remove_dir(&target).map_err(|e| StorageError::Failed(e.to_string()))
+    }
+
     pub fn delete(&self, path: &str, confirmed: bool) -> std::result::Result<(), StorageError> {
         let (target, meta) = self.resolve_entry(path)?;
         if meta.file_type().is_symlink() {

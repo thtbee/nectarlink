@@ -176,7 +176,14 @@ impl Node {
         confirmed: bool,
     ) -> Result<()> {
         let session = self.connected(&peer)?;
-        crate::storage::delete(&self.shared, &session, path.into(), confirmed).await
+        crate::storage::delete(&self.shared, &session, path.into(), confirmed, false).await
+    }
+
+    /// Deletes the folder at `path` on a connected phone, only if nothing at
+    /// all is in it. List it first: a phone from before 0.1.8 doesn't check.
+    pub async fn storage_remove_empty_folder(&self, peer: DeviceId, path: impl Into<String>) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::storage::delete(&self.shared, &session, path.into(), true, true).await
     }
 
     /// Notifies connected PCs that have `path` open in File Explorer that its

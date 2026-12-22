@@ -312,6 +312,40 @@ class PhoneStorage(
     }
 
     /**
+     * Deletes the folder at `path` only if nothing at all is in it, also nothing
+     * [list] leaves out (`storage.delete` with `only_empty`).
+     */
+    fun removeEmptyFolder(path: String) {
+        if (!isValidPath(path)) {
+            throw StorageFailure.Invalid("invalid delete path")
+        }
+        if (hasAllFilesAccess(context)) {
+            val (root, rel) = locate(removableVolumes(), path)
+            val blocked = blockedDirs(context, root)
+            val target = resolveEntryInRoot(root, blocked, rel)
+            val targetCanon = runCatching { target.canonicalFile }.getOrElse { throw StorageFailure.Denied() }
+            if (containsBlockedDir(targetCanon, blocked)) {
+                throw StorageFailure.Denied()
+            }
+            if (isSymlink(target) || !target.isDirectory) throw StorageFailure.NotFound()
+            // The system deletes no folder with something in it.
+            if (!target.delete()) throw StorageFailure.Failed("the folder isn't empty")
+            return
+        }
+        val folders = safFolders(context)
+        if (folders.isEmpty()) throw StorageFailure.Unsupported()
+        val (folder, sub) = splitSafPath(folders, path)
+        if (sub.isEmpty()) throw StorageFailure.Denied()
+        val docId = resolveSafDocId(folder.uri, sub)
+        if (!querySafDocMeta(folder.uri, docId).isDir) throw StorageFailure.NotFound()
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder.uri, docId)
+        val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+        val count = context.contentResolver.query(children, columns, null, null, null)?.use { it.count }
+        if (count != 0) throw StorageFailure.Failed("the folder isn't empty")
+        deleteSaf(folders, path)
+    }
+
+    /**
      * Returns a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
      * at `path` (`storage.thumb`). Photo and video extensions only; runs on a
      * bounded worker pool with a per-request timeout.

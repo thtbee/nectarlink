@@ -487,6 +487,8 @@ pub trait Platform: Send + Sync {
     /// A PC asked to delete `path` in this phone's storage (`confirmed`: the
     /// PC user confirmed permanent deletion if trash isn't available).
     fn storage_delete(&self, path: String, confirmed: bool) -> Result<(), StorageFailure>;
+    /// A PC asked to delete the folder at `path` only if nothing at all is in it.
+    fn storage_remove_empty_folder(&self, path: String) -> Result<(), StorageFailure>;
     /// A PC asked for a small JPEG thumbnail (<= 32 KiB, ~256 px) of a photo or
     /// video at `path` in this phone's storage (`storage.thumb`).
     fn storage_thumb(&self, path: String) -> Result<Vec<u8>, StorageFailure>;

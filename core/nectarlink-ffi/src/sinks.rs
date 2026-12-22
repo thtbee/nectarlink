@@ -764,6 +764,9 @@ impl core::Platform for PlatformAdapter {
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), core::StorageError> {
         Ok(self.0.storage_delete(path.to_owned(), confirmed)?)
     }
+    fn storage_remove_empty_folder(&self, path: &str) -> Result<(), core::StorageError> {
+        Ok(self.0.storage_remove_empty_folder(path.to_owned())?)
+    }
     fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, core::StorageError> {
         Ok(self.0.storage_thumb(path.to_owned())?)
     }

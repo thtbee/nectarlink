@@ -918,6 +918,12 @@ pub trait Platform: Send + Sync + 'static {
         Err(crate::StorageError::Unsupported)
     }
 
+    /// Delete the folder at `path` in this phone's shared storage only if
+    /// nothing at all is in it, also nothing `storage_list` leaves out.
+    fn storage_remove_empty_folder(&self, _path: &str) -> Result<(), crate::StorageError> {
+        Err(crate::StorageError::Unsupported)
+    }
+
     /// Return a small JPEG thumbnail (<= 32 KiB, ~256 px) for a photo or video
     /// at `path` in this phone's shared storage (`storage.thumb`).
     fn storage_thumb(&self, _path: &str) -> Result<Vec<u8>, crate::StorageError> {

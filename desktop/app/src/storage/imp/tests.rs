@@ -34,6 +34,21 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
 }
 
 #[test]
+fn a_name_finds_what_the_phone_takes_for_the_same() {
+    let entry =
+        |name: &str| nectarlink_core::StorageEntry { name: name.into(), size: 1, modified: 1, is_dir: false };
+    // "é" as one character on the phone.
+    let entries = [entry("readme.txt"), entry("Caf\u{e9}.jpg"), entry("Makefile"), entry("makefile")];
+    let found = |name: &str| find_named(&entries, name).map(|e| e.name.as_str());
+    assert_eq!(found("readme.txt"), Some("readme.txt"));
+    assert_eq!(found("README.txt"), Some("readme.txt"));
+    assert_eq!(found("Cafe\u{301}.jpg"), Some("Caf\u{e9}.jpg"), "é as two characters, as macOS writes it");
+    assert_eq!(found("makefile"), Some("makefile"), "the exact one first");
+    assert_eq!(found("Makefile"), Some("Makefile"));
+    assert_eq!(found("read me.txt"), None);
+}
+
+#[test]
 fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
     let version = PhoneVersion { size: 42, modified: 1_700_000_000_123 };
     assert_eq!(version_in(&identity_of("DCIM/a:1.jpg", Some(version))), Some(version));

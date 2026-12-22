@@ -1157,6 +1157,11 @@ impl Platform for RecordingPlatform {
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.delete(path, confirmed)
     }
+    fn storage_remove_empty_folder(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
+        let guard = self.storage.lock().unwrap();
+        let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
+        storage.remove_empty_folder(path)
+    }
     fn storage_thumb(&self, path: &str) -> Result<Vec<u8>, nectarlink_core::StorageError> {
         self.storage_thumb_calls.lock().unwrap().push(path.to_owned());
         if let Some(res) = self.storage_thumbs.lock().unwrap().get(path).cloned() {

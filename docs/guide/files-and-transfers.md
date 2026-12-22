@@ -134,6 +134,8 @@ On Linux, NectarLink mounts your phone's storage as a folder you can open in any
 
 The mount needs `/dev/fuse` and the `fusermount3` (or `fusermount`) helper, which usually come with your distribution's FUSE package. If they are missing, NectarLink logs `FUSE mount unavailable` and the folder stays empty.
 
+Large files are copied in the background, so the folder keeps working meanwhile. A file that can't reach the phone when it's closed, or when the folder goes away, is kept in the folder for received files, and a notification says so. While the phone isn't mounted, nothing can be saved in its folder. Phones ignore letter case, so `Readme.txt` and `readme.txt` are one file there and your file manager asks before replacing it. The free space a file manager shows for the phone isn't the phone's own, so check on the phone before copying something very large.
+
 If the folder opens but listing it fails with **Permission denied**, the phone has not allowed storage access: repeat step 1. The mount belongs to your user, so run `ls` and other tools as yourself rather than with `sudo`.
 
 ### Browsing PC Files from Your Phone ("Your PC in your pocket")

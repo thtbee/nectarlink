@@ -728,6 +728,8 @@ internal class PhonePlatform(
 
     override fun storageDelete(path: String, confirmed: Boolean) = storage().delete(path, confirmed)
 
+    override fun storageRemoveEmptyFolder(path: String) = storage().removeEmptyFolder(path)
+
     override fun storageThumb(path: String): ByteArray = storage().thumb(path)
 
     override fun dismissNotification(key: String) {

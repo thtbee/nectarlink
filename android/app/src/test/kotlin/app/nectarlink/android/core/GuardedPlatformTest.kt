@@ -43,6 +43,7 @@ class GuardedPlatformTest {
             override fun storageMkdir(path: String): Unit = throw error
             override fun storageRename(from: String, to: String, replace: Boolean): Unit = throw error
             override fun storageDelete(path: String, confirmed: Boolean): Unit = throw error
+            override fun storageRemoveEmptyFolder(path: String): Unit = throw error
             override fun storageThumb(path: String): ByteArray = throw error
         }
     }
