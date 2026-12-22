@@ -6,6 +6,7 @@ import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.PenSample
+import app.nectarlink.core.TouchPhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -39,6 +40,10 @@ internal class CoreMirror(
     private val secureScreen: MutableStateFlow<Core.PcMirrorSecureScreenState?>,
     /** Drops the format and last keyframe Core keeps for a PC's stream. */
     private val clearVideo: (String) -> Unit,
+    /** Core's: which queued input is too late to send. */
+    private val backlog: InputBacklog = InputBacklog(),
+    /** Tells the typing fields that a PC missed some of what was typed. */
+    private val typingLost: (String) -> Unit = {},
 ) {
     // Guarded by lock and cleared when the current core run stops.
     private var lastRequest: Job? = null
@@ -133,9 +138,21 @@ internal class CoreMirror(
 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
     fun sendPcMirrorInput(id: String, input: MirrorInputEvent) {
+        val stamp = backlog.stamp()
+        val typing = input is MirrorInputEvent.Key || input is MirrorInputEvent.Text
+        // A finger's lift always goes, or the PC would keep its button down.
+        val evenLate = input is MirrorInputEvent.Touch && input.action == TouchPhase.UP
         remoteOp { node ->
-            runCatching { node.sendPcMirrorInput(id, input) }
-                .onFailure { InputDrops.failed(id, InputDrops.SCREEN, it) }
+            if (!evenLate && backlog.isLate(stamp)) {
+                InputDrops.note(id, InputDrops.SCREEN, "late")
+                if (typing) typingLost(id)
+            } else {
+                runCatching { node.sendPcMirrorInput(id, input) }
+                    .onFailure {
+                        InputDrops.failed(id, InputDrops.SCREEN, it)
+                        if (typing) typingLost(id)
+                    }
+            }
         }
     }
 

@@ -197,6 +197,10 @@ internal fun TouchpadView(
     var typed by remember { mutableStateOf(TextFieldValue("")) }
     val activeMods = remember { mutableStateListOf<String>() }
 
+    LaunchedEffect(core, pcId) {
+        core.typingLost.collect { if (it == pcId) typed = TextFieldValue("") }
+    }
+
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val imeVisible = WindowInsets.isImeVisible
@@ -377,7 +381,7 @@ internal fun TouchpadView(
                         repeat(diff.backspaces) { i ->
                             core.remoteKey(pcId, "backspace", if (i == 0) activeMods.toList() else emptyList(), onStatus)
                         }
-                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus)
+                        if (diff.added.isNotEmpty()) core.remoteText(pcId, diff.added, onStatus = onStatus)
                         if (diff.backspaces > 0 || diff.added.isNotEmpty()) activeMods.clear()
                         // The cursor and selection here are free to move: an edit anywhere
                         // goes over as Backspaces from the end, then what follows it again.

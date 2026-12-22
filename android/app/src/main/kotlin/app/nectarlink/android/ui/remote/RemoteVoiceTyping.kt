@@ -166,7 +166,7 @@ internal fun VoiceTypingBar(
                 }
                 val preview = joined.trimStart()
                 state = DictateState.Typing(preview)
-                core.remoteText(pcId, joined) { access ->
+                core.remoteText(pcId, joined, evenLate = true) { access ->
                     onStatus(access)
                     state = DictateState.Idle(lastTyped = preview)
                 }
@@ -189,7 +189,7 @@ internal fun VoiceTypingBar(
                     if (joined.isNotEmpty()) {
                         val preview = joined.trimStart()
                         state = DictateState.Typing(preview)
-                        core.remoteText(pcId, joined) { access ->
+                        core.remoteText(pcId, joined, evenLate = true) { access ->
                             onStatus(access)
                             state = DictateState.Idle(lastTyped = preview)
                         }

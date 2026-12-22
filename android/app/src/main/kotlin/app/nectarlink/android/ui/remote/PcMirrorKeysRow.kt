@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -66,6 +67,9 @@ internal fun PcMirrorKeysRow(
     keyboardFocusRequester: FocusRequester,
 ) {
     var typed by typedState
+    LaunchedEffect(core, pcId) {
+        core.typingLost.collect { if (it == pcId) typedState.value = TextFieldValue("") }
+    }
     val typePlaceholder = stringResource(R.string.remote_type_placeholder, pcName)
     val enterLabel = stringResource(R.string.pc_mirror_enter)
     val backspaceLabel = stringResource(R.string.pc_mirror_backspace)
