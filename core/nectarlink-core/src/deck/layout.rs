@@ -258,8 +258,21 @@ impl DeckConfig {
     /// unreadable file is kept beside it as `deck.json.bad`, since the next
     /// save would otherwise replace the user's layout with the default.
     pub fn load(path: &Path) -> Self {
-        let Ok(text) = std::fs::read_to_string(path) else { return Self::default_deck() };
-        if let Ok(raw) = serde_json::from_str(&text)
+        Self::load_if_readable(path).unwrap_or_else(|_| Self::default_deck())
+    }
+
+    /// [`Self::load`], or an error when the file is there but something holds
+    /// it. Nothing may be saved to `path` then: it's still the user's layout.
+    pub fn load_if_readable(path: &Path) -> std::io::Result<Self> {
+        match crate::state_file::read_bytes(path) {
+            Ok(bytes) => Ok(Self::parse(&bytes, path)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default_deck()),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn parse(bytes: &[u8], path: &Path) -> Self {
+        if let Ok(raw) = serde_json::from_slice(bytes)
             && let Some((config, skipped_pages)) = Self::readable_pages(raw)
         {
             if let Some(valid) = config.sanitized() {
@@ -274,7 +287,7 @@ impl DeckConfig {
             }
         }
         tracing::warn!("the Deck layout can't be read; starting from the default");
-        let _ = std::fs::rename(path, path.with_extension("json.bad"));
+        crate::state_file::set_aside(path);
         Self::default_deck()
     }
 
@@ -293,11 +306,7 @@ impl DeckConfig {
             Err(e) => return Err(e),
         }
         let json = serde_json::to_string_pretty(&output).map_err(std::io::Error::other)?;
-        let temp = path.with_extension("json.tmp");
-        std::fs::write(&temp, json)?;
-        std::fs::rename(&temp, path).inspect_err(|_| {
-            let _ = std::fs::remove_file(&temp);
-        })
+        crate::state_file::write(path, json.as_bytes())
     }
 }
 

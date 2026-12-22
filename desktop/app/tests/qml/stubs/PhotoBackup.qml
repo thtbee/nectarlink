@@ -4,6 +4,7 @@ import QtQuick
 
 // Stands in for the Rust PhotoBackup in QML tests.
 QtObject {
+    function backUpAgain(device) {}
     function backUpNow(device) {}
     function chooseFolder(device, url) {}
     function openFolder(device) {}

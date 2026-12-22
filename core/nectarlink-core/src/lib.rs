@@ -53,6 +53,7 @@ mod resync;
 mod ring;
 mod session;
 mod sms;
+pub mod state_file;
 pub mod storage;
 mod store;
 #[cfg(feature = "test-support")]

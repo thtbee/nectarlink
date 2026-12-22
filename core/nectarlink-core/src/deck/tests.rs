@@ -428,3 +428,13 @@ fn deck_config_persists_to_disk_and_falls_back_on_corrupt_file() {
     assert_eq!(std::fs::read(path.with_extension("json.bad")).unwrap(), b"{not valid json");
     assert!(!dir.path().join("deck.json.tmp").exists());
 }
+
+#[test]
+fn a_deck_that_cant_be_read_isnt_taken_for_a_missing_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("deck.json");
+    assert!(DeckConfig::load_if_readable(&path).is_ok(), "none yet");
+    // Reading a folder fails, as reading a file someone holds does.
+    std::fs::create_dir(&path).unwrap();
+    assert!(DeckConfig::load_if_readable(&path).is_err());
+}

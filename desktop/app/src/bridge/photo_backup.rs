@@ -50,6 +50,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "backUpNow"]
         fn back_up_now(self: &PhotoBackup, device: &QString);
+        /// Copies every photo again, for a folder that was moved or emptied.
+        #[qinvokable]
+        #[cxx_name = "backUpAgain"]
+        fn back_up_again(self: &PhotoBackup, device: &QString);
         #[qinvokable]
         #[cxx_name = "openFolder"]
         fn open_folder(self: &PhotoBackup, device: &QString);
@@ -149,6 +153,12 @@ impl qobject::PhotoBackup {
     pub fn back_up_now(&self, device: &QString) {
         if let Some(id) = super::parse_device(device) {
             photo_backup::back_up_now(id);
+        }
+    }
+
+    pub fn back_up_again(&self, device: &QString) {
+        if let Some(id) = super::parse_device(device) {
+            photo_backup::back_up_again(id);
         }
     }
 
