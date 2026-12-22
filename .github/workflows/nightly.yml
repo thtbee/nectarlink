@@ -149,6 +149,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      signing-environment: canary-signing
     secrets:
       ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -160,11 +161,31 @@ jobs:
       APPLE_HOST_PROFILE: ${{ secrets.APPLE_HOST_PROFILE }}
       APPLE_VCAM_PROFILE: ${{ secrets.APPLE_VCAM_PROFILE }}
 
+  # Compiled in a job without the key or write access; the next one runs it.
+  signer:
+    name: Build the feed signer
+    needs: plan
+    if: needs.plan.outputs.due == 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build the signer
+        run: bash .github/scripts/sign-feed.sh build .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: work-feed-signer
+          path: target/release/nectarlink-feed-signature
+          if-no-files-found: error
+          retention-days: 1
+
   publish:
     name: Publish the nightly
     permissions:
       contents: write  # the release and the feed
-    needs: [plan, build]
+    needs: [plan, build, signer]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Holds FEED_SIGNING_KEY, for main and release tags only.
@@ -180,14 +201,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
+          # What build.yml makes to publish, by name: the rest is work in progress.
+          pattern: '{windows,windows-arm64,linux,linux-arm64,linux-arm64-cli,android,macos}'
           path: files
           merge-multiple: true
-      # All of it: signing the feed builds core/nectarlink-feed-signature.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: source
-      - name: Build the signer
-        run: bash source/.github/scripts/sign-feed.sh build source
+          sparse-checkout: |
+            .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: work-feed-signer
+          path: source/target/release
       - name: Publish it as a pre-release
         run: |
           set -euo pipefail

@@ -15,10 +15,6 @@ on:
 # Each job asks for what it needs; nothing by default.
 permissions: {}
 
-env:
-  CARGO_TERM_COLOR: always
-  QT_VERSION: "6.12.0"
-
 jobs:
   version:
     name: The tag matches the version and passed CI on main
@@ -52,6 +48,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      signing-environment: release-signing
     secrets:
       ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -75,6 +72,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
+          # What build.yml makes to publish, by name: the rest is work in progress.
+          pattern: '{windows,windows-arm64,linux,linux-arm64,linux-arm64-cli,android,macos}'
           path: files
           merge-multiple: true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
