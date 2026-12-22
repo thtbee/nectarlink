@@ -550,7 +550,7 @@ pub(super) fn copy_image(path: &Path) {
     }
 }
 
-/// Whether the picture at `path` can go to the clipboard (GIFs and SVGs can't).
+/// Whether the picture at `path` can go to the clipboard (GIFs can't).
 pub(super) fn can_copy_image(path: &str) -> bool {
     let ext = Path::new(path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     matches!(ext.as_deref(), Some("jpg" | "jpeg" | "png" | "webp" | "bmp"))
@@ -610,8 +610,13 @@ pub(super) fn attachment(entry: &TimelineEntry) -> Attachment {
         describe_entry(entry, &entry.device_name);
     // One file that's on this PC: several open as a set, as before.
     let media = if can_open && item_count == 1 { media_kind(&primary_path) } else { "" };
-    let media_url =
-        if media.is_empty() { String::new() } else { crate::icons::file_url(Path::new(&primary_path)) };
+    let media_url = match media {
+        "" => String::new(),
+        "image" => crate::icons::picture_url(Path::new(&primary_path)),
+        _ => crate::icons::file_url(Path::new(&primary_path)),
+    };
+    // Named like a picture, but not one: opened like any other file.
+    let media = if media_url.is_empty() { "" } else { media };
     Attachment {
         title,
         size: if entry.size_bytes > 0 { format_bytes(entry.size_bytes) } else { String::new() },
@@ -691,6 +696,15 @@ fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Ro
     rows
 }
 
+/// The entry's own preview, when it holds a picture the app shows.
+fn picture_data_url(entry: &TimelineEntry) -> Option<String> {
+    let url = entry.image_data_url.as_ref()?;
+    let (_, data) = url.split_once(";base64,")?;
+    // 16 characters are the 12 bytes a picture is known by.
+    let head = data_encoding::BASE64.decode(data.get(..data.len().min(16))?.as_bytes()).ok()?;
+    crate::icons::is_picture(&head).then(|| url.clone())
+}
+
 fn describe_entry(
     entry: &TimelineEntry,
     device_name: &str,
@@ -738,18 +752,15 @@ fn describe_entry(
             }
             let is_image_ext = exists
                 && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                    matches!(
-                        e.to_ascii_lowercase().as_str(),
-                        "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp" | "svg"
-                    )
+                    matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")
                 });
-            let thumb = entry.image_data_url.clone().unwrap_or_else(|| {
+            let thumb = picture_data_url(entry).unwrap_or_else(|| {
                 if is_image_ext {
-                    return crate::icons::file_url(Path::new(&primary_path));
+                    return crate::icons::picture_url(Path::new(&primary_path));
                 }
                 String::new()
             });
-            let is_image_photo = is_image_ext
+            let is_image_photo = !thumb.is_empty()
                 && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
                     matches!(e.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp" | "bmp")
                 });
@@ -770,7 +781,7 @@ fn describe_entry(
                 .ref_id
                 .as_deref()
                 .and_then(crate::clipboard::thumb_for_clip)
-                .or_else(|| entry.image_data_url.clone())
+                .or_else(|| picture_data_url(entry))
                 .unwrap_or_default();
             let available = entry.clip_available;
             let mut raw_detail: Option<String> = None;
@@ -999,6 +1010,22 @@ mod tests {
     }
 
     #[test]
+    fn a_copied_image_shows_only_when_it_is_a_picture() {
+        let shown = |mime: &str, bytes: &[u8]| {
+            let url = format!("data:{mime};base64,{}", data_encoding::BASE64.encode(bytes));
+            let clip = TimelineEntry {
+                image_data_url: Some(url.clone()),
+                ..sample_entry(TimelineKind::Clip, String::new())
+            };
+            picture_data_url(&clip) == Some(url)
+        };
+        assert!(shown("image/png", b"\x89PNG\r\n\x1a\n and the rest of it"));
+        assert!(shown("image/webp", b"RIFF\x10\0\0\0WEBPVP8 "));
+        assert!(!shown("image/jpeg", b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"));
+        assert!(!shown("image/jpeg", b""));
+    }
+
+    #[test]
     fn describe_entry_resolves_thumbnails_and_copyability_for_image_files() {
         let dir = tempfile::tempdir().unwrap();
         let png_path = dir.path().join("screenshot.png");
@@ -1006,12 +1033,14 @@ mod tests {
         let bmp_path = dir.path().join("bitmap.bmp");
         let gif_path = dir.path().join("anim.gif");
         let svg_path = dir.path().join("vector.svg");
+        let named_jpg_path = dir.path().join("vector.jpg");
         let pdf_path = dir.path().join("doc.pdf");
-        std::fs::write(&png_path, b"png").unwrap();
-        std::fs::write(&webp_path, b"webp").unwrap();
-        std::fs::write(&bmp_path, b"bmp").unwrap();
-        std::fs::write(&gif_path, b"gif").unwrap();
+        std::fs::write(&png_path, b"\x89PNG\r\n\x1a\n").unwrap();
+        std::fs::write(&webp_path, b"RIFF\x04\0\0\0WEBP").unwrap();
+        std::fs::write(&bmp_path, b"BM\x36\0").unwrap();
+        std::fs::write(&gif_path, b"GIF89a").unwrap();
         std::fs::write(&svg_path, b"<svg/>").unwrap();
+        std::fs::write(&named_jpg_path, b"<svg/>").unwrap();
         std::fs::write(&pdf_path, b"pdf").unwrap();
 
         // 1. TimelineKind::File with an existing .png, .webp, or .bmp resolves a file:// thumbnail URL and can_copy = true.
@@ -1037,7 +1066,7 @@ mod tests {
         assert!(bmp_thumb.starts_with("file:///"), "expected file:// thumb URL for BMP, got {bmp_thumb}");
         assert!(can_copy_bmp);
 
-        // 2. TimelineKind::File with an existing .gif or .svg resolves a file:// thumbnail URL, but can_copy = false.
+        // 2. TimelineKind::File with an existing .gif resolves a file:// thumbnail URL, but can_copy = false.
         let (_, _, gif_thumb, _, _, _, _, can_copy_gif, _) = describe_entry(
             &sample_entry(TimelineKind::File, gif_path.to_string_lossy().into_owned()),
             "Pixel",
@@ -1045,12 +1074,15 @@ mod tests {
         assert!(gif_thumb.starts_with("file:///"), "expected file:// thumb URL for GIF, got {gif_thumb}");
         assert!(!can_copy_gif);
 
-        let (_, _, svg_thumb, _, _, _, _, can_copy_svg, _) = describe_entry(
-            &sample_entry(TimelineKind::File, svg_path.to_string_lossy().into_owned()),
-            "Pixel",
-        );
-        assert!(svg_thumb.starts_with("file:///"), "expected file:// thumb URL for SVG, got {svg_thumb}");
-        assert!(!can_copy_svg);
+        // An SVG shows as a file, whatever it's called, and still opens.
+        for path in [&svg_path, &named_jpg_path] {
+            let entry = sample_entry(TimelineKind::File, path.to_string_lossy().into_owned());
+            let (_, _, thumb, _, _, can_open, _, _, _) = describe_entry(&entry, "Pixel");
+            assert_eq!(thumb, "", "{}", path.display());
+            assert!(can_open);
+            let shown = attachment(&entry);
+            assert_eq!((shown.media, shown.media_url.as_str()), ("", ""));
+        }
 
         // 3. Non-image files do not get an image thumbnail URL.
         let (_, _, pdf_thumb, _, _, _, _, can_copy_pdf, _) = describe_entry(
@@ -1174,8 +1206,10 @@ mod tests {
         use crate::bridge::bench::{env_or, spread, timed};
 
         let updates = env_or("NECTARLINK_BENCH_UPDATES", 500).max(10);
-        let preview =
-            format!("data:image/png;base64,{}", "A".repeat(env_or("NECTARLINK_BENCH_PREVIEW_KB", 32) << 10));
+        let preview = format!(
+            "data:image/png;base64,iVBORw0KGgoAAAAN{}",
+            "A".repeat(env_or("NECTARLINK_BENCH_PREVIEW_KB", 32) << 10)
+        );
         let image_every = env_or("NECTARLINK_BENCH_IMAGE_EVERY", 3).max(1);
         let entry = |n: usize| {
             let image = n.is_multiple_of(image_every);

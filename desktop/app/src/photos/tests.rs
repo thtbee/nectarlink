@@ -27,11 +27,11 @@ fn a_jpeg_made_to_show_a_photo_is_kept_apart_from_the_photo() {
     // The viewer shows the JPEG; the photo stays what's opened or dragged out.
     let dir = tempfile::tempdir().unwrap();
     let (photo, shown) = (dir.path().join("full-1.heic"), dir.path().join("shown-1.jpg"));
-    std::fs::write(&photo, b"heic").unwrap();
+    std::fs::write(&photo, b"\0\0\0\x18ftypheic").unwrap();
     let mut s = GalleryState::default();
     s.full_files.insert("media:1".into(), photo.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&photo));
-    std::fs::write(&shown, b"jpeg").unwrap();
+    std::fs::write(&shown, b"\xff\xd8\xff\xe0").unwrap();
     s.shown_files.insert("media:1".into(), shown.clone());
     assert_eq!(full_url_of(&s, "media:1"), crate::icons::file_url(&shown));
     assert_eq!(s.full_files["media:1"], photo);

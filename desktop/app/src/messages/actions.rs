@@ -630,7 +630,9 @@ pub fn send_to(to: Vec<String>, body: String) {
         let mut attachments = Vec::new();
         if let Some(att) = valid_att {
             let part_id = format!("local-part:{now}:{seq}");
-            if let Some(path) = att.preview_path {
+            // An image without a preview isn't a picture the app shows.
+            let unshown = || att.mime.starts_with("image/").then(PathBuf::new);
+            if let Some(path) = att.preview_path.or_else(unshown) {
                 s.pictures.insert(part_id.clone(), path);
             }
             parts.push(SmsPart { id: part_id, mime: att.mime.clone(), size: att.data.len() as u64 });

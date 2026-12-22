@@ -1248,7 +1248,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
                 id: path.to_string_lossy().into_owned(),
                 name,
                 date: entry.timestamp,
-                thumb_url: crate::icons::file_url(&path),
+                thumb_url: crate::icons::picture_url(&path),
                 local_path: path.to_string_lossy().into_owned(),
             };
             let ts = unix_ms(entry.timestamp);
@@ -1304,7 +1304,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
                 id: p.to_string_lossy().into_owned(),
                 name: name.clone(),
                 date: *ts,
-                thumb_url: crate::icons::file_url(p),
+                thumb_url: crate::icons::picture_url(p),
                 local_path: p.to_string_lossy().into_owned(),
             });
         } else if !is_shot && *ts > latest_photo_ts {
@@ -1313,7 +1313,7 @@ pub(super) fn compute_shelf_items(current_device_idx: i32) -> Shelf {
                 id: p.to_string_lossy().into_owned(),
                 name: name.clone(),
                 date: *ts,
-                thumb_url: crate::icons::file_url(p),
+                thumb_url: crate::icons::picture_url(p),
                 local_path: p.to_string_lossy().into_owned(),
             });
         }

@@ -687,7 +687,7 @@ mod tests {
     fn files_photos_and_recordings_sit_among_the_notes_in_time_order() {
         let dir = tempfile::tempdir().unwrap();
         let photo = dir.path().join("beach.png");
-        std::fs::write(&photo, b"png").unwrap();
+        std::fs::write(&photo, b"\x89PNG\r\n\x1a\n").unwrap();
         let photo = photo.to_string_lossy().into_owned();
         let (entries, has_more) = newest_first(
             vec![

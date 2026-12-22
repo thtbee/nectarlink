@@ -201,7 +201,7 @@ fn save_photos(device: DeviceId, threads: &[SmsThread]) -> HashMap<String, PathB
     threads
         .iter()
         .filter_map(|t| {
-            let photo = t.photo.as_ref()?;
+            let photo = t.photo.as_ref().filter(|p| crate::icons::is_picture(p))?;
             let path = dir.join(format!(
                 "sms-{:016x}.jpg",
                 crate::photos::fingerprint(&format!("{device} {}", t.id))
@@ -227,7 +227,7 @@ fn save_chat_assets(
     let mut photos = HashMap::new();
     let mut app_icons = HashMap::new();
     for t in threads {
-        if let Some(avatar) = t.avatar.as_ref().filter(|b| !b.is_empty()) {
+        if let Some(avatar) = t.avatar.as_ref().filter(|b| crate::icons::is_picture(b)) {
             let ext = if avatar.starts_with(b"\x89PNG") { "png" } else { "jpg" };
             let path = dir.join(format!(
                 "chat-avatar-{:016x}.{ext}",
@@ -241,7 +241,7 @@ fn save_chat_assets(
             }
         }
         if !app_icons.contains_key(&t.app)
-            && let Some(icon) = t.app_icon.as_ref().filter(|b| !b.is_empty())
+            && let Some(icon) = t.app_icon.as_ref().filter(|b| crate::icons::is_picture(b))
         {
             let path = dir.join(format!(
                 "chat-app-{:016x}.png",
@@ -602,7 +602,7 @@ pub(super) fn load_messages(before: Option<i64>) {
                             (p.mime.starts_with("image/") || p.mime.starts_with("audio/"))
                                 && !s.pictures.contains_key(&p.id)
                         })
-                        .map(|p| p.id.clone())
+                        .map(|p| (p.id.clone(), p.mime.starts_with("image/")))
                         .collect()
                 }
                 Err(e) => {
@@ -619,11 +619,27 @@ pub(super) fn load_messages(before: Option<i64>) {
     });
 }
 
-async fn fetch_pictures(device: DeviceId, generation: u64, parts: Vec<String>) {
+/// Fetches message `parts` (an ID, and whether it's shown as a picture) to files.
+async fn fetch_pictures(device: DeviceId, generation: u64, parts: Vec<(String, bool)>) {
     let Some(node) = core_host::node() else { return };
     let dir = files_dir();
-    for id in parts {
+    for (id, shown) in parts {
         let Ok((mime, data)) = node.sms_part(device, id.clone()).await else { continue };
+        if shown && !crate::icons::is_picture(&data) {
+            // Not one the app shows: noted, so it isn't fetched again.
+            let current = state(|s| {
+                let current = s.generation == generation;
+                if current {
+                    s.pictures.insert(id, PathBuf::new());
+                }
+                current
+            });
+            if !current {
+                return;
+            }
+            changed();
+            continue;
+        }
         let ext = if mime.contains("png") {
             "png"
         } else if mime.contains("gif") {
