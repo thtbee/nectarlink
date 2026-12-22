@@ -854,6 +854,18 @@ mod tests {
     }
 
     #[test]
+    fn the_time_a_file_changed_is_in_both_headers() {
+        let mut dated = file("a.txt", 10);
+        dated.changed = Some(1_000_000_000);
+        let plan = Plan::new(vec![dated], true);
+        let (header, cd) = (local_header(&plan.entries[0], true), central_directory(&plan, &[0]));
+        assert_eq!(header.len() as u64, local_len(&plan.entries[0]));
+        assert_eq!(cd.len() as u64, plan.cd_size);
+        let field = [&b"UT\x05\0\x01"[..], &1_000_000_000i32.to_le_bytes()].concat();
+        assert!(header.ends_with(&field) && cd.ends_with(&field));
+    }
+
+    #[test]
     fn the_length_follows_whether_crcs_are_known() {
         let described = Plan::new(vec![file("a.txt", 10)], false);
         assert_eq!(end_records(&described).len(), 22);
