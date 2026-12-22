@@ -28,7 +28,10 @@ Item {
             sheet.open()
             wait(0)
         }
-        function cleanup() { sheet.close() }
+        function cleanup() {
+            findChild(sheet, "reportDescription").text = ""
+            sheet.close()
+        }
 
         function test_opens_on_the_guessed_area() {
             compare(sheet.step, 0)
@@ -73,6 +76,40 @@ Item {
             sheet.open()
             compare(sheet.step, 0)
             compare(sheet.area, "files")
+        }
+
+        function test_what_was_written_is_there_until_its_sent() {
+            const description = findChild(sheet, "reportDescription")
+            sheet.area = "calls"
+            description.text = "It rang twice"
+            sheet.step = 1
+            // A click outside closes it.
+            mouseClick(sheet, 5, 5)
+            verify(!sheet.opened)
+            Report.sendState = ""
+            sheet.open()
+            compare(sheet.step, 0)
+            compare(sheet.area, "calls")
+            compare(description.text, "It rang twice")
+
+            sheet.step = 1
+            sheet.makeReport()
+            findChild(sheet, "reportSend").clicked()
+            sheet.close()
+            Report.sendState = ""
+            sheet.open()
+            compare(description.text, "")
+            compare(sheet.area, "files")
+        }
+
+        function test_what_couldnt_be_sent_stays() {
+            const description = findChild(sheet, "reportDescription")
+            description.text = "It rang twice"
+            sheet.sendingWords = sheet.words()
+            Report.sendState = "limited"
+            sheet.close()
+            sheet.open()
+            compare(description.text, "It rang twice")
         }
     }
 }

@@ -29,11 +29,28 @@ Sheet {
     readonly property bool ready: !Report.busy && Report.preview.length > 0
     readonly property bool contactWarning: Report.looksLikeContact(description.text) || Report.looksLikeContact(otherArea.text)
 
+    // What was written when Send was clicked, and when a report last went.
+    property string sendingWords: ""
+    property string sentWords: ""
+
+    function words() {
+        return otherArea.text + "\n" + description.text
+    }
+    // Opened again: what was written is still there, unless it was sent.
+    function start() {
+        if (words().trim().length === 0 || words() === sentWords) {
+            reset()
+        } else {
+            step = 0
+            copied = false
+        }
+    }
     function reset() {
         step = 0
         area = Report.guessArea()
         parts = 31
         copied = false
+        sentWords = ""
         description.text = ""
         otherArea.text = ""
         justNow.checked = true
@@ -46,7 +63,15 @@ Sheet {
         makeReport()
     }
 
-    onOpenedChanged: if (opened) reset()
+    onOpenedChanged: if (opened) start()
+
+    Connections {
+        target: Report
+        function onSendStateChanged() {
+            if (["filed", "queued", "later"].indexOf(Report.sendState) >= 0)
+                sheet.sentWords = sheet.sendingWords
+        }
+    }
 
     Column {
         width: parent.width
@@ -147,6 +172,7 @@ Sheet {
                     }
                     TextEdit {
                         id: description
+                        objectName: "reportDescription"
                         width: descriptionScroll.width
                         color: Theme.surfaceContent
                         font.family: Theme.fontUi
@@ -361,7 +387,10 @@ Sheet {
                     objectName: "reportSend"
                     text: qsTr("Send")
                     enabled: sheet.ready && ["", "failed", "limited"].indexOf(Report.sendState) >= 0
-                    onClicked: Report.send()
+                    onClicked: {
+                        sheet.sendingWords = sheet.words()
+                        Report.send()
+                    }
                 }
             }
         }
