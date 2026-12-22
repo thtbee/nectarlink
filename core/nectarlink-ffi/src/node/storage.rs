@@ -80,6 +80,23 @@ impl NectarlinkNode {
             .collect())
     }
 
+    /// Starts copying a file from a connected PC into `save_dir` in the
+    /// background; returns the transfer's ID. It arrives as `Event::Transfer`
+    /// like files the PC sends, with the same pause, resume and cancel.
+    pub async fn save_remote_storage(
+        &self,
+        peer: String,
+        remote_path: String,
+        save_dir: String,
+    ) -> Result<String> {
+        let peer = parse_id(&peer)?;
+        let node = self.node.clone();
+        self.run(async move {
+            Ok(node.storage_save(peer, remote_path, save_dir.into(), u64::MAX).await?.transfer_id)
+        })
+        .await
+    }
+
     /// Downloads a remote file from a connected paired device (`storage.read`)
     /// into `local_dest`, which is there only when all of it arrived.
     pub fn download_remote_storage(&self, peer: String, remote_path: String, local_dest: String) -> bool {

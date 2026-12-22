@@ -662,8 +662,8 @@ fun HomeScreen(
         PcFilesSheet(
             device = browseDevice,
             onListFiles = { path, onResult -> actions.files.onListPcFiles(browseDevice.id, path, onResult) },
-            onDownloadFile = { remotePath, fileName, onSaved ->
-                actions.files.onDownloadPcFile(browseDevice.id, remotePath, fileName, onSaved)
+            onDownloadFile = { remotePath, onStarted ->
+                actions.files.onDownloadPcFile(browseDevice.id, remotePath, onStarted)
             },
             onDismiss = { browseFilesPcId = null },
         )

@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * [Core]'s file transfers: sending files and folders, the send queue, what a
@@ -88,6 +89,8 @@ internal class CoreTransfers(
                 refreshSendQueue()
             }
         }
+        val fetched = transfer.direction == TransferDirection.INCOMING && transfer.isFinished() &&
+            fetching.remove(fetchKey(transfer.deviceId, transfer.names.firstOrNull().orEmpty()))
         val done = transfer.status as? TransferStatus.Done ?: return
         if (transfer.direction != TransferDirection.INCOMING) {
             host.scope.launch(Dispatchers.IO) { timeline.refreshDataRetention() }
@@ -97,7 +100,29 @@ internal class CoreTransfers(
         host.scope.launch(Dispatchers.IO) {
             if (transfer.shareOnArrival) timeline.pruneOldTempCaches()
             UnsavedFiles.add(context, transfer, pc)
-            saveReceived(transfer, done.saved, pc)
+            saveReceived(transfer, done.saved, pc, toClipboard = !fetched)
+        }
+    }
+
+    /** Files asked for from here, by PC and name, until their transfer ends. */
+    private val fetching = ConcurrentHashMap.newKeySet<String>()
+
+    private fun fetchKey(pcId: String, name: String) = "$pcId/$name"
+
+    /** Gets the file at [path] on [pcId] as a transfer; [onStarted] hears whether it's on its way. */
+    fun fetchFromPc(pcId: String, path: String, onStarted: (Boolean) -> Unit) {
+        host.scope.launch(Dispatchers.IO) {
+            host.awaitStart()
+            // Before it starts: a small file can be here before the call returns.
+            val key = fetchKey(pcId, path.substringAfterLast('/'))
+            fetching += key
+            val started = runCatching {
+                checkNotNull(node).saveRemoteStorage(pcId, path, context.cacheDir.resolve("received").absolutePath)
+            }.onFailure {
+                fetching -= key
+                Log.i(TAG, "can't get a file from a PC: ${it.javaClass.name}")
+            }.isSuccess
+            withContext(Dispatchers.Main) { onStarted(started) }
         }
     }
 
@@ -107,13 +132,14 @@ internal class CoreTransfers(
     /**
      * Copies a finished transfer's files from the cache to Downloads and tells the user.
      * What can't be copied stays in the cache; with [tellFailure] a notification says so.
-     * A [late] one no longer takes the place of what's on the clipboard now.
+     * A single file goes on the clipboard too, unless it's late or was fetched from here
+     * ([toClipboard]): then it isn't something the PC just sent.
      */
     private fun saveReceived(
         transfer: Transfer,
         items: List<String>,
         pc: String,
-        late: Boolean = false,
+        toClipboard: Boolean = false,
         tellFailure: Boolean = true,
     ) {
         if (!saving.add(transfer.id)) return
@@ -124,7 +150,7 @@ internal class CoreTransfers(
             }
             if (failed.isEmpty()) UnsavedFiles.remove(context, transfer.id)
             if (published.isNotEmpty()) {
-                if (!late && published.size == 1 && transfer.files <= 1u && !transfer.recording) {
+                if (toClipboard && published.size == 1 && transfer.files <= 1u && !transfer.recording) {
                     val first = published.first()
                     val label = transfer.names.firstOrNull()?.takeIf(String::isNotBlank)
                         ?: first.name.ifBlank { "File" }
@@ -163,7 +189,7 @@ internal class CoreTransfers(
     fun saveAgain(id: String) {
         host.scope.launch(Dispatchers.IO) {
             val (transfer, pc) = UnsavedFiles.get(context, id) ?: return@launch
-            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, late = true)
+            saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc)
         }
     }
 
@@ -171,7 +197,7 @@ internal class CoreTransfers(
     fun saveLeftovers() {
         host.scope.launch(Dispatchers.IO) {
             for ((transfer, pc) in UnsavedFiles.all(context)) {
-                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, late = true, tellFailure = false)
+                saveReceived(transfer, (transfer.status as TransferStatus.Done).saved, pc, tellFailure = false)
             }
         }
     }
