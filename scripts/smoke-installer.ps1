@@ -74,6 +74,12 @@ function UpdateTask {
     try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }
 }
 
+# The shared update folder as someone could have left it before setup.
+$shared = Join-Path $env:ProgramData 'Nectarlink'
+New-Item -ItemType Directory -Force (Join-Path $shared 'updates') | Out-Null
+icacls.exe (Join-Path $shared 'updates') /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
+Check "the shared update folder starts out open" (Test-OthersMayReplace (Join-Path $shared 'updates'))
+
 Write-Host "Installing $Setup"
 $run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
@@ -119,15 +125,23 @@ Check "SYSTEM and administrators may change the update task" (
 Check "signed-in users may start the update task" (
     (Test-TaskRights $sd 'S-1-5-11' 0x20) -or (Test-TaskRights $sd 'S-1-5-11' 0x20000000))
 Check "nobody else may change or delete the update task" (-not (Test-OthersMayWrite $sd))
-$shared = Join-Path $env:ProgramData 'Nectarlink'
 Check "users can't replace the shared update folder" (-not (Test-OthersMayReplace $shared))
 Check "users can't replace the downloads folder in it" (-not (Test-OthersMayReplace (Join-Path $shared 'updates')))
+
+# The file that keeps the downloads folder from ever being empty.
+function KeptFiles { @(Get-ChildItem (Join-Path $shared 'updates') -Filter 'keep.*' -Force -ErrorAction SilentlyContinue) }
+$kept = KeptFiles
+Check "setup keeps one file in the downloads folder" ($kept.Count -eq 1)
+Check "users can't change or delete it" (-not (Test-OthersMayWrite (
+    New-Object System.Security.AccessControl.RawSecurityDescriptor (Get-Acl -LiteralPath $kept[0].FullName).Sddl)))
 
 # What Windows makes from its "allow access" prompt, named after the app (#782):
 # an update leaves it, and uninstalling removes it with the app.
 netsh advfirewall firewall add rule name=NectarLink dir=in action=allow program="$exe" enable=yes profile=private protocol=UDP | Out-Null
 $run = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check "setup exited with $($run.ExitCode)" ($run.ExitCode -eq 0)
+$keptNow = KeptFiles
+Check "an update leaves one such file, a new one" ($keptNow.Count -eq 1 -and $keptNow[0].Name -ne $kept[0].Name)
 Check "an update keeps the rules Windows made from its prompt" ((FirewallRules 'NectarLink').Count -eq 1)
 Check "an update keeps a single firewall rule of its own" ([bool](FirewallRule))
 
@@ -164,6 +178,7 @@ $deadline = (Get-Date).AddSeconds(60)
 while ((Test-Path $dir) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
 Check "the app folder is gone" (-not (Test-Path $dir))
 Check "the uninstall entry is gone" (-not (Test-Path $uninstallKey))
+Check "the downloads folder is gone" (-not (Test-Path (Join-Path $shared 'updates')))
 Check "the thumbnail provider CLSID is gone" (-not (Test-Path $thumbClsidKey))
 Check "the unlock event log source is gone" (-not (Test-Path $eventLogKey))
 Check "the Start menu shortcut is gone" (-not (Test-Path $shortcut))

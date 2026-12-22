@@ -65,10 +65,8 @@ pub fn start() {
                     tracing::info!("installing the update at a quiet moment");
                     if let Some((started, update)) = prepare_install() {
                         match stage(&update, |_, _| {}) {
-                            Err(e) => {
-                                tracing::info!(error = %e, "the automatic update couldn't be downloaded yet")
-                            }
-                            Ok(_)
+                            // Without the shared folder the task downloads it for itself.
+                            Ok(_) | Err(StageError::Folder(_))
                                 if eligible(started, *revision(), channel(), &update)
                                     && AUTO.load(Ordering::Relaxed)
                                     && AUTO_INSTALL.load(Ordering::Relaxed) =>
@@ -77,7 +75,10 @@ pub fn start() {
                                     tracing::warn!(error = e, "the automatic update didn't start");
                                 }
                             }
-                            Ok(_) => {}
+                            Ok(_) | Err(StageError::Folder(_)) => {}
+                            Err(e) => {
+                                tracing::info!(error = %e, "the automatic update couldn't be downloaded yet")
+                            }
                         }
                     }
                 }
