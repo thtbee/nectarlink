@@ -99,7 +99,7 @@ HomeCardFrame {
                         text: previewRow.modelData.subtitle || ""
                     }
                 }
-                HoverHandler { id: previewHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: previewHover; cursorShape: Theme.controlCursor }
                 TapHandler { onTapped: AppController.currentPage = "timeline" }
             }
         }

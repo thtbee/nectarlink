@@ -101,7 +101,7 @@ Item {
                             text: attachItem.modelData.label
                         }
                     }
-                    HoverHandler { id: attachHover; cursorShape: Qt.PointingHandCursor }
+                    HoverHandler { id: attachHover; cursorShape: Theme.controlCursor }
                     TapHandler { onTapped: attachItem.choose() }
                 }
             }

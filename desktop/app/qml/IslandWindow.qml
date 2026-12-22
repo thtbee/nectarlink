@@ -1860,7 +1860,7 @@ Window {
         if (mode === "transfer") {
             if (transferJustFinished && TransferList.active === 0)
                 return finishedTransferTitle
-            const pct = Math.round(activeTransferProgress * 100) + "%"
+            const pct = Format.percent(Math.round(activeTransferProgress * 100))
             const spd = formatRate(activeTransferRate)
             const base = spd.length > 0 ? (pct + " · " + spd) : pct
             return TransferList.waitingCount > 0
@@ -2050,7 +2050,7 @@ Window {
             // unless wlr-layer-shell anchors it to the chosen screen edge.
             DragHandler {
                 target: null
-                enabled: Qt.platform.pluginName === "wayland" && !islandWin.layerShellActive
+                enabled: Qt.platform.pluginName.startsWith("wayland") && !islandWin.layerShellActive
                     && !islandWin.placedByHyprland
                 onActiveChanged: if (active) islandWin.startSystemMove()
             }

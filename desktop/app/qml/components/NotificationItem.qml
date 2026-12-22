@@ -70,7 +70,7 @@ Item {
             return chronoText()
         if (!liveData.indeterminate && Number(liveData.max) > 0) {
             const pct = Math.min(100, Math.max(0, Math.round(Number(liveData.progress) * 100 / Number(liveData.max))))
-            return pct + "%"
+            return Format.percent(pct)
         }
         return ""
     }
@@ -211,7 +211,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: item.clickable && !item.replying ? Qt.LeftButton : Qt.NoButton
-        cursorShape: item.clickable && !item.replying ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: item.clickable && !item.replying ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: if (item.clickable && !item.replying) item.openApp()
     }
 
@@ -352,7 +352,8 @@ Item {
                         }
                         Txt {
                             anchors.verticalCenter: parent.verticalCenter
-                            role: "mono"
+                            role: "body"
+                            font.features: ({ "tnum": 1 })
                             size: 10
                             weight: Font.Bold
                             color: Theme.graphite ? Theme.primary : Theme.primaryContainerContent
@@ -375,7 +376,8 @@ Item {
                     Txt {
                         id: groupCountLabel
                         anchors.centerIn: parent
-                        role: "mono"
+                        role: "body"
+                        font.features: ({ "tnum": 1 })
                         size: 10
                         weight: Font.DemiBold
                         color: Theme.surfaceContentVariant
@@ -404,7 +406,8 @@ Item {
                 visible: item.liveRightLabel.length > 0
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                role: "mono"
+                role: "body"
+                font.features: ({ "tnum": 1 })
                 size: 11
                 weight: Font.DemiBold
                 color: Theme.primary
@@ -554,7 +557,7 @@ Item {
                     item.imageClicked(item.imageUrl)
             }
             FocusRing {}
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            HoverHandler { cursorShape: Theme.controlCursor }
             TapHandler {
                 onTapped: {
                     if (item.imageUrl.length > 0)

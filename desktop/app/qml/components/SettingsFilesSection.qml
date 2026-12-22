@@ -138,7 +138,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.copy
                     title: qsTranslate("SettingsPage", "Copy received files")
-                    description: qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere.")
+                    description: Format.withKeys(qsTranslate("SettingsPage", "Ready to Ctrl+V incoming files anywhere."))
                     Toggle {
                         label: qsTranslate("SettingsPage", "Copy received files")
                         checked: Preferences.clipboardAutoCopyReceivedFiles
@@ -164,7 +164,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
-                Txt { text: qsTranslate("SettingsPage", "Phone storage on this PC"); role: "label"; muted: true; bottomPadding: 4 }
+                Txt { text: qsTranslate("SettingsPage", "Saved from the phone"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     id: recordingsRow
                     width: parent.width

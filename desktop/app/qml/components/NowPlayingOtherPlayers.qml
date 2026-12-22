@@ -83,7 +83,7 @@ Column {
                     id: rowMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: Theme.controlCursor
                     onClicked: otherRow.pick()
                 }
 

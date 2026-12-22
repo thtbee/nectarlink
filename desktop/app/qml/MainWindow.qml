@@ -620,7 +620,7 @@ NativeWindow {
         opacity: Theme.hive ? 1 : 0
         Behavior on opacity {
             enabled: !Theme.reduceMotion
-            NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
         }
         animate: Theme.combMotion
         ownClock: false
@@ -880,7 +880,7 @@ NativeWindow {
                     text: qsTr("Commands")
                     label: Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
                         ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
-                        : qsTr("Command palette (Ctrl+K)")
+                        : Format.withKeys(qsTr("Command palette (Ctrl+K)"))
                     onClicked: AppController.openCommandPalette()
                     Component.onCompleted: window.addCaptionHole(paletteTopBtn)
                 }
@@ -919,7 +919,7 @@ NativeWindow {
                     iconPath: Icons.edit
                     iconSize: 16
                     text: qsTr("Customize")
-                    label: qsTr("Customize Home (Ctrl+E)")
+                    label: Format.withKeys(qsTr("Customize Home (Ctrl+E)"))
                     onClicked: window.currentPage.startCustomize()
                     Component.onCompleted: window.addCaptionHole(customizeTopBtn)
                 }

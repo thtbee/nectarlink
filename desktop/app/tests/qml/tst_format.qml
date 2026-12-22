@@ -80,6 +80,13 @@ TestCase {
             { tag: "quote ends it", text: "https://a\"x", html: a("https://a") + "&quot;x" }
         ]
     }
+    function test_shortcuts_in_a_text() {
+        compare(Format.withMacKeys("Undo (Ctrl+Z)"), "Undo (\u2318Z)")
+        compare(Format.withMacKeys("Redo (Ctrl+Shift+Z)"), "Redo (\u21e7\u2318Z)")
+        compare(Format.withMacKeys("Select (or Ctrl+click)"), "Select (or \u2318click)")
+        compare(Format.withMacKeys("Nothing + here"), "Nothing + here")
+    }
+
     function test_links(data) {
         compare(Format.linkified(data.text), data.html)
     }

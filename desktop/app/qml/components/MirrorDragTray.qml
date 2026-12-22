@@ -503,7 +503,7 @@ Item {
                     y: 2
                     width: 26
                     height: 26
-                    iconSize: 12
+                    iconSize: 16
                     iconPath: Icons.close
                     iconColor: "white"
                     label: qsTr("Stop")

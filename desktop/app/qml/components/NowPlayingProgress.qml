@@ -99,7 +99,7 @@ Column {
             anchors.margins: -4
             enabled: card.canSeek
             hoverEnabled: true
-            cursorShape: card.canSeek ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: card.canSeek ? Theme.controlCursor : Qt.ArrowCursor
             function at(x) { return Math.max(0, Math.min(1, (x - 4) / bar.width)) * card.duration }
             onPressed: (mouse) => card.seekPlace.drag(at(mouse.x))
             onPositionChanged: (mouse) => { if (pressed) card.seekPlace.drag(at(mouse.x)) }
@@ -158,7 +158,7 @@ Column {
                 anchors.fill: parent
                 anchors.margins: -4
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: Theme.controlCursor
                 onClicked: timeText.next()
             }
         }

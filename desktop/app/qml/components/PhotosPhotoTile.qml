@@ -250,7 +250,7 @@ Item {
             }
         }
 
-        HoverHandler { id: tileHover; cursorShape: Qt.PointingHandCursor }
+        HoverHandler { id: tileHover; cursorShape: Theme.controlCursor }
         // Under the selection circle (its z is higher). A MouseArea, as
         // a TapHandler's event point doesn't carry the keyboard modifiers.
         MouseArea {

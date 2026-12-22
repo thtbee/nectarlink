@@ -313,7 +313,7 @@ SettingsSection {
                         title: qsTranslate("SettingsPage", "Low battery at")
                         description: qsTranslate("SettingsPage", "Alert once when a phone gets down to this level.")
                         Segmented {
-                            options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: v + "%" }))
+                            options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: Format.percent(v) }))
                             value: Preferences.batteryLowThreshold
                             onPicked: (val) => Preferences.batteryLowThreshold = val
                         }

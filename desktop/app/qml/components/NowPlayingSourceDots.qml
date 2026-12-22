@@ -52,7 +52,7 @@ Row {
             Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
         }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler { onTapped: card.switchSource("phone") }
     }
 
@@ -98,7 +98,7 @@ Row {
             Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
         }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler { onTapped: card.switchSource("local") }
     }
 }

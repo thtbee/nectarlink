@@ -1137,7 +1137,7 @@ Window {
     property string localNotice: ""
     function setToolbarHidden(hidden) {
         Preferences.hideMirrorToolbar = hidden
-        localNotice = hidden ? qsTr("Toolbar hidden. Ctrl+Shift+T shows it again.") : ""
+        localNotice = hidden ? Format.withKeys(qsTr("Toolbar hidden. Ctrl+Shift+T shows it again.")) : ""
         if (hidden)
             localNoticeTimer.restart()
         else
@@ -1370,7 +1370,7 @@ Window {
                     // The side bar has Save beside it, with the camera.
                     iconPath: win.sideToolbar ? Icons.copy : Icons.camera
                     iconColor: "white"
-                    label: qsTr("Copy screenshot (Ctrl+Shift+C)")
+                    label: Format.withKeys(qsTr("Copy screenshot (Ctrl+Shift+C)"))
                     onClicked: Mirror.screenshotClipboard(win.mirrorKey)
                 }
                 // Behind More in the top and compact toolbars, as are the
@@ -1381,7 +1381,7 @@ Window {
                     visible: shown && win.sideToolbar
                     iconPath: Icons.camera
                     iconColor: "white"
-                    label: qsTr("Save screenshot (Ctrl+S)")
+                    label: Format.withKeys(qsTr("Save screenshot (Ctrl+S)"))
                     onClicked: Mirror.screenshotFile(win.mirrorKey)
                 }
                 // The phone's files to drag onto the PC (D845).
@@ -1401,7 +1401,7 @@ Window {
                     iconPath: win.info.recording === true ? Icons.stopSquare : Icons.record
                     lit: win.info.recording === true
                     iconColor: lit ? Theme.errorOnDark : Theme.overlayInk
-                    label: win.info.recording === true ? qsTr("Stop recording (Ctrl+R)") : qsTr("Record video (Ctrl+R)")
+                    label: win.info.recording === true ? Format.withKeys(qsTr("Stop recording (Ctrl+R)")) : Format.withKeys(qsTr("Record video (Ctrl+R)"))
                     onClicked: Mirror.toggleRecording(win.mirrorKey)
                 }
                 Txt {
@@ -1537,7 +1537,7 @@ Window {
                     visible: shown && win.sideToolbar
                     iconPath: Icons.eyeOff
                     iconColor: "white"
-                    label: qsTr("Hide the toolbar (Ctrl+Shift+T)")
+                    label: Format.withKeys(qsTr("Hide the toolbar (Ctrl+Shift+T)"))
                     onClicked: win.setToolbarHidden(true)
                 }
                 IconButton {

@@ -719,7 +719,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !threadSel.active
                 iconPath: Icons.plus
-                label: qsTr("New message (Ctrl+N)")
+                label: Format.withKeys(qsTr("New message (Ctrl+N)"))
                 tonal: page.composing
                 enabled: page.ready
                 onClicked: page.startNew()
@@ -754,7 +754,7 @@ Item {
                 visible: !threadSel.active
                 objectName: "selectThreads"
                 iconPath: Icons.checkSquare
-                label: qsTr("Select conversations (or Ctrl+click)")
+                label: Format.withKeys(qsTr("Select conversations (or Ctrl+click)"))
                 enabled: page.threadOrder.length > 0
                 onClicked: threadSel.start()
             }

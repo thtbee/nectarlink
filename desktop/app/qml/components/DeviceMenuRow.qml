@@ -60,7 +60,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Theme.controlCursor
         onClicked: (event) => {
             if (event.button === Qt.RightButton)
                 row.menuRequested(event.x, event.y, false)

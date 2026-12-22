@@ -89,6 +89,20 @@ QtObject {
             + (parts.indexOf("Ctrl") >= 0 ? "\u2318" : "") + key
     }
 
+    // A text with shortcuts in it, such as "Undo (Ctrl+Z)", as this system
+    // writes them.
+    function withKeys(text) {
+        return Qt.platform.os === "osx" ? withMacKeys(text) : text
+    }
+    function withMacKeys(text) {
+        return text.replace(/\b(?:(?:Ctrl|Alt|Shift)\+)+[A-Za-z0-9]+/g, (keys) => macKeys(keys))
+    }
+
+    // "42%", with the sign where the language puts it.
+    function percent(value) {
+        return qsTr("%1%").arg(value)
+    }
+
     // Text as HTML with its web links clickable. Quotes are escaped and end a
     // link, so a text can't add attributes to the link it makes. Each link is
     // matched once and trimmed after, so a long one takes no longer than its length.

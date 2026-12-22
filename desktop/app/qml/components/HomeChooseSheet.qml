@@ -142,7 +142,7 @@ Sheet {
                             elide: Text.ElideRight
                             text: itemRow.name
                         }
-                        HoverHandler { cursorShape: itemRow.locked ? Qt.ArrowCursor : Qt.PointingHandCursor }
+                        HoverHandler { cursorShape: itemRow.locked ? Qt.ArrowCursor : Theme.controlCursor }
                         TapHandler { onTapped: choose.toggle(itemRow.modelData) }
                     }
 

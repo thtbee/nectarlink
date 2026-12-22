@@ -138,7 +138,7 @@ Column {
             anchors.margins: -4
             enabled: slider.available
             hoverEnabled: true
-            cursorShape: slider.available ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: slider.available ? Theme.controlCursor : Qt.ArrowCursor
             function levelAt(x) {
                 return Math.round(Math.max(0, Math.min(1, (x - 4) / barScope.width)) * 100)
             }

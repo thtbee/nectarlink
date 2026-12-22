@@ -470,7 +470,7 @@ Window {
                     id: turnBtn
                     iconPath: Icons.turnRight
                     iconColor: "white"
-                    label: qsTr("Turn the picture (Ctrl+R)")
+                    label: Format.withKeys(qsTr("Turn the picture (Ctrl+R)"))
                     onClicked: win.turnPicture()
                 }
                 IconButton {

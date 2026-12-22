@@ -278,7 +278,7 @@ Item {
             size: 11
             weight: Font.Bold
             color: islandWin.accent
-            text: Math.round(islandWin.activeTransferProgress * 100) + "%"
+            text: Format.percent(Math.round(islandWin.activeTransferProgress * 100))
         }
     }
 

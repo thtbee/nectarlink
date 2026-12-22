@@ -725,7 +725,7 @@ Item {
                 size: 8
                 weight: Font.Bold
                 color: inPhoneBatteryWidget.ringAccentColor
-                text: root.battery + "%"
+                text: Format.percent(root.battery)
             }
 
             Item {
@@ -796,7 +796,7 @@ Item {
                         size: 11
                         weight: Font.Bold
                         color: phoneArt.screenInk
-                        text: root.battery + "%"
+                        text: Format.percent(root.battery)
                     }
                 }
             }

@@ -160,7 +160,7 @@ Column {
                 id: volMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+                cursorShape: Theme.controlCursor
                 function levelAt(x) { return Math.round(Math.max(0, Math.min(1, x / volBar.width)) * 100) }
                 onPressed: (mouse) => {
                     card.volume.drag(levelAt(mouse.x))
@@ -227,7 +227,7 @@ Column {
                     text: Preferences.streamPcAudioToPhone ? qsTranslate("NowPlaying", "Phone speaker") : qsTranslate("NowPlaying", "PC speaker")
                 }
             }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            HoverHandler { cursorShape: Theme.controlCursor }
             TapHandler { onTapped: Preferences.streamPcAudioToPhone = !Preferences.streamPcAudioToPhone }
         }
     }

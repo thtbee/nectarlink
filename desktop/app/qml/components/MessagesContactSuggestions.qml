@@ -95,7 +95,7 @@ Rectangle {
                         elide: Text.ElideRight
                     }
                 }
-                HoverHandler { id: sHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: sHover; cursorShape: Theme.controlCursor }
                 TapHandler { onTapped: srow.choose() }
             }
         }

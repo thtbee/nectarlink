@@ -112,6 +112,7 @@ Grid {
                             anchors.centerIn: parent
                             text: tileSlot.live.status || ""
                             role: "caption"
+                            font.features: ({ "tnum": 1 })
                             size: 11
                             color: tileSlot.highlighted ? Theme.primaryContainerContent : Theme.surfaceContentVariant
                         }

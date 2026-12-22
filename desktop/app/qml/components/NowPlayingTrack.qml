@@ -60,7 +60,7 @@ Item {
             border.color: Theme.primary
             visible: Theme.focusVisible(cover)
         }
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler {
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: card.canOpenSourceApp ? card.openSourceApp() : card.toggleExpanded()
@@ -91,7 +91,7 @@ Item {
 
         HoverHandler {
             enabled: card.canOpenSourceApp
-            cursorShape: card.canOpenSourceApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: card.canOpenSourceApp ? Theme.controlCursor : Qt.ArrowCursor
         }
         TapHandler {
             enabled: card.canOpenSourceApp

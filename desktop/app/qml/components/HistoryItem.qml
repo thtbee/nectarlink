@@ -59,7 +59,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: item.canOpenApp ? Qt.LeftButton : Qt.NoButton
-        cursorShape: item.canOpenApp ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: item.canOpenApp ? Theme.controlCursor : Qt.ArrowCursor
         onClicked: if (item.canOpenApp) item.openAppRequested()
     }
 

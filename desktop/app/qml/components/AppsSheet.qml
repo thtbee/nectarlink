@@ -222,7 +222,7 @@ Sheet {
                                 maximumLineCount: 1
                             }
                         }
-                        HoverHandler { id: recentHover; cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { id: recentHover; cursorShape: Theme.controlCursor }
                         TapHandler { id: recentTap; onTapped: sheet.launch(recentCell.modelData) }
                     }
                 }
@@ -339,7 +339,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                     }
                 }
-                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: hover; cursorShape: Theme.controlCursor }
                 TapHandler { id: tap; onTapped: sheet.launch(cell.modelData) }
             }
         }

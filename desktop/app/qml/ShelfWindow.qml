@@ -1306,7 +1306,7 @@ Window {
                                         HoverHandler {
                                             id: clipCardHover
                                             cursorShape: historyList.draggingId.length > 0
-                                                ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                                ? Qt.ClosedHandCursor : Theme.controlCursor
                                         }
 
                                         Rectangle {
@@ -1473,7 +1473,7 @@ Window {
                                                     ? ("shelfClipCursor_" + (historyRow.clip.id || "live"))
                                                     : ""
                                                 cursorShape: historyList.draggingId.length > 0
-                                                    ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                                    ? Qt.ClosedHandCursor : Theme.controlCursor
                                             }
                                         }
 
@@ -1639,7 +1639,7 @@ Window {
                                     HoverHandler {
                                         id: pinnedHeaderHover
                                         cursorShape: historyList.draggingId.length > 0
-                                            ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                            ? Qt.ClosedHandCursor : Theme.controlCursor
                                     }
                                     TapHandler {
                                         onTapped: shelfWin.togglePinnedCollapsed()

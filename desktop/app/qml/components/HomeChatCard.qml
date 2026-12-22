@@ -111,7 +111,7 @@ HomeCardFrame {
                                 : qsTranslate("HomePage", "You · %1").arg(page.relativeTime(chatPreview.modelData.timestamp))
                     }
                 }
-                HoverHandler { id: chatPreviewHover; cursorShape: Qt.PointingHandCursor }
+                HoverHandler { id: chatPreviewHover; cursorShape: Theme.controlCursor }
                 TapHandler { onTapped: AppController.currentPage = "chat" }
             }
         }

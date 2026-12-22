@@ -110,7 +110,7 @@ Item {
             objectName: "shelfDeviceChevron"
             visible: picker.canPick
             anchors.verticalCenter: parent.verticalCenter
-            size: 14
+            size: 16
             name: Icons.chevronDown
             color: Theme.surfaceContentVariant
             rotation: picker.listing ? 180 : 0
@@ -124,7 +124,7 @@ Item {
     HoverHandler {
         id: hover
         enabled: picker.canPick
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: Theme.controlCursor
     }
     TapHandler {
         enabled: picker.canPick
