@@ -58,7 +58,7 @@ class LoopbackAdbTest {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
                 client.use {
                     runCatching {
-                        DataInputStream(it.getInputStream()).readFully(ByteArray(24))
+                        DataInputStream(it.getInputStream()).readFully(ByteArray(LoopbackAdb.hello().size))
                         it.getOutputStream().write(reply)
                         it.getOutputStream().flush()
                     }

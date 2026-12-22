@@ -12,9 +12,9 @@ import kotlin.concurrent.thread
 
 /**
  * One adb connection to [target] on this phone, through [port]: it goes on
- * only when what answers asks for TLS, as wireless debugging always does. The
- * adb library itself also takes plain adb, where it would sign what it's
- * given; through here it never sees such an answer, just a closed connection.
+ * only when what answers asks for TLS, as wireless debugging always does.
+ * Anything else, plain adb too, looks like a closed connection to the adb
+ * library.
  */
 internal class AdbGate(private val target: Int) : Closeable {
     private val host = InetAddress.getByName(LoopbackAdb.HOST)
