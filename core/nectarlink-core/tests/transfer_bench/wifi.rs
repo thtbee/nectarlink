@@ -18,6 +18,8 @@
 
 #[path = "air.rs"]
 mod air;
+#[path = "mirror.rs"]
+mod mirror;
 
 use std::{
     io::{Read, Write},
@@ -83,6 +85,9 @@ struct Two {
     dirs: [TempDir; 2],
 }
 
+/// The capabilities an app adds to the core's, and the app.
+type App = (&'static [&'static str], Arc<dyn Platform>);
+
 struct Sides {
     pc: tokio::runtime::Runtime,
     phone: tokio::runtime::Runtime,
@@ -90,17 +95,23 @@ struct Sides {
 
 impl Sides {
     fn start(&self, tuning: Option<TransportTuning>) -> Two {
-        let node = |rt: &tokio::runtime::Runtime, name: &str, kind| {
+        self.start_as(tuning, [(&[], Arc::new(Clipboard)), (&[], Arc::new(Clipboard))])
+    }
+
+    /// With what the PC's and the phone's apps offer and do.
+    fn start_as(&self, tuning: Option<TransportTuning>, [pc, phone]: [App; 2]) -> Two {
+        let node = |rt: &tokio::runtime::Runtime, name: &str, kind, (offers, app): App| {
             let dir = TempDir::new().unwrap();
             let mut cfg = config(&dir, name, kind);
+            cfg.capabilities.extend(offers.iter().map(|c| (*c).to_owned()));
             if let Some(tuning) = tuning {
                 cfg.transport = tuning;
             }
-            let node = rt.block_on(rt.spawn(Node::start(cfg, Arc::new(Clipboard)))).unwrap().unwrap();
+            let node = rt.block_on(rt.spawn(Node::start(cfg, app))).unwrap().unwrap();
             (Arc::new(node), dir)
         };
-        let (pc, pc_dir) = node(&self.pc, "Bench PC", DeviceKind::Desktop);
-        let (phone, phone_dir) = node(&self.phone, "Bench Phone", DeviceKind::Phone);
+        let (pc, pc_dir) = node(&self.pc, "Bench PC", DeviceKind::Desktop, pc);
+        let (phone, phone_dir) = node(&self.phone, "Bench Phone", DeviceKind::Phone, phone);
         Two { pc, phone, dirs: [pc_dir, phone_dir] }
     }
 
@@ -200,6 +211,16 @@ fn download(from: &Host, to: &Host, to_ip: &str, stop: &AtomicBool, arrived: &At
             while !stop.load(Ordering::Relaxed) && stream.write_all(&block).is_ok() {}
         });
     });
+}
+
+fn log_to_stderr() {
+    if let Ok(filter) = std::env::var("RUST_LOG") {
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
+            .with_ansi(false)
+            .with_writer(std::io::stderr)
+            .try_init();
+    }
 }
 
 /// Packets this device's network dropped because the app's socket was full: UDP, and
@@ -348,13 +369,7 @@ fn mean_and_spread(values: impl Iterator<Item = f64>) -> (f64, f64) {
 #[ignore = "benchmark; needs root on Linux or Android, see the top of the file"]
 #[test]
 fn bench_wifi() {
-    if let Ok(filter) = std::env::var("RUST_LOG") {
-        let _ = tracing_subscriber::fmt()
-            .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
-            .with_ansi(false)
-            .with_writer(std::io::stderr)
-            .try_init();
-    }
+    log_to_stderr();
     if !air::allowed() {
         println!("[BENCH] wifi: skipped, needs root");
         return;
