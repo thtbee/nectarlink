@@ -13,7 +13,7 @@ at commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`:
 
 Nothing here ships as is. `cargo xtask icons` cuts the font down to the glyphs
 listed in `docs/design/icons.json` (`assets/icons/MaterialSymbolsRounded-NL.ttf`,
-about 150 KB) and writes the desktop app's `Icons.qml` from the code points.
+about 200 KB) and writes the desktop app's `Icons.qml` from the code points.
 
 ## Updating
 

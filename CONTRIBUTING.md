@@ -10,7 +10,7 @@ and these guidelines still change often.
   [docs/technical/protocol-overview.md](docs/technical/protocol-overview.md), and
   [docs/technical/building-and-testing.md](docs/technical/building-and-testing.md)
   to understand how NectarLink works today. See [docs/PLAN.md](docs/PLAN.md)
-  for the original product roadmap and historical design notes.
+  for the original plan from October 2026.
 - For anything bigger than a small fix, open an issue first so we can agree on
   the approach.
 - Be kind. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -104,8 +104,9 @@ These come from the plan and will grow into a full style guide:
   or keys. The [daily count](core/nectarlink-core/src/diag/usage.rs) sends
   version, channel, platform, OS version, phone make and model on Android,
   yesterday's feature outcome counts and a random 128-bit ID only for counting
-  installs. It defaults on for PC, GitHub and Google Play and off for F-Droid.
-  Debug builds skip it. Google Play waits a day before the first count.
+  installs. It defaults on for PC and the GitHub build and off for F-Droid;
+  the Google Play build asks once and stays off without a yes.
+  Debug builds skip it. Android waits a day before the first count.
   Turning it off in Settings > Storage and privacy deletes the ID. Turning it
   back on creates a new one. PCs also honor `NECTARLINK_NO_DAILY_COUNT=1`.
 - **All user-facing strings are translatable**: `qsTr` in QML,
