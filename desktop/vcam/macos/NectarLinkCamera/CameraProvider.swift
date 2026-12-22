@@ -3,6 +3,7 @@
 // CameraProvider.swift — CoreMediaIO Camera Extension (`CMIOExtensionProviderSource`)
 // exposing "NectarLink Webcam" to macOS video apps (Zoom, Teams, Meet, FaceTime, Photo Booth).
 
+import Accelerate
 import CoreMedia
 import CoreMediaIO
 import CoreVideo
@@ -481,12 +482,14 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
 
     private func fillIdleSlate(dst: UnsafeMutableRawPointer, width: Int, height: Int, bytesPerRow: Int) {
         // Dark slate (#121318) in BGRA
-        for y in 0..<height {
-            let row = dst.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt32.self)
-            for x in 0..<width {
-                row[x] = 0xFF12_1318
-            }
-        }
+        let slate: [UInt8] = [0x18, 0x13, 0x12, 0xFF]
+        var target = vImage_Buffer(
+            data: dst,
+            height: vImagePixelCount(height),
+            width: vImagePixelCount(width),
+            rowBytes: bytesPerRow
+        )
+        vImageBufferFill_ARGB8888(&target, slate, vImage_Flags(kvImageNoFlags))
     }
 
     private func copyAspectFitBGRX(
@@ -513,13 +516,28 @@ final class NectarLinkStreamSource: NSObject, CMIOExtensionStreamSource {
         let offX = (dstW - fitW) / 2
         let offY = (dstH - fitH) / 2
 
-        for dy in 0..<fitH {
-            let sy = min(srcH - 1, (dy * srcH) / fitH)
-            let srcRow = src.advanced(by: sy * srcBytesPerRow).assumingMemoryBound(to: UInt32.self)
-            let dstRow = dst.advanced(by: (offY + dy) * dstBytesPerRow).assumingMemoryBound(to: UInt32.self)
-            for dx in 0..<fitW {
-                let sx = min(srcW - 1, (dx * srcW) / fitW)
-                dstRow[offX + dx] = srcRow[sx] | 0xFF00_0000
+        var from = vImage_Buffer(
+            data: UnsafeMutableRawPointer(mutating: src),
+            height: vImagePixelCount(srcH),
+            width: vImagePixelCount(srcW),
+            rowBytes: srcBytesPerRow
+        )
+        let corner = dst.advanced(by: offY * dstBytesPerRow + offX * 4)
+        var to = vImage_Buffer(
+            data: corner,
+            height: vImagePixelCount(fitH),
+            width: vImagePixelCount(fitW),
+            rowBytes: dstBytesPerRow
+        )
+        // "ARGB" is any four 8-bit channels: here B, G, R, A.
+        guard vImageScale_ARGB8888(&from, &to, nil, vImage_Flags(kvImageNoFlags)) == kvImageNoError else {
+            fillIdleSlate(dst: dst, width: dstW, height: dstH, bytesPerRow: dstBytesPerRow)
+            return
+        }
+        for y in 0..<fitH {
+            let row = corner.advanced(by: y * dstBytesPerRow).assumingMemoryBound(to: UInt32.self)
+            for x in 0..<fitW {
+                row[x] |= 0xFF00_0000
             }
         }
     }
