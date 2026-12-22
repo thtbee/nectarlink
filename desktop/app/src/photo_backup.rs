@@ -86,6 +86,9 @@ pub struct DeviceBackup {
     pub enabled: bool,
     /// Where files go; `None` means the default (Pictures\NectarLink\<phone>).
     pub folder: Option<PathBuf>,
+    /// What the phone was called when its backup was turned on. The default
+    /// folder keeps that name, so renaming the phone doesn't start another.
+    pub named: Option<String>,
     pub videos: bool,
     /// Items backed up, by the phone's ID.
     #[serde(skip)]
@@ -305,9 +308,18 @@ fn update(device: DeviceId, f: impl FnOnce(&mut DeviceBackup)) {
 pub fn set_enabled(device: DeviceId, on: bool) {
     update(device, |b| b.enabled = on);
     if on {
+        keep_folder(device);
         back_up_now(device);
     } else {
         set_activity(device, Activity::Waiting);
+    }
+}
+
+/// Notes the name a phone's folder has, once.
+fn keep_folder(device: DeviceId) {
+    let Some(name) = core_host::host().hub.read(|s| s.name_of(&device)) else { return };
+    if state().devices.get(&device).is_some_and(|b| b.named.is_none()) {
+        update(device, |b| b.named = Some(name));
     }
 }
 
@@ -389,10 +401,8 @@ fn merged(mut old: DeviceBackup, new: Option<&DeviceBackup>, old_name: Option<&s
     old.pending.clear();
     // Looks at everything once: a photo may have been missed in between.
     old.full_scan_ms = 0;
-    if old.folder.is_none() {
-        // Named after the phone, which may be called something else now.
-        old.folder = old_name.map(default_folder);
-    }
+    // The phone may be called something else now; its folder isn't.
+    old.named = old.named.or_else(|| old_name.map(str::to_owned));
     if let Some(new) = new {
         old.enabled |= new.enabled;
         old.videos |= new.videos;
@@ -410,9 +420,9 @@ pub fn back_up_now(device: DeviceId) {
     wake().notify_one();
 }
 
-/// The folder a phone's backup goes to.
+/// The folder the backup of a phone called `name` goes to.
 fn folder_of(backup: &DeviceBackup, name: &str) -> PathBuf {
-    backup.folder.clone().unwrap_or_else(|| default_folder(name))
+    backup.folder.clone().unwrap_or_else(|| default_folder(backup.named.as_deref().unwrap_or(name)))
 }
 
 pub fn default_folder(phone_name: &str) -> PathBuf {
@@ -948,6 +958,8 @@ pub fn start() {
                 if wanted.is_empty() { all } else { wanted.into_iter().filter(|d| all.contains(d)).collect() }
             };
             for device in enabled {
+                // One turned on before 0.1.8 has no name noted yet.
+                keep_folder(device);
                 run(&node, device).await;
             }
             tokio::select! {
@@ -1386,7 +1398,7 @@ mod tests {
         let moved = merged(old.clone(), None, Some("Pixel"));
         assert!(moved.enabled && moved.videos);
         assert_eq!(moved.done, old.done, "nothing is copied twice");
-        assert_eq!(moved.folder, Some(default_folder("Pixel")), "into the same folder");
+        assert_eq!(folder_of(&moved, "Bee's phone"), default_folder("Pixel"), "into the same folder");
         assert!(moved.pending.is_empty());
         assert_eq!(moved.full_scan_ms, 0, "and it looks for what it missed");
 
@@ -1402,6 +1414,20 @@ mod tests {
         assert!(both.enabled);
         assert_eq!(both.folder, folder);
         assert_eq!((both.done["media:1"].size, both.done["media:2"].size), (1, 5));
+    }
+
+    #[test]
+    fn a_renamed_phone_keeps_its_folder() {
+        let mut backup = DeviceBackup { enabled: true, ..Default::default() };
+        assert_eq!(folder_of(&backup, "Pixel"), default_folder("Pixel"));
+        backup.named = Some("Pixel".into());
+        assert_eq!(folder_of(&backup, "Bee's phone"), default_folder("Pixel"));
+        // Also once the phone is paired again, whatever it was called last.
+        let moved = merged(backup.clone(), None, Some("Bee's phone"));
+        assert_eq!(folder_of(&moved, "Another name"), default_folder("Pixel"));
+        // A folder the user chose comes first.
+        backup.folder = Some(PathBuf::from("D:/Photos"));
+        assert_eq!(folder_of(&backup, "Pixel"), PathBuf::from("D:/Photos"));
     }
 
     #[test]
