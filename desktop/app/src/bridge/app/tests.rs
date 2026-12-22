@@ -27,6 +27,28 @@ fn peer_permissions_read_as_json() {
 }
 
 #[test]
+fn a_picked_device_stays_selected_when_another_connects_first() {
+    let (a, b) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let rows = |a_on, b_on| [(a, a_on), (b, b_on)];
+    let on_b = Some((b, 1));
+    // The PC slept: both gone, then A is back a second before B.
+    assert_eq!(next_selection(&rows(false, false), 1, on_b, true, false), 1);
+    assert_eq!(next_selection(&rows(true, false), 1, on_b, true, true), 1);
+    assert_eq!(next_selection(&rows(true, true), 1, on_b, true, true), 1);
+    // Picked a moment ago, not noted as the selected one yet.
+    assert_eq!(next_selection(&rows(true, false), 1, Some((a, 0)), true, true), 1);
+    // Nobody picked it: the one that's there is shown.
+    assert_eq!(next_selection(&rows(true, false), 1, on_b, false, true), 0);
+    assert_eq!(next_selection(&rows(true, false), 1, on_b, false, false), 1, "nothing came online");
+    // The list reordered: the selection follows its device.
+    assert_eq!(next_selection(&[(b, false), (a, true)], 1, on_b, true, true), 0);
+    // Unpaired: a device that's there.
+    assert_eq!(next_selection(&[(a, true)], 1, on_b, true, false), 0);
+    assert_eq!(next_selection(&[], 1, on_b, true, false), 1);
+    assert_eq!(next_selection(&rows(true, true), -1, None, false, true), 0, "the first start");
+}
+
+#[test]
 fn tray_summary_includes_battery_and_signal_strength() {
     let b = nectarlink_core::Battery {
         level: 85,

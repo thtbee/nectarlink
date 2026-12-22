@@ -10,7 +10,10 @@
 use crate::i18n::tr;
 use std::{
     pin::Pin,
-    sync::{Mutex, OnceLock, atomic::Ordering},
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
@@ -551,7 +554,12 @@ impl cxx_qt::Initialize for qobject::AppController {
         // Other singletons read the device through current_device().
         self.as_mut()
             .connect_current_device_changed(
-                |c| CURRENT_DEVICE.store(c.current_device, Ordering::Relaxed),
+                |c| {
+                    CURRENT_DEVICE.store(c.current_device, Ordering::Relaxed);
+                    if !MOVING_SELECTION.load(Ordering::Relaxed) {
+                        DEVICE_PICKED.store(true, Ordering::Relaxed);
+                    }
+                },
                 cxx_qt::ConnectionType::DirectConnection,
             )
             .release();
@@ -708,50 +716,40 @@ impl qobject::AppController {
     fn refresh(mut self: Pin<&mut Self>) {
         let hub = &core_host::host().hub;
         let current_idx = *self.current_device();
-        let (
-            status,
-            devices,
-            online,
-            current_is_online,
-            caps_version,
-            toggles_version,
-            battery,
-            waiting_count,
-        ) = hub.read(|s| {
-            let connected: Vec<_> =
-                s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
-            let current_is_online = usize::try_from(current_idx)
-                .ok()
-                .and_then(|i| s.devices.get(i))
-                .is_some_and(|d| matches!(d.link, LinkState::Online { .. }));
-            let battery = tray_battery(&connected);
-            let waiting_count = waiting_in_queue(s);
-            (
-                s.core_status(),
-                s.devices.len(),
-                connected.len(),
-                current_is_online,
-                s.matrices_version,
-                s.toggles_version,
-                battery,
-                waiting_count,
-            )
-        });
+        let (status, devices, online, rows, caps_version, toggles_version, battery, waiting_count) = hub
+            .read(|s| {
+                let connected: Vec<_> =
+                    s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).collect();
+                let rows: Vec<_> =
+                    s.devices.iter().map(|d| (d.id, matches!(d.link, LinkState::Online { .. }))).collect();
+                let battery = tray_battery(&connected);
+                let waiting_count = waiting_in_queue(s);
+                (
+                    s.core_status(),
+                    s.devices.len(),
+                    connected.len(),
+                    rows,
+                    s.matrices_version,
+                    s.toggles_version,
+                    battery,
+                    waiting_count,
+                )
+            });
         let prev_online = self.rust().last_online_count;
         self.as_mut().rust_mut().last_online_count = online;
-        let should_reset_current = (online > prev_online
-            && (!current_is_online || current_idx < 0 || (current_idx as usize) >= devices))
-            || (devices > 0 && (current_idx < 0 || (current_idx as usize) >= devices));
-        if should_reset_current {
-            self.as_mut().set_current_device(0);
-        } else if let Some((id, at)) = self.rust().selected
-            && at == current_idx
-            && let Some(now) = hub.read(|s| s.devices.iter().position(|d| d.id == id))
-            && now as i32 != current_idx
+        let selected = self.rust().selected;
+        let picked = DEVICE_PICKED.load(Ordering::Relaxed);
+        let next = next_selection(&rows, current_idx, selected, picked, online > prev_online);
+        if next != current_idx {
+            MOVING_SELECTION.store(true, Ordering::Relaxed);
+            self.as_mut().set_current_device(next);
+            MOVING_SELECTION.store(false, Ordering::Relaxed);
+        }
+        // The one the user picked was unpaired: none is picked any more.
+        if picked
+            && selected.is_some_and(|(id, at)| at == current_idx && !rows.iter().any(|(row, _)| *row == id))
         {
-            // The list reordered (a phone paired earlier came back and sorts
-            // first): the selection follows its phone, not its row.
-            self.as_mut().set_current_device(now as i32);
+            DEVICE_PICKED.store(false, Ordering::Relaxed);
         }
         self.as_mut().remember_selected();
         // The Shelf sends to the main window's device. It rebuilds on these
@@ -1504,6 +1502,36 @@ impl qobject::AppController {
     pub fn clear_highlight(mut self: Pin<&mut Self>) {
         self.as_mut().set_highlight_target(QString::default());
     }
+}
+
+/// Whether the user picked the selected device since the app started, rather
+/// than [`next_selection`].
+static DEVICE_PICKED: AtomicBool = AtomicBool::new(false);
+/// The app itself moves the selection right now.
+static MOVING_SELECTION: AtomicBool = AtomicBool::new(false);
+
+/// The row to select after the devices (each with whether it's online) or
+/// their order changed. `selected` is the device that was at `current` when
+/// last looked. One the user `picked` stays, online or not; else a device
+/// that `came_online` takes over from one that's offline.
+fn next_selection(
+    rows: &[(DeviceId, bool)],
+    current: i32,
+    selected: Option<(DeviceId, i32)>,
+    picked: bool,
+    came_online: bool,
+) -> i32 {
+    let known = selected.filter(|(_, at)| *at == current).map(|(id, _)| id);
+    // The selection follows its device, not its row.
+    let row = match known {
+        Some(id) => rows.iter().position(|(row, _)| *row == id),
+        None => None,
+    };
+    let gone = known.is_some() && row.is_none();
+    let Some(row) = row.or_else(|| usize::try_from(current).ok().filter(|row| *row < rows.len())) else {
+        return if rows.is_empty() { current } else { 0 };
+    };
+    if rows[row].1 || !came_online || (picked && !gone) { row as i32 } else { 0 }
 }
 
 /// The phone selected in the app. A taskbar task shows no name, so it acts
