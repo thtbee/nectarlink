@@ -225,14 +225,14 @@ Window {
         }
     }
 
-    // QSG_RENDER_LOOP=basic advances QML's animation clock only while a window
-    // renders; with the main window closed (App.qml) the Island is alone, so
-    // its clock freezes. A wall-clock timer repaints each frame to re-advance
-    // it, but only while something is really moving: the scrolling title or a
+    // With "Match the screen's refresh rate" off, the basic render loop advances
+    // QML's animation clock only while a window renders; with the main window
+    // closed (App.qml) the Island is alone, so its clock freezes. A wall-clock
+    // timer repaints each frame to re-advance it, but only while something is really moving: the scrolling title or a
     // transition. A still pill is left alone, and so is the equalizer, which
     // runs on its own clock (eqClock).
     readonly property bool animating:
-        compactView.compactTitleClip.shouldMarquee
+        (compactView.compactTitleClip.shouldMarquee && !compactView.compactTitleClip.scrolled)
         || transitionSettle.running
 
     // The main window, while it's open (App.qml). Its frames move the same clock,
@@ -268,7 +268,7 @@ Window {
     }
 
     Timer {
-        running: islandWin.visible && islandWin.animating
+        running: islandWin.visible && islandWin.animating && !Preferences.smoothMotion
         interval: 16
         repeat: true
         onTriggered: if (islandWin.repaintDue()) islandWin.update()
@@ -1738,7 +1738,7 @@ Window {
             && !islandWin.inMenuBar && !islandWin.correctingPosition
         NumberAnimation {
             id: slideXAnim
-            duration: 280
+            duration: Theme.moveLarge
             easing.type: Easing.OutCubic
             onRunningChanged: if (!running && islandWin.anchoredPosition) Qt.callLater(islandWin.restorePosition)
         }
@@ -1749,7 +1749,7 @@ Window {
     property bool inputOpen: expanded
     Timer {
         id: inputShrink
-        // The size Behaviors (220 ms) and a little more.
+        // The size Behaviors (240 ms) and a little more.
         interval: 260
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
@@ -1815,10 +1815,14 @@ Window {
                     : qsTr("%1 phone notification(s)").arg(NotificationList.alertCount))
         if (mode === "waiting")
             return qsTr("%1 waiting").arg(TransferList.waitingCount)
-        return DeviceList.count > 0
-            ? qsTr("Nectar Island · %1").arg(DeviceList.deviceNameAt(0))
-            : qsTr("Nectar Island · Ready")
+        // At rest: the phone and its battery.
+        if (DeviceList.count === 0 || DeviceList.revision < 0)
+            return qsTr("No phone paired")
+        const battery = DeviceList.roleAt(0, "battery")
+        return battery >= 0 ? DeviceList.deviceNameAt(0) + " · " + qsTr("%1%").arg(battery) : DeviceList.deviceNameAt(0)
     }
+
+    readonly property bool callRings: mode === "call" && PhoneCall.ringing
 
     // The call's clock, ticking once a second while a call is shown.
     property real callNow: Date.now()
@@ -1982,8 +1986,8 @@ Window {
             property: "y"
             from: islandWin.dropInFrom
             to: 0
-            duration: 240
-            easing.type: Easing.OutBack
+            duration: Theme.moveLarge
+            easing.type: Easing.OutCubic
         }
 
         // Subtle outer ambient halo around the Dynamic Island capsule.
@@ -1998,7 +2002,8 @@ Window {
             radius: height / 2
             color: "transparent"
             border.width: 1.5
-            border.color: islandWin.mode === "call"
+            // Green only while a call rings, like its Answer button.
+            border.color: islandWin.callRings
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.32)
                 : Qt.rgba(islandWin.accent.r, islandWin.accent.g, islandWin.accent.b, 0.24)
         }
@@ -2018,19 +2023,19 @@ Window {
             color: islandWin.light
                 ? Theme.surfaceContainerHigh
                 : Qt.rgba(0.05, 0.055, 0.075, islandWin.cutToPill ? 1 : (Theme.glass ? 0.92 : 0.96))
-            border.width: islandWin.cutToPill && islandWin.mode === "call" ? 1.5 : 1
-            border.color: islandWin.mode === "call"
+            border.width: islandWin.cutToPill && islandWin.callRings ? 1.5 : 1
+            border.color: islandWin.callRings
                 ? Qt.rgba(0.29, 0.87, 0.50, 0.55)
                 : islandWin.wash(0.18)
             clip: true
 
             Behavior on width {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 220; easing.type: Easing.OutBack }
+                NumberAnimation { duration: Theme.moveLarge; easing.type: Easing.OutCubic }
             }
             Behavior on height {
                 enabled: !Theme.reduceMotion
-                NumberAnimation { duration: 220; easing.type: Easing.OutBack }
+                NumberAnimation { duration: Theme.moveLarge; easing.type: Easing.OutCubic }
             }
 
             HoverHandler {

@@ -1410,6 +1410,16 @@ Item {
             }
         }
 
+        // At rest it names the phone and its battery, not itself, and an
+        // answered call has the plain hairline: green is for the ring.
+        function test_the_ring_is_green_only_while_the_phone_rings() {
+            ring(true)
+            verify(island.callRings)
+            PhoneCall.ringing = false
+            verify(!island.callRings, "answered")
+            ring(false)
+        }
+
         function test_small_pill_uses_a_concentric_icon_and_shows_a_label_when_it_fits() {
             underAWindow()
             verify(island.small)
