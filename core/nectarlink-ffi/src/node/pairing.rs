@@ -87,6 +87,8 @@ impl NectarlinkNode {
     /// came back.
     pub async fn report_ask(&self, id: String, log: bool, just_now: bool) -> ReportPeer {
         let Ok(peer) = parse_id(&id) else { return ReportPeer::Offline };
+        // One that doesn't answer now has no part, not the one it sent before.
+        peer_parts().remove(&peer);
         let node = self.node.clone();
         let asked = self.run(async move { Ok(node.diag_ask(peer, log, just_now).await?) }).await;
         match asked {

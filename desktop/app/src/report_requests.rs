@@ -89,7 +89,6 @@ pub fn who(who: &send::Who) -> String {
     match who {
         send::Who::Team => "NectarLink".into(),
         send::Who::You => tr!("ReportRequests", "You"),
-        send::Who::OtherReporter => tr!("ReportRequests", "Someone with the same problem"),
         send::Who::Someone(login) => login.clone(),
     }
 }
