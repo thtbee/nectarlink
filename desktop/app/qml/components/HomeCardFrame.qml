@@ -323,7 +323,8 @@ FocusScope {
                                                 - (newPill.visible ? newPill.width + titleRow.spacing : 0)))
                     role: "caption"
                     weight: 600
-                    color: Theme.primary
+                    // The ink: the accent is too faint on a dimmed card.
+                    color: Theme.surfaceContent
                     elide: Text.ElideRight
                     text: frame.restingNote
                 }
@@ -377,7 +378,10 @@ FocusScope {
         Item {
             id: editRow
             width: parent.width
-            height: visible ? Math.max(sizes.height, hideButton.height) : 0
+            // Room under the sizes: the phone's picture reaches past its own
+            // row. On every card, so cards side by side still line up.
+            readonly property real below: 8
+            height: visible ? Math.max(sizes.height, hideButton.height) + below : 0
             // Not on a card with nothing to show: its sizes are in its menu,
             // and it stays one line while arranging.
             visible: frame.editing && !frame.resting
@@ -385,6 +389,7 @@ FocusScope {
             Row {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -editRow.below / 2
                 spacing: 8
                 Segmented {
                     id: sizes
@@ -405,6 +410,7 @@ FocusScope {
                 objectName: "cardHide"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -editRow.below / 2
                 visible: frame.spec.hideable === true
                 variant: "text"
                 size: "sm"
