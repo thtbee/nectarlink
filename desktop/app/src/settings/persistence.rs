@@ -48,6 +48,11 @@ impl Settings {
         let text = match read {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OnDisk::Missing,
+            // Not even text: as corrupt as text that isn't settings.
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+                let _ = fs::rename(&path, path.with_extension("json.corrupt"));
+                return OnDisk::Corrupt(serde::de::Error::custom(e));
+            }
             Err(e) => return OnDisk::Unreadable(e),
         };
         match serde_json::from_str::<Settings>(&text) {

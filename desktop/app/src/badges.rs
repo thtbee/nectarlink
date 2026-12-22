@@ -17,7 +17,7 @@
 
 use std::{collections::HashMap, path::PathBuf, sync::Mutex};
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent};
+use nectarlink_core::{DeviceId, LinkState, NodeEvent, state_file};
 use serde::{Deserialize, Serialize};
 
 use crate::core_host;
@@ -95,7 +95,8 @@ struct Badges {
     /// The Notifications page is on screen: what's there now is seen.
     notifications_open: bool,
     remembered: HashMap<DeviceId, Remembered>,
-    loaded: bool,
+    /// Whether what was kept has been read, so it can be saved.
+    kept: state_file::Gate,
     /// Every device has been read once.
     started: bool,
     /// What the rail shows: texts, missed calls and active notifications, plus
@@ -122,27 +123,19 @@ fn file() -> Option<PathBuf> {
 }
 
 fn load(b: &mut Badges) {
-    if b.loaded {
-        return;
+    let Some(read) = file().and_then(|f| b.kept.read::<HashMap<String, Remembered>>(&f)) else { return };
+    for (id, kept) in read {
+        // What was looked at since the app started is newer.
+        if let Ok(id) = id.parse() {
+            b.remembered.entry(id).or_insert(kept);
+        }
     }
-    b.loaded = true;
-    let read: HashMap<String, Remembered> = file()
-        .and_then(|f| std::fs::read(f).ok())
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default();
-    b.remembered = read.into_iter().filter_map(|(id, r)| Some((id.parse().ok()?, r))).collect();
 }
 
 fn save(b: &Badges) {
-    let (Some(file), Ok(bytes)) = (
-        file(),
-        serde_json::to_vec(
-            &b.remembered.iter().map(|(id, r)| (id.to_string(), r.clone())).collect::<HashMap<_, _>>(),
-        ),
-    ) else {
-        return;
-    };
-    if let Err(e) = std::fs::write(file, bytes) {
+    let Some(file) = file().filter(|_| b.kept.may_save()) else { return };
+    let kept: HashMap<_, _> = b.remembered.iter().map(|(id, r)| (id.to_string(), r)).collect();
+    if let Err(e) = state_file::write_json(&file, &kept) {
         tracing::debug!(error = %e, "can't save what was looked at");
     }
 }

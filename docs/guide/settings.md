@@ -123,7 +123,7 @@ Per paired device:
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Photo backup** *(per phone)* | **Off** | Copies new photos from every album into a folder on this PC, by year and month, never deleting anything. With **Include videos**, **Back up now** and a folder of your choice. An item that can't be saved is tried again later, less often each time, and after a few tries you get one notice. |
+| **Photo backup** *(per phone)* | **Off** | Copies new photos from every album into a folder on this PC, by year and month, never deleting anything. With **Include videos**, **Back up now** and a folder of your choice. A photo you edit on the phone is copied again, beside the one from before. **Back up everything again** copies the whole library once more, for a folder you moved or emptied; what's still in it isn't copied twice. A phone that's reset and paired again goes on with its backup and its synced folders. An item that can't be saved is tried again later, less often each time, and after a few tries you get one notice. |
 
 ---
 

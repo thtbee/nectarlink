@@ -414,7 +414,7 @@ fn seen_file(device: DeviceId) -> PathBuf {
 }
 
 pub(super) fn load_seen(device: DeviceId) -> HashMap<String, i64> {
-    std::fs::read(seen_file(device)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    nectarlink_core::state_file::read(&seen_file(device)).or_default()
 }
 
 /// What was read here on `device`, by conversation, to the date of the latest message.
@@ -438,9 +438,8 @@ pub(super) fn note_seen(s: &mut State, thread: &str, date: i64) -> Option<(Devic
 }
 
 pub(super) fn save_seen(device: DeviceId, seen: &HashMap<String, i64>) {
-    let Ok(bytes) = serde_json::to_vec(seen) else { return };
     let _ = std::fs::create_dir_all(files_dir());
-    if let Err(e) = std::fs::write(seen_file(device), bytes) {
+    if let Err(e) = nectarlink_core::state_file::write_json(&seen_file(device), seen) {
         tracing::debug!(error = %e, "can't save which texts were read");
     }
 }
