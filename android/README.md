@@ -87,6 +87,7 @@ No signing keys or passwords are stored in the repository:
   for testing only; never publish that build.
 - **Windows:** `./scripts/package.ps1` builds `Nectarlink-<version>-x64-setup.exe`,
   and `.github/workflows/release.yml` publishes `SHA256SUMS.txt` alongside the
-  release artifacts so both the Windows and Android in-app updaters verify the
-  SHA-256 digest before installing.
+  release artifacts. The in-app updaters on Windows and Android take the SHA-256
+  they check a download against from the channel's signed feed, which is made from
+  those sums.
 

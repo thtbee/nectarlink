@@ -337,6 +337,7 @@
     <string name="update_damaged">The download was damaged, so it wasn’t installed. Try again.</string>
     <string name="update_offline">The update couldn’t be downloaded. Try again when you’re online.</string>
     <string name="update_install_failed">Android didn’t install the update. Try again.</string>
+    <string name="update_withdrawn">This version isn’t available any more.</string>
     <string name="update_whats_new">What’s new</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
@@ -1617,7 +1618,7 @@
     <string name="update_done_title">NectarLink is updated to %1$s</string>
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
-    <string name="update_auto_text">New versions from GitHub install in the background.</string>
+    <string name="update_auto_text">New versions from GitHub install in the background over Wi-Fi. On mobile data a notification tells you.</string>
     <string name="update_check_auto_title">Check for updates automatically</string>
     <string name="update_check_auto_text">Looks for a new version on GitHub once a day, or every hour on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
