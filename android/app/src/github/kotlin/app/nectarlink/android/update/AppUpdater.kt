@@ -69,6 +69,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     private val scope = CoroutineScope(SupervisorJob() + system.main)
     private val busy = Mutex()
 
+    /** Whether an install still runs: its last state shows a moment before it's over. */
+    internal val installRuns: Boolean get() = busy.isLocked
+
     /** A newer build, with its APK's hash from the signed feed. */
     @androidx.compose.runtime.Immutable
     data class Update(

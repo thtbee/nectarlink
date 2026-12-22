@@ -140,6 +140,12 @@ class AppUpdaterFlowTest {
         while (system.installed.size < times) delay(1)
     }
 
+    /** On the phone everything runs on the main thread, so no tap falls into the end of an install. */
+    private suspend fun tapUpdate(update: AppUpdater.Update) {
+        while (updater.installRuns) delay(1)
+        updater.requestInstall(update)
+    }
+
     private suspend fun found(): AppUpdater.Update {
         updater.checkNow()
         return await<AppUpdater.State.Available>().update
@@ -186,7 +192,7 @@ class AppUpdaterFlowTest {
                 whole(from)
             }
         }
-        updater.requestInstall(found())
+        tapUpdate(found())
         handedOver()
         assertEquals(listOf(0L, 400L), system.asked.filter { it.first.endsWith(".apk") }.map { it.second })
         assertTrue(system.installed.single().contentEquals(apk))
@@ -197,7 +203,7 @@ class AppUpdaterFlowTest {
         File(app.cacheDir, "updates").mkdirs()
         File(app.cacheDir, "updates/nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
         apkAnswer = { Answer(200, apk) }
-        updater.requestInstall(found())
+        tapUpdate(found())
         handedOver()
         assertTrue(system.installed.single().contentEquals(apk))
     }
@@ -206,7 +212,7 @@ class AppUpdaterFlowTest {
     fun `bytes that don't match the feed never install`() = run {
         val update = found()
         apkAnswer = { Answer(200, ByteArray(1000)) }
-        updater.requestInstall(update)
+        tapUpdate(update)
         assertEquals(AppUpdater.Reason.Damaged, await<AppUpdater.State.Failed>().reason)
         assertTrue(system.installed.isEmpty())
         // Nor is what came kept for next time.
@@ -217,7 +223,7 @@ class AppUpdaterFlowTest {
     fun `a feed that isn't signed is refused, also just before installing`() = run {
         val update = found()
         feed = feedText()
-        updater.requestInstall(update)
+        tapUpdate(update)
         assertEquals(AppUpdater.Reason.Unverified, await<AppUpdater.State.Failed>().reason)
         updater.checkNow()
         assertNull((updater.state.first { it is AppUpdater.State.Failed && it.update == null } as AppUpdater.State.Failed).update)
@@ -244,12 +250,12 @@ class AppUpdaterFlowTest {
     fun `a build taken back doesn't install, one that can't be looked up does`() = run {
         val update = found()
         feed = "signed:" + feedText(version = "0.0.1")
-        updater.requestInstall(update)
+        tapUpdate(update)
         assertEquals(AppUpdater.Reason.Withdrawn, await<AppUpdater.State.Failed>().reason)
         assertTrue(system.installed.isEmpty())
 
         feed = null
-        updater.requestInstall(update)
+        tapUpdate(update)
         handedOver()
         assertEquals(1, system.installed.size)
     }
@@ -259,7 +265,7 @@ class AppUpdaterFlowTest {
         feed = "signed:" + feedText(seq = 1_800_000_000)
         val update = found()
         feed = "signed:" + feedText(version = "0.0.1", seq = 1_700_000_000)
-        updater.requestInstall(update)
+        tapUpdate(update)
         handedOver()
         Unit
     }
@@ -283,7 +289,7 @@ class AppUpdaterFlowTest {
     @Test
     fun `a tap on Update downloads on any network`() = run {
         system.net = UpdateNetwork.Metered
-        updater.requestInstall(found())
+        tapUpdate(found())
         handedOver()
         assertEquals(1, system.installed.size)
     }
@@ -322,7 +328,7 @@ class AppUpdaterFlowTest {
         updater.updateIfDue()
         assertEquals(2, system.installed.size)
         updater.installDeclined()
-        updater.requestInstall((updater.state.value as AppUpdater.State.Available).update)
+        tapUpdate((updater.state.value as AppUpdater.State.Available).update)
         handedOver(3)
         assertEquals(3, system.installed.size)
     }
