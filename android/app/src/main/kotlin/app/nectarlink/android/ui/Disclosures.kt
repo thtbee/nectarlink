@@ -4,7 +4,6 @@ package app.nectarlink.android.ui
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -202,10 +201,6 @@ object Disclosures {
         _remembered.value = load(context) - kind
     }
 }
-
-/** [ActivityResultLauncher.launch] for runtime permissions, after their disclosure (Google Play build). */
-fun ActivityResultLauncher<Array<String>>.launchDisclosed(context: Context, permissions: Array<String>) =
-    Disclosures.beforePermissions(context, permissions) { launch(it) }
 
 @Composable
 internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: (Boolean) -> Unit) {

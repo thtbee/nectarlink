@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -87,6 +88,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -111,12 +113,19 @@ class ContinuityCameraActivity : ComponentActivity() {
     private var completedOrCancelled = false
 
     private val cameraPermissionGranted = mutableStateOf(false)
+    private var cameraAskedAt = 0L
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         cameraPermissionGranted.value = granted
         if (!granted) {
+            // Android stopped asking: without this the screen only flashed by.
+            val unshown = PermissionPrompts.wasNotShown(
+                mapOf(Manifest.permission.CAMERA to false),
+                SystemClock.elapsedRealtime() - cameraAskedAt,
+            ) { shouldShowRequestPermissionRationale(it) }
+            if (unshown) PermissionPrompts.openSettings(this)
             cancelAndFinish(getString(R.string.continuity_camera_permission_denied))
         }
     }
@@ -134,6 +143,7 @@ class ContinuityCameraActivity : ComponentActivity() {
             PackageManager.PERMISSION_GRANTED
         cameraPermissionGranted.value = hasPerm
         if (!hasPerm) {
+            cameraAskedAt = SystemClock.elapsedRealtime()
             permissionLauncher.launch(Manifest.permission.CAMERA)
         }
 

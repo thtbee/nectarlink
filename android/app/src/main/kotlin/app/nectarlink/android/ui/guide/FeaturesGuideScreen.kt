@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +65,7 @@ import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.toggles.PhoneToggles
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.rememberNotificationRequest
-import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.bentoWell
 import app.nectarlink.android.ui.theme.glassModalContainerColor
@@ -175,18 +173,6 @@ fun FeaturesGuideScreen(
         activeLearnMoreId?.let { id -> FeaturesGuideCatalog.entries.firstOrNull { it.id == id } }
     }
 
-    val callsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onAccessChanged() }
-
-    val smsContactsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onAccessChanged() }
-
-    val photosLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { onAccessChanged() }
-
     val runFixAction: (GuideFixAction) -> Unit = remember(context, scope, onAccessChanged, onPairNew) {
         { action ->
             when (action) {
@@ -197,13 +183,13 @@ fun FeaturesGuideScreen(
                     runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
                 }
                 GuideFixAction.GRANT_CALLS -> {
-                    callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
+                    askDisclosed(context, PhoneCalls.permissions)
                 }
                 GuideFixAction.GRANT_SMS_CONTACTS -> {
-                    smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
+                    askDisclosed(context, PhoneSms.permissions)
                 }
                 GuideFixAction.GRANT_PHOTOS -> {
-                    photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
+                    askDisclosed(context, RecentPhotos.permissions)
                 }
                 GuideFixAction.GRANT_STORAGE -> {
                     runCatching { context.startActivity(PhoneStorage.allFilesAccessIntent(context)) }

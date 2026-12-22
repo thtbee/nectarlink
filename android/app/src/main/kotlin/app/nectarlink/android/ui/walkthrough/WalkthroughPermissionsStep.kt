@@ -59,7 +59,7 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
-import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -104,24 +104,6 @@ internal fun PermissionsStepContent(
         }
     }
 
-    val callsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
-    }
-
-    val smsContactsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
-    }
-
-    val photosLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
-    }
-
     // The accessibility card leaves where the system won't run the service
     // (HarmonyOS 5 and later, #541): there's nothing to ask for.
     val specs = listOf(
@@ -164,7 +146,7 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.callAccess,
             onGrant = {
-                callsLauncher.launchDisclosed(context, PhoneCalls.permissions)
+                askDisclosed(context, PhoneCalls.permissions)
             },
             onManage = { appInfo() },
         ),
@@ -176,7 +158,7 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.smsAccess,
             onGrant = {
-                smsContactsLauncher.launchDisclosed(context, PhoneSms.permissions)
+                askDisclosed(context, PhoneSms.permissions)
             },
             onManage = { appInfo() },
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
@@ -189,7 +171,7 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.photoAccess,
             onGrant = {
-                photosLauncher.launchDisclosed(context, RecentPhotos.permissions)
+                askDisclosed(context, RecentPhotos.permissions)
             },
             onManage = { appInfo() },
         ),

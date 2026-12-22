@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.home
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -60,24 +57,13 @@ import androidx.compose.ui.draw.clip
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.rememberNotificationRequest
-import app.nectarlink.android.ui.launchDisclosed
+import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import android.content.Intent
 import kotlinx.coroutines.launch
-
-internal fun openAppDetailsSettings(context: android.content.Context) {
-    runCatching {
-        context.startActivity(
-            Intent(
-                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.fromParts("package", context.packageName, null),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
 
 internal fun openDeveloperOptions(context: android.content.Context) {
     val devIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
@@ -193,22 +179,6 @@ internal fun PermissionsSetupCard(
             enter = expandVertically(tween(if (reducedMotion) 0 else 220)) + fadeIn(tween(if (reducedMotion) 0 else 180)),
             exit = shrinkVertically(tween(if (reducedMotion) 0 else 180)) + fadeOut(tween(if (reducedMotion) 0 else 140)),
         ) {
-            val smsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-                onAccessChanged()
-                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
-            }
-            val callsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-                onAccessChanged()
-                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
-            }
-            val contactsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-                onAccessChanged()
-                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
-            }
-            val photosLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-                onAccessChanged()
-                if (grants.isNotEmpty() && grants.values.none { it }) openAppDetailsSettings(context)
-            }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -261,25 +231,25 @@ internal fun PermissionsSetupCard(
                     SetupCard(
                         stringResource(R.string.sms_title),
                         stringResource(R.string.sms_off),
-                    ) { smsLauncher.launchDisclosed(context, PhoneSms.permissions) }
+                    ) { askDisclosed(context, PhoneSms.permissions) }
                 }
                 if (!access.callAccess) {
                     SetupCard(
                         stringResource(R.string.calls_title),
                         stringResource(R.string.calls_off),
-                    ) { callsLauncher.launchDisclosed(context, PhoneCalls.permissions) }
+                    ) { askDisclosed(context, PhoneCalls.permissions) }
                 }
                 if (!access.contactsAccess) {
                     SetupCard(
                         stringResource(R.string.contacts_title),
                         stringResource(R.string.contacts_off),
-                    ) { contactsLauncher.launchDisclosed(context, PhoneContacts.permissions) }
+                    ) { askDisclosed(context, PhoneContacts.permissions) }
                 }
                 if (!access.photoAccess) {
                     SetupCard(
                         stringResource(R.string.photos_title),
                         stringResource(R.string.photos_off),
-                    ) { photosLauncher.launchDisclosed(context, RecentPhotos.permissions) }
+                    ) { askDisclosed(context, RecentPhotos.permissions) }
                 }
                 // Google Play build: the installed apps list goes to PCs once allowed.
                 if (!appsShared) {

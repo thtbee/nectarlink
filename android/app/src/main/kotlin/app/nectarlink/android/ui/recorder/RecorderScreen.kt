@@ -4,8 +4,6 @@ package app.nectarlink.android.ui.recorder
 import android.Manifest
 import android.media.MediaPlayer
 import android.text.format.Formatter
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -72,6 +70,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.recorder.DeliveryState
 import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.SavedRecording
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalAppFonts
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -103,7 +102,8 @@ fun RecorderScreen(
 
     var hasMicPermission by remember { mutableStateOf(RecorderService.hasPermission(context)) }
     var startAfterGrant by remember { mutableStateOf(false) }
-    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askMic = rememberPermissionRequest { grants ->
+        val granted = grants[Manifest.permission.RECORD_AUDIO] == true
         hasMicPermission = granted
         if (granted && startAfterGrant) {
             startAfterGrant = false
@@ -216,7 +216,7 @@ fun RecorderScreen(
                         Button(
                             onClick = {
                                 startAfterGrant = false
-                                askMic.launch(Manifest.permission.RECORD_AUDIO)
+                                askMic.ask(Manifest.permission.RECORD_AUDIO)
                             },
                         ) {
                             Text(stringResource(R.string.recorder_allow_mic))
@@ -299,7 +299,7 @@ fun RecorderScreen(
                                     RecorderService.start(context, device.id)
                                 } else {
                                     startAfterGrant = true
-                                    askMic.launch(Manifest.permission.RECORD_AUDIO)
+                                    askMic.ask(Manifest.permission.RECORD_AUDIO)
                                 }
                             },
                             modifier = Modifier

@@ -3,8 +3,6 @@ package app.nectarlink.android.ui.webcam
 
 import android.Manifest
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.detached
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.PcMirrorView
@@ -93,7 +92,8 @@ fun WebcamScreen(
 
     var hasCameraPermission by remember { mutableStateOf(WebcamService.hasPermission(context)) }
     var startAfterGrant by remember { mutableStateOf(false) }
-    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val askCamera = rememberPermissionRequest { grants ->
+        val granted = grants[Manifest.permission.CAMERA] == true
         hasCameraPermission = WebcamService.hasPermission(context)
         WebcamService.refreshCapabilities(context)
         onAccessChanged()
@@ -131,7 +131,7 @@ fun WebcamScreen(
                 )
             } else if (!hasCameraPermission) {
                 startAfterGrant = true
-                askCamera.launch(Manifest.permission.CAMERA)
+                askCamera.askQuietly(Manifest.permission.CAMERA)
             }
         }
     }
@@ -222,7 +222,7 @@ fun WebcamScreen(
                         Button(
                             onClick = {
                                 startAfterGrant = device.online
-                                askCamera.launch(Manifest.permission.CAMERA)
+                                askCamera.ask(Manifest.permission.CAMERA)
                             },
                         ) {
                             Text(stringResource(R.string.webcam_allow_camera))
@@ -355,7 +355,7 @@ fun WebcamScreen(
                             onClick = {
                                 if (!hasCameraPermission) {
                                     startAfterGrant = true
-                                    askCamera.launch(Manifest.permission.CAMERA)
+                                    askCamera.ask(Manifest.permission.CAMERA)
                                 } else {
                                     WebcamService.start(
                                         context = context,
