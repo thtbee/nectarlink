@@ -7,14 +7,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -53,7 +57,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +73,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.rememberPermissionRequest
 import app.nectarlink.android.ui.OnlineDot
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.remote.PcMirrorView
 import app.nectarlink.android.webcam.WebcamService
@@ -295,8 +302,9 @@ fun WebcamScreen(
                     }
                 }
 
-                // Overlay badge in top-left corner
-                Surface(
+                // Overlay badge in top-left corner, once there's a picture: before that, large
+                // text would run the two into each other.
+                if (isStreamingHere && hasCameraPermission) Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = Color.Black.copy(alpha = 0.58f),
                     contentColor = Color.White,
@@ -346,7 +354,7 @@ fun WebcamScreen(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ControlHeight),
                         ) {
                             Text(stringResource(R.string.webcam_stop))
                         }
@@ -366,47 +374,30 @@ fun WebcamScreen(
                                     )
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ControlHeight),
                         ) {
                             Text(stringResource(R.string.webcam_start))
                         }
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilledTonalButton(
-                            onClick = {
-                                val next = if (session.camera == "front") "back" else "front"
-                                WebcamService.setCamera(next, context)
-                            },
-                            modifier = Modifier.weight(1.3f).height(ControlHeight),
-                        ) {
-                            // Says what tapping does (#68), not which camera is on.
-                            Text(
-                                stringResource(
-                                    if (session.camera == "front") R.string.webcam_switch_to_back else R.string.webcam_switch_to_front,
-                                ),
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                            )
-                        }
-
+                        CameraSwitch(
+                            icon = NectarIcons.CameraSwitch,
+                            label = stringResource(R.string.webcam_front_camera),
+                            on = session.camera == "front",
+                            onChange = { front -> WebcamService.setCamera(if (front) "front" else "back", context) },
+                        )
                         if (session.hasFlash) {
-                            OutlinedButton(
+                            CameraSwitch(
+                                icon = NectarIcons.forTorch(session.torchOn),
+                                label = stringResource(R.string.webcam_torch),
+                                on = session.torchOn,
                                 enabled = isStreamingHere,
-                                onClick = { WebcamService.setTorch(!session.torchOn) },
-                                modifier = Modifier.weight(1f).height(ControlHeight),
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (session.torchOn) R.string.webcam_turn_torch_off else R.string.webcam_turn_torch_on,
-                                    ),
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                )
-                            }
+                                onChange = { WebcamService.setTorch(it) },
+                            )
                         }
                     }
 
@@ -487,6 +478,40 @@ fun WebcamScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** One of the camera's switches: short enough for one line in large text, and on or off at a glance. */
+@Composable
+private fun RowScope.CameraSwitch(
+    icon: Int,
+    label: String,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        checked = on,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        color = if (on) colors.secondaryContainer else colors.surfaceContainerHighest,
+        contentColor = (if (on) colors.onSecondaryContainer else colors.onSurface).copy(alpha = if (enabled) 1f else 0.5f),
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .heightIn(min = ControlHeight)
+            .semantics { role = Role.Switch },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(NectarIconSize.Md))
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -655,13 +680,13 @@ private fun PcCameraPane(
                                 containerColor = MaterialTheme.colorScheme.error,
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ControlHeight),
                         ) {
                             Text(stringResource(R.string.webcam_pc_camera_stop))
                         }
                         FilledTonalButton(
                             onClick = { onFullScreenChange(true) },
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ControlHeight),
                         ) {
                             Text(stringResource(R.string.pc_mirror_fullscreen))
                         }
@@ -669,7 +694,7 @@ private fun PcCameraPane(
                         Button(
                             enabled = device.online,
                             onClick = { onViewingChange(true) },
-                            modifier = Modifier.fillMaxWidth().height(ControlHeight),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = ControlHeight),
                         ) {
                             Text(stringResource(R.string.webcam_pc_camera_start))
                         }

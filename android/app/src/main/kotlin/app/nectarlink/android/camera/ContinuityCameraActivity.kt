@@ -44,19 +44,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,12 +81,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -93,6 +102,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.ui.detached
+import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import java.io.ByteArrayOutputStream
@@ -331,7 +341,9 @@ private fun ContinuityCameraScreen(
     var mode by edits.mode
     var useFrontCamera by edits.useFrontCamera
     var flashOn by edits.flashOn
-    var liveQuad by remember { mutableStateOf(DocumentScannerProcessor.DEFAULT_QUAD) }
+    // Null while the camera sees no document.
+    var liveQuad by remember { mutableStateOf<QuadCorners?>(null) }
+    var liveAspect by remember { mutableFloatStateOf(3f / 4f) }
     var capturedBitmap by edits.capturedBitmap
     var editQuad by edits.editQuad
     var enhanceScan by edits.enhanceScan
@@ -437,7 +449,10 @@ private fun ContinuityCameraScreen(
                                         val (luma, w, h) = lumaData
                                         val quad = DocumentScannerProcessor.detectDocumentQuad(luma, w, h)
                                         ContextCompat.getMainExecutor(context).execute {
-                                            if (!disposed) liveQuad = quad
+                                            if (!disposed) {
+                                                liveQuad = quad.takeIf { it != DocumentScannerProcessor.DEFAULT_QUAD }
+                                                liveAspect = w.toFloat() / h
+                                            }
                                         }
                                     }
                                 }
@@ -484,52 +499,45 @@ private fun ContinuityCameraScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Top header bar
+        // As in every camera app: close at one end, the torch at the other.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            IconButton(onClick = { onCancel(cancelledText) }) {
+                Icon(painterResource(NectarIcons.Close), stringResource(R.string.action_cancel))
+            }
+            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = stringResource(
                         if (mode == "scan") R.string.continuity_camera_scan_title else R.string.continuity_camera_photo_title,
                     ),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.continuity_camera_for_pc, pcName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-
             if (capturedBitmap == null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = mode == "photo",
-                        onClick = { mode = "photo" },
-                        label = { Text(stringResource(R.string.continuity_camera_mode_photo)) },
-                    )
-                    FilterChip(
-                        selected = mode == "scan",
-                        onClick = {
-                            mode = "scan"
-                            useFrontCamera = false
-                        },
-                        label = { Text(stringResource(R.string.continuity_camera_mode_scan)) },
-                    )
+                IconToggleButton(
+                    checked = flashOn,
+                    onCheckedChange = { on ->
+                        flashOn = on
+                        boundCamera?.cameraControl?.enableTorch(on && (!useFrontCamera || mode == "scan"))
+                        imageCapture?.flashMode = if (on) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
+                    },
+                    enabled = !busy,
+                ) {
+                    Icon(painterResource(NectarIcons.forTorch(flashOn)), stringResource(R.string.webcam_torch))
                 }
-            }
-
-            Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = { onCancel(cancelledText) },
-            ) {
-                Text(stringResource(R.string.action_cancel))
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
         }
 
@@ -556,23 +564,7 @@ private fun ContinuityCameraScreen(
                         color = Color.White,
                     )
                 } else if (mode == "scan") {
-                    val primaryColor = MaterialTheme.colorScheme.primary
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val q = liveQuad.ordered()
-                        val p1 = Offset(q.topLeft.x * size.width, q.topLeft.y * size.height)
-                        val p2 = Offset(q.topRight.x * size.width, q.topRight.y * size.height)
-                        val p3 = Offset(q.bottomRight.x * size.width, q.bottomRight.y * size.height)
-                        val p4 = Offset(q.bottomLeft.x * size.width, q.bottomLeft.y * size.height)
-                        val path = Path().apply {
-                            moveTo(p1.x, p1.y)
-                            lineTo(p2.x, p2.y)
-                            lineTo(p3.x, p3.y)
-                            lineTo(p4.x, p4.y)
-                            close()
-                        }
-                        drawPath(path, color = primaryColor.copy(alpha = 0.18f))
-                        drawPath(path, color = primaryColor, style = Stroke(width = 3.dp.toPx()))
-                    }
+                    FoundDocument(liveQuad, liveAspect, MaterialTheme.colorScheme.primary, Modifier.fillMaxSize())
                 }
             } else {
                 val rectBmp = rectifiedBitmap
@@ -626,28 +618,32 @@ private fun ContinuityCameraScreen(
         // Bottom controls
         val currentCaptured = capturedBitmap
         if (currentCaptured == null) {
+            SingleChoiceSegmentedButtonRow(
+                Modifier.padding(top = 16.dp).widthIn(max = 280.dp).align(Alignment.CenterHorizontally),
+            ) {
+                val modes = listOf("photo" to R.string.continuity_camera_mode_photo, "scan" to R.string.continuity_camera_mode_scan)
+                modes.forEachIndexed { index, (name, label) ->
+                    SegmentedButton(
+                        selected = mode == name,
+                        onClick = {
+                            mode = name
+                            if (name == "scan") useFrontCamera = false
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                        enabled = !busy,
+                        icon = {},
+                    ) {
+                        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                OutlinedButton(
-                    onClick = {
-                        flashOn = !flashOn
-                        boundCamera?.cameraControl?.enableTorch(flashOn && (!useFrontCamera || mode == "scan"))
-                        imageCapture?.flashMode = if (flashOn) {
-                            ImageCapture.FLASH_MODE_ON
-                        } else {
-                            ImageCapture.FLASH_MODE_OFF
-                        }
-                    },
-                    enabled = !busy,
-                ) {
-                    Text(stringResource(if (flashOn) R.string.webcam_turn_torch_off else R.string.webcam_turn_torch_on))
-                }
-
+                Spacer(Modifier.weight(1f))
                 // Shutter button
                 val shutterDesc = stringResource(
                     if (mode == "scan") R.string.continuity_camera_shutter_scan else R.string.continuity_camera_shutter_photo,
@@ -671,7 +667,7 @@ private fun ContinuityCameraScreen(
                                 onPhotoCaptured(
                                     bmp = fallback,
                                     mode = mode,
-                                    fallbackQuad = liveQuad,
+                                    fallbackQuad = liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD,
                                     onReady = { bmp, q ->
                                         capturedBitmap = bmp
                                         editQuad = q
@@ -689,7 +685,7 @@ private fun ContinuityCameraScreen(
                                         val detectedQuad = if (decoded != null && mode == "scan") {
                                             DocumentScannerProcessor.detectDocumentQuad(decoded)
                                         } else {
-                                            liveQuad
+                                            liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD
                                         }
                                         ContextCompat.getMainExecutor(context).execute {
                                             if (cap !== imageCapture) return@execute
@@ -712,7 +708,7 @@ private fun ContinuityCameraScreen(
                                                 onPhotoCaptured(
                                                     bmp = fallback,
                                                     mode = mode,
-                                                    fallbackQuad = liveQuad,
+                                                    fallbackQuad = liveQuad ?: DocumentScannerProcessor.DEFAULT_QUAD,
                                                     onReady = { bmp, q ->
                                                         capturedBitmap = bmp
                                                         editQuad = q
@@ -726,15 +722,16 @@ private fun ContinuityCameraScreen(
                         },
                 )
 
-                if (mode == "photo") {
-                    OutlinedButton(
-                        onClick = { useFrontCamera = !useFrontCamera },
-                        enabled = !busy,
-                    ) {
-                        Text(stringResource(R.string.webcam_switch_camera))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (mode == "photo") {
+                        FilledTonalIconButton(
+                            onClick = { useFrontCamera = !useFrontCamera },
+                            enabled = !busy,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(painterResource(NectarIcons.CameraSwitch), stringResource(R.string.webcam_switch_camera))
+                        }
                     }
-                } else {
-                    Spacer(Modifier.width(88.dp))
                 }
             }
         } else {
