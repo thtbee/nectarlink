@@ -34,6 +34,61 @@ fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
 }
 
 #[test]
+fn a_file_saved_again_while_its_sent_is_sent_once_more() {
+    let mut uploads = Uploads::default();
+    assert!(uploads.begin("a.txt"));
+    assert!(!uploads.begin("a.txt"), "the save during the upload");
+    assert!(!uploads.begin("a.txt"), "and another");
+    assert!(uploads.finish("a.txt", Sent::Done), "once more for what came meanwhile");
+    assert!(!uploads.finish("a.txt", Sent::Done), "and that's all");
+    // It changed without a word from Windows: the sender noticed.
+    assert!(uploads.begin("a.txt"));
+    assert!(uploads.finish("a.txt", Sent::Changed));
+    assert!(!uploads.finish("a.txt", Sent::Done));
+    assert!(uploads.active.is_empty());
+}
+
+#[test]
+fn what_couldnt_be_sent_is_kept_and_tried_later() {
+    let mut uploads = Uploads::default();
+    assert_eq!(uploads.retry_in(), None, "nothing to send");
+    for name in ["a.txt", "b.txt"] {
+        assert!(uploads.begin(name));
+    }
+    assert!(!uploads.begin("a.txt"));
+    assert!(!uploads.finish("a.txt", Sent::Waiting), "the phone is away: not again at once");
+    assert!(!uploads.finish("b.txt", Sent::Busy));
+    assert_eq!(uploads.unsent(), ["a.txt", "b.txt"]);
+    assert_eq!(uploads.retry_in(), Some(Uploads::FIRST_RETRY));
+    assert_eq!(uploads.retry_in(), None, "one task waits for all");
+    uploads.retry_due();
+    assert_eq!(uploads.retry_in(), Some(Uploads::FIRST_RETRY * 2));
+    uploads.retry_due();
+    for name in ["a.txt", "b.txt"] {
+        assert!(uploads.begin(name), "tried again");
+        assert!(!uploads.finish(name, Sent::Done));
+    }
+    assert!(uploads.unsent().is_empty());
+    assert_eq!(uploads.delay, Uploads::FIRST_RETRY, "it went through: the wait starts over");
+    for _ in 0..20 {
+        uploads.waiting.insert("c.txt".into());
+        assert!(uploads.retry_in().is_some());
+        uploads.retry_due();
+    }
+    assert_eq!(uploads.delay, Uploads::LAST_RETRY);
+}
+
+#[test]
+fn a_device_that_takes_no_changes_isnt_asked_again() {
+    let mut uploads = Uploads::default();
+    assert!(uploads.begin("a.txt"));
+    assert!(!uploads.begin("a.txt"));
+    assert!(!uploads.finish("a.txt", Sent::Refused));
+    assert!(uploads.unsent().is_empty());
+    assert_eq!(uploads.retry_in(), None);
+}
+
+#[test]
 fn a_failed_folder_waits_longer_each_time_up_to_half_an_hour() {
     let start = std::time::Instant::now();
     let mut retry = RetryLater::new("Pixel", "Pixel", start);

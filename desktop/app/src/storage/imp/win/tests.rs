@@ -29,6 +29,69 @@ fn clearing_a_phone_folder_keeps_files_that_never_reached_the_phone() {
     assert!(!root.exists(), "nothing kept: the folder goes");
 }
 
+/// A path past 259 characters, where a plain Windows call finds nothing.
+#[cfg(windows)]
+#[test]
+fn a_file_under_a_long_path_is_kept_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Pixel");
+    let folder =
+        (0..6).fold(root.clone(), |path, _| path.join("a folder with quite a long name in it 1234567890"));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("mine.txt");
+    assert!(file.as_os_str().len() > 300);
+    std::fs::write(&file, b"not on the phone").unwrap();
+    assert_eq!(local_state(&file), LocalState::NeedsUpload);
+    assert!(!removable(&file));
+    cleanup_sync_root_dir(&root);
+    assert_eq!(std::fs::read(&file).unwrap(), b"not on the phone");
+    // What Windows says nothing about is never taken for the phone's.
+    assert_eq!(local_state(&folder.join("missing.txt")), LocalState::Unknown);
+    assert!(!removable(&folder.join("missing.txt")));
+}
+
+#[cfg(windows)]
+#[test]
+fn long_paths_get_the_form_windows_needs() {
+    let text = |path: &str| String::from_utf16(&wide_path(Path::new(path))).unwrap();
+    assert_eq!(text(r"C:\Users\a.txt"), "C:\\Users\\a.txt\0");
+    let long = "x".repeat(260);
+    assert_eq!(text(&format!(r"C:\Users/{long}")), format!("\\\\?\\C:\\Users\\{long}\0"));
+    assert_eq!(text(&format!(r"\\pc\share\{long}")), format!("\\\\?\\UNC\\pc\\share\\{long}\0"));
+    assert_eq!(text(&format!(r"\\?\C:\{long}")), format!("\\\\?\\C:\\{long}\0"), "already in it");
+}
+
+#[cfg(windows)]
+#[test]
+fn what_still_has_to_be_sent_is_found_again() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("Trip").join("Day 1")).unwrap();
+    std::fs::write(dir.path().join("Trip").join("Day 1").join("a.jpg"), b"jpg").unwrap();
+    std::fs::write(dir.path().join("notes.txt"), b"mine").unwrap();
+    std::fs::write(dir.path().join("~$notes.docx"), b"lock").unwrap();
+    std::fs::write(dir.path().join(".hidden"), b"hidden").unwrap();
+    let mut found = unsent_items(dir.path());
+    found.sort();
+    // A new folder brings what's in it along.
+    assert_eq!(found, ["Trip", "notes.txt"]);
+}
+
+/// A save during the upload: the file isn't taken for what was sent.
+#[cfg(windows)]
+#[test]
+fn a_file_saved_while_it_was_sent_isnt_marked_as_the_phones() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"first").unwrap();
+    let before = file_stamp(&path).unwrap();
+    assert_eq!(file_stamp(&path), Some(before), "reading it changes nothing");
+    std::fs::write(&path, b"second, longer").unwrap();
+    assert_eq!(mark_sent(&path, "notes.txt", before), Marked::ChangedSince);
+    assert_eq!(local_state(&path), LocalState::NeedsUpload);
+    assert_eq!(std::fs::read(&path).unwrap(), b"second, longer");
+    assert_eq!(file_stamp(&dir.path().join("missing")), None);
+}
+
 #[cfg(windows)]
 #[test]
 fn files_the_phone_never_had_are_never_removed_as_gone() {
