@@ -40,7 +40,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -76,10 +76,12 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIcons
-import app.nectarlink.android.ui.theme.LocalAppFonts
+import app.nectarlink.android.ui.kit.buttonShape
+import app.nectarlink.android.ui.kit.cardRadius
+import app.nectarlink.android.ui.kit.labelStyle
+import app.nectarlink.android.ui.kit.labelText
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalGraphiteTheme
 import app.nectarlink.android.ui.theme.LocalHiveTheme
@@ -174,15 +176,6 @@ internal fun Modifier.settingsRow(key: String): Modifier {
         }
 }
 
-/** Card corners per look: Bloom soft, Graphite crisp, Glass rounder, Hive in between. */
-@Composable
-internal fun cardRadius(): Dp = when {
-    LocalGraphiteTheme.current -> 4.dp
-    LocalGlassTheme.current -> 24.dp
-    LocalHiveTheme.current -> 18.dp
-    else -> 20.dp
-}
-
 /** Marks a row that leads with an icon, so the line above it starts past the icon. */
 internal const val LEAD_INSET = "settings-lead-inset"
 
@@ -192,23 +185,13 @@ private class CardLines {
     val lead = ArrayList<Boolean>()
 }
 
-/** A group's name above its card: a heading for TalkBack. Graphite: mono, uppercase. */
+/** A group's name above its card: a heading for TalkBack. Graphite: mono, a short one in capitals. */
 @Composable
 internal fun GroupLabel(text: String, modifier: Modifier = Modifier, top: Dp = 22.dp) {
     val graphite = LocalGraphiteTheme.current
-    val style = if (graphite) {
-        MaterialTheme.typography.labelSmall.copy(
-            fontFamily = LocalAppFonts.current.mono,
-            fontWeight = FontWeight.Normal,
-            fontSize = 11.sp,
-            letterSpacing = 1.3.sp,
-        )
-    } else {
-        MaterialTheme.typography.labelLarge
-    }
     Text(
-        if (graphite) text.uppercase() else text,
-        style = style,
+        labelText(text),
+        style = labelStyle(text, MaterialTheme.typography.labelLarge),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .padding(start = if (graphite) 4.dp else 20.dp, top = top, bottom = 8.dp, end = 16.dp)
@@ -286,10 +269,9 @@ internal fun SettingsCardColumn(content: @Composable SettingsCardScope.() -> Uni
     }
 }
 
-/** A row's title and hint, with its value beside it or (large text) under it. */
+/** A row's title and hint, and its [value] under them when it doesn't go beside ([ValueRow]). */
 @Composable
 private fun RowText(title: String, hint: String?, value: String?, dim: Boolean, hintColor: Color? = null, hintIcon: Boolean = false, modifier: Modifier) {
-    val large = largeText()
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
         Text(
@@ -314,7 +296,7 @@ private fun RowText(title: String, hint: String?, value: String?, dim: Boolean, 
                 )
             }
         }
-        if (large && !value.isNullOrEmpty()) {
+        if (!value.isNullOrEmpty()) {
             Text(
                 value,
                 style = MaterialTheme.typography.bodyMedium,
@@ -336,9 +318,39 @@ private fun LeadIcon(@DrawableRes icon: Int?) {
     )
 }
 
+/** The most of a row's width its title and value may take side by side. */
+private const val BESIDE_SHARE = 0.6f
+
+/** A value this short always fits beside its title. */
+private const val SHORT_VALUE = 12
+
+/**
+ * Lays a row out with [content], telling it whether the value goes under the title: with
+ * large text, or when the two together would leave the hint a thin column.
+ */
+@Composable
+private fun ValueRow(title: String, value: String?, modifier: Modifier, content: @Composable (under: Boolean) -> Unit) {
+    if (value == null || value.length <= SHORT_VALUE || largeText()) {
+        Box(modifier) { content(largeText()) }
+        return
+    }
+    val measurer = rememberTextMeasurer()
+    val titleStyle = MaterialTheme.typography.bodyLarge
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        val under = remember(title, value, room, titleStyle, valueStyle) {
+            val both = measurer.measure(title, titleStyle, maxLines = 1).size.width +
+                measurer.measure(value, valueStyle, maxLines = 1).size.width
+            both > room * BESIDE_SHARE
+        }
+        content(under)
+    }
+}
+
 @Composable
 private fun RowValue(value: String?) {
-    if (value.isNullOrEmpty() || largeText()) return
+    if (value.isNullOrEmpty()) return
     Text(
         value,
         style = MaterialTheme.typography.bodyMedium,
@@ -441,10 +453,6 @@ internal fun NeedsLine(needs: Needs, modifier: Modifier = Modifier) {
     }
 }
 
-/** Graphite's warning ink on paper and on slate (themes.graphite in docs/design/tokens.json). */
-private val GRAPHITE_PAPER_WARNING = Color(0xFF705516)
-private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
-
 /**
  * The look's warning colour from the design tokens (amber, never green or a glow). The
  * glyph and the words carry the meaning; the colour only adds to it.
@@ -453,7 +461,7 @@ private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
 internal fun warnColor(): Color {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     return when {
-        LocalGraphiteTheme.current -> if (dark) GRAPHITE_SLATE_WARNING else GRAPHITE_PAPER_WARNING
+        LocalGraphiteTheme.current -> if (dark) Tokens.graphiteSlateWarning else Tokens.graphitePaperWarning
         LocalHiveTheme.current -> if (dark) Tokens.hiveCombWarning else Tokens.hiveWaxWarning
         else -> if (dark) Tokens.warningDark else Tokens.warningLight
     }
@@ -467,43 +475,36 @@ internal fun SettingsCardScope.NavRow(
     hint: String? = null,
     value: String? = null,
     @DrawableRes icon: Int? = null,
-    warn: Boolean = false,
-    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val graphite = LocalGraphiteTheme.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ValueRow(
+        title = title,
+        value = value,
         modifier = Modifier
             .fillMaxWidth()
             .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
-            .then(
-                if (selected) {
-                    Modifier.drawBehind {
-                        drawRect(if (graphite) scheme.surfaceContainerHighest else scheme.secondaryContainer)
-                        if (graphite) drawStartBar(scheme.primary)
-                    }
-                } else {
-                    Modifier
-                },
-            )
             .settingsRow(key)
-            .heightIn(min = ROW_MIN_HEIGHT)
             .semantics { if (value != null) stateDescription = value }
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        LeadIcon(icon)
-        RowText(title, hint, value, dim = false, hintColor = if (warn) warnColor() else null, hintIcon = warn, modifier = Modifier.weight(1f))
-        RowValue(value)
-        Icon(
-            painterResource(NectarIcons.Pref.Chevron),
-            contentDescription = null,
-            tint = scheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
+            .clickable(role = Role.Button, onClick = onClick),
+    ) { under ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = ROW_MIN_HEIGHT)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            LeadIcon(icon)
+            RowText(title, hint, value.takeIf { under }, dim = false, modifier = Modifier.weight(1f))
+            if (!under) RowValue(value)
+            Icon(
+                painterResource(NectarIcons.Pref.Chevron),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -524,25 +525,32 @@ internal fun SettingsCardScope.PickRow(
             .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
             .settingsRow(key),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ValueRow(
+            title = title,
+            value = value,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
                 .semantics { stateDescription = value }
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            LeadIcon(icon)
-            RowText(title, hint, value, dim = false, modifier = Modifier.weight(1f))
-            RowValue(value)
-            Icon(
-                painterResource(NectarIcons.Pref.Expand),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+                .clickable(role = Role.Button, onClick = onClick),
+        ) { under ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ROW_MIN_HEIGHT)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                LeadIcon(icon)
+                RowText(title, hint, value.takeIf { under }, dim = false, modifier = Modifier.weight(1f))
+                if (!under) RowValue(value)
+                Icon(
+                    painterResource(NectarIcons.Pref.Expand),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         if (action != null) {
             Row(Modifier.fillMaxWidth().padding(start = if (icon != null) 48.dp else 8.dp, bottom = 6.dp)) {
@@ -613,7 +621,7 @@ internal fun SettingsCardScope.PermissionRow(
 internal fun ButtonLook(label: String, filled: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val graphite = LocalGraphiteTheme.current
-    val shape = RoundedCornerShape(if (graphite) 3.dp else 20.dp)
+    val shape = buttonShape()
     val tonal = filled && !graphite
     Box(
         contentAlignment = Alignment.Center,
@@ -652,6 +660,8 @@ internal fun SettingsCardScope.ActionRow(
 ) {
     val large = largeText()
     val scheme = MaterialTheme.colorScheme
+    // A drawn button ends where the other rows' do; a text one's words do.
+    val end = if (outlined) 16.dp else 4.dp
     val content: @Composable () -> Unit = {
         if (button != null) {
             val colors = if (danger) {
@@ -660,7 +670,7 @@ internal fun SettingsCardScope.ActionRow(
                 androidx.compose.material3.ButtonDefaults.textButtonColors()
             }
             if (outlined) {
-                androidx.compose.material3.OutlinedButton(onClick = onClick) { Text(button) }
+                app.nectarlink.android.ui.kit.OutlinedButton(onClick = onClick) { Text(button) }
             } else {
                 TextButton(onClick = onClick, colors = colors) { Text(button) }
             }
@@ -673,7 +683,7 @@ internal fun SettingsCardScope.ActionRow(
                 .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
                 .settingsRow(key)
                 .heightIn(min = ROW_MIN_HEIGHT)
-                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+                .padding(start = 16.dp, end = end, top = 12.dp, bottom = 4.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LeadIcon(icon)
@@ -690,7 +700,7 @@ internal fun SettingsCardScope.ActionRow(
                 .then(if (icon != null) Modifier.layoutId(LEAD_INSET) else Modifier)
                 .settingsRow(key)
                 .heightIn(min = ROW_MIN_HEIGHT)
-                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = end, top = 8.dp, bottom = 8.dp),
         ) {
             LeadIcon(icon)
             RowText(title, hint, null, dim = false, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
@@ -923,7 +933,6 @@ internal fun ChoiceSheet(
     selected: String?,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
-    footer: (@Composable () -> Unit)? = null,
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -949,7 +958,6 @@ internal fun ChoiceSheet(
                     RadioOption(label, value == selected, onSelect = { onSelect(value) })
                 }
             }
-            footer?.invoke()
         }
     }
 }

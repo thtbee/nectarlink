@@ -22,6 +22,16 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   ink-black controls, hairline rules, faint drafting grid and paper grain, monospace uppercase
   annotations, crop marks, Instrument Serif display type and a rare handwritten margin note.
   Monochrome by design (Material You off). Variants: Paper and Slate.
+- On the phone Bloom has been the default since 0.1.8. It was Graphite before, so an app that
+  was already in use, and whose look was never picked, keeps Graphite.
+- On the phone, Bloom's light surfaces are swapped (2026-12-22): the page is `surfaceContainer`,
+  cards are `surface` and tiles on them `secondaryContainer`, so each stands out from what it lies
+  on. The main PC card on Home stays `primaryContainer`. In dark, cards are the lighter
+  `surfaceContainer` on `surface`.
+- Something that can't be used now is an `outlineVariant` line without a fill, never a stronger
+  shape than what works.
+- Graphite's capitals are for labels of one or two words. A longer label is mono in sentence case,
+  and names people chose are never changed.
 - Directions **A (Honey Glass)** and **B (Graphite Pro)** were rejected.
 
 ## Principles

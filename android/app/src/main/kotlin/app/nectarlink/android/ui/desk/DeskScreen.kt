@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +89,7 @@ fun DeskScreen(
         val look = DeskLook(
             graphite = appearance.theme == "graphite",
             fonts = LocalAppFonts.current,
-            warning = if (appearance.theme == "graphite") GRAPHITE_SLATE_WARNING else Tokens.warningDark,
+            warning = if (appearance.theme == "graphite") Tokens.graphiteSlateWarning else Tokens.warningDark,
         )
         CompositionLocalProvider(LocalDeskLook provides look) {
             DeskContent(
@@ -111,9 +110,6 @@ fun DeskScreen(
         }
     }
 }
-
-/** Graphite Slate's warning (docs/design/tokens.json, themes.graphite.slate.warning). */
-private val GRAPHITE_SLATE_WARNING = Color(0xFFE2C47A)
 
 /** What the Desk clock's pieces share of the theme: Graphite draws labels in Space Mono capitals. */
 @Immutable

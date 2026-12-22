@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <!-- Bloom honey (docs/design/tokens.json). -->
-    <color name="surface">#FFF8F3</color>
+    <!-- Bloom honey's page: its surfaceContainer (docs/design/tokens.json, ui/theme/Theme.kt). -->
+    <color name="surface">#F5ECE4</color>
 </resources>
