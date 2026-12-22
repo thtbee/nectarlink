@@ -817,7 +817,7 @@ Item {
         anchors.left: albumPane.right
         anchors.right: parent.right
         height: parent.height
-        readonly property bool compactBar: width < 540
+        readonly property bool compactBar: width < 540 * Theme.textScale
 
         // Top toolbar: album info OR multi-select actions.
         Item {
@@ -840,7 +840,10 @@ Item {
                 clip: true
 
                 Txt {
+                    id: albumTitle
+                    objectName: "albumTitle"
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, normalLeftRow.width)
                     role: "title"
                     size: 16
                     elide: Text.ElideRight
@@ -848,7 +851,9 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    // Whole or not at all: the album list has the count too.
                     visible: Photos.photoCount > 0
+                             && albumTitle.implicitWidth + normalLeftRow.spacing + implicitWidth <= normalLeftRow.width
                     role: "caption"
                     muted: true
                     text: Photos.more
@@ -863,6 +868,7 @@ Item {
                 anchors.rightMargin: 16
                 page: page
                 gridPane: gridPane
+                titleWidth: albumTitle.implicitWidth
                 defaultFolderPicker: defaultFolderPicker
             }
 
