@@ -221,6 +221,7 @@ Sheet {
                                     : serverRow.server.url
                             }
                             Row {
+                                anchors.left: parent.left
                                 spacing: 5
                                 StatusDot {
                                     anchors.verticalCenter: parent.verticalCenter

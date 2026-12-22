@@ -55,6 +55,7 @@ HomeCardFrame {
 
         LockChip {
             id: typeLock
+            anchors.left: parent.left
             visible: !typeOnPhoneCard.inputReady && label.length > 0
                      && (home.online || typeOnPhoneCard.remoteInputFeature.action !== "updateApp")
             feature: typeOnPhoneCard.remoteInputFeature

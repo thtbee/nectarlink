@@ -18,7 +18,7 @@ Card {
             Column {
                 width: parent.width - headerActions.width - 12
                 spacing: 4
-                Txt { text: qsTranslate("DeckPage", "Control Deck"); role: "title" }
+                Txt { width: parent.width; text: qsTranslate("DeckPage", "Control Deck"); role: "title" }
                 Txt {
                     width: parent.width
                     wrapMode: Text.WordWrap
