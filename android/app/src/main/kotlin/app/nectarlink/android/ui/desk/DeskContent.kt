@@ -93,6 +93,7 @@ import app.nectarlink.android.core.Device
 import app.nectarlink.android.notifications.BatteryLimits
 import app.nectarlink.android.notifications.PhoneBatteryAlerts
 import app.nectarlink.android.ui.deck.DeckScreen
+import app.nectarlink.android.ui.rememberControlsTimeout
 import app.nectarlink.android.ui.remote.RemoteMode
 import app.nectarlink.android.ui.remote.RemoteScreen
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -257,9 +258,11 @@ internal fun DeskContent(
     }
 
     // The tray slips away 6 s after the last touch, never while the volume or Lock PC is held.
-    LaunchedEffect(awake, lastTouch, holding, customizing, pointerDown) {
+    val hideAfter = rememberControlsTimeout(DeskTray.HIDE_AFTER_MS)
+    LaunchedEffect(awake, lastTouch, holding, customizing, pointerDown, hideAfter) {
         if (!awake || customizing || pointerDown) return@LaunchedEffect
-        val wait = DeskTray.remaining(System.currentTimeMillis(), lastTouch, holding) ?: return@LaunchedEffect
+        val wait = DeskTray.remaining(System.currentTimeMillis(), lastTouch, holding, hideAfter)
+            ?: return@LaunchedEffect
         delay(wait)
         awake = false
     }

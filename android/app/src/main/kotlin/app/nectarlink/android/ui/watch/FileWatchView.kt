@@ -44,6 +44,10 @@ class LocalPlayback {
     var playing by mutableStateOf(false)
         internal set
 
+    /** Whether the video is upright; null until it's known. */
+    var portrait by mutableStateOf<Boolean?>(null)
+        internal set
+
     internal var player: MediaPlayer? = null
 
     /** Where to go on from when the picture comes back (after the app was in the background). */
@@ -214,7 +218,10 @@ fun FileWatchView(
         )
         player.setSurface(target)
         player.setOnVideoSizeChangedListener { _, width, height ->
-            if (!session.detached && width > 0 && height > 0) videoSize = IntSize(width, height)
+            if (!session.detached && width > 0 && height > 0) {
+                videoSize = IntSize(width, height)
+                playback.portrait = height > width
+            }
         }
         player.setOnErrorListener { _, what, extra ->
             if (session.detached) return@setOnErrorListener true
