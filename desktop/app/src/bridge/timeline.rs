@@ -789,7 +789,7 @@ fn describe_entry(
                 parts.push(format_bytes(entry.size_bytes));
             }
             if !entry.detail.is_empty() {
-                parts.push(entry.detail.clone());
+                parts.push(file_detail(&entry.detail));
             }
             let is_image_ext = exists
                 && Path::new(&primary_path).extension().and_then(|e| e.to_str()).is_some_and(|e| {
@@ -979,6 +979,33 @@ fn note_full_text(entry: &TimelineEntry) -> String {
         Some((end, _)) => format!("{}…", &text[..end]),
         None => text.to_owned(),
     }
+}
+
+/// What the core noted about a file, in this PC's language.
+fn file_detail(detail: &str) -> String {
+    use nectarlink_core::{FileDetail, FileDetailKind};
+    let Some(d) = FileDetail::parse(detail) else { return detail.to_owned() };
+    let mut parts = Vec::new();
+    match d.what {
+        FileDetailKind::Folder => parts.push(tr!("Timeline", "Folder")),
+        FileDetailKind::Recording => parts.push(tr!("Timeline", "Voice recording")),
+        FileDetailKind::Document => parts.push(tr!("Timeline", "Document")),
+        FileDetailKind::Files => {}
+    }
+    match (d.what, d.partly_of) {
+        (_, Some(all)) => parts.push(tr!("Timeline", "Only %1 of %2 files", d.count, all)),
+        (FileDetailKind::Recording, None) if d.count > 0 => {
+            parts.push(tr!("Timeline", "Markers: %1", d.count));
+        }
+        (FileDetailKind::Files | FileDetailKind::Folder, None) => {
+            parts.push(tr!("Timeline", "Files: %1", d.count));
+        }
+        _ => {}
+    }
+    if d.localsend {
+        parts.push("LocalSend".to_owned());
+    }
+    parts.join(" · ")
 }
 
 #[cfg(test)]

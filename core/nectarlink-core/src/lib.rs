@@ -261,9 +261,9 @@ pub use store::{
     QueuedFileSpec, chat_thread_id, file_mtime_ms,
 };
 pub use timeline::{
-    DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT,
-    MAX_TIMELINE_PAGE_LIMIT, SessionKind, TimelineEntry, TimelineKind, TimelinePage, TimelineQuery,
-    TimelineRetention, format_clip_display,
+    DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT, FileDetail,
+    FileDetailKind, MAX_TIMELINE_PAGE_LIMIT, SessionKind, TimelineEntry, TimelineKind, TimelinePage,
+    TimelineQuery, TimelineRetention, format_clip_display,
 };
 pub use traffic::KindTraffic as LinkTraffic;
 pub use transfer::{

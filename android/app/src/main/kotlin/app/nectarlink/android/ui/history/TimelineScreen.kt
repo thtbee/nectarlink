@@ -58,6 +58,7 @@ import app.nectarlink.android.ui.home.isPictureClip
 import app.nectarlink.android.ui.home.isSecretEntry
 import app.nectarlink.android.ui.home.openTimelineTarget
 import app.nectarlink.android.ui.home.timelineDayLabels
+import app.nectarlink.android.ui.home.timelineFileNote
 import app.nectarlink.android.ui.home.timelineIcon
 import app.nectarlink.android.ui.home.timelineTitle
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -452,6 +453,7 @@ private fun TimelineRow(
             DateUtils.formatDateTime(context, entry.timestamp * 1000L, DateUtils.FORMAT_SHOW_TIME),
             entry.sizeBytes.toLong().takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
             entry.durationSecs.toLong().takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it) },
+            timelineFileNote(entry),
             if (concealed) stringResource(R.string.clip_hidden_hint) else null,
         ).joinToString(" · "),
         titleLines = if (entry.kind == TimelineKind.CLIP || entry.kind == TimelineKind.MESSAGE) 3 else 1,

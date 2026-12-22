@@ -212,7 +212,9 @@ pub(crate) async fn send(
         );
     }
     let env = Envelope::new(types::SMS_SEND, &send)?;
-    session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    // As long as a delete gets: a phone that took longer (a picture message, a sleeping
+    // radio) still sent it, and the user, told it failed, sent it again.
+    session.request(env, CHANGE_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 

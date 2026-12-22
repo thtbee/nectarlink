@@ -192,7 +192,7 @@ fn is_valid_url_host(host: &str) -> bool {
     if host.is_empty() || host.len() > 253 {
         return false;
     }
-    if host.eq_ignore_ascii_case("localhost") {
+    if host.eq_ignore_ascii_case("localhost") || host.parse::<std::net::Ipv6Addr>().is_ok() {
         return true;
     }
     if host.starts_with('.') || host.ends_with('.') || !host.contains('.') {

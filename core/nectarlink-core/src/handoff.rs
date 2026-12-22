@@ -387,7 +387,7 @@ fn classify_link_token(url: &str) -> Option<HandoffLink> {
 
 /// The host of a link, without any `user:password@` in front of it: in
 /// `https://maps.google.com@example.com/` the host is `example.com`.
-fn link_host(url: &str) -> &str {
+pub(crate) fn link_host(url: &str) -> &str {
     let authority = url.split("://").nth(1).unwrap_or(url).split(['/', '?', '#']).next().unwrap_or("");
     authority.rsplit('@').next().unwrap_or(authority)
 }

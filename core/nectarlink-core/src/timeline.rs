@@ -190,13 +190,8 @@ pub fn format_clip_display(raw_text: &str) -> (String, Option<String>) {
             let (title, raw) = crate::handoff::timeline_link_title_and_detail(unquoted, None);
             return (title, Some(raw));
         }
-        let host = unquoted
-            .split("://")
-            .nth(1)
-            .unwrap_or(unquoted)
-            .split(['/', '?', '#'])
-            .next()
-            .unwrap_or(unquoted);
+        // Without a `user@` before it, which could pass for the site.
+        let host = crate::handoff::link_host(unquoted);
         let clean_host = host.strip_prefix("www.").unwrap_or(host);
         if !clean_host.is_empty() {
             return (format!("Link · {clean_host}"), Some(unquoted.to_owned()));
@@ -255,6 +250,58 @@ pub enum SessionKind {
     Webcam,
     /// A phone's microphone used on this device.
     Microphone,
+}
+
+/// What the `detail` of a sent or received file's entry says, for an app to say it in its
+/// own words: the detail itself is English.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FileDetail {
+    pub what: FileDetailKind,
+    /// How many files, or for a recording how many markers.
+    pub count: u32,
+    /// With only some of the files there: how many it was to be.
+    pub partly_of: Option<u32>,
+    /// It went over LocalSend.
+    pub localsend: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileDetailKind {
+    #[default]
+    Files,
+    Folder,
+    Recording,
+    /// Opened on arrival.
+    Document,
+}
+
+impl FileDetail {
+    /// Reads a detail the core wrote, now or in an earlier version; `None` for any other.
+    #[must_use]
+    pub fn parse(detail: &str) -> Option<Self> {
+        let (text, localsend) =
+            detail.strip_suffix(" (LocalSend)").map_or((detail, false), |text| (text, true));
+        let counted = |text: &str, one: &str, many: &str| -> Option<u32> {
+            if text == one { Some(1) } else { text.strip_suffix(many)?.parse().ok() }
+        };
+        let (what, count, partly_of) = if let Some(rest) =
+            text.strip_prefix("Partly received · ").or_else(|| text.strip_prefix("Partly sent · "))
+        {
+            let (done, all) = rest.strip_suffix(" files")?.split_once(" of ")?;
+            (FileDetailKind::Files, done.parse().ok()?, Some(all.parse().ok()?))
+        } else if let Some(rest) = text.strip_prefix("Folder · ") {
+            (FileDetailKind::Folder, counted(rest, "1 file", " files")?, None)
+        } else if text == "Voice recording" {
+            (FileDetailKind::Recording, 0, None)
+        } else if let Some(rest) = text.strip_prefix("Voice recording · ") {
+            (FileDetailKind::Recording, counted(rest, "1 marker", " markers")?, None)
+        } else if text == "Handoff document" {
+            (FileDetailKind::Document, 1, None)
+        } else {
+            (FileDetailKind::Files, counted(text, "File", " files")?, None)
+        };
+        Some(Self { what, count, partly_of, localsend })
+    }
 }
 
 /// The title the core gives an app window's session entry.
@@ -318,6 +365,29 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_files_detail_reads_back_as_what_it_says() {
+        use FileDetailKind::*;
+        let read =
+            |detail: &str| FileDetail::parse(detail).map(|d| (d.what, d.count, d.partly_of, d.localsend));
+        assert_eq!(read("File"), Some((Files, 1, None, false)));
+        assert_eq!(read("12 files (LocalSend)"), Some((Files, 12, None, true)));
+        assert_eq!(read("Folder · 1 file"), Some((Folder, 1, None, false)));
+        assert_eq!(read("Folder · 7 files (LocalSend)"), Some((Folder, 7, None, true)));
+        assert_eq!(read("Voice recording"), Some((Recording, 0, None, false)));
+        assert_eq!(read("Voice recording · 2 markers"), Some((Recording, 2, None, false)));
+        assert_eq!(read("Partly received · 3 of 8 files (LocalSend)"), Some((Files, 3, Some(8), true)));
+        assert_eq!(read("Handoff document"), Some((Document, 1, None, false)));
+        assert_eq!(read("image/png"), None);
+        assert_eq!(read(""), None);
+    }
+
+    #[test]
+    fn a_link_shows_its_real_site() {
+        let (title, _) = format_clip_display("https://maps.google.com@other.example/x");
+        assert_eq!(title, "Link · other.example");
+    }
 
     #[test]
     fn formats_quoted_paths_urls_and_text_for_timeline() {
