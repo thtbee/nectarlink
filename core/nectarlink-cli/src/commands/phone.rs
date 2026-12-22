@@ -37,7 +37,7 @@ pub(crate) async fn set_quick_setting(node: &Node, device: &str, toggle_id: &str
     node.set_phone_toggle(id, toggle_id.to_owned(), parsed)
         .await
         .with_context(|| format!("couldn't set {toggle_id}"))?;
-    println!("{toggle_id} set to {value}.");
+    say!("{toggle_id} set to {value}.");
     Ok(())
 }
 
@@ -93,7 +93,7 @@ pub(crate) async fn deck_press(node: &Node, device: &str, tile: &str) -> Result<
     node.deck_press(id, tile.to_owned())
         .await
         .with_context(|| format!("the PC refused deck tile {tile:?}"))?;
-    println!("Pressed {tile}.");
+    say!("Pressed {tile}.");
     Ok(())
 }
 
@@ -104,7 +104,7 @@ pub(crate) async fn deck_volume(node: &Node, device: &str, level: u8) -> Result<
     node.set_pc_audio(id, Some(level), None)
         .await
         .with_context(|| format!("couldn't set PC volume to {level}%"))?;
-    println!("PC volume set to {level}%.");
+    say!("PC volume set to {level}%.");
     Ok(())
 }
 
@@ -114,7 +114,7 @@ pub(crate) async fn deck_mute(node: &Node, device: &str, state: &OnOff) -> Resul
     let id = resolve(node, device)?;
     wait_until_online(node, id).await?;
     node.set_pc_audio(id, None, Some(muted)).await.context("couldn't set PC mute")?;
-    println!("PC speakers {}.", if muted { "muted" } else { "unmuted" });
+    say!("PC speakers {}.", if muted { "muted" } else { "unmuted" });
     Ok(())
 }
 
@@ -236,7 +236,7 @@ pub(crate) async fn demo(
         *CALL.lock().unwrap() = Some(call.clone());
         node.call_changed(call).await.context("can't tell PCs")?;
     }
-    println!("Showing sample content to paired PCs.");
+    say!("Showing sample content to paired PCs.");
     play(node, "Golden Hour Drive", "Lumen Coast", "Music", 215, art.as_deref()).await?;
     Ok(())
 }

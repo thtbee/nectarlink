@@ -5,32 +5,32 @@ use crate::*;
 
 /// `nectarlink id`: prints this device's ID and addresses.
 pub(crate) async fn id(node: &Node) -> Result<()> {
-    println!("Device ID: {}", node.device_id());
+    say!("Device ID: {}", node.device_id());
     for addr in node.direct_addrs().await {
-        println!("Address:   {addr}");
+        say!("Address:   {addr}");
     }
     Ok(())
 }
 
 /// `nectarlink join`: pairs with a device by its pairing link.
 pub(crate) async fn join(node: &Node, link: &str) -> Result<()> {
-    println!("Pairing…");
+    say!("Pairing…");
     node.pairing_join(link).await.context("pairing failed")?;
-    println!("✓ Paired.");
+    say!("✓ Paired.");
     Ok(())
 }
 
 /// `nectarlink nearby`: lists the devices on this network.
 pub(crate) async fn look_nearby(node: &Node, wait: u64) -> Result<()> {
-    println!("Looking for devices on this network for {wait}s…");
+    say!("Looking for devices on this network for {wait}s…");
     node.set_discovery_fast(true);
     tokio::time::sleep(Duration::from_secs(wait)).await;
     let found = node.discovered_devices();
     if found.is_empty() {
-        println!("No devices found. Make sure the other device is showing its pairing screen.");
+        say!("No devices found. Make sure the other device is showing its pairing screen.");
     }
     for d in found {
-        println!("{}  {}", d.id, d.name.as_deref().unwrap_or("(unnamed)"));
+        say!("{}  {}", d.id, d.name.as_deref().unwrap_or("(unnamed)"));
     }
     Ok(())
 }
@@ -41,15 +41,20 @@ pub(crate) async fn list(node: &Node, wait: u64) -> Result<()> {
     let devices = node.paired_devices()?;
     let localsend = node.localsend_peers();
     if devices.is_empty() && localsend.is_empty() {
-        println!("No paired devices. Run `nectarlink pair` to pair one.");
+        say!("No paired devices. Run `nectarlink pair` to pair one.");
     }
     for d in devices {
         print_device(&d);
     }
     for p in localsend {
-        println!(
+        say!(
             "{:<24} {:<10} LocalSend ({}://{}:{})  {}",
-            p.alias, p.device_type, p.protocol, p.ip, p.port, p.id
+            p.alias,
+            p.device_type,
+            p.protocol,
+            p.ip,
+            p.port,
+            p.id
         );
     }
     Ok(())
@@ -60,7 +65,7 @@ pub(crate) async fn ring(node: &Node, device: &str, off: bool) -> Result<()> {
     let id = resolve(node, device)?;
     wait_until_online(node, id).await?;
     node.ring(id, !off).await.context("ring failed")?;
-    println!("{}", if off { "Stopped ringing." } else { "Ringing…" });
+    say!("{}", if off { "Stopped ringing." } else { "Ringing…" });
     Ok(())
 }
 
@@ -69,7 +74,7 @@ pub(crate) async fn connect(node: &Node, device: &str, addrs: &[SocketAddr]) -> 
     let id = resolve(node, device)?;
     node.add_known_addrs(id, addrs);
     wait_until_online(node, id).await?;
-    println!("✓ Connected.");
+    say!("✓ Connected.");
     Ok(())
 }
 
@@ -77,7 +82,7 @@ pub(crate) async fn connect(node: &Node, device: &str, addrs: &[SocketAddr]) -> 
 pub(crate) async fn unpair(node: &Node, device: &str) -> Result<()> {
     let id = resolve(node, device)?;
     node.unpair(id).await?;
-    println!("✓ Unpaired.");
+    say!("✓ Unpaired.");
     Ok(())
 }
 
@@ -85,7 +90,7 @@ pub(crate) async fn unpair(node: &Node, device: &str) -> Result<()> {
 pub(crate) async fn list_toggles(node: &Node, device: &str) -> Result<()> {
     let id = resolve(node, device)?;
     for (name, on) in node.device_toggles(id)? {
-        println!("{name:<16} {}", if on { "on" } else { "off" });
+        say!("{name:<16} {}", if on { "on" } else { "off" });
     }
     Ok(())
 }
@@ -101,7 +106,7 @@ pub(crate) async fn set_toggle(node: &Node, device: &str, name: &str, state: &Op
         None => !current,
     };
     node.set_device_toggle(id, name, on)?;
-    println!("{name} is now {}", if on { "on" } else { "off" });
+    say!("{name} is now {}", if on { "on" } else { "off" });
     Ok(())
 }
 
@@ -116,7 +121,7 @@ pub(crate) async fn power(node: &Node, device: &str, action: &PowerArg) -> Resul
         PowerArg::Shutdown => PowerAction::Shutdown,
     };
     node.pc_power(id, action).await.context("the PC didn't do it")?;
-    println!("Done.");
+    say!("Done.");
     Ok(())
 }
 
@@ -145,7 +150,7 @@ pub(crate) async fn wake(node: &Node, device: &str) -> Result<()> {
     } else {
         format!("{}, 255.255.255.255", info.broadcasts.join(", "))
     };
-    println!(
+    say!(
         "Sent Wake-on-LAN magic packets for {} ({} adapter{} -> {}).",
         device,
         info.macs.len(),
@@ -166,6 +171,6 @@ pub(crate) async fn open(node: &Node, device: &str, url: &str, at_seconds: &Opti
         None => resolved,
     };
     node.open_link(id, final_url).await.context("the link didn't open")?;
-    println!("Opened.");
+    say!("Opened.");
     Ok(())
 }

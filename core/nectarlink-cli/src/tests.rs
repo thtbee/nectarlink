@@ -32,6 +32,32 @@ fn the_daemon_takes_the_commands_it_can_run() {
 }
 
 #[test]
+fn options_a_daemon_ignores_are_named() {
+    let ignored = |args: &[&str]| {
+        ignored_by_daemon(&Cli::try_parse_from([&["nectarlink"][..], args, &["devices"]].concat()).unwrap())
+    };
+    assert!(ignored(&[]).is_empty());
+    assert_eq!(ignored(&["--port", "4000", "--away"]), ["--port", "--away"]);
+}
+
+#[test]
+fn other_peoples_text_cant_steer_the_terminal() {
+    assert_eq!(
+        shown("hi \u{1b}]52;c;aGk=\u{7}\u{9b}2J\r there"),
+        "hi \u{FFFD}]52;c;aGk=\u{FFFD}\u{FFFD}2J\u{FFFD} there"
+    );
+    assert_eq!(shown("two\nlines\tand Zoë 👩\u{200D}👧"), "two\nlines\tand Zoë 👩\u{200D}👧");
+}
+
+#[tokio::test]
+async fn a_watched_command_keeps_its_exit_code_without_a_phone_to_tell() {
+    let command: &[&str] = if cfg!(windows) { &["cmd", "/C", "exit 3"] } else { &["sh", "-c", "exit 3"] };
+    let target: Vec<String> = command.iter().map(|part| (*part).to_owned()).collect();
+    let nobody = async { bail!("no paired phone") };
+    assert_eq!(run_command("build", &target, None, nobody).await.unwrap(), 3);
+}
+
+#[test]
 fn parses_live_notification_flags() {
     assert_eq!(parse_progress("42/100").unwrap(), (42, 100));
     assert_eq!(parse_progress("150/100").unwrap(), (100, 100));

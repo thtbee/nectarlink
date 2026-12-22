@@ -12,6 +12,17 @@ pub(crate) use parsers::*;
 pub(crate) use recording::*;
 pub(crate) use watch::*;
 
+/// This command was started with `--localsend`: files from LocalSend devices
+/// nearby are accepted while it runs. Sending to one by its address uses
+/// LocalSend too, and doesn't open this door.
+pub(crate) static ACCEPT_LOCALSEND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `text` as it may go to the terminal: without control characters other than
+/// new lines and tabs, which are what escape sequences start with.
+pub(crate) fn shown(text: &str) -> String {
+    text.chars().map(|c| if c.is_control() && c != '\n' && c != '\t' { '\u{FFFD}' } else { c }).collect()
+}
+
 /// A temporary name of our own: a new file or folder never takes over
 /// something already there (such as a link someone else planted).
 fn temp_name(prefix: &str, n: u32) -> String {
@@ -64,16 +75,16 @@ pub(crate) async fn pair(node: &Node) -> Result<()> {
     let link = node.pairing_start_qr().await?;
     let uri = link.to_uri();
     print_qr(&uri);
-    println!("\nScan this code in the NectarLink app, or run on another machine:");
-    println!("  nectarlink join \"{uri}\"\n");
-    println!("Waiting for a device (pairing mode ends in 5 minutes)…");
+    say!("\nScan this code in the NectarLink app, or run on another machine:");
+    say!("  nectarlink join \"{uri}\"\n");
+    say!("Waiting for a device (pairing mode ends in 5 minutes)…");
     loop {
         match events.recv().await {
             Ok(NodeEvent::Pairing(PairingEvent::Paired(d))) => {
                 // Let the pairing close frame flush and the first session
                 // connect so both sides record addresses and capabilities.
                 let _ = tokio::time::timeout(Duration::from_secs(3), wait_until_online(node, d.id)).await;
-                println!("✓ Paired with {}.", d.info.name);
+                say!("✓ Paired with {}.", d.info.name);
                 return Ok(());
             }
             Ok(NodeEvent::Pairing(PairingEvent::SasCode { peer, code, .. })) => {
@@ -106,7 +117,7 @@ pub(crate) async fn nearby(node: &Node, peer: DeviceId) -> Result<()> {
         tokio::select! {
             result = &mut task => {
                 result.context("pairing task failed")?.context("pairing failed")?;
-                println!("✓ Paired.");
+                say!("✓ Paired.");
                 return Ok(());
             }
             event = events.recv() => match event {
@@ -189,9 +200,9 @@ pub(crate) async fn send_recording(
     }
     res?;
     if marker_count > 0 {
-        println!("Sent voice recording with {marker_count} marker(s).");
+        say!("Sent voice recording with {marker_count} marker(s).");
     } else {
-        println!("Sent voice recording.");
+        say!("Sent voice recording.");
     }
     Ok(())
 }
@@ -204,7 +215,7 @@ async fn wait_for_outgoing_transfer(
         match events.recv().await {
             Ok(NodeEvent::Transfer(t)) if t.id == id => match t.state {
                 TransferState::Done { .. } => {
-                    println!("\rSent {} file(s), {} bytes.          ", t.files, t.total);
+                    say!("\rSent {} file(s), {} bytes.          ", t.files, t.total);
                     return Ok(());
                 }
                 TransferState::Failed(why) => bail!("transfer failed: {why:?}"),
@@ -236,8 +247,12 @@ pub(crate) fn clock(ms: u64) -> String {
 
 /// The first player a device reports (it reports them when connecting).
 pub(crate) async fn first_player(node: &Node, device: DeviceId) -> Result<String> {
+    if node.device_toggles(device)?.iter().any(|(name, on)| *name == "media" && !*on) {
+        bail!("media is off for this device; turn it on with: nectarlink toggle {} media on", device.short());
+    }
     let mut events = node.events();
-    // Ask again in case the report came before we listened.
+    // It's on: setting it again has the device report again, in case that came
+    // before we listened.
     node.set_device_toggle(device, "media", true)?;
     let wait = async {
         loop {
@@ -284,7 +299,7 @@ pub(crate) async fn play(
         art: art.clone(),
     };
     node.media_changed(vec![player(track, position, playing)]).await;
-    println!("Playing \"{title}\". Paired devices can control it; Ctrl+C to stop.");
+    say!("Playing \"{title}\". Paired devices can control it; Ctrl+C to stop.");
     loop {
         tokio::select! {
             _ = tokio::signal::ctrl_c() => {
@@ -346,7 +361,7 @@ pub(crate) async fn resolve_send_target(
         && let Ok(port) = port_str.parse::<u16>()
     {
         if !node.localsend_enabled() {
-            let _ = node.set_localsend_enabled(true);
+            node.use_localsend_for_now();
         }
         let peer = node
             .probe_localsend_peer(host, port)
@@ -356,7 +371,7 @@ pub(crate) async fn resolve_send_target(
     }
     if query.parse::<std::net::IpAddr>().is_ok() {
         if !node.localsend_enabled() {
-            let _ = node.set_localsend_enabled(true);
+            node.use_localsend_for_now();
         }
         let peer = node
             .probe_localsend_peer(query, default_port)
@@ -392,6 +407,7 @@ pub(crate) async fn wait_until_online(node: &Node, id: DeviceId) -> Result<()> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
     while !is_online(node) {
         match tokio::time::timeout_at(deadline, events.recv()).await {
+            Ok(Err(RecvError::Closed)) => bail!("node stopped"),
             Ok(_) => {}
             Err(_) => bail!("the device didn't come online within 20 seconds"),
         }

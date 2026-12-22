@@ -30,13 +30,13 @@ pub(crate) async fn storage(node: &Node, device: &str, at: &[SocketAddr], action
                 .await
                 .with_context(|| format!("failed to list {path:?}"))?;
             if entries.is_empty() {
-                println!("(empty)");
+                say!("(empty)");
             }
             for e in entries {
                 if e.is_dir {
-                    println!("dir        {:>10}  {}/", "-", e.name);
+                    say!("dir        {:>10}  {}/", "-", e.name);
                 } else {
-                    println!("file  {:>10} B  {}", e.size, e.name);
+                    say!("file  {:>10} B  {}", e.size, e.name);
                 }
             }
         }
@@ -51,40 +51,63 @@ pub(crate) async fn storage(node: &Node, device: &str, at: &[SocketAddr], action
                     PathBuf::from(file_name)
                 }
             };
-            let (_meta, bytes) = node
-                .storage_read(id, remote.clone(), *offset, *length)
-                .await
-                .with_context(|| format!("failed to read {remote:?}"))?;
-            std::fs::write(&out, &bytes).with_context(|| format!("failed to write {}", out.display()))?;
-            println!("Saved {} ({} bytes).", out.display(), bytes.len());
+            let size = download(node, id, remote, *offset, *length, &out).await?;
+            say!("Saved {} ({size} bytes).", out.display());
         }
         StorageArg::Put { local, remote } => {
             let done = node
                 .storage_write(id, remote.clone(), local)
                 .await
                 .with_context(|| format!("failed to upload {} -> {remote}", local.display()))?;
-            println!("Uploaded {remote} ({} bytes).", done.size);
+            say!("Uploaded {remote} ({} bytes).", done.size);
         }
         StorageArg::Mkdir { path } => {
             node.storage_mkdir(id, path.clone())
                 .await
                 .with_context(|| format!("failed to create folder {path:?}"))?;
-            println!("Created {path}/");
+            say!("Created {path}/");
         }
         StorageArg::Rm { path, unconfirmed } => {
             node.storage_delete(id, path.clone(), !*unconfirmed)
                 .await
                 .with_context(|| format!("failed to delete {path:?}"))?;
-            println!("Deleted {path}");
+            say!("Deleted {path}");
         }
         StorageArg::Mv { from, to } => {
             node.storage_rename(id, from.clone(), to.clone(), false)
                 .await
                 .with_context(|| format!("failed to rename {from:?} -> {to:?}"))?;
-            println!("Renamed {from} -> {to}");
+            say!("Renamed {from} -> {to}");
         }
     }
     Ok(())
+}
+
+/// Copies a phone's file (or a part of it) to `out` as it comes in, whatever
+/// its size. Returns how many bytes that was.
+async fn download(
+    node: &Node,
+    id: DeviceId,
+    remote: &str,
+    offset: u64,
+    length: Option<u64>,
+    out: &std::path::Path,
+) -> Result<u64> {
+    let failed = || format!("failed to read {remote:?}");
+    let (meta, mut recv) = node.storage_read_stream(id, remote, offset, length).await.with_context(failed)?;
+    let mut file = std::io::BufWriter::new(
+        std::fs::File::create(out).with_context(|| format!("failed to write {}", out.display()))?,
+    );
+    let mut size = 0u64;
+    while let Some(chunk) = recv.read_chunk(256 * 1024).await.with_context(failed)? {
+        size += chunk.len() as u64;
+        file.write_all(&chunk).with_context(|| format!("failed to write {}", out.display()))?;
+    }
+    file.flush().with_context(|| format!("failed to write {}", out.display()))?;
+    if size != meta.length {
+        bail!("{} of {} bytes of {remote:?} arrived", size, meta.length);
+    }
+    Ok(size)
 }
 
 #[cfg(test)]

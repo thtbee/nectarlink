@@ -39,11 +39,11 @@ pub(crate) struct TerminalPlatform;
 impl Platform for TerminalPlatform {
     fn mic_requested(&self, peer: &DeviceId) -> std::result::Result<(), String> {
         let asks = MIC_ASKS.get().ok_or("not lending the microphone (run `mic`)")?;
-        println!("{} asks for the microphone.", peer.short());
+        say!("{} asks for the microphone.", peer.short());
         asks.send(*peer).map_err(|e| e.to_string())
     }
     fn mic_stop_requested(&self, peer: &DeviceId) {
-        println!("{} stopped listening.", peer.short());
+        say!("{} stopped listening.", peer.short());
     }
     fn watch_offered(
         &self,
@@ -54,7 +54,7 @@ impl Platform for TerminalPlatform {
     ) -> std::result::Result<(), String> {
         let offers = WATCH_OFFERS.get().ok_or("not watching (run `watch`)")?;
         match file {
-            Some(f) => println!(
+            Some(f) => say!(
                 "{} offers {} ({} bytes, at {} ms) from {player}: {}",
                 from.short(),
                 f.name,
@@ -62,7 +62,7 @@ impl Platform for TerminalPlatform {
                 f.position,
                 title.unwrap_or("(untitled)")
             ),
-            None => println!("{} offers to stream {player}: {}", from.short(), title.unwrap_or("(untitled)")),
+            None => say!("{} offers to stream {player}: {}", from.short(), title.unwrap_or("(untitled)")),
         }
         offers
             .send((*from, player.to_owned(), title.map(str::to_owned), file.cloned()))
@@ -83,23 +83,20 @@ impl Platform for TerminalPlatform {
         let asks = SCREEN_ASKS.get().ok_or("not sharing a screen (run `screen`)")?;
         match &options.app {
             Some(app) if SAMPLE_APPS.iter().any(|(pkg, _)| pkg == app) => {
-                println!("A PC opened {app} in a window (session {}).", options.session);
+                say!("A PC opened {app} in a window (session {}).", options.session);
             }
             Some(_) => return Err("no such app".into()),
             None => {
                 if options.audio {
-                    println!("It wants the sound too.");
+                    say!("It wants the sound too.");
                 }
-                println!(
-                    "A PC asked for the screen ({}px, {} fps); sharing it.",
-                    options.max_size, options.fps
-                );
+                say!("A PC asked for the screen ({}px, {} fps); sharing it.", options.max_size, options.fps);
             }
         }
         asks.send((*peer, options.audio, options.session)).map_err(|e| e.to_string())
     }
     fn mirror_stop_requested(&self, _peer: &DeviceId, session: u32) {
-        println!("The PC stopped watching (session {session}).");
+        say!("The PC stopped watching (session {session}).");
         let mut sessions = SCREEN_SESSIONS.lock().unwrap();
         sessions.retain(|(s, _, stream)| {
             if *s == session {
@@ -120,7 +117,7 @@ impl Platform for TerminalPlatform {
         _dpi: Option<u32>,
     ) {
         let (w, h) = ((width & !1).max(64), (height & !1).max(64));
-        println!("The PC resized session {session} to {w}x{h}.");
+        say!("The PC resized session {session} to {w}x{h}.");
         for (s, pending, _) in SCREEN_SESSIONS.lock().unwrap().iter() {
             if *s == session {
                 *pending.lock().unwrap() = Some((w, h));
@@ -128,7 +125,7 @@ impl Platform for TerminalPlatform {
         }
     }
     fn mirror_input(&self, _peer: &DeviceId, session: u32, input: nectarlink_core::MirrorInput) {
-        println!("Input on session {session}: {input:?}");
+        say!("Input on session {session}: {input:?}");
         if session != 0 && matches!(&input, nectarlink_core::MirrorInput::Key { key } if key == "home") {
             let mut sessions = SCREEN_SESSIONS.lock().unwrap();
             sessions.retain(|(s, _, stream)| {
@@ -162,7 +159,7 @@ impl Platform for TerminalPlatform {
             .collect())
     }
     fn mirror_keyframe_requested(&self, _peer: &DeviceId, _session: u32) {
-        println!("The PC asked for a keyframe.");
+        say!("The PC asked for a keyframe.");
     }
     fn webcam_requested(
         &self,
@@ -170,14 +167,17 @@ impl Platform for TerminalPlatform {
         options: &nectarlink_core::WebcamStart,
     ) -> std::result::Result<(), String> {
         let asks = WEBCAM_ASKS.get().ok_or("not sharing a webcam (run `webcam`)")?;
-        println!(
+        say!(
             "A PC asked for the {} camera ({}x{} @ {} fps); sharing it.",
-            options.camera, options.width, options.height, options.fps
+            options.camera,
+            options.width,
+            options.height,
+            options.fps
         );
         asks.send((*peer, options.camera.clone())).map_err(|e| e.to_string())
     }
     fn webcam_stop_requested(&self, peer: &DeviceId) {
-        println!("The PC stopped the webcam.");
+        say!("The PC stopped the webcam.");
         let mut sessions = WEBCAM_SESSIONS.lock().unwrap();
         sessions.retain(|(p, stream)| {
             if p == peer {
@@ -189,7 +189,7 @@ impl Platform for TerminalPlatform {
         });
     }
     fn webcam_keyframe_requested(&self, _peer: &DeviceId) {
-        println!("The PC asked for a webcam keyframe.");
+        say!("The PC asked for a webcam keyframe.");
     }
     fn sms_threads(&self, limit: u32) -> std::result::Result<Vec<nectarlink_core::SmsThread>, String> {
         let texts = TEXTS.lock().unwrap();
@@ -247,7 +247,7 @@ impl Platform for TerminalPlatform {
         Ok(messages)
     }
     fn sms_send(&self, to: &[String], body: &str) -> std::result::Result<(), String> {
-        println!("A PC sent a text to {}: {body}", to.join(", "));
+        say!("A PC sent a text to {}: {body}", to.join(", "));
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);
@@ -270,7 +270,7 @@ impl Platform for TerminalPlatform {
         if attachments.is_empty() {
             return self.sms_send(to, body);
         }
-        println!("A PC sent a message to {} ({} attachment(s)): {body}", to.join(", "), attachments.len());
+        say!("A PC sent a message to {} ({} attachment(s)): {body}", to.join(", "), attachments.len());
         let summary = if body.is_empty() {
             format!("[{} image attachment(s)]", attachments.len())
         } else {
@@ -310,14 +310,14 @@ impl Platform for TerminalPlatform {
                 );
             }
             C::Decline => call.state = "ended".into(),
-            C::Silence => println!("Silenced."),
+            C::Silence => say!("Silenced."),
             C::Mute(on) => controls.muted = on,
             C::Speaker(on) => controls.speaker = on,
             C::Hold(on) => controls.held = on,
-            C::Dtmf(digit) => println!("Key {digit}."),
-            C::Volume(up) => println!("Volume {}.", if up { "up" } else { "down" }),
+            C::Dtmf(digit) => say!("Key {digit}."),
+            C::Volume(up) => say!("Volume {}.", if up { "up" } else { "down" }),
         }
-        println!("A PC asked: {command:?}.");
+        say!("A PC asked: {command:?}.");
         // Only an answered call has controls, and only on a phone that offers them.
         if call.state != "active" || !CALL_CONTROLS.load(std::sync::atomic::Ordering::Relaxed) {
             call.controls = None;
@@ -329,7 +329,7 @@ impl Platform for TerminalPlatform {
         if let Some(node) = CALL_NODE.get().cloned() {
             tokio::runtime::Handle::current().spawn(async move {
                 if let Err(e) = node.call_changed(call).await {
-                    println!("Couldn't tell PCs: {e}");
+                    say!("Couldn't tell PCs: {e}");
                 }
             });
         }
@@ -369,15 +369,15 @@ impl Platform for TerminalPlatform {
         attachments: &[SmsAttachment],
         sim: &str,
     ) -> std::result::Result<(), String> {
-        println!("A PC asked for this text on {sim}.");
+        say!("A PC asked for this text on {sim}.");
         self.send_sms_with_attachments(to, body, attachments)
     }
     fn call_dial_on(&self, number: &str, sim: &str) -> std::result::Result<(), String> {
-        println!("A PC asked for this call on {sim}.");
+        say!("A PC asked for this call on {sim}.");
         self.call_dial(number)
     }
     fn call_dial(&self, number: &str) -> std::result::Result<(), String> {
-        println!("A PC started a call to {number}.");
+        say!("A PC started a call to {number}.");
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);
@@ -490,7 +490,7 @@ impl Platform for TerminalPlatform {
         if id == PHOTO_ID
             && let Some(path) = PHOTO.get()
         {
-            println!("A PC asked for the photo; sending it.");
+            say!("A PC asked for the photo; sending it.");
             return Ok(nectarlink_core::OutgoingFile {
                 name: nectarlink_core::safe_file_name(&path.to_string_lossy()),
                 folder: None,
@@ -499,7 +499,7 @@ impl Platform for TerminalPlatform {
         }
         let items = GALLERY_ITEMS.lock().unwrap();
         let entry = items.iter().find(|e| e.item.id == id).ok_or("no such photo")?;
-        println!("A PC asked for gallery item {id}; sending it.");
+        say!("A PC asked for gallery item {id}; sending it.");
         Ok(nectarlink_core::OutgoingFile {
             name: entry.item.name.clone(),
             folder: None,
@@ -507,19 +507,19 @@ impl Platform for TerminalPlatform {
         })
     }
     fn start_ringing(&self) {
-        println!("\x07🔔 Ringing! (stop it from the other device)");
+        say!("\x07🔔 Ringing! (stop it from the other device)");
     }
     fn stop_ringing(&self) {
-        println!("🔕 Stopped ringing.");
+        say!("🔕 Stopped ringing.");
     }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
-        println!("Clipboard from a paired device: {text}");
+        say!("Clipboard from a paired device: {text}");
         Ok(())
     }
     fn set_clipboard_image(&self, mime: &str, bytes: &[u8]) -> Result<(), String> {
         let extension = if mime == "image/jpeg" { "jpg" } else { "png" };
         let path = write_new_temp("nectarlink-clipboard", extension, bytes).map_err(|e| e.to_string())?;
-        println!("Clipboard image from a paired device ({} bytes): {}", bytes.len(), path.display());
+        say!("Clipboard image from a paired device ({} bytes): {}", bytes.len(), path.display());
         Ok(())
     }
     fn media_command(
@@ -528,7 +528,7 @@ impl Platform for TerminalPlatform {
         action: MediaAction,
         position: Option<u64>,
     ) -> Result<(), MediaError> {
-        println!(
+        say!(
             "A paired device asked {player} to {}{}",
             action.as_str(),
             match position {
@@ -540,15 +540,15 @@ impl Platform for TerminalPlatform {
         sender.send((action, position)).map_err(|_| MediaError::NotFound)
     }
     fn open_link(&self, _from: &DeviceId, url: &str) -> Result<(), String> {
-        println!("A paired device sent a link: {url}");
+        say!("A paired device sent a link: {url}");
         Ok(())
     }
     fn power(&self, action: PowerAction) -> Result<(), String> {
-        println!("A paired device asked this computer to {} (not done: this is the CLI)", action.as_str());
+        say!("A paired device asked this computer to {} (not done: this is the CLI)", action.as_str());
         Ok(())
     }
     fn dismiss_notification(&self, key: &str) -> Result<(), NotificationError> {
-        println!("The PC dismissed {key}");
+        say!("The PC dismissed {key}");
         Ok(())
     }
     fn run_notification_action(
@@ -559,7 +559,7 @@ impl Platform for TerminalPlatform {
     ) -> Result<(), NotificationError> {
         match reply {
             Some(text) => {
-                println!("The PC replied to {key}: {text}");
+                say!("The PC replied to {key}: {text}");
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_or(0, |d| d.as_millis() as i64);
@@ -587,12 +587,12 @@ impl Platform for TerminalPlatform {
                     });
                 }
             }
-            None => println!("The PC ran action {action} of {key}"),
+            None => say!("The PC ran action {action} of {key}"),
         }
         Ok(())
     }
     fn remote_input(&self, _peer: &DeviceId, input: nectarlink_core::RemoteInput) -> Result<(), String> {
-        println!("Remote input: {input:?}");
+        say!("Remote input: {input:?}");
         Ok(())
     }
     fn remote_pad(
@@ -607,8 +607,8 @@ impl Platform for TerminalPlatform {
         let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
         if last.as_ref() != Some(&pad) {
             match pad {
-                Some(pad) => println!("Controller: {pad:?}"),
-                None => println!("Controller unplugged"),
+                Some(pad) => say!("Controller: {pad:?}"),
+                None => say!("Controller unplugged"),
             }
             *last = Some(pad);
         }
@@ -624,35 +624,35 @@ impl Platform for TerminalPlatform {
         match (id, value) {
             ("dnd", V::Bool(on)) => {
                 t.dnd = *on;
-                println!("Phone DND is now {}.", if *on { "on" } else { "off" });
+                say!("Phone DND is now {}.", if *on { "on" } else { "off" });
             }
             ("ringer", V::Mode(mode)) => {
                 t.ringer = mode.clone();
-                println!("Phone ringer is now {mode}.");
+                say!("Phone ringer is now {mode}.");
             }
             ("flashlight", V::Bool(on)) => {
                 t.flashlight = Some(*on);
-                println!("Phone flashlight is now {}.", if *on { "on" } else { "off" });
+                say!("Phone flashlight is now {}.", if *on { "on" } else { "off" });
             }
             ("volume", V::Level(level)) => {
                 t.volume = *level;
-                println!("Phone volume is now {level}%.");
+                say!("Phone volume is now {level}%.");
             }
             ("brightness", V::Level(level)) => {
                 t.brightness = *level;
-                println!("Phone brightness is now {level}%.");
+                say!("Phone brightness is now {level}%.");
             }
             ("wifi", V::Bool(on)) => {
                 t.wifi = *on;
-                println!("Phone Wi-Fi is now {}.", if *on { "on" } else { "off" });
+                say!("Phone Wi-Fi is now {}.", if *on { "on" } else { "off" });
             }
             ("bluetooth", V::Bool(on)) => {
                 t.bluetooth = *on;
-                println!("Phone Bluetooth is now {}.", if *on { "on" } else { "off" });
+                say!("Phone Bluetooth is now {}.", if *on { "on" } else { "off" });
             }
             ("location", V::Bool(on)) => {
                 t.location = Some(*on);
-                println!("Phone location is now {}.", if *on { "on" } else { "off" });
+                say!("Phone location is now {}.", if *on { "on" } else { "off" });
             }
             _ => return Err("invalid toggle".into()),
         }
@@ -665,11 +665,11 @@ impl Platform for TerminalPlatform {
         Ok(())
     }
     fn deck_press(&self, _peer: &DeviceId, tile: &str) -> Result<(), String> {
-        println!("A paired device pressed deck tile {tile}");
+        say!("A paired device pressed deck tile {tile}");
         Ok(())
     }
     fn set_pc_audio(&self, _peer: &DeviceId, volume: Option<u8>, muted: Option<bool>) -> Result<(), String> {
-        println!("A paired device set PC audio: volume={volume:?} muted={muted:?}");
+        say!("A paired device set PC audio: volume={volume:?} muted={muted:?}");
         Ok(())
     }
     fn storage_list(
@@ -694,13 +694,13 @@ impl Platform for TerminalPlatform {
     ) -> std::result::Result<nectarlink_core::StorageWriteDone, nectarlink_core::StorageError> {
         let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
         let done = s.write(path, staged, modified)?;
-        println!("Saved {path} ({} bytes) to phone storage.", done.size);
+        say!("Saved {path} ({} bytes) to phone storage.", done.size);
         Ok(done)
     }
     fn storage_mkdir(&self, path: &str) -> std::result::Result<(), nectarlink_core::StorageError> {
         let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
         s.mkdir(path)?;
-        println!("Created folder {path} in phone storage.");
+        say!("Created folder {path} in phone storage.");
         Ok(())
     }
     fn storage_rename(
@@ -711,7 +711,7 @@ impl Platform for TerminalPlatform {
     ) -> std::result::Result<(), nectarlink_core::StorageError> {
         let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
         s.rename(from, to, replace)?;
-        println!("Renamed {from} -> {to} in phone storage.");
+        say!("Renamed {from} -> {to} in phone storage.");
         Ok(())
     }
     fn storage_remove_empty_folder(
@@ -730,7 +730,7 @@ impl Platform for TerminalPlatform {
     ) -> std::result::Result<(), nectarlink_core::StorageError> {
         let s = PHONE_STORAGE.get().ok_or(nectarlink_core::StorageError::Unsupported)?;
         s.delete(path, confirmed)?;
-        println!("Deleted {path} from phone storage.");
+        say!("Deleted {path} from phone storage.");
         Ok(())
     }
     fn webcam_sink(&self, peer: &DeviceId) -> Option<Arc<dyn nectarlink_core::WebcamSink>> {
@@ -738,16 +738,16 @@ impl Platform for TerminalPlatform {
     }
     fn task_notify(&self, _peer: &DeviceId, task: &TaskNotify) -> Result<(), String> {
         if task.active {
-            println!("PC task running [{}]: {}", task.id, task.title);
+            say!("PC task running [{}]: {}", task.id, task.title);
         } else if let Some(code) = task.exit_code {
             let took = TaskNotify::format_took(task.elapsed_ms);
             if code == 0 {
-                println!("PC task finished [{}]: {} ({took})", task.id, task.title);
+                say!("PC task finished [{}]: {} ({took})", task.id, task.title);
             } else {
-                println!("PC task failed [{}]: {} (exit {code}, {took})", task.id, task.title);
+                say!("PC task failed [{}]: {} (exit {code}, {took})", task.id, task.title);
             }
         } else {
-            println!("PC task dismissed [{}]", task.id);
+            say!("PC task dismissed [{}]", task.id);
         }
         Ok(())
     }
@@ -760,7 +760,7 @@ impl Platform for TerminalPlatform {
         let peer_id = *peer;
         let req_id = request.request_id.clone();
         let mode = request.mode;
-        println!("A PC asked for Continuity Camera ({}, request {}).", mode.as_str(), req_id);
+        say!("A PC asked for Continuity Camera ({}, request {}).", mode.as_str(), req_id);
         let delay_ms = std::env::var("NECTARLINK_CLI_CAMERA_DELAY_MS")
             .ok()
             .and_then(|s| s.parse::<u64>().ok())
@@ -791,6 +791,6 @@ impl Platform for TerminalPlatform {
         Ok(())
     }
     fn camera_capture_cancelled(&self, _peer: &DeviceId, request_id: &str) {
-        println!("Continuity Camera request {request_id} cancelled.");
+        say!("Continuity Camera request {request_id} cancelled.");
     }
 }

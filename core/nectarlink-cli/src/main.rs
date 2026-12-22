@@ -19,6 +19,14 @@ use nectarlink_core::{
 };
 use tokio::sync::broadcast::error::RecvError;
 
+/// `println!` for a line that may hold other people's text (a message, a
+/// name): escape sequences in it could rewrite the terminal.
+macro_rules! say {
+    ($($arg:tt)*) => {
+        println!("{}", $crate::helpers::shown(&format!($($arg)*)))
+    };
+}
+
 mod daemon;
 
 mod args;
@@ -101,6 +109,9 @@ fn main() -> Result<()> {
                     Command::Actions { agent, pretty } => {
                         return nectarlink_mcp::cli::list(agent, *pretty).await;
                     }
+                    Command::Events { agent, kinds, since, once } => {
+                        return nectarlink_mcp::cli::events(agent, kinds, *since, *once).await;
+                    }
                     _ => {}
                 }
 
@@ -125,6 +136,10 @@ fn main() -> Result<()> {
                 if (!testing || matches!(cli.command, Command::Status | Command::Stop))
                     && let Some(code) = daemon::forward(cli.data_dir.as_deref(), forward, &name).await?
                 {
+                    let unused = ignored_by_daemon(&cli);
+                    if !unused.is_empty() {
+                        eprintln!("The running daemon did this, so {} had no effect.", unused.join(", "));
+                    }
                     return Ok(code);
                 }
 
@@ -140,6 +155,20 @@ fn main() -> Result<()> {
         std::process::exit(code);
     }
     Ok(())
+}
+
+/// The options that set up a node of the command's own, which a running daemon
+/// has already.
+fn ignored_by_daemon(cli: &Cli) -> Vec<&'static str> {
+    [
+        ("--port", cli.port != 0),
+        ("--name", cli.name.is_some()),
+        ("--away", cli.away),
+        ("--downloads-dir", cli.downloads_dir.is_some()),
+    ]
+    .into_iter()
+    .filter_map(|(option, given)| given.then_some(option))
+    .collect()
 }
 
 /// What a running daemon does for `command`, and the command's name for
@@ -243,7 +272,11 @@ async fn start_node(cli: &Cli) -> Result<Node> {
     let _ = BASE_CAPS.set(extra_caps.clone());
     let node = Node::start(config, Arc::new(TerminalPlatform)).await.context("failed to start")?;
     if cli.localsend {
-        node.set_localsend_enabled(true).context("failed to enable LocalSend")?;
+        node.use_localsend_for_now();
+        ACCEPT_LOCALSEND.store(true, std::sync::atomic::Ordering::Relaxed);
+    } else if cli.data_dir.is_none() && node.localsend_enabled() {
+        // Earlier versions left it on for good after one use.
+        node.set_localsend_enabled(false).context("failed to turn LocalSend off")?;
     }
     if cli.as_phone {
         let _ = TOGGLES_NODE.set(node.clone());

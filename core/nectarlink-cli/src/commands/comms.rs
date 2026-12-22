@@ -25,7 +25,7 @@ pub(crate) async fn clip(
         (Some(text), None) => node.send_clipboard(id, text.clone()).await.context("clipboard failed")?,
         (None, None) => unreachable!("clap requires text or --image"),
     }
-    println!("Sent.");
+    say!("Sent.");
     Ok(())
 }
 
@@ -34,7 +34,7 @@ pub(crate) async fn dismiss(node: &Node, device: &str, key: &str) -> Result<()> 
     let id = resolve(node, device)?;
     wait_until_online(node, id).await?;
     node.dismiss_notification(id, key.to_owned()).await.context("dismiss failed")?;
-    println!("Dismissed.");
+    say!("Dismissed.");
     Ok(())
 }
 
@@ -51,7 +51,7 @@ pub(crate) async fn act(
     node.run_notification_action(id, key.to_owned(), action.to_owned(), reply.clone())
         .await
         .context("action failed")?;
-    println!("Done.");
+    say!("Done.");
     Ok(())
 }
 
@@ -86,7 +86,7 @@ pub(crate) async fn texts(cli: &Cli, node: &Node) -> Result<()> {
     for n in sample_chat_notifications() {
         node.notification_posted(n).await;
     }
-    println!("Sharing sample conversations, contacts, and calls with paired PCs.");
+    say!("Sharing sample conversations, contacts, and calls with paired PCs.");
     watch(node, false).await?;
     Ok(())
 }
@@ -133,7 +133,7 @@ pub(crate) async fn incoming_call(
     };
     *CALL.lock().unwrap() = Some(call.clone());
     node.call_changed(call).await.context("can't tell PCs")?;
-    println!("Ringing on connected PCs (and on others when they connect).");
+    say!("Ringing on connected PCs (and on others when they connect).");
     watch(node, false).await?;
     Ok(())
 }
@@ -157,7 +157,7 @@ pub(crate) async fn sms(cli: &Cli, node: &Node, device: &str, action: &SmsArg) -
                         None => a.clone(),
                     })
                     .collect();
-                println!(
+                say!(
                     "[{}] {}{}: {}{}",
                     t.id,
                     who.join(", "),
@@ -172,7 +172,7 @@ pub(crate) async fn sms(cli: &Cli, node: &Node, device: &str, action: &SmsArg) -
                 node.sms_messages(id, thread.clone(), None, *limit).await.context("can't read it")?;
             messages.reverse();
             for m in messages {
-                println!(
+                say!(
                     "{} {}: {}{}{}",
                     if m.outgoing { "→" } else { "←" },
                     m.address,
@@ -202,7 +202,7 @@ pub(crate) async fn sms(cli: &Cli, node: &Node, device: &str, action: &SmsArg) -
                     .await
                     .context("not sent")?;
             }
-            println!("Sent.");
+            say!("Sent.");
         }
     }
     Ok(())
@@ -224,7 +224,7 @@ pub(crate) async fn call(
     match number {
         Some(number) => {
             node.call_dial(id, number.clone(), None).await.context("couldn't start the call")?;
-            println!("Calling {number}…");
+            say!("Calling {number}…");
         }
         None => {
             for e in node.call_log(id, None, limit).await.context("can't read recent calls")? {
@@ -244,21 +244,17 @@ pub(crate) async fn call(
                 } else {
                     String::new()
                 };
-                println!(
-                    "{arrow} {} {who}{dur}{}",
-                    e.direction,
-                    if e.photo.is_some() { " (photo)" } else { "" }
-                );
+                say!("{arrow} {} {who}{dur}{}", e.direction, if e.photo.is_some() { " (photo)" } else { "" });
             }
             match node.call_sims(id).await {
-                Ok(sims) if sims.sims.is_empty() => println!("SIMs: none listed"),
+                Ok(sims) if sims.sims.is_empty() => say!("SIMs: none listed"),
                 Ok(sims) => {
                     for sim in &sims.sims {
                         let default = if sims.default.as_ref() == Some(&sim.id) { " (default)" } else { "" };
-                        println!("SIM: {}{default}", sim.label);
+                        say!("SIM: {}{default}", sim.label);
                     }
                 }
-                Err(e) => println!("SIMs: {e}"),
+                Err(e) => say!("SIMs: {e}"),
             }
         }
     }
@@ -288,7 +284,7 @@ pub(crate) async fn contacts(
                 _ => n.number.clone(),
             })
             .collect();
-        println!(
+        say!(
             "{}{} · {}{}",
             if c.starred { "★ " } else { "  " },
             c.name,
@@ -344,13 +340,13 @@ pub(crate) async fn calls(
                         }
                         s if s.len() == 1 => C::Dtmf(s.chars().next().unwrap_or('0')),
                         other => {
-                            println!("Unknown step {other}");
+                            say!("Unknown step {other}");
                             continue;
                         }
                     };
                     match answerer.call_command(*device, call.id.clone(), command).await {
-                        Ok(()) => println!("Did it: {command:?}."),
-                        Err(e) => println!("Couldn't {command:?}: {e}"),
+                        Ok(()) => say!("Did it: {command:?}."),
+                        Err(e) => say!("Couldn't {command:?}: {e}"),
                     }
                 }
                 script = None;
@@ -362,8 +358,8 @@ pub(crate) async fn calls(
                 // Long enough to see it ring.
                 tokio::time::sleep(std::time::Duration::from_secs(3)).await;
                 match answerer.call_command(*device, call.id.clone(), command).await {
-                    Ok(()) => println!("Did it: {command:?}."),
-                    Err(e) => println!("Couldn't {command:?}: {e}"),
+                    Ok(()) => say!("Did it: {command:?}."),
+                    Err(e) => say!("Couldn't {command:?}: {e}"),
                 }
             }
         }
@@ -449,7 +445,7 @@ pub(crate) async fn notify(cli: &Cli, node: &Node, args: NotifyArgs<'_>) -> Resu
     if remove && title.is_none() && text.is_none() && update_steps.is_empty() {
         node.notification_removed(note_key.clone()).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
-        println!("Removed notification {note_key}.");
+        say!("Removed notification {note_key}.");
         return Ok(());
     }
     let mut actions =
@@ -538,7 +534,7 @@ pub(crate) async fn notify(cli: &Cli, node: &Node, args: NotifyArgs<'_>) -> Resu
             }
         });
     }
-    println!("Notification sent to connected PCs (and to others when they connect).");
+    say!("Notification sent to connected PCs (and to others when they connect).");
     watch(node, false).await?;
     Ok(())
 }

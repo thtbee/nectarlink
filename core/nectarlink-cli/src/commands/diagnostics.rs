@@ -15,11 +15,11 @@ pub(crate) async fn link_test(node: &Node, device: &Option<String>, over_relay: 
     };
     wait_until_online(node, id).await?;
     if over_relay {
-        println!("Over the internet the speed test can use up to 256 MiB of mobile data.");
+        say!("Over the internet the speed test can use up to 256 MiB of mobile data.");
     }
-    println!("Testing…");
+    say!("Testing…");
     let test = node.link_test(id, over_relay).await.context("link test failed")?;
-    println!("{}", link_test_line(&test));
+    say!("{}", link_test_line(&test));
     Ok(())
 }
 
@@ -28,7 +28,7 @@ pub(crate) async fn caps(node: &Node, device: &str, wait: u64) -> Result<()> {
     let id = resolve(node, device)?;
     if wait > 0 && tokio::time::timeout(Duration::from_secs(wait), wait_until_online(node, id)).await.is_err()
     {
-        println!("(not connected; showing what the device offered last time)");
+        say!("(not connected; showing what the device offered last time)");
     }
     print_capabilities(node, id)?;
     Ok(())

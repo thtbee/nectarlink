@@ -251,6 +251,12 @@ impl Node {
         Ok(())
     }
 
+    /// Turns LocalSend v2.1 compatibility on until this process ends, without
+    /// saving it: the next start goes by the saved choice.
+    pub fn use_localsend_for_now(&self) {
+        self.shared.localsend.enable_for_now(&self.shared);
+    }
+
     /// Whether this device's LocalSend HTTP/HTTPS server is actively bound and
     /// able to receive incoming files (false when turned off, or when TCP port
     /// 53317 is already owned by a standalone LocalSend process, or by NectarLink

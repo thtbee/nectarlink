@@ -225,9 +225,7 @@ fn schema(v: Option<&Value>, asks: bool) -> Arc<Map<String, Value>> {
     map.entry("type").or_insert(json!("object"));
     // An action that asks the user can take back a pending approval, also one
     // without arguments of its own.
-    if asks
-        && let Value::Object(props) = map.entry("properties").or_insert_with(|| json!({}))
-    {
+    if asks && let Value::Object(props) = map.entry("properties").or_insert_with(|| json!({})) {
         props.insert(
             "confirmation_id".into(),
             json!({ "type": "string", "description": "Only to pick up a request still waiting for the user (from a CONFIRMATION_PENDING answer)." }),
@@ -262,7 +260,8 @@ fn status_tool() -> Tool {
         ),
         Arc::new(input.as_object().cloned().unwrap_or_default()),
     );
-    tool.annotations = Some(ToolAnnotations::from_raw(None, Some(true), Some(false), Some(true), Some(false)));
+    tool.annotations =
+        Some(ToolAnnotations::from_raw(None, Some(true), Some(false), Some(true), Some(false)));
     tool
 }
 
@@ -309,8 +308,11 @@ fn dispatch_tools() -> Vec<Tool> {
 
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
-        let capabilities =
-            ServerCapabilities::builder().enable_tools().enable_tool_list_changed().enable_resources().build();
+        let capabilities = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_tool_list_changed()
+            .enable_resources()
+            .build();
         ServerConfig::new(capabilities)
             .with_server_info(Implementation::new("nectarlink", env!("CARGO_PKG_VERSION")))
             .with_instructions(INSTRUCTIONS)
@@ -450,7 +452,8 @@ mod tests {
         let port = listener.local_addr().unwrap().port();
         answer(&listener, |request| {
             let nonce = request.split("&nonce=").nth(1).unwrap().split(' ').next().unwrap();
-            json!({ "ok": true, "result": { "proof": crate::client::app_proof(token, nonce, port) } }).to_string()
+            json!({ "ok": true, "result": { "proof": crate::client::app_proof(token, nonce, port) } })
+                .to_string()
         })
         .await;
         answer(&listener, |_| body.to_owned()).await;

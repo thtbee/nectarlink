@@ -357,6 +357,14 @@ impl LocalSendState {
         self
     }
 
+    /// Turns LocalSend on until this process ends, whatever the saved choice.
+    pub fn enable_for_now(&self, shared: &Arc<Shared>) {
+        if !self.enabled.swap(true, Ordering::SeqCst) {
+            self.start(shared);
+            shared.emit(NodeEvent::LocalSendChanged);
+        }
+    }
+
     pub fn set_enabled(&self, shared: &Arc<Shared>, enabled: bool) -> Result<()> {
         let stored = StoredLocalSendState {
             enabled,

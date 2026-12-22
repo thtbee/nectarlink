@@ -67,6 +67,22 @@ async fn localsend_is_off_by_default_and_persists_setting() {
     dev2.node.shutdown().await;
 }
 
+/// A command line that sends to one address needs LocalSend only while it runs.
+#[tokio::test]
+async fn localsend_used_for_now_is_off_at_the_next_start() {
+    let dir = tempfile::tempdir().unwrap();
+    let dev = start_localsend_in(dir, "PC", DeviceKind::Desktop, None).await;
+    dev.node.use_localsend_for_now();
+    assert!(dev.node.localsend_enabled());
+    let _ = wait_localsend_receiving(&dev).await;
+    let dir = dev.dir;
+    dev.node.shutdown().await;
+
+    let again = start_localsend_in(dir, "PC", DeviceKind::Desktop, None).await;
+    assert!(!again.node.localsend_enabled());
+    again.node.shutdown().await;
+}
+
 /// Apps turn LocalSend on from their UI thread, outside the node's runtime.
 #[tokio::test(flavor = "multi_thread")]
 async fn localsend_turns_on_from_a_thread_outside_the_runtime() {

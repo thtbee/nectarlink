@@ -31,7 +31,7 @@ pub(crate) async fn watch(node: &Node, fetch_photos: bool) -> Result<()> {
     }
 }
 
-enum TaskTransport {
+pub(crate) enum TaskTransport {
     #[cfg(any(windows, target_os = "linux"))]
     DesktopDir(PathBuf),
     Standalone {
@@ -254,7 +254,8 @@ pub(crate) async fn run_notify_when(
             let send_res = transport.send(device, &finished).await;
             transport.shutdown().await;
             send_res?;
-            println!("{title} finished ({took}).");
+            // Linux gives another program's exit code only to its parent.
+            println!("{title} ended ({took}).");
             return Ok(0);
         }
         #[cfg(not(any(windows, target_os = "linux")))]
@@ -268,9 +269,28 @@ pub(crate) async fn run_notify_when(
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
         .unwrap_or_else(|| default_command_title(&target[0]));
+    run_command(&title, target, device, connect_task_transport(cli, device)).await
+}
+
+/// Runs `target` and tells the phone how it goes. The command comes first:
+/// without a phone to tell, it still runs to its end, and what this returns is
+/// always its own exit code.
+pub(crate) async fn run_command(
+    title: &str,
+    target: &[String],
+    device: Option<&str>,
+    connect: impl Future<Output = Result<TaskTransport>>,
+) -> Result<i32> {
     let started = now_unix_ms();
     let started_instant = std::time::Instant::now();
-    let task_id = format!("cmd-{}-{started}", std::process::id());
+    let notice = |active: bool, elapsed_ms: u64, exit_code: Option<i32>| TaskNotify {
+        id: format!("cmd-{}-{started}", std::process::id()),
+        title: title.to_owned(),
+        active,
+        elapsed_ms,
+        exit_code,
+    };
+    let elapsed = || started_instant.elapsed().as_millis() as u64;
     let mut child = tokio::process::Command::new(&target[0])
         .args(&target[1..])
         .stdin(std::process::Stdio::inherit())
@@ -279,38 +299,35 @@ pub(crate) async fn run_notify_when(
         .spawn()
         .with_context(|| format!("can't start {:?}", target[0]))?;
 
-    let transport = connect_task_transport(cli, device).await?;
-    let running = TaskNotify {
-        id: task_id.clone(),
-        title: title.clone(),
-        active: true,
-        elapsed_ms: started_instant.elapsed().as_millis() as u64,
-        exit_code: None,
+    let transport = match connect.await {
+        Ok(transport) => {
+            let _ = transport.send(device, &notice(true, elapsed(), None)).await;
+            Some(transport)
+        }
+        Err(e) => {
+            eprintln!("nectarlink: the phone won't hear about this: {e:#}");
+            None
+        }
     };
-    let _ = transport.send(device, &running).await;
 
     let status = tokio::select! {
         res = child.wait() => res.context("failed while waiting for command")?,
         _ = tokio::signal::ctrl_c() => {
             let _ = child.kill().await;
-            let dismissed = TaskNotify {
-                id: task_id,
-                title,
-                active: false,
-                elapsed_ms: 0,
-                exit_code: None,
-            };
-            let _ = transport.send(device, &dismissed).await;
-            transport.shutdown().await;
+            if let Some(transport) = transport {
+                let _ = transport.send(device, &notice(false, 0, None)).await;
+                transport.shutdown().await;
+            }
             return Ok(130);
         }
     };
-    let elapsed_ms = started_instant.elapsed().as_millis() as u64;
     let exit_code = status.code().unwrap_or(1);
-    let finished = TaskNotify { id: task_id, title, active: false, elapsed_ms, exit_code: Some(exit_code) };
-    let send_res = transport.send(device, &finished).await;
-    transport.shutdown().await;
-    send_res?;
+    if let Some(transport) = transport {
+        if let Err(e) = transport.send(device, &notice(false, elapsed(), Some(exit_code))).await {
+            eprintln!("nectarlink: couldn't tell the phone it finished: {e:#}");
+        }
+        transport.shutdown().await;
+    }
     Ok(exit_code)
 }
 
