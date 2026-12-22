@@ -347,6 +347,7 @@ HomeCardFrame {
                     onPicked: (mode) => AppController.setPhoneToggle(home.deviceId, "ringer", mode)
                 }
                 LockChip {
+                    anchors.left: parent.left
                     visible: phoneControls.ringerFeature.state === "locked" && label.length > 0
                     feature: phoneControls.ringerFeature
                     maxWidth: parent.width

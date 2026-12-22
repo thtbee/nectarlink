@@ -813,7 +813,7 @@ mod tests {
             size,
             time: 0,
             date: 33,
-            changed: Some(1_000_000_000),
+            changed: None,
             crc: 0,
         }
     }
@@ -851,6 +851,18 @@ mod tests {
         assert_eq!(plan.len, plan.cd_offset + plan.cd_size + 98);
         assert_eq!(descriptor(&plan.entries[0], 9).len(), 24);
         assert_eq!(descriptor(&plan.entries[1], 9).len(), 16);
+    }
+
+    #[test]
+    fn the_time_a_file_changed_is_in_both_headers() {
+        let mut dated = file("a.txt", 10);
+        dated.changed = Some(1_000_000_000);
+        let plan = Plan::new(vec![dated], true);
+        let (header, cd) = (local_header(&plan.entries[0], true), central_directory(&plan, &[0]));
+        assert_eq!(header.len() as u64, local_len(&plan.entries[0]));
+        assert_eq!(cd.len() as u64, plan.cd_size);
+        let field = [&b"UT\x05\0\x01"[..], &1_000_000_000i32.to_le_bytes()].concat();
+        assert!(header.ends_with(&field) && cd.ends_with(&field));
     }
 
     #[test]

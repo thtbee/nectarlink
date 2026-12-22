@@ -190,7 +190,7 @@ ModalLayer {
         Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
 
         Accessible.role: Accessible.Dialog
-        Accessible.name: qsTr("Pending sends")
+        Accessible.name: qsTr("Waiting to send")
 
         MouseArea {
             anchors.fill: parent
@@ -211,7 +211,7 @@ ModalLayer {
 
                 Txt {
                     id: titleText
-                    text: qsTr("Pending sends")
+                    text: qsTr("Waiting to send")
                     role: "title"
                     size: 15
                 }

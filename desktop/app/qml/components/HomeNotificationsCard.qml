@@ -170,7 +170,7 @@ HomeCardFrame {
                     ? qsTranslate("HomePage", "Notifications unavailable")
                     : qsTranslate("HomePage", "Connect %1 to view notifications").arg(home.name)
         }
-        LockChip { id: lockedHint; visible: feed.count === 0 && label.length > 0; feature: feed.state }
+        LockChip { id: lockedHint; anchors.left: parent.left; visible: feed.count === 0 && label.length > 0; feature: feed.state }
         // Windows hides every app's notifications when they're
         // turned off in Settings; say so instead of staying quiet.
         Rectangle {

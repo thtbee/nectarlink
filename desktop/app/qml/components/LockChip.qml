@@ -15,7 +15,7 @@ Rectangle {
         case "raisePower": return s.target === "elevated" ? qsTr("Elevated") : qsTr("Assist")
         case "grantPermission":
             return s.target === "notification_access" ? qsTr("Notification access")
-                 : s.target === "dnd_access" ? qsTr("DND access")
+                 : s.target === "dnd_access" ? qsTr("Do Not Disturb access")
                  : s.target === "write_settings" ? qsTr("System settings")
                                                        : qsTr("Permission needed")
         case "enableAddon": return qsTr("Add-on")
@@ -63,7 +63,7 @@ Rectangle {
                 return qsTr("On your phone, open NectarLink and allow Do Not Disturb access.")
             if (s.target === "write_settings")
                 return qsTr("On your phone, open NectarLink and allow Modify system settings.")
-            return qsTr("Open NectarLink on your phone and grant this permission in Settings.")
+            return qsTr("Open NectarLink on your phone and allow this in Settings.")
         case "enableAddon":
             return qsTr("Open Settings › Camera to set up the NectarLink virtual camera add-on.")
         case "enablePath":
@@ -172,6 +172,8 @@ Rectangle {
             role: "caption"
             muted: true
             elide: Text.ElideRight
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 10
         }
     }
 

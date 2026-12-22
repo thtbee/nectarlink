@@ -97,6 +97,7 @@ SettingsSection {
                             width: parent.width - 36 - 12 - unpair.width - 12
                             Txt { width: parent.width; text: deviceCard.name; role: "title"; elide: Text.ElideRight }
                             Row {
+                                anchors.left: parent.left
                                 spacing: 6
                                 StatusDot {
                                     anchors.verticalCenter: parent.verticalCenter

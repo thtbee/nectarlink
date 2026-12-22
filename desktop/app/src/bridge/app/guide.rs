@@ -34,7 +34,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
         "setup" => Some(tr!("Guide", "Install and first-time setup")),
         "features" => Some(tr!("Guide", "Features reference")),
         "permissions" => Some(tr!("Guide", "Android permissions and why each is optional")),
-        "elevated" => Some(tr!("Guide", "Elevated and Assist modes")),
+        "elevated" => Some(tr!("Guide", "Elevated and Assist")),
         "troubleshooting" => Some(tr!("Guide", "Troubleshooting and Connection Doctor")),
         "privacy" => Some(tr!("Guide", "Privacy and security")),
         _ => None,
@@ -55,10 +55,10 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Devices discover each other over local Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).\n\
              - Every connection is mutually authenticated using Ed25519 device keys generated on each device.\n\
              - There is no user account and no cloud database. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds; turn it off in Settings › Storage and privacy.\n\n\
-             Capability tiers on Android\n\
-             - Standard mode: Works right after installation with standard Android permissions.\n\
-             - Elevated mode (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.\n\
-             - Assist mode (optional): Uses the Android Accessibility service only when you enable Remote input so your PC mouse and keyboard can control the phone."
+             Power levels on Android\n\
+             - Standard: Works right after installation with standard Android permissions.\n\
+             - Elevated (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.\n\
+             - Assist (optional): Uses the Android Accessibility service, once you turn it on, so your PC's mouse and keyboard can control the phone."
             ),
         ),
         "setup" => (
@@ -77,23 +77,23 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "NectarLink never asks for every permission up front. Each feature works independently:\n\n\
-             - Notification Access: Required only if you want phone notifications, inline replies, and notification-backed chat threads on your PC.\n\
-             - SMS and Contacts: Required only if you want to read and send SMS/MMS messages or look up contact names on your PC.\n\
+             - Notification Access: Required only if you want phone notifications, inline replies, and chats from notifications on your PC.\n\
+             - SMS and Contacts: Required only if you want to read and send texts and picture messages or see contact names on your PC.\n\
              - Phone and Call Log: Required only if you want incoming call alerts, call history, or dialing from your PC.\n\
              - Media and Photos: Required only if you want the Photos gallery, Shelf latest photo, or folder sync.\n\
              - Camera and Microphone: Required only while streaming your phone as a webcam, taking a Continuity Camera shot, or recording a voice note."
             ),
         ),
         "elevated" => (
-            tr!("Guide", "Elevated and Assist modes"),
+            tr!("Guide", "Elevated and Assist"),
             tr!(
                 "Guide",
-                "Most NectarLink features work in Standard mode with regular Android permissions. Two optional modes unlock deeper system integration:\n\n\
-             Elevated mode (Wireless debugging or root)\n\
+                "Most NectarLink features work at the Standard level, with regular Android permissions. Two optional power levels unlock deeper system integration:\n\n\
+             Elevated (Wireless debugging or root)\n\
              - Captures the phone screen without showing the Android cast confirmation prompt every time.\n\
              - Streams individual phone apps in separate desktop windows (virtual displays).\n\
-             - Controls additional system quick toggles.\n\n\
-             Assist mode (Android Accessibility Service)\n\
+             - Turns the phone's Wi-Fi and Bluetooth on and off.\n\n\
+             Assist (Android Accessibility Service)\n\
              - Injects mouse clicks, scrolling, and touch gestures when you control your phone from your PC.\n\
              - To type, it reads the text field you're typing in and finds the Send button. It only acts on what you do on the PC, and doesn't collect or share what's on your screen."
             ),
@@ -102,7 +102,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!("Guide", "Troubleshooting and Connection Doctor"),
             tr!(
                 "Guide",
-                "If your phone and PC do not see each other:\n\n\
+                "If your phone and PC don't see each other:\n\n\
              1. Open Connection Doctor from Settings › Connection or the Command Palette.\n\
              2. Check that your Wi-Fi network profile in Windows is set to Private rather than Public, or click Fix in Connection Doctor to allow NectarLink through Windows Firewall.\n\
              3. Verify that both devices are on the same subnet and that guest Wi-Fi client isolation is turned off on your router.\n\
@@ -144,7 +144,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Lets you read and send SMS and MMS conversations, plus reply to notification-backed chat threads from messaging apps such as WhatsApp, Signal, and Telegram.\n\n\
+             Lets you read and send SMS and MMS conversations, plus reply to chats from messaging apps such as WhatsApp, Signal, and Telegram.\n\n\
              Where to find it\n\
              - Left navigation rail › Messages.\n\
              - Command Palette (Ctrl+K) › type Text followed by a contact name.\n\n\
@@ -164,7 +164,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Incoming call banner on Home and Nectar Island.\n\n\
              What it needs\n\
              - Phone, Call Log, and Contacts permissions on your Android phone.\n\
-             - Elevated mode on Android 12+ for mute, speakerphone, hold, and keypad controls. On phones that allow it, with Android 13+, the call's sound can move to this PC."
+             - Elevated on Android 12+ for mute, speakerphone, hold, and keypad controls. On phones that allow it, with Android 13+, the call's sound can move to this PC."
             ),
         ),
         "clipboard" => (
@@ -178,7 +178,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Settings › Clipboard › Sync clipboard.\n\n\
              What it needs\n\
              - Automatic PC-to-phone clipboard send works whenever your phone is connected.\n\
-             - Background phone-to-PC clipboard sync on Android 10+ uses notifications, the NectarLink quick tile, or Elevated mode."
+             - Background phone-to-PC clipboard sync on Android 10+ needs Elevated. Without it, tap the Send clipboard tile or Send clipboard in the app."
             ),
         ),
         "transfers" => (
@@ -186,7 +186,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, NectarLink places the item in the Waiting to send queue and delivers it automatically as soon as your phone reconnects.\n\n\
+             Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, the item waits and goes by itself as soon as your phone reconnects.\n\n\
              Where to find it\n\
              - Home › Send files button, or drop files anywhere on the window. The sync button at the top right shows what waits to be sent.\n\
              - Windows File Explorer › right-click › Send to.\n\n\
@@ -212,14 +212,14 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Streams your phone screen into a low-latency desktop window with hardware-accelerated decoding, or opens individual Android apps in their own windows on your PC.\n\n\
+             Streams your phone screen into a window on this PC, or opens individual Android apps in their own windows on your PC.\n\n\
              Where to find it\n\
              - Left navigation rail › Apps.\n\
              - Home › Mirror screen quick action.\n\n\
              What it needs\n\
-             - Standard mode mirrors the full phone screen after you tap Start now on Android's screen capture prompt.\n\
-             - Elevated mode (Wireless debugging or root) skips the prompt and unlocks individual app windows.\n\
-             - Assist mode or Elevated mode lets you click, scroll, and type inside the mirrored window."
+             - Standard mirrors the full phone screen after you tap Start now on Android's screen capture prompt.\n\
+             - Elevated (Wireless debugging or root) skips the prompt and unlocks individual app windows.\n\
+             - Assist or Elevated lets you click, scroll, and type inside the mirrored window."
             ),
         ),
         "pc-mirror" => (
@@ -240,7 +240,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Streams your phone camera into the NectarLink Virtual Camera on Windows so Zoom, Teams, Meet, Discord, and OBS can use your phone's rear or front camera at up to 4K.\n\n\
+             Streams your phone camera to this PC as NectarLink Webcam, so Zoom, Teams, Meet, Discord and OBS can use its rear or front camera at up to 4K.\n\n\
              Where to find it\n\
              - Home › Phone as webcam.\n\
              - Settings › Camera › Start webcam.\n\n\
@@ -254,7 +254,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Triggers your phone camera from any Windows app to snap a photo or scan a document, then copies the result to the Windows clipboard and pastes it into the active window.\n\n\
+             Takes a photo or scans a document with your phone from any app, then copies the result to this PC's clipboard and pastes it into the window you're in.\n\n\
              Where to find it\n\
              - Home › Take photo.\n\n\
              What it needs\n\
@@ -322,7 +322,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Home › Type on phone.\n\
              - Command Palette › Type on phone with PC keyboard.\n\n\
              What it needs\n\
-             - Assist mode (Accessibility service) or Elevated mode on your phone."
+             - Assist (Accessibility service) or Elevated on your phone."
             ),
         ),
         "phone-controls" => (
@@ -335,7 +335,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Home › Phone controls and Find phone.\n\
              - Command Palette.\n\n\
              What it needs\n\
-             - Volume, flashlight, and Find phone work in Standard mode; Do Not Disturb requires Notification Policy access; Wi-Fi and Bluetooth toggles use Elevated mode on newer Android versions."
+             - Volume, flashlight, and Find phone work in Standard; Do Not Disturb needs its access on the phone; Wi-Fi and Bluetooth toggles use Elevated on newer Android versions."
             ),
         ),
         "shelf" => (
@@ -381,12 +381,12 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Opens a keyboard-first search bar over actions, contacts, message threads, mirrorable apps, phone quick toggles, clipboard history, and navigation pages.\n\n\
+             Searches actions, contacts, conversations, phone apps, phone controls, clipboard history and pages from the keyboard.\n\n\
              Where to find it\n\
              - Ctrl+K.\n\
              - Commands in the top bar.\n\n\
              What it needs\n\
-             - Works at any time with zero background memory cost when closed."
+             - Nothing. It works at any time."
             ),
         ),
         "handoff" => (
@@ -469,7 +469,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Inspects Windows Firewall rules, network profile type (Private vs Public), UDP discovery sockets, and paired phone reachability, and offers one-click fixes.\n\n\
+             Checks the firewall, the network and whether your phone can be reached, and fixes what it can.\n\n\
              Where to find it\n\
              - Settings › Connection › Connection Doctor.\n\
              - Command Palette › Connection Doctor.\n\n\

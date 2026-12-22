@@ -266,7 +266,7 @@ Column {
                 enabled: pane.toolsReady
                 title: pane.phoneReady
                     ? (pane.readyPhones.length === 1 ? qsTr("%1 is connected").arg(pane.readyPhones[0].name)
-                                                     : qsTr("%1 phones are connected").arg(pane.readyPhones.length))
+                                                     : qsTr("%n phones are connected", "", pane.readyPhones.length))
                     : qsTr("Connect the phone")
                 last: false
 

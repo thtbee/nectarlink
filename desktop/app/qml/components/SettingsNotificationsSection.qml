@@ -81,7 +81,7 @@ SettingsSection {
                     iconPath: StrokeIcons.pause
                     newKey: "notification-media"
                     title: qsTranslate("SettingsPage", "Media during notification sounds")
-                    description: page.onMac ? qsTranslate("SettingsPage", "NectarLink can lower the volume on macOS but cannot pause playback.")
+                    description: page.onMac ? qsTranslate("SettingsPage", "On a Mac, NectarLink can lower the volume but can't pause playback.")
                         : qsTranslate("SettingsPage", "When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
                     property string searchKeywords: qsTranslate("SettingsPage", "Pause media for notifications")
                     Segmented {
@@ -168,10 +168,10 @@ SettingsSection {
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.moon
-                    title: qsTranslate("SettingsPage", "Follow phone Do not disturb")
-                    description: qsTranslate("SettingsPage", "Mute pop-ups while phone is on DND.")
+                    title: qsTranslate("SettingsPage", "Follow the phone's Do Not Disturb")
+                    description: qsTranslate("SettingsPage", "No pop-ups while the phone's Do Not Disturb is on.")
                     Toggle {
-                        label: qsTranslate("SettingsPage", "Follow phone Do not disturb")
+                        label: qsTranslate("SettingsPage", "Follow the phone's Do Not Disturb")
                         checked: Preferences.syncDnd
                         onToggled: (on) => Preferences.syncDnd = on
                     }
@@ -228,7 +228,7 @@ SettingsSection {
                     visible: !platformExcluded
                     iconPath: StrokeIcons.moon
                     title: qsTranslate("SettingsPage", "Quiet hours")
-                    description: qsTranslate("SettingsPage", "Configure automatic DND schedule in Windows.")
+                    description: qsTranslate("SettingsPage", "Set in Windows when Do Not Disturb turns on by itself.")
                     Button {
                         variant: "tonal"
                         size: "sm"
@@ -269,7 +269,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Forward PC notifications")
                     // Other apps' notifications are only read on Linux (#604).
                     description: Qt.platform.os === "linux"
-                        ? qsTranslate("SettingsPage", "Send PC alerts to phone while away.")
+                        ? qsTranslate("SettingsPage", "Show other apps' notifications from this PC on your phones.")
                         : qsTranslate("SettingsPage", "Send your automations' alerts to the phone. Other apps' alerts are Linux only for now.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Forward PC notifications")

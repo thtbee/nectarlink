@@ -1,6 +1,6 @@
 # Cameras and Audio
 
-NectarLink lets your PC use your phone's cameras and audio hardware in five ways: streaming your phone's camera as a Windows webcam (`NectarLink Webcam`), snapping photos or scanning documents straight into your PC clipboard (**Continuity Camera**), playing your PC's system audio through your phone (**Phone as speaker**), using your phone's microphone on the PC (**Phone as microphone**), and recording voice notes on your phone that land automatically on your PC (**Voice recorder**).
+NectarLink lets your PC use your phone's cameras and audio hardware in five ways: streaming your phone's camera as a Windows webcam (`NectarLink Webcam`), snapping photos or scanning documents straight into your PC clipboard (**Take photo** and **Scan document**), playing your PC's system audio through your phone (**Phone as speaker**), using your phone's microphone on the PC (**Phone as microphone**), and recording voice notes on your phone that land automatically on your PC (**Voice recorder**).
 
 <p align="center">
   <img src="images/webcam-live.png" alt="Camera and Audio settings on Windows showing a live webcam preview from the phone" width="760">
@@ -12,7 +12,7 @@ NectarLink lets your PC use your phone's cameras and audio hardware in five ways
 | :--- | :--- |
 | **Phone as webcam** | `Standard` power level. Android **Camera** permission (`CAMERA`, requested when you start the webcam) for the phone's camera, or **Screen mirroring** on for **Phone screen**. **Webcam** switch on the phone's card in PC **Settings › Camera** (on by default). Local PC sources (**Video file**, **PC window**) work without a phone. To use the camera in other apps, click **Set up** next to **Virtual camera add-on** in PC **Settings › Camera** and approve the administrator prompt. |
 | **PC webcam on the phone** | A Linux PC with a webcam. The PC asks the first time a phone wants it; **Share PC webcam to phone** on the phone's card in PC **Settings › Camera** (off by default) allows it from then on. Both apps need NectarLink 0.1.8 or later. |
-| **Continuity Camera (Take photo / Scan document)** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
+| **Take photo** and **Scan document** | `Standard` power level. Android **Camera** permission. **Webcam** toggle enabled. |
 | **Phone as speaker (Stream PC audio to phone)** | `Standard` power level. **Media controls** switch on the phone's card in PC **Settings › Sound and media** (on by default). |
 | **Phone as microphone** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested the first time). **Phone as microphone** switch on the phone's card in PC **Settings › Sound and media** (on by default). On Windows, a virtual audio cable such as VB-CABLE, so other apps can pick it as a microphone. |
 | **Voice recorder** | `Standard` power level. Android **Microphone** permission (`RECORD_AUDIO`, requested when you start recording). **Voice recordings** switch on the phone's card in PC **Settings › Files** (on by default). |
@@ -49,7 +49,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
    - **Camera lens** (**Camera** source only): Switch between **Back** and **Front** cameras.
    - **Resolution**: Choose **720p** (`1280 x 720`), **1080p** (`1920 x 1080`), or **4K** (`3840 x 2160` on phones whose camera sensor supports 4K at 30 fps, or for non-camera sources).
    - **Zoom** (**Camera** source only): Tap `1x` or `2x` presets or drag the continuous zoom slider on your phone.
-   - **Flashlight (Torch)** (**Camera** source only): Toggle the rear LED flash on or off for fill lighting.
+   - **Flashlight** (**Camera** source only): Toggle the rear LED flash on or off for fill lighting.
    - **Mirror image**: Horizontally flip the video feed in PC **Settings › Camera**.
 3. Open your video conferencing app and select **NectarLink Webcam** as your camera.
 
@@ -77,11 +77,11 @@ On a Linux PC with a webcam, the phone can watch it, for example to check on a r
 
 It's view only and without sound. The PC turns its camera on only while the phone shows it, and off when you tap **Stop viewing** or leave the screen. **Full screen** shows it bigger. The PC uses its first webcam, never **NectarLink Webcam** (your phone's own camera on the PC). If another app is using the webcam, the phone says the PC couldn't share it. Turning off **Share PC webcam to phone** stops a view that's on.
 
-### 2. Continuity Camera: Take a Photo or Scan a Document
+### 2. Take a Photo or Scan a Document
 
 When you need to insert a photo of a physical object, whiteboard, or multi-corner receipt straight into a document on your PC:
 
-1. On your PC, trigger Continuity Camera in any of three ways:
+1. On your PC, start it in any of three ways:
    - Press the global keyboard shortcut: **`Ctrl+Alt+C`** for **Take photo** or **`Ctrl+Alt+D`** for **Scan document** (both shortcuts are customizable in **Settings › Shortcuts and rules**).
    - Open the `Command Palette` (`Ctrl+Alt+Space`) and choose **Take photo with phone** or **Scan document with phone**.
    - Click **Take photo** or **Scan document** on Home (**Scan document** is in **Take photo**'s corner button).
@@ -171,13 +171,13 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **Mirror image** (`Settings › Camera` on PC, default: **Off**): Flips the webcam video horizontally.
 - **Resolution** (`Settings › Camera` on PC, default: **720p**): Selects **720p**, **1080p**, or **4K** (`2160p`) webcam output.
 - **Voice recordings** (`Settings › Files` on PC, default format: **M4A**): Sets the destination folder (**Choose folder** / **Reset**; a folder that can't take files isn't saved, and NectarLink says why) and output format (**M4A**, **MP3**, **WAV**, or **FLAC**) for incoming voice recordings.
-- **Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global Windows hotkeys for Continuity Camera.
+- **Take photo / Scan document shortcuts** (`Settings › Shortcuts and rules` on PC, defaults: `Ctrl+Alt+C` and `Ctrl+Alt+D`): Global shortcuts for a photo or a scan with the phone.
 
 ## Data and Privacy
 
-- **Explicit camera consent on the phone**: A paired PC can never open your phone's camera unless you allowed it. Whenever you click **Start webcam** or trigger **Continuity Camera** from the PC, your phone displays a notification requiring a physical tap on the phone before the camera opens, unless you turned on **Start the camera and microphone without asking** for that PC (webcam and microphone only). While streaming, Android's green camera privacy indicator and NectarLink's persistent **Streaming camera to `<PC>`** notification remain visible on your phone with a one-tap **Stop** button.
+- **Explicit camera consent on the phone**: A paired PC can never open your phone's camera unless you allowed it. Whenever you click **Start webcam** or ask for a photo or scan from the PC, your phone displays a notification requiring a physical tap on the phone before the camera opens, unless you turned on **Start the camera and microphone without asking** for that PC (webcam and microphone only). While streaming, Android's green camera privacy indicator and NectarLink's persistent **Streaming camera to `<PC>`** notification remain visible on your phone with a one-tap **Stop** button.
 - **Shared memory isolation**: On Windows, decoded webcam frames are passed to the Media Foundation virtual camera DLL through shared memory. On Windows 11 each camera has its own, with a random name, that only your account and Windows' camera service can open. On Windows 10 it belongs to your sign-in session (`Local\NectarlinkVcamFrame_v2`). Frame sizes are checked against 3840 x 2160 before anything is copied, and other Windows accounts can't read the feed.
-- **Temporary camera cache**: Temporary Continuity Camera captures on the phone are stored in the app's private cache and deleted automatically within 24 hours (or immediately via **Settings › Storage and privacy › Photo thumbnails & camera cache › Clear**).
+- **Temporary camera cache**: Temporary photos and scans on the phone are stored in the app's private cache and deleted automatically within 24 hours (or immediately via **Settings › Storage and privacy › Photo thumbnails and camera cache › Clear**).
 
 ## Limits
 
@@ -185,4 +185,4 @@ Use your phone's microphone to record voice notes, interviews, or meeting memos 
 - **8-Bit SDR Webcam Pipeline**: The webcam pipeline uses 8-bit SDR color (`NV12` / `RGB32` Media Foundation media types) for broad compatibility across Zoom, Teams, Meet, Chrome, and OBS; 10-bit HDR video is not used.
 - **Platform availability for local webcam sources**: **Video file** works on Windows (via Media Foundation), not on Linux or macOS. **PC window** works on Windows and Linux X11 sessions (not Wayland or macOS yet). Individual browser tab capture is not built in; share the browser window with **PC window** instead.
 - Windows asks for administrator approval when you register or remove the virtual camera add-on. The preview inside NectarLink runs with standard user permissions.
-- **Continuity Camera Request Expiry**: If you trigger **Take photo** or **Scan document** while your phone is offline, the queued request expires after **2 minutes** so your phone does not unexpectedly prompt for a photo hours later.
+- **Requests expire**: If you trigger **Take photo** or **Scan document** while your phone is offline, the queued request expires after **2 minutes** so your phone does not unexpectedly prompt for a photo hours later.

@@ -321,7 +321,7 @@ impl qobject::PhoneCall {
             Ok(()) => crate::bridge::app::show_message(crate::i18n::tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy");
-                crate::bridge::app::show_message(crate::i18n::tr!("App", "Could not copy to the clipboard."));
+                crate::bridge::app::show_message(crate::i18n::tr!("App", "Couldn't copy to the clipboard."));
             }
         }
     }

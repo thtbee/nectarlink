@@ -192,21 +192,21 @@ fn queue_reason(reason: &str) -> String {
         return tr!("Transfers", "File was modified before sending: %1", name);
     }
     if let Some(name) = reason.strip_prefix("Cannot read source file: ") {
-        return tr!("Transfers", "Cannot read source file: %1", name);
+        return tr!("Transfers", "Couldn't read the file: %1", name);
     }
     match reason {
-        "Refused by receiving device" => tr!("Transfers", "Refused by receiving device"),
+        "Refused by receiving device" => tr!("Transfers", "The other device refused it"),
         "Device unreachable" => tr!("Transfers", "Device unreachable"),
         "Not enough storage space on receiving device" => {
-            tr!("Transfers", "Not enough storage space on receiving device")
+            tr!("Transfers", "Not enough space on the other device")
         }
         "Interrupted by shutdown" => tr!("Transfers", "Interrupted by shutdown"),
-        "BLAKE3 integrity check failed" => tr!("Transfers", "BLAKE3 integrity check failed"),
+        "BLAKE3 integrity check failed" => tr!("Transfers", "The file arrived damaged. Send it again."),
         "File sharing is disabled for this device" => {
             tr!("Transfers", "File sharing is disabled for this device")
         }
-        "Cannot read source files" => tr!("Transfers", "Cannot read source files"),
-        "Failed to send" => tr!("Transfers", "Failed to send"),
+        "Cannot read source files" => tr!("Transfers", "Couldn't read the files"),
+        "Failed to send" => tr!("Transfers", "Couldn't send"),
         // A queued link that went out but got no answer: it may not have opened.
         "Sent, but the device didn't answer" => tr!("Errors", "The device didn't answer in time."),
         "Expired (camera requests expire after 2 minutes)" => {

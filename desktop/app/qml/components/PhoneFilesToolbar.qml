@@ -398,7 +398,7 @@ Item {
             elide: Text.ElideRight
             role: "title"
             size: 15
-            text: qsTranslate("PhoneFilesPane", "%1 selected").arg(pane.selectedCount)
+            text: qsTranslate("PhoneFilesPane", "%n selected", "", pane.selectedCount)
         }
         Button {
             id: selectAllButton

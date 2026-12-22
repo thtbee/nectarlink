@@ -189,7 +189,7 @@ Item {
         if (!minutes || minutes <= 0)
             return ""
         if (minutes < 60)
-            return qsTr("~%1 min to full").arg(minutes)
+            return qsTr("~%n min to full", "", minutes)
         const h = Math.floor(minutes / 60)
         const m = minutes % 60
         return m > 0 ? qsTr("~%1h %2m to full").arg(h).arg(m) : qsTr("~%1h to full").arg(h)

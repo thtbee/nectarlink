@@ -209,7 +209,7 @@ QtObject {
     }
     // What a resize makes ("Large · 7 columns").
     function resizeText(columns, size) {
-        return qsTr("%1 · %2").arg(sizeName(size)).arg(qsTr("%n column(s)", "", columns))
+        return qsTr("%1 · %2").arg(sizeName(size)).arg(columns === 1 ? qsTr("1 column") : qsTr("%n columns", "", columns))
     }
     function sizeName(size) {
         return size === "s" ? qsTr("Small") : size === "l" ? qsTr("Large") : qsTr("Medium")
@@ -228,11 +228,11 @@ QtObject {
         case "typeOnPhone":
             return size === "s" ? qsTr("one row") : qsTr("with what you sent")
         case "notifications":
-            return qsTr("%n notification(s)", "", countFor(id, size))
+            return countFor(id, size) === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", countFor(id, size))
         case "chat":
             return size === "s" ? qsTr("one row") : size === "l" ? qsTr("3 latest notes") : qsTr("latest note")
         case "timeline":
-            return qsTr("%n item(s)", "", countFor(id, size))
+            return countFor(id, size) === 1 ? qsTr("1 item") : qsTr("%n items", "", countFor(id, size))
         case "localSend":
             return qsTr("nearby devices")
         case "webcam":

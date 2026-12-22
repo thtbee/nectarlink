@@ -206,6 +206,9 @@ FocusScope {
         width: item.width - 8
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
+        // With larger text a long name gets a little smaller before it's cut.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 10
         text: item.text
         role: "caption"
         // Small enough for "Notifications" in one line, in every theme.

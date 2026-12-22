@@ -113,7 +113,7 @@ When you open NectarLink for the first time on a new installation, a guided walk
    - **Calls**: See incoming calls on your PC, answer or decline them, and dial.
    - **Messages**: Read and send SMS and MMS from your PC. Names need Contacts, which you allow separately.
    - **Photos**: Browse your photos on your PC.
-   - **Storage in File Explorer**: Browse the phone's folders from your PC.
+   - **Phone storage on your PC**: Browse the phone's folders from your PC.
    - **Assist**: Control the mirrored screen with your PC's mouse and keyboard.
 3. **Pair**: Scans the QR code shown on your PC or connects using a 6-digit nearby code.
 4. **Choose a Power Level**: Explains `Standard`, `Assist`, and `Elevated` so you can pick the level of integration you prefer.

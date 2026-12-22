@@ -180,7 +180,7 @@ pub(super) const SELECT_CHAT_THREADS: &str = "SELECT thread_id, app, app_name, n
 
 /// [`SELECT_CHAT_THREADS`] without the pictures, for counting.
 pub(super) const SELECT_CHAT_THREADS_WITHOUT_PICTURES: &str = "SELECT thread_id, app, app_name, notification_key, \
-     reply_action_id, title, is_group, snippet, last_sender, updated_ms, unread, active, NULL, NULL \
+     reply_action_id, title, is_group, snippet, last_sender, updated_ms, unread, active, NULL, NULL, ordinal \
      FROM chat_threads";
 
 pub(super) fn row_to_chat_thread(

@@ -288,7 +288,7 @@ fn start_on(pick: Pick, mode_raw: &str) -> bool {
                                 device_name
                             )
                         }
-                        Error::Offline => tr!("ContinuityCamera", "%1 is not connected.", device_name),
+                        Error::Offline => tr!("ContinuityCamera", "%1 isn't connected.", device_name),
                         other => {
                             tracing::info!(error = %other, "can't open the phone's camera");
                             tr!("ContinuityCamera", "Couldn't open the camera on %1.", device_name)

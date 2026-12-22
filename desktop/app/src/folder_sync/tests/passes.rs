@@ -511,9 +511,9 @@ fn sync_now_says_what_it_couldnt_do() {
         assert_ne!(text(SyncReport { copied: 1, ..trouble }), text(trouble));
     }
     let partly = text(SyncReport { copied: 1, unreadable: 1, ..nothing });
-    assert!(partly.starts_with("Synced 1 file(s), but 1 folder(s)"), "{partly}");
+    assert!(partly.starts_with("Files synced: 1. Folders that couldn't be synced: 1."), "{partly}");
     let both = text(SyncReport { copied: 3, kept_both: 2, ..nothing });
-    assert!(both.contains("2 changed on both sides"), "{both}");
+    assert!(both.contains("Changed on both sides") && both.contains(": 2."), "{both}");
 }
 
 #[test]
@@ -523,7 +523,7 @@ fn a_row_says_first_what_needs_the_user() {
     let notes = RuleNotes { unreadable: 1, too_deep: 2, ..Default::default() };
     assert!(notes.warns());
     let lines: Vec<String> = notes.text().lines().map(Into::into).collect();
-    assert!(lines.len() == 2 && lines[0].starts_with("1 folder(s) couldn't be read"), "{lines:?}");
+    assert!(lines.len() == 2 && lines[0].starts_with("Folders that couldn't be read: 1."), "{lines:?}");
     let paused = RuleNotes::stopped("Paused".into());
     assert_eq!(RuleNotes { too_deep: 2, ..paused }.text(), "Paused");
 }

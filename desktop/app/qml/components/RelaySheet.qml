@@ -221,6 +221,7 @@ Sheet {
                                     : serverRow.server.url
                             }
                             Row {
+                                anchors.left: parent.left
                                 spacing: 5
                                 StatusDot {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -251,7 +252,7 @@ Sheet {
                             Toggle {
                                 id: relaySwitch
                                 anchors.verticalCenter: parent.verticalCenter
-                                label: qsTr("Enable %1").arg(serverRow.server.url)
+                                label: qsTr("Use %1").arg(serverRow.server.url)
                                 checked: Boolean(serverRow.server.enabled)
                                 onToggled: function(enabled) {
                                     if (!sheet.edit(serverRow.server.url, enabled ? "enable" : "disable"))

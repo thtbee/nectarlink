@@ -28,7 +28,10 @@ Rectangle {
                                        || (playableWhenAddonMissing && feature.state === "locked" && feature.action === "enableAddon")
                                        || (queueableWhenOffline && (!tile.deviceOnline || feature.state === "unknown") && feature.state !== "locked" && feature.state !== "unsupported"))
 
-    height: tile.subtitle.length > 0 || lock.visible ? 96 : 82
+    // What its words need: the lock chip, or bigger text, makes it taller.
+    readonly property real naturalHeight: Math.max(tile.subtitle.length > 0 || lock.visible ? 96 : 82,
+                                                   content.implicitHeight + 24)
+    height: naturalHeight
     activeFocusOnTab: available
     radius: Theme.radiusLg
     color: tile.active ? Theme.primary : Theme.tileColor
@@ -61,7 +64,10 @@ Rectangle {
         opacity: tap.pressed && tile.available ? 0.08 : 0
     }
     Column {
-        anchors.fill: parent
+        id: content
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: 12
         spacing: 8
         Rectangle {
@@ -93,7 +99,7 @@ Rectangle {
             spacing: 2
             Txt { width: parent.width; text: tile.title; role: "title"; size: 13; wrapMode: Text.Wrap; maximumLineCount: tile.subtitle.length > 0 || lock.visible ? 1 : 2; elide: Text.ElideRight; color: tile.ink; opacity: tile.available ? 1 : 0.6 }
             Txt { width: parent.width; visible: tile.available && tile.subtitle.length > 0; text: tile.subtitle; role: "caption"; elide: Text.ElideRight; color: tile.ink; opacity: tile.active ? 0.82 : 0.78 }
-            LockChip { id: lock; visible: !tile.available && label.length > 0 && (tile.deviceOnline || tile.feature.action !== "updateApp"); feature: tile.feature }
+            LockChip { id: lock; anchors.left: parent.left; visible: !tile.available && label.length > 0 && (tile.deviceOnline || tile.feature.action !== "updateApp"); feature: tile.feature }
         }
     }
     HoverHandler { id: hover; cursorShape: tile.available ? Qt.PointingHandCursor : Qt.ArrowCursor }

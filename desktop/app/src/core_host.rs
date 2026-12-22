@@ -946,7 +946,7 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     {
         crate::bridge::app::show_message(tr!(
             "CoreHost",
-            "Dropped %1 queued item(s) for %2 (device unpaired).",
+            "%2 is unpaired. Removed from what was waiting to send: %1.",
             dropped_count,
             peer_name
         ));

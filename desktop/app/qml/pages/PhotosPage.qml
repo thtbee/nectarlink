@@ -817,7 +817,7 @@ Item {
         anchors.left: albumPane.right
         anchors.right: parent.right
         height: parent.height
-        readonly property bool compactBar: width < 540
+        readonly property bool compactBar: width < 540 * Theme.textScale
 
         // Top toolbar: album info OR multi-select actions.
         Item {
@@ -840,7 +840,10 @@ Item {
                 clip: true
 
                 Txt {
+                    id: albumTitle
+                    objectName: "albumTitle"
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, normalLeftRow.width)
                     role: "title"
                     size: 16
                     elide: Text.ElideRight
@@ -848,7 +851,9 @@ Item {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    // Whole or not at all: the album list has the count too.
                     visible: Photos.photoCount > 0
+                             && albumTitle.implicitWidth + normalLeftRow.spacing + implicitWidth <= normalLeftRow.width
                     role: "caption"
                     muted: true
                     text: Photos.more
@@ -863,6 +868,7 @@ Item {
                 anchors.rightMargin: 16
                 page: page
                 gridPane: gridPane
+                titleWidth: albumTitle.implicitWidth
                 defaultFolderPicker: defaultFolderPicker
             }
 
@@ -1026,12 +1032,12 @@ Item {
                     : Photos.status === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load photos")
                 body: Photos.status === "off"
-                    ? qsTr("Enable Photos in Settings.")
+                    ? qsTr("Turn on Photos in Settings.")
                     : Photos.status === "unsupported"
-                      ? qsTr("Grant photos permission on %1.").arg(page.deviceName)
+                      ? qsTr("Allow photos on %1.").arg(page.deviceName)
                       : Photos.status === "offline"
                         ? qsTr("Connect %1 to view photos.").arg(page.deviceName)
-                        : qsTr("Unable to load photos.")
+                        : qsTr("Couldn't load photos.")
                 offline: Photos.status === "offline"
                 actionText: Photos.status === "failed" ? qsTr("Try again") : ""
                 onAction: Photos.refresh()

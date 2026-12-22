@@ -13,6 +13,9 @@ Grid {
     spacing: 12
 
     readonly property real cellWidth: (width - spacing * (columns - 1)) / columns
+    // The icon row, its name and its action with their margins: bigger text
+    // needs more room than the design height.
+    readonly property real cellHeight: Math.max(112, Math.ceil(70 + 38 * Theme.textScale))
 
     Repeater {
         model: page.currentTiles
@@ -22,7 +25,7 @@ Grid {
             required property int index
 
             width: tileGrid.cellWidth
-            height: 112
+            height: tileGrid.cellHeight
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             objectName: "deckTile_" + modelData.id
@@ -237,7 +240,7 @@ Grid {
     Rectangle {
         visible: page.currentTiles.length < 24
         width: tileGrid.cellWidth
-        height: 112
+        height: tileGrid.cellHeight
         radius: Theme.radiusMd
         color: addHover.hovered ? Theme.pageFill(Theme.surfaceContainerHigh) : "transparent"
         border.width: Theme.focusVisible(addTileBtn) ? 2 : 1

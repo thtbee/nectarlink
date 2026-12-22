@@ -40,14 +40,14 @@ impl RuleNotes {
         if self.unreadable > 0 {
             lines.push(tr!(
                 "FolderSync",
-                "%1 folder(s) couldn't be read. Their files are left alone, and deletions wait.",
+                "Folders that couldn't be read: %1. Their files are left alone, and deletions wait.",
                 self.unreadable
             ));
         }
         if self.no_bin > 0 {
             lines.push(tr!(
                 "FolderSync",
-                "%1 file(s) deleted on the phone stay on this PC, as the Recycle Bin can't take them.",
+                "Files deleted on the phone that stay on this PC, as the Recycle Bin can't take them: %1.",
                 self.no_bin
             ));
         }
@@ -61,21 +61,21 @@ impl RuleNotes {
         if self.conflicts > 0 {
             lines.push(tr!(
                 "FolderSync",
-                "%1 file(s) changed on both sides. The other version is beside each, with “conflict” in its name.",
+                "Files changed on both sides: %1. The other version is beside each, with “conflict” in its name.",
                 self.conflicts
             ));
         }
         if self.too_deep > 0 {
             lines.push(tr!(
                 "FolderSync",
-                "%1 folder(s) aren't synced, as they're more than 3 folders deep.",
+                "Folders that aren't synced, as they're more than 3 folders deep: %1.",
                 self.too_deep
             ));
         }
         if self.unstorable > 0 {
             lines.push(tr!(
                 "FolderSync",
-                "%1 item(s) on the phone have a name this PC can't store.",
+                "Items on the phone with a name this PC can't store: %1.",
                 self.unstorable
             ));
         }

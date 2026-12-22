@@ -199,7 +199,7 @@ pub fn open_copied_link_on_phone() {
     let Some((phone, name)) = phone else {
         return notice(
             &tr!("Links", "No phone to open it on"),
-            &tr!("Links", "Pair a phone first, or enable opening links on your phone."),
+            &tr!("Links", "Pair a phone first, or turn on opening links on your phone."),
         );
     };
     send(phone, name, handoff);

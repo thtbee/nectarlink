@@ -33,8 +33,8 @@ Sheet {
             text: moveSheet.ids.length === 1
                 ? qsTranslate("PhotosPage", "Save the selected item to %1, then move the original to the phone's trash.")
                     .arg(moveSheet.folder)
-                : qsTranslate("PhotosPage", "Save %1 selected items to %2, then move the originals to the phone's trash.")
-                    .arg(moveSheet.ids.length).arg(moveSheet.folder)
+                : qsTranslate("PhotosPage", "Save %n selected items to %1, then move the originals to the phone's trash.", "", moveSheet.ids.length)
+                    .arg(moveSheet.folder)
         }
         Row {
             anchors.right: parent.right

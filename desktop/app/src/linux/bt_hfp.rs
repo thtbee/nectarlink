@@ -360,7 +360,7 @@ pub fn connect_audio(phone_name: Option<&str>) -> Result<HfpStatus, String> {
     let linked = query_device_connected(mac);
     let connected = linked && take_call_sound(mac);
     let detail = if linked && !connected {
-        tr!("CallsPage", "%1 is connected over Bluetooth, but this PC can't take its call sound.", display)
+        tr!("CallsPage", "%1 is connected over Bluetooth, but this PC can't play its call audio.", display)
     } else if connected {
         tr!("CallsPage", "Call sound connected over Bluetooth (%1).", display)
     } else {

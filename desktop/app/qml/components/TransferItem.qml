@@ -97,7 +97,7 @@ Item {
             case "denied": return qsTr("%1 doesn't accept files from this PC").arg(item.deviceName)
             case "unreachable": return qsTr("Couldn't reach %1").arg(item.deviceName)
             case "noSpace": return qsTr("Not enough space on %1").arg(item.deviceName)
-            case "integrity": return qsTr("Integrity check failed · partial file kept to resume")
+            case "integrity": return qsTr("The file arrived damaged. Send it again.")
             default: return qsTr("Didn't go through")
             }
         }

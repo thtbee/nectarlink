@@ -130,7 +130,7 @@ Item {
         function test_an_older_phone_gets_words_instead_of_a_button() {
             AppController.peerPermissionsFor = { p1: { power: "assist", permissions: [], allows: null, canAsk: false } }
             AppController.capsRevision++
-            tryCompare(storageRow(), "reason", "Waiting for Pixel 9 to allow this Open NectarLink on Pixel 9 to allow it.")
+            tryCompare(storageRow(), "reason", "Waiting for Pixel 9 to allow this · Open NectarLink on Pixel 9 to allow it.")
             tryVerify(() => !storageAsk())
         }
 

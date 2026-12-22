@@ -206,6 +206,8 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 role: "label"
                                 size: 13
+                                // A list to read: no capitals, which only its short names would get.
+                                verbatim: true
                                 text: navItem.modelData.title
                                 color: navItem.fg
                                 wrapMode: Text.WordWrap

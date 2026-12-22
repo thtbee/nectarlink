@@ -12,7 +12,7 @@ SettingsSection {
     function except(setting) {
         return [
             { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette") },
-            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "File shelf") },
+            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf") },
             { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo") },
             { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document") },
             { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn }
@@ -104,7 +104,7 @@ SettingsSection {
                             : (paletteShortcutRow.implicitHeight + 1)
                         width: shortcutsPairRow1.colWidth
                         iconPath: StrokeIcons.folder
-                        title: qsTranslate("SettingsPage", "File shelf")
+                        title: qsTranslate("SettingsPage", "Shelf")
                         description: qsTranslate("SettingsPage", "Toggle screen-edge shelf.")
                         reason: shelfHotkey.problem
                         HotkeyField {
@@ -290,7 +290,7 @@ SettingsSection {
                             reason: page.active && autoRuleDelegate.rule.actionKind === "lock_pc"
                                 && (autoRuleDelegate.rule.trigger === "phone_moved_away" || autoRuleDelegate.rule.trigger === "phone_walked_away")
                                 && !Preferences.canTellIfUsed()
-                                ? qsTranslate("SettingsPage", "This desktop doesn't say whether someone is using the PC, so this rule won't lock it. Lock PC on disconnect does.") : ""
+                                ? qsTranslate("SettingsPage", "This desktop environment doesn't report whether someone is using the PC, so this rule can't lock it. Use Lock PC on disconnect instead.") : ""
                             Row {
                                 spacing: 8
                                 Button {

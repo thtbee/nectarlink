@@ -29,7 +29,7 @@ SettingsSection {
                 visible: Preferences.hideFromScreenCaptureSupported
                 iconPath: StrokeIcons.eyeOff
                 title: qsTranslate("SettingsPage", "Hide from screen sharing")
-                description: qsTranslate("SettingsPage", "Keep NectarLink windows, mirrored screens, and popups out of screen shares and screenshots.")
+                description: qsTranslate("SettingsPage", "Keep NectarLink's windows, mirrored screens and pop-ups out of screen shares and screenshots.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Hide from screen sharing")
                     checked: Preferences.hideFromScreenCapture
@@ -83,7 +83,7 @@ SettingsSection {
                         const kept = seconds === 3600 ? qsTranslate("SettingsPage", "kept 1 hour")
                             : seconds === 86400 ? qsTranslate("SettingsPage", "kept 1 day")
                             : seconds === 2592000 ? qsTranslate("SettingsPage", "kept 30 days")
-                            : seconds > 0 && seconds !== 604800 ? qsTranslate("SettingsPage", "kept %1 days").arg(Math.max(1, Math.round(seconds / 86400)))
+                            : seconds > 0 && seconds !== 604800 ? qsTranslate("SettingsPage", "kept %n days", "", Math.max(2, Math.round(seconds / 86400)))
                             : qsTranslate("SettingsPage", "kept 7 days")
                         return qsTranslate("SettingsPage", "%1 · %2 · %3").arg(clips).arg(size).arg(kept)
                     }

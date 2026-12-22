@@ -87,24 +87,20 @@ Rectangle {
                                 if (transferCard.job.stopped) {
                                     if (completed > 0) {
                                         if (transferCard.job.moving) {
-                                            return completed === 1
-                                                ? qsTranslate("PhotosPage", "Moved 1 of %1 photos").arg(total)
-                                                : qsTranslate("PhotosPage", "Moved %1 of %2 photos").arg(completed).arg(total)
+                                            return qsTranslate("PhotosPage", "Moved %1 of %n photos", "", total).arg(completed)
                                         }
-                                        return completed === 1
-                                            ? qsTranslate("PhotosPage", "Copied 1 of %1 photos").arg(total)
-                                            : qsTranslate("PhotosPage", "Copied %1 of %2 photos").arg(completed).arg(total)
+                                        return qsTranslate("PhotosPage", "Copied %1 of %n photos", "", total).arg(completed)
                                     }
                                     return transferCard.job.moving ? qsTranslate("PhotosPage", "Move stopped") : qsTranslate("PhotosPage", "Copy stopped")
                                 }
                                 if (transferCard.job.moving) {
                                     return completed === 1
                                         ? qsTranslate("PhotosPage", "Moved 1 photo")
-                                        : qsTranslate("PhotosPage", "Moved %1 photos").arg(completed)
+                                        : qsTranslate("PhotosPage", "Moved %n photos", "", completed)
                                 }
                                 return completed === 1
                                     ? qsTranslate("PhotosPage", "Copied 1 photo")
-                                    : qsTranslate("PhotosPage", "Copied %1 photos").arg(completed)
+                                    : qsTranslate("PhotosPage", "Copied %n photos", "", completed)
                             }
                             return transferCard.job.total === 1
                                 ? (transferCard.job.moving ? qsTranslate("PhotosPage", "Moving 1 item") : qsTranslate("PhotosPage", "Saving 1 item"))

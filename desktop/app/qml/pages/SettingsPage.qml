@@ -196,9 +196,9 @@ Item {
               title: page.onMac ? qsTr("Remote mouse and keyboard") : qsTr("Remote mouse, keyboard and Deck"),
               description: qsTr("Use this device to control this PC.") },
             { toggle: "commands", platforms: ["windows", "linux"], feature: "input.deck", icon: StrokeIcons.terminal, kinds: ["phone", "tablet"],
-              title: qsTr("Run Deck shell commands"), description: qsTr("Only enable for a phone you trust.") },
+              title: qsTr("Run Deck shell commands"), description: qsTr("Only turn this on for a phone you trust.") },
             { toggle: "toggles", icon: StrokeIcons.settingsPhone, kinds: ["phone", "tablet"],
-              title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do not disturb, torch and volume from Home.") }
+              title: qsTr("Phone controls"), description: qsTr("Wi-Fi, Do Not Disturb, flashlight and volume from Home.") }
         ],
         lock_wake: [
             { toggle: "pc_actions", feature: "device.pc_actions", icon: StrokeIcons.power, kinds: ["phone", "tablet"],
@@ -409,7 +409,7 @@ Item {
             island: qsTr("Nectar Island"), speaker: qsTr("Stream PC audio to phone"),
             webcam: qsTr("Virtual camera add-on"), folder_sync: qsTr("Synced folders"),
             recordings: qsTr("Voice recordings"), wol: qsTr("Wake from your phone"),
-            report: qsTr("Report a problem"), palette: qsTr("Command palette"), shelf: qsTr("File shelf"),
+            report: qsTr("Report a problem"), palette: qsTr("Command palette"), shelf: qsTr("Shelf"),
             passwords: qsTr("Sync copied passwords"), battery: qsTr("Battery alerts"),
             "photo-backup": qsTr("Photo backup"), calls: qsTr("Microphone for calls"),
             "sync-clipboard": qsTr("Sync clipboard")
@@ -661,7 +661,7 @@ Item {
             ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
             : n === 7
             ? qsTr("Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
-            : qsTr("Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.").arg(n)
+            : qsTr("Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.", "", n)
         clearOneSheet.load().ask(title, detail, apply, qsTr("Delete"))
     }
 
@@ -841,7 +841,7 @@ Item {
                     ? qsTr("Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.")
                     : days === 7
                     ? qsTr("Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.")
-                    : qsTr("Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.").arg(days))
+                    : qsTr("Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.", "", days))
                 : key === "timelineRetentionDays"
                 ? (days === 30 ? qsTr("Timeline entries on this PC older than 30 days are deleted now.")
                     : days === 90 ? qsTr("Timeline entries on this PC older than 90 days are deleted now.")
@@ -1585,7 +1585,7 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 description: deviceCard.besideDwellMs === 0
-                    ? qsTr("Instant (requires a deliberate move into the edge)")
+                    ? qsTr("Instant (needs a deliberate move into the edge)")
                     : qsTr("Push against the edge for %1 s before moving over.").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
                 ValueSlider {
                     objectName: "besideDwellSlider"
@@ -2176,7 +2176,7 @@ Item {
                 Button {
                         objectName: "folderSyncSave"
                         text: sheet.editId.length > 0 ? qsTr("Save")
-                            : sheet.phoneFolders.length > 1 ? qsTr("Add %1 folders").arg(sheet.phoneFolders.length)
+                            : sheet.phoneFolders.length > 1 ? qsTr("Add %n folders", "", sheet.phoneFolders.length)
                         : qsTr("Add")
                         enabled: sheet.ready
                     onClicked: {
@@ -2244,7 +2244,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                     visible: sheet.failed
-                text: qsTr("Could not use this network interface.")
+                text: qsTr("Couldn't use this network interface.")
             }
                 Button { variant: "text"; text: qsTr("Close"); onClicked: sheet.close() }
             }

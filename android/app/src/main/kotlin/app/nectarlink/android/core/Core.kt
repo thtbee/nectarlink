@@ -1477,8 +1477,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (event.droppedCount > 0u) {
                     val name = event.deviceName.ifBlank { context.getString(R.string.your_pc) }
                     _messages.tryEmit(
-                        context.getString(
-                            R.string.send_queue_dropped_unpair,
+                        context.resources.getQuantityString(
+                            R.plurals.send_queue_dropped_unpair,
+                            event.droppedCount.toInt(),
                             event.droppedCount.toInt(),
                             name,
                         ),

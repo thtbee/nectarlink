@@ -24,18 +24,18 @@ Rectangle {
         switch (PhoneFiles.job) {
         case "open": return qsTranslate("PhoneFilesPane", "Opening %1…").arg(name)
         case "save": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Saving %1…").arg(name)
-            : many ? qsTranslate("PhoneFilesPane", "Saving %1 of %2 files…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
+            : many ? qsTranslate("PhoneFilesPane", "Saving %1 of %n files…", "", PhoneFiles.jobFiles).arg(PhoneFiles.jobFilesDone)
             : qsTranslate("PhoneFilesPane", "Getting ready to save…")
         case "upload": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Sending %1 to the phone…").arg(name)
-            : many ? qsTranslate("PhoneFilesPane", "Sending %1 of %2 files…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
+            : many ? qsTranslate("PhoneFilesPane", "Sending %1 of %n files…", "", PhoneFiles.jobFiles).arg(PhoneFiles.jobFilesDone)
             : qsTranslate("PhoneFilesPane", "Getting ready to send…")
         case "delete": return qsTranslate("PhoneFilesPane", "Deleting…")
         case "move": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Moving %1…").arg(name)
-            : qsTranslate("PhoneFilesPane", "Moving %1 of %2 items…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
+            : qsTranslate("PhoneFilesPane", "Moving %1 of %n items…", "", PhoneFiles.jobFiles).arg(PhoneFiles.jobFilesDone)
         case "rename": return qsTranslate("PhoneFilesPane", "Renaming…")
         case "newFolder": return qsTranslate("PhoneFilesPane", "Making the folder…")
         case "drag": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Getting %1 ready to drag…").arg(name)
-            : many ? qsTranslate("PhoneFilesPane", "Getting %1 of %2 files ready to drag…").arg(PhoneFiles.jobFilesDone).arg(PhoneFiles.jobFiles)
+            : many ? qsTranslate("PhoneFilesPane", "Getting %1 of %n files ready to drag…", "", PhoneFiles.jobFiles).arg(PhoneFiles.jobFilesDone)
             : qsTranslate("PhoneFilesPane", "Getting ready to drag…")
         default: return ""
         }

@@ -9,7 +9,7 @@ HomeCardFrame {
 
     readonly property var remoteInputFeature: home.feature("mirroring.control")
     readonly property bool inputReady: remoteInputFeature.state === "available"
-    readonly property bool canStart: home.online
+    readonly property bool canStart: home.online && remoteInputFeature.state !== "unsupported"
     readonly property bool activeHere: Mirror.keyboardDevice === home.deviceId
     // Something was typed since it started. What it was isn't shown: it may be
     // a password, and the phone's own screen shows it where it isn't.
@@ -41,7 +41,7 @@ HomeCardFrame {
         // Medium says what was sent; both say what it waits for.
         Txt {
             width: parent.width
-            visible: typeOnPhoneCard.size === "m" || typeOnPhoneCard.activeHere || !typeOnPhoneCard.canStart
+            visible: typeOnPhoneCard.size === "m" || typeOnPhoneCard.activeHere || !home.online
             role: "bodySmall"
             muted: true
             elide: Text.ElideRight
@@ -49,12 +49,13 @@ HomeCardFrame {
                 ? (typeOnPhoneCard.sent
                     ? qsTranslate("HomePage", "Sent to %1").arg(home.name)
                     : qsTranslate("HomePage", "Tap a text box on the phone, then type"))
-                : !typeOnPhoneCard.canStart ? qsTranslate("HomePage", "When connected")
+                : !home.online ? qsTranslate("HomePage", "When connected")
                 : qsTranslate("HomePage", "Keys you type here go to %1").arg(home.name)
         }
 
         LockChip {
             id: typeLock
+            anchors.left: parent.left
             visible: !typeOnPhoneCard.inputReady && label.length > 0
                      && (home.online || typeOnPhoneCard.remoteInputFeature.action !== "updateApp")
             feature: typeOnPhoneCard.remoteInputFeature

@@ -382,12 +382,12 @@ Item {
         else
             out.push({ key: "unread", icon: Icons.mail, label: n > 1 ? qsTr("Mark %n as unread", "", n) : qsTr("Mark as unread") })
         if (archived === 0)
-            out.push({ key: "archive", icon: Icons.archive, label: n > 1 ? qsTr("Archive %n conversation(s)", "", n) : qsTr("Archive") })
+            out.push({ key: "archive", icon: Icons.archive, label: n > 1 ? qsTr("Archive %n conversations", "", n) : qsTr("Archive") })
         else if (archived === n)
-            out.push({ key: "unarchive", icon: Icons.unarchive, label: n > 1 ? qsTr("Unarchive %n conversation(s)", "", n) : qsTr("Unarchive") })
+            out.push({ key: "unarchive", icon: Icons.unarchive, label: n > 1 ? qsTr("Unarchive %n conversations", "", n) : qsTr("Unarchive") })
         out.push({
             key: "delete", icon: Icons.trash, danger: true,
-            label: n > 1 ? qsTr("Delete %n conversation(s)", "", n) : qsTr("Delete")
+            label: n > 1 ? qsTr("Delete %n conversations", "", n) : qsTr("Delete")
         })
         return out
     }
@@ -676,9 +676,9 @@ Item {
             : qsTr("Couldn't load messages")
         body: page.deviceId.length === 0 ? qsTr("Pair your phone to read and send texts.")
             : Messages.status === "offline" ? qsTr("Connect %1 to view messages.").arg(page.deviceName)
-            : Messages.status === "off" ? qsTr("Enable Messages in Settings.")
-            : Messages.status === "unsupported" ? qsTr("Grant SMS permission on %1.").arg(page.deviceName)
-            : qsTr("Unable to load messages.")
+            : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
+            : Messages.status === "unsupported" ? qsTr("Allow SMS on %1.").arg(page.deviceName)
+            : qsTr("Couldn't load messages.")
         offline: page.deviceId.length > 0 && Messages.status === "offline"
         actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()

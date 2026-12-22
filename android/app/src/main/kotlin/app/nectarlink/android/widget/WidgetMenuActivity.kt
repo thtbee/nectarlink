@@ -131,7 +131,6 @@ class WidgetMenuActivity : ComponentActivity() {
             LaunchedEffect(Unit) { finishOverlay() }
             return
         }
-        val linux = pc.os == "linux"
 
         // The PC, which opens the others when there are more than one.
         PcRow(
@@ -176,7 +175,7 @@ class WidgetMenuActivity : ComponentActivity() {
             !pc.has("device.pc_actions") -> Hint(stringResource(R.string.pc_actions_off, name))
             confirmOff -> {
                 Text(
-                    stringResource(if (linux) R.string.widget_power_off_title else R.string.shutdown_pc_title, name),
+                    stringResource(R.string.shutdown_pc_title, name),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Spacer(Modifier.height(6.dp))
@@ -185,7 +184,7 @@ class WidgetMenuActivity : ComponentActivity() {
                     TextButton(onClick = { confirmOff = false }) { Text(stringResource(R.string.action_cancel)) }
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = { core.pcShutdown(pc.id) { say(it) }; finishOverlay() }) {
-                        Text(stringResource(if (linux) R.string.widget_power_off else R.string.action_shutdown_pc))
+                        Text(stringResource(R.string.action_shutdown_pc))
                     }
                 }
             }
@@ -194,7 +193,7 @@ class WidgetMenuActivity : ComponentActivity() {
                     core.pcPower(pc.id, sleep = false) { say(it) }
                     finishOverlay()
                 }
-                PowerRow(stringResource(if (linux) R.string.widget_power_suspend else R.string.action_sleep_pc)) {
+                PowerRow(stringResource(R.string.action_sleep_pc)) {
                     core.pcPower(pc.id, sleep = true) { say(it) }
                     finishOverlay()
                 }
@@ -205,7 +204,7 @@ class WidgetMenuActivity : ComponentActivity() {
                     }
                 }
                 if (pc.has("device.pc_shutdown")) {
-                    PowerRow(stringResource(if (linux) R.string.widget_power_off else R.string.action_shutdown_pc)) {
+                    PowerRow(stringResource(R.string.action_shutdown_pc)) {
                         confirmOff = true
                     }
                 }

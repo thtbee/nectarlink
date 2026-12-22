@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Kod parowania z innym telefonem lub tabletem</string>
     <string name="action_show_code">Zamiast tego sparuj telefon lub tablet</string>
     <string name="pair_scan_hint">Na komputerze otwórz NectarLink. Skieruj aparat na wyświetlony kod. Na innym telefonie lub tablecie kod znajdziesz w sekcji Sparuj telefon lub tablet.</string>
+    <string name="pair_code_failed">Nie udało się utworzyć kodu.</string>
+    <string name="pair_camera_failed">Nie udało się otworzyć aparatu. Możesz zamiast tego użyć opcji Sparuj z urządzeniem w pobliżu.</string>
     <string name="pair_nearby_title">Sparuj z urządzeniem w pobliżu</string>
     <string name="pair_nearby_hint">Na komputerze otwórz NectarLink i pozostaw otwarty ekran parowania. Komputer pojawi się tutaj.</string>
     <string name="pair_looking">Szukanie komputerów…</string>
@@ -17,9 +19,17 @@
     <string name="pair_connecting">Łączenie z %1$s…</string>
     <string name="pair_waiting">Oczekiwanie na %1$s…</string>
     <string name="pair_check_code">Sprawdź kod</string>
-    <string name="pair_compare_hint">Upewnij się, że na urządzeniu %1$s widnieje ten sam kod. Dzięki temu nikt inny nie połączy się z urządzeniami podczas parowania.</string>
+    <string name="pair_compare_hint">Upewnij się, że urządzenie %1$s wyświetla ten sam kod na własnym ekranie. Zapobiega to przechwyceniu parowania przez kogoś innego.</string>
     <string name="pair_done_title">Sparowano</string>
     <string name="pair_done">Urządzenie %1$s jest sparowane z tym telefonem.</string>
+    <string name="pair_done_as_pc">Sparowano jako komputer</string>
+    <string name="pair_done_as_phone">Sparowano jako telefon lub tablet</string>
+    <string name="pair_kind_pc">To urządzenie podaje się za komputer. Sparowany komputer może korzystać z powiadomień, SMS-ów, połączeń, kontaktów, zdjęć i ekranu tego telefonu. Każdą z tych rzeczy możesz wyłączyć na jego stronie w ustawieniach.</string>
+    <string name="pair_kind_phone">To urządzenie podaje się za telefon lub tablet. Po sparowaniu może wysyłać tu pliki i linki, współdzielić schowek i pokazywać powiadomienia tego telefonu.</string>
+    <string name="pair_ask_title">%1$s chce się sparować</string>
+    <string name="pair_ask_unnamed">Inne urządzenie</string>
+    <string name="pair_ask_compare">Porównaj kody</string>
+    <string name="pair_ask_ignore">Ignoruj</string>
     <string name="pair_failed_title">Nie udało się sparować</string>
     <string name="pair_failed_rejected">Kody się nie zgadzały, więc urządzenia nie zostały sparowane.</string>
     <string name="pair_failed_declined">Parowanie zostało odrzucone na jednym z urządzeń.</string>
@@ -47,6 +57,7 @@
     <string name="link_offline_now">Offline · ostatnio widziano przed chwilą</string>
     <string name="link_never">Jeszcze nie połączono</string>
     <string name="link_not_reconnecting">Ponowne łączenie wyłączone</string>
+    <string name="link_removed_there">Usunięto na %1$s. Sparuj ponownie albo usuń.</string>
     <string name="battery_level">%1$d%%</string>
     <string name="battery_charging">%1$d%% · ładowanie</string>
     <string name="ringing_title">%1$s uruchamia dzwonek telefonu</string>
@@ -57,7 +68,8 @@
     <!-- Settings -->
     <string name="settings_title">Ustawienia</string>
     <string name="settings_search">Szukaj w ustawieniach</string>
-    <string name="settings_search_none">Żadne ustawienie nie pasuje.</string>
+    <string name="settings_search_none_for">Brak wyników dla „%1$s”.</string>
+    <string name="settings_search_open_guide">Poszukaj w Przewodniku po funkcjach</string>
     <string name="settings_appearance">Wygląd</string>
     <string name="settings_theme">Motyw</string>
     <string name="settings_mode">Tryb</string>
@@ -86,7 +98,7 @@
     <string name="action_send_files">Wyślij pliki</string>
     <string name="action_send_folder">Wyślij folder</string>
     <string name="input_service_label">NectarLink: sterowanie z komputera</string>
-    <string name="input_service_description">Pozwala myszy i klawiaturze komputera stukać, przesuwać i pisać na tym telefonie, gdy udostępniasz jego ekran sparowanemu komputerowi lub piszesz na nim z komputera. Nie odczytuje niczego więcej.</string>
+    <string name="input_service_description">Pozwala myszy i klawiaturze komputera dotykać, przesuwać i pisać na tym telefonie, gdy udostępniasz jego ekran sparowanemu komputerowi lub piszesz na nim z komputera. Aby pisać, odczytuje pole tekstowe, w którym piszesz, i znajduje przycisk Wyślij. Nie zbiera ani nie udostępnia tego, co jest na ekranie.</string>
     <string name="control_title">Używaj myszy i klawiatury komputera</string>
     <string name="control_off">Dotykaj, przesuwaj i pisz z komputera, gdy wyświetla ten ekran. Włącz NectarLink w ustawieniach ułatwień dostępu.</string>
     <string name="control_harmony_blocked">Niedostępne w HarmonyOS. HarmonyOS nie pozwala aplikacjom na Androida sterować ekranem.</string>
@@ -126,7 +138,7 @@
     <string name="elevated_turn_off">Wyłącz</string>
     <string name="elevated_try_again">Spróbuj ponownie</string>
     <string name="elevated_steps_title">Skonfiguruj debugowanie bezprzewodowe</string>
-    <string name="elevated_steps">Jednorazowe kody z powiadomień, które Android ukrywa jako poufne, również trafiają na komputer.\n\n1. Włącz Opcje programisty: w Ustawieniach › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji.\n2. W Opcjach programisty włącz Debugowanie bezprzewodowe (przez Wi-Fi), otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Wpisz 6-cyfrowy kod w powiadomieniu NectarLink, nie zamykając okna z kodem.</string>
+    <string name="elevated_steps">1. Włącz Opcje programisty: w Ustawienia › Telefon – informacje dotknij 7 razy pozycji Numer kompilacji.\n2. W Opcjach programisty włącz Debugowanie bezprzewodowe (przy połączeniu z Wi-Fi), otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Wpisz 6-cyfrowy kod w powiadomieniu NectarLink, nie zamykając kodu.\n\nGdy Elevated jest włączony, na komputer docierają też kody jednorazowe z powiadomień, które Android ukrywa jako poufne.</string>
     <string name="elevated_open_developer">Otwórz Opcje programisty</string>
     <string name="elevated_pair_title">Sparuj NectarLink przez debugowanie bezprzewodowe</string>
     <string name="elevated_pair_text">W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania, a następnie wpisz kod tutaj.</string>
@@ -155,18 +167,22 @@
     <string name="mirror_start_failed">Nie udało się rozpocząć udostępniania ekranu. Spróbuj ponownie.</string>
     <string name="action_stop">Zatrzymaj</string>
     <plurals name="app_windows_title">
-        <item quantity="one">%1$d aplikacja jest otwarta w oknie na PC</item>
-        <item quantity="few">%1$d aplikacje są otwarte w oknach na PC</item>
-        <item quantity="many">%1$d aplikacji jest otwartych w oknach na PC</item>
-        <item quantity="other">%1$d aplikacje są otwarte w oknach na PC</item>
+        <item quantity="one">%1$d aplikacja jest otwarta w oknie na komputerze</item>
+        <item quantity="few">%1$d aplikacje są otwarte w oknach na komputerze</item>
+        <item quantity="many">%1$d aplikacji jest otwartych w oknach na komputerze</item>
+        <item quantity="other">%1$d aplikacje są otwarte w oknach na komputerze</item>
     </plurals>
     <string name="app_windows_text">Wyświetlane na urządzeniu %1$s. Działają tutaj, niezależnie od tego, co widać na ekranie telefonu.</string>
+    <string name="app_window_ask_title">%1$s chce otworzyć %2$s</string>
+    <string name="app_window_ask_text">Dotknij, aby pokazać ją w oknie na komputerze.</string>
+    <string name="pc_input_own_screen">Ekrany samego NectarLink reagują na dotknięcia tylko na telefonie. Wyjdziesz z nich przyciskiem Wstecz lub Ekran główny.</string>
+    <string name="pc_input_answer_here">Dotknij tego na samym telefonie.</string>
     <string name="app_window_locked">Telefon jest zablokowany. Odblokuj go, a potem ponownie otwórz aplikację.</string>
     <string name="action_close_all">Zamknij wszystkie</string>
     <string name="sms_title">Wiadomości z komputera</string>
     <string name="sms_off">Czytaj i wysyłaj wiadomości z komputera. Wymaga dostępu do wiadomości i kontaktów.</string>
     <string name="calls_title">Rozmowy na komputerze</string>
-    <string name="calls_off">Sprawdzaj, kto dzwoni, oraz nawiązuj i odbieraj rozmowy z komputera. Dźwięk pozostaje w telefonie. Wymaga dostępu do rozmów, historii rozmów i kontaktów.</string>
+    <string name="calls_off">Zobacz, kto dzwoni, i rozpoczynaj lub odbieraj rozmowy z komputera. Wymaga dostępu do połączeń, historii połączeń i kontaktów.</string>
     <string name="contacts_title">Kontakty na komputerze</string>
     <string name="contacts_off">Wyszukuj kontakty, dzwoń i pisz wiadomości z komputera. Wymaga dostępu do kontaktów.</string>
     <string name="photos_title">Zdjęcia i filmy na komputerze</string>
@@ -179,11 +195,19 @@
     <string name="transfers_clear_description">Wyczyść zakończone przesyłania</string>
     <string name="transfer_sending">Wysyłanie do %1$s</string>
     <string name="transfer_receiving">Odbieranie z %1$s</string>
+    <string name="transfer_to">Na %1$s</string>
+    <string name="transfer_done_of">%1$s z %2$s</string>
+    <string name="transfer_left_seconds">około %1$d s</string>
+    <string name="transfer_left_minutes">około %1$d min</string>
+    <string name="transfer_pause_named">Wstrzymaj: %1$s</string>
+    <string name="transfer_resume_named">Wznów: %1$s</string>
+    <string name="transfer_cancel_named">Anuluj: %1$s</string>
     <string name="transfer_waiting">Oczekiwanie na %1$s</string>
-    <string name="transfer_pause">Wstrzymaj</string>
-    <string name="transfer_resume">Wznów</string>
     <string name="transfer_paused_progress">Wstrzymano · %1$s / %2$s</string>
     <string name="transfer_received_from">Z %1$s · w folderze Download/Nectarlink</string>
+    <string name="transfer_unsaved">Plik dotarł, ale nie udało się go zapisać w Pobranych.</string>
+    <string name="transfer_unsaved_some">Dotarło %1$d z %2$d plików, ale nie udało się ich zapisać w Pobranych.</string>
+    <string name="transfer_unsaved_no_space">Telefon jest zbyt pełny. Zwolnij trochę miejsca i spróbuj ponownie.</string>
     <string name="transfer_app_received_from">Od %1$s · dotknij, aby zainstalować</string>
     <string name="transfer_install">Zainstaluj</string>
     <string name="transfer_sent_to">Wysłano do %1$s</string>
@@ -191,7 +215,7 @@
     <string name="transfer_denied">%1$s nie przyjmuje plików z tego telefonu.</string>
     <string name="transfer_unreachable">Nie udało się połączyć z %1$s.</string>
     <string name="transfer_no_space">Za mało wolnego miejsca.</string>
-    <string name="transfer_failed_integrity">Plik nie przeszedł kontroli integralności. Zachowano częściowy plik, aby umożliwić wznowienie przesyłania</string>
+    <string name="transfer_failed_integrity">Plik dotarł uszkodzony. Wyślij go ponownie.</string>
     <string name="transfer_failed">Nie udało się przesłać plików.</string>
     <string name="transfer_nothing">Nie można otworzyć tych plików.</string>
     <string name="transfer_off_for">Przesyłanie plików jest wyłączone dla %1$s.</string>
@@ -212,7 +236,6 @@
     <string name="clip_nothing_shared">Brak tekstu do wysłania.</string>
     <string name="clipboard_history_title">Historia schowka</string>
     <string name="clipboard_history_subtitle">Ostatnie 50 elementów schowka wymienionych z komputerami oraz przypięte, przechowywane w postaci zaszyfrowanej na tym telefonie.</string>
-    <string name="clipboard_history_just_now">przed chwilą</string>
     <string name="clipboard_history_empty">Jeszcze nic tu nie ma. Tutaj pojawią się elementy schowka udostępnione między telefonem a komputerami.</string>
     <string name="clipboard_history_search">Przeszukaj historię schowka</string>
     <string name="clipboard_history_no_match">Brak wyników dla „%1$s”.</string>
@@ -225,12 +248,17 @@
     <string name="clipboard_history_unpin">Odepnij</string>
     <string name="clipboard_history_delete">Usuń</string>
     <string name="clipboard_history_clear">Wyczyść historię</string>
+    <string name="clipboard_history_pinned">Przypięte</string>
+    <string name="clipboard_clear_title">Wyczyścić historię schowka?</string>
+    <string name="clipboard_clear_text">Elementy schowka na tym telefonie zostaną usunięte, także przypięte. Komputery zachowają swoje.</string>
+    <string name="clip_hidden">Skopiowany tekst</string>
+    <string name="clip_hidden_hint">może być prywatne, dotknij, aby pokazać</string>
     <string name="clipboard_history_done">Gotowe</string>
     <string name="settings_clipboard_title">Schowek</string>
     <string name="settings_clipboard_passwords">Synchronizuj skopiowane hasła</string>
     <string name="settings_clipboard_passwords_hint">Wysyła również treści oznaczone przez menedżery haseł jako prywatne. Są usuwane ze schowka komputera po minucie i nigdy nie trafiają do historii.</string>
     <string name="settings_clipboard_screenshots">Kopiuj zrzuty ekranu na komputer</string>
-    <string name="settings_clipboard_screenshots_hint">Nowe zrzuty trafiają do schowka połączonych komputerów, którym udostępniasz schowek. Wymaga pełnego dostępu do zdjęć.</string>
+    <string name="settings_clipboard_screenshots_hint">Nowe zrzuty ekranu trafiają do schowka połączonych komputerów, z którymi współdzielisz schowek. Wymaga dostępu do wszystkich zdjęć.</string>
     <string name="settings_clipboard_suggestions">Proponuj działania dla skopiowanego tekstu</string>
     <string name="settings_clipboard_suggestions_hint">Proponuje działania dla tekstu z komputera: otwieranie linków i map, nawiązywanie rozmów, śledzenie przesyłek i pisanie e-maili.</string>
     <string name="clip_received_from">Skopiowano z %1$s</string>
@@ -265,21 +293,21 @@
     <string name="battery_guide_pixel">Na telefonie Pixel: otwórz Informacje o aplikacji › Użycie baterii przez aplikację › dotknij Zezwalaj na działanie w tle i wybierz Bez ograniczeń.</string>
     <string name="action_manage">Zarządzaj</string>
     <string name="action_app_info">Informacje o aplikacji</string>
-    <string name="theme_hive">Ul</string>
-    <string name="hive_invite_title">Wypróbuj nowy motyw Ul</string>
+    <string name="theme_hive">Hive</string>
+    <string name="hive_invite_title">Wypróbuj nowy motyw Hive</string>
     <string name="hive_invite_text">Miodowe akcenty na tle w kolorze węgla lub ciepłego wosku, z ożywionym plastrem miodu w tle aplikacji. Motyw możesz zmienić w każdej chwili w ustawieniach.</string>
-    <string name="hive_invite_try">Wypróbuj Ul</string>
+    <string name="hive_invite_try">Wypróbuj Hive</string>
     <string name="hive_invite_dismiss">Nie teraz</string>
     <string name="star_channel">Projekt NectarLink</string>
     <string name="star_title">Podoba Ci się NectarLink?</string>
     <string name="star_text">Dotknij, aby dać projektowi gwiazdkę w serwisie GitHub. Pomoże to innym go znaleźć.</string>
     <string name="support_title">Wesprzyj NectarLink</string>
-    <string name="support_body">NectarLink jest bezpłatny i ma otwarty kod źródłowy. Jeśli ułatwia Ci codzienne życie, możesz wesprzeć jego dalszy rozwój. Dziękujemy!</string>
+    <string name="support_body">NectarLink jest bezpłatny i ma otwarty kod źródłowy. Jeśli ułatwia Ci codzienne życie, możesz wesprzeć jego dalszy rozwój. Dziękujemy.</string>
     <string name="support_action">Wesprzyj</string>
     <string name="settings_comb_motion">Animowany plaster miodu</string>
     <string name="settings_comb_motion_hint">Plaster miodu oddycha i pulsuje. Pozostaje nieruchomy, gdy włączone jest usuwanie animacji lub oszczędzanie baterii.</string>
-    <string name="theme_bloom">Rozkwit</string>
-    <string name="theme_graphite">Grafit</string>
+    <string name="theme_bloom">Bloom</string>
+    <string name="theme_graphite">Graphite</string>
     <string name="mode_system">Systemowy</string>
     <string name="mode_light">Jasny</string>
     <string name="mode_dark">Ciemny</string>
@@ -295,8 +323,11 @@
     <string name="action_codes_match">Kody są zgodne</string>
     <string name="action_codes_differ">Kody się różnią</string>
     <string name="action_try_again">Spróbuj ponownie</string>
+    <string name="start_failed_microphone">Nie udało się uruchomić mikrofonu. Spróbuj ponownie.</string>
+    <string name="start_failed_camera">Nie udało się uruchomić kamery. Spróbuj ponownie.</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_allow_camera">Zezwól na dostęp do aparatu</string>
+    <string name="permission_in_settings">Android nie zapyta ponownie. Możesz zezwolić na to tutaj, w sekcji Uprawnienia.</string>
     <string name="action_ring_pc">Włącz dzwonek na komputerze</string>
     <string name="action_stop_ringing">Wyłącz dzwonek</string>
     <string name="action_stop_service">Wyłącz</string>
@@ -305,7 +336,6 @@
     <string name="peer_kind_phone">Telefon</string>
     <string name="peer_kind_tablet">Tablet</string>
     <string name="action_unpair">Usuń parowanie</string>
-    <string name="action_pair_new">Sparuj inny komputer</string>
     <string name="action_refresh">Odśwież</string>
     <string name="action_update">Aktualizuj</string>
     <string name="update_title">Dostępna jest wersja NectarLink %1$s</string>
@@ -318,6 +348,7 @@
     <string name="update_damaged">Pobrany plik był uszkodzony, więc nie został zainstalowany. Spróbuj ponownie.</string>
     <string name="update_offline">Nie udało się pobrać aktualizacji. Spróbuj ponownie po połączeniu z internetem.</string>
     <string name="update_install_failed">Android nie zainstalował aktualizacji. Spróbuj ponownie.</string>
+    <string name="update_withdrawn">Ta wersja nie jest już dostępna.</string>
     <string name="update_whats_new">Co nowego</string>
     <string name="update_check">Sprawdź aktualizacje</string>
     <string name="update_checking">Sprawdzanie aktualizacji…</string>
@@ -339,7 +370,7 @@
     <string name="action_hibernate_pc">Hibernuj</string>
     <string name="action_phone_sound_on_pc">Odtwarzaj dźwięk telefonu na komputerze</string>
     <string name="action_phone_sound_back">Odtwarzaj dźwięk znowu na telefonie</string>
-    <string name="phone_sound_on_pc_off">%1$s nie odtwarza dźwięku z tego telefonu. Na komputerze włącz lustro ekranu dla tego telefonu w Ustawienia › Ekran.</string>
+    <string name="phone_sound_on_pc_off">%1$s nie odtwarza dźwięku z tego telefonu. Na komputerze włącz dublowanie ekranu dla tego telefonu w Ustawienia › Ekran.</string>
     <string name="action_shutdown_pc">Wyłącz</string>
     <string name="action_restart_pc">Uruchom ponownie</string>
     <string name="action_screen_off_pc">Wyłącz ekran</string>
@@ -383,7 +414,7 @@
 
     <!-- Notifications -->
     <string name="channel_connection">Połączenie</string>
-    <string name="channel_ringing">Znajdź mój telefon</string>
+    <string name="channel_ringing">Znajdź telefon</string>
     <string name="notification_connected_to">Połączono z %1$s</string>
     <plurals name="notification_connected_pcs">
         <item quantity="one">Połączono z %1$d komputerem</item>
@@ -471,7 +502,7 @@
     <string name="settings_stylus_pressure_firm">Twarde</string>
     <string name="remote_mode_touchpad">Touchpad</string>
     <string name="remote_mode_air">Mysz powietrzna</string>
-    <string name="remote_mode_presentation">Prezentacja</string>
+    <string name="remote_mode_slides">Slajdy</string>
     <string name="remote_touchpad_hint">Przesuń palcem, aby poruszyć wskaźnikiem · Dotknij, aby kliknąć · Użyj dwóch palców, aby kliknąć prawym przyciskiem lub przewinąć · Dotknij dwukrotnie i przytrzymaj, aby przeciągnąć</string>
     <string name="remote_magnifier">Powiększenie ekranu</string>
     <string name="remote_zoom_in">Powiększ</string>
@@ -603,7 +634,7 @@
     <string name="mic_request_start">Uruchom</string>
     <string name="mic_request_card_text">Mikrofon pozostanie włączony, dopóki nie wyłączysz go na telefonie lub komputerze.</string>
     <string name="mic_pc_toggle">Używaj tego telefonu jako mikrofonu</string>
-    <string name="mic_pc_toggle_hint">Domyślnie włączone. Ten komputer może poprosić o dostęp do mikrofonu telefonu. Mikrofon włączy się dopiero po dotknięciu przycisku Uruchom.</string>
+    <string name="mic_pc_toggle_hint">Domyślnie włączone. Ten komputer może poprosić o mikrofon, ale pozostaje on wyłączony, dopóki nie dotkniesz Rozpocznij.</string>
     <string name="channel_unlock_requests">Odblokowywanie komputera</string>
     <string name="unlock_enroll_title">Pozwolić odblokowywać %1$s tym telefonem?</string>
     <string name="unlock_enroll_text">Od teraz odcisk palca może odblokować %1$s. Za każdym razem trzeba go potwierdzić.</string>
@@ -623,7 +654,7 @@
     <string name="start_without_asking_toggle">Włączaj kamerę i mikrofon telefonu bez pytania</string>
     <string name="start_without_asking_hint">Na żądanie tego komputera kamera i mikrofon włączą się od razu, bez dotykania telefonu. Wymaga Elevated. Bez niego telefon zapyta o zgodę jak zwykle.</string>
     <string name="mirror_ask_toggle">Pytaj przed udostępnieniem ekranu</string>
-    <string name="mirror_ask_hint">Za każdym razem, gdy ten komputer chce zobaczyć ekran, czeka na Twoje dotknięcie. Bez tego Elevated udostępnia go od razu.</string>
+    <string name="mirror_ask_hint">Za każdym razem, gdy ten komputer chce zobaczyć ekran lub otworzyć aplikację w oknie, czeka na Twoje dotknięcie. Bez tego Elevated udostępnia go od razu.</string>
     <string name="manage_apps_toggle">Zarządzaj aplikacjami z tego komputera</string>
     <string name="manage_apps_hint">Pozwala temu komputerowi czyścić pamięć aplikacji, wyłączać i włączać aplikacje oraz usuwać je i przywracać. Wymaga Elevated. Informacje o aplikacji i Wymuś zatrzymanie działają bez tego.</string>
     <string name="clip_share_toggle">Udostępniaj mój schowek</string>
@@ -640,8 +671,15 @@
     <string name="recorder_status_recording">Nagrywanie dla %1$s</string>
     <string name="recorder_status_paused">Wstrzymane</string>
     <string name="recorder_start">Rozpocznij nagrywanie</string>
+    <string name="recorder_screen_title">Rejestrator</string>
     <string name="recorder_pause">Wstrzymaj</string>
     <string name="recorder_resume">Wznów</string>
+    <string name="recorder_no_microphone">Mikrofon jest niedostępny. Może go używać inna aplikacja.</string>
+    <string name="recorder_silenced">Inna aplikacja lub połączenie używa mikrofonu</string>
+    <string name="recorder_ended_early">Nagrywanie zakończyło się wcześniej. Wszystko do tego momentu jest zapisane.</string>
+    <string name="recorder_not_saved">Nie udało się dokończyć nagrania. Zwolnij trochę miejsca na tym telefonie: NectarLink spróbuje ponownie przy następnym uruchomieniu.</string>
+    <string name="recorder_deleted">Nagranie usunięte</string>
+    <string name="recorder_name">Nagranie, %1$s</string>
     <string name="recorder_marker_hint">Nazwa znacznika (opcjonalnie)</string>
     <string name="recorder_add_marker">Dodaj znacznik</string>
     <string name="recorder_marker_default">Znacznik %1$d</string>
@@ -682,21 +720,25 @@
     <string name="pc_audio_use_phone_speaker">Używaj telefonu jako głośnika</string>
     <string name="pc_audio_use_phone_speaker_sub">Odtwarzaj dźwięk z komputera na tym telefonie</string>
     <string name="pc_audio_use_phone_speaker_on">Przesyłanie dźwięku z komputera na ten telefon</string>
+    <string name="pc_sound_muted_title">Dźwięk z komputera jest wyciszony</string>
+    <string name="pc_sound_muted_text">Słuchawki zostały odłączone. Dotknij, aby odtwarzać dźwięk przez głośnik.</string>
+    <string name="pc_sound_play_aloud">Odtwarzaj przez głośnik</string>
+    <string name="pc_sound_muted_chip">Wyciszony. Dotknij, aby odtwarzać przez głośnik</string>
     <string name="pc_audio_use_phone_mic">Używaj mikrofonu telefonu</string>
     <string name="pc_audio_use_phone_mic_sub">Przesyłaj dźwięk z mikrofonu tego telefonu do komputera</string>
     <string name="pc_audio_use_phone_mic_on">Komputer odbiera dźwięk z mikrofonu tego telefonu</string>
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Dostęp do wszystkich plików</string>
-    <string name="storage_all_files_off">Przeglądaj foldery tego telefonu w Eksploratorze plików na komputerze. Wymaga dostępu do wszystkich plików. Możesz też wybrać konkretne foldery poniżej.</string>
+    <string name="storage_all_files_off">Przeglądaj foldery tego telefonu na komputerze. Wymaga opcji „Dostęp do wszystkich plików” albo wybrania poniżej konkretnych folderów.</string>
     <string name="storage_saf_title">Tylko wybrane foldery</string>
     <string name="storage_saf_hint">Udostępniaj tylko wybrane foldery.</string>
     <string name="storage_add_folder">Dodaj folder</string>
     <string name="storage_remove_folder">Usuń</string>
-    <string name="storage_pc_toggle">Przeglądaj pamięć tego telefonu w Eksploratorze plików</string>
+    <string name="storage_pc_toggle">Przeglądaj pamięć tego telefonu</string>
     <string name="storage_pc_toggle_hint">Domyślnie wyłączone. Pozwala temu komputerowi wyświetlać listę udostępnionych plików, otwierać je, przesyłać nowe, zmieniać ich nazwy i je usuwać.</string>
     <string name="storage_request_title">%1$s chce przeglądać pamięć tego telefonu</string>
-    <string name="storage_request_text">Zezwolić urządzeniu %1$s na przeglądanie udostępnionej pamięci (lub wybranych folderów) w Eksploratorze plików?</string>
+    <string name="storage_request_text">Zezwolić urządzeniu %1$s na przeglądanie pamięci współdzielonej (lub wybranych folderów)?</string>
     <string name="action_not_now">Nie teraz</string>
 
     <!-- Phone as webcam to PC -->
@@ -718,14 +760,12 @@
     <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
     <string name="webcam_pc_camera_ready">Zobacz kamerę internetową %1$s</string>
     <string name="webcam_pc_camera_hint">Za pierwszym razem zezwól na %1$s.</string>
-    <string name="webcam_pc_camera_start">Pokaż kamerę PC</string>
+    <string name="webcam_pc_camera_start">Pokaż kamerę komputera</string>
     <string name="webcam_pc_camera_stop">Zakończ podgląd</string>
     <string name="webcam_camera_back">Tylna</string>
     <string name="webcam_camera_front">Przednia</string>
-    <string name="webcam_switch_to_front">Przełącz na przednią kamerę</string>
-    <string name="webcam_switch_to_back">Przełącz na tylną kamerę</string>
-    <string name="webcam_turn_torch_on">Włącz latarkę</string>
-    <string name="webcam_turn_torch_off">Wyłącz latarkę</string>
+    <string name="webcam_front_camera">Przednia kamera</string>
+    <string name="webcam_torch">Latarka</string>
     <string name="webcam_switch_camera">Przełącz kamerę</string>
     <string name="webcam_zoom_label">Powiększenie %1$.1f×</string>
     <string name="webcam_resolution_label">Rozdzielczość</string>
@@ -734,13 +774,12 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">Pliki, wycinki schowka, linki, zdjęcia i sesje udostępnione komputerom.</string>
     <string name="timeline_search">Przeszukaj Timeline</string>
     <string name="timeline_empty">W Timeline jeszcze nic nie ma.</string>
     <string name="timeline_no_match">Brak wyników dla „%1$s”.</string>
     <string name="timeline_filter_all">Wszystko</string>
     <string name="timeline_filter_files">Pliki</string>
-    <string name="timeline_filter_clips">Wycinki schowka</string>
+    <string name="timeline_filter_clips">Elementy schowka</string>
     <string name="timeline_filter_links">Linki</string>
     <string name="timeline_filter_photos">Zdjęcia</string>
     <string name="timeline_filter_recordings">Nagrania</string>
@@ -754,31 +793,36 @@
     <string name="timeline_action_load_more">Wczytaj więcej</string>
     <string name="timeline_today">Dzisiaj</string>
     <string name="timeline_yesterday">Wczoraj</string>
+    <string name="timeline_all_devices">Wszystkie urządzenia</string>
+    <string name="timeline_none_of_kind">Nie ma jeszcze nic tego rodzaju.</string>
+    <string name="timeline_clear_title">Wyczyścić Timeline?</string>
+    <string name="timeline_clear_text">Lista na tym telefonie zostanie wyczyszczona. Pliki pozostaną na swoim miejscu, a wiadomości w swoich czatach.</string>
+    <string name="history_row_options">Opcje dla %1$s</string>
 
     <!-- Data & storage -->
     <string name="data_action_clear">Wyczyść</string>
     <string name="data_notifications_title">Historia powiadomień</string>
     <string name="data_notifications_subtitle">Przesyłane na bieżąco do sparowanych komputerów · nie są zapisywane na tym telefonie (każdy komputer przechowuje usunięte powiadomienia przez dzień, a jeśli wybierzesz, do 30 dni)</string>
     <string name="data_clipboard_title">Historia schowka</string>
-    <string name="data_clipboard_subtitle">Szyfrowana na urządzeniu (bez haseł i kodów jednorazowych) · przechowywana przez 7 dni, do 50 wycinków / 128 MB</string>
+    <string name="data_clipboard_subtitle">Szyfrowana na urządzeniu (bez haseł i kodów jednorazowych) · przechowywana przez 7 dni, do 50 elementów / 128 MB</string>
     <plurals name="data_clipboard_count">
-        <item quantity="one">Zapisano %1$d wpis schowka</item>
-        <item quantity="few">Zapisano %1$d wpisy schowka</item>
-        <item quantity="many">Zapisano %1$d wpisów schowka</item>
-        <item quantity="other">Zapisano %1$d wpisy schowka</item>
+        <item quantity="one">Zapisano %1$d element schowka</item>
+        <item quantity="few">Zapisano %1$d elementy schowka</item>
+        <item quantity="many">Zapisano %1$d elementów schowka</item>
+        <item quantity="other">Zapisano %1$d elementy schowka</item>
     </plurals>
     <string name="data_timeline_title">Timeline</string>
-    <string name="data_timeline_subtitle">Pliki, wycinki schowka, linki, zdjęcia, nagrania i sesje · do 5000 pozycji</string>
+    <string name="data_timeline_subtitle">Pliki, elementy schowka, linki, zdjęcia, nagrania i sesje · do 5000 pozycji</string>
     <string name="data_messages_title">Pamięć podręczna wiadomości</string>
-    <string name="data_messages_subtitle">SMS i powiadomienia z czatów są odczytywane na bieżąco z systemu Android; tymczasowe pliki MMS są przechowywane przez maksymalnie 5 minut (komputery przechowują wątki czatów w pamięci podręcznej przez 90 dni)</string>
-    <string name="data_photos_title">Miniatury zdjęć i pamięć podręczna kamery</string>
-    <string name="data_photos_subtitle">Zdjęcia są odczytywane bezpośrednio z MediaStore na żądanie; tymczasowe zdjęcia z funkcji Continuity Camera są przechowywane przez maksymalnie 24 godziny</string>
+    <string name="data_messages_subtitle">SMS-y i powiadomienia aplikacji do czatowania są odczytywane z systemu Android w razie potrzeby. Przesyłane zdjęcia są przechowywane do 5 minut. Komputer przechowuje rozmowy przez 90 dni.</string>
+    <string name="data_photos_title">Miniatury zdjęć i pamięć podręczna aparatu</string>
+    <string name="data_photos_subtitle">Zdjęcia są odczytywane, gdy komputer o nie poprosi. Zdjęcia zrobione dla komputera są tu przechowywane do 24 godzin.</string>
     <string name="data_received_files_title">Historia odebranych plików</string>
-    <string name="data_received_files_subtitle">Rejestr transferów przechowywany razem z Timeline (zapisane pliki w folderze pobierania nigdy nie są usuwane)</string>
-    <string name="data_clear_everything_hint">Usuwa historię schowka, Timeline, rejestr transferów i pamięć podręczną. Sparowane komputery i ustawienia zostają zachowane.</string>
+    <string name="data_received_files_subtitle">Lista transferów, przechowywana tak długo jak Timeline. Pliki w folderze Pobrane nigdy nie są usuwane.</string>
+    <string name="data_clear_everything_hint">Usuwa historię schowka, Timeline, wiadomości z czatu, rejestr transferów i pamięć podręczną na tym telefonie. Sparowane urządzenia i ustawienia zostają zachowane.</string>
     <string name="data_clear_everything_button">Wyczyść wszystko…</string>
     <string name="data_clear_everything_dialog_title">Wyczyścić wszystkie dane lokalne?</string>
-    <string name="data_clear_everything_dialog_body">Usuwa historię schowka, Timeline, rejestr odebranych plików i pamięć podręczną na tym telefonie. Sparowane komputery i ustawienia zostają zachowane.</string>
+    <string name="data_clear_everything_dialog_body">Usuwa historię schowka, Timeline, Twoje wiadomości z czatu, rejestr odebranych plików i pamięć podręczną na tym telefonie. Sparowane urządzenia i ustawienia zostają zachowane.</string>
     <string name="data_clear_everything_confirm">Wyczyść wszystko</string>
     <string name="data_cleared_everything_toast">Wyczyszczono wszystkie dane lokalne na tym telefonie.</string>
 
@@ -789,6 +833,15 @@
     <string name="localsend_card_empty">Nie znaleziono jeszcze urządzeń LocalSend w tej sieci Wi-Fi.</string>
     <string name="localsend_card_paired_note">Sparowane urządzenia wysyłają przez NectarLink i nie są tu wyświetlane.</string>
     <string name="localsend_nearby_device">Urządzenie w pobliżu</string>
+    <string name="localsend_unencrypted_title">Wysłać bez szyfrowania?</string>
+    <string name="localsend_unencrypted_text">%1$s nie szyfruje tego, co wysyłasz. Każdy w tej sieci może odczytać pliki. Aby tego uniknąć, włącz „Szyfrowanie” w LocalSend na tamtym urządzeniu.</string>
+    <string name="localsend_unencrypted_send">Wyślij mimo to</string>
+    <string name="timeline_detail_folder">Folder</string>
+    <string name="timeline_detail_recording">Nagranie głosowe</string>
+    <string name="timeline_detail_document">Dokument</string>
+    <string name="timeline_detail_partly">Tylko %1$d z %2$d plików</string>
+    <string name="error_no_space">Na urządzeniu nie ma wystarczająco dużo wolnego miejsca.</string>
+    <string name="error_unencrypted">To urządzenie nie szyfruje tego, co wysyłasz. Aby mimo to coś do niego wysłać, użyj karty LocalSend na ekranie głównym.</string>
     <string name="action_accept">Akceptuj</string>
     <string name="action_decline">Odrzuć</string>
     <string name="action_dismiss">Zamknij</string>
@@ -815,6 +868,11 @@
     <string name="continuity_camera_preview_desc">Podgląd zrobionego zdjęcia</string>
     <string name="continuity_camera_corners_desc">Przeciągnij narożniki, aby dopasować krawędzie dokumentu</string>
     <string name="continuity_camera_permission_denied">Odmówiono dostępu do aparatu w telefonie</string>
+    <string name="continuity_camera_not_sent">Zdjęcie nie zostało wysłane</string>
+    <string name="continuity_camera_kept">Zdjęcie nie dotarło na %1$s. Jest zapisane na tym telefonie w Pictures/Nectarlink.</string>
+    <string name="continuity_camera_lost">Zdjęcie nie dotarło na %1$s i nie udało się go zapisać na tym telefonie.</string>
+    <string name="camera_unavailable">Kamera jest niedostępna. Może jej używać inna aplikacja.</string>
+    <string name="camera_busy_webcam">Kamera działa teraz jako kamera internetowa. Zatrzymaj ją, aby użyć jej tutaj.</string>
     <string name="continuity_camera_cancelled">Anulowano na telefonie</string>
 
     <!-- Task notifications -->
@@ -857,7 +915,7 @@
     <string name="deck_default_volume_down">Ciszej</string>
     <string name="deck_default_volume_up">Głośniej</string>
     <string name="deck_default_volume_mute">Wycisz dźwięk</string>
-    <string name="deck_default_mic_mute">Wycisz mikrofon telefonu</string>
+    <string name="deck_default_mic_mute">Wycisz mikrofon</string>
     <string name="deck_default_show_desktop">Pokaż pulpit</string>
     <string name="deck_default_switch_window">Przełącz okno</string>
     <string name="deck_default_screenshot">Zrzut ekranu</string>
@@ -892,13 +950,9 @@
     <string name="webcam_res_1080p">1080p</string>
     <string name="webcam_res_4k">4K</string>
     <string name="webcam_zoom_preset">%1$d×</string>
+    <string name="transfer_requested_nearby_size">Ktoś w pobliżu o nazwie %1$s chce wysłać pliki · %2$s. To nie jest sparowane urządzenie.</string>
 
     <!-- Formatted status & metadata phrases -->
-    <string name="transfer_requested_from_size">%1$s chce wysłać pliki · %2$s</string>
-    <string name="transfer_sending_progress">Wysyłanie do %1$s · %2$s / %3$s</string>
-    <string name="transfer_receiving_progress">Odbieranie z %1$s · %2$s / %3$s</string>
-    <string name="clipboard_history_meta">%1$s · %2$s</string>
-    <string name="clipboard_history_meta_pinned">%1$s · %2$s · Przypięte</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -919,8 +973,13 @@
     <string name="widget_actions_title">Szybkie działania</string>
     <string name="widget_actions_description">Wyślij zawartość schowka lub pliki, włącz dźwięk na komputerze albo go zablokuj, uśpij lub wyłącz.</string>
     <string name="widget_from_pc_title">Z komputera</string>
-    <string name="widget_from_pc_description">Ostatni wycinek i plik wysłane z komputera, do skopiowania lub otwarcia.</string>
-    <string name="widget_from_pc_empty">Tutaj pojawią się wycinki i pliki wysłane z komputera.</string>
+    <string name="widget_from_pc_description">Ostatni element schowka i plik wysłane z komputera, do skopiowania lub otwarcia.</string>
+    <string name="widget_sample_pc">Komputer na biurku</string>
+    <string name="widget_sample_state">W Twojej sieci · 82%</string>
+    <string name="widget_sample_song">Tytuł utworu</string>
+    <string name="widget_sample_artist">Wykonawca</string>
+    <string name="widget_sample_clip">Do zobaczenia na dworcu o szóstej</string>
+    <string name="widget_from_pc_empty">Tutaj pojawią się elementy schowka i pliki wysłane z komputera.</string>
     <string name="widget_media_on_pc">Na %1$s</string>
     <string name="widget_media_nothing">Nic nie gra</string>
     <string name="widget_media_nothing_hint">Tutaj pojawi się muzyka i filmy odtwarzane na %1$s.</string>
@@ -928,13 +987,11 @@
     <string name="widget_battery_charging">Bateria %1$d%% · ładowanie</string>
     <string name="widget_link_lan">W Twojej sieci</string>
     <string name="widget_seen">Ostatnio widziany %1$s</string>
-    <string name="widget_pc_send_clipboard">Wyślij zawartość schowka</string>
+    <string name="widget_pc_send_clipboard">Schowek</string>
     <string name="widget_power">Zasilanie</string>
     <string name="widget_power_lock">Zablokuj</string>
-    <string name="widget_power_suspend">Wstrzymaj</string>
-    <string name="widget_power_off">Wyłącz</string>
-    <string name="widget_power_off_title">Wyłączyć %1$s?</string>
     <string name="widget_choose_pc">Wybierz komputer</string>
+    <string name="widget_app_off">NectarLink jest wyłączony. Otwórz go, aby włączyć.</string>
     <string name="widget_power_offline">Opcje zasilania pojawią się, gdy %1$s będzie połączony.</string>
     <string name="widget_pc_no_pc">Brak sparowanego komputera</string>
     <string name="widget_pc_tap_to_pair">Dotknij, aby otworzyć NectarLink i sparować komputer</string>
@@ -942,7 +999,7 @@
     <string name="widget_pc_offline">Offline</string>
     <string name="widget_pc_waking">Wybudzanie…</string>
     <string name="widget_pc_wake">Wybudź</string>
-    <string name="widget_pc_ring">Zadzwoń na komputer</string>
+    <string name="widget_pc_ring">Włącz dzwonek na komputerze</string>
     <string name="widget_pc_ringing_toast">Włączanie dźwięku na %1$s…</string>
     <string name="widget_pc_waking_toast">Wybudzanie %1$s…</string>
     <string name="widget_unlock_description">Odblokuj komputer jednym dotknięciem. Za każdym razem prosi o odcisk palca.</string>
@@ -953,7 +1010,7 @@
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wybudzaj aplikację, gdy komputer jest w pobliżu (urządzenie towarzyszące)</string>
     <string name="companion_wake_on">Powiązano · Android wybudza NectarLink, gdy komputer jest w pobliżu</string>
-    <string name="companion_wake_off">Powiąż komputer, aby Android wybudzał NectarLink, gdy jego nadajnik BLE jest w zasięgu</string>
+    <string name="companion_wake_off">Pozwól systemowi Android wybudzać NectarLink, gdy komputer jest w pobliżu.</string>
     <string name="companion_wake_associate">Powiąż</string>
 
     <!-- Flick to Send sheet -->
@@ -961,7 +1018,6 @@
     <!-- PC notifications & Browse PC files -->
     <string name="channel_pc_notifications">Powiadomienia z komputera</string>
     <string name="channel_peer_notifications">Powiadomienia z Twojego drugiego telefonu lub tabletu</string>
-    <string name="action_browse_pc_files">Przeglądaj pliki na komputerze</string>
     <string name="pc_files_title">Pliki na %1$s</string>
     <string name="pc_files_root">Katalog domowy</string>
     <string name="pc_files_up">Poziom wyżej</string>
@@ -969,7 +1025,7 @@
     <string name="pc_files_loading">Wczytywanie plików…</string>
     <string name="pc_files_downloading">Pobieranie %1$s…</string>
     <string name="pc_files_failed">Nie udało się pobrać %1$s</string>
-    <string name="pc_files_not_shared">Włącz opcję „Twój komputer w kieszeni” w ustawieniach NectarLink na %1$s.</string>
+    <string name="pc_files_not_shared">Na %1$s otwórz Ustawienia › Pliki w NectarLink. Włącz „Twój komputer w kieszeni”, a potem „Przeglądaj foldery tego komputera” dla tego telefonu.</string>
     <string name="pc_files_offline">%1$s nie ma połączenia.</string>
     <string name="pc_files_update">Zaktualizuj NectarLink na %1$s, aby przeglądać pliki tego urządzenia.</string>
     <string name="pc_files_not_found">Tego folderu nie ma już na %1$s.</string>
@@ -990,9 +1046,10 @@
     <string name="remote_input_requested_text">Włącz opcję „NectarLink: sterowanie z komputera” w ustawieniach ułatwień dostępu, aby używać myszy i klawiatury komputera na tym telefonie.</string>
     <string name="permissions_setup_title">Uprawnienia i konfiguracja (pozostało: %1$d)</string>
     <string name="permissions_setup_subtitle">Powiadomienia, rozmowy, wiadomości, zdjęcia i działanie w tle</string>
+    <string name="permissions_setup_optional_title">Opcjonalne uprawnienia</string>
+    <string name="permissions_setup_optional">Opcjonalne</string>
     <string name="permissions_setup_hide">Ukryj kartę konfiguracji</string>
     <string name="permissions_setup_hidden_snackbar">Karta konfiguracji ukryta. Każde uprawnienie nadal możesz przyznać w Ustawieniach.</string>
-    <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Pokaż</string>
     <string name="clipboard_preview_hide">Ukryj</string>
 
@@ -1006,20 +1063,20 @@
     <string name="send_queue_sending">Wysyłanie…</string>
     <string name="send_queue_failed_reason">Niepowodzenie · %1$s</string>
     <string name="send_queue_expired_reason">Wygasło · %1$s</string>
-    <string name="queue_label_refused">Odrzucono na urządzeniu odbierającym</string>
+    <string name="queue_label_refused">Drugie urządzenie odmówiło</string>
     <string name="queue_label_unreachable">Urządzenie nieosiągalne</string>
-    <string name="queue_label_space">Za mało miejsca na urządzeniu odbierającym</string>
+    <string name="queue_label_space">Za mało miejsca na drugim urządzeniu</string>
     <string name="queue_label_interrupted">Przerwano z powodu wyłączenia urządzenia</string>
-    <string name="queue_label_integrity">Weryfikacja integralności BLAKE3 nie powiodła się</string>
+    <string name="queue_label_integrity">Plik dotarł uszkodzony. Wyślij go ponownie.</string>
     <string name="queue_label_disabled">Udostępnianie plików jest wyłączone dla tego urządzenia</string>
-    <string name="queue_label_read_files">Nie można odczytać plików źródłowych</string>
+    <string name="queue_label_read_files">Nie udało się odczytać plików</string>
     <string name="queue_label_send">Nie udało się wysłać</string>
     <string name="queue_label_camera_expiry">żądania użycia aparatu wygasają po 2 minutach</string>
     <string name="queue_label_day_expiry">czas oczekiwania przekroczył 24 godziny</string>
     <string name="queue_label_week_expiry">czas oczekiwania przekroczył 7 dni</string>
     <string name="queue_label_deleted">Plik usunięto przed wysłaniem: %1$s</string>
     <string name="queue_label_modified">Plik zmieniono przed wysłaniem: %1$s</string>
-    <string name="queue_label_read">Nie można odczytać pliku źródłowego: %1$s</string>
+    <string name="queue_label_read">Nie udało się odczytać pliku: %1$s</string>
     <string name="queue_label_photo">Zrób zdjęcie telefonem</string>
     <string name="queue_label_scan">Zeskanuj dokument telefonem</string>
     <string name="queue_label_image">Skopiowany obraz</string>
@@ -1028,15 +1085,20 @@
     <string name="send_queue_dismiss">Odrzuć</string>
     <string name="send_queue_offline_toast">%1$s jest offline. Wysyłanie rozpocznie się po przywróceniu połączenia.</string>
     <string name="send_queue_undo">Cofnij</string>
-    <string name="send_queue_full_title">Nie udało się dodać do kolejki wysyłania</string>
-    <string name="send_queue_full_bytes">Wybrano %1$s, co przekracza limit %2$s dla skopiowanych plików w kolejce wysyłania. Wyślij je w mniejszych grupach.</string>
-    <string name="send_queue_full_bytes_with_used">Wybrano %1$s, ale w kolejce wysyłania może czekać tylko %2$s skopiowanych plików (%3$s już czeka). Poczekaj na zakończenie oczekujących elementów lub wyczyść je i spróbuj ponownie.</string>
-    <string name="send_queue_full_items">W kolejce wysyłania czeka już %1$d elementów (limit %2$d). Poczekaj na ich zakończenie lub wyczyść kolejkę przed wysłaniem kolejnych.</string>
-    <string name="send_queue_full_clipboard_image">Ten obraz ze schowka ma %1$s, co przekracza limit %2$s kolejki offline.</string>
-    <string name="send_queue_dropped_unpair">Usunięto elementy z kolejki dla %2$s (liczba: %1$d), ponieważ usunięto parowanie urządzenia.</string>
+    <string name="send_queue_full_title">Nie udało się dodać tego do „Oczekiwanie na wysłanie”</string>
+    <string name="send_queue_full_bytes">Wybrano %1$s, ale skopiowane pliki czekające na wysłanie mogą zajmować najwyżej %2$s. Wyślij je w mniejszych grupach.</string>
+    <string name="send_queue_full_bytes_with_used">Wybrano %1$s, ale na wysłanie może czekać tylko %2$s skopiowanych plików, a %3$s już czeka. Poczekaj na nie albo je anuluj i spróbuj ponownie.</string>
+    <string name="send_queue_full_items">Na wysłanie czeka już tyle elementów: %1$d, a maksimum to %2$d. Poczekaj na nie albo anuluj część, zanim wyślesz więcej.</string>
+    <string name="send_queue_full_clipboard_image">Ten obraz ma %1$s. Na urządzenie offline mogą czekać tylko obrazy do %2$s.</string>
+    <plurals name="send_queue_dropped_unpair">
+        <item quantity="one">Rozparowano %2$s. Usunięto %1$d element, który na nie czekał.</item>
+        <item quantity="few">Rozparowano %2$s. Usunięto %1$d elementy, które na nie czekały.</item>
+        <item quantity="many">Rozparowano %2$s. Usunięto %1$d elementów, które na nie czekały.</item>
+        <item quantity="other">Rozparowano %2$s. Usunięto %1$d elementu, który na nie czekał.</item>
+    </plurals>
+    <string name="walkthrough_step_named">Krok %1$d z %2$d, %3$s</string>
 
     <!-- Setup Walkthrough -->
-    <string name="walkthrough_step_progress">Krok %1$d z %2$d</string>
     <string name="walkthrough_stage_desc">Etap konfiguracji w plastrze miodu, krok %1$d z %2$d</string>
     <string name="walkthrough_action_skip">Pomiń konfigurację</string>
     <string name="walkthrough_action_back">Wróć</string>
@@ -1049,21 +1111,21 @@
     <string name="walkthrough_welcome_title">Połącz telefon z komputerem</string>
     <string name="walkthrough_welcome_subtitle">Powiadomienia, rozmowy, wiadomości, pliki, schowek, kamera telefonu i ekran — dostępne na komputerze.</string>
     <string name="walkthrough_welcome_card_heading">Prywatność od podstaw</string>
-    <string name="walkthrough_welcome_tls_title">Szyfrowanie od końca do końca (TLS 1.3)</string>
-    <string name="walkthrough_welcome_tls_body">Każde połączenie korzysta z wzajemnie weryfikowanych certyfikatów urządzeń.</string>
-    <string name="walkthrough_welcome_lan_title">Bezpośrednio przez Wi-Fi, Ethernet lub USB</string>
-    <string name="walkthrough_welcome_lan_body">Dane pozostają w Twojej sieci. Serwer pośredniczący jest używany tylko po włączeniu opcji „Łącz przez dane komórkowe”.</string>
-    <string name="walkthrough_welcome_local_title">Bez konta i przechowywania w chmurze</string>
-    <string name="walkthrough_welcome_local_body">Klucze urządzeń są chronione przez DPAPI w systemie Windows i Keystore w systemie Android.</string>
+    <string name="walkthrough_welcome_tls_title">Odczytają to tylko Twoje urządzenia</string>
+    <string name="walkthrough_welcome_tls_body">Wszystko między telefonem a komputerem jest szyfrowane na całej drodze.</string>
+    <string name="walkthrough_welcome_lan_title">Domyślnie zostaje w Twojej sieci</string>
+    <string name="walkthrough_welcome_lan_body">Przez Wi-Fi, Ethernet lub USB. Serwer pośredniczący jest używany tylko po włączeniu opcji „Łącz przez dane komórkowe”.</string>
+    <string name="walkthrough_welcome_local_title">Bez konta</string>
+    <string name="walkthrough_welcome_local_body">Nie trzeba się rejestrować i nic nie jest przechowywane w chmurze.</string>
 
     <string name="walkthrough_permissions_title">Uprawnienia</string>
-    <string name="walkthrough_permissions_subtitle">Przyznaj tylko te uprawnienia, których potrzebujesz. Każde z nich możesz później zmienić w ustawieniach.</string>
+    <string name="walkthrough_permissions_subtitle">Zezwalaj tylko na to, czego używasz. Każde uprawnienie możesz później zmienić w ustawieniach.</string>
     <string name="walkthrough_permissions_granted_badge">Przyznano %1$d z %2$d</string>
     <string name="walkthrough_perm_counter">Uprawnienie %1$d z %2$d</string>
     <string name="walkthrough_perm_counter_optional">Uprawnienie %1$d z %2$d · Opcjonalne</string>
-    <string name="walkthrough_perm_status_granted">Przyznano</string>
-    <string name="walkthrough_perm_status_not_granted">Nie przyznano</string>
-    <string name="walkthrough_perm_action_grant">Przyznaj</string>
+    <string name="walkthrough_perm_status_granted">Dozwolone</string>
+    <string name="walkthrough_perm_status_not_granted">Niedozwolone</string>
+    <string name="walkthrough_perm_action_grant">Zezwól</string>
     <string name="walkthrough_perm_action_manage">Zarządzaj</string>
     <string name="walkthrough_perm_action_next">Dalej</string>
     <string name="walkthrough_perm_dot_desc">%1$s, %2$s</string>
@@ -1075,7 +1137,7 @@
     <string name="walkthrough_restricted_body">Android ogranicza niektóre uprawnienia aplikacji zainstalowanych z pliku zamiast ze sklepu z aplikacjami. Aby przyznać to uprawnienie:</string>
     <string name="walkthrough_restricted_step1">Dotknij „Otwórz informacje o aplikacji”.</string>
     <string name="walkthrough_restricted_step2">Dotknij ⋮ w prawym górnym rogu, następnie „Zezwól na ustawienia z ograniczonym dostępem” i potwierdź.</string>
-    <string name="walkthrough_restricted_step3">Wróć tutaj i ponownie dotknij „Przyznaj”.</string>
+    <string name="walkthrough_restricted_step3">Wróć tutaj i ponownie dotknij „Zezwól”.</string>
     <string name="walkthrough_restricted_note">Ta opcja pojawi się w menu dopiero po pierwszej próbie przyznania uprawnienia. Na niektórych telefonach może mieć inną nazwę.</string>
     <string name="walkthrough_restricted_open">Otwórz informacje o aplikacji</string>
 
@@ -1084,22 +1146,22 @@
     <string name="walkthrough_perm_battery_requires">Utrzymuje aktywne połączenie z komputerem, gdy telefon jest zablokowany.</string>
 
     <string name="walkthrough_perm_calls_title">Rozmowy</string>
-    <string name="walkthrough_perm_calls_does">Wyświetlaj przychodzące rozmowy na komputerze, odbieraj je, odrzucaj i wybieraj numery z komputera.</string>
+    <string name="walkthrough_perm_calls_does">Zobacz przychodzące rozmowy na komputerze, odbieraj je lub odrzucaj i dzwoń z niego.</string>
     <string name="walkthrough_perm_calls_requires">Android wymaga uprawnień do telefonu i historii rozmów.</string>
 
     <string name="walkthrough_perm_sms_title">Wiadomości</string>
-    <string name="walkthrough_perm_sms_does">Czytaj i wysyłaj wiadomości SMS i MMS z komputera.</string>
+    <string name="walkthrough_perm_sms_does">Czytaj i wysyłaj SMS-y oraz wiadomości ze zdjęciami z komputera.</string>
     <string name="walkthrough_perm_sms_requires">Android wymaga uprawnienia do SMS. Nazwy kontaktów wymagają Kontaktów, na które zezwalasz osobno.</string>
     <string name="walkthrough_perm_photos_title">Zdjęcia</string>
     <string name="walkthrough_perm_photos_does">Przeglądaj ostatnie zdjęcia z telefonu na komputerze i zapisuj oryginały.</string>
     <string name="walkthrough_perm_photos_requires">Android wymaga dostępu do zdjęć i filmów.</string>
 
-    <string name="walkthrough_perm_storage_title">Pamięć telefonu w Eksploratorze plików</string>
-    <string name="walkthrough_perm_storage_does">Przeglądaj foldery telefonu na komputerze w Eksploratorze plików.</string>
+    <string name="walkthrough_perm_storage_title">Pamięć telefonu na komputerze</string>
+    <string name="walkthrough_perm_storage_does">Przeglądaj foldery telefonu z komputera.</string>
     <string name="walkthrough_perm_storage_requires">Android wymaga dostępu do wszystkich plików lub wybranych folderów.</string>
 
     <string name="walkthrough_perm_access_title">Assist</string>
-    <string name="walkthrough_perm_access_does">Steruj telefonem w lustrze ekranu z komputera za pomocą myszy i klawiatury.</string>
+    <string name="walkthrough_perm_access_does">Steruj telefonem w dublowaniu ekranu z komputera za pomocą myszy i klawiatury.</string>
     <string name="walkthrough_perm_access_requires">Android wymaga usługi ułatwień dostępu NectarLink lub Elevated.</string>
 
     <string name="walkthrough_pair_title">Sparuj z komputerem</string>
@@ -1123,10 +1185,10 @@
     <string name="walkthrough_power_badge_optional">Opcjonalny</string>
     <string name="walkthrough_power_standard_title">Standardowy</string>
     <string name="walkthrough_power_standard_sub">Domyślna instalacja</string>
-    <string name="walkthrough_power_standard_desc">Powiadomienia, rozmowy, wiadomości, zdjęcia, pliki, kafelek Wyślij schowek i lustro ekranu tylko do podglądu.</string>
+    <string name="walkthrough_power_standard_desc">Powiadomienia, rozmowy, wiadomości, zdjęcia, pliki, kafelek Wyślij zawartość schowka i dublowanie ekranu tylko do podglądu.</string>
     <string name="walkthrough_power_assist_title">Assist</string>
     <string name="walkthrough_power_assist_sub">Usługa ułatwień dostępu</string>
-    <string name="walkthrough_power_assist_desc">Umożliwia sterowanie myszą i klawiaturą z komputera podczas korzystania z lustra ekranu.</string>
+    <string name="walkthrough_power_assist_desc">Umożliwia sterowanie myszą i klawiaturą z komputera podczas korzystania z dublowania ekranu.</string>
     <string name="walkthrough_power_assist_manage">Zarządzaj</string>
     <string name="walkthrough_power_assist_open">Włącz</string>
     <string name="walkthrough_power_elevated_title">Elevated</string>
@@ -1153,16 +1215,14 @@
     <string name="walkthrough_done_permissions_label">Uprawnienia</string>
     <string name="walkthrough_done_no_permissions">Nie przyznano jeszcze żadnych uprawnień</string>
     <string name="walkthrough_done_try_heading">Wypróbuj na początek</string>
-    <string name="walkthrough_done_try_1">1. Skopiuj tekst i dotknij kafelka Wyślij schowek, aby wkleić go na komputerze.</string>
+    <string name="walkthrough_done_try_1">1. Skopiuj tekst i dotknij kafelka Wyślij zawartość schowka, aby wkleić go na komputerze.</string>
     <string name="walkthrough_done_try_2">2. Udostępnij dowolny plik lub link do NectarLink za pomocą menu udostępniania systemu Android.</string>
 
     <!-- Features Guide Chrome -->
-    <string name="guide_back">Wróć</string>
     <string name="guide_open_walkthrough">Przewodnik konfiguracji</string>
     <string name="guide_title">Przewodnik po funkcjach</string>
     <string name="guide_subtitle">Sprawdź gotowość funkcji na tym telefonie lub przejdź bezpośrednio do ich ustawień.</string>
     <string name="guide_search_placeholder">Szukaj funkcji lub uprawnień</string>
-    <string name="guide_search_desc">Szukaj funkcji</string>
     <string name="guide_connect_pc_banner">Połącz komputer, aby sprawdzić, które funkcje są gotowe</string>
     <string name="guide_empty_title">Brak pasujących funkcji</string>
     <string name="guide_empty_body">Spróbuj innego słowa kluczowego lub wybierz Wszystkie.</string>
@@ -1185,7 +1245,7 @@
     <string name="guide_area_notifications_calls">Powiadomienia i rozmowy</string>
     <string name="guide_area_messages">Wiadomości</string>
     <string name="guide_area_clipboard_files">Schowek i pliki</string>
-    <string name="guide_area_mirroring_camera">Lustro ekranu i kamera telefonu</string>
+    <string name="guide_area_mirroring_camera">Ekran telefonu i kamera</string>
     <string name="guide_area_input_control">Wprowadzanie danych i sterowanie</string>
     <string name="guide_area_power_network">Zasilanie i sieć</string>
 
@@ -1205,7 +1265,7 @@
     <string name="guide_req_elevated">Elevated</string>
     <string name="guide_req_assist_or_elevated">Assist lub Elevated</string>
 
-    <string name="guide_fix_grant">Przyznaj</string>
+    <string name="guide_fix_grant">Zezwól</string>
     <string name="guide_fix_allow">Zezwól</string>
     <string name="guide_fix_enable">Włącz</string>
     <string name="guide_fix_pair">Sparuj</string>
@@ -1216,120 +1276,120 @@
     <string name="guide_notif_summary">Wyświetlaj powiadomienia z telefonu na komputerze, usuwaj je lub odpowiadaj bezpośrednio w nich.</string>
     <string name="guide_notif_where">Ustawienia › Powiadomienia</string>
     <string name="guide_notif_needs">Dostęp do powiadomień, włączony przełącznik Powiadomienia dla komputera</string>
-    <string name="guide_notif_need_1">Włączony dostęp do powiadomień dla NectarLink w systemie Android.</string>
-    <string name="guide_notif_need_2">W systemie Android 13 lub nowszym: włączona opcja Zezwól na ustawienia z ograniczonym dostępem w sekcji Informacje o aplikacji, jeśli zainstalowano ją spoza sklepu.</string>
+    <string name="guide_notif_need_1">Dostęp do powiadomień dozwolony dla NectarLink.</string>
+    <string name="guide_notif_need_2">Na Android 13+ opcja „Zezwól na ustawienia z ograniczonym dostępem” w informacjach o aplikacji, jeśli aplikację zainstalowano z pliku.</string>
     <string name="guide_notif_need_3">Komputer sparowany i dostępny online.</string>
     <string name="guide_notif_phone_1">Otwórz Ustawienia › Powiadomienia i dotknij Zezwól.</string>
-    <string name="guide_notif_phone_2">Włącz NectarLink w ustawieniach dostępu do powiadomień systemu Android.</string>
+    <string name="guide_notif_phone_2">Włącz NectarLink w dostępie do powiadomień Android.</string>
     <string name="guide_notif_pc_1">Wyświetlaj powiadomienia z telefonu w centrum powiadomień komputera lub w oknie NectarLink.</string>
     <string name="guide_notif_pc_2">Wpisz odpowiedź na karcie i naciśnij Wyślij lub usuń powiadomienie, aby zniknęło z obu urządzeń.</string>
-    <string name="guide_notif_opt_1">Zezwól / Zarządzaj: otwiera ustawienia dostępu do powiadomień systemu Android.</string>
-    <string name="guide_notif_opt_2">Przełącznik Powiadomienia dla każdego komputera: określa, czy sparowany komputer otrzymuje powiadomienia.</string>
-    <string name="guide_notif_privacy">Powiadomienia są przesyłane przez TLS 1.3 i pozostają w pamięci tego telefonu.</string>
-    <string name="guide_notif_limits">Trwających powiadomień systemowych nie można usuwać zdalnie.</string>
+    <string name="guide_notif_opt_1">Zezwól / Zarządzaj: Otwiera ustawienia dostępu do powiadomień Android.</string>
+    <string name="guide_notif_opt_2">Przełącznik Powiadomienia dla każdego komputera: Określa, czy ten komputer otrzymuje powiadomienia z tego telefonu.</string>
+    <string name="guide_notif_privacy">Powiadomienia trafiają na komputery zaszyfrowane i nie są zapisywane na tym telefonie po raz drugi.</string>
+    <string name="guide_notif_limits">Powiadomień, które Android trzyma na stałe, nie można odrzucić z komputera.</string>
 
     <!-- 2. Calls -->
     <string name="guide_calls_title">Rozmowy</string>
-    <string name="guide_calls_summary">Sprawdzaj na komputerze, kto dzwoni, odbieraj lub odrzucaj rozmowy i wybieraj numery z pulpitu.</string>
+    <string name="guide_calls_summary">Zobacz przychodzące rozmowy na komputerze, odbieraj je lub odrzucaj i dzwoń z niego.</string>
     <string name="guide_calls_where">Ustawienia › Rozmowy i wiadomości</string>
     <string name="guide_calls_needs">Uprawnienia do telefonu i rejestru połączeń</string>
-    <string name="guide_calls_need_1">Przyznane uprawnienia do telefonu i rejestru połączeń w systemie Android.</string>
-    <string name="guide_calls_need_2">Przyznane uprawnienie do kontaktów, aby wyświetlać nazwy i zdjęcia dzwoniących.</string>
+    <string name="guide_calls_need_1">Uprawnienia Telefon i Rejestr połączeń dozwolone w Android.</string>
+    <string name="guide_calls_need_2">Uprawnienie do kontaktów, dla nazw i zdjęć dzwoniących.</string>
     <string name="guide_calls_phone_1">Otwórz Ustawienia › Rozmowy i wiadomości i dotknij Zezwól.</string>
     <string name="guide_calls_phone_2">Użyj powiadomienia o trwającej rozmowie, aby ją wyciszyć, włączyć głośnik lub zakończyć.</string>
-    <string name="guide_calls_pc_1">Odbierz lub odrzuć rozmowę albo odpowiedz SMS-em z banera rozmowy przychodzącej na komputerze.</string>
+    <string name="guide_calls_pc_1">Odbierz, wycisz lub odrzuć rozmowę w wyskakującym okienku, na ekranie głównym albo w sekcji Rozmowy na komputerze.</string>
     <string name="guide_calls_pc_2">Otwórz Rozmowy na komputerze, aby przeglądać historię rozmów lub wybrać numer.</string>
-    <string name="guide_calls_opt_1">Odbierz / Odrzuć: odbiera lub odrzuca rozmowę przychodzącą na telefonie.</string>
-    <string name="guide_calls_opt_2">Wycisz / Głośnik: włącza lub wyłącza wyciszenie mikrofonu telefonu albo tryb głośnomówiący podczas rozmowy.</string>
+    <string name="guide_calls_opt_1">Odbierz / Odrzuć: Odbiera lub odrzuca rozmowę przychodzącą na telefonie.</string>
+    <string name="guide_calls_opt_2">Wycisz / Głośnik: Włącza lub wyłącza mikrofon albo tryb głośnomówiący telefonu podczas rozmowy.</string>
     <string name="guide_calls_privacy">Historia rozmów jest odczytywana z systemu Android po połączeniu komputera i nigdy nie opuszcza sparowanych urządzeń.</string>
-    <string name="guide_calls_limits">Dźwięk rozmowy pozostaje w telefonie lub zestawie słuchawkowym. Wyciszanie i wstrzymywanie rozmowy z komputera wymaga trybu Elevated w systemie Android 12 lub nowszym.</string>
+    <string name="guide_calls_limits">Wyciszanie i zawieszanie z komputera wymaga Elevated na Android 12+. Na telefonach, które na to pozwalają, z Android 13+ Elevated może też przenieść dźwięk rozmowy na komputer.</string>
 
     <!-- 3. Now playing -->
     <string name="guide_media_title">W trakcie odtwarzania</string>
     <string name="guide_media_summary">Steruj odtwarzaniem multimediów na telefonie i komputerze, reguluj głośność komputera lub przesyłaj dźwięk z komputera do głośnika telefonu.</string>
-    <string name="guide_media_where">Ekran główny › Karta sparowanego komputera › Dźwięk z komputera</string>
+    <string name="guide_media_where">Ekran główny › Dźwięk</string>
     <string name="guide_media_needs">Dostęp do powiadomień dla multimediów telefonu; sparowany komputer online dla dźwięku z komputera</string>
-    <string name="guide_media_need_1">Dostęp do powiadomień w systemie Android, aby odczytywać aktywne sesje multimediów.</string>
+    <string name="guide_media_need_1">Dostęp do powiadomień, aby widzieć, co jest odtwarzane na tym telefonie.</string>
     <string name="guide_media_need_2">Sparowany komputer online.</string>
-    <string name="guide_media_phone_1">Na ekranie głównym rozwiń Dźwięk z komputera na karcie sparowanego komputera.</string>
+    <string name="guide_media_phone_1">Na ekranie głównym użyj karty Dźwięk, aby odtwarzać tu dźwięk z komputera lub ustawić jego głośność.</string>
     <string name="guide_media_phone_2">Dostosuj głośność komputera suwakiem lub włącz Używaj telefonu jako głośnika.</string>
     <string name="guide_media_pc_1">Steruj odtwarzaniem na telefonie za pomocą przycisków Odtwórz, Wstrzymaj, Następny i Poprzedni na komputerze.</string>
-    <string name="guide_media_opt_1">Używaj telefonu jako głośnika: przesyła dźwięk z komputera do telefonu z niewielkim opóźnieniem.</string>
-    <string name="guide_media_opt_2">Głośność i Wycisz: sterują domyślnym urządzeniem odtwarzającym na komputerze.</string>
-    <string name="guide_media_privacy">Metadane multimediów i okładki są pobierane z lokalnej sesji multimediów przez TLS 1.3.</string>
-    <string name="guide_media_limits">Przesyłanie dźwięku z komputera na żywo wymaga stabilnego połączenia Wi-Fi lub USB.</string>
+    <string name="guide_media_opt_1">Używaj telefonu jako głośnika: Odtwarza dźwięk z komputera na tym telefonie.</string>
+    <string name="guide_media_opt_2">Głośność i Wycisz: Zmienia głośność bieżącego wyjścia dźwięku komputera.</string>
+    <string name="guide_media_privacy">Tytuły i okładki pochodzą z odtwarzaczy na Twoich urządzeniach i są przesyłane między nimi w postaci zaszyfrowanej.</string>
+    <string name="guide_media_limits">Odtwarzanie tu dźwięku z komputera wymaga stabilnego połączenia Wi-Fi lub USB.</string>
 
     <!-- 4. Messages -->
     <string name="guide_sms_title">Wiadomości</string>
-    <string name="guide_sms_summary">Czytaj wątki wiadomości, przeglądaj załączniki MMS i wysyłaj wiadomości tekstowe z komputera.</string>
+    <string name="guide_sms_summary">Czytaj rozmowy, oglądaj wiadomości ze zdjęciami i wysyłaj SMS-y z komputera.</string>
     <string name="guide_sms_where">Ustawienia › Rozmowy i wiadomości</string>
     <string name="guide_sms_needs">Uprawnienie do SMS</string>
-    <string name="guide_sms_need_1">Przyznane uprawnienie do SMS w systemie Android.</string>
-    <string name="guide_sms_need_2">Przyznane uprawnienie do kontaktów, aby wyświetlać nazwy i awatary kontaktów.</string>
+    <string name="guide_sms_need_1">Uprawnienie SMS dozwolone w Android.</string>
+    <string name="guide_sms_need_2">Uprawnienie do kontaktów, dla nazw i zdjęć.</string>
     <string name="guide_sms_phone_1">Otwórz Ustawienia › Rozmowy i wiadomości i zezwól na Wysyłanie wiadomości z komputera oraz Kontakty.</string>
-    <string name="guide_sms_pc_1">Otwórz Wiadomości na komputerze, aby czytać wątki lub odpowiadać przez SMS i MMS.</string>
+    <string name="guide_sms_pc_1">Otwórz Wiadomości na komputerze, aby czytać rozmowy i odpowiadać tekstem lub zdjęciami.</string>
     <string name="guide_sms_opt_1">Zezwól / Zarządzaj: otwiera ustawienia uprawnień do SMS i kontaktów w systemie Android.</string>
-    <string name="guide_sms_opt_2">Pamięć podręczna wiadomości: usuń tymczasowe pliki MMS w Ustawienia › Pamięć i prywatność.</string>
-    <string name="guide_sms_privacy">Wiadomości są odczytywane na żądanie z usług telefonicznych systemu Android.</string>
+    <string name="guide_sms_opt_2">Pamięć podręczna wiadomości: Usuwa tymczasowe pliki wiadomości ze zdjęciami w Ustawienia › Pamięć i prywatność.</string>
+    <string name="guide_sms_privacy">Wiadomości są odczytywane z systemu Android, gdy komputer o nie poprosi.</string>
     <string name="guide_sms_limits">Wysyłanie odbywa się przy użyciu karty SIM telefonu i zgodnie z taryfą operatora.</string>
 
     <!-- 5. Clipboard -->
     <string name="guide_clip_title">Schowek</string>
-    <string name="guide_clip_summary">Udostępniaj skopiowany tekst i obrazy między telefonem a komputerem oraz przeglądaj 50 ostatnich wpisów w historii schowka.</string>
+    <string name="guide_clip_summary">Udostępniaj skopiowany tekst i obrazy między telefonem a komputerem oraz przeglądaj 50 ostatnich elementów w historii schowka.</string>
     <string name="guide_clip_where">Ekran główny › Historia schowka (lub Ustawienia › Schowek)</string>
     <string name="guide_clip_needs">Sparowany komputer; tryb Elevated do automatycznej synchronizacji z telefonu na komputer w tle</string>
-    <string name="guide_clip_need_1">Synchronizacja schowka z komputera na telefon i kafelek Wyślij schowek działają bez dodatkowej konfiguracji.</string>
+    <string name="guide_clip_need_1">Synchronizacja schowka z komputera na telefon i kafelek Wyślij zawartość schowka działają bez dodatkowej konfiguracji.</string>
     <string name="guide_clip_need_2">Tryb Elevated umożliwia automatyczną synchronizację schowka z telefonu na komputer.</string>
-    <string name="guide_clip_phone_1">Skopiuj tekst lub obraz na telefonie, a następnie otwórz NectarLink lub dotknij kafelka Wyślij schowek.</string>
-    <string name="guide_clip_phone_2">Dotknij Historii schowka na ekranie głównym, aby wyświetlać, przypinać, kopiować lub usuwać ostatnie wpisy.</string>
+    <string name="guide_clip_phone_1">Skopiuj tekst lub obraz na telefonie, a następnie otwórz NectarLink lub dotknij kafelka Wyślij zawartość schowka.</string>
+    <string name="guide_clip_phone_2">Dotknij Historii schowka na ekranie głównym, aby wyświetlać, przypinać, kopiować lub usuwać ostatnie elementy.</string>
     <string name="guide_clip_pc_1">Skopiuj tekst lub obraz na komputerze, aby wysłać go do schowka telefonu.</string>
-    <string name="guide_clip_opt_1">Pokaż / Ukryj: ukrywa lub pokazuje podgląd najnowszego wpisu ze schowka na ekranie głównym.</string>
+    <string name="guide_clip_opt_1">Pokaż / Ukryj: ukrywa lub pokazuje podgląd najnowszego elementu schowka na ekranie głównym.</string>
     <string name="guide_clip_opt_2">Przypnij: utrzymuje wpis na górze historii obejmującej 50 pozycji.</string>
     <string name="guide_clip_opt_3">Sugeruj działania dla skopiowanego tekstu: proponuje otwieranie linków, map lub numerów z komputera.</string>
     <string name="guide_clip_privacy">Historia schowka jest szyfrowana na dysku i nie obejmuje wpisów oznaczonych jako poufne przez menedżery haseł.</string>
-    <string name="guide_clip_limits">Android 10 i nowsze wersje blokują odczyt schowka w tle bez trybu Elevated lub dotknięcia Wyślij schowek.</string>
+    <string name="guide_clip_limits">Android 10 i nowsze wersje blokują odczyt schowka w tle bez trybu Elevated lub dotknięcia Wyślij zawartość schowka.</string>
 
     <!-- 6. Send clipboard -->
-    <string name="guide_tile_title">Wyślij schowek</string>
+    <string name="guide_tile_title">Wyślij zawartość schowka</string>
     <string name="guide_tile_summary">Wysyłaj zawartość schowka telefonu na komputer z dowolnej aplikacji za pomocą kafelka szybkich ustawień.</string>
-    <string name="guide_tile_where">Panel szybkich ustawień systemu Android › Wyślij schowek</string>
+    <string name="guide_tile_where">Panel szybkich ustawień systemu Android › Wyślij zawartość schowka</string>
     <string name="guide_tile_needs">Sparowany komputer</string>
     <string name="guide_tile_ext_1">1. Przesuń dwukrotnie w dół od góry ekranu, aby otworzyć szybkie ustawienia.</string>
-    <string name="guide_tile_ext_2">2. Dotknij Edytuj i przeciągnij Wyślij schowek do aktywnych kafelków.</string>
-    <string name="guide_tile_ext_3">3. Skopiuj tekst w dowolnej aplikacji, przesuń w dół i dotknij Wyślij schowek.</string>
+    <string name="guide_tile_ext_2">2. Dotknij Edytuj i przeciągnij Wyślij zawartość schowka do aktywnych kafelków.</string>
+    <string name="guide_tile_ext_3">3. Skopiuj tekst w dowolnej aplikacji, przesuń w dół i dotknij Wyślij zawartość schowka.</string>
     <string name="guide_tile_need_1">Co najmniej jeden sparowany komputer.</string>
-    <string name="guide_tile_phone_1">Dodaj raz kafelek Wyślij schowek do szybkich ustawień, a następnie dotykaj go po skopiowaniu treści.</string>
+    <string name="guide_tile_phone_1">Dodaj raz kafelek Wyślij zawartość schowka do szybkich ustawień, a następnie dotykaj go po skopiowaniu treści.</string>
     <string name="guide_tile_pc_1">Wklej na komputerze za pomocą Ctrl+V.</string>
-    <string name="guide_tile_opt_1">Kafelek Wyślij schowek: po dotknięciu jednorazowo odczytuje bieżącą zawartość schowka telefonu i wysyła ją lub dodaje do kolejki.</string>
-    <string name="guide_tile_privacy">Odczytuje schowek tylko po dotknięciu. Wpisy ze schowka oczekują w kolejce offline przez maksymalnie 24 godziny.</string>
-    <string name="guide_tile_limits">Używany, gdy synchronizacja schowka w tle w trybie Elevated nie jest aktywna.</string>
+    <string name="guide_tile_opt_1">Kafelek „Wyślij zawartość schowka”: Po dotknięciu odczytuje schowek jeden raz i wysyła go albo przechowuje, aż komputer wróci.</string>
+    <string name="guide_tile_privacy">Odczytuje schowek tylko po dotknięciu. Gdy komputer jest offline, element czeka do 24 godzin.</string>
+    <string name="guide_tile_limits">Nie potrzebujesz go, gdy Elevated sam wysyła to, co kopiujesz.</string>
 
     <!-- 7. Send files -->
     <string name="guide_files_title">Wyślij pliki</string>
-    <string name="guide_files_summary">Przesyłaj pliki lub foldery między telefonem a komputerem przez Wi-Fi, Ethernet lub USB z możliwością wstrzymywania i wznawiania.</string>
-    <string name="guide_files_where">Ekran główny › Karta sparowanego komputera › Wyślij pliki / Wyślij folder</string>
+    <string name="guide_files_summary">Przesyłaj pliki lub foldery między telefonem a komputerem przez Wi-Fi, Ethernet lub USB. Możesz wstrzymywać i wznawiać.</string>
+    <string name="guide_files_where">Ekran główny › Karta komputera › Wyślij pliki oraz Ekran główny › Pliki i czat</string>
     <string name="guide_files_needs">Sparowany komputer</string>
-    <string name="guide_files_need_1">Sparowany komputer (pliki wysyłane offline czekają w kolejce wysyłania do 7 dni).</string>
-    <string name="guide_files_phone_1">Na ekranie głównym dotknij Wyślij pliki lub Wyślij folder na karcie sparowanego komputera.</string>
-    <string name="guide_files_phone_2">Wstrzymuj, wznawiaj lub anuluj aktywne transfery na karcie Transfery na ekranie głównym.</string>
-    <string name="guide_files_pc_1">Przeciągnij pliki na okno NectarLink lub Nectar Island przy górnej krawędzi ekranu komputera.</string>
-    <string name="guide_files_opt_1">Wyślij pliki / Wyślij folder: przesyła pojedyncze pliki lub pełne struktury folderów.</string>
-    <string name="guide_files_opt_2">Wstrzymaj / Wznów: wznawia przerwane transfery bez ponownego wysyłania przesłanych już bajtów.</string>
-    <string name="guide_files_privacy">Pliki są przesyłane przez QUIC TLS 1.3 z weryfikacją integralności BLAKE3 do folderu Download/Nectarlink.</string>
+    <string name="guide_files_need_1">Sparowany komputer. Gdy jest offline, pliki czekają do 7 dni.</string>
+    <string name="guide_files_phone_1">Na ekranie głównym dotknij Wyślij pliki na karcie komputera albo Wyślij folder w sekcji Pliki i czat.</string>
+    <string name="guide_files_phone_2">Wstrzymuj, wznawiaj lub anuluj transfery na karcie „Przesyłanie plików” na ekranie głównym.</string>
+    <string name="guide_files_pc_1">Przeciągnij pliki na okno NectarLink lub jego Shelf na komputerze.</string>
+    <string name="guide_files_opt_1">Wyślij pliki / Wyślij folder: Wysyła wybrane pliki albo folder z całą zawartością.</string>
+    <string name="guide_files_opt_2">Wstrzymaj / Wznów: Kontynuuje od miejsca zatrzymania, bez wysyłania czegokolwiek dwa razy.</string>
+    <string name="guide_files_privacy">Pliki trafiają na komputer zaszyfrowane, a każdy jest sprawdzany po dotarciu. Odebrane pliki są w Download/Nectarlink.</string>
     <string name="guide_files_limits">Do 5000 plików w jednej partii.</string>
 
     <!-- 8. Send queue -->
-    <string name="guide_queue_title">Kolejka wysyłania</string>
-    <string name="guide_queue_summary">Dodawaj pliki, linki, wpisy ze schowka i nagrania do kolejki, gdy komputer jest offline, i wysyłaj je po ponownym połączeniu.</string>
-    <string name="guide_queue_where">Ekran główny › Karta Oczekujące na wysłanie</string>
+    <string name="guide_queue_title">Oczekiwanie na wysłanie</string>
+    <string name="guide_queue_summary">Pliki, linki, elementy schowka i nagrania czekają, gdy komputer jest offline, i są wysyłane, gdy połączy się ponownie.</string>
+    <string name="guide_queue_where">Ekran główny › Oczekiwanie na wysłanie</string>
     <string name="guide_queue_needs">Sparowany komputer</string>
     <string name="guide_queue_need_1">Co najmniej jeden sparowany komputer.</string>
-    <string name="guide_queue_phone_1">Wyślij pliki, wpisy ze schowka lub linki na komputer offline; pojawią się w sekcji Oczekujące na wysłanie na ekranie głównym.</string>
-    <string name="guide_queue_phone_2">Elementy z kolejki są automatycznie wysyłane w kolejności zaraz po ponownym połączeniu komputera.</string>
-    <string name="guide_queue_pc_1">Elementy dodane do kolejki na komputerze, gdy telefon jest offline, również zostaną dostarczone po ponownym połączeniu.</string>
-    <string name="guide_queue_opt_1">Spróbuj ponownie / Odrzuć / Anuluj wszystko: zarządzaj pojedynczymi lub wszystkimi elementami kolejki na ekranie głównym.</string>
-    <string name="guide_queue_privacy">Dane oczekujące w kolejce pozostają w prywatnej pamięci aplikacji i są usuwane po dostarczeniu lub rozparowaniu.</string>
-    <string name="guide_queue_limits">Mieści do 200 elementów lub 10 GiB. Pliki wygasają po 7 dniach, a wpisy ze schowka i linki po 24 godzinach.</string>
+    <string name="guide_queue_phone_1">Wyślij pliki, elementy schowka lub linki na komputer offline; pojawią się w sekcji Oczekujące na wysłanie na ekranie głównym.</string>
+    <string name="guide_queue_phone_2">Wysyłają się same, po kolei, gdy tylko komputer połączy się ponownie.</string>
+    <string name="guide_queue_pc_1">To, co wysyłasz z komputera, gdy ten telefon jest offline, czeka tam w ten sam sposób.</string>
+    <string name="guide_queue_opt_1">Spróbuj ponownie / Odrzuć / Anuluj wszystko: Dla jednego elementu lub wszystkiego, co czeka.</string>
+    <string name="guide_queue_privacy">To, co czeka, zostaje w prywatnej pamięci NectarLink i jest usuwane po wysłaniu albo po rozparowaniu.</string>
+    <string name="guide_queue_limits">Do 200 elementów i 10 GiB skopiowanych plików. Pliki czekają 7 dni, a elementy schowka i linki 24 godziny.</string>
 
     <!-- 9. Send to PC -->
     <string name="guide_share_title">Wyślij na komputer</string>
@@ -1346,54 +1406,54 @@
     <string name="guide_share_limits">Automatycznie otwierane są tylko bezpieczne typy dokumentów; wszystkie pozostałe pliki są zapisywane w folderze Pobieranie.</string>
 
     <!-- 10. Storage in File Explorer -->
-    <string name="guide_storage_title">Pamięć telefonu w Eksploratorze plików</string>
-    <string name="guide_storage_summary">Przeglądaj pamięć współdzieloną tego telefonu lub wybrane foldery w Eksploratorze plików systemu Windows.</string>
+    <string name="guide_storage_title">Pamięć telefonu na komputerze</string>
+    <string name="guide_storage_summary">Przeglądaj z komputera pamięć współdzieloną tego telefonu lub wybrane foldery.</string>
     <string name="guide_storage_where">Ustawienia › Pliki i zdjęcia (oraz Ustawienia › Twoje urządzenia)</string>
-    <string name="guide_storage_needs">Dostęp do wszystkich plików (lub wybranych folderów) i włączone udostępnianie pamięci dla danego komputera</string>
+    <string name="guide_storage_needs">Dostęp do wszystkich plików (lub wybrane foldery) i przełącznik komputera</string>
     <string name="guide_storage_need_1">Dostęp do wszystkich plików lub wybrane foldery w Ustawienia › Pliki i zdjęcia.</string>
-    <string name="guide_storage_need_2">Włączone Przeglądanie pamięci tego telefonu w Eksploratorze plików dla komputera w Ustawienia › Twoje urządzenia.</string>
-    <string name="guide_storage_phone_1">Przyznaj dostęp do wszystkich plików lub wybierz foldery w Ustawienia › Pliki i zdjęcia.</string>
-    <string name="guide_storage_phone_2">Włącz przełącznik udostępniania pamięci dla komputera w Ustawienia › Twoje urządzenia.</string>
-    <string name="guide_storage_pc_1">Otwórz pamięć telefonu z aplikacji NectarLink lub Eksploratora plików systemu Windows na komputerze.</string>
-    <string name="guide_storage_opt_1">Dostęp do wszystkich plików / Tylko wybrane foldery: udostępnia całą pamięć lub tylko foldery wybrane za pomocą SAF.</string>
+    <string name="guide_storage_need_2">„Przeglądaj pamięć tego telefonu”, włączone dla komputera w Ustawienia › Twoje urządzenia.</string>
+    <string name="guide_storage_phone_1">Zezwól na „Dostęp do wszystkich plików” lub wybierz foldery w Ustawienia › Pliki i zdjęcia.</string>
+    <string name="guide_storage_phone_2">Włącz „Przeglądaj pamięć tego telefonu” dla swojego komputera w Ustawienia › Twoje urządzenia.</string>
+    <string name="guide_storage_pc_1">Otwórz Zdjęcia › Pliki w NectarLink na komputerze albo folder telefonu w Eksploratorze plików, Finderze lub menedżerze plików.</string>
+    <string name="guide_storage_opt_1">Dostęp do wszystkich plików / Tylko wybrane foldery: Udostępnia wszystko albo tylko wybrane foldery.</string>
     <string name="guide_storage_privacy">Przeglądanie pamięci jest domyślnie wyłączone dla każdego komputera, dopóki go nie włączysz.</string>
-    <string name="guide_storage_limits">Android blokuje dostęp do prywatnych katalogów aplikacji w /Android/data.</string>
+    <string name="guide_storage_limits">Android nie udostępnia prywatnych folderów aplikacji w /Android/data.</string>
 
     <!-- 11. Browse PC files -->
-    <string name="guide_pc_files_title">Przeglądaj pliki komputera</string>
-    <string name="guide_pc_files_summary">Przeglądaj na telefonie foldery udostępnione przez komputer i pobieraj pliki do folderu Pobieranie.</string>
-    <string name="guide_pc_files_where">Ekran główny › Karta sparowanego komputera › Przeglądaj pliki komputera</string>
-    <string name="guide_pc_files_needs">Sparowany komputer online z włączonym udostępnianiem pamięci</string>
+    <string name="guide_pc_files_title">Pliki komputera</string>
+    <string name="guide_pc_files_summary">Przeglądaj foldery udostępniane przez komputer i pobieraj z nich pliki.</string>
+    <string name="guide_pc_files_where">Ekran główny › Pliki i czat › Pliki komputera</string>
+    <string name="guide_pc_files_needs">Komputer online, który udostępnia swoje foldery temu telefonowi</string>
     <string name="guide_pc_files_need_1">Sparowany komputer online, który udostępnia swoje foldery (Twój komputer w kieszeni).</string>
-    <string name="guide_pc_files_phone_1">Na ekranie głównym dotknij Przeglądaj pliki komputera na karcie sparowanego komputera, a następnie dotknij dowolnego pliku, aby go pobrać.</string>
-    <string name="guide_pc_files_pc_1">Włącz Twój komputer w kieszeni w ustawieniach NectarLink na komputerze.</string>
-    <string name="guide_pc_files_opt_1">Panel Przeglądaj pliki komputera: przeglądaj foldery komputera i pobieraj pliki do folderu Pobieranie.</string>
-    <string name="guide_pc_files_privacy">Pobrane pliki są zapisywane lokalnie w folderze Pobieranie na telefonie.</string>
-    <string name="guide_pc_files_limits">Wymaga, aby sparowany komputer był online.</string>
+    <string name="guide_pc_files_phone_1">Na ekranie głównym dotknij Pliki komputera w sekcji Pliki i czat, a następnie dotknij dowolnego pliku, aby go pobrać.</string>
+    <string name="guide_pc_files_pc_1">W NectarLink na komputerze otwórz Ustawienia › Pliki i włącz „Twój komputer w kieszeni”, a potem „Przeglądaj foldery tego komputera” dla tego telefonu.</string>
+    <string name="guide_pc_files_opt_1">Pliki komputera: Dotknij folderu, aby go otworzyć, lub pliku, aby go pobrać.</string>
+    <string name="guide_pc_files_privacy">Możesz przeglądać i pobierać, ale nie zmienisz niczego na komputerze.</string>
+    <string name="guide_pc_files_limits">Komputer musi być online.</string>
 
     <!-- 12. Photos -->
     <string name="guide_photos_title">Zdjęcia</string>
     <string name="guide_photos_summary">Przeglądaj zdjęcia, zrzuty ekranu i filmy z telefonu na komputerze oraz zapisuj oryginały w pełnej rozdzielczości.</string>
     <string name="guide_photos_where">Ustawienia › Pliki i zdjęcia</string>
     <string name="guide_photos_needs">Uprawnienie do zdjęć i filmów</string>
-    <string name="guide_photos_need_1">Przyznane uprawnienie do zdjęć i filmów w systemie Android.</string>
+    <string name="guide_photos_need_1">Uprawnienie Zdjęcia i filmy dozwolone w Android.</string>
     <string name="guide_photos_phone_1">Otwórz Ustawienia › Pliki i zdjęcia i dotknij Zezwól.</string>
     <string name="guide_photos_pc_1">Otwórz Zdjęcia na komputerze, aby przeglądać miniatury oraz kopiować lub zapisywać oryginały.</string>
-    <string name="guide_photos_opt_1">Zezwól na wszystkie: przyznaje pełny dostęp do galerii, gdy w systemie Android 14 lub nowszym aktywny jest dostęp tylko do wybranych zdjęć.</string>
-    <string name="guide_photos_privacy">Miniatury są generowane lokalnie na telefonie w razie potrzeby.</string>
-    <string name="guide_photos_limits">Dostęp tylko do wybranych zdjęć w systemie Android 14 lub nowszym pozwala wyświetlać wyłącznie wskazane zdjęcia.</string>
+    <string name="guide_photos_opt_1">Zezwól na wszystkie: Pokazuje całą galerię, gdy udostępnione są tylko niektóre zdjęcia (Android 14+).</string>
+    <string name="guide_photos_privacy">Miniatury tworzy ten telefon, tylko gdy komputer o nie poprosi.</string>
+    <string name="guide_photos_limits">Gdy udostępnione są tylko niektóre zdjęcia (Android 14+), komputer pokazuje tylko te.</string>
 
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Przeszukuj lokalną historię plików, zawartości schowka, linków, zdjęć, nagrań i sesji udostępnianych między telefonem a komputerami.</string>
     <string name="guide_timeline_where">Ekran główny › Timeline (oraz Ustawienia › Pamięć i prywatność)</string>
     <string name="guide_timeline_needs">Bez dodatkowych uprawnień</string>
-    <string name="guide_timeline_need_1">Co najmniej jeden udostępniony element, aby karta Timeline pojawiła się na ekranie głównym.</string>
+    <string name="guide_timeline_need_1">Nie trzeba nic konfigurować. Zapełnia się, gdy coś przechodzi między Twoimi urządzeniami.</string>
     <string name="guide_timeline_phone_1">Dotknij Timeline na ekranie głównym, aby wyszukiwać, filtrować według typu lub wybrać Wyślij ponownie przy wcześniejszych elementach.</string>
-    <string name="guide_timeline_pc_1">Otwórz Timeline na komputerze, aby przeszukiwać historię aktywności z poziomu komputera.</string>
+    <string name="guide_timeline_pc_1">Otwórz Timeline u góry ekranu głównego na komputerze.</string>
     <string name="guide_timeline_opt_1">Przechowuj elementy Timeline (30 dni, 90 dni, 1 rok, Wszystkie): ustaw okres przechowywania w Ustawienia › Pamięć i prywatność › Timeline.</string>
-    <string name="guide_timeline_privacy">Dane są przechowywane wyłącznie w lokalnej bazie danych SQLite na urządzeniu.</string>
-    <string name="guide_timeline_limits">Przechowuje lokalnie do 5000 wpisów.</string>
+    <string name="guide_timeline_privacy">Przechowywane tylko na tym telefonie.</string>
+    <string name="guide_timeline_limits">Przechowuje do 5000 elementów.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
@@ -1401,121 +1461,121 @@
     <string name="guide_localsend_where">Ustawienia › Pliki i zdjęcia › LocalSend (oraz Ekran główny › LocalSend w pobliżu)</string>
     <string name="guide_localsend_needs">LocalSend włączony w Ustawienia › Pliki i zdjęcia</string>
     <string name="guide_localsend_need_1">Włączony przełącznik LocalSend w Ustawienia › Pliki i zdjęcia.</string>
-    <string name="guide_localsend_phone_1">Włącz LocalSend w Ustawienia › Pliki i zdjęcia, a następnie użyj karty LocalSend w pobliżu na ekranie głównym.</string>
-    <string name="guide_localsend_pc_1">Wysyłaj lub odbieraj pliki z dowolnego urządzenia LocalSend w tej samej sieci LAN.</string>
-    <string name="guide_localsend_opt_1">Przełącznik LocalSend: steruje wykrywaniem urządzeń w sieci LAN przez multicast na porcie 53317.</string>
+    <string name="guide_localsend_phone_1">Włącz LocalSend w Ustawienia › Pliki i zdjęcia, a potem użyj karty „LocalSend w pobliżu” na ekranie głównym.</string>
+    <string name="guide_localsend_pc_1">Wysyłaj pliki do dowolnego urządzenia LocalSend w tej samej sieci i odbieraj je od niego.</string>
+    <string name="guide_localsend_opt_1">Przełącznik LocalSend: Znajduje urządzenia LocalSend w pobliżu i pozwala im znaleźć ten telefon.</string>
     <string name="guide_localsend_privacy">Domyślnie wyłączone; transfery przychodzące zawsze wymagają potwierdzenia przed zapisaniem plików.</string>
     <string name="guide_localsend_limits">Działa tylko w tej samej sieci lokalnej.</string>
 
     <!-- 15. Screen mirroring -->
-    <string name="guide_mirror_title">Lustro ekranu</string>
-    <string name="guide_mirror_summary">Przesyłaj ekran telefonu i dźwięk wewnętrzny do okna na komputerze lub wyświetlaj ekran komputera na telefonie.</string>
-    <string name="guide_mirror_where">Ustawienia › Moc i uprawnienia (lub Ekran główny › Steruj komputerem)</string>
+    <string name="guide_mirror_title">Dublowanie ekranu</string>
+    <string name="guide_mirror_summary">Zobacz i usłysz telefon w oknie na komputerze albo zobacz ekran komputera na telefonie.</string>
+    <string name="guide_mirror_where">Ustawienia › Dostęp i uprawnienia (lub Ekran główny › Steruj komputerem)</string>
     <string name="guide_mirror_needs">Sparowany komputer online; Assist lub Elevated do sterowania myszą i klawiaturą</string>
     <string name="guide_mirror_need_1">Sparowany komputer online.</string>
-    <string name="guide_mirror_need_2">Opcjonalnie: Assist (Ułatwienia dostępu) lub Elevated do obsługi telefonu myszą i klawiaturą komputera.</string>
-    <string name="guide_mirror_phone_1">Dotknij Rozpocznij teraz w oknie potwierdzenia przechwytywania ekranu w systemie Android, gdy uruchomisz lustro ekranu z komputera.</string>
+    <string name="guide_mirror_need_2">Opcjonalnie: Assist lub Elevated, aby używać myszy i klawiatury komputera.</string>
+    <string name="guide_mirror_phone_1">Dotknij Rozpocznij teraz w oknie potwierdzenia przechwytywania ekranu w systemie Android, gdy uruchomisz dublowanie ekranu z komputera.</string>
     <string name="guide_mirror_phone_2">W dowolnej chwili dotknij Zatrzymaj na banerze na ekranie głównym, aby zakończyć udostępnianie ekranu.</string>
-    <string name="guide_mirror_pc_1">Uruchom Lustro ekranu na komputerze, aby otworzyć okno z podglądem telefonu na żywo.</string>
-    <string name="guide_mirror_opt_1">Zatrzymaj: natychmiast kończy przechwytywanie ekranu z poziomu ekranu głównego lub powiadomienia.</string>
-    <string name="guide_mirror_privacy">Wymaga potwierdzenia na telefonie, chyba że zostało uruchomione przez wirtualny ekran Elevated.</string>
-    <string name="guide_mirror_limits">Aplikacje z flagą FLAG_SECURE są wyświetlane jako czarny obszar w standardowych strumieniach MediaProjection.</string>
+    <string name="guide_mirror_pc_1">Uruchom Dublowanie ekranu na komputerze, aby otworzyć okno z podglądem telefonu na żywo.</string>
+    <string name="guide_mirror_opt_1">Zatrzymaj: Kończy udostępnianie ekranu z ekranu głównego lub powiadomienia.</string>
+    <string name="guide_mirror_privacy">Pyta na telefonie za każdym razem, chyba że Elevated może sam udostępnić ekran. „Pytaj przed udostępnieniem ekranu” sprawia, że wtedy też pyta.</string>
+    <string name="guide_mirror_limits">Aplikacje blokujące zrzuty ekranu, np. bankowe, są pokazywane na czarno.</string>
 
     <!-- 16. App streams -->
-    <string name="guide_apps_title">Strumieniowanie aplikacji</string>
-    <string name="guide_apps_summary">Otwieraj poszczególne aplikacje Android w osobnych oknach na komputerze, niezależnie od ekranu telefonu.</string>
-    <string name="guide_apps_where">Ustawienia › Moc i uprawnienia › Elevated</string>
+    <string name="guide_apps_title">Aplikacje</string>
+    <string name="guide_apps_summary">Otwieraj aplikacje telefonu na komputerze, każdą w osobnym oknie, a ekran telefonu pozostanie bez zmian.</string>
+    <string name="guide_apps_where">Ustawienia › Dostęp i uprawnienia › Elevated</string>
     <string name="guide_apps_needs">Elevated (Debugowanie bezprzewodowe)</string>
     <string name="guide_apps_need_1">Elevated skonfigurowane przez Debugowanie bezprzewodowe.</string>
     <string name="guide_apps_need_2">Sparowany komputer online.</string>
-    <string name="guide_apps_phone_1">Skonfiguruj Debugowanie bezprzewodowe w Ustawienia › Moc i uprawnienia › Elevated.</string>
-    <string name="guide_apps_pc_1">Otwórz Strumieniowanie aplikacji na komputerze i kliknij dowolną aplikację telefonu, aby uruchomić ją w osobnym oknie.</string>
-    <string name="guide_apps_opt_1">Zamknij wszystkie: zamyka wszystkie aktywne okna aplikacji na wirtualnych ekranach z poziomu banera na ekranie głównym.</string>
-    <string name="guide_apps_privacy">Okna aplikacji są przesyłane przez TLS 1.3 z lokalnego wirtualnego ekranu na tym telefonie.</string>
-    <string name="guide_apps_limits">Wymaga Elevated do tworzenia wirtualnych ekranów w systemie Android.</string>
+    <string name="guide_apps_phone_1">Skonfiguruj Debugowanie bezprzewodowe w Ustawienia › Dostęp i uprawnienia › Elevated.</string>
+    <string name="guide_apps_pc_1">Otwórz Aplikacje na komputerze i kliknij aplikację, aby otworzyć ją w osobnym oknie.</string>
+    <string name="guide_apps_opt_1">Zamknij wszystkie: Zamyka wszystkie okna aplikacji z banera na ekranie głównym.</string>
+    <string name="guide_apps_privacy">Okna aplikacji trafiają na komputer zaszyfrowane.</string>
+    <string name="guide_apps_limits">Wymaga Elevated i systemu Android 11 lub nowszego.</string>
 
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon jako kamera internetowa</string>
     <string name="guide_webcam_summary">Przesyłaj obraz z przedniego lub tylnego aparatu telefonu na komputer w rozdzielczości do 4K lub z szybkością do 60 kl./s.</string>
-    <string name="guide_webcam_where">Ekran główny › Karta sparowanego komputera › Kamera telefonu</string>
+    <string name="guide_webcam_where">Ekran główny › Użyj tego telefonu jako › Kamera telefonu</string>
     <string name="guide_webcam_needs">Uprawnienie do aparatu, sparowany komputer online</string>
     <string name="guide_webcam_need_1">Uprawnienie do aparatu w systemie Android i sparowany komputer online.</string>
-    <string name="guide_webcam_phone_1">Na ekranie głównym dotknij Kamera telefonu na karcie sparowanego komputera, wybierz rozdzielczość i obiektyw, a następnie dotknij Uruchom kamerę telefonu.</string>
-    <string name="guide_webcam_pc_1">Oglądaj lub nagrywaj obraz z kamery na żywo w NectarLink na komputerze.</string>
-    <string name="guide_webcam_opt_1">Przełącz aparat / Latarka / Powiększenie / Rozdzielczość (720p, 1080p, 4K): sterowanie kamerą na żywo.</string>
+    <string name="guide_webcam_phone_1">Na ekranie głównym dotknij Kamera telefonu w sekcji Użyj tego telefonu jako, wybierz rozdzielczość i obiektyw, a następnie dotknij Uruchom kamerę telefonu.</string>
+    <string name="guide_webcam_pc_1">Wybierz NectarLink Webcam jako kamerę w rozmowie wideo albo oglądaj obraz w NectarLink na komputerze.</string>
+    <string name="guide_webcam_opt_1">Przełącz kamerę / Latarka / Powiększenie / Rozdzielczość (720p, 1080p, 4K): Zmieniaj je podczas działania kamery.</string>
     <string name="guide_webcam_privacy">Nigdy nie uruchamia się bez wiedzy użytkownika; podczas przesyłania obrazu wyświetla stałe powiadomienie.</string>
-    <string name="guide_webcam_limits">1080p przy 60 kl./s oraz 4K wymagają obsługi kodowania sprzętowego i szybkiego połączenia Wi-Fi lub USB.</string>
+    <string name="guide_webcam_limits">60 kl./s w 1080p i 4K wymaga telefonu, który potrafi tak nagrywać, oraz szybkiego Wi-Fi lub USB.</string>
 
     <!-- 18. Continuity camera -->
-    <string name="guide_continuity_title">Aparat współpracujący z komputerem</string>
-    <string name="guide_continuity_summary">Zrób zdjęcie lub zeskanuj i przytnij dokument aparatem telefonu, a następnie prześlij go bezpośrednio na komputer.</string>
-    <string name="guide_continuity_where">Żądanie z komputera › Monit aparatu współpracującego z komputerem na telefonie</string>
+    <string name="guide_continuity_title">Zrób zdjęcie i Skanuj dokument</string>
+    <string name="guide_continuity_summary">Zrób zdjęcie lub zeskanuj dokument tym telefonem, prosto na komputer.</string>
+    <string name="guide_continuity_where">Żądanie z komputera › Powiadomienie na tym telefonie</string>
     <string name="guide_continuity_needs">Uprawnienie do aparatu, sparowany komputer online</string>
     <string name="guide_continuity_need_1">Uprawnienie do aparatu w systemie Android i sparowany komputer online.</string>
-    <string name="guide_continuity_phone_1">Dotknij powiadomienia lub banera z żądaniem, zrób zdjęcie lub dopasuj narożniki dokumentu, a następnie dotknij Wyślij.</string>
+    <string name="guide_continuity_phone_1">Dotknij żądania, zrób zdjęcie lub dopasuj narożniki dokumentu i dotknij Wyślij.</string>
     <string name="guide_continuity_pc_1">Wybierz Zrób zdjęcie lub Skanuj dokument w NectarLink na komputerze.</string>
-    <string name="guide_continuity_opt_1">Dopasuj narożniki / Popraw dokument: przycinanie z korekcją perspektywy i poprawa kontrastu skanów.</string>
+    <string name="guide_continuity_opt_1">Dostosuj narożniki / Popraw jakość dokumentu: Prostuje skan i sprawia, że tekst jest wyraźniejszy.</string>
     <string name="guide_continuity_privacy">Zdjęcia i skany są wysyłane dopiero po dotknięciu Użyj zdjęcia lub Wyślij skan.</string>
-    <string name="guide_continuity_limits">Żądania użycia aparatu wygasają po 2 minutach bez odpowiedzi.</string>
+    <string name="guide_continuity_limits">Żądanie znika po 2 minutach bez odpowiedzi.</string>
 
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Dyktafon</string>
     <string name="guide_recorder_summary">Nagrywaj notatki głosowe ze znacznikami czasu i wysyłaj je na komputer; bez połączenia automatycznie trafiają do kolejki.</string>
-    <string name="guide_recorder_where">Ekran główny › Karta sparowanego komputera › Nagraj</string>
+    <string name="guide_recorder_where">Ekran główny › Użyj tego telefonu jako › Nagrywaj</string>
     <string name="guide_recorder_needs">Uprawnienie do mikrofonu telefonu, sparowany komputer</string>
     <string name="guide_recorder_need_1">Uprawnienie do mikrofonu telefonu w systemie Android i sparowany komputer.</string>
-    <string name="guide_recorder_phone_1">Na ekranie głównym dotknij Nagraj na karcie sparowanego komputera, a następnie dotknij Rozpocznij nagrywanie.</string>
-    <string name="guide_recorder_phone_2">Dotknij Dodaj znacznik, aby oznaczyć wybrane momenty; po zakończeniu nagrania są wysyłane lub trafiają do kolejki.</string>
+    <string name="guide_recorder_phone_1">Na ekranie głównym dotknij Nagrywaj w sekcji Użyj tego telefonu jako, a następnie Rozpocznij nagrywanie.</string>
+    <string name="guide_recorder_phone_2">Dotknij „Dodaj znacznik”, aby zaznaczyć moment. Nagranie trafi na komputer, gdy dotkniesz „Wyślij”.</string>
     <string name="guide_recorder_pc_1">Gotowe nagrania trafiają do folderu Pobieranie na komputerze i do Timeline.</string>
     <string name="guide_recorder_opt_1">Dodaj znacznik / Wyślij ponownie / Usuń: zarządzaj znacznikami i zapisanymi nagraniami.</string>
     <string name="guide_recorder_privacy">Korzysta z mikrofonu telefonu tylko podczas nagrywania; nagrania są przechowywane w prywatnej pamięci aplikacji do momentu dostarczenia.</string>
-    <string name="guide_recorder_limits">Nagrania wykonane offline automatycznie trafiają do kolejki i są wysyłane, gdy komputer ponownie się połączy.</string>
+    <string name="guide_recorder_limits">Gdy komputer jest offline, nagranie czeka tutaj i jest wysyłane, gdy połączy się ponownie.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Steruj komputerem</string>
     <string name="guide_remote_summary">Używaj telefonu jako touchpada, klawiatury, mikrofonu do dyktowania, myszy powietrznej lub pilota do prezentacji na komputerze.</string>
-    <string name="guide_remote_where">Ekran główny › Karta sparowanego komputera › Steruj komputerem</string>
+    <string name="guide_remote_where">Ekran główny › Karta komputera › Steruj komputerem</string>
     <string name="guide_remote_needs">Sparowany komputer online z zezwoleniem na zdalne sterowanie</string>
     <string name="guide_remote_need_1">Sparowany komputer online z zezwoleniem na sterowanie z tego telefonu.</string>
-    <string name="guide_remote_phone_1">Na ekranie głównym dotknij Steruj komputerem na karcie sparowanego komputera.</string>
-    <string name="guide_remote_phone_2">Przełączaj między trybami Touchpad, Mysz powietrzna, Prezentacja, Klawiatura i Dyktowanie.</string>
+    <string name="guide_remote_phone_1">Na ekranie głównym dotknij Steruj komputerem na karcie komputera.</string>
+    <string name="guide_remote_phone_2">Przełączaj między trybami Touchpad, Mysz powietrzna, Slajdy, Ekran i Klawiatura.</string>
     <string name="guide_remote_pc_1">Zatwierdź zdalne sterowanie na komputerze, gdy pojawi się monit.</string>
     <string name="guide_remote_opt_1">Szybkość touchpada: dostosuj czułość w Ustawienia › Ekran i sterowanie.</string>
-    <string name="guide_remote_privacy">Zdarzenia wejściowe są przesyłane do sparowanego komputera przez szyfrowane strumienie QUIC.</string>
+    <string name="guide_remote_privacy">To, co robisz, trafia na sparowany komputer zaszyfrowane.</string>
     <string name="guide_remote_limits">Mysz powietrzna wymaga sprzętowego żyroskopu w telefonie.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Umożliwiaj dotykanie, przesuwanie i wpisywanie tekstu na telefonie za pomocą myszy i klawiatury komputera dzięki usłudze ułatwień dostępu.</string>
-    <string name="guide_assist_where">Ustawienia › Moc i uprawnienia › Assist</string>
-    <string name="guide_assist_needs">Włączona usługa ułatwień dostępu</string>
-    <string name="guide_assist_need_1">Usługa ułatwień dostępu NectarLink włączona w ustawieniach systemu Android.</string>
-    <string name="guide_assist_phone_1">Otwórz Ustawienia › Moc i uprawnienia i dotknij Zezwól w sekcji Assist.</string>
-    <string name="guide_assist_pc_1">Klikaj, przeciągaj, przewijaj i wpisuj tekst w oknie lustra ekranu telefonu na komputerze.</string>
-    <string name="guide_assist_opt_1">Zatrzymaj wpisywanie: kończy zdalne wpisywanie tekstu klawiaturą komputera z poziomu banera na ekranie głównym.</string>
-    <string name="guide_assist_privacy">Wykonuje gesty i wprowadza tekst ze sparowanego komputera; nie odczytuje zawartości ekranu ani haseł.</string>
-    <string name="guide_assist_limits">W przypadku plików APK zainstalowanych spoza sklepu na Androidzie 13 lub nowszym najpierw włącz opcję Zezwól na ustawienia z ograniczeniami na ekranie Informacje o aplikacji.</string>
+    <string name="guide_assist_summary">Pozwala myszy i klawiaturze komputera dotykać, przesuwać i pisać na tym telefonie.</string>
+    <string name="guide_assist_where">Ustawienia › Dostęp i uprawnienia › Assist</string>
+    <string name="guide_assist_needs">Assist, włączony w ustawieniach ułatwień dostępu Android</string>
+    <string name="guide_assist_need_1">NectarLink włączony w ustawieniach ułatwień dostępu Android.</string>
+    <string name="guide_assist_phone_1">Otwórz Ustawienia › Dostęp i uprawnienia i dotknij Zezwól w sekcji Assist.</string>
+    <string name="guide_assist_pc_1">Klikaj, przeciągaj, przewijaj i wpisuj tekst w oknie dublowania ekranu telefonu na komputerze.</string>
+    <string name="guide_assist_opt_1">Zakończ wpisywanie: Kończy pisanie z komputera, na banerze ekranu głównego.</string>
+    <string name="guide_assist_privacy">Odczytuje pole tekstowe, w którym piszesz, aby wstawić tam tekst i nacisnąć Wyślij. Działa tylko na podstawie tego, co robisz na komputerze, i nie zbiera ani nie udostępnia tego, co jest na ekranie.</string>
+    <string name="guide_assist_limits">Jeśli aplikację zainstalowano z pliku, Android 13+ najpierw wymaga wybrania „Zezwól na ustawienia z ograniczonym dostępem” w informacjach o aplikacji.</string>
 
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
-    <string name="guide_elevated_summary">Pełna obsługa dotyku i klawiszy, strumieniowanie aplikacji, synchronizacja schowka w tle i sterowanie rozmowami przez debugowanie bezprzewodowe, Shizuku lub dostęp root.</string>
-    <string name="guide_elevated_where">Ustawienia › Moc i uprawnienia › Elevated</string>
+    <string name="guide_elevated_summary">Prawdziwy dotyk i klawisze, aplikacje telefonu w oknach na komputerze, synchronizacja schowka w tle i sterowanie rozmowami, przez debugowanie bezprzewodowe, Shizuku lub root.</string>
+    <string name="guide_elevated_where">Ustawienia › Dostęp i uprawnienia › Elevated</string>
     <string name="guide_elevated_needs">Debugowanie bezprzewodowe</string>
     <string name="guide_elevated_need_1">Włączone opcje programistyczne i debugowanie bezprzewodowe.</string>
-    <string name="guide_elevated_phone_1">Otwórz Ustawienia › Moc i uprawnienia i dotknij Skonfiguruj w sekcji Elevated.</string>
+    <string name="guide_elevated_phone_1">Otwórz Ustawienia › Dostęp i uprawnienia i dotknij Skonfiguruj w sekcji Elevated.</string>
     <string name="guide_elevated_phone_2">W ustawieniach debugowania bezprzewodowego dotknij Sparuj urządzenie za pomocą kodu parowania i wpisz 6-cyfrowy kod w powiadomieniu.</string>
-    <string name="guide_elevated_pc_1">Korzystaj ze strumieniowania aplikacji, synchronizacji schowka w tle i sterowania z komputera z niskim opóźnieniem.</string>
+    <string name="guide_elevated_pc_1">Otwieraj aplikacje telefonu w oknach i używaj myszy oraz klawiatury jak prawdziwego ekranu dotykowego.</string>
     <string name="guide_elevated_opt_1">Skonfiguruj / Wyłącz: paruje lub zatrzymuje lokalną usługę pomocniczą debugowania bezprzewodowego.</string>
-    <string name="guide_elevated_privacy">Działa lokalnie na tym telefonie przez ADB w pętli zwrotnej, bez udziału zewnętrznego serwera.</string>
+    <string name="guide_elevated_privacy">Działa tylko na tym telefonie. Nie uczestniczy w tym żaden zewnętrzny serwer.</string>
     <string name="guide_elevated_limits">Pierwsze parowanie przez debugowanie bezprzewodowe wymaga Wi-Fi.</string>
 
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Używaj telefonu jako panelu z kafelkami skrótów, przyciskami multimedialnymi, suwakami głośności i wskaźnikami stanu komputera na żywo.</string>
-    <string name="guide_deck_where">Ekran główny › Karta sparowanego komputera › Deck</string>
+    <string name="guide_deck_where">Ekran główny › Użyj tego telefonu jako › Deck</string>
     <string name="guide_deck_needs">Sparowany komputer online</string>
     <string name="guide_deck_need_1">Sparowany komputer online.</string>
-    <string name="guide_deck_phone_1">Na ekranie głównym dotknij Deck na karcie sparowanego komputera, a następnie dotknij dowolnego kafelka, aby wykonać przypisaną mu akcję.</string>
+    <string name="guide_deck_phone_1">Na ekranie głównym dotknij Deck w sekcji Użyj tego telefonu jako, a następnie dotknij dowolnego kafelka, aby wykonać przypisaną mu akcję.</string>
     <string name="guide_deck_pc_1">Dostosuj strony i kafelki Deck w NectarLink na komputerze.</string>
     <string name="guide_deck_opt_1">Pełny ekran: rozszerza siatkę Deck na cały ekran telefonu.</string>
     <string name="guide_deck_privacy">Układy Deck i statystyki systemu są wymieniane tylko między telefonem a sparowanym komputerem.</string>
@@ -1524,10 +1584,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Tryb biurkowy</string>
     <string name="guide_desk_summary">Zawsze widoczny zegar biurkowy na ekranie OLED ze statusem połączenia z komputerem na żywo, sterowaniem multimediami i szybkimi akcjami.</string>
-    <string name="guide_desk_where">Ekran główny › Karta sparowanego komputera › Zegar biurkowy</string>
+    <string name="guide_desk_where">Ekran główny › Użyj tego telefonu jako › Zegar biurkowy</string>
     <string name="guide_desk_needs">Sparowany komputer</string>
     <string name="guide_desk_need_1">Sparowany komputer.</string>
-    <string name="guide_desk_phone_1">Na ekranie głównym dotknij Zegar biurkowy na karcie sparowanego komputera i umieść telefon na podstawce lub ładowarce.</string>
+    <string name="guide_desk_phone_1">Na ekranie głównym dotknij Zegar biurkowy w sekcji Użyj tego telefonu jako i umieść telefon na podstawce lub ładowarce.</string>
     <string name="guide_desk_pc_1">Informacje o odtwarzaniu multimediów i stanie komputera są aktualizowane na żywo na ekranie trybu biurkowego.</string>
     <string name="guide_desk_opt_1">Ochrona przed wypalaniem OLED: okresowo przesuwa elementy układu o kilka pikseli, aby chronić ekran OLED.</string>
     <string name="guide_desk_privacy">Obraz jest wyświetlany lokalnie na telefonie na podstawie bieżącego stanu komputera.</string>
@@ -1536,61 +1596,61 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Wybudź komputer</string>
     <string name="guide_wake_summary">Wybudź uśpiony sparowany komputer przez sieć lokalną za pomocą Wake-on-LAN.</string>
-    <string name="guide_wake_where">Ekran główny › Karta sparowanego komputera › Wybudź</string>
+    <string name="guide_wake_where">Ekran główny › Karta komputera › Wybudź komputer</string>
     <string name="guide_wake_needs">Sparowany komputer z włączonym Wake-on-LAN w BIOS i ustawieniach karty sieciowej</string>
     <string name="guide_wake_need_1">Sparowany komputer połączony co najmniej raz przez sieć LAN, aby NectarLink mógł poznać jego adres MAC.</string>
     <string name="guide_wake_need_2">Wake-on-LAN włączone w ustawieniach karty sieciowej w Windows oraz w BIOS/UEFI.</string>
-    <string name="guide_wake_phone_1">Gdy sparowany komputer jest offline na ekranie głównym, dotknij Wybudź na jego karcie.</string>
-    <string name="guide_wake_pc_1">Włącz wybudzanie pakietem Wake-on-LAN w Menedżerze urządzeń › Karty sieciowe › Zarządzanie energią.</string>
+    <string name="guide_wake_phone_1">Gdy komputer jest offline, dotknij Wybudź komputer na jego karcie na ekranie głównym.</string>
+    <string name="guide_wake_pc_1">Włącz Wake on Magic Packet dla karty sieciowej w Menedżerze urządzeń.</string>
     <string name="guide_wake_opt_1">Wybudź: wysyła pakiet Wake-on-LAN w sieci lokalnej.</string>
     <string name="guide_wake_privacy">Używa adresu MAC poznanego podczas poprzedniej uwierzytelnionej sesji w sieci LAN.</string>
-    <string name="guide_wake_limits">Wymaga połączenia Ethernet lub karty Wi-Fi obsługującej Wake on Wireless LAN.</string>
+    <string name="guide_wake_limits">Wymaga sieci Ethernet albo Wi-Fi, która może wybudzić komputer.</string>
 
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Szybkie akcje</string>
-    <string name="guide_quick_summary">Włącz sygnał dźwiękowy na komputerze, zablokuj go lub uśpij z ekranu głównego albo widżetu. Z komputera steruj trybem Nie przeszkadzać, latarką i jasnością telefonu.</string>
-    <string name="guide_quick_where">Ekran główny › Karta sparowanego komputera (oraz Ustawienia › Ekran i sterowanie)</string>
-    <string name="guide_quick_needs">Dostęp do trybu Nie przeszkadzać i uprawnienie do zmiany jasności ekranu do sterowania telefonem z komputera</string>
+    <string name="guide_quick_summary">Włącz dzwonek na komputerze, zablokuj go lub uśpij z ekranu głównego albo widżetu, a z komputera zmieniaj tryb Nie przeszkadzać, latarkę i jasność tego telefonu.</string>
+    <string name="guide_quick_where">Ekran główny › System i zasilanie (oraz Ustawienia › Ekran i sterowanie)</string>
+    <string name="guide_quick_needs">Dostęp do trybu Nie przeszkadzać i ustawienia Jasność ekranu, aby zmieniać je z komputera</string>
     <string name="guide_quick_need_1">Sygnał dźwiękowy na komputerze, blokowanie i usypianie komputera oraz latarka telefonu działają bez dodatkowych uprawnień.</string>
     <string name="guide_quick_need_2">Tryb Nie przeszkadzać i tryb cichy wymagają dostępu do trybu Nie przeszkadzać.</string>
     <string name="guide_quick_need_3">Sterowanie jasnością telefonu wymaga uprawnienia do zmiany jasności ekranu lub Elevated.</string>
-    <string name="guide_quick_phone_1">Użyj opcji Włącz sygnał na komputerze, Zablokuj komputer i Uśpij na karcie sparowanego komputera na ekranie głównym lub dodaj widżet Komputer w skrócie albo Szybkie działania.</string>
-    <string name="guide_quick_pc_1">W NectarLink na komputerze steruj trybem Nie przeszkadzać, dzwonkiem, latarką, głośnością i jasnością telefonu.</string>
-    <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: przyznaj uprawnienia w Ustawienia › Ekran i sterowanie.</string>
-    <string name="guide_quick_privacy">Polecenia są uwierzytelniane osobno dla każdego urządzenia przez TLS 1.3.</string>
+    <string name="guide_quick_phone_1">Użyj opcji Zablokuj komputer, Odblokuj komputer i Zasilanie na ekranie głównym oraz Włącz dzwonek na komputerze w sekcji Pliki i czat albo dodaj widżet Komputer w skrócie lub Szybkie działania.</string>
+    <string name="guide_quick_pc_1">Zmieniaj tryb Nie przeszkadzać, dzwonek, latarkę, głośność i jasność tego telefonu z ekranu głównego na komputerze.</string>
+    <string name="guide_quick_opt_1">Nie przeszkadzać / Jasność ekranu: Zezwól na nie w Ustawienia › Ekran i sterowanie.</string>
+    <string name="guide_quick_privacy">Mogą to robić tylko Twoje sparowane urządzenia, przez zaszyfrowane połączenie.</string>
     <string name="guide_quick_limits">Blokowanie i usypianie komputera można włączać i wyłączać osobno dla każdego telefonu w ustawieniach komputera › Blokowanie, odblokowanie i wybudzanie.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Łącz przez dane komórkowe</string>
-    <string name="guide_away_summary">Utrzymuj połączenie z komputerem przez dane komórkowe poza zasięgiem Wi-Fi lub połącz się kablem USB.</string>
+    <string name="guide_away_summary">Zachowaj połączenie z komputerem przez dane komórkowe, gdy nie masz Wi-Fi.</string>
     <string name="guide_away_where">Ustawienia › Połączenie › Łącz przez dane komórkowe</string>
-    <string name="guide_away_needs">Użycie baterii bez ograniczeń, włączona opcja Łącz przez dane komórkowe</string>
+    <string name="guide_away_needs">Bateria bez ograniczeń i włączona opcja „Łącz przez dane komórkowe”</string>
     <string name="guide_away_need_1">Użycie baterii bez ograniczeń w Ustawienia › Bateria i działanie w tle.</string>
-    <string name="guide_away_need_2">Opcja Łącz przez dane komórkowe włączona w Ustawienia › Połączenie.</string>
+    <string name="guide_away_need_2">„Łącz przez dane komórkowe”, włączone tutaj i na komputerze.</string>
     <string name="guide_away_phone_1">Włącz opcję Łącz przez dane komórkowe w Ustawienia › Połączenie.</string>
-    <string name="guide_away_pc_1">Karta komputera pokazuje status Połączono zdalnie lub Przez USB zależnie od aktywnego połączenia.</string>
-    <string name="guide_away_opt_1">Łącz przez dane komórkowe: korzysta z serwera pośredniczącego z szyfrowaniem end-to-end, gdy sieć LAN lub USB są niedostępne.</string>
-    <string name="guide_away_privacy">Dane przesyłane przez serwer pośredniczący są szyfrowane end-to-end kluczami sparowanych urządzeń TLS 1.3.</string>
-    <string name="guide_away_limits">Przesyłanie plików przez dane komórkowe zużywa pakiet danych u operatora.</string>
+    <string name="guide_away_pc_1">Włącz „Łącz przez dane komórkowe” w Ustawienia › Połączenie także na komputerze.</string>
+    <string name="guide_away_opt_1">Łącz przez dane komórkowe: Używa szyfrowanego serwera pośredniczącego, gdy urządzenia nie mogą połączyć się bezpośrednio.</string>
+    <string name="guide_away_privacy">Serwery pośredniczące nie mogą odczytać tego, co przez nie przechodzi: dane są szyfrowane między Twoimi urządzeniami.</string>
+    <string name="guide_away_limits">Wysyłanie plików w ten sposób zużywa Twój pakiet danych komórkowych.</string>
 
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Diagnostyka połączenia</string>
-    <string name="guide_doctor_summary">Sprawdź ustawienia baterii dla działania w tle, wybudzanie przez urządzenie towarzyszące i dostęp do sieci lokalnej, aby telefon pozostawał dostępny.</string>
+    <string name="guide_doctor_summary">Sprawdza ustawienia baterii, wybudzanie w pobliżu komputera i dostęp do sieci lokalnej, aby komputer mógł połączyć się z tym telefonem.</string>
     <string name="guide_doctor_where">Ustawienia › Bateria i działanie w tle</string>
     <string name="guide_doctor_needs">Użycie baterii bez ograniczeń</string>
-    <string name="guide_doctor_need_1">Włączone użycie baterii w tle bez ograniczeń.</string>
-    <string name="guide_doctor_need_2">Opcjonalnie: powiązany komputer w opcji Wybudzaj, gdy komputer jest w pobliżu (urządzenie towarzyszące).</string>
+    <string name="guide_doctor_need_1">Dozwolone używanie baterii bez ograniczeń.</string>
+    <string name="guide_doctor_need_2">Opcjonalnie: Wybudzaj, gdy komputer jest w pobliżu.</string>
     <string name="guide_doctor_phone_1">Otwórz Ustawienia › Bateria i działanie w tle, a następnie zezwól na użycie baterii bez ograniczeń.</string>
-    <string name="guide_doctor_phone_2">Skorzystaj z instrukcji ustawień baterii producenta, jeśli Twój telefon ogranicza aplikacje działające w tle.</string>
-    <string name="guide_doctor_pc_1">Otwórz diagnostykę połączenia na komputerze, aby sprawdzić opóźnienia transmisji, porty i stan połączenia.</string>
-    <string name="guide_doctor_opt_1">Wybudzaj, gdy komputer jest w pobliżu: wiąże komputer z telefonem, aby Android wybudzał NectarLink, gdy komputer znajdzie się w zasięgu BLE.</string>
-    <string name="guide_doctor_privacy">Diagnostyka odbywa się lokalnie między telefonem a sparowanym komputerem.</string>
+    <string name="guide_doctor_phone_2">Jeśli producent telefonu zamyka aplikacje w tle, wykonaj podane tam dla niego kroki.</string>
+    <string name="guide_doctor_pc_1">Otwórz „Diagnostyka połączenia” na komputerze, aby sprawdzić zaporę, sieć i połączenie z tym telefonem.</string>
+    <string name="guide_doctor_opt_1">Wybudzaj, gdy komputer jest w pobliżu: Android wybudza NectarLink, gdy komputer jest w zasięgu Bluetooth.</string>
+    <string name="guide_doctor_privacy">Sprawdzanie odbywa się na Twoich własnych urządzeniach.</string>
     <string name="guide_doctor_limits">Na telefonach niektórych producentów w ustawieniach oszczędzania baterii trzeba wybrać opcję Bez ograniczeń.</string>
-    <string name="pair_link_title">Sparować z %1$s?</string>
-    <string name="pair_link_body">Otwarto link parowania. Sparuj urządzenie tylko wtedy, gdy przed chwilą samodzielnie zeskanowano lub otwarto jego kod. Sparowane urządzenie może odbierać powiadomienia i wiadomości z tego telefonu.</string>
+    <string name="pair_link_ask_title">Sparować z linku?</string>
+    <string name="pair_link_ask_body">Kontynuuj tylko tuż po zeskanowaniu lub otwarciu kodu z własnego urządzenia. Sparowany komputer może korzystać z powiadomień, SMS-ów, połączeń, kontaktów, zdjęć i ekranu tego telefonu. Następnie oba urządzenia pokażą kod do porównania.</string>
+    <string name="pair_link_ask_name">W linku urządzenie nazywa się „%1$s”.</string>
     <string name="pair_link_confirm">Sparuj</string>
     <string name="pair_link_cancel">Anuluj</string>
-    <string name="pair_link_unknown_pc">tym urządzeniem</string>
     <string name="data_clear_failed">Nie udało się wyczyścić części historii. Spróbuj ponownie.</string>
     <string name="channel_updates">Aktualizacje</string>
     <string name="channel_update_available">Dostępna aktualizacja</string>
@@ -1600,7 +1660,7 @@
     <string name="update_done_title">Zaktualizowano NectarLink do wersji %1$s</string>
     <string name="update_done_text">Dotknij, aby otworzyć. Komputery połączą się ponownie automatycznie.</string>
     <string name="update_auto_title">Instaluj aktualizacje automatycznie</string>
-    <string name="update_auto_text">Nowe wersje z GitHub są instalowane w tle.</string>
+    <string name="update_auto_text">Nowe wersje z GitHuba instalują się w tle przez Wi-Fi. Przy danych mobilnych dostaniesz powiadomienie.</string>
     <string name="update_check_auto_title">Sprawdzaj aktualizacje automatycznie</string>
     <string name="update_check_auto_text">Szuka nowej wersji na GitHubie raz dziennie, a na kanale Nightly co godzinę.</string>
     <string name="update_nightly">Nightly %1$d</string>
@@ -1609,15 +1669,19 @@
     <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Przetestowane wydania publikowane rzadziej.</string>
-    <string name="update_channel_nightly_text">Najnowsza kompilacja co kilka godzin, z najnowszymi poprawkami i funkcjami, ale czasem też nowymi błędami. Po powrocie do kanału Stable telefon zachowa obecną kompilację, dopóki nie pojawi się nowsze wydanie.</string>
+    <string name="update_channel_nightly_text">Co jakiś czas nowa wersja z najnowszymi poprawkami i funkcjami, a czasem z nowymi błędami. Po powrocie do Stable ten telefon zachowa swoją wersję, dopóki kolejne wydanie nie będzie nowsze.</string>
 
-    <string name="home_guide_title">Przewodnik</string>
-    <string name="home_whats_new_guide">Co nowego: przewodnik po funkcjach</string>
+    <string name="home_whats_new_guide">Co nowego: Przewodnik po funkcjach</string>
     <string name="home_guide_card_body">Poznaj wszystkie funkcje NectarLink, sprawdź aktualne uprawnienia lub dotknij Pokaż mi, aby przejść bezpośrednio do dowolnej opcji.</string>
     <string name="home_no_pc_paired">Nie sparowano jeszcze żadnego komputera</string>
-    <string name="home_no_pc_body">Otwórz NectarLink na komputerze z Windows, macOS lub Linux, aby sparować go za pomocą kodu QR lub wykrywania w sieci lokalnej, albo ponownie otwórz przewodnik konfiguracji.</string>
+    <string name="home_no_pc_body">Otwórz NectarLink na komputerze z systemem Windows, macOS lub Linux, a potem sparuj go tutaj.</string>
+    <string name="home_pair_pc">Sparuj komputer</string>
+    <string name="home_pair_device">Sparuj urządzenie</string>
+    <string name="device_paired_on">sparowano %1$s</string>
+    <string name="core_failed_title">Nie udało się uruchomić NectarLink</string>
+    <string name="core_failed_text">Zamknij aplikację i otwórz ją ponownie. Jeśli to nie pomoże, uruchom ponownie telefon. Sparowane urządzenia i historia zostają zachowane.</string>
     <string name="home_background_clipboard_title">Schowek w tle i pełne sterowanie</string>
-    <string name="home_background_clipboard_body">Synchronizuj schowek w tle i włącz sterowanie dotykiem przez debugowanie bezprzewodowe.</string>
+    <string name="home_background_clipboard_body">Wysyłaj automatycznie to, co kopiujesz, i używaj prawdziwego dotyku z komputera, przez debugowanie bezprzewodowe.</string>
     <string name="settings_usb_only_title">Tylko USB</string>
     <string name="settings_usb_only_body">Łącz z komputerami tylko przez kabel USB: bez Wi-Fi, danych komórkowych i wykrywania lokalnego</string>
     <string name="usb_only_tile_label">Tylko USB</string>
@@ -1640,7 +1704,7 @@
     <string name="bt_link_fix_turn_on">Włącz Bluetooth</string>
     <string name="bt_link_fix_pair">Sparuj przez Bluetooth</string>
     <string name="settings_guide_card_body">Poznaj wszystkie funkcje, sprawdź aktualne wymagania lub przejdź od razu do ich ustawień.</string>
-    <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów zasilania.</string>
+    <string name="settings_walkthrough_body">Otwórz ponownie przewodnik konfiguracji uprawnień, parowania i poziomów uprawnień.</string>
     <string name="desk_customize">Dostosuj</string>
     <string name="desk_background">Tło</string>
     <string name="desk_background_black">Czarne</string>
@@ -1703,7 +1767,7 @@
     <string name="queue_kind_task_alert">Powiadomienie o zadaniu</string>
     <string name="queue_kind_camera_request">Żądanie dostępu do aparatu</string>
 
-    <string name="settings_theme_artwork_body">Dopasuj kolory aplikacji i szklanych elementów do okładki odtwarzanych multimediów</string>
+    <string name="settings_theme_artwork_body">Dopasuj kolory aplikacji do okładki tego, co jest odtwarzane</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Wstrzymuj na czas korzystania z aplikacji bankowych</string>
@@ -1746,20 +1810,21 @@
     <string name="profile_other">Drugi profil</string>
     <string name="relay_waiting">Oczekiwanie na usługę połączenia…</string>
     <string name="relay_away_hint">Włącz opcję Łącz przez dane komórkowe, aby korzystać z włączonych serwerów pośredniczących.</string>
-    <string name="relay_selection_hint">Przełączniki określają, które serwery iroh może wybrać jako podstawowy serwer pośredniczący dla tego urządzenia.</string>
-    <string name="relay_home">Podstawowe serwery pośredniczące</string>
-    <string name="relay_home_empty">Nie wybrano podstawowego serwera pośredniczącego</string>
+    <string name="relay_selection_hint">Używane, gdy telefon i komputer nie są w tej samej sieci. Telefon wybiera najszybszy z włączonych. Serwery pośredniczące nie mogą odczytać tego, co przekazują.</string>
+    <string name="relay_home">Teraz w użyciu</string>
+    <string name="relay_home_empty">Brak</string>
     <string name="relay_home_connected">Połączono · %1$s</string>
     <string name="relay_home_failed">Nie udało się połączyć · %1$s</string>
     <string name="relay_home_connecting">Łączenie · %1$s</string>
-    <string name="relay_device_routes">Ruch urządzeń przez serwer pośredniczący</string>
-    <string name="relay_routes_empty">Żadne urządzenie nie przesyła danych przez serwer pośredniczący</string>
+    <string name="relay_device_routes">Urządzenia łączące się przez serwer pośredniczący</string>
+    <string name="relay_routes_empty">Brak</string>
     <string name="relay_route">%1$s przez %2$s</string>
     <string name="relay_check_all">Sprawdź wszystkie serwery pośredniczące</string>
     <string name="relay_checking">Sprawdzanie serwerów pośredniczących…</string>
     <string name="relay_checking_short">Sprawdzanie…</string>
     <string name="relay_not_checked">Nie sprawdzono</string>
     <string name="relay_rtt">%1$d ms</string>
+    <string name="relay_show_addresses">Pokaż adresy</string>
     <string name="relay_timed_out">Przekroczono limit czasu</string>
     <string name="relay_unreachable">Nieosiągalny</string>
     <string name="relay_address">Adres własnego serwera pośredniczącego</string>
@@ -1777,7 +1842,7 @@
     <string name="report_your_report">Twoje zgłoszenie</string>
     <string name="report_about">Czego to dotyczy?</string>
     <string name="report_area_connection">Połączenie</string>
-    <string name="report_area_app_windows">Dublowanie i okna aplikacji</string>
+    <string name="report_area_app_windows">Dublowanie ekranu i okna aplikacji</string>
     <string name="report_area_clipboard">Schowek</string>
     <string name="report_area_audio">Dźwięk</string>
     <string name="report_area_calls">Połączenia i wiadomości</string>
@@ -1789,7 +1854,6 @@
     <string name="report_what_hint">Co zrobiłeś, czego się spodziewałeś i co stało się zamiast tego.</string>
     <string name="report_just_now">Stało się przed chwilą</string>
     <string name="report_next">Dalej</string>
-    <string name="report_back">Wstecz</string>
     <string name="report_public">To wszystko, co zawiera zgłoszenie. Będzie publiczne na GitHubie. Nie ma w nim nazw, wiadomości, plików, numerów ani adresów z NectarLink, tylko to, co napisałeś powyżej.</string>
     <string name="report_contact_warning">To, co napisałeś, wygląda na adres e-mail lub numer telefonu. Zgłoszenia są publiczne, więc wróć i usuń go, chyba że chcesz go udostępnić.</string>
     <string name="report_part_devices">O urządzeniach</string>
@@ -1797,6 +1861,7 @@
     <string name="report_part_health">Jak działały funkcje</string>
     <string name="report_part_crashes">Awarie</string>
     <string name="report_part_log">Dziennik aktywności</string>
+    <string name="report_not_made">Nie udało się utworzyć zgłoszenia. Wróć i spróbuj ponownie.</string>
     <string name="report_copy">Kopiuj</string>
     <string name="report_open_github">Otwórz na GitHubie</string>
     <string name="report_send">Wyślij</string>
@@ -1812,8 +1877,8 @@
     <string name="channel_report_requests">Prośby o zgłoszenia problemów</string>
     <string name="report_log_request_title">%1$s prosi o dziennik tego telefonu</string>
     <string name="channel_permission_asks">Prośby o zgodę</string>
-    <string name="permission_ask_power_title">%1$s prosi o wyższy poziom mocy</string>
-    <string name="permission_ask_power_text">Dotknij, aby wybrać wyższy poziom mocy dla NectarLink.</string>
+    <string name="permission_ask_power_title">%1$s prosi o wyższy poziom uprawnień</string>
+    <string name="permission_ask_power_text">Dotknij, aby wybrać wyższy poziom uprawnień dla NectarLink.</string>
     <string name="permission_ask_permission_title">%1$s prosi o uprawnienie</string>
     <string name="permission_ask_permission_text">Dotknij, aby zobaczyć, czego potrzebuje NectarLink, i na to zezwolić.</string>
     <string name="permission_ask_allow_title">%1$s prosi o zgodę</string>
@@ -1832,7 +1897,7 @@
     <string name="device_battery_full_title">%1$s jest w pełni naładowany</string>
     <string name="device_battery_full_text">Możesz odłączyć ładowarkę.</string>
     <string name="battery_limits_title">Alerty limitu baterii</string>
-    <string name="battery_limits_hint">Przypomina o odłączeniu lub podłączeniu. Android nie pozwala aplikacjom zatrzymać ładowania.</string>
+    <string name="battery_limits_hint">Przypomina o odłączeniu lub podłączeniu ładowarki. Android nie pozwala aplikacjom zatrzymać ładowania.</string>
     <string name="battery_limits_upper">Alert odłączenia</string>
     <string name="battery_limits_lower">Alert podłączenia</string>
     <string name="battery_limits_level">%1$d%%</string>
@@ -1865,6 +1930,7 @@
     <string name="whats_new_in_this_version">W tej wersji</string>
     <string name="whats_new_more">i %1$d więcej</string>
     <string name="whats_new_empty">Nie ma nic do pokazania dla tej kompilacji.</string>
+    <string name="whats_new_on_pc">Na komputerze</string>
     <string name="whats_new_release_notes">Informacje o wersji na GitHubie</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Połączenia z komputera</string>
@@ -1901,7 +1967,6 @@
     <string name="report_reply_action">Odpowiedz</string>
     <string name="report_reply_hint">Twoja odpowiedź</string>
     <string name="report_who_you">Ty</string>
-    <string name="report_who_other">Ktoś z tym samym problemem</string>
     <string name="report_reply_not_sent">Twoja odpowiedź nie została wysłana</string>
     <string name="report_reply_limited">To limit odpowiedzi na dziś. Spróbuj jutro.</string>
     <string name="report_reply_refused">To zgłoszenie nie przyjmuje już odpowiedzi.</string>
@@ -1917,7 +1982,7 @@
     <string name="your_reports_on_github">Na GitHubie</string>
     <string name="your_reports_load_failed">Nie udało się wczytać odpowiedzi. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="your_reports_no_answers">Jeszcze nie ma odpowiedzi. Dostaniesz powiadomienie, gdy się pojawi.</string>
-    <string name="your_reports_reply_on_github">To zgłoszenie wysłano, zanim można było odpowiadać z NectarLink, więc odpowiedz na GitHubie.</string>
+    <string name="your_reports_reply_on_github">Na to zgłoszenie nie można odpowiadać z NectarLink, więc odpowiedz na GitHubie.</string>
     <string name="your_reports_reply_sent">Wysłano. Jest już przy zgłoszeniu.</string>
     <string name="your_reports_sending">Wysyłanie</string>
     <string name="your_reports_send">Wyślij</string>
@@ -1955,26 +2020,30 @@
     <string name="action_chat">Czat</string>
     <string name="channel_chat">Czat</string>
     <string name="chat_you">Ty</string>
-    <string name="chat_empty">Wpisz notatkę, a pojawi się na urządzeniu %1$s.</string>
-    <string name="chat_composer_hint">Notatka</string>
-    <string name="chat_composer_label">Notatka do: %1$s</string>
+    <string name="chat_empty">Wpisz wiadomość, a pojawi się na urządzeniu %1$s.</string>
+    <string name="chat_composer_hint">Wiadomość do %1$s</string>
+    <string name="chat_composer_label">Wiadomość do: %1$s</string>
     <string name="chat_send">Wyślij</string>
     <string name="chat_save">Zapisz</string>
-    <string name="chat_editing">Edytowanie notatki</string>
-    <string name="chat_offline">Połącz się z urządzeniem %1$s, aby wysyłać notatki.</string>
-    <string name="chat_too_old">Zaktualizuj NectarLink na urządzeniu %1$s, aby wysyłać notatki.</string>
-    <string name="chat_too_long">Notatka może mieć do %1$d znaków.</string>
+    <string name="chat_editing">Edytowanie wiadomości</string>
+    <string name="chat_offline">Połącz się z urządzeniem %1$s, aby wysyłać wiadomości.</string>
+    <string name="chat_too_old">Zaktualizuj NectarLink na urządzeniu %1$s, aby wysyłać wiadomości.</string>
+    <string name="chat_too_long">Wiadomość może mieć do %1$d znaków.</string>
     <string name="chat_not_connected">Urządzenie %1$s nie jest połączone.</string>
     <string name="chat_action_copy">Kopiuj</string>
     <string name="chat_action_edit">Edytuj</string>
     <string name="chat_action_delete">Usuń</string>
-    <string name="chat_delete_title">Usunąć tę notatkę?</string>
+    <string name="chat_delete_title">Usunąć tę wiadomość?</string>
     <string name="chat_delete_text">Zostanie usunięta także na urządzeniu %1$s.</string>
     <string name="chat_delete_text_offline">Urządzenie %1$s nie jest połączone, więc tam zostanie.</string>
     <string name="chat_note_mine">Ty, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Opcje notatki</string>
-    <string name="chat_earlier">Wcześniejsze notatki</string>
+    <string name="chat_note_options">Opcje wiadomości</string>
+    <string name="chat_earlier">Wcześniejsze wiadomości</string>
+    <string name="chat_new_below">Nowe wiadomości</string>
+    <string name="chat_clear">Wyczyść czat</string>
+    <string name="chat_clear_title">Wyczyścić ten czat?</string>
+    <string name="chat_clear_text">Wiadomości zostaną usunięte z tego telefonu. %1$s zachowa swoje, a pliki zostaną.</string>
     <string name="chat_attach">Załącz</string>
     <string name="chat_attach_media">Zdjęcia i filmy</string>
     <string name="chat_attach_files">Pliki</string>
@@ -1989,12 +2058,14 @@
     <string name="chat_action_open_with">Otwórz za pomocą</string>
     <string name="chat_viewer_cant_show">Tego zdjęcia nie da się tu pokazać. Otwórz za pomocą innej aplikacji, żeby je zobaczyć.</string>
     <string name="chat_video_cant_play">Tego filmu nie da się tu odtworzyć. Otwórz za pomocą innej aplikacji, żeby go obejrzeć.</string>
-    <string name="timeline_filter_notes">Notatki</string>
+    <string name="timeline_filter_notes">Wiadomości</string>
     <string name="links_device_toggle">Otwieraj tutaj jego linki</string>
     <string name="links_device_toggle_hint">Linki wysłane z %1$s otwierają się w przeglądarce tego telefonu.</string>
     <string name="links_off_on_pc">Otwieranie linków jest wyłączone dla tego telefonu na %1$s.</string>
     <string name="share_confirm_link">Otworzyć ten link na %1$s?</string>
     <string name="share_confirm_text">Skopiować ten tekst na %1$s?</string>
+    <string name="share_pick_text">Na który komputer skopiować ten tekst?</string>
+    <string name="share_to_all">Wszystkie</string>
     <string name="share_confirm_send">Wyślij</string>
     <string name="settings_open_shared_files">Otwieraj pliki udostępnione z komputera</string>
     <string name="settings_open_shared_files_hint">Zdjęcie lub dokument przekazany z komputera otwiera się zaraz po odebraniu. Gdy wyłączone, dotknij powiadomienia, aby go otworzyć.</string>
@@ -2008,9 +2079,9 @@
     <string name="app_quit_confirm_action">Zamknij</string>
     <string name="proximity_section_title">Gdy jesteś z dala od %1$s</string>
     <string name="proximity_notify_title">Ukrywaj powiadomienia, gdy mnie nie ma</string>
-    <string name="proximity_notify_hint">%1$s dostaje Twoje powiadomienia tylko wtedy, gdy ten telefon jest w pobliżu. To, co przyjdzie w międzyczasie, pojawi się w historii po Twoim powrocie, bez wyskakujących okienek.</string>
-    <string name="proximity_control_title">Udostępnianie ekranu i sterowanie tylko w pobliżu</string>
-    <string name="proximity_control_hint">Udostępnianie ekranu, okna aplikacji, sterowanie z %1$s i przeglądanie plików wymagają tego telefonu w pobliżu. Gdy odejdziesz, zostaną zatrzymane. Znajdź mój telefon nadal działa.</string>
+    <string name="proximity_notify_hint">%1$s dostaje Twoje powiadomienia, nowe SMS-y, połączenia i zdjęcia tylko wtedy, gdy ten telefon jest w pobliżu. To, co przyjdzie w międzyczasie, pojawi się tam po Twoim powrocie, bez wyskakujących okienek.</string>
+    <string name="proximity_control_title">Dublowanie ekranu i sterowanie tylko w pobliżu</string>
+    <string name="proximity_control_hint">Dublowanie ekranu, okna aplikacji, sterowanie z %1$s, pliki, zdjęcia, wysyłanie SMS-ów i dzwonienie wymagają tego telefonu w pobliżu. Gdy odejdziesz, zostaną zatrzymane. „Znajdź telefon” nadal działa.</string>
     <string name="proximity_clipboard_title">Synchronizacja schowka tylko w pobliżu</string>
     <string name="proximity_clipboard_hint">Twój schowek trafia do %1$s automatycznie tylko wtedy, gdy ten telefon jest w pobliżu. Samodzielne wysyłanie nadal działa.</string>
     <string name="proximity_level_title">Jak blisko</string>
@@ -2040,6 +2111,9 @@
     <string name="proximity_ask_camera">%1$s chce użyć Twojego aparatu, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="proximity_ask_microphone">%1$s chce użyć Twojego mikrofonu, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="proximity_ask_storage">%1$s chce przeglądać Twoje pliki, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
+    <string name="proximity_ask_photos">%1$s chce otworzyć Twoje zdjęcia, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
+    <string name="proximity_ask_texts">%1$s chce wysłać lub usunąć SMS-y, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
+    <string name="proximity_ask_dial">%1$s chce zadzwonić, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="proximity_ask_photo_delete">%1$s chce usunąć zdjęcia, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="proximity_ask_phone_toggle">%1$s chce zmienić ustawienia tego telefonu, ale ten telefon nie wie, czy jest w pobliżu. Zezwolić raz?</string>
     <string name="channel_proximity_asks">Prośby o zmianę ograniczeń pod nieobecność</string>
@@ -2051,9 +2125,9 @@
     <string name="home_add_cards_subtitle">Trafią na koniec. Możesz je potem przesunąć.</string>
     <string name="home_reset">Resetuj</string>
     <string name="home_reset_layout">Resetuj układ</string>
-    <string name="home_use_for_all_pcs">Użyj dla wszystkich PC</string>
+    <string name="home_use_for_all_pcs">Użyj dla wszystkich komputerów</string>
     <string name="home_use_for_all_peers">Użyj dla wszystkich telefonów i tabletów</string>
-    <string name="home_edit_note">Dla %1$s. Alerty i transfery zawsze są na górze.</string>
+    <string name="home_edit_note">Dla %1$s. Karty „Oczekiwanie na wysłanie” i „Przesyłanie plików” pojawiają się tylko wtedy, gdy coś w nich jest, i nie można ich ukryć.</string>
     <string name="home_undo">Cofnij</string>
     <string name="home_redo">Ponów</string>
     <string name="home_more_options">Więcej opcji</string>
@@ -2066,9 +2140,9 @@
     <string name="home_size_large">Duży</string>
     <string name="home_make_smaller">Zmniejsz</string>
     <string name="home_make_larger">Powiększ</string>
-    <string name="home_move_up">Przesuń w górę</string>
-    <string name="home_move_down">Przesuń w dół</string>
     <string name="home_hide">Ukryj</string>
+    <string name="home_move_card_up">Przenieś w górę: %1$s</string>
+    <string name="home_move_card_down">Przenieś w dół: %1$s</string>
     <string name="home_hide_from_home">Ukryj na Ekranie głównym</string>
     <string name="home_add">Dodaj</string>
     <string name="home_choose_items">Wybierz elementy</string>
@@ -2080,17 +2154,25 @@
     <string name="home_gallery_on_home">Na Ekranie głównym</string>
     <string name="home_gallery_all_added">Wszystkie karty są już na Ekranie głównym.</string>
     <string name="home_card_new">Nowość</string>
+    <string name="home_card_desc_pc">Twój komputer i to, co robisz najczęściej: Steruj komputerem, Wyślij pliki i Wyślij zawartość schowka.</string>
+    <string name="home_pc_options">Opcje dla %1$s</string>
+    <string name="home_wake_pc">Wybudź komputer</string>
+    <string name="home_send_later">Wyślij później</string>
+    <string name="home_tile_pc_files">Pliki komputera</string>
+    <string name="home_tile_power">Zasilanie</string>
+    <string name="home_status_battery">%1$d%% baterii</string>
+    <string name="home_status_battery_charging">%1$d%% baterii, ładowanie</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Urządzenie</string>
-    <string name="home_card_control">Sterowanie</string>
-    <string name="home_card_send">Wysyłanie</string>
+    <string name="home_card_control">Użyj tego telefonu jako</string>
+    <string name="home_card_send">Pliki i czat</string>
     <string name="home_card_sound">Dźwięk</string>
     <string name="home_card_system_power">System i zasilanie</string>
     <string name="home_card_desc_now_playing">Odtwarzaj, wstrzymuj i przełączaj wyjście dźwięku.</string>
-    <string name="home_card_desc_control">Sterowanie PC, Deck, Zegar biurkowy i Kamera.</string>
-    <string name="home_card_desc_send">Wysyłaj pliki, foldery, schowek, przeglądaj pliki PC i Czat.</string>
-    <string name="home_card_desc_sound">Telefon jako głośnik, mikrofon i głośność PC.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, notatka głosowa, Zadzwoń na PC, blokada i zasilanie.</string>
+    <string name="home_card_desc_control">Deck, zegar biurkowy, kamera i rejestrator dla komputera.</string>
+    <string name="home_card_desc_send">Wyślij folder, przeglądaj pliki komputera, czatuj i włącz dzwonek na komputerze.</string>
+    <string name="home_card_desc_sound">Telefon jako głośnik, mikrofon i głośność komputera.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, blokowanie, odblokowywanie i zasilanie.</string>
     <string name="home_card_desc_localsend">Wysyłaj pliki do pobliskich urządzeń LocalSend.</string>
     <string name="home_card_desc_clipboard">Rzeczy skopiowane na jednym z urządzeń.</string>
     <string name="home_card_desc_timeline">Ostatnie elementy przesłane między urządzeniami.</string>
@@ -2110,7 +2192,7 @@
     <string name="home_saved_snackbar">Zapisano układ Ekranu głównego</string>
     <string name="home_card_hidden_snackbar">Ukryto: %1$s</string>
     <string name="home_reset_snackbar">Zresetowano Ekran główny</string>
-    <string name="home_use_all_pcs_snackbar">Zastosowano układ dla wszystkich PC</string>
+    <string name="home_use_all_pcs_snackbar">Zastosowano układ dla wszystkich komputerów</string>
     <string name="home_use_all_peers_snackbar">Zastosowano układ dla wszystkich telefonów i tabletów</string>
     <string name="home_card_state_position">Pozycja %1$d z %2$d, %3$s</string>
     <string name="home_moved_to_position">Przeniesiono na pozycję %1$d</string>
@@ -2181,7 +2263,7 @@
     <string name="report_failed_play">Nie udało się wysłać zgłoszenia. Spróbuj ponownie za jakiś czas.</string>
     <string name="elevated_steps_play">1. Włącz Opcje programisty: w Ustawieniach › Informacje o telefonie dotknij 7 razy pozycji Numer kompilacji.\n2. W Opcjach programisty włącz Debugowanie bezprzewodowe (przez Wi-Fi), otwórz je i dotknij Sparuj urządzenie za pomocą kodu parowania.\n3. Wpisz 6-cyfrowy kod w powiadomieniu NectarLink, nie zamykając okna z kodem.</string>
     <string name="report_copied_play">Zgłoszenie jest skopiowane.</string>
-    <string name="settings_section_power">Moc i uprawnienia</string>
+    <string name="settings_section_power">Dostęp i uprawnienia</string>
     <string name="settings_section_calls">Rozmowy i wiadomości</string>
     <string name="settings_section_files">Pliki i zdjęcia</string>
     <string name="settings_section_screen">Ekran i sterowanie</string>
@@ -2212,7 +2294,7 @@
     <string name="needs_contacts_body">Uprawnienie Kontakty jest wyłączone</string>
     <string name="needs_photos_title">Zdjęcia nie pojawiają się na komputerze</string>
     <string name="needs_photos_body">Uprawnienie Zdjęcia i filmy jest wyłączone</string>
-    <string name="settings_power_level">Poziom mocy</string>
+    <string name="settings_power_level">Poziom uprawnień</string>
     <string name="settings_power_always_on">Zawsze włączony</string>
     <string name="settings_state_off">Wył.</string>
     <string name="settings_sum_on">Wł.</string>
@@ -2259,6 +2341,25 @@
     <string name="settings_away_page_title">Gdy cię nie ma</string>
     <string name="settings_away_intro">Dla %1$s. Telefon sam ocenia, czy jesteś blisko, i pilnuje tych ograniczeń.</string>
     <string name="settings_device_intro">Co %1$s może robić na tym telefonie.</string>
+    <string name="settings_device_access">Z czego może korzystać</string>
+    <string name="device_use_notifications">Powiadomienia</string>
+    <string name="device_use_notifications_hint">Pokazuje tam powiadomienia tego telefonu, aby je czytać, odpowiadać na nie i usuwać.</string>
+    <string name="device_use_messages">SMS-y</string>
+    <string name="device_use_messages_hint">Odczytuje i wysyła SMS-y tego telefonu, w tym kody logowania.</string>
+    <string name="device_use_calls">Rozmowy</string>
+    <string name="device_use_calls_hint">Pokazuje połączenia i ich historię oraz rozpoczyna, odbiera i kończy połączenia.</string>
+    <string name="device_use_contacts">Kontakty</string>
+    <string name="device_use_contacts_hint">Odczytuje nazwy, numery i zdjęcia.</string>
+    <string name="device_use_photos">Zdjęcia i filmy</string>
+    <string name="device_use_photos_hint">Pokazuje i kopiuje galerię oraz tapetę i może przenosić zdjęcia do kosza tego telefonu.</string>
+    <string name="device_use_screen">Ekran i okna aplikacji</string>
+    <string name="device_use_screen_hint">Może pokazywać ekran i aplikacje tego telefonu, odtwarzać jego dźwięk i nimi sterować.</string>
+    <string name="device_use_camera">Aparat</string>
+    <string name="device_use_camera_hint">Używa tego telefonu jako kamery internetowej. Telefon pyta za każdym razem, chyba że poniżej wybrano inaczej.</string>
+    <string name="device_use_quick_settings">Szybkie ustawienia</string>
+    <string name="device_use_quick_settings_hint">Pokazuje i zmienia głośność, tryb Nie przeszkadzać, jasność i podobne ustawienia.</string>
+    <string name="device_use_media">Multimedia</string>
+    <string name="device_use_media_hint">Każde urządzenie pokazuje, co jest odtwarzane na drugim, i może tym sterować.</string>
     <string name="settings_device_files">Pliki</string>
     <string name="settings_device_mic_camera">Mikrofon i aparat</string>
     <string name="settings_device_clipboard_links">Schowek i linki</string>
@@ -2312,12 +2413,17 @@
         <item quantity="other">%1$d włączonych</item>
     </plurals>
     <string name="settings_device_backup">Kopia zapasowa</string>
-    <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym PC</string>
-    <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten PC przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
+    <string name="backup_pc_toggle">Kopia SMS-ów i połączeń na tym komputerze</string>
+    <string name="backup_pc_toggle_hint">Domyślnie wyłączone. Ten komputer przechowuje zaszyfrowaną kopię SMS-ów, MMS-ów i historii połączeń. Tylko je odczytuje: na tym telefonie nic się nie zmienia.</string>
     <string name="connection_notifications_text">NectarLink pokazuje w powiadomieniach połączenie, prośby z komputera i prośbę o kod parowania.</string>
     <string name="clipboard_startup_title">Udostępnić ostatnio skopiowany tekst przy starcie?</string>
     <string name="clipboard_startup_text">Gdy NectarLink się uruchomi lub Elevated połączy się ponownie, wysłać ostatnio skopiowany tekst do sparowanych komputerów z udostępnianiem schowka? Tekst oznaczony jako poufny zostaje na tym telefonie.</string>
     <string name="mirror_request_title_both">Udostępnić ekran i dźwięk komputerowi %1$s?</string>
     <string name="mirror_request_text_both">Komputer dostaje Twój ekran i dźwięk odtwarzany na tym telefonie, nie mikrofon. Dotknij Zatrzymaj w powiadomieniu, aby zakończyć udostępnianie.</string>
-    <string name="transfer_too_many_picked">Możesz wybrać naraz do %1$d plików. Wyślij je w mniejszych grupach albo wyślij folder.</string>
+    <plurals name="transfer_too_many_picked">
+        <item quantity="one">Możesz wybrać naraz %1$d plik. Wyślij je w mniejszych grupach albo wyślij folder.</item>
+        <item quantity="few">Możesz wybrać naraz do %1$d plików. Wyślij je w mniejszych grupach albo wyślij folder.</item>
+        <item quantity="many">Możesz wybrać naraz do %1$d plików. Wyślij je w mniejszych grupach albo wyślij folder.</item>
+        <item quantity="other">Możesz wybrać naraz do %1$d pliku. Wyślij je w mniejszych grupach albo wyślij folder.</item>
+    </plurals>
 </resources>

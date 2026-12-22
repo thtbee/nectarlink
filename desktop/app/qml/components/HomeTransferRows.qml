@@ -40,6 +40,6 @@ Column {
         leftPadding: 4
         role: "caption"
         muted: true
-        text: qsTranslate("HomePage", "+%1 more").arg(count)
+        text: qsTranslate("HomePage", "+%n more", "", count)
     }
 }

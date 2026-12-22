@@ -71,7 +71,7 @@ Rectangle {
                 : qsTranslate("MirrorWindow", "This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
               // Huawei's HDC tool can do it instead (#541).
               + " " + qsTranslate("MirrorWindow", "To control it through Huawei's HDC tool, see Settings › Control.")
-            : qsTranslate("MirrorWindow", "To control the phone, turn on Control from your PC in NectarLink's settings on the phone.")
+            : qsTranslate("MirrorWindow", "To control the phone, turn on Assist in NectarLink's settings on the phone.")
     }
     Button {
         id: notifyPhoneBtn

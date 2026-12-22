@@ -746,15 +746,6 @@ fn build_rows(entries: &[TimelineEntry], initial_prev_ts: Option<i64>) -> Vec<Ro
     rows
 }
 
-/// The entry's own preview, when it holds a picture the app shows.
-fn picture_data_url(entry: &TimelineEntry) -> Option<String> {
-    let url = entry.image_data_url.as_ref()?;
-    let (_, data) = url.split_once(";base64,")?;
-    // 16 characters are the 12 bytes a picture is known by.
-    let head = data_encoding::BASE64.decode(data.get(..data.len().min(16))?.as_bytes()).ok()?;
-    crate::icons::is_picture(&head).then(|| url.clone())
-}
-
 fn describe_entry(
     entry: &TimelineEntry,
     device_name: &str,

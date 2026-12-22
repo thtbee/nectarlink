@@ -1678,19 +1678,19 @@ Sent.
 --- stderr
 Error: only PNG and JPEG images can go on the clipboard
 
-==> [pc] nectarlink act "Test Phone" k1 read <==
+==> [pc] nectarlink act "Test Phone" chat|whatsapp|maya read <==
 [exit 0]
 --- stdout
 Done.
 --- stderr
 
-==> [pc] nectarlink dismiss "Test Phone" k1 <==
+==> [pc] nectarlink dismiss "Test Phone" chat|whatsapp|maya <==
 [exit 0]
 --- stdout
 Dismissed.
 --- stderr
 
-==> [pc] nectarlink act "Test Phone" k2 reply --reply "On my way" <==
+==> [pc] nectarlink act "Test Phone" chat|signal|weekend reply --reply "On my way" <==
 [exit 0]
 --- stdout
 Done.
@@ -1799,9 +1799,9 @@ Phone flashlight is now on.
 <bell>🔔 Ringing! (stop it from the other device)
 🔕 Stopped ringing.
 Clipboard from a paired device: hello from the PC
-The PC ran action read of k1
-The PC dismissed k1
-The PC replied to k2: On my way
+The PC ran action read of chat|whatsapp|maya
+The PC dismissed chat|whatsapp|maya
+The PC replied to chat|signal|weekend: On my way
 A paired device sent a link: https://example.com/page
 A paired device sent a link: https://www.youtube.com/watch?v=abc&t=42
 A paired device asked cli.player to pause

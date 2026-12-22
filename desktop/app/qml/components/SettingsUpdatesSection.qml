@@ -94,7 +94,7 @@ SettingsSection {
                 iconPath: StrokeIcons.moon
                 title: qsTranslate("SettingsPage", "Update channel")
                 description: (Preferences.updateChannel === "nightly"
-                              ? qsTranslate("SettingsPage", "The newest build from every couple of hours, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.")
+                              ? qsTranslate("SettingsPage", "A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.")
                               : qsTranslate("SettingsPage", "Releases, tested and less often."))
                              + (Preferences.updateChannelShared
                                 ? " " + qsTranslate("SettingsPage", "It's the same for everyone who uses NectarLink on this PC.")

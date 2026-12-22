@@ -288,7 +288,7 @@ fn status_text(result: &Result<i32, super::elevated::Error>, set_up: bool) -> Op
         Ok(NEEDS_RESTART) => {
             tr!(
                 "Webcam",
-                "Another app's virtual camera is running. NectarLink's goes when you restart your PC."
+                "Another app's virtual camera is running. NectarLink's will be removed when you restart your PC."
             )
         }
         Ok(NO_MODULE) => {

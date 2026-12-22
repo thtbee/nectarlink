@@ -8,6 +8,25 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **A calmer Home.** Your phone comes first, with one main action, **Mirror screen**, and the others
+  beside it. A layout you made yourself is kept. Thanks to [@pederbe](https://github.com/pederbe)
+  ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
+- **Choose what each PC can use on your phone:** texts, calls, photos, the screen, the camera and more,
+  each with its own switch on the PC's page in the phone app.
+- **Answer, silence or decline a ringing call from Home and Calls** on the PC.
+- **Animations move at your screen's refresh rate** on Windows. Turn it off in
+  **Settings › Appearance**.
+- **Choose what to share while you set up,** before you pair your phone.
+- **Smaller phone updates.** Each release now also has an APK for just your phone's processor, about
+  half the size. NectarLink picks the right one when it updates.
+- **A new Home on the phone.** Your PC comes first with **Control PC**, **Send files** and
+  **Send clipboard**; everything else is on cards you can arrange. A Home you arranged stays as it was.
+- **The Timeline and Clipboard history have pages of their own on the phone,** and copied text that
+  looks like a password stays hidden until you tap it.
+- **Swipe back on the phone to see where you're going,** on every screen.
+- **Make your own trigger-action rules:** choose what happens on the phone and what the PC does.
+- **Limit an AI agent to the devices you choose,** and see which device a request reaches before you
+  allow it.
 - **Hide pages from the sidebar.** In **Settings › Appearance › Sidebar pages › Edit pages**, or
   **Reorder pages…** from a right-click in the sidebar, each page has a switch. Turn it off and the
   page's button leaves the sidebar, keeping its place for later; the page still opens from the
@@ -211,6 +230,32 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Going back to 0.1.7 needs a copy of your data.** This version changes NectarLink's database, and
+  0.1.7 can't open it afterwards.
+- **Choose which devices see this PC's folders.** If you use **Your PC in your pocket**, turn on **See
+  this PC's folders** for each of your devices in **Settings › Files**: it's off until you do. Your
+  devices can look at and download files there, but no longer change them.
+- **Files from your phone open read only,** and documents and media only. Save anything else to the PC
+  first.
+- **NectarLink asks which device gets what you share from another app** when more than one is paired.
+- **Questions from your devices come one at a time,** with **Allow once** first.
+- **Your PC always shows when a phone is viewing its screen or webcam,** with a button to stop.
+- **Pairing from a link compares a code on both devices.**
+- **While you're away from a PC, new texts, calls and photos stay on your phone too,** if you hide
+  notifications while away.
+- **Click a Deck tile to run it.** The pencil edits it.
+- **The mirror window has one short toolbar,** with the rest under **More**.
+- **Bloom's surfaces are easier to tell apart,** Graphite no longer writes its headings in capitals,
+  and Windows high contrast is followed.
+- **The Messages badge counts conversations,** and messages sent together share one time.
+- **The sound boost for phone speakers is a setting,** off by default.
+- **NectarLink lets go of the memory of large pages** a few minutes after you leave them.
+- **New installs start with the Bloom theme** on the phone.
+- **Trigger-action rules can be for one phone,** or for any.
+- **Lock on disconnect waits** until the phone stays away and nobody is typing.
+- **NectarLink asks before sending to a LocalSend device without encryption.**
+- **A device that removed yours now says so,** so you know to pair again or remove it.
+- **The lock screen tile speaks all the app's languages.**
 - **The Shelf uses pointing-hand and grab cursors for clips and pin handles.** Hovering over a clip
   shows a pointing hand, hovering over a pinned clip's drag handle shows an open hand instead of a
   resize arrow, and dragging it shows a closed hand. Thanks to [@jed84](https://github.com/jed84) for
@@ -229,6 +274,94 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Folder sync never overwrites or deletes a file it couldn't check,** and keeps both versions when
+  both sides changed.
+- **Synced folders that would mix are refused or paused,** and each row says what needs you.
+- **A reinstalled phone keeps its synced folders and photo backup.** Photo backup no longer skips new
+  photos, and copies edited ones again.
+- **Files stay on the PC when there's no Recycle Bin for them.**
+- **Dragging a photo out gives the full photo** without freezing the window.
+- **Sound and the call microphone carry on** when you plug headphones or speakers in or out.
+- **Find my PC is heard on a muted PC.**
+- **Recording a mirrored phone goes on in a second file when you turn it,** and quitting saves it
+  first.
+- **The volume buttons change the phone's loudness while it's the PC's speaker**
+  ([#1641](https://github.com/thtbee/nectarlink/issues/1641)).
+- **Copying the same text again sends it again.**
+- **A game controller drives the phone only while its window is in front.**
+- **With a phone beside the PC, keys follow the keyboard layout in use.**
+- **The device you pick on the PC stays selected** when another one connects first.
+- **The camera window says when the picture stopped and why.**
+- **Keys held while your PC hangs no longer all run when it's back.**
+- **A recording on the phone survives the app being closed,** deleting one can be undone, and the
+  recorder says when the microphone isn't available.
+- **Closing a PC video right after seeking no longer freezes the phone app.**
+- **The volume buttons turn slides only in Presentation,** and a double tap on the PC's screen is only
+  a double click.
+- **Unplugging headphones mutes the PC's sound on your phone** instead of playing it out loud.
+- **A photo or scan your PC didn't get is kept on the phone.**
+- **Your PC stops waiting when you decline its webcam request.**
+- **The phone's rotation and speaker volume come back after mirroring.**
+- **Another paired PC is no longer taken for your phone.**
+- **Files saved in a phone's folder in File Explorer always reach the phone,** also when you save twice
+  in a row or while it's away. A file edited on the phone shows its new version, and when both sides
+  changed, both are kept.
+- **Deleting in Files needs a second press of its own.** Holding Delete or double-clicking it no longer
+  deletes at once.
+- **The phone's folder keeps answering during big copies on Linux,** and on a Mac an ejected one comes
+  back.
+- **Elevated starts more reliably** and no longer stays on "Starting". Each step has a time limit.
+- **Touches and keys from your PC keep working** while the phone installs, removes or switches
+  something, and a very large copy from the PC no longer interrupts Elevated.
+- **Saying no to a permission stays a no.** NectarLink no longer opens Android's settings after it, and
+  **Allow camera** works again after you've refused twice.
+- **Saving over a file in a folder you picked on the phone keeps the old file** until the new one is
+  complete. A copy that broke off could leave neither.
+- **The phone says when a received file can't be saved to Downloads,** and can try again. The file
+  used to disappear without a message.
+- **Phone updates wait for Wi-Fi and a quiet moment.** They no longer interrupt a transfer, a call or
+  mirroring, ask again every hour, or stay on "Checking".
+- **With the screen off, your phone looks less often for a PC that's off,** and right away when you
+  turn the screen on.
+- **Files you get from your PC show their progress and can be cancelled.**
+- **Files another app shares through NectarLink are saved on the PC** without replacing its clipboard
+  or opening by themselves.
+- **Widget buttons are easier to tap,** and say when NectarLink is off.
+- **Shortcuts from your phone press the right key on a Mac** with a French, German or other keyboard
+  layout. Ctrl+A on a French layout quit the app in front.
+- **A Mac checks that it really locked** when you lock it from your phone, and says when it didn't.
+  Replying from a notification on a locked Mac asks for your password first.
+- **The Mac app follows the system while it runs:** dark mode, Reduce motion, changing networks and
+  waking up. The camera add-on updates together with the app, with a smoother picture.
+- **NectarLink says when macOS keeps it from reading what you copy,** in **Settings › Clipboard**.
+- **Copied pictures and screenshots are much smaller on Linux and Mac,** and NectarLink's window no
+  longer pauses on Linux when it comes to the front.
+- **Pictures with `#`, `%` or `?` in their name show again.**
+- **Problem reports kept for later are really sent.** A report that couldn't go out right away was
+  turned down every time NectarLink tried again. It now goes out with the next check.
+- **Report a problem keeps what you're writing** when you click away, refresh, or your phone
+  switches between light and dark.
+- **Your reports shows the team's answers and your own replies,** and tells you about an answer even
+  when someone else commented after it. A report that can't take replies from NectarLink says so.
+- **Share by QR code says when nothing is shared,** and **Open** and **Show in folder** work while
+  other files are still moving.
+- **Clearing the Timeline no longer deletes chat messages.**
+- **Files can be attached in a chat with a connected PC.**
+- **NectarLink connects right away on Linux PCs without Bluetooth.**
+- **On Wayland, Settings shows your desktop's own shortcut keys** and opens where to change them.
+- **Replies go to the right chat** when two chats share a name.
+- **Big transfers resume without starting over.**
+- **Copying a large picture no longer freezes the window.**
+- **QR code links stay open while files are still coming,** up to an hour.
+- **One broken file no longer stops a LocalSend transfer.**
+- **Text backups ask again for pictures they missed.**
+- **Find phone in the tray no longer rings another PC.**
+- **If the system can't open this PC's key,** NectarLink now starts, says so and offers a new one.
+- **An update that can't be installed no longer reopens the app again and again.**
+- **Instant Hotspot works on Windows 11 with location turned off.**
+- **Start with Windows shows as off** when Task Manager has it off.
+- **A phone app's desktop shortcut no longer replaces the PC's own.**
+- **Unmuting a phone brings back its own volume.**
 - **Setup says so when a file was in use.** An update that couldn't replace all of NectarLink's files
   on Windows still reported success. It now tries again for a moment, then asks you to restart the
   PC, and NectarLink offers the update again.

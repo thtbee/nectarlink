@@ -140,7 +140,7 @@ Item {
             toggleKey: "notifications",
             summary: qsTr("Mirror phone notifications to your PC with inline replies, action buttons, and dismissal sync."),
             whereLabel: qsTr("Left rail › Notifications"),
-            needsLabel: qsTr("Notification Access on phone"),
+            needsLabel: qsTr("Notification access on the phone"),
             targetId: "notifications:main",
             docKey: "notifications"
         },
@@ -179,7 +179,7 @@ Item {
             toggleKey: "media",
             summary: qsTr("See active track artwork and control playback between your phone and PC."),
             whereLabel: qsTr("Home › Now playing"),
-            needsLabel: qsTr("Notification Access on phone"),
+            needsLabel: qsTr("Notification access on the phone"),
             targetId: "home:media",
             docKey: "deck"
         },
@@ -192,7 +192,7 @@ Item {
             toggleKey: "clipboard",
             summary: qsTr("Sync copied text, HTML, images, and files with a local clipboard history."),
             whereLabel: qsTr("Home › Send clipboard"),
-            needsLabel: qsTr("Clipboard toggle in Settings › Clipboard; Elevated or quick tile for background phone copy"),
+            needsLabel: qsTr("Clipboard on in Settings › Clipboard. Phone to PC by itself needs Elevated."),
             targetId: "home:clipboard",
             docKey: "clipboard"
         },
@@ -205,13 +205,13 @@ Item {
             toggleKey: "files",
             summary: qsTr("Send files, folders, and links to your phone over your local Wi-Fi network."),
             whereLabel: qsTr("Home › Send files"),
-            needsLabel: qsTr("Files toggle in Settings › Files"),
+            needsLabel: qsTr("Files on in Settings › Files"),
             targetId: "home:transfers",
             docKey: "transfers"
         },
         {
             id: "send_queue",
-            name: qsTr("Send queue"),
+            name: qsTr("Waiting to send"),
             icon: Icons.send,
             area: "clipboard_files",
             capKey: "",
@@ -219,7 +219,7 @@ Item {
             pcLocal: true,
             localAlways: true,
             summary: qsTr("Queue files and links while your phone is away so they send automatically on reconnect."),
-            whereLabel: qsTr("Top bar › Pending sends"),
+            whereLabel: qsTr("Top bar › Waiting to send"),
             needsLabel: qsTr("Always available on PC"),
             targetId: "home:transfers",
             docKey: "transfers"
@@ -233,7 +233,7 @@ Item {
             toggleKey: "photos",
             summary: qsTr("Browse recent phone photos and screenshots on demand, copy to clipboard, or drag into apps."),
             whereLabel: qsTr("Left rail › Photos"),
-            needsLabel: qsTr("Photos and Media permission on phone"),
+            needsLabel: qsTr("Photos permission on the phone"),
             targetId: "photos:main",
             docKey: "photos"
         },
@@ -246,18 +246,18 @@ Item {
             toggleKey: "mirroring",
             summary: qsTr("See your phone's screen in a window here, and use it with this mouse and keyboard."),
             whereLabel: qsTr("Home › Mirror screen"),
-            needsLabel: qsTr("A yes on the phone each time; Assist or Elevated to control it"),
+            needsLabel: qsTr("Approval on the phone each time. Controlling it needs Assist or Elevated."),
             targetId: "home:mirror",
             docKey: "mirroring"
         },
         {
             id: "app_streams",
-            name: qsTr("App streams"),
+            name: qsTr("Apps"),
             icon: Icons.apps,
             area: "mirroring_apps",
             capKey: "mirroring.app_windows",
             toggleKey: "mirroring",
-            summary: qsTr("Open individual Android apps in their own virtual display windows on your PC."),
+            summary: qsTr("Open the phone's apps on this PC, each in a window of its own."),
             whereLabel: qsTr("Apps"),
             needsLabel: qsTr("Elevated (Wireless debugging) enabled on phone"),
             targetId: "apps:",
@@ -283,9 +283,9 @@ Item {
             area: "camera_audio",
             capKey: "camera.webcam",
             toggleKey: "webcam",
-            summary: qsTr("Use your phone camera as the NectarLink Virtual Camera in Zoom, Teams, Meet, and OBS."),
+            summary: qsTr("Use your phone's camera in Zoom, Teams, Meet and OBS, as NectarLink Webcam."),
             whereLabel: qsTr("Home › Phone as webcam"),
-            needsLabel: qsTr("Camera permission on phone and Virtual Camera registered on PC"),
+            needsLabel: qsTr("Camera permission on the phone, and the virtual camera add-on on this PC"),
             targetId: "settings:camera:webcam",
             docKey: "webcam"
         },
@@ -298,7 +298,7 @@ Item {
             toggleKey: "photos",
             summary: qsTr("Capture a photo or scan a document with your phone and paste it into the active PC window."),
             whereLabel: qsTr("Home › Take photo"),
-            needsLabel: qsTr("Camera permission on phone"),
+            needsLabel: qsTr("Camera permission on the phone"),
             targetId: "home:continuity",
             docKey: "continuity-camera"
         },
@@ -325,7 +325,7 @@ Item {
             toggleKey: "recordings",
             summary: qsTr("Record voice notes on your phone and save them automatically to your PC in M4A, MP3, WAV, or FLAC."),
             whereLabel: qsTr("Settings › Files › Voice recordings"),
-            needsLabel: qsTr("Microphone permission on phone"),
+            needsLabel: qsTr("Microphone permission on the phone"),
             targetId: "settings:files:recordings",
             docKey: "recordings"
         },
@@ -388,9 +388,9 @@ Item {
             area: "input_control",
             capKey: "device.find_phone",
             toggleKey: "",
-            summary: qsTr("Toggle Do Not Disturb, ringer mode, flashlight, volume, brightness, Wi-Fi, Bluetooth, and Find phone."),
+            summary: qsTr("Change Do Not Disturb, the ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth."),
             whereLabel: qsTr("Home › Phone controls"),
-            needsLabel: qsTr("Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles"),
+            needsLabel: qsTr("Elevated on the phone, for Wi-Fi and Bluetooth only"),
             targetId: "home:phone_controls",
             docKey: "phone-controls"
         },
@@ -448,7 +448,7 @@ Item {
             toggleKey: "",
             pcLocal: true,
             localAlways: true,
-            summary: qsTr("Keyboard-first search over actions, contacts, message threads, mirrorable apps, and quick toggles."),
+            summary: qsTr("Search actions, contacts, conversations, phone apps and settings from the keyboard."),
             whereLabel: qsTr("Commands (%1)").arg(Format.keys("Ctrl+K")),
             needsLabel: qsTr("Always available on PC"),
             targetId: Qt.platform.os === "osx" ? "" : "settings:shortcuts:palette",
@@ -464,7 +464,7 @@ Item {
             pcLocal: true,
             summary: qsTr("Keep folders on your phone and this PC the same, one way or both ways."),
             whereLabel: qsTr("Settings › Files › Synced folders"),
-            needsLabel: qsTr("Phone storage allowed on the phone"),
+            needsLabel: qsTr("Storage access allowed on the phone"),
             targetId: "settings:files:folder_sync",
             docKey: "folder-sync"
         },
@@ -508,14 +508,14 @@ Item {
 
     readonly property var areaChips: [
         { id: "all", label: qsTr("All") },
-        { id: "notifications_calls", label: qsTr("Notifications and Calls") },
+        { id: "notifications_calls", label: qsTr("Notifications and calls") },
         { id: "messages", label: qsTr("Messages") },
-        { id: "clipboard_files", label: qsTr("Clipboard and Files") },
-        { id: "mirroring_apps", label: qsTr("Mirroring and Apps") },
-        { id: "camera_audio", label: qsTr("Camera and Audio") },
-        { id: "input_control", label: qsTr("Input and Control") },
-        { id: "surfaces", label: qsTr("Desktop Surfaces") },
-        { id: "automation_network", label: qsTr("Automation and Network") }
+        { id: "clipboard_files", label: qsTr("Clipboard and files") },
+        { id: "mirroring_apps", label: qsTr("Mirroring and apps") },
+        { id: "camera_audio", label: qsTr("Camera and audio") },
+        { id: "input_control", label: qsTr("Input and control") },
+        { id: "surfaces", label: qsTr("Desktop surfaces") },
+        { id: "automation_network", label: qsTr("Automation and network") }
     ]
 
     readonly property var filteredFeatures: {
@@ -572,7 +572,7 @@ Item {
             if (stateName === "available")
                 return { label: qsTr("Ready"), tone: "available", visible: true }
             if (stateName === "partial")
-                return { label: qsTr("Basic mode"), tone: "basic", visible: true }
+                return { label: qsTr("Limited"), tone: "basic", visible: true }
             if (stateName === "locked") {
                 if (actionName === "enableToggle")
                     return { label: qsTr("Off in Settings"), tone: "off", visible: true }

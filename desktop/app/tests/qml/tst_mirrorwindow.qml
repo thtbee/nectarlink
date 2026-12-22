@@ -228,7 +228,7 @@ Item {
                 Mirror.controlRequests = []
                 wait(20)
                 verify(hint.parent.visible, "the banner shows without control")
-                verify(hint.text.indexOf("turn on Control from your PC") >= 0)
+                verify(hint.text.indexOf("turn on Assist") >= 0)
                 verify(notify.visible)
                 verify(!button("Lock phone").shown, "no buttons that need control")
                 mouseClick(v, v.width / 2, v.height / 3)
@@ -498,7 +498,7 @@ Item {
             try {
                 mirror.height = 700
                 wait(400)
-                mirror.localNotice = "On your phone, tap Allow / turn on Control from your PC in NectarLink"
+                mirror.localNotice = "On your phone, turn on Assist in NectarLink's settings"
                 wait(20)
                 verify(txt.lineCount > 1, "long guidance notice wraps onto multiple lines")
                 verify(!txt.truncated, "wrapped guidance notice stays readable without ellipsis")

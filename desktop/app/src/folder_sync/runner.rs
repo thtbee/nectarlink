@@ -778,29 +778,34 @@ pub(super) fn report_text(report: &SyncReport) -> String {
     } else if report.held_back > 0 {
         tr!("FolderSync", "Waiting for Wi-Fi. Sync on Wi-Fi only is on, and the phone is away.")
     } else if report.failed > 0 {
-        tr!("FolderSync", "Couldn't copy %1 of %2 file(s).", report.failed, report.copied + report.failed)
+        tr!(
+            "FolderSync",
+            "Files that couldn't be copied: %1 of %2.",
+            report.failed,
+            report.copied + report.failed
+        )
     } else if done > 0 && not_synced > 0 {
         tr!(
             "FolderSync",
-            "Synced %1 file(s), but %2 folder(s) couldn't be synced. Settings › Files says why.",
+            "Files synced: %1. Folders that couldn't be synced: %2. Settings › Files says why.",
             done,
             not_synced
         )
     } else if done > 0 && report.kept_both > 0 {
         tr!(
             "FolderSync",
-            "Synced %1 file(s). %2 changed on both sides, so both versions were kept.",
+            "Files synced: %1. Changed on both sides, so both versions were kept: %2.",
             done,
             report.kept_both
         )
     } else if done > 0 {
-        tr!("FolderSync", "Synced %1 file(s).", done)
+        tr!("FolderSync", "Files synced: %1.", done)
     } else if report.unreadable > 0 {
         phone_unreadable_text()
     } else if report.pc_unreadable > 0 {
         pc_unreadable_text()
     } else if report.stopped > 0 {
-        tr!("FolderSync", "%1 synced folder(s) are paused. Settings › Files says why.", report.stopped)
+        tr!("FolderSync", "Synced folders that are paused: %1. Settings › Files says why.", report.stopped)
     } else if report.no_bin > 0 {
         RuleNotes { no_bin: report.no_bin, ..RuleNotes::default() }.text()
     } else {

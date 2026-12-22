@@ -5,7 +5,7 @@ import app.nectarlink
 
 // Text in one of the design's type roles: displayLarge, displaySmall,
 // headline, title, body, bodySmall, label, caption, code. In Graphite a
-// "label" of one or two words (a section's name, a button, a chip) is set in
+// "label" of up to three words (a section's name, a button, a chip) is set in
 // mono capitals; everything longer, and every caption, in sentence case.
 Text {
     id: txt
@@ -19,7 +19,7 @@ Text {
     // Short labels only, and never a name someone chose (`verbatim`).
     property bool verbatim: false
     readonly property bool overline: Theme.monoLabels && role === "label" && !verbatim
-        && text.length > 0 && text.trim().split(/\s+/).length <= 2
+        && text.length > 0 && text.trim().split(/\s+/).length <= 3
 
     // Design size in pixels; set this (not font.pixelSize) to resize, so the
     // role's tracking and line height scale with it, and Text size with them.

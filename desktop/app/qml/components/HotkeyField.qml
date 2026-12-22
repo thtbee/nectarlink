@@ -42,7 +42,7 @@ Row {
     property string _refusal
     readonly property string notOne: qsTr("That isn't a shortcut. Hold Ctrl and Alt, then press a letter.")
     function neededElsewhere(keys) {
-        return qsTr("Apps need %1 for typing or editing. Try it with Ctrl+Alt.").arg(keys)
+        return qsTr("Apps already use %1 for typing or editing. Add Ctrl+Alt to it.").arg(keys)
     }
     on_RefusalChanged: {
         if (_refusal.length > 0 && typeof input.Accessible.announce === "function")

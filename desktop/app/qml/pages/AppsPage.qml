@@ -288,7 +288,7 @@ Item {
         anchors.fill: parent
         anchors.leftMargin: Theme.contentPadding
         anchors.rightMargin: Theme.contentPadding
-        anchors.topMargin: 8
+        anchors.topMargin: Theme.contentPadding
 
         Row {
             id: toolbar

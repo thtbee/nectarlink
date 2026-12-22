@@ -22,8 +22,11 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             role: "headline"
-            text: deleteSheet.threads ? qsTranslate("MessagesPage", "Delete %n conversation(s)?", "", deleteSheet.count)
-                : qsTranslate("MessagesPage", "Delete %n message(s)?", "", deleteSheet.count)
+            text: deleteSheet.threads
+                ? (deleteSheet.count === 1 ? qsTranslate("MessagesPage", "Delete this conversation?")
+                                           : qsTranslate("MessagesPage", "Delete %n conversations?", "", deleteSheet.count))
+                : deleteSheet.count === 1 ? qsTranslate("MessagesPage", "Delete this message?")
+                : qsTranslate("MessagesPage", "Delete %n messages?", "", deleteSheet.count)
         }
         Txt {
             width: parent.width

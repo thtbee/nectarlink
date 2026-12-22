@@ -89,6 +89,7 @@ Item {
             verify(!part("callRinging").visible)
             verify(part("callControls").visible)
             compare(card.implicitHeight, 72 + card.padding * 2)
+            waitForPolish(card.Window.window)
             mouseClick(part("callEnd"))
             compare(PhoneCall.ends, 1)
             PhoneCall.held = true

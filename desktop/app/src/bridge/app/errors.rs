@@ -28,26 +28,26 @@ pub(super) fn describe_queue_full(q: &nectarlink_core::QueueFullError) -> String
     match q.kind {
         QueueFullKind::BytesLimit if q.used > 0 => tr!(
             "Errors",
-            "Selected %1, but only %2 of copied files can wait in the send queue (%3 already waiting). Wait for queued items to finish or clear them, then try again.",
+            "You picked %1, but only %2 of copied files can wait to be sent, and %3 already does. Wait for those or cancel them, then try again.",
             size(q.requested),
             size(q.limit),
             size(q.used)
         ),
         QueueFullKind::BytesLimit => tr!(
             "Errors",
-            "Selected %1, which exceeds the %2 limit for copied files in the send queue. Send them in smaller groups.",
+            "You picked %1. Copied files that wait can be %2 in all. Send them in smaller groups.",
             size(q.requested),
             size(q.limit)
         ),
         QueueFullKind::TooManyItems => tr!(
             "Errors",
-            "The send queue already has %1 items waiting (limit %2). Wait for them to finish or clear them before sending more.",
+            "%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more.",
             q.used,
             q.limit
         ),
         QueueFullKind::ClipboardImageTooLarge => tr!(
             "Errors",
-            "This clipboard image is %1, which exceeds the %2 offline queue limit.",
+            "This picture is %1. Only pictures up to %2 can wait for an offline device.",
             size(q.requested),
             size(q.limit)
         ),

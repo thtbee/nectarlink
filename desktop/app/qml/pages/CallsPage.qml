@@ -277,10 +277,10 @@ Item {
                     : PhoneCall.logStatus === "unsupported" ? qsTr("Allow call log on %1").arg(page.deviceName)
                     : PhoneCall.logStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load recent calls")
-                body: PhoneCall.logStatus === "off" ? qsTr("Enable Calls in Settings.")
-                    : PhoneCall.logStatus === "unsupported" ? qsTr("Grant call log permission on %1.").arg(page.deviceName)
+                body: PhoneCall.logStatus === "off" ? qsTr("Turn on Calls in Settings.")
+                    : PhoneCall.logStatus === "unsupported" ? qsTr("Allow the call log on %1.").arg(page.deviceName)
                     : PhoneCall.logStatus === "offline" ? qsTr("Connect %1 to view recent calls.").arg(page.deviceName)
-                    : qsTr("Unable to load call log.")
+                    : qsTr("Couldn't load recent calls.")
                 offline: PhoneCall.logStatus === "offline"
                 actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -341,10 +341,10 @@ Item {
                     : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1").arg(page.deviceName)
                     : PhoneCall.contactsStatus === "offline" ? qsTr("%1 isn't connected").arg(page.deviceName)
                     : qsTr("Couldn't load contacts")
-                body: PhoneCall.contactsStatus === "off" ? qsTr("Enable Contacts in Settings.")
-                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Grant contacts permission on %1.").arg(page.deviceName)
+                body: PhoneCall.contactsStatus === "off" ? qsTr("Turn on Contacts in Settings.")
+                    : PhoneCall.contactsStatus === "unsupported" ? qsTr("Allow contacts on %1.").arg(page.deviceName)
                     : PhoneCall.contactsStatus === "offline" ? qsTr("Connect %1 to view contacts.").arg(page.deviceName)
-                    : qsTr("Unable to load contacts.")
+                    : qsTr("Couldn't load contacts.")
                 offline: PhoneCall.contactsStatus === "offline"
                 actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -1117,7 +1117,7 @@ Item {
                             parts.push(crow.primaryNumber)
                         const extra = (crow.contact.numbers ? crow.contact.numbers.length : 0) - 1
                         if (extra > 0)
-                            parts.push(qsTr("+%1 more").arg(extra))
+                            parts.push(qsTr("+%n more", "", extra))
                         return parts.join(" · ")
                     }
                 }

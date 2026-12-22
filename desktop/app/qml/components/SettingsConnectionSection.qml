@@ -168,7 +168,7 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Local automation API")
                 description: Preferences.localApiEnabled
                     ? qsTranslate("SettingsPage", "Listening on 127.0.0.1:%1 · Token in %2").arg(Preferences.localApiPort).arg(Preferences.localApiTokenPath)
-                    : qsTranslate("SettingsPage", "Local HTTP/SSE server (127.0.0.1:%1) for scripts and tools.").arg(Preferences.localApiPort)
+                    : qsTranslate("SettingsPage", "Local HTTP server (127.0.0.1:%1) for scripts and tools.").arg(Preferences.localApiPort)
                 Row {
                     spacing: 10
                     Rectangle {

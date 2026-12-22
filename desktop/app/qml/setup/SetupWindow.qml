@@ -631,7 +631,7 @@ NativeWindow {
                             + "<br>&#8226; " + qsTr("adds a task that installs updates without an administrator prompt, where only administrators can change the folder")
                             + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
                             + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
-                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else goes only between your devices.")
+                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
                     }
                     TextLink {
                         id: privacyLink

@@ -169,7 +169,7 @@ Item {
         // The code has to match the other device's, whatever its language.
         function test_the_pairing_code_reads_from_the_left() {
             const code = createTemporaryObject(codeComponent, mirrored)
-            waitForRendering(code)
+            waitForRendering(code, 500)
             const tiles = []
             for (const child of code.children) {
                 if (child.modelData !== undefined)
@@ -188,7 +188,7 @@ Item {
 
         function test_a_deck_tile_lands_where_it_was_dropped() {
             const grid = createTemporaryObject(tilesComponent, mirrored)
-            waitForRendering(grid)
+            waitForRendering(grid, 500)
             const slots = []
             for (const child of grid.children) {
                 if (child.modelData !== undefined)

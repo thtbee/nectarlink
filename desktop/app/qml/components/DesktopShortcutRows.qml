@@ -15,9 +15,9 @@ Column {
     readonly property bool shown: desktop !== null
     readonly property var shortcuts: [
         { id: "command-palette", icon: StrokeIcons.search, title: qsTranslate("SettingsPage", "Command palette"), description: qsTranslate("SettingsPage", "Open from any app.") },
-        { id: "shelf", icon: StrokeIcons.folder, title: qsTranslate("SettingsPage", "File shelf"), description: qsTranslate("SettingsPage", "Toggle screen-edge shelf.") },
-        { id: "take-photo", icon: StrokeIcons.camera, title: qsTranslate("SettingsPage", "Take photo"), description: qsTranslate("SettingsPage", "Capture & paste photo.") },
-        { id: "scan-document", icon: Icons.scan, title: qsTranslate("SettingsPage", "Scan document"), description: qsTranslate("SettingsPage", "Scan & paste document.") }
+        { id: "shelf", icon: StrokeIcons.folder, title: qsTranslate("SettingsPage", "Shelf"), description: qsTranslate("SettingsPage", "Toggle screen-edge shelf.") },
+        { id: "take-photo", icon: StrokeIcons.camera, title: qsTranslate("SettingsPage", "Take photo"), description: qsTranslate("SettingsPage", "Take a photo with the phone and paste it.") },
+        { id: "scan-document", icon: Icons.scan, title: qsTranslate("SettingsPage", "Scan document"), description: qsTranslate("SettingsPage", "Scan a document with the phone and paste it.") }
     ]
 
     visible: shown
@@ -48,7 +48,7 @@ Column {
     ListRow {
         width: parent.width
         iconPath: StrokeIcons.keyboard
-        title: qsTr("Your desktop keeps these shortcuts")
+        title: qsTr("Your desktop environment manages these shortcuts")
         description: rows.desktop && rows.desktop.canChange
             ? qsTr("On Wayland the keys are set in your desktop's settings, not here.")
             : qsTr("On Wayland the keys are set in your desktop's settings or its config file, not here.")

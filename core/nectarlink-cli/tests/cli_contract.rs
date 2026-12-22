@@ -494,6 +494,7 @@ Commands:
   notify-when    Watch a process by PID or run a command after `--`, show an ongoing timer on the paired phone while it runs, and alert the phone when it finishes
   mcp            For AI agents: serve NectarLink over MCP on stdin and stdout, through the running app (Settings > AI agents)
   do             For AI agents and scripts: run one action through the running app and print its JSON answer
+  events         For AI agents and scripts: print events as they happen, one JSON object per line, until stopped
   actions        For AI agents and scripts: list the actions this agent may use
   help           Print this message or the help of the given subcommand(s)
 
@@ -1799,6 +1800,24 @@ Options:
   -h, --help
           Print help
 
+==> nectarlink events --help <==
+For AI agents and scripts: print events as they happen, one JSON object per line, until stopped
+
+Usage: nectarlink events [OPTIONS] --agent <AGENT>
+
+Options:
+  [the global options, as on the top page]
+      --agent <AGENT>
+          [env: NECTARLINK_AGENT=]
+      --kinds <KINDS>
+          Only these kinds (comma separated), e.g. notification.posted,sms.changed
+      --since <SINCE>
+          Start after this event number instead of now
+      --once
+          Print what's there and stop instead of following
+  -h, --help
+          Print help
+
 ==> nectarlink actions --help <==
 For AI agents and scripts: list the actions this agent may use
 
@@ -1873,6 +1892,7 @@ Commands:
   notify-when    Watch a process by PID or run a command after `--`, show an ongoing timer on the paired phone while it runs, and alert the phone when it finishes
   mcp            For AI agents: serve NectarLink over MCP on stdin and stdout, through the running app (Settings > AI agents)
   do             For AI agents and scripts: run one action through the running app and print its JSON answer
+  events         For AI agents and scripts: print events as they happen, one JSON object per line, until stopped
   actions        For AI agents and scripts: list the actions this agent may use
   help           Print this message or the help of the given subcommand(s)
 

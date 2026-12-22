@@ -28,7 +28,7 @@ Every paired device in its own card, with its connection, **Unpair**, **Pin to t
 
 ### 2. Permissions
 
-What each device allows, read-only, since it's granted on the device: its power level (**Basic**, which the phone calls **Standard**, **Assist** or **Elevated**) with **Change on phone**, the Android permissions it hasn't allowed, then **Not allowed for this PC**, its own switches for this PC that are off (*Browse this phone's storage in File Explorer*, *Use this phone as a microphone*, *Unlock this PC with your fingerprint*, *Share my clipboard with it*, *Accept its clipboard*, *Open its links here*), each with **Ask on phone**. Everything allowed folds into one row. The header counts what's left to allow. A last card lists what this PC needs itself: the virtual camera add-on, and NectarLink in Program Files for unlocking with the phone. This PC's own switches for each device are in the features, never here.
+What each device allows, read-only, since it's granted on the device: its power level (**Standard**, **Assist** or **Elevated**) with **Change on phone**, the Android permissions it hasn't allowed, then **Not allowed for this PC**, its own switches for this PC that are off (*Browse this phone's storage*, *Use this phone as a microphone*, *Unlock this PC with your fingerprint*, *Share my clipboard with it*, *Accept its clipboard*, *Open its links here*), each with **Ask on phone**. Everything allowed folds into one row. The header counts what's left to allow. A last card lists what this PC needs itself: the virtual camera add-on, and NectarLink in Program Files for unlocking with the phone. This PC's own switches for each device are in the features, never here.
 
 ---
 
@@ -103,7 +103,7 @@ Per paired device:
 | **Badge counts** | **New since you looked** | What the badge on **Notifications** in the left rail counts: what came since you last opened **Notifications** or a notification, or **Everything on the phone** you can clear. |
 | **Open texts and calls here** | **Off** | Clicking a text or call in the Notifications list opens it in **Messages** or **Calls** instead of the phone's app in a window. |
 | **Badge on the app icon** | **On** | Shows on NectarLink's icons that texts or missed calls are waiting: a dot on Windows, a number on a Mac and on Linux docks that show one. See [Badge on the App Icon](notifications.md#badge-on-the-app-icon). |
-| **Follow phone Do not disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). Incoming call popups follow it too, except calls your phone's Do Not Disturb lets ring through. |
+| **Follow the phone's Do Not Disturb** | **Off** (default) | Mutes Windows notification popups on this PC whenever your phone is in Do Not Disturb mode (notifications still wait quietly in the NectarLink feed). Incoming call popups follow it too, except calls your phone's Do Not Disturb lets ring through. |
 | **Quiet hours** | **Set a schedule** button | Opens Windows 11 **System › Notifications** settings to configure automatic Focus / Do Not Disturb schedules. |
 | **Per-app notification rules** | `Show` (default), `No pop-ups`, `Hide` | For every phone app that has posted a notification: **Show** displays both Windows popups and feed cards; **No pop-ups** keeps alerts in the NectarLink feed without desktop popups; **Hide** blocks that app's notifications completely. Each app shows its icon, or its first letter until one arrives. Right-click an app (or press the Menu key or `Shift+F10` on it) and choose **Remove from list** to take it off with its rule; it comes back as a new entry if it sends a notification again. |
 | **Forward PC notifications** | **Off** (default) | Sends the PC's alerts to connected phones. On Linux, other apps' desktop notifications; on Windows and macOS, only your automations' alerts. See [Forwarding PC Notifications](notifications.md#forwarding-pc-notifications-to-your-phone-optional). |
@@ -138,7 +138,7 @@ Per paired device:
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
 | **Files** (`files`) | **On** | Sending and receiving files, folders, and `Handoff` links/documents. |
-| **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage in File Explorer** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled). |
+| **Show the phone in File Explorer** (`storage`) | **Off** (and the phone's own **Browse this phone's storage** for this PC) | Mounting the phone's storage under `%USERPROFILE%\Nectarlink\<Phone name>` via Windows Cloud Files (includes an **Open** button when enabled). |
 | **Voice recordings** (`recordings`) | **On** | Receiving voice notes recorded on the phone. |
 | **Open links from this phone** (`links`) | **On** | Opening the web links and map locations this phone sends in your browser. Turned off, the phone hears that links are off for it here. |
 | **Open links from this PC** (`links`) | **On** | The same for another paired PC: links it sends with **Open a link** open in your browser. Turned off, that PC is told links are off for it here. |
@@ -236,7 +236,7 @@ Per paired device:
 
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
-| **Webcam** (`webcam`) | **On** | Using this phone's camera as a webcam and triggering Continuity Camera photo/document captures. |
+| **Webcam** (`webcam`) | **On** | Using this phone's camera as a webcam and taking photos and scans with it. |
 | **Share PC webcam to phone** (`pc_camera`) *(Linux)* | **Off** | Letting this phone watch this PC's webcam without asking each time. |
 
 | Setting | Default | What It Does |
@@ -249,7 +249,7 @@ Per paired device:
 | **Camera** *(Camera source)* | `Back` (default), `Front` | Selects the phone's rear or front camera lens. |
 | **Mirror image** | **Off** (default) | Flips the webcam video horizontally. |
 | **Resolution** | `720p` (default), `1080p`, `4K` | Sets the vertical resolution (`720`, `1080`, or `2160`) of the webcam video stream at 30 fps. |
-| **Torch on with the back camera** | **Off** | Turns the phone's torch on when the webcam starts with the back camera. |
+| **Flashlight on with the back camera** | **Off** | Turns the phone's flashlight on when the webcam starts with the back camera. |
 | **Start webcam / Stop webcam & Preview** | Live 16:9 preview | Starts or stops the webcam stream and displays a live preview directly inside Settings. |
 
 ---
@@ -293,7 +293,7 @@ Per paired device:
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
 | **Remote mouse, keyboard and Deck** *(**Remote mouse and keyboard** on macOS)* (`remote_input`) | **Off** | Allowing this phone or PC to move the PC cursor and type keystrokes (plus presentation controls and standard `Deck` tiles on Windows and Linux). |
-| **Run Deck shell commands** (`commands`) *(Windows and Linux)* | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only enable for a phone you trust. |
+| **Run Deck shell commands** (`commands`) *(Windows and Linux)* | **Off** | Allowing this phone to trigger `Deck` tiles that execute custom shell commands on this PC. Only turn this on for a phone you trust. |
 | **Phone controls** (`toggles`) | **On** | Viewing and changing the phone's volume, ringer mode, Do Not Disturb, flashlight, brightness, Wi-Fi, and Bluetooth from PC Home. |
 | **Beside this PC** *(Windows)* | **Off** | Move the mouse past the left or right edge of the screen to use it on that device, and type there. Ctrl+Alt+Esc comes back. Once a side is picked, the card also has **Crossing zone** (**Whole**), **Zone height**, **Edge delay** (**0.2 s**), **Drag with left button to scroll** (**Off**, phones only) and **Hide the PC pointer while it's on the phone** (**On**). See [What the options do](input-and-control.md#what-the-options-do). |
 | **Control with HDC (HarmonyOS)** *(HarmonyOS 5 and later only)* | **Off** | Controls the phone's mirrored screen through Huawei's `hdc` tool, since HarmonyOS won't let NectarLink's app do it. Pick the `hdc` program, then the phone (**Refresh** lists the ones on a cable; **Connect** takes a wireless debugging address), and click **Test**, which presses Home on the phone. See [Mirroring](mirroring.md#controlling-a-harmonyos-phone-through-hdc). |
@@ -400,9 +400,9 @@ Hotkeys and automations. A shortcut is Ctrl, Alt, Shift or Win with one key: a l
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
 | **Command palette** | `Ctrl+Alt+Space` | Global shortcut on Windows and Linux to open the `Command Palette` from any app. Click the box and press a new key combination to change it, or click the arrow beside it to go back to this one. On Linux with Wayland your desktop keeps the keys of this and the next three shortcuts: Settings shows the ones it uses, and **Change** opens the desktop's own page for them (on desktops without one, such as Hyprland, they're set in its config file). |
-| **File shelf** | `Ctrl+Alt+S` | Global shortcut on Windows and Linux to slide out the `Shelf` edge panel. |
-| **Take photo** | `Ctrl+Alt+C` | Global shortcut on Windows and Linux to trigger Continuity Camera in Photo mode on your phone. |
-| **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to trigger Continuity Camera in Document Scan mode on your phone. |
+| **Shelf** | `Ctrl+Alt+S` | Global shortcut on Windows and Linux to slide out the `Shelf` edge panel. |
+| **Take photo** | `Ctrl+Alt+C` | Global shortcut on Windows and Linux to take a photo with your phone. |
+| **Scan document** | `Ctrl+Alt+D` | Global shortcut on Windows and Linux to scan a document with your phone. |
 | **Type latest code** | **Off** (`Ctrl+Alt+O` once on) | Types the newest one-time code that arrived in the last 2 minutes into the field you're in, once you let go of the shortcut's keys. It types the digits, so the clipboard isn't touched. Turn it on with its switch, then click the box to pick other keys. Windows only for now: on Linux and macOS the row is greyed out. |
 | **Trigger-action rules** | Empty | Ready-made rules that run on your PC when something happens on your phone: **Lock PC on disconnect**, **Lock PC when phone moves away** and **Pause media on ring** (Windows and Linux). Click one to add it, or **New rule** to choose the trigger and the action yourself; turn a rule off or remove it at any time. With more than one phone paired, **Phone** under the rule says which one it's for, or **Any phone**. Another paired PC never sets a rule off. The phone decides when it moved away, by the PC's Bluetooth signal, and only when it's sure: never while it can't tell. **Lock PC on disconnect** waits 5 seconds first, so a short drop doesn't lock. **Lock this PC** never runs within 10 seconds of someone using the PC's keyboard or mouse: it waits until they stop, unless the phone is back by then. A few Linux desktops don't say whether the PC is in use; there **Lock PC when phone moves away** doesn't lock (Settings says so) and **Lock PC on disconnect** still does. Media that **Pause media on ring** paused plays again when the call ends, as with **Media during calls**, unless you started it again yourself. |
 
@@ -467,7 +467,7 @@ The version and everything about updates, with when the PC last checked.
 | **NectarLink `<version>`** | **Check for updates** button | Says when the PC last heard from the update feed, checks it now, or shows **Update to …** when a newer build is waiting. Clicking **Update** re-checks the signed feed before downloading so it always installs the newest build. A copy run from its folder, and the Mac app for now, say they don't update themselves. |
 | **What's new** | **Open** button | Opens the same panel as the sparkle button at the top of the window: what changed since you last looked, in short points by category, and a link to the full release notes. After an update that brought something new, the button shows a dot until you open it (on Nightly too). |
 | **Check for updates** | **On** (shown on installed copies) | Checks the update channel's feed over HTTPS (`https://raw.githubusercontent.com/thtbee/nectarlink/channels/<channel>.sig.json`, signed) 30 seconds after startup, then every 12 hours on **Stable** and every hour on **Nightly** (twice as long on battery), and tells your phone when there's a new build. A check of an unchanged feed is a few hundred bytes. |
-| **Update channel** | **Stable** (**Nightly** on a nightly build) | **Stable** gets releases. **Nightly** gets test builds of the latest code when we publish them, with the newest fixes and features and sometimes new bugs, and releases too. Switching back to **Stable** keeps the nightly installed until the next release is newer. An install stays on its channel when it takes a release, until you change it. |
+| **Update channel** | **Stable** (**Nightly** on a nightly build) | **Stable** gets releases. **Nightly** gets a new build every so often, with the latest fixes and features and sometimes new bugs, and releases too. Switching back to **Stable** keeps the nightly installed until the next release is newer. An install stays on its channel when it takes a release, until you change it. |
 | **Install updates automatically** | **On** | Installs a newer release by itself when nobody has used the PC for 10 minutes and nothing is in progress (no mirroring, app window, transfer, call, screen sharing or webcam). No administrator prompt: the installer sets up a task that does it. Turn it off to install from the notification or **Check for updates** when you choose; the task then installs nothing, and **Update** asks for an administrator. On Windows, if any account turns automatic installs off, they stay off for the whole PC until each account that opted out turns them back on or an administrator clears those choices. An off setting from 0.1.6 still applies until someone changes the setting. |
 
 ---
@@ -503,7 +503,7 @@ A switch that needs Elevated or Assist says so (*Needs Elevated* with **Set up**
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Files › Browse this phone's storage in File Explorer** | **Off** | Lets this PC list, open, upload, rename and delete your shared files. With nothing shared yet, Android's All files screen opens. |
+| **Files › Browse this phone's storage** | **Off** | Lets this PC list, open, upload, rename and delete your shared files. With nothing shared yet, Android's All files screen opens. |
 | **What it can use** | **On** | What of this phone this device may use, each with its own switch: **Notifications**, and for a PC also **Texts**, **Calls**, **Contacts**, **Photos and videos**, **Screen and app windows**, **Camera**, **Quick settings** and **Media**. The phone refuses what's off, and the PC says to allow it on the phone. Turning one off ends what's running. |
 | **Screen and control › Ask before sharing my screen** *(PC)* | **Off** | Each time this PC wants to see your screen or open an app in a window, it waits for your tap. One tap covers its app windows until the last of them closes. Without this, Elevated shares it at once. |
 | **Screen and control › Manage apps from this PC** *(PC, not Play)* | **Off** | Lets this PC clear an app's storage and turn apps off or on. Needs Elevated. **App info** and **Force stop** work without it. |
@@ -641,7 +641,7 @@ Home starts with your PC's card: how it's connected, its battery, and what you d
 
 - **Use this phone as**: Deck, Desk clock, Webcam and Record.
 - **Files and chat**: Send a folder, PC files, Chat and Ring PC.
-- **Sound** and **System & power**: the PC's volume and sound, Wi-Fi and Bluetooth, Unlock PC, Lock PC, and **Power** with Sleep, Hibernate, Shut down, Restart and Screen off, as far as the PC can do them.
+- **Sound** and **System and power**: the PC's volume and sound, Wi-Fi and Bluetooth, Unlock PC, Lock PC, and **Power** with Sleep, Hibernate, Shut down, Restart and Screen off, as far as the PC can do them.
 - **Clipboard history** and **Timeline**: the latest, and a tap opens the whole page. Copied text that looks like a password or a code stays hidden until you tap it.
 
 If your Home was already arranged, it stays as you left it: the main actions you had moved to the PC's card, and nothing you hid comes back. Any action can be put on another card with **Choose what it shows**.
@@ -666,7 +666,7 @@ Each paired device keeps its own Home layout. Live banners and incoming requests
 | **History › Clipboard history** | **On**, with **Clear** | The encrypted history on this phone (Android Keystore, AES-256-GCM; 50 items, 7 days, 128 MB) and a way to clear it. |
 | **History › Timeline** | **90 days** (30 days, 90 days, 1 year, Always), with **Clear** | How long the cross-device Timeline keeps things on this phone (up to 5,000 items). **Clear** asks first. Messages in your chats stay: **Clear chat** in a chat's **⋮** deletes that chat's. |
 | **Caches › Message cache** | **Clear** | Temporary MMS files, cleared by themselves after 5 minutes. |
-| **Caches › Photo thumbnails & camera cache** | **Clear** | Temporary Continuity Camera captures, cleared by themselves within 24 hours. |
+| **Caches › Photo thumbnails and camera cache** | **Clear** | Temporary photos and scans, cleared by themselves within 24 hours. |
 | **Caches › Received-file history** | **Clear** | The transfer list, not the files in `Download/Nectarlink`. |
 | **Caches › Clear everything** | **Clear**, after you confirm | Clipboard history, the Timeline, the messages in your chats, transfer records and caches on this phone. Your paired devices and settings stay. |
 | **Privacy › Send a daily count** | **On** (**Off** in the F-Droid build; the Google Play build asks once when it first opens) | As on the PC. |

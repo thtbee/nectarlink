@@ -30,7 +30,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   `surfaceContainer` on `surface`.
 - Something that can't be used now is an `outlineVariant` line without a fill, never a stronger
   shape than what works.
-- Graphite's capitals are for labels of one or two words. A longer label is mono in sentence case,
+- Graphite's capitals are for labels of up to three words. A longer label is mono in sentence case,
   and names people chose are never changed.
 - Directions **A (Honey Glass)** and **B (Graphite Pro)** were rejected.
 
@@ -44,7 +44,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   tone (`tonedSurface`), a card `surface`, a tile or tonal button on it `secondaryContainer`.
   The phone's card on Home keeps its peach. A box straight on the page goes through
   `Theme.pageFill()`. Never a third filled box inside a tile.
-- Graphite's mono capitals are for labels of one or two words: a section's name, a button, a
+- Graphite's mono capitals are for labels of up to three words: a section's name, a button, a
   chip. Sentences and captions are Figtree 12 in sentence case, and a name someone chose never
   changes case (`verbatim` on `Txt` and `Chip`).
 - Desktop pages share one frame: `PageColumn` (22 px from the edge, 1040 px wide at most, never

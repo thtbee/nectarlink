@@ -10,6 +10,8 @@
     <string name="pair_show_qr_desc">Başka bir telefon veya tablet için eşleştirme kodu</string>
     <string name="action_show_code">Bunun yerine telefon veya tablet eşleştir</string>
     <string name="pair_scan_hint">Bilgisayarınızda NectarLink\'i açın. Kamerayı gösterdiği koda tutun. Başka bir telefon veya tablet kodunu Telefon veya tablet eşleştir bölümünde gösterir.</string>
+    <string name="pair_code_failed">Kod oluşturulamadı.</string>
+    <string name="pair_camera_failed">Kamera açılamadı. Bunun yerine Yakındakiyle eşleştir seçeneğini kullanabilirsiniz.</string>
     <string name="pair_nearby_title">Yakındakiyle eşleştir</string>
     <string name="pair_nearby_hint">Bilgisayarınızda NectarLink\'i açın ve eşleştirme ekranını açık tutun. Bilgisayarınız burada görünür.</string>
     <string name="pair_looking">Bilgisayarlar aranıyor…</string>
@@ -17,9 +19,17 @@
     <string name="pair_connecting">Bağlanılıyor: %1$s…</string>
     <string name="pair_waiting">%1$s bekleniyor…</string>
     <string name="pair_check_code">Kodu kontrol edin</string>
-    <string name="pair_compare_hint">%1$s cihazında da aynı kodun göründüğünden emin olun. Bu, araya başka birinin girip eşleşmesini önler.</string>
+    <string name="pair_compare_hint">%1$s cihazının kendi ekranında da aynı kodun göründüğünden emin olun. Bu, araya başka birinin girip eşleşmesini önler.</string>
     <string name="pair_done_title">Eşleştirildi</string>
     <string name="pair_done">%1$s bu telefonla eşleştirildi.</string>
+    <string name="pair_done_as_pc">Bilgisayar olarak eşleştirildi</string>
+    <string name="pair_done_as_phone">Telefon veya tablet olarak eşleştirildi</string>
+    <string name="pair_kind_pc">Bilgisayar olduğunu söylüyor. Eşleştirilmiş bir bilgisayar bu telefonun bildirimlerini, mesajlarını, aramalarını, kişilerini, fotoğraflarını ve ekranını kullanabilir. Her birini Ayarlar\'da o bilgisayarın sayfasından kapatabilirsiniz.</string>
+    <string name="pair_kind_phone">Telefon veya tablet olduğunu söylüyor. Eşleştirildikten sonra buraya dosya ve bağlantı gönderebilir, panoyu paylaşabilir ve bu telefonun bildirimlerini gösterebilir.</string>
+    <string name="pair_ask_title">%1$s eşleşmek istiyor</string>
+    <string name="pair_ask_unnamed">Başka bir cihaz</string>
+    <string name="pair_ask_compare">Kodları karşılaştır</string>
+    <string name="pair_ask_ignore">Yoksay</string>
     <string name="pair_failed_title">Eşleştirme başarısız oldu</string>
     <string name="pair_failed_rejected">Kodlar eşleşmedi, bu yüzden hiçbir şey eşleştirilmedi.</string>
     <string name="pair_failed_declined">Eşleştirme cihazlardan birinde reddedildi.</string>
@@ -47,6 +57,7 @@
     <string name="link_offline_now">Çevrimdışı · az önce görüldü</string>
     <string name="link_never">Henüz bağlanılmadı</string>
     <string name="link_not_reconnecting">Yeniden bağlanmıyor</string>
+    <string name="link_removed_there">%1$s cihazında kaldırıldı. Yeniden eşleştirin veya kaldırın.</string>
     <string name="battery_level">%%%1$d</string>
     <string name="battery_charging">%%%1$d · şarj oluyor</string>
     <string name="ringing_title">%1$s telefonunuzu çaldırıyor</string>
@@ -57,7 +68,8 @@
     <!-- Settings -->
     <string name="settings_title">Ayarlar</string>
     <string name="settings_search">Ayarlarda ara</string>
-    <string name="settings_search_none">Eşleşen ayar yok.</string>
+    <string name="settings_search_none_for">“%1$s” ile eşleşen bir şey yok.</string>
+    <string name="settings_search_open_guide">Özellik rehberinde ara</string>
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_mode">Mod</string>
@@ -86,7 +98,7 @@
     <string name="action_send_files">Dosya gönder</string>
     <string name="action_send_folder">Klasör gönder</string>
     <string name="input_service_label">NectarLink: bilgisayarınızdan kontrol</string>
-    <string name="input_service_description">Bilgisayarınızın faresi ve klavyesinin, ekranını eşleştirilmiş bir bilgisayarla paylaşırken veya bilgisayardan yazarken bu telefonda dokunmasına, kaydırmasına ve yazmasına izin verir. Başka hiçbir şeyi okumaz.</string>
+    <string name="input_service_description">Bu telefonun ekranını eşleştirilmiş bir bilgisayar ile paylaşırken veya telefona bilgisayardan yazarken, bilgisayarınızın faresinin ve klavyesinin bu telefonda dokunmasına, kaydırmasına ve yazmasına olanak tanır. Yazmak için, yazdığınız metin alanını okur ve Gönder düğmesini bulur. Ekranınızdakileri toplamaz veya paylaşmaz.</string>
     <string name="control_title">Bilgisayarınızın fare ve klavyesini kullanın</string>
     <string name="control_off">Bu ekranı gösterirken bilgisayarınızdan dokunun, kaydırın ve yazın. Erişilebilirlik bölümünde NectarLink\'i açın.</string>
     <string name="control_harmony_blocked">HarmonyOS\'ta kullanılamaz. HarmonyOS, Android uygulamalarının ekranı kontrol etmesine izin vermez.</string>
@@ -101,7 +113,7 @@
     <string name="elevated_title">Elevated</string>
     <string name="elevated_not_set_up">Bilgisayarınızdan gerçek zamanlı dokunma, tüm tuşlar ve aramalarda sessize alma, bekletme ve tuş takımı.</string>
     <string name="elevated_turn_on_wireless">Kablosuz hata ayıklamayı kendisi açsın</string>
-    <string name="elevated_turn_on_wireless_hint">Elevated buna ihtiyaç duyar, bu yüzden kapalı bulduğunda yeniden açar, ama yalnızca daha önce çalıştığı ağlarda. Geliştirici seçenekleri\'nden kendin açmak için bunu kapat.</string>
+    <string name="elevated_turn_on_wireless_hint">Elevated buna ihtiyaç duyar, bu yüzden kapalı bulduğunda yeniden açar, ama yalnızca daha önce çalıştığı ağlarda. Geliştirici seçenekleri\'nden kendiniz açmak için bunu kapatın.</string>
     <string name="elevated_watchdog_title">Telefon kapatırsa NectarLink\'i yeniden başlat</string>
     <string name="elevated_watchdog_hint">Elevated çalışırken telefon NectarLink\'i arka planda kapatırsa yeniden başlatır. NectarLink\'ten çıkmak veya durmaya zorlamak onu kapalı tutar.</string>
     <string name="elevated_waiting">Kablosuz hata ayıklama bekleniyor. Geliştirici seçenekleri\'nden açın.</string>
@@ -126,13 +138,13 @@
     <string name="elevated_turn_off">Kapat</string>
     <string name="elevated_try_again">Tekrar dene</string>
     <string name="elevated_steps_title">Kablosuz hata ayıklamayı ayarlayın</string>
-    <string name="elevated_steps">Android\'in hassas olarak gizlediği bildirimlerdeki tek kullanımlık kodlar da bilgisayarınıza ulaşır.\n\n1. Geliştirici seçeneklerini açın: Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Geliştirici seçenekleri\'nde Kablosuz hata ayıklamayı açın (Wi-Fi\'da), içine girin ve Eşleme kodu ile cihazı eşle\'ye dokunun.\n3. Kodu kapatmadan 6 haneli kodu NectarLink\'in bildirimine yazın.</string>
+    <string name="elevated_steps">1. Geliştirici seçeneklerini açın: Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Geliştirici seçenekleri\'nde (Wi-Fi\'a bağlıyken) Kablosuz hata ayıklama\'yı açın, içine girin ve Cihazı eşleme koduyla eşle\'ye dokunun.\n3. Kodu kapatmadan, 6 haneli kodu NectarLink bildirimine yazın.\n\nElevated açıkken, Android\'in hassas olduğu için gizlediği bildirimlerdeki tek kullanımlık kodlar da bilgisayarınıza ulaşır.</string>
     <string name="elevated_open_developer">Geliştirici seçeneklerini aç</string>
     <string name="elevated_pair_title">NectarLink\'i Kablosuz hata ayıklama ile eşleştirin</string>
     <string name="elevated_pair_text">Kablosuz hata ayıklama bölümünde Eşleme kodu ile cihazı eşle\'ye dokunun, ardından kodu buraya yazın.</string>
     <string name="elevated_pair_action">Kodu gir</string>
     <string name="elevated_pair_collapsed">Bu bildirimi aşağı kaydırın (Xiaomi telefonlarda basılı tutun), ardından Kodu gir\'e dokunun.</string>
-    <string name="elevated_pair_dnd">Rahatsız Etmeyin açık, bu yüzden eşleme kodu bildirimi görünmeyebilir. Eşleme bitene kadar kapat.</string>
+    <string name="elevated_pair_dnd">Rahatsız Etmeyin açık, bu yüzden eşleştirme kodu bildirimi görünmeyebilir. Eşleştirme bitene kadar kapatın.</string>
     <string name="elevated_pair_hint">6 haneli eşleştirme kodu</string>
     <string name="elevated_pair_type">Uygulamada yaz</string>
     <string name="elevated_pair_type_code">Kodu yaz</string>
@@ -148,7 +160,7 @@
     <string name="mirror_request_title">%1$s ekranınızı görmek istiyor</string>
     <string name="mirror_request_title_sound">%1$s telefonunuzun sesini çalmak istiyor</string>
     <string name="mirror_request_text">Paylaşmak için dokunun. İstediğiniz zaman durdurabilirsiniz.</string>
-    <string name="mirror_request_explain_sound">Android ekranını paylaşmak için izin ister. Bilgisayara yalnızca bu telefonda çalan ses gider, ekranın veya mikrofonun gitmez. Paylaşımı bitirmek için bildirimdeki Durdur\'a dokun.</string>
+    <string name="mirror_request_explain_sound">Android, ekranınızı paylaşmak için izin ister. Bilgisayara yalnızca bu telefonda çalan ses gider, ekranınız veya mikrofonunuz gitmez. Paylaşımı bitirmek için bildirimdeki Durdur\'a dokunun.</string>
     <string name="mirror_request_text_sound">Paylaşmak için dokunun. Android ekranınızı paylaşmak için izin ister; bilgisayara yalnızca ses gider.</string>
     <string name="mirror_sharing">Ekranınız %1$s ile paylaşılıyor</string>
     <string name="mirror_sharing_sound">Telefonunuzun sesi %1$s ile paylaşılıyor</string>
@@ -159,12 +171,16 @@
         <item quantity="other">%1$d uygulama bir bilgisayarda pencerelerde açık</item>
     </plurals>
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Burada, ekranınızdakilerin yanında çalışırlar.</string>
+    <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
+    <string name="app_window_ask_text">Bilgisayarda bir pencerede göstermek için dokunun.</string>
+    <string name="pc_input_own_screen">NectarLink\'in kendi ekranları yalnızca telefondaki dokunuşlara yanıt verir. Geri veya Ana ekran ile çıkabilirsiniz.</string>
+    <string name="pc_input_answer_here">Buna telefonun kendisinde dokunun.</string>
     <string name="app_window_locked">Telefon kilitli. Kilidini açın, ardından uygulamayı yeniden açın.</string>
     <string name="action_close_all">Tümünü kapat</string>
     <string name="sms_title">Bilgisayarınızdan mesajlaşın</string>
     <string name="sms_off">Bilgisayarınızdan mesaj okuyun ve gönderin. Mesajlara ve kişilere erişim gerekir.</string>
     <string name="calls_title">Bilgisayarınızda aramalar</string>
-    <string name="calls_off">Kimin aradığını görün ve bilgisayarınızdan arama başlatın veya yanıtlayın. Ses telefonda kalır. Aramalara, arama geçmişine ve kişilere erişim gerekir.</string>
+    <string name="calls_off">Kimin aradığını görün, bilgisayarınızdan arama yapın veya aramaları yanıtlayın. Aramalara, arama kaydına ve kişilere erişim gerekir.</string>
     <string name="contacts_title">Bilgisayarınızda kişiler</string>
     <string name="contacts_off">Bilgisayarınızdan kişilerde arayın, arama yapın veya mesaj gönderin. Kişilere erişim gerekir.</string>
     <string name="photos_title">Bilgisayarınızda fotoğraflar ve videolar</string>
@@ -177,11 +193,19 @@
     <string name="transfers_clear_description">Tamamlanan aktarımları temizle</string>
     <string name="transfer_sending">%1$s cihazına gönderiliyor</string>
     <string name="transfer_receiving">%1$s cihazından alınıyor</string>
+    <string name="transfer_to">Alıcı: %1$s</string>
+    <string name="transfer_done_of">%1$s / %2$s</string>
+    <string name="transfer_left_seconds">yaklaşık %1$d sn</string>
+    <string name="transfer_left_minutes">yaklaşık %1$d dk</string>
+    <string name="transfer_pause_named">Duraklat: %1$s</string>
+    <string name="transfer_resume_named">Sürdür: %1$s</string>
+    <string name="transfer_cancel_named">İptal et: %1$s</string>
     <string name="transfer_waiting">%1$s bekleniyor</string>
-    <string name="transfer_pause">Duraklat</string>
-    <string name="transfer_resume">Sürdür</string>
     <string name="transfer_paused_progress">Duraklatıldı · %1$s / %2$s</string>
     <string name="transfer_received_from">Kaynak: %1$s · Download/Nectarlink klasöründe</string>
+    <string name="transfer_unsaved">Ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
+    <string name="transfer_unsaved_some">%2$d dosyadan %1$d tanesi ulaştı, ancak İndirilenler\'e kaydedilemedi.</string>
+    <string name="transfer_unsaved_no_space">Telefon çok dolu. Biraz yer açıp tekrar deneyin.</string>
     <string name="transfer_app_received_from">%1$s kaynağından · yüklemek için dokun</string>
     <string name="transfer_install">Yükle</string>
     <string name="transfer_sent_to">%1$s cihazına gönderildi</string>
@@ -189,7 +213,7 @@
     <string name="transfer_denied">%1$s bu telefondan dosya kabul etmiyor.</string>
     <string name="transfer_unreachable">%1$s cihazına ulaşılamadı.</string>
     <string name="transfer_no_space">Yeterli alan yok.</string>
-    <string name="transfer_failed_integrity">Dosya bütünlük denetimini geçemedi; devam edebilmek için kısmi dosya saklandı</string>
+    <string name="transfer_failed_integrity">Dosya hasarlı geldi. Yeniden gönderin.</string>
     <string name="transfer_failed">Aktarım tamamlanamadı.</string>
     <string name="transfer_nothing">Bu dosyalar açılamıyor.</string>
     <string name="transfer_off_for">%1$s için dosyalar kapalı.</string>
@@ -210,7 +234,6 @@
     <string name="clip_nothing_shared">Gönderilecek metin yok.</string>
     <string name="clipboard_history_title">Pano geçmişi</string>
     <string name="clipboard_history_subtitle">Bilgisayarlarınızla paylaşılan son 50 öğe ve sabitledikleriniz, bu telefonda şifreli olarak saklanır.</string>
-    <string name="clipboard_history_just_now">az önce</string>
     <string name="clipboard_history_empty">Henüz bir şey yok. Bilgisayarlarınızla paylaşılan öğeler burada görünür.</string>
     <string name="clipboard_history_search">Pano geçmişinde ara</string>
     <string name="clipboard_history_no_match">“%1$s” ile eşleşen bir şey yok.</string>
@@ -223,12 +246,17 @@
     <string name="clipboard_history_unpin">Sabitlemeyi kaldır</string>
     <string name="clipboard_history_delete">Sil</string>
     <string name="clipboard_history_clear">Geçmişi temizle</string>
+    <string name="clipboard_history_pinned">Sabitlenenler</string>
+    <string name="clipboard_clear_title">Pano geçmişi temizlensin mi?</string>
+    <string name="clipboard_clear_text">Sabitlenenler dahil bu telefondaki öğeler silinir. Bilgisayarlarınızdakiler kalır.</string>
+    <string name="clip_hidden">Kopyalanan metin</string>
+    <string name="clip_hidden_hint">özel olabilir, göstermek için dokunun</string>
     <string name="clipboard_history_done">Bitti</string>
     <string name="settings_clipboard_title">Pano</string>
     <string name="settings_clipboard_passwords">Kopyalanan parolaları eşitle</string>
-    <string name="settings_clipboard_passwords_hint">Parola yöneticilerinin özel olarak işaretlediklerini de gönderir. Bir dakika sonra PC\'nin panosundan silinir ve geçmişte hiç tutulmaz.</string>
+    <string name="settings_clipboard_passwords_hint">Parola yöneticilerinin özel olarak işaretlediklerini de gönderir. Bir dakika sonra bilgisayarın panosundan silinir ve geçmişte hiç tutulmaz.</string>
     <string name="settings_clipboard_screenshots">Ekran görüntülerini bilgisayara kopyala</string>
-    <string name="settings_clipboard_screenshots_hint">Yeni ekran görüntüleri, panonuzu paylaştığınız bağlı bilgisayarların panosuna kopyalanır. Fotoğraflara tam erişim gerekir.</string>
+    <string name="settings_clipboard_screenshots_hint">Yeni ekran görüntüleri, panonuzu paylaştığınız bağlı bilgisayarların panosuna gider. Tüm fotoğraflara erişim gerekir.</string>
     <string name="settings_clipboard_suggestions">Kopyalanan metin için eylem öner</string>
     <string name="settings_clipboard_suggestions_hint">Bilgisayarınızdan gelen metin için eylem önerin: bağlantılar, haritalar, aramalar, kargo takibi ve e-posta.</string>
     <string name="clip_received_from">%1$s cihazından kopyalandı</string>
@@ -269,10 +297,10 @@
     <string name="hive_invite_try">Hive\'ı dene</string>
     <string name="hive_invite_dismiss">Şimdi değil</string>
     <string name="star_channel">NectarLink projesi</string>
-    <string name="star_title">NectarLink\'i beğendin mi?</string>
-    <string name="star_text">GitHub\'da yıldızlamak için dokun. Başkalarının bulmasına yardımcı olur.</string>
+    <string name="star_title">NectarLink\'i beğendiniz mi?</string>
+    <string name="star_text">GitHub\'da yıldızlamak için dokunun. Başkalarının bulmasına yardımcı olur.</string>
     <string name="support_title">NectarLink\'i destekle</string>
-    <string name="support_body">NectarLink ücretsiz ve açık kaynaklıdır. Günlerini biraz kolaylaştırıyorsa devam etmesine yardım edebilirsin. Teşekkürler!</string>
+    <string name="support_body">NectarLink ücretsiz ve açık kaynaklıdır. Günlerinizi biraz kolaylaştırıyorsa devam etmesine yardım edebilirsiniz. Teşekkürler.</string>
     <string name="support_action">Destekle</string>
     <string name="settings_comb_motion">Hareketli petek</string>
     <string name="settings_comb_motion_hint">Petek nefes alır ve atar. Animasyonları kaldır veya pil tasarrufu açıkken durağan kalır.</string>
@@ -293,8 +321,11 @@
     <string name="action_codes_match">Kodlar eşleşiyor</string>
     <string name="action_codes_differ">Eşleşmiyor</string>
     <string name="action_try_again">Tekrar dene</string>
+    <string name="start_failed_microphone">Mikrofon başlatılamadı. Tekrar deneyin.</string>
+    <string name="start_failed_camera">Kamera başlatılamadı. Tekrar deneyin.</string>
     <string name="action_cancel">İptal</string>
     <string name="action_allow_camera">Kameraya izin ver</string>
+    <string name="permission_in_settings">Android bir daha sormayacak. Buradan, İzinler altından izin verebilirsiniz.</string>
     <string name="action_ring_pc">Bilgisayarı çaldır</string>
     <string name="action_stop_ringing">Çalmayı durdur</string>
     <string name="action_stop_service">Kapat</string>
@@ -303,7 +334,6 @@
     <string name="peer_kind_phone">Telefon</string>
     <string name="peer_kind_tablet">Tablet</string>
     <string name="action_unpair">Eşleştirmeyi kaldır</string>
-    <string name="action_pair_new">Başka bir bilgisayar eşleştir</string>
     <string name="action_refresh">Yenile</string>
     <string name="action_update">Güncelle</string>
     <string name="update_title">NectarLink %1$s kullanılabilir</string>
@@ -316,6 +346,7 @@
     <string name="update_damaged">İndirilen dosya bozuk olduğu için kurulmadı. Tekrar deneyin.</string>
     <string name="update_offline">Güncelleme indirilemedi. İnternete bağlandığınızda tekrar deneyin.</string>
     <string name="update_install_failed">Android güncellemeyi kurmadı. Tekrar deneyin.</string>
+    <string name="update_withdrawn">Bu sürüm artık mevcut değil.</string>
     <string name="update_whats_new">Yenilikler</string>
     <string name="update_check">Güncellemeleri denetle</string>
     <string name="update_checking">Güncellemeler denetleniyor…</string>
@@ -325,7 +356,7 @@
     <string name="update_unverified">Güncellemeler denetlenemedi: güncelleme listesi NectarLink tarafından imzalanmamış. Daha sonra tekrar deneyin.</string>
     <string name="action_lock_pc">Bilgisayarı kilitle</string>
     <string name="action_unlock_pc">Bilgisayarın kilidini aç</string>
-    <string name="pc_unlock_unavailable">Bilgisayarı kilitle, ardından iki cihaz da aynı ağa bağlıyken tekrar dene.</string>
+    <string name="pc_unlock_unavailable">Bilgisayarı kilitleyin, ardından iki cihaz da aynı ağa bağlıyken tekrar deneyin.</string>
     <string name="pc_unlock_off">%1$s için kilit açma kapalı. Bilgisayardaki ve bu telefondaki NectarLink uygulamasında açın.</string>
     <string name="pc_unlock_away">Bu telefonu %1$s ile aynı ağa bağlayın, ardından tekrar deneyin.</string>
     <string name="pc_unlock_not_locked">%1$s kilitli değil, açılacak bir kilit yok.</string>
@@ -381,7 +412,7 @@
 
     <!-- Notifications -->
     <string name="channel_connection">Bağlantı</string>
-    <string name="channel_ringing">Telefonumu bul</string>
+    <string name="channel_ringing">Telefonu bul</string>
     <string name="notification_connected_to">%1$s cihazına bağlı</string>
     <plurals name="notification_connected_pcs">
         <item quantity="one">%1$d bilgisayara bağlı</item>
@@ -405,7 +436,7 @@
     <string name="reconnect_give_up_15_min">15 dk</string>
     <string name="reconnect_give_up_1_hour">1 saat</string>
     <string name="reconnect_give_up_4_hours">4 saat</string>
-    <string name="notification_stopped_looking">Bilgisayarını arama durdu. Yeniden aramak için NectarLink\'i aç</string>
+    <string name="notification_stopped_looking">Bilgisayarınızı arama durdu. Yeniden aramak için NectarLink\'i açın</string>
     <string name="notification_unknown_network">Bu ağda bilgisayarın aranmıyor</string>
     <string name="notification_not_paired">Henüz bir bilgisayarla eşleştirilmedi</string>
     <plurals name="transfer_files">
@@ -461,13 +492,13 @@
     <string name="settings_stylus_pressure_firm">Sert</string>
     <string name="remote_mode_touchpad">Dokunmatik yüzey</string>
     <string name="remote_mode_air">Air mouse</string>
-    <string name="remote_mode_presentation">Sunum</string>
+    <string name="remote_mode_slides">Slaytlar</string>
     <string name="remote_touchpad_hint">Taşımak için sürükleyin · Tıklamak için dokunun · Sağ tık veya kaydırma için iki parmak · Sürüklemek için iki kez dokunup basılı tutun</string>
     <string name="remote_magnifier">Ekran yakınlaştırma</string>
     <string name="remote_zoom_in">Yakınlaştır</string>
     <string name="remote_zoom_out">Uzaklaştır</string>
     <string name="remote_magnifier_off">Büyüteci kapat</string>
-    <string name="remote_magnifier_unavailable">Yakınlaştırma bu PC\'de kullanılamıyor</string>
+    <string name="remote_magnifier_unavailable">Yakınlaştırma bu bilgisayarda kullanılamıyor</string>
     <string name="remote_air_hold">%1$s üzerinde nişan almak için basılı tutun</string>
     <string name="remote_air_active">%1$s üzerinde hareket ediyor · telefonu eğin veya tıklamak için dokunun</string>
     <string name="remote_air_hint">İşaretçiyi hareket ettirmek için alana basılı tutup telefonu eğin · Tıklamak için alana dokunun · Kaydırmak için iki parmakla sürükleyin</string>
@@ -593,7 +624,7 @@
     <string name="mic_request_start">Başlat</string>
     <string name="mic_request_card_text">Siz veya bilgisayar durdurana kadar açık kalır.</string>
     <string name="mic_pc_toggle">Bu telefonu mikrofon olarak kullan</string>
-    <string name="mic_pc_toggle_hint">Varsayılan olarak açık. Bu bilgisayar mikrofonu isteyebilir. Yalnızca Başlat\'a dokunduğunuzda açılır.</string>
+    <string name="mic_pc_toggle_hint">Varsayılan olarak açık. Bu bilgisayar mikrofonu isteyebilir ancak siz Başlat\'a dokunana kadar kapalı kalır.</string>
     <string name="channel_unlock_requests">Bilgisayar kilidini açma</string>
     <string name="unlock_enroll_title">%1$s bu telefonla kilidi açılsın mı?</string>
     <string name="unlock_enroll_text">Artık parmak iziniz %1$s kilidini açabilir. Her seferinde istenir.</string>
@@ -613,7 +644,7 @@
     <string name="start_without_asking_toggle">Kamerayı ve mikrofonu sormadan başlat</string>
     <string name="start_without_asking_hint">Bu bilgisayar istediğinde telefona dokunmadan hemen açılırlar. Elevated gerekir. Elevated olmadan telefon her zamanki gibi sorar.</string>
     <string name="mirror_ask_toggle">Ekranımı paylaşmadan önce sor</string>
-    <string name="mirror_ask_hint">Bu bilgisayar ekranını her görmek istediğinde dokunmanı bekler. Bu kapalıyken Elevated ekranı hemen paylaşır.</string>
+    <string name="mirror_ask_hint">Bu bilgisayar ekranınızı her görmek veya bir uygulamayı pencerede açmak istediğinde dokunmanızı bekler. Bu kapalıyken Elevated ekranı hemen paylaşır.</string>
     <string name="manage_apps_toggle">Uygulamaları bu bilgisayardan yönet</string>
     <string name="manage_apps_hint">Bu bilgisayarın bir uygulamanın depolama alanını temizlemesine, uygulamaları kapatıp açmasına ve kaldırıp geri yüklemesine izin verir. Elevated gerekir. Uygulama bilgileri ve Durmaya zorla bu olmadan da çalışır.</string>
     <string name="clip_share_toggle">Panomu paylaş</string>
@@ -630,8 +661,15 @@
     <string name="recorder_status_recording">%1$s için kaydediliyor</string>
     <string name="recorder_status_paused">Duraklatıldı</string>
     <string name="recorder_start">Kaydı başlat</string>
+    <string name="recorder_screen_title">Kaydedici</string>
     <string name="recorder_pause">Duraklat</string>
     <string name="recorder_resume">Sürdür</string>
+    <string name="recorder_no_microphone">Mikrofon kullanılamıyor. Başka bir uygulama kullanıyor olabilir.</string>
+    <string name="recorder_silenced">Başka bir uygulama veya arama mikrofonu kullanıyor</string>
+    <string name="recorder_ended_early">Kayıt erken sona erdi. O ana kadar olan her şey kaydedildi.</string>
+    <string name="recorder_not_saved">Kayıt tamamlanamadı. Bu telefonda biraz yer açın: NectarLink bir sonraki açılışında tekrar dener.</string>
+    <string name="recorder_deleted">Kayıt silindi</string>
+    <string name="recorder_name">Kayıt, %1$s</string>
     <string name="recorder_marker_hint">İşaretçi etiketi (isteğe bağlı)</string>
     <string name="recorder_add_marker">İşaretçi ekle</string>
     <string name="recorder_marker_default">İşaretçi %1$d</string>
@@ -670,21 +708,25 @@
     <string name="pc_audio_use_phone_speaker">Telefonu hoparlör olarak kullan</string>
     <string name="pc_audio_use_phone_speaker_sub">Bilgisayar sesini bu telefonda çal</string>
     <string name="pc_audio_use_phone_speaker_on">Bilgisayar sesi bu telefona aktarılıyor</string>
+    <string name="pc_sound_muted_title">Bilgisayarınızın sesi kapalı</string>
+    <string name="pc_sound_muted_text">Kulaklık çıkarıldı. Hoparlörden çalmak için dokunun.</string>
+    <string name="pc_sound_play_aloud">Hoparlörden çal</string>
+    <string name="pc_sound_muted_chip">Sessiz. Hoparlörden çalmak için dokunun</string>
     <string name="pc_audio_use_phone_mic">Telefonu mikrofon olarak kullan</string>
     <string name="pc_audio_use_phone_mic_sub">Bu telefonun mikrofonunu bilgisayara gönder</string>
     <string name="pc_audio_use_phone_mic_on">Bilgisayar bu telefonun mikrofonunu duyuyor</string>
 
     <!-- Phone storage in File Explorer -->
     <string name="storage_all_files_title">Tüm dosyalara erişim</string>
-    <string name="storage_all_files_off">Bu telefonun klasörlerine bilgisayarınızdaki Dosya Gezgini\'nden göz atın. Tüm dosyalara erişim gerekir; ya da aşağıdan belirli klasörleri seçin.</string>
+    <string name="storage_all_files_off">Bu telefonun klasörlerine bilgisayarınızdan göz atın. Tüm dosyalara erişim gerekir veya aşağıdan belirli klasörleri seçin.</string>
     <string name="storage_saf_title">Yalnızca seçili klasörler</string>
     <string name="storage_saf_hint">Yalnızca seçtiğiniz klasörleri paylaşın.</string>
     <string name="storage_add_folder">Klasör ekle</string>
     <string name="storage_remove_folder">Kaldır</string>
-    <string name="storage_pc_toggle">Bu telefonun depolama alanına Dosya Gezgini\'nden göz at</string>
+    <string name="storage_pc_toggle">Bu telefonun depolama alanına göz at</string>
     <string name="storage_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayarın paylaşılan dosyalarınızı listelemesine, açmasına, yüklemesine, yeniden adlandırmasına ve silmesine olanak tanır.</string>
     <string name="storage_request_title">%1$s bu telefonun depolama alanına göz atmak istiyor</string>
-    <string name="storage_request_text">%1$s, paylaşılan depolama alanınıza (veya seçili klasörlere) Dosya Gezgini\'nden göz atabilsin mi?</string>
+    <string name="storage_request_text">%1$s cihazının paylaşılan depolama alanınıza (veya seçtiğiniz klasörlere) göz atmasına izin verilsin mi?</string>
     <string name="action_not_now">Şimdi değil</string>
 
     <!-- Phone as webcam to PC -->
@@ -706,14 +748,12 @@
     <string name="webcam_direction_pc_to_phone">PC → Telefon</string>
     <string name="webcam_pc_camera_ready">%1$s web kamerasını izle</string>
     <string name="webcam_pc_camera_hint">İlk seferde %1$s üzerinde izin verin.</string>
-    <string name="webcam_pc_camera_start">PC web kamerasını izle</string>
+    <string name="webcam_pc_camera_start">Bilgisayarın web kamerasını izle</string>
     <string name="webcam_pc_camera_stop">İzlemeyi durdur</string>
     <string name="webcam_camera_back">Arka</string>
     <string name="webcam_camera_front">Ön</string>
-    <string name="webcam_switch_to_front">Ön kameraya geç</string>
-    <string name="webcam_switch_to_back">Arka kameraya geç</string>
-    <string name="webcam_turn_torch_on">Feneri aç</string>
-    <string name="webcam_turn_torch_off">Feneri kapat</string>
+    <string name="webcam_front_camera">Ön kamera</string>
+    <string name="webcam_torch">El feneri</string>
     <string name="webcam_switch_camera">Kamerayı çevir</string>
     <string name="webcam_zoom_label">Yakınlaştırma %1$.1f×</string>
     <string name="webcam_resolution_label">Çözünürlük</string>
@@ -722,7 +762,6 @@
 
     <!-- Timeline -->
     <string name="timeline_title">Timeline</string>
-    <string name="timeline_subtitle">Bilgisayarlarınızla paylaşılan dosyalar, pano öğeleri, bağlantılar, fotoğraflar ve oturumlar.</string>
     <string name="timeline_search">Timeline\'da ara</string>
     <string name="timeline_empty">Timeline\'da henüz bir şey yok.</string>
     <string name="timeline_no_match">“%1$s” ile eşleşen bir şey yok.</string>
@@ -742,6 +781,11 @@
     <string name="timeline_action_load_more">Daha fazla yükle</string>
     <string name="timeline_today">Bugün</string>
     <string name="timeline_yesterday">Dün</string>
+    <string name="timeline_all_devices">Tüm cihazlar</string>
+    <string name="timeline_none_of_kind">Bu türden henüz bir şey yok.</string>
+    <string name="timeline_clear_title">Timeline temizlensin mi?</string>
+    <string name="timeline_clear_text">Bu telefondaki liste temizlenir. Dosyalar yerinde kalır, sohbet mesajları da sohbetlerinde durur.</string>
+    <string name="history_row_options">%1$s seçenekleri</string>
 
     <!-- Data & storage -->
     <string name="data_action_clear">Temizle</string>
@@ -756,15 +800,15 @@
     <string name="data_timeline_title">Timeline</string>
     <string name="data_timeline_subtitle">Dosyalar, pano öğeleri, bağlantılar, fotoğraflar, kayıtlar ve oturumlar · en fazla 5.000 öğe</string>
     <string name="data_messages_title">Mesaj önbelleği</string>
-    <string name="data_messages_subtitle">SMS ve sohbet bildirimleri Android\'den canlı okunur; geçici MMS hazırlık dosyaları en fazla 5 dakika saklanır (bilgisayarlar sohbetleri 90 gün önbellekte tutar)</string>
+    <string name="data_messages_subtitle">Kısa mesajlar ve sohbet uygulamalarının bildirimleri gerektiğinde Android\'den okunur. Yoldaki resimler en fazla 5 dakika saklanır. Bilgisayarınız konuşmaları 90 gün saklar.</string>
     <string name="data_photos_title">Fotoğraf küçük resimleri ve kamera önbelleği</string>
-    <string name="data_photos_subtitle">Fotoğraflar gerektiğinde doğrudan MediaStore\'dan okunur; geçici Continuity Camera çekimleri en fazla 24 saat saklanır</string>
+    <string name="data_photos_subtitle">Fotoğraflar bilgisayarınız istediğinde okunur. Bilgisayarınız için çektiğiniz resimler burada en fazla 24 saat saklanır.</string>
     <string name="data_received_files_title">Alınan dosya geçmişi</string>
-    <string name="data_received_files_subtitle">Aktarım günlüğü Timeline ile birlikte saklanır (İndirilenler\'e kaydedilen dosyalar asla silinmez)</string>
-    <string name="data_clear_everything_hint">Pano geçmişini, Timeline\'ı, aktarım kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
+    <string name="data_received_files_subtitle">Timeline ile aynı süre boyunca saklanan aktarım listesi. İndirilenler\'deki dosyalar hiçbir zaman silinmez.</string>
+    <string name="data_clear_everything_hint">Bu telefondaki pano geçmişini, Timeline\'ı, sohbet mesajlarını, aktarım kayıtlarını ve önbellekleri siler. Eşleştirilmiş cihazlar ve ayarlar korunur.</string>
     <string name="data_clear_everything_button">Her şeyi temizle…</string>
     <string name="data_clear_everything_dialog_title">Tüm yerel veriler temizlensin mi?</string>
-    <string name="data_clear_everything_dialog_body">Bu telefondaki pano geçmişini, Timeline\'ı, alınan dosya kayıtlarını ve önbellekleri siler. Eşleştirilmiş bilgisayarlar ve ayarlar korunur.</string>
+    <string name="data_clear_everything_dialog_body">Bu telefondaki pano geçmişini, Timeline\'ı, sohbet mesajlarınızı, alınan dosya kayıtlarını ve önbellekleri siler. Eşleştirilmiş cihazlar ve ayarlar korunur.</string>
     <string name="data_clear_everything_confirm">Her şeyi temizle</string>
     <string name="data_cleared_everything_toast">Bu telefondaki tüm yerel veriler temizlendi.</string>
 
@@ -775,6 +819,15 @@
     <string name="localsend_card_empty">Bu Wi-Fi ağında henüz LocalSend cihazı bulunamadı.</string>
     <string name="localsend_card_paired_note">Eşleştirilmiş cihazlarınız NectarLink üzerinden gönderir ve burada listelenmez.</string>
     <string name="localsend_nearby_device">Yakındaki cihaz</string>
+    <string name="localsend_unencrypted_title">Şifrelemeden gönderilsin mi?</string>
+    <string name="localsend_unencrypted_text">%1$s, gönderdiklerinizi şifrelemiyor. Bu ağdaki herkes dosyaları okuyabilir. Bunu önlemek için o cihazda LocalSend\'in Şifreleme ayarını açın.</string>
+    <string name="localsend_unencrypted_send">Yine de gönder</string>
+    <string name="timeline_detail_folder">Klasör</string>
+    <string name="timeline_detail_recording">Ses kaydı</string>
+    <string name="timeline_detail_document">Belge</string>
+    <string name="timeline_detail_partly">Yalnızca %1$d/%2$d dosya</string>
+    <string name="error_no_space">Cihazda yeterli boş alan yok.</string>
+    <string name="error_unencrypted">Bu cihaz, gönderdiklerinizi şifrelemiyor. Yine de göndermek için Ana Sayfa\'daki LocalSend kartını kullanın.</string>
     <string name="action_accept">Kabul et</string>
     <string name="action_decline">Reddet</string>
     <string name="action_dismiss">Kapat</string>
@@ -801,6 +854,11 @@
     <string name="continuity_camera_preview_desc">Yakalanan önizleme</string>
     <string name="continuity_camera_corners_desc">Belge kenarlarını ayarlamak için köşeleri sürükleyin</string>
     <string name="continuity_camera_permission_denied">Telefonda kamera izni reddedildi</string>
+    <string name="continuity_camera_not_sent">Resim gönderilmedi</string>
+    <string name="continuity_camera_kept">%1$s resmi almadı. Resim bu telefonda, Pictures/Nectarlink klasöründe kayıtlı.</string>
+    <string name="continuity_camera_lost">%1$s resmi almadı ve resim bu telefona kaydedilemedi.</string>
+    <string name="camera_unavailable">Kamera kullanılamıyor. Başka bir uygulama kullanıyor olabilir.</string>
+    <string name="camera_busy_webcam">Kamera şu anda web kamerası olarak yayın yapıyor. Burada kullanmak için web kamerasını durdurun.</string>
     <string name="continuity_camera_cancelled">Telefonda iptal edildi</string>
 
     <!-- Task notifications -->
@@ -826,8 +884,8 @@
     <string name="settings_seed_ocean">Okyanus</string>
     <string name="settings_seed_sage">Adaçayı</string>
     <string name="settings_seed_black">Siyah</string>
-    <string name="settings_home_card_color">Ana ekran kartı rengi</string>
-    <string name="settings_show_now_playing">Ana ekranda “Şimdi çalıyor” kartını göster</string>
+    <string name="settings_home_card_color">Ana Sayfa kartı rengi</string>
+    <string name="settings_show_now_playing">Ana Sayfa\'da “Şimdi çalıyor” kartını göster</string>
     <string name="settings_home_card_color_default">Temayı izle</string>
     <string name="settings_home_card_color_custom">Özel renk</string>
     <string name="settings_home_card_color_hex">Onaltılık renk</string>
@@ -878,13 +936,9 @@
     <string name="webcam_res_1080p">1080p</string>
     <string name="webcam_res_4k">4K</string>
     <string name="webcam_zoom_preset">%1$d×</string>
+    <string name="transfer_requested_nearby_size">Yakındaki %1$s adlı biri dosya göndermek istiyor · %2$s. Eşleştirilmiş bir cihaz değil.</string>
 
     <!-- Formatted status & metadata phrases -->
-    <string name="transfer_requested_from_size">%1$s dosya göndermek istiyor · %2$s</string>
-    <string name="transfer_sending_progress">%1$s cihazına gönderiliyor · %2$s / %3$s</string>
-    <string name="transfer_receiving_progress">%1$s cihazından alınıyor · %2$s / %3$s</string>
-    <string name="clipboard_history_meta">%1$s · %2$s</string>
-    <string name="clipboard_history_meta_pinned">%1$s · %2$s · Sabitlendi</string>
     <string name="recorder_marker_chip">%1$s · %2$s</string>
 
     <!-- Rich Handoff -->
@@ -906,6 +960,11 @@
     <string name="widget_actions_description">Panoyu veya dosyaları gönder, bilgisayarı çaldır ya da kilitle, uyut veya kapat.</string>
     <string name="widget_from_pc_title">Bilgisayarından</string>
     <string name="widget_from_pc_description">Bilgisayarının gönderdiği son pano ve dosya, kopyalamak ya da açmak için.</string>
+    <string name="widget_sample_pc">Masadaki bilgisayar</string>
+    <string name="widget_sample_state">Ağınızda · %82</string>
+    <string name="widget_sample_song">Şarkı adı</string>
+    <string name="widget_sample_artist">Sanatçı</string>
+    <string name="widget_sample_clip">Altıda istasyonda görüşürüz</string>
     <string name="widget_from_pc_empty">Bilgisayarının gönderdiği pano ve dosyalar burada görünür.</string>
     <string name="widget_media_on_pc">%1$s üzerinde</string>
     <string name="widget_media_nothing">Hiçbir şey çalmıyor</string>
@@ -914,13 +973,11 @@
     <string name="widget_battery_charging">Pil %%%1$d · şarj oluyor</string>
     <string name="widget_link_lan">Ağında</string>
     <string name="widget_seen">Son görülme %1$s</string>
-    <string name="widget_pc_send_clipboard">Panoyu gönder</string>
+    <string name="widget_pc_send_clipboard">Pano</string>
     <string name="widget_power">Güç</string>
     <string name="widget_power_lock">Kilitle</string>
-    <string name="widget_power_suspend">Askıya al</string>
-    <string name="widget_power_off">Kapat</string>
-    <string name="widget_power_off_title">%1$s kapatılsın mı?</string>
     <string name="widget_choose_pc">Bir bilgisayar seç</string>
+    <string name="widget_app_off">NectarLink kapalı. Açmak için uygulamayı başlatın.</string>
     <string name="widget_power_offline">Güç seçenekleri %1$s bağlıyken görünür.</string>
     <string name="widget_pc_no_pc">Eşleştirilmiş bilgisayar yok</string>
     <string name="widget_pc_tap_to_pair">NectarLink\'i açıp bir bilgisayar eşleştirmek için dokunun</string>
@@ -939,7 +996,7 @@
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Bilgisayar yakındayken uyandır (Companion Device)</string>
     <string name="companion_wake_on">İlişkilendirildi · bilgisayarınız yakındayken Android NectarLink\'i uyandırır</string>
-    <string name="companion_wake_off">BLE işareti menzile girdiğinde Android\'in NectarLink\'i uyandırması için bilgisayarınızı ilişkilendirin</string>
+    <string name="companion_wake_off">Bilgisayarınız yakındayken Android\'in NectarLink\'i uyandırmasına izin verin.</string>
     <string name="companion_wake_associate">İlişkilendir</string>
 
     <!-- Flick to Send sheet -->
@@ -947,7 +1004,6 @@
     <!-- PC notifications & Browse PC files -->
     <string name="channel_pc_notifications">Bilgisayar bildirimleri</string>
     <string name="channel_peer_notifications">Diğer telefonunuzdan veya tabletinizden bildirimler</string>
-    <string name="action_browse_pc_files">Bilgisayar dosyalarına göz at</string>
     <string name="pc_files_title">%1$s üzerindeki dosyalar</string>
     <string name="pc_files_root">Ana klasör</string>
     <string name="pc_files_up">Yukarı</string>
@@ -955,7 +1011,7 @@
     <string name="pc_files_loading">Dosyalar yükleniyor…</string>
     <string name="pc_files_downloading">İndiriliyor: %1$s…</string>
     <string name="pc_files_failed">%1$s indirilemedi</string>
-    <string name="pc_files_not_shared">%1$s üzerindeki NectarLink Ayarları\'nda “Bilgisayarınız cebinizde” seçeneğini açın.</string>
+    <string name="pc_files_not_shared">%1$s üzerinde NectarLink’te Ayarlar › Dosyalar bölümünü açın. “Bilgisayarınız cebinizde” seçeneğini, ardından bu telefon için “Bu bilgisayarın klasörlerini gör” seçeneğini açın.</string>
     <string name="pc_files_offline">%1$s bağlı değil.</string>
     <string name="pc_files_update">Dosyalarına göz atmak için %1$s üzerindeki NectarLink\'i güncelleyin.</string>
     <string name="pc_files_not_found">Bu klasör artık %1$s üzerinde değil.</string>
@@ -976,9 +1032,10 @@
     <string name="remote_input_requested_text">Bilgisayarınızın fare ve klavyesini bu telefonda kullanmak için Erişilebilirlik bölümünde “NectarLink: bilgisayarınızdan kontrol” seçeneğini açın.</string>
     <string name="permissions_setup_title">İzinler ve kurulum (%1$d kaldı)</string>
     <string name="permissions_setup_subtitle">Bildirimler, aramalar, mesajlar, fotoğraflar ve arka plan erişimi</string>
+    <string name="permissions_setup_optional_title">İsteğe bağlı izinler</string>
+    <string name="permissions_setup_optional">İsteğe bağlı</string>
     <string name="permissions_setup_hide">Kurulum kartını gizle</string>
     <string name="permissions_setup_hidden_snackbar">Kurulum kartı gizlendi. Her izni yine Ayarlar\'dan verebilirsiniz.</string>
-    <string name="clipboard_preview_hidden">••••••••••••</string>
     <string name="clipboard_preview_reveal">Göster</string>
     <string name="clipboard_preview_hide">Gizle</string>
 
@@ -992,20 +1049,20 @@
     <string name="send_queue_sending">Gönderiliyor…</string>
     <string name="send_queue_failed_reason">Başarısız · %1$s</string>
     <string name="send_queue_expired_reason">Süresi doldu · %1$s</string>
-    <string name="queue_label_refused">Alıcı cihaz reddetti</string>
+    <string name="queue_label_refused">Diğer cihaz reddetti</string>
     <string name="queue_label_unreachable">Cihaza ulaşılamıyor</string>
-    <string name="queue_label_space">Alıcı cihazda yeterli depolama alanı yok</string>
+    <string name="queue_label_space">Diğer cihazda yeterli alan yok</string>
     <string name="queue_label_interrupted">Kapatma nedeniyle kesildi</string>
-    <string name="queue_label_integrity">BLAKE3 bütünlük denetimi başarısız oldu</string>
+    <string name="queue_label_integrity">Dosya hasarlı geldi. Yeniden gönderin.</string>
     <string name="queue_label_disabled">Bu cihaz için dosya paylaşımı devre dışı</string>
-    <string name="queue_label_read_files">Kaynak dosyalar okunamıyor</string>
+    <string name="queue_label_read_files">Dosyalar okunamadı</string>
     <string name="queue_label_send">Gönderilemedi</string>
     <string name="queue_label_camera_expiry">kamera isteklerinin süresi 2 dakika sonra dolar</string>
     <string name="queue_label_day_expiry">24 saatten fazla beklendi</string>
     <string name="queue_label_week_expiry">7 günden fazla beklendi</string>
     <string name="queue_label_deleted">Dosya gönderilmeden önce silindi: %1$s</string>
     <string name="queue_label_modified">Dosya gönderilmeden önce değiştirildi: %1$s</string>
-    <string name="queue_label_read">Kaynak dosya okunamıyor: %1$s</string>
+    <string name="queue_label_read">Dosya okunamadı: %1$s</string>
     <string name="queue_label_photo">Telefonla fotoğraf çek</string>
     <string name="queue_label_scan">Telefonla belge tara</string>
     <string name="queue_label_image">Kopyalanan görüntü</string>
@@ -1014,15 +1071,18 @@
     <string name="send_queue_dismiss">Kapat</string>
     <string name="send_queue_offline_toast">%1$s çevrimdışı. Geri geldiğinde gönderilecek.</string>
     <string name="send_queue_undo">Geri al</string>
-    <string name="send_queue_full_title">Gönderim kuyruğuna eklenemedi</string>
-    <string name="send_queue_full_bytes">%1$s seçildi, bu da gönderim kuyruğundaki kopyalanan dosyalar için %2$s sınırını aşıyor. Daha küçük gruplar halinde gönderin.</string>
-    <string name="send_queue_full_bytes_with_used">%1$s seçildi, ancak gönderim kuyruğunda kopyalanan dosyalar için en fazla %2$s bekleyebilir (%3$s zaten bekliyor). Bekleyen öğelerin bitmesini bekleyin veya temizleyip tekrar deneyin.</string>
-    <string name="send_queue_full_items">Gönderim kuyruğunda zaten %1$d öğe bekliyor (sınır %2$d). Daha fazla göndermeden önce bitmelerini bekleyin veya temizleyin.</string>
-    <string name="send_queue_full_clipboard_image">Bu pano görüntüsü %1$s boyutunda ve %2$s çevrimdışı kuyruk sınırını aşıyor.</string>
-    <string name="send_queue_dropped_unpair">%2$s için sıradaki %1$d öğe bırakıldı (cihaz eşleştirmesi kaldırıldı).</string>
+    <string name="send_queue_full_title">Gönderilmeyi bekleyenler listesine eklenemedi</string>
+    <string name="send_queue_full_bytes">%1$s seçtiniz ancak gönderilmeyi bekleyen kopyalanmış dosyalar en fazla %2$s yer kaplayabilir. Daha küçük gruplar hâlinde gönderin.</string>
+    <string name="send_queue_full_bytes_with_used">%1$s seçtiniz ancak yalnızca %2$s kopyalanmış dosya gönderilmeyi bekleyebilir ve %3$s zaten bekliyor. Bekleyin veya bunları iptal edip yeniden deneyin.</string>
+    <string name="send_queue_full_items">%1$d öğe zaten gönderilmeyi bekliyor; en fazla %2$d olabilir. Daha fazla göndermeden önce bekleyin veya bazılarını iptal edin.</string>
+    <string name="send_queue_full_clipboard_image">Bu görüntünün boyutu %1$s. Çevrimdışı bir cihaz için en fazla %2$s boyutundaki görüntüler bekleyebilir.</string>
+    <plurals name="send_queue_dropped_unpair">
+        <item quantity="one">%2$s cihazının eşleştirmesi kaldırıldı. Onu bekleyen %1$d öğe kaldırıldı.</item>
+        <item quantity="other">%2$s cihazının eşleştirmesi kaldırıldı. Onu bekleyen %1$d öğe kaldırıldı.</item>
+    </plurals>
+    <string name="walkthrough_step_named">Adım %1$d / %2$d, %3$s</string>
 
     <!-- Setup Walkthrough -->
-    <string name="walkthrough_step_progress">Adım %1$d / %2$d</string>
     <string name="walkthrough_stage_desc">Petek kurulum aşaması, adım %1$d / %2$d</string>
     <string name="walkthrough_action_skip">Kurulumu atla</string>
     <string name="walkthrough_action_back">Geri</string>
@@ -1035,15 +1095,15 @@
     <string name="walkthrough_welcome_title">Telefonunuzu ve bilgisayarınızı bağlayın</string>
     <string name="walkthrough_welcome_subtitle">Bildirimler, aramalar, mesajlar, dosyalar, pano, kamera ve ekran; bilgisayarınızla paylaşılır.</string>
     <string name="walkthrough_welcome_card_heading">Tasarımı gereği gizli</string>
-    <string name="walkthrough_welcome_tls_title">Uçtan uca şifreli (TLS 1.3)</string>
-    <string name="walkthrough_welcome_tls_body">Her bağlantı karşılıklı doğrulanmış cihaz sertifikaları kullanır.</string>
-    <string name="walkthrough_welcome_lan_title">Wi-Fi, Ethernet veya USB üzerinden doğrudan</string>
-    <string name="walkthrough_welcome_lan_body">Trafik ağınızda kalır. Aktarma sunucusu yalnızca Mobil veri üzerinden bağlan açıkken kullanılır.</string>
-    <string name="walkthrough_welcome_local_title">Hesap veya bulut depolama yok</string>
-    <string name="walkthrough_welcome_local_body">Cihaz anahtarları Windows DPAPI ve Android Keystore ile korunur.</string>
+    <string name="walkthrough_welcome_tls_title">Yalnızca cihazlarınız okuyabilir</string>
+    <string name="walkthrough_welcome_tls_body">Telefonunuz ile bilgisayarınız arasındaki her şey bir uçtan diğerine şifrelenir.</string>
+    <string name="walkthrough_welcome_lan_title">Varsayılan olarak ağınızda kalır</string>
+    <string name="walkthrough_welcome_lan_body">Wi-Fi, Ethernet veya USB üzerinden. Aktarma sunucusu yalnızca Mobil veri üzerinden bağlan seçeneğini açtığınızda kullanılır.</string>
+    <string name="walkthrough_welcome_local_title">Hesap yok</string>
+    <string name="walkthrough_welcome_local_body">Kaydolmanız gerekmez ve bulutta hiçbir şey saklanmaz.</string>
 
     <string name="walkthrough_permissions_title">İzinler</string>
-    <string name="walkthrough_permissions_subtitle">Yalnızca kullandıklarınıza izin verin. Herhangi bir izni daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
+    <string name="walkthrough_permissions_subtitle">Yalnızca kullandıklarınıza izin verin. Her izni daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
     <string name="walkthrough_permissions_granted_badge">%1$d / %2$d izin verildi</string>
     <string name="walkthrough_perm_counter">İzin %1$d / %2$d</string>
     <string name="walkthrough_perm_counter_optional">İzin %1$d / %2$d · İsteğe bağlı</string>
@@ -1061,7 +1121,7 @@
     <string name="walkthrough_restricted_body">Android, uygulama mağazası yerine bir dosyadan kurulan uygulamalar için bazı izinleri kısıtlar. Bu izni vermek için:</string>
     <string name="walkthrough_restricted_step1">Uygulama bilgilerini aç\'a dokunun.</string>
     <string name="walkthrough_restricted_step2">Sağ üstteki ⋮ simgesine, ardından Kısıtlanmış ayarlara izin ver\'e dokunun ve onaylayın.</string>
-    <string name="walkthrough_restricted_step3">Buraya geri dönüp yeniden İzin ver\'e dokunun.</string>
+    <string name="walkthrough_restricted_step3">Buraya dönüp yeniden İzin ver seçeneğine dokunun.</string>
     <string name="walkthrough_restricted_note">Menü bu seçeneği yalnızca izni bir kez vermeyi denedikten sonra gösterir. Bazı telefonlarda farklı adlandırılmış olabilir.</string>
     <string name="walkthrough_restricted_open">Uygulama bilgilerini aç</string>
 
@@ -1070,18 +1130,18 @@
     <string name="walkthrough_perm_battery_requires">Telefon kilitliyken bilgisayarınızla bağlantıyı etkin tutar.</string>
 
     <string name="walkthrough_perm_calls_title">Aramalar</string>
-    <string name="walkthrough_perm_calls_does">Gelen aramaları bilgisayarınızda görün; masaüstünüzden yanıtlayın, reddedin veya arama yapın.</string>
+    <string name="walkthrough_perm_calls_does">Gelen aramaları bilgisayarınızda görün, yanıtlayın veya reddedin ve oradan arama yapın.</string>
     <string name="walkthrough_perm_calls_requires">Android, Telefon ve Arama kayıtları izinleri gerektirir.</string>
 
     <string name="walkthrough_perm_sms_title">Mesajlar</string>
-    <string name="walkthrough_perm_sms_does">SMS ve MMS mesajlarını bilgisayarınızdan okuyun ve gönderin.</string>
+    <string name="walkthrough_perm_sms_does">Bilgisayarınızdan kısa mesajları ve resimli mesajları okuyup gönderin.</string>
     <string name="walkthrough_perm_sms_requires">Android, SMS izni gerektirir. Kişi adları için ayrıca izin verdiğiniz Kişiler gerekir.</string>
     <string name="walkthrough_perm_photos_title">Fotoğraflar</string>
     <string name="walkthrough_perm_photos_does">Son telefon fotoğraflarına bilgisayarınızdan göz atın ve orijinallerini kaydedin.</string>
     <string name="walkthrough_perm_photos_requires">Android, Fotoğraflar ve videolar erişimi gerektirir.</string>
 
-    <string name="walkthrough_perm_storage_title">Dosya Gezgini\'nde depolama</string>
-    <string name="walkthrough_perm_storage_does">Telefon klasörlerinize bilgisayarınızdan Dosya Gezgini\'nde göz atın.</string>
+    <string name="walkthrough_perm_storage_title">Bilgisayarda telefon depolama alanı</string>
+    <string name="walkthrough_perm_storage_does">Telefonunuzun klasörlerine bilgisayarınızdan göz atın.</string>
     <string name="walkthrough_perm_storage_requires">Android, Tüm dosyalara erişim veya seçili klasörler gerektirir.</string>
 
     <string name="walkthrough_perm_access_title">Assist</string>
@@ -1143,12 +1203,10 @@
     <string name="walkthrough_done_try_2">2. Android Paylaş menüsünden herhangi bir dosya veya bağlantıyı NectarLink\'e paylaşın.</string>
 
     <!-- Features Guide Chrome -->
-    <string name="guide_back">Geri</string>
     <string name="guide_open_walkthrough">Kurulum rehberi</string>
     <string name="guide_title">Özellik rehberi</string>
     <string name="guide_subtitle">Bu telefondaki özelliklerin hazır olup olmadığını kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="guide_search_placeholder">Özellik veya izin ara</string>
-    <string name="guide_search_desc">Özellik ara</string>
     <string name="guide_connect_pc_banner">Hangi özelliklerin hazır olduğunu görmek için bilgisayarınızı bağlayın</string>
     <string name="guide_empty_title">Eşleşen özellik yok</string>
     <string name="guide_empty_body">Başka bir anahtar kelime deneyin veya Tümü\'nü seçin.</string>
@@ -1171,9 +1229,9 @@
     <string name="guide_area_notifications_calls">Bildirimler ve Aramalar</string>
     <string name="guide_area_messages">Mesajlar</string>
     <string name="guide_area_clipboard_files">Pano ve Dosyalar</string>
-    <string name="guide_area_mirroring_camera">Yansıtma ve Kamera</string>
+    <string name="guide_area_mirroring_camera">Ekran yansıtma ve kamera</string>
     <string name="guide_area_input_control">Giriş ve Kontrol</string>
-    <string name="guide_area_power_network">Güç ve Ağ</string>
+    <string name="guide_area_power_network">Güç ve ağ</string>
 
     <string name="guide_badge_available">Hazır</string>
     <string name="guide_badge_needs_permission">Gerekli: %1$s</string>
@@ -1193,7 +1251,7 @@
 
     <string name="guide_fix_grant">İzin ver</string>
     <string name="guide_fix_allow">İzin ver</string>
-    <string name="guide_fix_enable">Etkinleştir</string>
+    <string name="guide_fix_enable">Aç</string>
     <string name="guide_fix_pair">Eşleştir</string>
 
     <!-- Features Guide Entries -->
@@ -1202,61 +1260,61 @@
     <string name="guide_notif_summary">Telefon bildirimlerini bilgisayarınızda görün, kapatın veya doğrudan yanıtlayın.</string>
     <string name="guide_notif_where">Ayarlar › Bildirimler</string>
     <string name="guide_notif_needs">Bildirim erişimi, bilgisayar için Bildirimler anahtarı açık</string>
-    <string name="guide_notif_need_1">NectarLink için Android Bildirim erişimi etkin.</string>
-    <string name="guide_notif_need_2">Android 13 ve üzerinde, uygulama dosyadan kurulduysa Uygulama bilgileri\'nde Kısıtlanmış ayarlara izin ver etkin.</string>
+    <string name="guide_notif_need_1">NectarLink için bildirim erişimine izin verilmiş olmalı.</string>
+    <string name="guide_notif_need_2">Uygulamayı bir dosyadan yüklediyseniz Android 13+ sürümünde Uygulama bilgileri bölümünde Kısıtlanmış ayarlara izin ver.</string>
     <string name="guide_notif_need_3">Bilgisayar eşleştirilmiş ve çevrimiçi.</string>
     <string name="guide_notif_phone_1">Ayarlar › Bildirimler\'i açın ve İzin ver\'e dokunun.</string>
-    <string name="guide_notif_phone_2">Android Bildirim erişimi bölümünde NectarLink\'i açın.</string>
+    <string name="guide_notif_phone_2">Android\'in bildirim erişimi ayarında NectarLink\'i açın.</string>
     <string name="guide_notif_pc_1">Telefon bildirimlerini bilgisayarın bildirim merkezinde veya NectarLink penceresinde görüntüleyin.</string>
     <string name="guide_notif_pc_2">Kartta bir yanıt yazıp Gönder\'e basın veya her iki cihazda da temizlemek için kapatın.</string>
-    <string name="guide_notif_opt_1">İzin ver / Yönet: Android Bildirim erişimi ayarlarını açar.</string>
-    <string name="guide_notif_opt_2">Bilgisayar başına Bildirimler anahtarı: Eşleştirilmiş bir bilgisayarın bildirim alıp almayacağını belirler.</string>
-    <string name="guide_notif_privacy">Bildirimler TLS 1.3 üzerinden aktarılır ve bu telefonda yalnızca bellekte tutulur.</string>
-    <string name="guide_notif_limits">Devam eden sistem bildirimleri uzaktan kapatılamaz.</string>
+    <string name="guide_notif_opt_1">İzin ver / Yönet: Android\'in bildirim erişimi ayarlarını açar.</string>
+    <string name="guide_notif_opt_2">Her bilgisayar için Bildirimler anahtarı: O bilgisayarın bu telefonun bildirimlerini alıp almayacağını belirler.</string>
+    <string name="guide_notif_privacy">Bildirimler bilgisayarlarınıza şifreli gider ve bu telefonda ikinci kez saklanmaz.</string>
+    <string name="guide_notif_limits">Android\'in sabit tuttuğu bildirimler bilgisayardan kapatılamaz.</string>
 
     <!-- 2. Calls -->
     <string name="guide_calls_title">Aramalar</string>
-    <string name="guide_calls_summary">Gelen aramaları bilgisayarınızda görün, yanıtlayın veya reddedin ve masaüstünüzden numara arayın.</string>
+    <string name="guide_calls_summary">Gelen aramaları bilgisayarınızda görün, yanıtlayın veya reddedin ve oradan arama yapın.</string>
     <string name="guide_calls_where">Ayarlar › Aramalar ve mesajlar</string>
     <string name="guide_calls_needs">Telefon ve Arama kayıtları izinleri</string>
-    <string name="guide_calls_need_1">Android\'de Telefon ve Arama kayıtları izinleri verilmiş.</string>
-    <string name="guide_calls_need_2">Arayan adları ve fotoğrafları için Kişiler izni verilmiş.</string>
+    <string name="guide_calls_need_1">Android\'de Telefon ve Arama kaydı izinleri verilmiş olmalı.</string>
+    <string name="guide_calls_need_2">Arayanların adları ve fotoğrafları için kişi izni.</string>
     <string name="guide_calls_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın ve İzin ver\'e dokunun.</string>
     <string name="guide_calls_phone_2">Sessize al, Hoparlör ve Kapat kontrolleri için etkin arama bildirimini kullanın.</string>
-    <string name="guide_calls_pc_1">Bilgisayarınızdaki gelen arama bildiriminden aramayı yanıtlayın, reddedin veya SMS ile yanıt verin.</string>
+    <string name="guide_calls_pc_1">Bir aramayı açılır bildiriminden, bilgisayardaki Ana Sayfa\'dan veya Aramalar\'dan yanıtlayın, sessize alın ya da reddedin.</string>
     <string name="guide_calls_pc_2">Arama geçmişine göz atmak veya numara aramak için bilgisayarınızda Aramalar\'ı açın.</string>
-    <string name="guide_calls_opt_1">Yanıtla / Reddet: Telefonunuzdaki gelen aramayı kabul eder veya reddeder.</string>
-    <string name="guide_calls_opt_2">Sessize al / Hoparlör: Arama sırasında telefon mikrofonunu sessize alır veya hoparlörü açıp kapatır.</string>
+    <string name="guide_calls_opt_1">Yanıtla / Reddet: Telefona gelen aramayı yanıtlar veya reddeder.</string>
+    <string name="guide_calls_opt_2">Sessize al / Hoparlör: Arama sırasında telefonun mikrofonunu veya hoparlörünü açar ya da kapatır.</string>
     <string name="guide_calls_privacy">Arama geçmişi bilgisayarınız bağlandığında Android\'den okunur ve eşleştirilmiş cihazlarınızın dışına asla çıkmaz.</string>
-    <string name="guide_calls_limits">Arama sesi telefonunuzda veya kulaklığınızda kalır. Android 12 ve üzerinde bilgisayardan arama içi sessize alma ve bekletme için Elevated gerekir.</string>
+    <string name="guide_calls_limits">Bilgisayardan mikrofonu kapatmak ve aramayı beklemeye almak için Android 12+ üzerinde Elevated gerekir. İzin veren telefonlarda, Android 13+ ile Elevated arama sesini bilgisayara da taşıyabilir.</string>
 
     <!-- 3. Now playing -->
     <string name="guide_media_title">Şimdi çalıyor</string>
     <string name="guide_media_summary">Telefon ve bilgisayardaki medya oynatmayı kontrol edin, bilgisayarın ses düzeyini ayarlayın veya bilgisayar sesini telefon hoparlörünüze aktarın.</string>
-    <string name="guide_media_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Bilgisayar sesi</string>
+    <string name="guide_media_where">Ana Sayfa › Ses</string>
     <string name="guide_media_needs">Telefon medyası için Bildirim erişimi, bilgisayar sesi için çevrimiçi eşleştirilmiş bilgisayar</string>
-    <string name="guide_media_need_1">Etkin medya oturumlarını okumak için Android\'de Bildirim erişimi.</string>
+    <string name="guide_media_need_1">Bu telefonda ne çaldığını görmek için bildirim erişimi.</string>
     <string name="guide_media_need_2">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_media_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Bilgisayar sesi bölümünü genişletin.</string>
+    <string name="guide_media_phone_1">Ana Sayfa\'da, bilgisayarınızın sesini burada çalmak veya sesini ayarlamak için Ses kartını kullanın.</string>
     <string name="guide_media_phone_2">Bilgisayar ses düzeyi kaydırıcısını ayarlayın veya Telefonu hoparlör olarak kullan\'ı açın.</string>
     <string name="guide_media_pc_1">Telefondaki oynatmayı bilgisayarınızdan Oynat, Duraklat, Sonraki ve Önceki ile kontrol edin.</string>
-    <string name="guide_media_opt_1">Telefonu hoparlör olarak kullan: Bilgisayarınızdaki sesi düşük gecikmeyle telefonunuza aktarır.</string>
-    <string name="guide_media_opt_2">Ses düzeyi ve Sessize al: Bilgisayarınızdaki varsayılan oynatma cihazını kontrol eder.</string>
-    <string name="guide_media_privacy">Medya bilgileri ve kapak görselleri, TLS 1.3 üzerinden yerel medya oturumundan gelir.</string>
-    <string name="guide_media_limits">Canlı bilgisayar sesi aktarımı için kararlı bir Wi-Fi veya USB bağlantısı gerekir.</string>
+    <string name="guide_media_opt_1">Telefonu hoparlör olarak kullan: Bilgisayarın sesini bu telefonda çalar.</string>
+    <string name="guide_media_opt_2">Ses düzeyi ve Sesi kapat: Bilgisayarın geçerli ses çıkışının düzeyini değiştirir.</string>
+    <string name="guide_media_privacy">Başlıklar ve kapak resimleri cihazlarınızdaki oynatıcılardan gelir ve aralarında şifreli aktarılır.</string>
+    <string name="guide_media_limits">Bilgisayar sesini burada çalmak için kararlı bir Wi-Fi veya USB bağlantısı gerekir.</string>
 
     <!-- 4. Messages -->
     <string name="guide_sms_title">Mesajlar</string>
-    <string name="guide_sms_summary">Konuşmaları okuyun, MMS eklerini görüntüleyin ve bilgisayarınızdan mesaj gönderin.</string>
+    <string name="guide_sms_summary">Bilgisayarınızdan konuşmaları okuyun, resimli mesajları görün ve kısa mesaj gönderin.</string>
     <string name="guide_sms_where">Ayarlar › Aramalar ve mesajlar</string>
     <string name="guide_sms_needs">SMS izni</string>
-    <string name="guide_sms_need_1">Android\'de SMS izni verilmiş.</string>
-    <string name="guide_sms_need_2">Kişi adları ve profil resimleri için Kişiler izni verilmiş.</string>
+    <string name="guide_sms_need_1">Android\'de SMS izni verilmiş olmalı.</string>
+    <string name="guide_sms_need_2">Adlar ve fotoğraflar için kişi izni.</string>
     <string name="guide_sms_phone_1">Ayarlar › Aramalar ve mesajlar\'ı açın; Bilgisayarınızdan mesajlaşın ve Kişiler için izin verin.</string>
-    <string name="guide_sms_pc_1">Konuşmaları okumak veya SMS ve MMS yanıtları göndermek için bilgisayarınızda Mesajlar\'ı açın.</string>
+    <string name="guide_sms_pc_1">Konuşmaları okumak ve metin veya resimle yanıtlamak için bilgisayarda Mesajlar\'ı açın.</string>
     <string name="guide_sms_opt_1">İzin ver / Yönet: SMS ve Kişiler için Android izin ayarlarını açar.</string>
-    <string name="guide_sms_opt_2">Mesaj önbelleği: Hazırlanan MMS dosyalarını Ayarlar › Depolama ve gizlilik bölümünden temizleyin.</string>
-    <string name="guide_sms_privacy">Mesajlar gerektiğinde Android telefon hizmetinden okunur.</string>
+    <string name="guide_sms_opt_2">Mesaj önbelleği: Ayarlar › Depolama ve gizlilik bölümünde geçici resimli mesaj dosyalarını temizler.</string>
+    <string name="guide_sms_privacy">Mesajlar, bilgisayar istediğinde Android\'den okunur.</string>
     <string name="guide_sms_limits">Gönderim, telefonunuzun SIM kartını ve operatör tarifenizi kullanır.</string>
 
     <!-- 5. Clipboard -->
@@ -1286,36 +1344,36 @@
     <string name="guide_tile_need_1">En az bir eşleştirilmiş bilgisayar.</string>
     <string name="guide_tile_phone_1">Panoyu gönder kutucuğunu Hızlı Ayarlar\'a bir kez ekleyin, ardından kopyaladıktan sonra ona dokunun.</string>
     <string name="guide_tile_pc_1">Bilgisayarınızda Ctrl+V ile yapıştırın.</string>
-    <string name="guide_tile_opt_1">Panoyu gönder kutucuğu: Dokunduğunuzda geçerli telefon panosunu bir kez okur ve gönderir ya da sıraya alır.</string>
-    <string name="guide_tile_privacy">Panoyu yalnızca dokunulduğunda okur. Çevrimdışıyken öğeler en fazla 24 saat sırada bekler.</string>
-    <string name="guide_tile_limits">Elevated ile arka plan pano eşitlemesi etkin değilken kullanılır.</string>
+    <string name="guide_tile_opt_1">Panoyu gönder kutucuğu: Dokunduğunuzda panonuzu bir kez okur ve gönderir ya da bilgisayar dönene kadar saklar.</string>
+    <string name="guide_tile_privacy">Panonuzu yalnızca dokunduğunuzda okur. Bilgisayar çevrimdışıysa öğe 24 saate kadar bekler.</string>
+    <string name="guide_tile_limits">Elevated kopyaladıklarınızı kendiliğinden gönderirken buna gerek yoktur.</string>
 
     <!-- 7. Send files -->
     <string name="guide_files_title">Dosya gönder</string>
-    <string name="guide_files_summary">Dosya veya klasörleri telefon ile bilgisayar arasında Wi-Fi, Ethernet veya USB üzerinden, duraklatma ve sürdürme desteğiyle aktarın.</string>
-    <string name="guide_files_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Dosya gönder / Klasör gönder</string>
+    <string name="guide_files_summary">Telefonunuz ve bilgisayarınız arasında Wi-Fi, Ethernet veya USB üzerinden dosya ya da klasör gönderin. Duraklatıp sürdürebilirsiniz.</string>
+    <string name="guide_files_where">Ana Sayfa › Bilgisayarınızın kartı › Dosya gönder ve Ana Sayfa › Dosyalar ve sohbet</string>
     <string name="guide_files_needs">Eşleştirilmiş bilgisayar</string>
-    <string name="guide_files_need_1">Eşleştirilmiş bilgisayar (çevrimdışıyken dosyalar Gönderim kuyruğunda en fazla 7 gün bekler).</string>
-    <string name="guide_files_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Dosya gönder veya Klasör gönder\'e dokunun.</string>
-    <string name="guide_files_phone_2">Ana Sayfa\'daki Aktarımlar kartından etkin aktarımları duraklatın, sürdürün veya iptal edin.</string>
-    <string name="guide_files_pc_1">Dosyaları bilgisayarınızdaki NectarLink penceresine veya ekranın üst kenarındaki Island\'a sürükleyin.</string>
-    <string name="guide_files_opt_1">Dosya gönder / Klasör gönder: Tek tek dosyaları veya klasör ağaçlarının tamamını aktarır.</string>
-    <string name="guide_files_opt_2">Duraklat / Sürdür: Yarıda kalan aktarımları, tamamlanmış baytları yeniden göndermeden sürdürür.</string>
-    <string name="guide_files_privacy">Dosyalar QUIC TLS 1.3 üzerinden BLAKE3 bütünlük doğrulamasıyla Download/Nectarlink klasörüne aktarılır.</string>
+    <string name="guide_files_need_1">Eşleştirilmiş bir bilgisayar. Çevrimdışıysa dosyalar 7 güne kadar bekler.</string>
+    <string name="guide_files_phone_1">Ana Sayfa\'da bilgisayarınızın kartındaki Dosya gönder seçeneğine veya Dosyalar ve sohbet altındaki Klasör gönder seçeneğine dokunun.</string>
+    <string name="guide_files_phone_2">Aktarımları Ana Sayfa\'daki Aktarımlar kartından duraklatın, sürdürün veya iptal edin.</string>
+    <string name="guide_files_pc_1">Dosyaları bilgisayardaki NectarLink penceresine veya Shelf\'ine sürükleyin.</string>
+    <string name="guide_files_opt_1">Dosya gönder / Klasör gönder: Seçtiğiniz dosyaları veya bir klasörü içindeki her şeyle birlikte gönderir.</string>
+    <string name="guide_files_opt_2">Duraklat / Sürdür: Hiçbir şeyi iki kez göndermeden kaldığı yerden devam eder.</string>
+    <string name="guide_files_privacy">Dosyalar bilgisayara şifreli gider ve her biri ulaştığında denetlenir. Alınan dosyalar Download/Nectarlink içindedir.</string>
     <string name="guide_files_limits">Tek seferde en fazla 5.000 dosya.</string>
 
     <!-- 8. Send queue -->
-    <string name="guide_queue_title">Gönderim kuyruğu</string>
-    <string name="guide_queue_summary">Bilgisayarınız çevrimdışıyken dosyaları, bağlantıları, pano öğelerini ve kayıtları sıraya alın; yeniden bağlandığında teslim edilsin.</string>
-    <string name="guide_queue_where">Ana Sayfa › Gönderilmeyi bekliyor kartı</string>
+    <string name="guide_queue_title">Gönderilmeyi bekleyenler</string>
+    <string name="guide_queue_summary">Dosyalar, bağlantılar, pano öğeleri ve kayıtlar bilgisayar çevrimdışıyken bekler ve yeniden bağlandığında gönderilir.</string>
+    <string name="guide_queue_where">Ana Sayfa › Gönderilmeyi bekleyenler</string>
     <string name="guide_queue_needs">Eşleştirilmiş bilgisayar</string>
     <string name="guide_queue_need_1">En az bir eşleştirilmiş bilgisayar.</string>
     <string name="guide_queue_phone_1">Çevrimdışı bir bilgisayara dosya, pano öğesi veya bağlantı gönderin; bunlar Ana Sayfa\'da Gönderilmeyi bekliyor bölümünde görünür.</string>
-    <string name="guide_queue_phone_2">Sıradaki öğeler, bilgisayarınız yeniden bağlanır bağlanmaz sırayla otomatik olarak gönderilir.</string>
-    <string name="guide_queue_pc_1">Telefonunuz çevrimdışıyken bilgisayarınızda sıraya alınan öğeler de yeniden bağlanınca teslim edilir.</string>
-    <string name="guide_queue_opt_1">Tekrar dene / Kapat / Tümünü iptal et: Ana Sayfa\'da sıradaki öğeleri tek tek veya topluca yönetin.</string>
-    <string name="guide_queue_privacy">Sıradaki veriler uygulamanın özel depolama alanında kalır ve teslim edildiğinde veya eşleştirme kaldırıldığında silinir.</string>
-    <string name="guide_queue_limits">En fazla 200 öğe veya 10 GiB tutar. Dosyaların süresi 7 gün, pano öğeleri ve bağlantıların süresi 24 saat sonra dolar.</string>
+    <string name="guide_queue_phone_2">Bilgisayar yeniden bağlanır bağlanmaz sırayla, kendiliğinden gönderilirler.</string>
+    <string name="guide_queue_pc_1">Bu telefon çevrimdışıyken bilgisayardan gönderdikleriniz de orada aynı şekilde bekler.</string>
+    <string name="guide_queue_opt_1">Tekrar dene / Kapat / Tümünü iptal et: Tek bir öğe veya bekleyen her şey için.</string>
+    <string name="guide_queue_privacy">Bekleyenler NectarLink\'in özel depolama alanında kalır; gönderildikten sonra veya eşleştirmeyi kaldırdığınızda silinir.</string>
+    <string name="guide_queue_limits">En fazla 200 öğe ve 10 GiB kopyalanmış dosya. Dosyalar 7 gün, pano öğeleri ve bağlantılar 24 saat bekler.</string>
 
     <!-- 9. Send to PC -->
     <string name="guide_share_title">Bilgisayara gönder</string>
@@ -1332,176 +1390,176 @@
     <string name="guide_share_limits">Yalnızca güvenli belge türleri otomatik açılır; diğer tüm dosyalar İndirilenler\'e kaydedilir.</string>
 
     <!-- 10. Storage in File Explorer -->
-    <string name="guide_storage_title">Dosya Gezgini\'nde depolama</string>
-    <string name="guide_storage_summary">Bu telefonun paylaşılan depolama alanına veya seçili klasörlerine Windows Dosya Gezgini\'nden göz atın.</string>
+    <string name="guide_storage_title">Bilgisayarda telefon depolama alanı</string>
+    <string name="guide_storage_summary">Bu telefonun paylaşılan depolama alanına veya seçtiğiniz klasörlere bilgisayarınızdan göz atın.</string>
     <string name="guide_storage_where">Ayarlar › Dosyalar ve fotoğraflar (ve Ayarlar › Cihazlarınız)</string>
-    <string name="guide_storage_needs">Tüm dosyalara erişim (veya seçili klasörler) ve bilgisayar başına depolama anahtarı</string>
+    <string name="guide_storage_needs">Tüm dosyalara erişim (veya seçtiğiniz klasörler) ve bilgisayarın anahtarı</string>
     <string name="guide_storage_need_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde Tüm dosyalara erişim veya seçili klasörler.</string>
-    <string name="guide_storage_need_2">Ayarlar › Cihazlarınız bölümünde bilgisayar için Bu telefonun depolama alanına Dosya Gezgini\'nden göz at etkin.</string>
+    <string name="guide_storage_need_2">Bilgisayar için Ayarlar › Cihazlarınız bölümünde açık olan Bu telefonun depolama alanına göz at.</string>
     <string name="guide_storage_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde Tüm dosyalara erişim izni verin veya klasör seçin.</string>
-    <string name="guide_storage_phone_2">Ayarlar › Cihazlarınız bölümünde bilgisayarınız için depolama anahtarını açın.</string>
-    <string name="guide_storage_pc_1">Telefon depolama alanınızı bilgisayarınızda NectarLink\'ten veya Windows Dosya Gezgini\'nden açın.</string>
-    <string name="guide_storage_opt_1">Tüm dosyalara erişim / Yalnızca seçili klasörler: Tüm depolamayı veya yalnızca seçilen SAF klasörlerini paylaşın.</string>
+    <string name="guide_storage_phone_2">Bilgisayarınız için Ayarlar › Cihazlarınız bölümünde Bu telefonun depolama alanına göz at seçeneğini açın.</string>
+    <string name="guide_storage_pc_1">Bilgisayardaki NectarLink\'te Fotoğraflar › Dosyalar\'ı veya Dosya Gezgini, Finder ya da dosya yöneticinizde telefonun klasörünü açın.</string>
+    <string name="guide_storage_opt_1">Tüm dosyalara erişim / Yalnızca seçili klasörler: Her şeyi veya yalnızca seçtiğiniz klasörleri paylaşır.</string>
     <string name="guide_storage_privacy">Depolamaya göz atma, siz açana kadar her bilgisayar için varsayılan olarak kapalıdır.</string>
-    <string name="guide_storage_limits">Android, /Android/data içindeki özel uygulama dizinlerine erişimi engeller.</string>
+    <string name="guide_storage_limits">Android, uygulamaların /Android/data içindeki özel klasörlerini kapalı tutar.</string>
 
     <!-- 11. Browse PC files -->
-    <string name="guide_pc_files_title">Bilgisayar dosyalarına göz at</string>
-    <string name="guide_pc_files_summary">Bilgisayarınızın paylaştığı klasörlere telefonunuzdan göz atın ve dosyaları İndirilenler\'e indirin.</string>
-    <string name="guide_pc_files_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Bilgisayar dosyalarına göz at</string>
-    <string name="guide_pc_files_needs">Depolama paylaşımı etkin, çevrimiçi eşleştirilmiş bilgisayar</string>
+    <string name="guide_pc_files_title">Bilgisayar dosyaları</string>
+    <string name="guide_pc_files_summary">Bilgisayarınızın paylaştığı klasörlere göz atın ve bunlardan dosya indirin.</string>
+    <string name="guide_pc_files_where">Ana Sayfa › Dosyalar ve sohbet › Bilgisayar dosyaları</string>
+    <string name="guide_pc_files_needs">Klasörlerini bu telefonla paylaşan, çevrimiçi bir bilgisayar</string>
     <string name="guide_pc_files_need_1">Klasörlerini paylaşan (Bilgisayarınız cebinizde) çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_pc_files_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Bilgisayar dosyalarına göz at\'a dokunun ve indirmek için herhangi bir dosyaya dokunun.</string>
-    <string name="guide_pc_files_pc_1">Bilgisayarınızdaki NectarLink Ayarları\'nda Bilgisayarınız cebinizde seçeneğini açın.</string>
-    <string name="guide_pc_files_opt_1">Bilgisayar dosyalarına göz at paneli: Bilgisayar klasörlerinde gezinin ve dosyaları İndirilenler\'e indirin.</string>
-    <string name="guide_pc_files_privacy">İndirilen dosyalar yerel olarak telefonunuzun İndirilenler klasörüne kaydedilir.</string>
-    <string name="guide_pc_files_limits">Eşleştirilmiş bilgisayarın çevrimiçi olması gerekir.</string>
+    <string name="guide_pc_files_phone_1">Ana Sayfa\'da Dosyalar ve sohbet altındaki Bilgisayar dosyaları seçeneğine, ardından indirmek istediğiniz dosyaya dokunun.</string>
+    <string name="guide_pc_files_pc_1">Bilgisayarınızdaki NectarLink’te Ayarlar › Dosyalar bölümünde “Bilgisayarınız cebinizde” seçeneğini, ardından bu telefon için “Bu bilgisayarın klasörlerini gör” seçeneğini açın.</string>
+    <string name="guide_pc_files_opt_1">Bilgisayar dosyaları: Açmak için bir klasöre, indirmek için bir dosyaya dokunun.</string>
+    <string name="guide_pc_files_privacy">Bakabilir ve indirebilirsiniz ancak bilgisayarda hiçbir şeyi değiştiremezsiniz.</string>
+    <string name="guide_pc_files_limits">Bilgisayarın çevrimiçi olması gerekir.</string>
 
     <!-- 12. Photos -->
     <string name="guide_photos_title">Fotoğraflar</string>
     <string name="guide_photos_summary">Telefonunuzdaki fotoğraflara, ekran görüntülerine ve videolara bilgisayarınızdan göz atın ve tam çözünürlüklü orijinalleri kaydedin.</string>
     <string name="guide_photos_where">Ayarlar › Dosyalar ve fotoğraflar</string>
     <string name="guide_photos_needs">Fotoğraflar ve videolar izni</string>
-    <string name="guide_photos_need_1">Android\'de Fotoğraflar ve videolar izni verilmiş.</string>
+    <string name="guide_photos_need_1">Android\'de Fotoğraflar ve videolar izni verilmiş olmalı.</string>
     <string name="guide_photos_phone_1">Ayarlar › Dosyalar ve fotoğraflar\'ı açın ve İzin ver\'e dokunun.</string>
     <string name="guide_photos_pc_1">Küçük resimlere göz atmak ve orijinalleri kopyalamak veya kaydetmek için bilgisayarınızda Fotoğraflar\'ı açın.</string>
-    <string name="guide_photos_opt_1">Tümüne izin ver: Android 14 ve üzerinde kısmi fotoğraf erişimi etkinken tam galeri erişimi verir.</string>
-    <string name="guide_photos_privacy">Küçük resimler istendiğinde telefonunuzda yerel olarak oluşturulur.</string>
-    <string name="guide_photos_limits">Android 14 ve üzerinde kısmi fotoğraf erişimi yalnızca seçtiğiniz fotoğrafları gösterir.</string>
+    <string name="guide_photos_opt_1">Tümüne izin ver: Yalnızca bazı fotoğraflar paylaşıldığında tüm galeriyi gösterir (Android 14+).</string>
+    <string name="guide_photos_privacy">Küçük resimleri, yalnızca bilgisayar istediğinde bu telefon oluşturur.</string>
+    <string name="guide_photos_limits">Yalnızca bazı fotoğraflar paylaşıldığında (Android 14+) bilgisayar yalnızca onları gösterir.</string>
 
     <!-- 13. Timeline -->
     <string name="guide_timeline_title">Timeline</string>
     <string name="guide_timeline_summary">Bilgisayarlarınızla paylaşılan dosyaların, pano öğelerinin, bağlantıların, fotoğrafların, kayıtların ve oturumların yerel geçmişinde arama yapın.</string>
     <string name="guide_timeline_where">Ana Sayfa › Timeline (ve Ayarlar › Depolama ve gizlilik)</string>
     <string name="guide_timeline_needs">Ek izin gerekmez</string>
-    <string name="guide_timeline_need_1">Timeline kartının Ana Sayfa\'da görünmesi için en az bir paylaşılan öğe.</string>
+    <string name="guide_timeline_need_1">Ayarlanacak bir şey yok. Cihazlarınız arasında bir şeyler aktarıldıkça dolar.</string>
     <string name="guide_timeline_phone_1">Arama yapmak, türe göre filtrelemek veya geçmiş öğelerde Yeniden gönder\'e dokunmak için Ana Sayfa\'da Timeline\'a dokunun.</string>
-    <string name="guide_timeline_pc_1">Etkinlik geçmişinde masaüstünüzden arama yapmak için bilgisayarınızda Timeline\'ı açın.</string>
+    <string name="guide_timeline_pc_1">Bilgisayardaki Ana Sayfa\'nın üst kısmından Timeline\'ı açın.</string>
     <string name="guide_timeline_opt_1">Timeline öğelerini sakla (30 gün, 90 gün, 1 yıl, Tümü): Saklama süresini Ayarlar › Depolama ve gizlilik › Timeline bölümünden ayarlayın.</string>
-    <string name="guide_timeline_privacy">Yalnızca cihazınızdaki yerel bir SQLite veritabanında saklanır.</string>
-    <string name="guide_timeline_limits">Yerel olarak en fazla 5.000 kayıt tutar.</string>
+    <string name="guide_timeline_privacy">Yalnızca bu telefonda saklanır.</string>
+    <string name="guide_timeline_limits">En fazla 5.000 öğe saklar.</string>
 
     <!-- 14. LocalSend -->
     <string name="guide_localsend_title">LocalSend</string>
     <string name="guide_localsend_summary">Eşleştirme yapmadan, aynı Wi-Fi ağındaki yakın LocalSend cihazlarıyla dosya gönderip alın.</string>
     <string name="guide_localsend_where">Ayarlar › Dosyalar ve fotoğraflar › LocalSend (ve Ana Sayfa › Yakındaki LocalSend cihazları)</string>
-    <string name="guide_localsend_needs">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend etkin</string>
+    <string name="guide_localsend_needs">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend açık</string>
     <string name="guide_localsend_need_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend anahtarı açık.</string>
-    <string name="guide_localsend_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend\'i etkinleştirin, ardından Ana Sayfa\'daki Yakındaki LocalSend cihazları kartını kullanın.</string>
-    <string name="guide_localsend_pc_1">Aynı yerel ağdaki herhangi bir LocalSend cihazıyla dosya gönderin veya kabul edin.</string>
-    <string name="guide_localsend_opt_1">LocalSend anahtarı: 53317 numaralı bağlantı noktasında yerel ağ çok noktaya yayın keşfini kontrol eder.</string>
+    <string name="guide_localsend_phone_1">Ayarlar › Dosyalar ve fotoğraflar bölümünde LocalSend\'i açın, ardından Ana Sayfa\'daki Yakındaki LocalSend cihazları kartını kullanın.</string>
+    <string name="guide_localsend_pc_1">Aynı ağdaki herhangi bir LocalSend cihazına dosya gönderin ve ondan dosya alın.</string>
+    <string name="guide_localsend_opt_1">LocalSend anahtarı: Yakındaki LocalSend cihazlarını bulur ve onların bu telefonu bulmasını sağlar.</string>
     <string name="guide_localsend_privacy">Varsayılan olarak kapalıdır; gelen aktarımlar kaydetmeden önce her zaman sorar.</string>
     <string name="guide_localsend_limits">Yalnızca aynı yerel ağda çalışır.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Ekran yansıtma</string>
-    <string name="guide_mirror_summary">Telefon ekranınızı ve dahili sesini bilgisayarınızdaki bir pencereye aktarın veya bilgisayar ekranınızı telefonunuzda görüntüleyin.</string>
-    <string name="guide_mirror_where">Ayarlar › Güç ve izinler (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
+    <string name="guide_mirror_summary">Telefonunuzu bilgisayarınızdaki bir pencerede görüp duyun veya bilgisayarınızın ekranını telefonunuzda görün.</string>
+    <string name="guide_mirror_where">Ayarlar › Yetki ve izinler (veya Ana Sayfa › Bilgisayarı kontrol et)</string>
     <string name="guide_mirror_needs">Çevrimiçi eşleştirilmiş bilgisayar; fare ve klavye kontrolü için Assist veya Elevated</string>
     <string name="guide_mirror_need_1">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_mirror_need_2">İsteğe bağlı: Bilgisayardan fare ve klavye girişi için Assist (Erişilebilirlik) veya Elevated.</string>
+    <string name="guide_mirror_need_2">İsteğe bağlı: Bilgisayarın faresini ve klavyesini kullanmak için Assist veya Elevated.</string>
     <string name="guide_mirror_phone_1">Yansıtma bilgisayarınızdan başlatıldığında Android\'in yakalama isteminde Şimdi başlat\'a dokunun.</string>
     <string name="guide_mirror_phone_2">Ekran paylaşımını istediğiniz zaman bitirmek için Ana Sayfa\'daki şeritte Durdur\'a dokunun.</string>
     <string name="guide_mirror_pc_1">Telefonunuzun canlı penceresini açmak için bilgisayarınızda Ekran yansıtma\'yı başlatın.</string>
-    <string name="guide_mirror_opt_1">Durdur: Ekran yakalamayı Ana Sayfa\'dan veya bildirimden hemen sonlandırır.</string>
-    <string name="guide_mirror_privacy">Elevated sanal ekranı üzerinden başlatılmadıkça telefonunuzda onay gerektirir.</string>
-    <string name="guide_mirror_limits">FLAG_SECURE kullanan uygulamalar standart MediaProjection akışlarında siyah görünür.</string>
+    <string name="guide_mirror_opt_1">Durdur: Ekran paylaşımını Ana Sayfa\'dan veya bildirimden bitirir.</string>
+    <string name="guide_mirror_privacy">Elevated ekranı kendiliğinden paylaşamıyorsa her seferinde telefonda sorar. Ekranımı paylaşmadan önce sor, o durumda da sormasını sağlar.</string>
+    <string name="guide_mirror_limits">Bankacılık gibi ekran görüntüsünü engelleyen uygulamalar siyah görünür.</string>
 
     <!-- 16. App streams -->
-    <string name="guide_apps_title">Uygulama akışları</string>
-    <string name="guide_apps_summary">Telefon ekranınız bağımsız kalırken tek tek Android uygulamalarını bilgisayarınızda kendi pencerelerinde açın.</string>
-    <string name="guide_apps_where">Ayarlar › Güç ve izinler › Elevated</string>
+    <string name="guide_apps_title">Uygulamalar</string>
+    <string name="guide_apps_summary">Telefon ekranınız olduğu gibi kalırken telefon uygulamalarını bilgisayarda, her birini kendi penceresinde açın.</string>
+    <string name="guide_apps_where">Ayarlar › Yetki ve izinler › Elevated</string>
     <string name="guide_apps_needs">Elevated (Kablosuz hata ayıklama)</string>
     <string name="guide_apps_need_1">Kablosuz hata ayıklama ile kurulmuş Elevated.</string>
     <string name="guide_apps_need_2">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_apps_phone_1">Ayarlar › Güç ve izinler › Elevated bölümünde Kablosuz hata ayıklamayı kurun.</string>
-    <string name="guide_apps_pc_1">Bilgisayarınızda Uygulama akışları\'nı açın ve kendi penceresinde başlatmak için herhangi bir telefon uygulamasına tıklayın.</string>
-    <string name="guide_apps_opt_1">Tümünü kapat: Etkin tüm sanal ekran uygulama pencerelerini Ana Sayfa\'daki şeritten kapatır.</string>
-    <string name="guide_apps_privacy">Uygulama pencereleri bu telefondaki yerel bir sanal ekrandan TLS 1.3 üzerinden aktarılır.</string>
-    <string name="guide_apps_limits">Android\'de sanal ekran oluşturmak için Elevated gerekir.</string>
+    <string name="guide_apps_phone_1">Ayarlar › Yetki ve izinler › Elevated bölümünde Kablosuz hata ayıklamayı kurun.</string>
+    <string name="guide_apps_pc_1">Bilgisayarda Uygulamalar\'ı açın ve kendi penceresinde açmak için bir uygulamaya tıklayın.</string>
+    <string name="guide_apps_opt_1">Tümünü kapat: Ana Sayfa\'daki şeritten tüm uygulama pencerelerini kapatır.</string>
+    <string name="guide_apps_privacy">Uygulama pencereleri bilgisayarınıza şifreli gider.</string>
+    <string name="guide_apps_limits">Elevated ve Android 11 veya üzeri gerekir.</string>
 
     <!-- 17. Phone as webcam -->
     <string name="guide_webcam_title">Telefon web kamerası</string>
     <string name="guide_webcam_summary">Telefonunuzun ön veya arka kamerasını bilgisayarınıza 4K\'ya veya 60 fps\'ye kadar aktarın.</string>
-    <string name="guide_webcam_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Web kamerası</string>
+    <string name="guide_webcam_where">Ana Sayfa › Bu telefonu şöyle kullan › Web kamerası</string>
     <string name="guide_webcam_needs">Kamera izni, çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_webcam_need_1">Android\'de Kamera izni ve çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_webcam_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Web kamerası\'na dokunun, çözünürlüğü ve lensi seçin, ardından Web kamerasını başlat\'a dokunun.</string>
-    <string name="guide_webcam_pc_1">Canlı kamera akışını bilgisayarınızdaki NectarLink\'te görüntüleyin veya kaydedin.</string>
-    <string name="guide_webcam_opt_1">Kamerayı çevir / Fener / Yakınlaştırma / Çözünürlük (720p, 1080p, 4K): Canlı kamera kontrolleri.</string>
+    <string name="guide_webcam_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Web kamerası seçeneğine dokunun, çözünürlüğü ve lensi seçin, ardından Web kamerasını başlat düğmesine dokunun.</string>
+    <string name="guide_webcam_pc_1">Görüntülü aramanızda kamera olarak NectarLink Webcam\'i seçin veya bilgisayardaki NectarLink\'te izleyin.</string>
+    <string name="guide_webcam_opt_1">Kamerayı çevir / El feneri / Yakınlaştır / Çözünürlük (720p, 1080p, 4K): Web kamerası çalışırken bunları değiştirin.</string>
     <string name="guide_webcam_privacy">Asla sessizce başlamaz; aktarım sırasında sürekli bir bildirim gösterir.</string>
-    <string name="guide_webcam_limits">1080p 60 fps ve 4K, donanım kodlayıcı desteği ve hızlı Wi-Fi veya USB gerektirir.</string>
+    <string name="guide_webcam_limits">1080p ve 4K\'da 60 fps için bunu kaydedebilen bir telefon ile hızlı Wi-Fi veya USB gerekir.</string>
 
     <!-- 18. Continuity camera -->
-    <string name="guide_continuity_title">Continuity Camera</string>
-    <string name="guide_continuity_summary">Telefon kameranızla fotoğraf çekin veya bir belgeyi tarayıp kırparak doğrudan bilgisayarınıza aktarın.</string>
-    <string name="guide_continuity_where">Bilgisayarınızdan istenir › Telefondaki Continuity Camera istemi</string>
+    <string name="guide_continuity_title">Fotoğraf çek ve Belge tara</string>
+    <string name="guide_continuity_summary">Bu telefonla doğrudan bilgisayarınıza fotoğraf çekin veya belge tarayın.</string>
+    <string name="guide_continuity_where">Bilgisayardan istek › Bu telefonda bildirim</string>
     <string name="guide_continuity_needs">Kamera izni, çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_continuity_need_1">Android\'de Kamera izni ve çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_continuity_phone_1">İstek bildirimine veya şeride dokunun, fotoğraf çekin veya belge köşelerini ayarlayın, ardından Gönder\'e dokunun.</string>
-    <string name="guide_continuity_pc_1">Bilgisayarınızdaki NectarLink\'ten Fotoğraf çek veya Belge tara\'yı başlatın.</string>
-    <string name="guide_continuity_opt_1">Köşeleri ayarla / Belgeyi iyileştir: Taramalar için perspektif kırpma ve kontrast iyileştirme.</string>
+    <string name="guide_continuity_phone_1">İsteğe dokunun, fotoğraf çekin veya belgenin köşelerini hizalayın ve Gönder\'e dokunun.</string>
+    <string name="guide_continuity_pc_1">Bilgisayardaki NectarLink\'te Fotoğraf çek veya Belge tara\'yı seçin.</string>
+    <string name="guide_continuity_opt_1">Köşeleri ayarla / Belgeyi iyileştir: Taramayı düzeltir ve metni daha net yapar.</string>
     <string name="guide_continuity_privacy">Çekimler yalnızca Fotoğrafı kullan veya Taramayı gönder\'e dokunduğunuzda gönderilir.</string>
-    <string name="guide_continuity_limits">Kamera istekleri yanıtlanmazsa 2 dakika sonra sona erer.</string>
+    <string name="guide_continuity_limits">İstek, 2 dakika yanıtsız kalınca kaybolur.</string>
 
     <!-- 19. Voice recorder -->
     <string name="guide_recorder_title">Ses kaydedici</string>
     <string name="guide_recorder_summary">Zaman damgalı işaretçilerle sesli notlar kaydedip bilgisayarınıza gönderin; çevrimdışıyken otomatik olarak sıraya alınır.</string>
-    <string name="guide_recorder_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Kaydet</string>
+    <string name="guide_recorder_where">Ana Sayfa › Bu telefonu şöyle kullan › Kaydet</string>
     <string name="guide_recorder_needs">Mikrofon izni, eşleştirilmiş bilgisayar</string>
     <string name="guide_recorder_need_1">Android\'de Mikrofon izni ve eşleştirilmiş bilgisayar.</string>
-    <string name="guide_recorder_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Kaydet\'e, ardından Kaydı başlat\'a dokunun.</string>
-    <string name="guide_recorder_phone_2">Anları işaretlemek için İşaretçi ekle\'ye dokunun; kayıtlar bittiğinde gönderilir veya sıraya alınır.</string>
+    <string name="guide_recorder_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Kaydet seçeneğine, ardından Kaydı başlat düğmesine dokunun.</string>
+    <string name="guide_recorder_phone_2">Bir anı işaretlemek için İşaretçi ekle seçeneğine dokunun. Gönder seçeneğine dokunduğunuzda kayıt bilgisayarınıza gider.</string>
     <string name="guide_recorder_pc_1">Tamamlanan kayıtlar bilgisayarınızın İndirilenler klasörüne ve Timeline\'a gelir.</string>
     <string name="guide_recorder_opt_1">İşaretçi ekle / Yeniden gönder / Sil: İşaretçileri ve kaydedilmiş ses kayıtlarını yönetin.</string>
     <string name="guide_recorder_privacy">Mikrofonu yalnızca kayıt sırasında kullanır; kayıtlar teslim edilene kadar özel depolamada saklanır.</string>
-    <string name="guide_recorder_limits">Çevrimdışı kayıtlar otomatik olarak sıraya alınır ve bilgisayarınız yeniden bağlandığında gönderilir.</string>
+    <string name="guide_recorder_limits">Bilgisayar çevrimdışıysa kayıt burada bekler ve bilgisayar yeniden bağlandığında gönderilir.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Bilgisayarı kontrol et</string>
     <string name="guide_remote_summary">Telefonunuzu bilgisayarınız için dokunmatik yüzey, klavye, sesli dikte mikrofonu, air mouse veya sunum kumandası olarak kullanın.</string>
-    <string name="guide_remote_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Bilgisayarı kontrol et</string>
+    <string name="guide_remote_where">Ana Sayfa › Bilgisayarınızın kartı › Bilgisayarı kontrol et</string>
     <string name="guide_remote_needs">Uzaktan kontrole izin verilmiş, çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_remote_need_1">Bu telefon için kontrole izin verilmiş, çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_remote_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Bilgisayarı kontrol et\'e dokunun.</string>
-    <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Sunum, Klavye ve Dikte et arasında geçiş yapın.</string>
+    <string name="guide_remote_phone_1">Ana Sayfa\'da bilgisayarınızın kartındaki Bilgisayarı kontrol et seçeneğine dokunun.</string>
+    <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Slaytlar, Ekran ve Klavye arasında geçiş yapın.</string>
     <string name="guide_remote_pc_1">İstendiğinde bilgisayarınızda uzaktan kontrolü onaylayın.</string>
     <string name="guide_remote_opt_1">Dokunmatik yüzey hızı: Hassasiyeti Ayarlar › Ekran ve kontrol bölümünden ayarlayın.</string>
-    <string name="guide_remote_privacy">Giriş olayları şifreli QUIC akışları üzerinden eşleştirilmiş bilgisayarınıza iletilir.</string>
+    <string name="guide_remote_privacy">Yaptıklarınız eşleştirilmiş bilgisayarınıza şifreli gider.</string>
     <string name="guide_remote_limits">Air mouse, telefonunuzda donanım jiroskopu gerektirir.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>
-    <string name="guide_assist_summary">Bilgisayarınızın fare ve klavyesinin, Erişilebilirlik hizmetini kullanarak bu telefonda dokunmasına, kaydırmasına ve yazmasına izin verin.</string>
-    <string name="guide_assist_where">Ayarlar › Güç ve izinler › Assist</string>
-    <string name="guide_assist_needs">Erişilebilirlik hizmeti etkin</string>
-    <string name="guide_assist_need_1">Android Ayarları\'nda NectarLink Erişilebilirlik hizmeti etkin.</string>
-    <string name="guide_assist_phone_1">Ayarlar › Güç ve izinler\'i açın ve Assist altında İzin ver\'e dokunun.</string>
+    <string name="guide_assist_summary">Bilgisayarınızın faresinin ve klavyesinin bu telefonda dokunmasına, kaydırmasına ve yazmasına olanak tanır.</string>
+    <string name="guide_assist_where">Ayarlar › Yetki ve izinler › Assist</string>
+    <string name="guide_assist_needs">Android Erişilebilirlik ayarlarında açılmış Assist</string>
+    <string name="guide_assist_need_1">Android Erişilebilirlik ayarlarında NectarLink açık olmalı.</string>
+    <string name="guide_assist_phone_1">Ayarlar › Yetki ve izinler\'i açın ve Assist altında İzin ver\'e dokunun.</string>
     <string name="guide_assist_pc_1">Bilgisayarınızdaki telefon yansıtma penceresinde tıklayın, sürükleyin, kaydırın ve yazın.</string>
-    <string name="guide_assist_opt_1">Yazmayı durdur: Bilgisayardan uzaktan klavye yazmayı Ana Sayfa\'daki şeritten sonlandırır.</string>
-    <string name="guide_assist_privacy">Eşleştirilmiş bilgisayarınızdan gelen hareketleri ve metni uygular; ekran içeriğini veya parolaları okumaz.</string>
-    <string name="guide_assist_limits">Android 13 ve üzerinde dosyadan kurulan APK\'lar önce Uygulama bilgileri\'nde Kısıtlanmış ayarlara izin ver\'i etkinleştirmelidir.</string>
+    <string name="guide_assist_opt_1">Yazmayı durdur: Ana Sayfa\'daki şeritten bilgisayardan yazmayı bitirir.</string>
+    <string name="guide_assist_privacy">Yazdığınız metin alanını, oraya metin girmek ve Gönder\'e basmak için okur. Yalnızca bilgisayarınızda yaptıklarınıza göre hareket eder, ekranınızdakileri toplamaz veya paylaşmaz.</string>
+    <string name="guide_assist_limits">Uygulamayı bir dosyadan yüklediyseniz Android 13+ önce Uygulama bilgileri bölümünde Kısıtlanmış ayarlara izin ver seçeneğini gerektirir.</string>
 
     <!-- 22. Elevated -->
     <string name="guide_elevated_title">Elevated</string>
-    <string name="guide_elevated_summary">Kablosuz hata ayıklama aracılığıyla gerçek dokunma ve tuşlar, Uygulama akışları, arka planda pano eşitleme ve arama içi kontroller.</string>
-    <string name="guide_elevated_where">Ayarlar › Güç ve izinler › Elevated</string>
+    <string name="guide_elevated_summary">Kablosuz hata ayıklama, Shizuku veya Root üzerinden gerçek dokunma ve tuşlar, bilgisayar pencerelerinde telefon uygulamaları, arka planda pano eşitlemesi ve arama denetimi.</string>
+    <string name="guide_elevated_where">Ayarlar › Yetki ve izinler › Elevated</string>
     <string name="guide_elevated_needs">Kablosuz hata ayıklama</string>
     <string name="guide_elevated_need_1">Geliştirici seçenekleri ve Kablosuz hata ayıklama açık.</string>
-    <string name="guide_elevated_phone_1">Ayarlar › Güç ve izinler\'i açın ve Elevated altında Kur\'a dokunun.</string>
+    <string name="guide_elevated_phone_1">Ayarlar › Yetki ve izinler\'i açın ve Elevated altında Kur\'a dokunun.</string>
     <string name="guide_elevated_phone_2">Kablosuz hata ayıklama\'da Eşleme kodu ile cihazı eşle\'ye dokunun ve 6 haneli kodu bildirime girin.</string>
-    <string name="guide_elevated_pc_1">Bilgisayarınızdan Uygulama akışları\'nı, arka planda pano eşitlemeyi ve düşük gecikmeli girişi kullanın.</string>
+    <string name="guide_elevated_pc_1">Telefon uygulamalarını pencerelerde açın, fareyi ve klavyeyi gerçek bir dokunmatik ekran gibi kullanın.</string>
     <string name="guide_elevated_opt_1">Kur / Kapat: Yerel Kablosuz hata ayıklama yardımcısını eşleştirir veya durdurur.</string>
-    <string name="guide_elevated_privacy">Bu telefonda yerel olarak loopback ADB üzerinden çalışır; harici bir sunucu kullanılmaz.</string>
+    <string name="guide_elevated_privacy">Yalnızca bu telefonda çalışır. Hiçbir dış sunucu kullanılmaz.</string>
     <string name="guide_elevated_limits">İlk Kablosuz hata ayıklama eşleştirmesi için Wi-Fi gerekir.</string>
 
     <!-- 23. Deck -->
     <string name="guide_deck_title">Deck</string>
     <string name="guide_deck_summary">Telefonunuzu kısayol kutucukları, medya tuşları, ses düzeyi kaydırıcıları ve canlı bilgisayar sistem göstergelerinden oluşan bir ızgara olarak kullanın.</string>
-    <string name="guide_deck_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Deck</string>
+    <string name="guide_deck_where">Ana Sayfa › Bu telefonu şöyle kullan › Deck</string>
     <string name="guide_deck_needs">Çevrimiçi eşleştirilmiş bilgisayar</string>
     <string name="guide_deck_need_1">Çevrimiçi eşleştirilmiş bilgisayar.</string>
-    <string name="guide_deck_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Deck\'e dokunun ve eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
+    <string name="guide_deck_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Deck seçeneğine, ardından eylemini tetiklemek için herhangi bir kutucuğa dokunun.</string>
     <string name="guide_deck_pc_1">Deck sayfalarını ve kutucuklarını bilgisayarınızdaki NectarLink\'te özelleştirin.</string>
     <string name="guide_deck_opt_1">Tam ekran: Deck ızgarasını telefon ekranınızın tamamına yayar.</string>
     <string name="guide_deck_privacy">Deck düzenleri ve sistem istatistikleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında kalır.</string>
@@ -1510,10 +1568,10 @@
     <!-- 24. Desk Mode -->
     <string name="guide_desk_title">Masa Modu</string>
     <string name="guide_desk_summary">Canlı bilgisayar bağlantı durumu, medya kontrolleri ve hızlı eylemlerle sürekli açık OLED masa saati.</string>
-    <string name="guide_desk_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Masa saati</string>
+    <string name="guide_desk_where">Ana Sayfa › Bu telefonu şöyle kullan › Masa saati</string>
     <string name="guide_desk_needs">Eşleştirilmiş bilgisayar</string>
     <string name="guide_desk_need_1">Eşleştirilmiş bilgisayar.</string>
-    <string name="guide_desk_phone_1">Ana Sayfa\'da eşleştirilmiş bilgisayar kartınızdaki Masa saati\'ne dokunun ve telefonunuzu bir standa veya şarj cihazına yerleştirin.</string>
+    <string name="guide_desk_phone_1">Ana Sayfa\'da Bu telefonu şöyle kullan altındaki Masa saati seçeneğine dokunun ve telefonunuzu bir standa veya şarj cihazına yerleştirin.</string>
     <string name="guide_desk_pc_1">Bilgisayardaki medya oynatma ve durum bilgileri Masa Modu ekranında canlı olarak güncellenir.</string>
     <string name="guide_desk_opt_1">OLED yanma koruması: OLED ekranları korumak için düzen piksellerini düzenli aralıklarla kaydırır.</string>
     <string name="guide_desk_privacy">Canlı bilgisayar durumundan yararlanarak telefonunuzda yerel olarak oluşturulur.</string>
@@ -1522,61 +1580,61 @@
     <!-- 25. Wake PC -->
     <string name="guide_wake_title">Bilgisayarı uyandır</string>
     <string name="guide_wake_summary">Uyku modundaki eşleştirilmiş bir bilgisayarı yerel ağınız üzerinden Wake-on-LAN ile uyandırın.</string>
-    <string name="guide_wake_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı › Uyandır</string>
+    <string name="guide_wake_where">Ana Sayfa › Bilgisayarınızın kartı › Bilgisayarı uyandır</string>
     <string name="guide_wake_needs">BIOS\'ta ve ağ bağdaştırıcısında Wake-on-LAN etkin, eşleştirilmiş bilgisayar</string>
     <string name="guide_wake_need_1">NectarLink\'in MAC adresini öğrenebilmesi için en az bir kez yerel ağ üzerinden bağlanmış eşleştirilmiş bilgisayar.</string>
     <string name="guide_wake_need_2">Windows ağ bağdaştırıcısı ayarlarında ve BIOS/UEFI\'de Wake-on-LAN etkin.</string>
-    <string name="guide_wake_phone_1">Eşleştirilmiş bilgisayarınız Ana Sayfa\'da çevrimdışı göründüğünde kartındaki Uyandır\'a dokunun.</string>
-    <string name="guide_wake_pc_1">Aygıt Yöneticisi › Ağ bağdaştırıcıları › Güç Yönetimi bölümünde Wake-on-LAN paketiyle uyandırmayı etkinleştirin.</string>
+    <string name="guide_wake_phone_1">Bilgisayarınız çevrimdışıyken Ana Sayfa\'da kartındaki Bilgisayarı uyandır seçeneğine dokunun.</string>
+    <string name="guide_wake_pc_1">Aygıt Yöneticisi\'nde ağ bağdaştırıcısı için Wake on Magic Packet\'i açın.</string>
     <string name="guide_wake_opt_1">Uyandır: Yerel ağda bir Wake-on-LAN paketi gönderir.</string>
     <string name="guide_wake_privacy">Daha önceki, kimliği doğrulanmış bir yerel ağ oturumunda öğrenilen MAC adresini kullanır.</string>
-    <string name="guide_wake_limits">Ethernet veya Wake on Wireless LAN destekleyen bir Wi-Fi bağdaştırıcısı gerektirir.</string>
+    <string name="guide_wake_limits">Ethernet veya bilgisayarı uyandırabilen bir Wi-Fi gerekir.</string>
 
     <!-- 26. Quick actions -->
     <string name="guide_quick_title">Hızlı eylemler</string>
-    <string name="guide_quick_summary">Bilgisayarınızı Ana Sayfa\'dan veya ana ekran widget\'ından çaldırın, kilitleyin veya uyutun; telefonun Rahatsız Etmeyin, el feneri ve parlaklık ayarlarını bilgisayarınızdan kontrol edin.</string>
-    <string name="guide_quick_where">Ana Sayfa › Eşleştirilmiş bilgisayar kartı (ve Ayarlar › Ekran ve kontrol)</string>
-    <string name="guide_quick_needs">Bilgisayardan telefona geçişler için Rahatsız Etmeyin erişimi ve Ekran parlaklığı izni</string>
+    <string name="guide_quick_summary">Bilgisayarı Ana Sayfa\'dan veya bir widget\'tan çaldırın, kilitleyin ya da uyku moduna alın; bu telefonun Rahatsız Etmeyin modunu, fenerini ve parlaklığını bilgisayardan değiştirin.</string>
+    <string name="guide_quick_where">Ana Sayfa › Sistem ve güç (ve Ayarlar › Ekran ve kontrol)</string>
+    <string name="guide_quick_needs">Bilgisayardan değiştirmek için Rahatsız Etmeyin ve Ekran parlaklığı erişimi</string>
     <string name="guide_quick_need_1">Bilgisayarı çaldır, Bilgisayarı kilitle, Uyut ve telefon el feneri ek izin olmadan çalışır.</string>
-    <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod, Rahatsız Etmeyin erişimi gerektirir.</string>
+    <string name="guide_quick_need_2">Rahatsız Etmeyin ve sessiz mod için Rahatsız Etmeyin erişimi gerekir.</string>
     <string name="guide_quick_need_3">Telefon parlaklığı kontrolü, Ekran parlaklığı izni veya Elevated gerektirir.</string>
-    <string name="guide_quick_phone_1">Ana Sayfa\'daki eşleştirilmiş bilgisayar kartınızda Bilgisayarı çaldır, Bilgisayarı kilitle ve Uyut\'u kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
-    <string name="guide_quick_pc_1">Telefonun Rahatsız Etmeyin, zil, el feneri, ses düzeyi ve parlaklık ayarlarını bilgisayarınızdaki NectarLink\'ten açıp kapatın.</string>
-    <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › Ekran ve kontrol bölümünden izin verin.</string>
-    <string name="guide_quick_privacy">Komutların kimliği her cihaz için TLS 1.3 üzerinden doğrulanır.</string>
+    <string name="guide_quick_phone_1">Ana Sayfa\'da Bilgisayarı kilitle, Bilgisayarın kilidini aç ve Güç seçeneklerini, Dosyalar ve sohbet altında Bilgisayarı çaldır seçeneğini kullanın veya Bir bakışta bilgisayar ya da Hızlı işlemler widget\'ını ekleyin.</string>
+    <string name="guide_quick_pc_1">Bu telefonun Rahatsız Etmeyin modunu, zil sesini, fenerini, ses düzeyini ve parlaklığını bilgisayardaki Ana Sayfa\'dan değiştirin.</string>
+    <string name="guide_quick_opt_1">Rahatsız Etmeyin / Ekran parlaklığı: Ayarlar › Ekran ve kontrol bölümünde izin verin.</string>
+    <string name="guide_quick_privacy">Bunu yalnızca eşleştirilmiş cihazlarınız, şifreli bir bağlantı üzerinden yapabilir.</string>
     <string name="guide_quick_limits">Bilgisayarı kilitleme ve uyutma, bilgisayardaki Ayarlar › Kilitleme, kilit açma ve uyandırma bölümünden her telefon için ayrı ayrı açılıp kapatılabilir.</string>
 
     <!-- 27. Connect over mobile data -->
     <string name="guide_away_title">Mobil veri üzerinden bağlan</string>
-    <string name="guide_away_summary">Wi-Fi\'dan uzaktayken bilgisayarınıza hücresel veri üzerinden bağlı kalın veya USB kablosuyla bağlanın.</string>
+    <string name="guide_away_summary">Wi-Fi\'dan uzaktayken mobil veriyle bilgisayarınıza bağlı kalın.</string>
     <string name="guide_away_where">Ayarlar › Bağlantı › Mobil veri üzerinden bağlan</string>
-    <string name="guide_away_needs">Kısıtlanmamış pil, Mobil veri üzerinden bağlan etkin</string>
+    <string name="guide_away_needs">Kısıtlamasız pil ve Mobil veri üzerinden bağlan açık</string>
     <string name="guide_away_need_1">Ayarlar › Pil ve arka plan bölümünde Kısıtlanmamış pil.</string>
-    <string name="guide_away_need_2">Ayarlar › Bağlantı bölümünde Mobil veri üzerinden bağlan etkin.</string>
+    <string name="guide_away_need_2">Burada ve bilgisayarınızda açık olan Mobil veri üzerinden bağlan.</string>
     <string name="guide_away_phone_1">Ayarlar › Bağlantı bölümünde Mobil veri üzerinden bağlan\'ı açın.</string>
-    <string name="guide_away_pc_1">Bilgisayar kartınız, etkin bağlantıya göre Uzaktan bağlı veya USB ile bağlı gösterir.</string>
-    <string name="guide_away_opt_1">Mobil veri üzerinden bağlan: Yerel ağ veya USB kullanılamadığında uçtan uca şifreli bir aktarma sunucusu kullanır.</string>
-    <string name="guide_away_privacy">Aktarma sunucusu trafiği, eşleştirilmiş TLS 1.3 cihaz anahtarlarınızla uçtan uca şifrelenir.</string>
-    <string name="guide_away_limits">Mobil veri üzerinden dosya aktarımları hücresel veri tarifenizi kullanır.</string>
+    <string name="guide_away_pc_1">Bilgisayarda da Ayarlar › Bağlantı bölümünde Mobil veri üzerinden bağlan seçeneğini açın.</string>
+    <string name="guide_away_opt_1">Mobil veri üzerinden bağlan: Cihazlarınız doğrudan bağlanamadığında şifreli bir aktarıcı kullanır.</string>
+    <string name="guide_away_privacy">Aktarıcılar taşıdıkları içeriği okuyamaz; içerik, cihazlarınız arasında şifrelidir.</string>
+    <string name="guide_away_limits">Bu şekilde dosya göndermek mobil veri paketinizi kullanır.</string>
 
     <!-- 28. Connection Doctor -->
     <string name="guide_doctor_title">Bağlantı Doktoru</string>
-    <string name="guide_doctor_summary">Telefonunuzun erişilebilir kalması için arka plan pil ayarlarını, Companion Device ile uyandırmayı ve yerel ağ erişimini kontrol edin.</string>
+    <string name="guide_doctor_summary">Bilgisayarın bu telefona ulaşabilmesi için pil ayarlarını, bilgisayarınızın yakınında uyanmayı ve yerel ağ erişimini denetler.</string>
     <string name="guide_doctor_where">Ayarlar › Pil ve arka plan</string>
     <string name="guide_doctor_needs">Kısıtlanmamış pil</string>
-    <string name="guide_doctor_need_1">Kısıtlanmamış arka plan pil kullanımı etkin.</string>
-    <string name="guide_doctor_need_2">İsteğe bağlı: Bilgisayar yakındayken uyandır (Companion Device) ilişkilendirilmiş.</string>
+    <string name="guide_doctor_need_1">Kısıtlamasız pil kullanımına izin verilmiş olmalı.</string>
+    <string name="guide_doctor_need_2">İsteğe bağlı: Bilgisayar yakındayken uyandır.</string>
     <string name="guide_doctor_phone_1">Ayarlar › Pil ve arka plan\'ı açın ve kısıtlanmamış pil kullanımına izin verin.</string>
-    <string name="guide_doctor_phone_2">Telefonunuzun üreticisi arka plan uygulamalarını kısıtlıyorsa üreticiye özel pil rehberini izleyin.</string>
-    <string name="guide_doctor_pc_1">Aktarım gecikmesini, bağlantı noktalarını ve bağlantı sağlığını incelemek için bilgisayarınızda Bağlantı Doktoru\'nu açın.</string>
-    <string name="guide_doctor_opt_1">Bilgisayar yakındayken uyandır: Bilgisayarınızı ilişkilendirir; böylece BLE menzilindeyken Android NectarLink\'i uyandırır.</string>
-    <string name="guide_doctor_privacy">Tanılama işlemleri telefonunuz ile eşleştirilmiş bilgisayarınız arasında yerel olarak çalışır.</string>
+    <string name="guide_doctor_phone_2">Telefonunuzun üreticisi arka plandaki uygulamaları kapatıyorsa oradaki, o üreticiye ait adımları uygulayın.</string>
+    <string name="guide_doctor_pc_1">Güvenlik duvarını, ağı ve bu telefonla bağlantıyı denetlemek için bilgisayarda Bağlantı Doktoru bölümünü açın.</string>
+    <string name="guide_doctor_opt_1">Bilgisayar yakındayken uyandır: Bilgisayarınız Bluetooth menzilindeyken Android NectarLink\'i uyandırır.</string>
+    <string name="guide_doctor_privacy">Denetimler kendi cihazlarınızda çalışır.</string>
     <string name="guide_doctor_limits">Bazı telefon üreticilerinin pil tasarrufu ayarları Kısıtlanmamış olarak ayarlanmalıdır.</string>
-    <string name="pair_link_title">%1$s ile eşleştirilsin mi?</string>
-    <string name="pair_link_body">Bir eşleştirme bağlantısı açıldı. Yalnızca bu cihazın kodunu az önce kendiniz taradıysanız veya açtıysanız eşleştirin. Eşleştirilmiş bir cihaz bu telefonun bildirimlerini ve mesajlarını alabilir.</string>
+    <string name="pair_link_ask_title">Bağlantıdan eşleştirilsin mi?</string>
+    <string name="pair_link_ask_body">Yalnızca az önce kendi cihazınızdaki bir kodu taradıysanız veya açtıysanız devam edin. Eşleştirilmiş bir bilgisayar bu telefonun bildirimlerini, mesajlarını, aramalarını, kişilerini, fotoğraflarını ve ekranını kullanabilir. Ardından iki cihaz da karşılaştırmanız için bir kod gösterir.</string>
+    <string name="pair_link_ask_name">Bağlantıda cihazın adı “%1$s”.</string>
     <string name="pair_link_confirm">Eşleştir</string>
     <string name="pair_link_cancel">İptal</string>
-    <string name="pair_link_unknown_pc">bu cihaz</string>
     <string name="data_clear_failed">Geçmişin bir kısmı temizlenemedi. Tekrar deneyin.</string>
     <string name="channel_updates">Güncellemeler</string>
     <string name="channel_update_available">Güncelleme var</string>
@@ -1586,7 +1644,7 @@
     <string name="update_done_title">NectarLink %1$s sürümüne güncellendi</string>
     <string name="update_done_text">Açmak için dokunun. Bilgisayarlarınız kendiliğinden yeniden bağlanır.</string>
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
-    <string name="update_auto_text">GitHub\'daki yeni sürümler arka planda kurulur.</string>
+    <string name="update_auto_text">GitHub\'daki yeni sürümler Wi-Fi üzerinden arka planda yüklenir. Mobil veride bir bildirim alırsınız.</string>
     <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
     <string name="update_check_auto_text">GitHub\'da günde bir kez, Nightly\'de saatte bir yeni sürüm arar.</string>
     <string name="update_nightly">Nightly %1$d</string>
@@ -1595,15 +1653,19 @@
     <string name="update_channel_stable">Stable</string>
     <string name="update_channel_nightly">Nightly</string>
     <string name="update_channel_stable_text">Yayınlanan sürümler: test edilmiş ve daha seyrek.</string>
-    <string name="update_channel_nightly_text">Birkaç saatte bir çıkan en yeni derleme: en son düzeltmeler ve özellikler, bazen de yeni hatalar. Stable\'a dönünce bu telefon, bir sonraki sürüm daha yeni olana kadar derlemesini korur.</string>
+    <string name="update_channel_nightly_text">Zaman zaman en son düzeltmeleri ve özellikleri, bazen de yeni hataları içeren yeni bir derleme. Stable kanalına döndüğünüzde bu telefon, bir sonraki sürüm daha yeni olana kadar kendi derlemesini korur.</string>
 
-    <string name="home_guide_title">Rehber</string>
     <string name="home_whats_new_guide">Yenilikler: Özellik rehberi</string>
     <string name="home_guide_card_body">Tüm NectarLink özelliklerini keşfedin, izinleri canlı olarak kontrol edin veya herhangi bir kontrole doğrudan gitmek için Göster\'e dokunun.</string>
     <string name="home_no_pc_paired">Henüz eşleştirilmiş bilgisayar yok</string>
-    <string name="home_no_pc_body">QR kodu veya yerel keşifle eşleştirmek için Windows, Mac ya da Linux bilgisayarınızda NectarLink\'i açın veya kurulum rehberini yeniden açın.</string>
+    <string name="home_no_pc_body">Windows, Mac veya Linux bilgisayarınızda NectarLink\'i açın, ardından burada eşleştirin.</string>
+    <string name="home_pair_pc">Bilgisayar eşleştir</string>
+    <string name="home_pair_device">Cihaz eşleştir</string>
+    <string name="device_paired_on">eşleştirme: %1$s</string>
+    <string name="core_failed_title">NectarLink başlatılamadı</string>
+    <string name="core_failed_text">Uygulamayı kapatıp yeniden açın. İşe yaramazsa telefonunuzu yeniden başlatın. Eşleştirmeleriniz ve geçmişiniz korunur.</string>
     <string name="home_background_clipboard_title">Arka planda pano ve tam kontrol</string>
-    <string name="home_background_clipboard_body">Panoyu arka planda eşitleyin ve Kablosuz hata ayıklama ile dokunmatik kontrolü etkinleştirin.</string>
+    <string name="home_background_clipboard_body">Kablosuz hata ayıklama üzerinden kopyaladıklarınızı otomatik gönderin ve bilgisayardan gerçek dokunma kullanın.</string>
     <string name="settings_usb_only_title">Yalnızca USB</string>
     <string name="settings_usb_only_body">Bilgisayarlara yalnızca USB kablosuyla bağlan: Wi-Fi, mobil veri veya yerel keşif yok</string>
     <string name="usb_only_tile_label">Yalnızca USB</string>
@@ -1615,16 +1677,16 @@
     <string name="settings_theme_artwork_color">Medya kapak görseli rengi</string>
     <string name="settings_mobile_data_body">Wi-Fi\'dan uzaktayken LTE/5G veya aktarma sunucusu üzerinden bağlı kalın. Aktarma sunucuları telefonunuzun IP adresini görür.</string>
     <string name="settings_bluetooth_link_title">Ağ yokken Bluetooth</string>
-    <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşlenen bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
+    <string name="settings_bluetooth_link_body">Bluetooth ayarlarında bu telefonla eşleştirilmiş bir bilgisayar, Wi-Fi veya veri olmadan bildirimler, mesajlar, aramalar ve pano için bağlı kalır</string>
     <string name="bt_link_status_no_bluetooth">Bu telefonda Bluetooth yok</string>
     <string name="bt_link_status_needs_permission">Yakındaki cihazlar izni gerekiyor</string>
     <string name="bt_link_status_bluetooth_off">Bluetooth kapalı</string>
-    <string name="bt_link_status_not_paired">Henüz bir bilgisayarla eşlenmedi. Bluetooth ile eşle\'ye dokunun, ardından bu telefonu bilgisayarın Bluetooth ayarlarından ekleyin</string>
+    <string name="bt_link_status_not_paired">Henüz bir bilgisayarla eşleştirilmedi. Bluetooth ile eşleştir\'e dokunun, ardından bu telefonu bilgisayarın Bluetooth ayarlarından ekleyin</string>
     <string name="bt_link_status_ready">Ağ olmadığında kullanıma hazır</string>
     <string name="bt_link_status_waiting">Bilgisayar bekleniyor</string>
     <string name="bt_link_status_connected">Bluetooth ile bağlı</string>
     <string name="bt_link_fix_turn_on">Bluetooth\'u aç</string>
-    <string name="bt_link_fix_pair">Bluetooth ile eşle</string>
+    <string name="bt_link_fix_pair">Bluetooth ile eşleştir</string>
     <string name="settings_guide_card_body">Tüm özelliklere göz atın, gereksinimleri canlı olarak kontrol edin veya doğrudan kontrollerine gidin.</string>
     <string name="settings_walkthrough_body">İzinler, eşleştirme ve yetki düzeyleri için kurulum rehberini yeniden açın.</string>
     <string name="desk_customize">Özelleştir</string>
@@ -1689,7 +1751,7 @@
     <string name="queue_kind_task_alert">Görev uyarısı</string>
     <string name="queue_kind_camera_request">Kamera isteği</string>
 
-    <string name="settings_theme_artwork_body">Uygulama ve cam renklerini çalan medyanın kapak görseliyle eşitle</string>
+    <string name="settings_theme_artwork_body">Uygulama renklerini çalan içeriğin kapağıyla eşleştir</string>
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Bankacılık uygulamaları için duraklat</string>
@@ -1731,20 +1793,21 @@
 
     <string name="relay_waiting">Bağlantı hizmeti bekleniyor…</string>
     <string name="relay_away_hint">Etkin aktarma sunucularını kullanmak için “Mobil veri üzerinden bağlan” seçeneğini açın.</string>
-    <string name="relay_selection_hint">Anahtarlar, Iroh’un bu cihaz için hangi sunucuları ana aktarma sunucusu olarak seçebileceğini belirler.</string>
-    <string name="relay_home">Ana aktarma sunucuları</string>
-    <string name="relay_home_empty">Ana aktarma sunucusu seçilmedi</string>
+    <string name="relay_selection_hint">Telefonunuz ve bilgisayarınız aynı ağda olmadığında kullanılır. Telefonunuz açık olanların en hızlısını seçer. Aktarma sunucuları ilettiklerini okuyamaz.</string>
+    <string name="relay_home">Şu anda kullanılıyor</string>
+    <string name="relay_home_empty">Yok</string>
     <string name="relay_home_connected">Bağlandı · %1$s</string>
     <string name="relay_home_failed">Bağlantı başarısız · %1$s</string>
     <string name="relay_home_connecting">Bağlanıyor · %1$s</string>
-    <string name="relay_device_routes">Aktarma sunucusu üzerinden cihaz trafiği</string>
-    <string name="relay_routes_empty">Hiçbir cihaz aktarma sunucusu kullanmıyor</string>
+    <string name="relay_device_routes">Aktarma sunucusu üzerinden bağlanan cihazlar</string>
+    <string name="relay_routes_empty">Yok</string>
     <string name="relay_route">%1$s, %2$s üzerinden</string>
     <string name="relay_check_all">Tüm aktarma sunucularını denetle</string>
     <string name="relay_checking">Aktarma sunucuları denetleniyor…</string>
     <string name="relay_checking_short">Denetleniyor…</string>
     <string name="relay_not_checked">Henüz denetlenmedi</string>
     <string name="relay_rtt">%1$d ms</string>
+    <string name="relay_show_addresses">Adresleri göster</string>
     <string name="relay_timed_out">Zaman aşımına uğradı</string>
     <string name="relay_unreachable">Erişilemiyor</string>
     <string name="relay_address">Özel aktarma sunucusu adresi</string>
@@ -1774,40 +1837,40 @@
     <string name="report_what_hint">Ne yaptın, ne bekledin ve onun yerine ne oldu.</string>
     <string name="report_just_now">Az önce oldu</string>
     <string name="report_next">İleri</string>
-    <string name="report_back">Geri</string>
     <string name="report_public">Raporda olan her şey bu. GitHub\'da herkese açık olacak. NectarLink\'ten ad, mesaj, dosya, numara veya adres içermez, yalnızca yukarıda yazdıkların.</string>
-    <string name="report_contact_warning">Yazdıklarında bir e-posta adresi ya da telefon numarası var gibi görünüyor. Raporlar herkese açık, paylaşmak istemiyorsan geri dönüp kaldır.</string>
+    <string name="report_contact_warning">Yazdıklarınızda bir e-posta adresi ya da telefon numarası var gibi görünüyor. Raporlar herkese açık, paylaşmak istemiyorsanız geri dönüp kaldırın.</string>
     <string name="report_part_devices">Cihazlar hakkında</string>
     <string name="report_part_checks">Kontroller</string>
     <string name="report_part_health">Özellikler nasıl çalıştı</string>
     <string name="report_part_crashes">Çökmeler</string>
     <string name="report_part_log">Etkinlik günlüğü</string>
+    <string name="report_not_made">Rapor oluşturulamadı. Geri dönüp tekrar deneyin.</string>
     <string name="report_copy">Kopyala</string>
     <string name="report_open_github">GitHub\'da aç</string>
     <string name="report_send">Gönder</string>
-    <string name="report_copied">Rapor kopyalandı. GitHub sayfasında Report kutusuna yapıştırıp gönder.</string>
+    <string name="report_copied">Rapor kopyalandı. GitHub sayfasında Report kutusuna yapıştırıp gönderin.</string>
     <string name="report_sending">Rapor gönderiliyor</string>
     <string name="report_filed">Gönderildi. Bu, #%1$d numaralı rapor.</string>
     <string name="report_queued">Gönderildi. Birazdan kaydedilecek.</string>
     <string name="report_later">NectarLink rapor hizmetine ulaşamadı. Raporu daha sonra kendisi gönderecek.</string>
-    <string name="report_limited">Bugün bu ağdan çok fazla rapor geldi. GitHub\'da aç\'ı kullan ya da yarın gönder.</string>
-    <string name="report_failed">Rapor gönderilemedi. Bunun yerine GitHub\'da aç\'ı kullan.</string>
+    <string name="report_limited">Bugün bu ağdan çok fazla rapor geldi. GitHub\'da aç\'ı kullanın ya da yarın gönderin.</string>
+    <string name="report_failed">Rapor gönderilemedi. Bunun yerine GitHub\'da aç\'ı kullanın.</string>
     <string name="report_view">Görüntüle</string>
-    <string name="report_entry_body">Neyin ters gittiğini anlat. Rapor bir yere gitmeden önce tamamını görürsün.</string>
+    <string name="report_entry_body">Neyin ters gittiğini anlat. Rapor bir yere gitmeden önce tamamını görürsünüz.</string>
     <string name="channel_report_requests">Sorun raporu istekleri</string>
     <string name="report_log_request_title">%1$s bu telefonun günlüğünü istiyor</string>
     <string name="channel_permission_asks">İzin istekleri</string>
-    <string name="permission_ask_power_title">%1$s daha fazla güç istiyor</string>
-    <string name="permission_ask_power_text">NectarLink için daha yüksek bir güç düzeyi seçmek üzere dokunun.</string>
+    <string name="permission_ask_power_title">%1$s daha yüksek bir yetki düzeyi istiyor</string>
+    <string name="permission_ask_power_text">NectarLink için daha yüksek bir yetki düzeyi seçmek üzere dokunun.</string>
     <string name="permission_ask_permission_title">%1$s bir izin istiyor</string>
     <string name="permission_ask_permission_text">NectarLink\'in neye ihtiyacı olduğunu görmek ve izin vermek için dokunun.</string>
     <string name="permission_ask_allow_title">%1$s izin vermenizi istiyor</string>
     <string name="permission_ask_allow_text">Bu telefonun o bilgisayara neye izin verdiğini görmek için dokunun ve gerekenleri açın.</string>
-    <string name="report_log_request_text">Hazırladığın bir sorun raporu için. Günlükte ad, mesaj, dosya, numara veya adres yoktur. Rapor gönderilmeden önce tamamını görürsün.</string>
+    <string name="report_log_request_text">Hazırladığınız bir sorun raporu için. Günlükte ad, mesaj, dosya, numara veya adres yoktur. Rapor gönderilmeden önce tamamını görürsünüz.</string>
     <string name="report_log_share">Paylaş</string>
     <string name="report_log_dont_share">Paylaşma</string>
-    <string name="report_peer_asking">%1$s günlüğü isteniyor: eklemek için orada Paylaş\'a dokun.</string>
-    <string name="report_peer_busy">%1$s günlüğü az önce istendi. Bir dakika sonra yeniden dene.</string>
+    <string name="report_peer_asking">%1$s günlüğü isteniyor: eklemek için orada Paylaş\'a dokunun.</string>
+    <string name="report_peer_busy">%1$s günlüğü az önce istendi. Bir dakika sonra yeniden deneyin.</string>
     <string name="report_peer_offline">%1$s bağlı değil, bu yüzden yalnızca eşleştirirken paylaştıkları ekleniyor.</string>
     <string name="report_peer_old">%1$s bilgilerini eklemek için güncelleme gerekiyor.</string>
     <string name="channel_report_replies">Raporlarına gelen yanıtlar</string>
@@ -1817,7 +1880,7 @@
     <string name="device_battery_full_title">%1$s tamamen şarj oldu</string>
     <string name="device_battery_full_text">Şarj cihazını çıkarabilirsiniz.</string>
     <string name="battery_limits_title">Pil sınırı uyarıları</string>
-    <string name="battery_limits_hint">Fişten çekmenizi veya şarja takmanızı hatırlatır. Android, uygulamaların şarjı durdurmasına izin vermez.</string>
+    <string name="battery_limits_hint">Şarj aletini çıkarmanızı veya takmanızı hatırlatır. Android, uygulamaların şarjı durdurmasına izin vermez.</string>
     <string name="battery_limits_upper">Fişten çekme uyarısı</string>
     <string name="battery_limits_lower">Şarja takma uyarısı</string>
     <string name="battery_limits_level">%%%1$d</string>
@@ -1836,7 +1899,7 @@
     <string name="report_closed_title">Raporun kapatıldı</string>
     <string name="crash_card_sent">Teşekkürler, çökme raporu gönderildi</string>
     <string name="crash_card_title">NectarLink beklenmedik şekilde kapandı</string>
-    <string name="crash_card_failed">Çökme raporu gönderilemedi. Başka bir yolla göndermek için Önce bak\'ı kullan.</string>
+    <string name="crash_card_failed">Çökme raporu gönderilemedi. Başka bir yolla göndermek için Önce bak\'ı kullanın.</string>
     <string name="crash_card_body">Çökme raporu sorunu düzeltmeye yardım eder. GitHub\'da herkese açık bir issue olur; NectarLink\'in neresinde olduğunu, cihazlarının sürümlerini, sistemlerini ve modellerini, denetimlerinin sonuçlarını ve özelliklerin nasıl çalıştığını içerir.</string>
     <string name="crash_card_look">Önce bak</string>
     <string name="crash_card_off">Çökmeler hakkında sorma</string>
@@ -1850,11 +1913,12 @@
     <string name="whats_new_in_this_version">Bu sürümde</string>
     <string name="whats_new_more">ve %1$d tane daha</string>
     <string name="whats_new_empty">Bu derleme için gösterilecek bir şey yok.</string>
+    <string name="whats_new_on_pc">Bilgisayarınızda</string>
     <string name="whats_new_release_notes">GitHub’da sürüm notları</string>
     <!-- Calls through WhatsApp from the PC (#434) -->
     <string name="app_call_channel">Bilgisayardan aramalar</string>
     <string name="app_call_title">%1$s kişisini %2$s ile ara</string>
-    <string name="app_call_text">Aramayı başlatmak için dokun.</string>
+    <string name="app_call_text">Aramayı başlatmak için dokunun.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Ekran %1$d</string>
     <string name="pc_mirror_screen_of">Ekran %1$d / %2$d</string>
@@ -1862,7 +1926,7 @@
     <!-- Community: Discord, X, GitHub and support -->
     <string name="community_title">Topluluk</string>
     <string name="community_discord_title">Discord</string>
-    <string name="community_discord_body">Sunucumuz. Soru sor, fikirlerini paylaş ve yeni sürümleri başkalarıyla dene.</string>
+    <string name="community_discord_body">Sunucumuz. Soru sorun, fikirlerinizi paylaşın ve yeni sürümleri başkalarıyla deneyin.</string>
     <string name="community_x_title">𝕏</string>
     <string name="community_x_body">Beni takip et. NectarLink\'e gelecekleri ve yaptığım diğer şeyleri orada paylaşıyorum.</string>
     <string name="community_github_title">GitHub</string>
@@ -1886,7 +1950,6 @@
     <string name="report_reply_action">Yanıtla</string>
     <string name="report_reply_hint">Yanıtınız</string>
     <string name="report_who_you">Siz</string>
-    <string name="report_who_other">Aynı sorunu yaşayan biri</string>
     <string name="report_reply_not_sent">Yanıtınız gönderilmedi</string>
     <string name="report_reply_limited">Bugünkü yanıt sınırına ulaşıldı. Yarın yeniden deneyin.</string>
     <string name="report_reply_refused">Bu rapor artık yanıt kabul etmiyor.</string>
@@ -1902,7 +1965,7 @@
     <string name="your_reports_on_github">GitHub\'da</string>
     <string name="your_reports_load_failed">Yanıtlar yüklenemedi. Bağlantıyı denetleyip yeniden deneyin.</string>
     <string name="your_reports_no_answers">Henüz yanıt yok. Bir yanıt geldiğinde bildirim alacaksınız.</string>
-    <string name="your_reports_reply_on_github">Bu rapor NectarLink\'ten yanıt verme özelliğinden önce gönderildi, bu yüzden GitHub\'da yanıtlayın.</string>
+    <string name="your_reports_reply_on_github">Bu rapora NectarLink\'ten yanıt verilemiyor, bu yüzden GitHub\'da yanıtlayın.</string>
     <string name="your_reports_reply_sent">Gönderildi. Artık raporda.</string>
     <string name="your_reports_sending">Gönderiliyor</string>
     <string name="your_reports_send">Gönder</string>
@@ -1940,26 +2003,30 @@
     <string name="action_chat">Sohbet</string>
     <string name="channel_chat">Sohbet</string>
     <string name="chat_you">Siz</string>
-    <string name="chat_empty">Bir not yazın; %1$s cihazında görünür.</string>
-    <string name="chat_composer_hint">Not</string>
-    <string name="chat_composer_label">%1$s için not</string>
+    <string name="chat_empty">Bir mesaj yazın; %1$s cihazında görünür.</string>
+    <string name="chat_composer_hint">%1$s için mesaj</string>
+    <string name="chat_composer_label">%1$s için mesaj</string>
     <string name="chat_send">Gönder</string>
     <string name="chat_save">Kaydet</string>
-    <string name="chat_editing">Not düzenleniyor</string>
-    <string name="chat_offline">Not göndermek için %1$s cihazına bağlanın.</string>
-    <string name="chat_too_old">Not göndermek için %1$s cihazında NectarLink\'i güncelleyin.</string>
-    <string name="chat_too_long">Bir not en fazla %1$d karakter olabilir.</string>
+    <string name="chat_editing">Mesaj düzenleniyor</string>
+    <string name="chat_offline">Mesaj göndermek için %1$s cihazına bağlanın.</string>
+    <string name="chat_too_old">Mesaj göndermek için %1$s cihazında NectarLink\'i güncelleyin.</string>
+    <string name="chat_too_long">Bir mesaj en fazla %1$d karakter olabilir.</string>
     <string name="chat_not_connected">%1$s bağlı değil.</string>
     <string name="chat_action_copy">Kopyala</string>
     <string name="chat_action_edit">Düzenle</string>
     <string name="chat_action_delete">Sil</string>
-    <string name="chat_delete_title">Bu not silinsin mi?</string>
+    <string name="chat_delete_title">Bu mesaj silinsin mi?</string>
     <string name="chat_delete_text">%1$s cihazında da silinir.</string>
     <string name="chat_delete_text_offline">%1$s bağlı değil, bu yüzden orada kalır.</string>
     <string name="chat_note_mine">Siz, %1$s: %2$s</string>
     <string name="chat_note_from">%1$s, %2$s: %3$s</string>
-    <string name="chat_note_options">Not seçenekleri</string>
-    <string name="chat_earlier">Önceki notlar</string>
+    <string name="chat_note_options">Mesaj seçenekleri</string>
+    <string name="chat_earlier">Önceki mesajlar</string>
+    <string name="chat_new_below">Yeni mesajlar</string>
+    <string name="chat_clear">Sohbeti temizle</string>
+    <string name="chat_clear_title">Bu sohbet temizlensin mi?</string>
+    <string name="chat_clear_text">Mesajlar bu telefondan silinir. %1$s kendi mesajlarını saklar ve dosyalar kalır.</string>
     <string name="chat_attach">Ekle</string>
     <string name="chat_attach_media">Fotoğraflar ve videolar</string>
     <string name="chat_attach_files">Dosyalar</string>
@@ -1972,14 +2039,16 @@
     <string name="chat_viewer_position">%1$d / %2$d</string>
     <string name="chat_viewer_from">Gönderen: %1$s</string>
     <string name="chat_action_open_with">Birlikte aç</string>
-    <string name="chat_viewer_cant_show">Bu resim burada gösterilemiyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
-    <string name="chat_video_cant_play">Bu video burada oynatılamıyor. Birlikte aç ile başka bir uygulamada açabilirsin.</string>
-    <string name="timeline_filter_notes">Notlar</string>
+    <string name="chat_viewer_cant_show">Bu resim burada gösterilemiyor. Birlikte aç ile başka bir uygulamada açabilirsiniz.</string>
+    <string name="chat_video_cant_play">Bu video burada oynatılamıyor. Birlikte aç ile başka bir uygulamada açabilirsiniz.</string>
+    <string name="timeline_filter_notes">Mesajlar</string>
     <string name="links_device_toggle">Onun bağlantılarını burada aç</string>
     <string name="links_device_toggle_hint">%1$s cihazından gönderilen bağlantılar bu telefonun tarayıcısında açılır.</string>
     <string name="links_off_on_pc">%1$s üzerinde bu telefondan gelen bağlantıları açma kapalı.</string>
     <string name="share_confirm_link">Bu bağlantı %1$s üzerinde açılsın mı?</string>
     <string name="share_confirm_text">Bu metin %1$s cihazına kopyalansın mı?</string>
+    <string name="share_pick_text">Bu metin hangi bilgisayara kopyalansın?</string>
+    <string name="share_to_all">Tümü</string>
     <string name="share_confirm_send">Gönder</string>
     <string name="settings_open_shared_files">Bilgisayardan paylaşılan dosyaları aç</string>
     <string name="settings_open_shared_files_hint">Bilgisayarın aktardığı fotoğraf veya belge gelir gelmez açılır. Kapalıyken açmak için bildirimine dokunun.</string>
@@ -1993,9 +2062,9 @@
     <string name="app_quit_confirm_action">Çık</string>
     <string name="proximity_section_title">%1$s yakınında değilken</string>
     <string name="proximity_notify_title">Uzaktayken bildirimleri gizle</string>
-    <string name="proximity_notify_hint">%1$s, bildirimlerinizi yalnızca bu telefon yakınındayken alır. Bu sırada gelenler, döndüğünüzde açılır pencere olmadan akışında görünür.</string>
+    <string name="proximity_notify_hint">%1$s; bildirimlerinizi, yeni mesajlarınızı, aramalarınızı ve fotoğraflarınızı yalnızca bu telefon yakınındayken alır. Bu sırada gelenler, döndüğünüzde açılır pencere olmadan orada görünür.</string>
     <string name="proximity_control_title">Yansıtma ve kontrol yalnızca yakındayken</string>
-    <string name="proximity_control_hint">Yansıtma, uygulama pencereleri, %1$s üzerinden kontrol ve dosyalara göz atma için bu telefonun yakında olması gerekir. Uzaklaşırsanız dururlar. Telefonumu bul çalışmaya devam eder.</string>
+    <string name="proximity_control_hint">Yansıtma, uygulama pencereleri, %1$s üzerinden kontrol, dosyalar, fotoğraflar, mesaj gönderme ve arama için bu telefonun yakında olması gerekir. Uzaklaşırsanız dururlar. “Telefonu bul” çalışmaya devam eder.</string>
     <string name="proximity_clipboard_title">Pano eşitleme yalnızca yakındayken</string>
     <string name="proximity_clipboard_hint">Panonuz yalnızca bu telefon yakındayken otomatik olarak %1$s cihazına gider. Kendiniz göndermeye devam edebilirsiniz.</string>
     <string name="proximity_level_title">Ne kadar yakın</string>
@@ -2025,12 +2094,15 @@
     <string name="proximity_ask_camera">%1$s kameranızı kullanmak istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="proximity_ask_microphone">%1$s mikrofonunuzu kullanmak istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="proximity_ask_storage">%1$s dosyalarınıza göz atmak istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
+    <string name="proximity_ask_photos">%1$s fotoğraflarınızı açmak istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
+    <string name="proximity_ask_texts">%1$s mesaj göndermek veya silmek istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
+    <string name="proximity_ask_dial">%1$s arama yapmak istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="proximity_ask_photo_delete">%1$s fotoğrafları silmek istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="proximity_ask_phone_toggle">%1$s bu telefonun ayarlarını değiştirmek istiyor, ancak bu telefon yakında olup olmadığını anlayamıyor. Bir kez izin verilsin mi?</string>
     <string name="channel_proximity_asks">Uzaktayken sınırları değiştirme istekleri</string>
     <string name="proximity_settings_asked">%1$s, uzaktayken bu telefonun neleri sınırladığını değiştirmek istiyor</string>
     <!-- Customizable Home (#476) -->
-    <string name="home_edit">Ana ekranı düzenle</string>
+    <string name="home_edit">Ana Sayfa\'yı düzenle</string>
     <string name="home_done">Bitti</string>
     <string name="home_add_cards">Kart ekle</string>
     <string name="home_add_cards_subtitle">Sona eklenir. Sonra yerini değiştirebilirsiniz.</string>
@@ -2038,7 +2110,7 @@
     <string name="home_reset_layout">Düzeni sıfırla</string>
     <string name="home_use_for_all_pcs">Tüm bilgisayarlar için kullan</string>
     <string name="home_use_for_all_peers">Tüm telefon ve tabletler için kullan</string>
-    <string name="home_edit_note">%1$s için. Uyarılar ve aktarımlar her zaman üstte görünür.</string>
+    <string name="home_edit_note">%1$s için. Gönderilmeyi bekleyenler ve Aktarımlar kartları yalnızca içlerinde bir şey varken görünür ve gizlenemez.</string>
     <string name="home_undo">Geri al</string>
     <string name="home_redo">Yinele</string>
     <string name="home_more_options">Diğer seçenekler</string>
@@ -2051,31 +2123,39 @@
     <string name="home_size_large">Büyük</string>
     <string name="home_make_smaller">Küçült</string>
     <string name="home_make_larger">Büyüt</string>
-    <string name="home_move_up">Yukarı taşı</string>
-    <string name="home_move_down">Aşağı taşı</string>
     <string name="home_hide">Gizle</string>
-    <string name="home_hide_from_home">Ana ekrandan gizle</string>
+    <string name="home_move_card_up">%1$s öğesini yukarı taşı</string>
+    <string name="home_move_card_down">%1$s öğesini aşağı taşı</string>
+    <string name="home_hide_from_home">Ana Sayfa\'dan gizle</string>
     <string name="home_add">Ekle</string>
     <string name="home_choose_items">Ne göstereceğini seç</string>
     <string name="home_choose_title">%1$s içinde ne gösterilsin</string>
     <string name="home_choose_short">Seç</string>
     <string name="home_auto_hide_now_playing">Hiçbir şey çalmıyorken gizle</string>
-    <string name="home_always_on_home">Her zaman Ana ekranda</string>
-    <string name="home_gallery_not_on_home">Ana ekranda değil</string>
-    <string name="home_gallery_on_home">Ana ekranda</string>
-    <string name="home_gallery_all_added">Tüm kartlar zaten Ana ekranda.</string>
+    <string name="home_always_on_home">Her zaman Ana Sayfa\'da</string>
+    <string name="home_gallery_not_on_home">Ana Sayfa\'da değil</string>
+    <string name="home_gallery_on_home">Ana Sayfa\'da</string>
+    <string name="home_gallery_all_added">Tüm kartlar zaten Ana Sayfa\'da.</string>
     <string name="home_card_new">Yeni</string>
+    <string name="home_card_desc_pc">En sık yaptıklarınızla birlikte bilgisayarınız: Bilgisayarı kontrol et, Dosya gönder ve Panoyu gönder.</string>
+    <string name="home_pc_options">%1$s seçenekleri</string>
+    <string name="home_wake_pc">Bilgisayarı uyandır</string>
+    <string name="home_send_later">Daha sonra gönder</string>
+    <string name="home_tile_pc_files">Bilgisayar dosyaları</string>
+    <string name="home_tile_power">Güç</string>
+    <string name="home_status_battery">Pil %%%1$d</string>
+    <string name="home_status_battery_charging">Pil %%%1$d, şarj oluyor</string>
     <string name="home_card_pc">PC</string>
     <string name="home_card_peer">Cihaz</string>
-    <string name="home_card_control">Kontrol</string>
-    <string name="home_card_send">Gönder</string>
+    <string name="home_card_control">Bu telefonu şöyle kullan</string>
+    <string name="home_card_send">Dosyalar ve sohbet</string>
     <string name="home_card_sound">Ses</string>
     <string name="home_card_system_power">Sistem ve güç</string>
     <string name="home_card_desc_now_playing">Oynat, duraklat ve sesin nerede çalacağını değiştir.</string>
-    <string name="home_card_desc_control">PC kontrolü, Deck, Masa saati ve Web kamerası.</string>
-    <string name="home_card_desc_send">Dosya, klasör, pano gönder, PC dosyalarına göz at ve Sohbet.</string>
-    <string name="home_card_desc_sound">Telefon hoparlörü, mikrofon ve PC sesi.</string>
-    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, sesli not, PC\'yi çaldır, Kilitle ve güç.</string>
+    <string name="home_card_desc_control">Bilgisayarınız için Deck, masa saati, web kamerası ve kaydedici.</string>
+    <string name="home_card_desc_send">Klasör gönderin, bilgisayarınızın dosyalarına bakın, sohbet edin ve bilgisayarınızı çaldırın.</string>
+    <string name="home_card_desc_sound">Telefon hoparlörü, mikrofon ve bilgisayar sesi.</string>
+    <string name="home_card_desc_system_power">Wi-Fi, Bluetooth, kilitleme, kilit açma ve güç.</string>
     <string name="home_card_desc_localsend">Yakındaki LocalSend cihazlarına dosya gönder.</string>
     <string name="home_card_desc_clipboard">İki cihazdan birinde kopyaladıkların.</string>
     <string name="home_card_desc_timeline">Cihazların arasında son paylaşılanlar.</string>
@@ -2090,11 +2170,11 @@
     <string name="home_more_rows">+%1$d daha</string>
     <string name="home_now_playing_idle">Şu anda hiçbir şey çalmıyor.</string>
     <string name="home_when_connected">Bağlandığında</string>
-    <string name="home_empty_title">%1$s için Ana ekranda kart yok</string>
-    <string name="home_empty_body">Kullandığın kartları ekle veya varsayılan düzene dön.</string>
-    <string name="home_saved_snackbar">Ana ekran düzeni kaydedildi</string>
+    <string name="home_empty_title">%1$s için Ana Sayfa\'da kart yok</string>
+    <string name="home_empty_body">Kullandığınız kartları ekleyin veya varsayılan düzene dönün.</string>
+    <string name="home_saved_snackbar">Ana Sayfa düzeni kaydedildi</string>
     <string name="home_card_hidden_snackbar">%1$s gizlendi</string>
-    <string name="home_reset_snackbar">Ana ekran sıfırlandı</string>
+    <string name="home_reset_snackbar">Ana Sayfa sıfırlandı</string>
     <string name="home_use_all_pcs_snackbar">Düzen tüm bilgisayarlara uygulandı</string>
     <string name="home_use_all_peers_snackbar">Düzen tüm telefon ve tabletlere uygulandı</string>
     <string name="home_card_state_position">%2$d karttan %1$d. sırada, %3$s</string>
@@ -2110,12 +2190,12 @@
     <string name="home_pc_detail_connection">Bağlantı</string>
     <string name="home_pc_detail_battery">Pil</string>
     <string name="home_pc_detail_system">Sistem</string>
-    <string name="settings_reset_home_all">Tüm cihazlarda Ana ekranı sıfırla</string>
+    <string name="settings_reset_home_all">Tüm cihazlarda Ana Sayfa\'yı sıfırla</string>
     <string name="settings_reset_home_all_hint">Eşleştirilen her cihaz için varsayılan kartları ve sırayı geri yükler.</string>
-    <string name="settings_reset_home_all_snackbar">Tüm cihazlarda Ana ekran sıfırlandı</string>
+    <string name="settings_reset_home_all_snackbar">Tüm cihazlarda Ana Sayfa sıfırlandı</string>
     <string name="pc_mirror_choose_source">Paylaşılacak içeriği seç</string>
     <string name="pc_mirror_entire_screen">Tüm ekran</string>
-    <string name="pc_mirror_camera">PC kamerası</string>
+    <string name="pc_mirror_camera">Bilgisayar web kamerası</string>
     <string name="pc_mirror_primary_screen">Ana ekran</string>
     <string name="pc_mirror_displays_error">Ekranlar yüklenemedi.</string>
     <string name="pc_mirror_windows_error">Pencereler yüklenemedi.</string>
@@ -2162,11 +2242,11 @@
     <string name="guide_storage_phone_1_play">Ayarlar › Dosyalar ve fotoğraflar bölümünden klasör seçin.</string>
     <string name="guide_storage_opt_1_play">Seçili klasörler: yalnızca Android\'in klasör seçicisiyle seçtiğiniz klasörleri paylaşın.</string>
     <string name="guide_assist_limits_play">Yalnızca bilgisayarınızdaki telefon penceresinde yaptıklarınıza göre hareket eder, asla kendiliğinden değil.</string>
-    <string name="report_limited_play">Bugün bu ağdan çok fazla rapor geldi. Yarın gönder.</string>
-    <string name="report_failed_play">Rapor gönderilemedi. Biraz sonra yeniden dene.</string>
+    <string name="report_limited_play">Bugün bu ağdan çok fazla rapor geldi. Yarın gönderin.</string>
+    <string name="report_failed_play">Rapor gönderilemedi. Biraz sonra yeniden deneyin.</string>
     <string name="elevated_steps_play">1. Geliştirici seçeneklerini açın: Ayarlar › Telefon hakkında bölümünde Derleme numarası\'na 7 kez dokunun.\n2. Geliştirici seçenekleri\'nde Kablosuz hata ayıklamayı açın (Wi-Fi\'da), içine girin ve Eşleme kodu ile cihazı eşle\'ye dokunun.\n3. Kodu kapatmadan 6 haneli kodu NectarLink\'in bildirimine yazın.</string>
     <string name="report_copied_play">Rapor kopyalandı.</string>
-    <string name="settings_section_power">Güç ve izinler</string>
+    <string name="settings_section_power">Yetki ve izinler</string>
     <string name="settings_section_calls">Aramalar ve mesajlar</string>
     <string name="settings_section_files">Dosyalar ve fotoğraflar</string>
     <string name="settings_section_screen">Ekran ve kontrol</string>
@@ -2178,9 +2258,9 @@
     <string name="settings_group_devices">Cihazlarınız</string>
     <string name="settings_group_phone">Bu telefon</string>
     <string name="settings_group_app">Uygulama</string>
-    <string name="settings_pair_device">Cihaz eşle</string>
-    <string name="settings_no_devices_title">Henüz eşlenmiş cihaz yok</string>
-    <string name="settings_no_devices_body">Bu telefonun bildirimlerini, mesajlarını ve dosyalarını orada görmek için bilgisayarınızı eşleyin.</string>
+    <string name="settings_pair_device">Cihaz eşleştir</string>
+    <string name="settings_no_devices_title">Henüz eşleştirilmiş cihaz yok</string>
+    <string name="settings_no_devices_body">Bu telefonun bildirimlerini, mesajlarını ve dosyalarını orada görmek için bilgisayarınızı eşleştirin.</string>
     <string name="settings_needs_none">Bu telefonda %1$s. Her şeye izin verildi.</string>
     <string name="settings_needs_none_quiet">Bu telefonda %1$s. Sizi bekleyen bir şey yok.</string>
     <string name="needs_notifications_title">Bildirimler bilgisayarınıza ulaşmaz</string>
@@ -2197,7 +2277,7 @@
     <string name="needs_contacts_body">Kişiler izni kapalı</string>
     <string name="needs_photos_title">Fotoğraflar bilgisayarınızda görünmüyor</string>
     <string name="needs_photos_body">Fotoğraf ve video izni kapalı</string>
-    <string name="settings_power_level">Güç seviyesi</string>
+    <string name="settings_power_level">Yetki düzeyi</string>
     <string name="settings_power_always_on">Her zaman açık</string>
     <string name="settings_state_off">Kapalı</string>
     <string name="settings_sum_on">Açık</string>
@@ -2244,6 +2324,25 @@
     <string name="settings_away_page_title">Uzaktayken</string>
     <string name="settings_away_intro">%1$s için. Yakında olup olmadığınıza telefon karar verir ve bu sınırları uygular.</string>
     <string name="settings_device_intro">%1$s bu telefonda neler yapabilir.</string>
+    <string name="settings_device_access">Neleri kullanabilir</string>
+    <string name="device_use_notifications">Bildirimler</string>
+    <string name="device_use_notifications_hint">Bu telefonun bildirimlerini orada gösterir; okuyabilir, yanıtlayabilir ve temizleyebilirsiniz.</string>
+    <string name="device_use_messages">Mesajlar</string>
+    <string name="device_use_messages_hint">Oturum açma kodları dahil bu telefonun kısa mesajlarını okur ve gönderir.</string>
+    <string name="device_use_calls">Aramalar</string>
+    <string name="device_use_calls_hint">Aramaları ve arama geçmişini gösterir; arama başlatır, yanıtlar ve bitirir.</string>
+    <string name="device_use_contacts">Kişiler</string>
+    <string name="device_use_contacts_hint">Adları, numaraları ve resimleri okur.</string>
+    <string name="device_use_photos">Fotoğraflar ve videolar</string>
+    <string name="device_use_photos_hint">Galeriyi ve duvar kağıdını gösterip kopyalar, fotoğrafları bu telefonun çöp kutusuna taşıyabilir.</string>
+    <string name="device_use_screen">Ekran ve uygulama pencereleri</string>
+    <string name="device_use_screen_hint">Bu telefonun ekranını ve uygulamalarını gösterebilir, sesini çalabilir ve bunları kontrol edebilir.</string>
+    <string name="device_use_camera">Kamera</string>
+    <string name="device_use_camera_hint">Bu telefonu web kamerası olarak kullanır. Aşağıda başka bir seçim yapmadıysanız telefon her seferinde sorar.</string>
+    <string name="device_use_quick_settings">Hızlı ayarlar</string>
+    <string name="device_use_quick_settings_hint">Ses düzeyi, Rahatsız Etmeyin, parlaklık ve benzerlerini gösterir ve değiştirir.</string>
+    <string name="device_use_media">Medya</string>
+    <string name="device_use_media_hint">Her cihaz diğerinde çalanı gösterir ve kontrol edebilir.</string>
     <string name="settings_device_files">Dosyalar</string>
     <string name="settings_device_mic_camera">Mikrofon ve kamera</string>
     <string name="settings_device_clipboard_links">Pano ve bağlantılar</string>
@@ -2289,12 +2388,15 @@
         <item quantity="other">%1$d açık</item>
     </plurals>
     <string name="settings_device_backup">Yedek</string>
-    <string name="backup_pc_toggle">SMS ve aramaları bu PC\'ye yedekle</string>
-    <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu PC, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
-    <string name="connection_notifications_text">NectarLink bağlantınızı, bilgisayarınızdan gelen istekleri ve eşleme kodu istemini bildirimlerde gösterir.</string>
+    <string name="backup_pc_toggle">SMS ve aramaları bu bilgisayara yedekle</string>
+    <string name="backup_pc_toggle_hint">Varsayılan olarak kapalı. Bu bilgisayar, SMS, MMS ve arama geçmişinizin şifreli bir kopyasını tutar. Yalnızca okur: bu telefonda hiçbir şey değişmez.</string>
+    <string name="connection_notifications_text">NectarLink bağlantınızı, bilgisayarınızdan gelen istekleri ve eşleştirme kodu istemini bildirimlerde gösterir.</string>
     <string name="clipboard_startup_title">Başlarken son kopyalanan paylaşılsın mı?</string>
-    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşlenmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
+    <string name="clipboard_startup_text">NectarLink başladığında veya Elevated yeniden bağlandığında, son kopyaladığınız metin pano paylaşımı açık olan eşleştirilmiş bilgisayarlara gönderilsin mi? Hassas olarak işaretlenen metin bu telefonda kalır.</string>
     <string name="mirror_request_title_both">Ekranınız ve ses %1$s ile paylaşılsın mı?</string>
     <string name="mirror_request_text_both">Bilgisayar ekranınızı ve bu telefonda çalan sesi alır, mikrofonunuzu değil. Paylaşımı bitirmek için bildirimde Durdur\'a dokunun.</string>
-    <string name="transfer_too_many_picked">Bir seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar halinde gönderin ya da bir klasör gönderin.</string>
+    <plurals name="transfer_too_many_picked">
+        <item quantity="one">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
+        <item quantity="other">Tek seferde en fazla %1$d dosya seçebilirsiniz. Daha küçük gruplar hâlinde gönderin veya bir klasör gönderin.</item>
+    </plurals>
 </resources>

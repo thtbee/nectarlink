@@ -122,7 +122,7 @@ Rectangle {
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("Drag a card to move it, or its edges to resize it. With the keyboard, Tab to a card: arrow keys move it, Shift+arrow keys resize it. Calls, alerts and transfers always show at the top.")
+            text: qsTr("Drag a card to move it, or its edges to resize it. With the keyboard, Tab to a card: arrow keys move it, Shift+arrow keys resize it. The call, webcam and transfers cards show only while something is on, and can't be hidden.")
         }
     }
 }

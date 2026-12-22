@@ -78,6 +78,7 @@ Column {
                         width: parent.width - 48
                         Txt { width: parent.width; text: card.deviceName; role: "title"; elide: Text.ElideRight }
                         Row {
+                            anchors.left: parent.left
                             spacing: 6
                             StatusDot {
                                 anchors.verticalCenter: parent.verticalCenter

@@ -993,7 +993,7 @@ Window {
                         wrapMode: Text.WordWrap
                         color: Theme.primaryContainerContent
                         text: shelfWin.incognitoMinutesLeft > 0
-                            ? qsTr("Incognito ends in %1 min. New clips aren't saved.").arg(shelfWin.incognitoMinutesLeft)
+                            ? qsTr("Incognito ends in %n min. New clips aren't saved.", "", shelfWin.incognitoMinutesLeft)
                             : qsTr("Incognito is on. New clips aren't saved.")
                     }
                 }

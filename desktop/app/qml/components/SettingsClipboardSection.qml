@@ -202,7 +202,7 @@ SettingsSection {
                     iconPath: StrokeIcons.eyeOff
                     title: qsTranslate("SettingsPage", "Incognito mode")
                     description: clipboardHistoryControls.incognitoMinutesLeft > 0
-                        ? qsTranslate("SettingsPage", "Ends in %1 min. Clips still sync.").arg(clipboardHistoryControls.incognitoMinutesLeft)
+                        ? qsTranslate("SettingsPage", "Ends in %n min. Clips still sync.", "", clipboardHistoryControls.incognitoMinutesLeft)
                         : qsTranslate("SettingsPage", "Pause saving new clips to history on this PC. Clips still sync.")
                     Toggle {
                         objectName: "clipboardIncognito"

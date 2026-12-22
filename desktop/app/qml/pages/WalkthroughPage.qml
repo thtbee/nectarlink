@@ -141,8 +141,8 @@ FocusScope {
     readonly property string doctorSummaryLabel: {
         if (Diagnostics.doctorBusy)
             return Qt.platform.os === "osx"
-                ? qsTr("Checking the local network...")
-                : qsTr("Checking firewall and local network...")
+                ? qsTr("Checking the local network…")
+                : qsTr("Checking the firewall and local network…")
         if (parsedDoctorChecks.length === 0)
             return Qt.platform.os === "windows"
                 ? qsTr("Run a quick check to verify Windows Firewall and local discovery.")

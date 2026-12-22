@@ -15,9 +15,10 @@ Rectangle {
     property color ring: Theme.fluent || Theme.glass ? "transparent" : Theme.surface
 
     visible: count > 0
-    width: Math.max(16, label.implicitWidth + 8)
-    height: 16
-    radius: 8
+    // Grows with Text size, so the count stays inside it.
+    width: Math.max(height, label.implicitWidth + 8)
+    height: Math.max(16, Math.round(16 * label.scaledSize / 10))
+    radius: height / 2
     antialiasing: true
     color: urgent ? Theme.error : (Theme.graphite ? Theme.surfaceContent : Theme.primary)
     border.width: ring.a > 0 ? 2 : 0

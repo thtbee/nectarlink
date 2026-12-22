@@ -938,7 +938,7 @@ NativeWindow {
                     dot: TransferList.waitingCount === 0 && TransferList.hasFailedOrExpiredQueue
                     tonal: pendingQueueLoader.item ? pendingQueueLoader.item.opened : false
                     label: TransferList.waitingCount > 0
-                        ? qsTr("Pending sends (%1)").arg(TransferList.waitingCount)
+                        ? qsTr("Waiting to send (%1)").arg(TransferList.waitingCount)
                         : qsTr("Refresh")
                     onClicked: {
                         const hasPending = TransferList.waitingCount > 0 || TransferList.hasFailedOrExpiredQueue

@@ -111,7 +111,7 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
     let program = super::autostart::try_exec(exe);
     // One line of a key file each, in the app's language.
     let line = |text: String| text.chars().filter(|c| !c.is_control()).collect::<String>();
-    let kind = line(tr!("JumpList", "Phone companion"));
+    let kind = line(tr!("JumpList", "Connect your phone and PC"));
     let about = line(tr!("JumpList", "Connect your Android phone and Linux PC"));
 
     let tasks = tasks();

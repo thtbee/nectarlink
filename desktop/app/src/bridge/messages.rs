@@ -378,7 +378,7 @@ impl qobject::Messages {
             Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy");
-                crate::bridge::app::show_message(tr!("App", "Could not copy to the clipboard."));
+                crate::bridge::app::show_message(tr!("App", "Couldn't copy to the clipboard."));
             }
         }
     }
@@ -449,7 +449,7 @@ impl qobject::Messages {
             Ok(()) => crate::bridge::app::show_message(tr!("App", "Copied to clipboard.")),
             Err(reason) => {
                 tracing::warn!(reason, "can't copy a picture");
-                crate::bridge::app::show_message(tr!("App", "Could not copy to the clipboard."));
+                crate::bridge::app::show_message(tr!("App", "Couldn't copy to the clipboard."));
             }
         }
     }

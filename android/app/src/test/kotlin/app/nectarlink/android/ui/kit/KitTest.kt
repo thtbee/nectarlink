@@ -13,11 +13,11 @@ import org.junit.Test
 
 class KitTest {
     @Test
-    fun capitalsAreForLabelsOfOneOrTwoWords() {
+    fun capitalsAreForLabelsOfUpToThreeWords() {
         assertTrue(inCapitals("Sound"))
         assertTrue(inCapitals("  Clipboard  history "))
         assertFalse(inCapitals("Use this phone as"))
-        assertFalse(inCapitals("When you're away"))
+        assertTrue(inCapitals("Edit your Home"))
     }
 
     @Test

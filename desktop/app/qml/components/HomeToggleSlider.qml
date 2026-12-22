@@ -164,6 +164,7 @@ Column {
     }
 
     LockChip {
+        anchors.left: parent.left
         visible: !slider.available && label.length > 0 && slider.feature.action !== "enableToggle"
         feature: slider.feature
         maxWidth: parent.width
