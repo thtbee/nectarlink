@@ -100,15 +100,14 @@ impl PhoneVersion {
     }
 }
 
-/// What a placeholder carries for the app: the file's path on the phone, and
-/// the phone's version it was made from. Versions before 0.1.8 wrote only the
-/// path.
+/// What a placeholder carries for the app: the phone's version of the file it
+/// was made from. Where the file is on the phone follows from where it is here.
+/// Placeholders made before 0.1.8 carry its path instead, and some made since
+/// carry the path before the version; both still read right.
 #[cfg_attr(not(windows), allow(dead_code))]
-fn identity_of(rel: &str, version: Option<PhoneVersion>) -> Vec<u8> {
-    match version {
-        Some(v) => format!("{rel}\0{}:{}", v.size, v.modified).into_bytes(),
-        None => rel.as_bytes().to_vec(),
-    }
+fn identity_of(version: Option<PhoneVersion>) -> Vec<u8> {
+    // Never empty: Windows wants something for every file.
+    version.map_or_else(|| b"\0".to_vec(), |v| format!("\0{}:{}", v.size, v.modified).into_bytes())
 }
 
 /// The version in what [`identity_of`] made.

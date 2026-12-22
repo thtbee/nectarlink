@@ -33,9 +33,9 @@ use windows::{
     },
     Win32::{
         Foundation::{
-            CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE, NTSTATUS,
-            STATUS_ACCESS_DENIED, STATUS_CLOUD_FILE_NETWORK_UNAVAILABLE, STATUS_CLOUD_FILE_UNSUCCESSFUL,
-            STATUS_SUCCESS,
+            CloseHandle, ERROR_CLOUD_FILE_METADATA_CORRUPT, GENERIC_READ, GENERIC_WRITE, HANDLE,
+            INVALID_HANDLE_VALUE, NTSTATUS, STATUS_ACCESS_DENIED, STATUS_CLOUD_FILE_NETWORK_UNAVAILABLE,
+            STATUS_CLOUD_FILE_UNSUCCESSFUL, STATUS_SUCCESS,
         },
         Storage::{
             CloudFilters::{
@@ -148,6 +148,8 @@ pub(super) struct ActiveRoot {
     own_deletes: Mutex<HashMap<String, std::time::Instant>>,
     /// Folders to read again later, because a file in them was in use.
     rechecks: Mutex<HashSet<String>>,
+    /// Folders looked through for files Windows calls corrupt ([`remove_corrupt`]).
+    examined: Mutex<HashSet<String>>,
     /// What's being removed here, with whether the phone no longer has it:
     /// placeholders the phone deleted, and items leaving the phone's
     /// folder (the phone deletes them partway through). Nothing at or in
@@ -734,6 +736,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
         refreshing: Mutex::new((false, false)),
         own_deletes: Mutex::default(),
         rechecks: Mutex::default(),
+        examined: Mutex::default(),
         removing: Mutex::new(HashMap::new()),
         online: AtomicBool::new(online),
     });
@@ -907,7 +910,7 @@ unsafe extern "system" fn on_fetch_placeholders(
         // Already gone from the phone (a folder on its way to the Recycle
         // Bin): what's on the PC is all there is to list.
         if is_gone(&root, &rel_path) {
-            transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &[]);
+            transfer_placeholders(connection_key, transfer_key, request_key, &[]);
             return;
         }
 
@@ -923,7 +926,7 @@ unsafe extern "system" fn on_fetch_placeholders(
             };
             match list_folder(&node, root.device, &rel_path).await {
                 Ok(entries) => {
-                    transfer_placeholders(connection_key, transfer_key, request_key, &rel_path, &entries);
+                    transfer_placeholders(connection_key, transfer_key, request_key, &entries);
                 }
                 Err(e) => {
                     tracing::debug!(
@@ -944,7 +947,6 @@ fn transfer_placeholders(
     connection_key: CF_CONNECTION_KEY,
     transfer_key: i64,
     request_key: i64,
-    parent_rel: &str,
     entries: &[StorageEntry],
 ) {
     // One name Windows can't store fails the whole listing, and the
@@ -954,9 +956,7 @@ fn transfer_placeholders(
     let mut identities: Vec<Vec<u8>> = Vec::with_capacity(entries.len());
     for entry in &entries {
         wide_names.push(to_wide_null(&entry.name));
-        let rel =
-            if parent_rel.is_empty() { entry.name.clone() } else { format!("{parent_rel}/{}", entry.name) };
-        identities.push(identity_for(&rel, entry));
+        identities.push(identity_for(entry));
     }
 
     let mut create_infos: Vec<CF_PLACEHOLDER_CREATE_INFO> = entries
@@ -990,6 +990,23 @@ fn transfer_placeholders(
         // on it for a minute: answer it as failed instead.
         tracing::warn!(%error, count = entries.len(), "listing a phone folder failed");
         ack_placeholders_failed(connection_key, transfer_key, request_key, STATUS_CLOUD_UNSUCCESSFUL);
+    } else {
+        note_not_made(&create_infos);
+    }
+}
+
+/// Logs what Windows didn't take of the placeholders it was given: it answers
+/// for each on its own, and as a whole it may still say all went well.
+#[cfg(windows)]
+fn note_not_made(made: &[CF_PLACEHOLDER_CREATE_INFO]) {
+    let codes: Vec<i32> = made.iter().map(|info| info.Result).filter(|r| r.is_err()).map(|r| r.0).collect();
+    if let Some(first) = codes.first() {
+        tracing::warn!(
+            failed = codes.len(),
+            count = made.len(),
+            code = %format_args!("{first:#010X}"),
+            "Windows didn't take some of a phone folder's files"
+        );
     }
 }
 
@@ -1105,8 +1122,8 @@ fn placeholder_metadata(is_dir: bool, size: u64, modified: i64) -> CF_FS_METADAT
 
 /// What the placeholder of a listed file or folder carries.
 #[cfg(windows)]
-fn identity_for(rel: &str, entry: &StorageEntry) -> Vec<u8> {
-    identity_of(rel, (!entry.is_dir).then(|| PhoneVersion::listed(entry)))
+fn identity_for(entry: &StorageEntry) -> Vec<u8> {
+    identity_of((!entry.is_dir).then(|| PhoneVersion::listed(entry)))
 }
 
 #[cfg(windows)]
@@ -1275,7 +1292,7 @@ unsafe extern "system" fn on_fetch_data(
             }
             // All of a newer version by the same size: that's the one shown now.
             if remaining == 0 && !same {
-                set_version(&local_path(&root.root_path, &rel_path), &rel_path, current);
+                set_version(&local_path(&root.root_path, &rel_path), current);
             }
             // The phone's stream ended short: Explorer hears it now, instead
             // of waiting out its own timeout.
@@ -1722,8 +1739,8 @@ fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec
 /// file, which the app sends to the phone on its next change.
 #[cfg(windows)]
 fn restore_placeholders(made_plain: &[(PathBuf, String)]) {
-    for (path, rel) in made_plain {
-        mark_path_in_sync(path, rel, false);
+    for (path, _) in made_plain {
+        mark_path_in_sync(path, false);
     }
 }
 
@@ -2068,8 +2085,11 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
 
     let entries = Arc::new(entries);
     let (check_root, check_folder, check_entries) = (root.clone(), rel_folder.to_owned(), entries.clone());
-    let _ =
-        tokio::task::spawn_blocking(move || update_shown(&check_root, &check_folder, &check_entries)).await;
+    let _ = tokio::task::spawn_blocking(move || {
+        remove_corrupt(&check_root, &check_folder, &check_entries);
+        update_shown(&check_root, &check_folder, &check_entries);
+    })
+    .await;
 
     let mut missing: Vec<&StorageEntry> = Vec::new();
     for entry in entries.iter() {
@@ -2080,7 +2100,8 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
         let rel =
             if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
         // Listed just before the phone deleted it, and gone from here since.
-        if !child_path.exists() && !is_removing(&root, &rel) {
+        // One Windows can't read is there all the same: making it again would fail.
+        if find_attributes(&child_path).is_none() && !is_removing(&root, &rel) {
             missing.push(entry);
         }
     }
@@ -2092,9 +2113,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     let mut identities: Vec<Vec<u8>> = Vec::with_capacity(missing.len());
     for entry in &missing {
         wide_names.push(to_wide_null(&entry.name));
-        let rel =
-            if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
-        identities.push(identity_for(&rel, entry));
+        identities.push(identity_for(entry));
     }
     let mut create_infos: Vec<CF_PLACEHOLDER_CREATE_INFO> = missing
         .iter()
@@ -2105,7 +2124,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     let wide_dir = wide_path(&local_dir);
     let mut processed = 0u32;
     // SAFETY: wide_dir is null-terminated and create_infos stays alive for the call.
-    let _ = unsafe {
+    let made = unsafe {
         CfCreatePlaceholders(
             PCWSTR(wide_dir.as_ptr()),
             &mut create_infos,
@@ -2113,6 +2132,91 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
             Some(&mut processed),
         )
     };
+    if let Err(error) = made {
+        tracing::debug!(%error, processed, "adding to a phone folder failed");
+    }
+    note_not_made(&create_infos);
+}
+
+/// Removes the files in `rel_folder` whose placeholders Windows calls corrupt
+/// (error 363, #1598), so they're made again like any file that's missing here:
+/// Windows opens, copies and repairs none of them. Only a copy of what the phone
+/// has goes, with no data of its own on this PC. Looks once a run, as it opens
+/// each file.
+#[cfg(windows)]
+fn remove_corrupt(root: &ActiveRoot, rel_folder: &str, entries: &[StorageEntry]) {
+    if !lock(&root.examined).insert(rel_folder.to_owned()) {
+        return;
+    }
+    let local_dir = local_path(&root.root_path, rel_folder);
+    let (mut removed, mut left) = (0usize, 0usize);
+    for entry in entries.iter().filter(|e| !e.is_dir && windows_can_store(&e.name)) {
+        let path = local_dir.join(&entry.name);
+        // From the folder's own listing: only the phone's files are opened.
+        if !is_placeholder(placeholder_state(&path).unwrap_or(CF_PLACEHOLDER_STATE_INVALID))
+            || !is_corrupt(&path)
+        {
+            continue;
+        }
+        let rel =
+            if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
+        if !may_make_again(local_state(&path), file_data_at(&path)) || !start_removing(root, &rel, false) {
+            left += 1;
+            continue;
+        }
+        note_own_delete(root, &rel);
+        match std::fs::remove_file(&path) {
+            Ok(()) => removed += 1,
+            Err(e) => {
+                left += 1;
+                tracing::debug!(error = %e, "can't remove a file Windows calls corrupt");
+            }
+        }
+        stop_removing(root, &rel);
+    }
+    if removed + left > 0 {
+        tracing::warn!(removed, left, "Windows called files in a phone folder corrupt; making them again");
+    }
+}
+
+/// Whether a corrupt placeholder may go: it's in sync with the phone, and all
+/// its data is there. Both are in the folder's listing, not in what's corrupt.
+#[cfg(windows)]
+fn may_make_again(state: LocalState, data: FileData) -> bool {
+    state == LocalState::Mirror && data == FileData::OnPhone
+}
+
+/// Whether Windows calls the placeholder at `path` corrupt.
+#[cfg(windows)]
+fn is_corrupt(path: &Path) -> bool {
+    let wide = wide_path(path);
+    // SAFETY: wide is null-terminated; the handle is closed below.
+    let opened = unsafe {
+        CreateFileW(
+            PCWSTR(wide.as_ptr()),
+            FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            None,
+        )
+    };
+    let error = match opened {
+        Err(error) => Some(error),
+        Ok(handle) => {
+            let read = read_placeholder_info(handle);
+            // SAFETY: handle came from CreateFileW.
+            let _ = unsafe { CloseHandle(handle) };
+            read.err()
+        }
+    };
+    error.is_some_and(|e| says_corrupt(e.code()))
+}
+
+#[cfg(windows)]
+fn says_corrupt(code: windows::core::HRESULT) -> bool {
+    code == ERROR_CLOUD_FILE_METADATA_CORRUPT.to_hresult()
 }
 
 /// How long until a folder is read again for a file that was in use.
@@ -2157,14 +2261,14 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
         let downloaded = file_data_at(&path) == FileData::Here;
         match compare_shown(placeholder_version(&path), here, version, downloaded) {
             Shown::Current => {}
-            Shown::Outdated => match show_version(&path, &rel, version, None) {
+            Shown::Outdated => match show_version(&path, version, None) {
                 Ok(()) => {}
                 Err(NotShown::InUse) => in_use = true,
                 Err(NotShown::Kept) => {}
             },
             // Sent beside the phone's: it isn't made from any version there.
             Shown::MaybeNewer => {
-                if mark_not_from_phone(&path, &rel) {
+                if mark_not_from_phone(&path) {
                     queue_upload(root, rel);
                 }
             }
@@ -2193,6 +2297,11 @@ struct PlaceholderInfo {
 
 #[cfg(windows)]
 fn placeholder_info(handle: HANDLE) -> Option<PlaceholderInfo> {
+    read_placeholder_info(handle).ok()
+}
+
+#[cfg(windows)]
+fn read_placeholder_info(handle: HANDLE) -> windows::core::Result<PlaceholderInfo> {
     // The struct with the longest identity Windows allows (4 KB) after it.
     // u64s, as it must be aligned.
     let mut buffer = [0u64; 520];
@@ -2206,8 +2315,7 @@ fn placeholder_info(handle: HANDLE) -> Option<PlaceholderInfo> {
             std::mem::size_of_val(&buffer) as u32,
             Some(&mut returned),
         )
-    }
-    .ok()?;
+    }?;
     // SAFETY: Windows filled in at least the struct's fixed part.
     let info = unsafe { &*buffer.as_ptr().cast::<CF_PLACEHOLDER_BASIC_INFO>() };
     let start = std::mem::offset_of!(CF_PLACEHOLDER_BASIC_INFO, FileIdentity);
@@ -2216,7 +2324,7 @@ fn placeholder_info(handle: HANDLE) -> Option<PlaceholderInfo> {
     let bytes = unsafe {
         std::slice::from_raw_parts(buffer.as_ptr().cast::<u8>().add(start), end.saturating_sub(start))
     };
-    Some(PlaceholderInfo {
+    Ok(PlaceholderInfo {
         in_sync: info.InSyncState == CF_IN_SYNC_STATE_IN_SYNC,
         pinned: info.PinState == CF_PIN_STATE_PINNED,
         version: version_in(bytes),
@@ -2254,14 +2362,9 @@ enum NotShown {
 /// `sent`, still be as it was when that was sent to the phone under another
 /// name.
 #[cfg(windows)]
-fn show_version(
-    path: &Path,
-    rel: &str,
-    version: PhoneVersion,
-    sent: Option<FileStamp>,
-) -> Result<(), NotShown> {
+fn show_version(path: &Path, version: PhoneVersion, sent: Option<FileStamp>) -> Result<(), NotShown> {
     let handle = open_alone(path).ok_or(NotShown::InUse)?;
-    let shown = show_version_in(handle, path, rel, version, sent);
+    let shown = show_version_in(handle, path, version, sent);
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
     shown
@@ -2271,7 +2374,6 @@ fn show_version(
 fn show_version_in(
     handle: HANDLE,
     path: &Path,
-    rel: &str,
     version: PhoneVersion,
     sent: Option<FileStamp>,
 ) -> Result<(), NotShown> {
@@ -2290,7 +2392,7 @@ fn show_version_in(
         return Err(NotShown::Kept);
     }
     let metadata = placeholder_metadata(false, version.size, version.modified);
-    let identity = identity_of(rel, Some(version));
+    let identity = identity_of(Some(version));
     let flags = if has_data {
         CF_UPDATE_FLAG_MARK_IN_SYNC | CF_UPDATE_FLAG_DEHYDRATE
     } else {
@@ -2320,15 +2422,15 @@ fn show_version_in(
 /// Notes that the placeholder at `path` has the phone's `version`, without
 /// touching its data or whether it's in sync.
 #[cfg(windows)]
-fn set_version(path: &Path, rel: &str, version: PhoneVersion) {
-    let _ = update_identity(path, rel, version, CF_UPDATE_FLAG_NONE);
+fn set_version(path: &Path, version: PhoneVersion) {
+    let _ = update_identity(path, version, CF_UPDATE_FLAG_NONE);
 }
 
 /// Marks a file as changed here and made from no version the phone has, so
 /// it's sent beside the phone's. Returns whether it is.
 #[cfg(windows)]
-fn mark_not_from_phone(path: &Path, rel: &str) -> bool {
-    update_identity(path, rel, NO_VERSION, CF_UPDATE_FLAG_CLEAR_IN_SYNC)
+fn mark_not_from_phone(path: &Path) -> bool {
+    update_identity(path, NO_VERSION, CF_UPDATE_FLAG_CLEAR_IN_SYNC)
 }
 
 /// A version no file on the phone has.
@@ -2336,9 +2438,9 @@ fn mark_not_from_phone(path: &Path, rel: &str) -> bool {
 const NO_VERSION: PhoneVersion = PhoneVersion { size: 0, modified: -1 };
 
 #[cfg(windows)]
-fn update_identity(path: &Path, rel: &str, version: PhoneVersion, flags: CF_UPDATE_FLAGS) -> bool {
+fn update_identity(path: &Path, version: PhoneVersion, flags: CF_UPDATE_FLAGS) -> bool {
     let Ok(handle) = open_placeholder(path, false) else { return false };
-    let identity = identity_of(rel, Some(version));
+    let identity = identity_of(Some(version));
     // SAFETY: handle is open with write access; identity is valid for the call.
     let updated = unsafe {
         CfUpdatePlaceholder(
@@ -2789,7 +2891,7 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
                 }
             }
         }
-        mark_path_in_sync(full_path, rel, true);
+        mark_path_in_sync(full_path, true);
         return Sent::Done;
     }
     let Some(before) = file_stamp(full_path) else { return Sent::Busy };
@@ -2826,12 +2928,12 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
         phone_version(&node, root.device, rel).await.ok().flatten()
     };
     drop(slot);
-    let marked = mark_sent(full_path, rel, before, version);
+    let marked = mark_sent(full_path, before, version);
     // What's sent next is made from what the phone has now.
     if marked != Marked::Yes
         && let Some(version) = version
     {
-        set_version(full_path, rel, version);
+        set_version(full_path, version);
     }
     match marked {
         Marked::Yes => {
@@ -2896,7 +2998,7 @@ async fn keep_both(
     }
     let name = rel.rsplit('/').next().unwrap_or(rel);
     let copy_name = copy.rsplit('/').next().unwrap_or(&copy);
-    if show_version(full_path, rel, now, Some(before)).is_err() {
+    if show_version(full_path, now, Some(before)).is_err() {
         // Not sent once more until it changes: the phone has both.
         tracing::warn!(
             "a file changed on both sides was sent beside the phone's, but couldn't take the phone's version here"
@@ -3047,14 +3149,14 @@ enum Marked {
 /// it was sent. A file saved again meanwhile stays "changed here", so it's
 /// sent again and nothing takes it for a copy of the phone's.
 #[cfg(windows)]
-fn mark_sent(path: &Path, rel: &str, before: FileStamp, version: Option<PhoneVersion>) -> Marked {
+fn mark_sent(path: &Path, before: FileStamp, version: Option<PhoneVersion>) -> Marked {
     let Ok(handle) = open_placeholder(path, false) else {
         return match file_stamp(path) {
             Some(now) if now != before => Marked::ChangedSince,
             _ => Marked::No,
         };
     };
-    let marked = mark_open_file_sent(handle, path, rel, before, version);
+    let marked = mark_open_file_sent(handle, path, before, version);
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
     marked
@@ -3064,7 +3166,6 @@ fn mark_sent(path: &Path, rel: &str, before: FileStamp, version: Option<PhoneVer
 fn mark_open_file_sent(
     handle: HANDLE,
     path: &Path,
-    rel: &str,
     before: FileStamp,
     version: Option<PhoneVersion>,
 ) -> Marked {
@@ -3076,7 +3177,7 @@ fn mark_open_file_sent(
     // Windows does the rest only while the file is at this place in the
     // journal, so a save that lands in between counts as one.
     let mut usn = before.usn;
-    let identity = identity_of(rel, version);
+    let identity = identity_of(version);
     if !placeholder_state(path).is_some_and(is_placeholder) {
         // SAFETY: handle is open with write access; identity and usn are valid for the call.
         let converted = unsafe {
@@ -3127,7 +3228,7 @@ fn being_written(path: &Path) -> bool {
 }
 
 #[cfg(windows)]
-fn mark_path_in_sync(full_path: &Path, rel_slash: &str, is_dir: bool) {
+fn mark_path_in_sync(full_path: &Path, is_dir: bool) {
     let wide = wide_path(full_path);
     let flags = if is_dir { FILE_FLAG_BACKUP_SEMANTICS } else { Default::default() };
     // SAFETY: wide is a valid null-terminated path.
@@ -3146,7 +3247,7 @@ fn mark_path_in_sync(full_path: &Path, rel_slash: &str, is_dir: bool) {
     if handle == INVALID_HANDLE_VALUE {
         return;
     }
-    let identity = rel_slash.as_bytes();
+    let identity = identity_of(None);
     // SAFETY: handle is open with read/write access; identity is valid for the call.
     let converted = unsafe {
         CfConvertToPlaceholder(

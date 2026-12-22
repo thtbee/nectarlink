@@ -86,7 +86,7 @@ fn a_file_saved_while_it_was_sent_isnt_marked_as_the_phones() {
     let before = file_stamp(&path).unwrap();
     assert_eq!(file_stamp(&path), Some(before), "reading it changes nothing");
     std::fs::write(&path, b"second, longer").unwrap();
-    assert_eq!(mark_sent(&path, "notes.txt", before, None), Marked::ChangedSince);
+    assert_eq!(mark_sent(&path, before, None), Marked::ChangedSince);
     assert_eq!(local_state(&path), LocalState::NeedsUpload);
     assert_eq!(std::fs::read(&path).unwrap(), b"second, longer");
     assert_eq!(file_stamp(&dir.path().join("missing")), None);
@@ -102,9 +102,9 @@ fn only_a_copy_of_the_phones_file_is_replaced_by_its_new_version() {
     std::fs::write(&path, b"mine").unwrap();
     let version = PhoneVersion { size: 9, modified: 1_700_000_000_000 };
     assert_eq!(placeholder_version(&path), None);
-    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::Kept));
+    assert_eq!(show_version(&path, version, None), Err(NotShown::Kept));
     let open = std::fs::File::open(&path).unwrap();
-    assert_eq!(show_version(&path, "notes.txt", version, None), Err(NotShown::InUse));
+    assert_eq!(show_version(&path, version, None), Err(NotShown::InUse));
     drop(open);
     assert_eq!(std::fs::read(&path).unwrap(), b"mine");
 }
@@ -348,4 +348,32 @@ fn removing_never_overlaps_what_is_already_being_removed() {
     assert!(may_start_removing(&removing, "DCIM/Trip2"));
     assert!(may_start_removing(&removing, "Music"));
     assert!(may_start_removing(&HashMap::new(), "DCIM"));
+}
+
+/// A placeholder Windows calls corrupt (#1598) is made again only when nothing
+/// of it is on this PC alone.
+#[cfg(windows)]
+#[test]
+fn only_a_corrupt_copy_with_nothing_of_its_own_is_made_again() {
+    use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND};
+    assert!(may_make_again(LocalState::Mirror, FileData::OnPhone));
+    for (state, data) in [
+        (LocalState::NeedsUpload, FileData::OnPhone),
+        (LocalState::NeedsUpload, FileData::Here),
+        (LocalState::Unknown, FileData::OnPhone),
+        (LocalState::Mirror, FileData::Here),
+        (LocalState::Mirror, FileData::Unknown),
+    ] {
+        assert!(!may_make_again(state, data), "{state:?} {data:?}");
+    }
+
+    assert!(says_corrupt(windows::core::HRESULT(0x8007_016B_u32 as i32)));
+    assert!(!says_corrupt(ERROR_ACCESS_DENIED.to_hresult()));
+    assert!(!says_corrupt(ERROR_FILE_NOT_FOUND.to_hresult()));
+    // An ordinary file isn't corrupt, and neither is one that's gone.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("notes.txt");
+    std::fs::write(&path, b"mine").unwrap();
+    assert!(!is_corrupt(&path));
+    assert!(!is_corrupt(&dir.path().join("missing")));
 }

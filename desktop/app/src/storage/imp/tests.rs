@@ -51,9 +51,11 @@ fn a_name_finds_what_the_phone_takes_for_the_same() {
 #[test]
 fn a_placeholder_keeps_which_version_of_the_file_it_shows() {
     let version = PhoneVersion { size: 42, modified: 1_700_000_000_123 };
-    assert_eq!(version_in(&identity_of("DCIM/a:1.jpg", Some(version))), Some(version));
+    assert_eq!(version_in(&identity_of(Some(version))), Some(version));
+    assert_eq!(version_in(&identity_of(None)), None);
+    assert!(!identity_of(None).is_empty());
     // Made by an earlier version, or not ours to read.
-    assert_eq!(identity_of("DCIM/a.jpg", None), b"DCIM/a.jpg");
+    assert_eq!(version_in(b"DCIM/a:1.jpg\042:1700000000123"), Some(version));
     assert_eq!(version_in(b"DCIM/a.jpg"), None);
     assert_eq!(version_in(b"DCIM/a.jpg\0x:1"), None);
     assert_eq!(version_in(&[0xff, 0, b'1']), None);
