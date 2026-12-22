@@ -36,8 +36,8 @@ ColumnLayout {
                 },
                 {
                     icon: Icons.lock,
-                    title: qsTranslate("WalkthroughPage", "Direct local QUIC link"),
-                    body: qsTranslate("WalkthroughPage", "Everything runs directly between your devices with zero cloud accounts.")
+                    title: qsTranslate("WalkthroughPage", "Straight from device to device"),
+                    body: qsTranslate("WalkthroughPage", "Nothing goes through a cloud, and there's no account to make.")
                 }
             ]
 
@@ -47,7 +47,7 @@ ColumnLayout {
                 implicitWidth: 260
                 implicitHeight: tileCol.implicitHeight + 24
                 radius: Theme.radiusMd
-                color: Theme.surfaceContainerLow
+                color: Theme.cardColor
                 border.width: 1
                 border.color: Theme.outlineVariant
 
@@ -105,7 +105,7 @@ ColumnLayout {
         radius: Theme.radiusSm
         color: walkthrough.hasPairedDevice
             ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.12)
-            : Theme.surfaceContainerLow
+            : Theme.cardColor
         border.width: 1
         border.color: walkthrough.hasPairedDevice
             ? Qt.rgba(Theme.success.r, Theme.success.g, Theme.success.b, 0.35)

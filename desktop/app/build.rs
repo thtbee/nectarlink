@@ -157,6 +157,7 @@ const QML: &[&str] = &[
     "qml/components/Txt.qml",
     "qml/components/FeatureDeviceCards.qml",
     "qml/components/EmptyState.qml",
+    "qml/components/FirstPhoneSharing.qml",
     "qml/components/FoldHeader.qml",
     "qml/components/PermissionsSection.qml",
     "qml/components/RelatedLink.qml",

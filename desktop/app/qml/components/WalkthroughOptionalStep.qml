@@ -17,7 +17,7 @@ ColumnLayout {
         implicitWidth: 520
         implicitHeight: toastRow.implicitHeight + 24
         radius: Theme.radiusMd
-        color: Theme.surfaceContainerLow
+        color: Theme.cardColor
         border.width: 1
         border.color: Theme.outlineVariant
 
@@ -100,7 +100,7 @@ ColumnLayout {
         implicitWidth: 520
         implicitHeight: startupRow.implicitHeight + 24
         radius: Theme.radiusMd
-        color: Theme.surfaceContainerLow
+        color: Theme.cardColor
         border.width: 1
         border.color: Theme.outlineVariant
 
@@ -170,7 +170,7 @@ ColumnLayout {
         implicitWidth: 520
         implicitHeight: firewallCol.implicitHeight + 24
         radius: Theme.radiusMd
-        color: Theme.surfaceContainerLow
+        color: Theme.cardColor
         border.width: 1
         border.color: Theme.outlineVariant
 

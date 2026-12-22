@@ -344,6 +344,10 @@ pub struct Settings {
     /// times a second. Only measured on Windows, so it starts off elsewhere.
     #[serde(default = "default_smooth_motion")]
     pub smooth_motion: bool,
+    /// What setup turned off before a phone was paired, for the first one
+    /// that pairs: names of its switches with commas between.
+    #[serde(default)]
+    pub first_phone_off: String,
     /// Closing the window keeps NectarLink running in the tray.
     #[serde(default = "default_close_to_tray", alias = "close_to_tray")]
     pub close_to_tray: bool,
@@ -1038,6 +1042,7 @@ impl Default for Settings {
             fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
             smooth_motion: default_smooth_motion(),
+            first_phone_off: String::new(),
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
             hide_tray_icon: false,

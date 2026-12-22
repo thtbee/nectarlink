@@ -15,19 +15,17 @@ ColumnLayout {
         model: [
             {
                 icon: Icons.lock,
-                title: qsTranslate("WalkthroughPage", "End-to-end encrypted over QUIC"),
-                body: qsTranslate("WalkthroughPage", "All traffic between your phone and PC uses TLS 1.3 with device certificates pinned during pairing.")
+                title: qsTranslate("WalkthroughPage", "Private connection, encrypted end to end"),
+                body: qsTranslate("WalkthroughPage", "Only the devices you pair can read what goes between them.")
             },
             {
                 icon: Icons.shield,
-                title: Qt.platform.os === "linux"
-                    ? qsTranslate("WalkthroughPage", "Device keys stay on your devices")
-                    : qsTranslate("WalkthroughPage", "Hardware-backed device keys"),
+                title: qsTranslate("WalkthroughPage", "Each device keeps its own key"),
                 body: Qt.platform.os === "windows"
-                    ? qsTranslate("WalkthroughPage", "Device keys are protected by Windows DPAPI and the Android Keystore.")
+                    ? qsTranslate("WalkthroughPage", "Windows protects this PC's key, and Android the phone's. They never leave the device.")
                     : Qt.platform.os === "osx"
-                        ? qsTranslate("WalkthroughPage", "Device keys are protected by the login Keychain and the Android Keystore.")
-                        : qsTranslate("WalkthroughPage", "This PC's key is in a file only your account can read. The phone's is protected by the Android Keystore.")
+                        ? qsTranslate("WalkthroughPage", "The login Keychain protects this Mac's key, and Android the phone's. They never leave the device.")
+                        : qsTranslate("WalkthroughPage", "This PC's key is in a file only your account can read. Android protects the phone's.")
             },
             {
                 icon: Icons.wifi,
@@ -42,7 +40,7 @@ ColumnLayout {
             implicitWidth: 520
             implicitHeight: privacyRow.implicitHeight + 24
             radius: Theme.radiusMd
-            color: Theme.surfaceContainerLow
+            color: Theme.cardColor
             border.width: 1
             border.color: Theme.outlineVariant
 

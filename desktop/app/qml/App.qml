@@ -316,6 +316,9 @@ QtObject {
         onTriggered: app.trayTrimTimer.restart()
     }
 
+    // Setup's choices for a phone that wasn't there yet.
+    readonly property FirstPhoneSharing firstPhoneSharing: FirstPhoneSharing {}
+
     function showMain() {
         if (ClipboardOverlays.mediaFlyoutOpen)
             ClipboardOverlays.closeMediaFlyout(false)

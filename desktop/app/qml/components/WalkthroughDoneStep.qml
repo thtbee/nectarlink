@@ -40,7 +40,7 @@ ColumnLayout {
             implicitWidth: 520
             implicitHeight: doneRow.implicitHeight + 24
             radius: Theme.radiusMd
-            color: Theme.surfaceContainerLow
+            color: Theme.cardColor
             border.width: 1
             border.color: Theme.outlineVariant
 

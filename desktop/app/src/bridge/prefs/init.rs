@@ -35,6 +35,7 @@ impl qobject::Preferences {
         self.as_mut().set_fluent_backdrop(QString::from(&settings.fluent_backdrop));
         self.as_mut().set_comb_motion(settings.comb_motion);
         self.as_mut().set_smooth_motion(settings.smooth_motion);
+        self.as_mut().set_first_phone_off(QString::from(&settings.first_phone_off));
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_close_choice_made(settings.close_choice_made);
         self.as_mut().set_hide_tray_icon(settings.hide_tray_icon);
@@ -308,6 +309,7 @@ impl qobject::Preferences {
                 p.save();
             })
             .release();
+        self.as_mut().on_first_phone_off_changed(|p| p.save()).release();
         self.as_mut().on_media_time_changed(|p| p.save()).release();
         self.as_mut().on_media_view_changed(|p| p.save()).release();
         self.as_mut().on_media_layout_changed(|p| p.save()).release();
