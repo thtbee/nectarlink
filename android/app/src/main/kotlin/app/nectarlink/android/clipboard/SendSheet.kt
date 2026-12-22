@@ -33,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
@@ -105,14 +104,15 @@ internal fun SendSheetContent(ask: ShareAsk, onPick: (Device?) -> Unit, onCancel
     ) {
         Text(ask.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         if (ask.preview != null) {
+            // Long text scrolls in its card, so all that goes can be read first.
             Text(
                 ask.preview,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 8,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
                     .nectarCard(radius = tileRadius(), color = MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .heightIn(max = 200.dp)
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             )
         }
