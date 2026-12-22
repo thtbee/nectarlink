@@ -41,6 +41,7 @@ import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.services.client.NectarlinkServiceContract
@@ -702,6 +703,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     pcToggles.controlAllowed,
                     pcToggles.linksOff,
                     pcToggles.backupAllowed,
+                    pcToggles.accessOff,
                 ).copy(
                     sendQueue = initialQueue,
                     clipboardHistoryEnabled = clipHistEnabled,
@@ -1111,6 +1113,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                                         unlockEnabled = d.id in pcToggles.unlockAllowed,
                                         controlAllowed = d.id in pcToggles.controlAllowed,
                                         backupAllowed = d.id in pcToggles.backupAllowed,
+                                        accessOff = pcToggles.accessOff[d.id].orEmpty(),
                                     )
                                 }
                             } else {
@@ -1714,6 +1717,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val controlAllowed: Set<String>,
         val linksOff: Set<String>,
         val backupAllowed: Set<String>,
+        val accessOff: Map<String, Set<String>>,
     )
 
     private fun perPcToggles(node: NectarlinkNode, ids: List<String>): PerPcToggles {
@@ -1723,6 +1727,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val control = mutableSetOf<String>()
         val linksOff = mutableSetOf<String>()
         val backup = mutableSetOf<String>()
+        val accessOff = mutableMapOf<String, Set<String>>()
         for (id in ids) {
             val toggles = runCatching { node.deviceToggles(id) }.getOrNull() ?: continue
             if (toggles.any { it.name == PhoneStorage.TOGGLE_NAME && it.enabled }) storage += id
@@ -1731,8 +1736,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (toggles.any { it.name == CONTROL_TOGGLE && it.enabled }) control += id
             if (toggles.any { it.name == LINKS_TOGGLE && !it.enabled }) linksOff += id
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
+            accessOff[id] = toggles.filter { !it.enabled && it.name in DeviceAccess.toggles }.mapTo(mutableSetOf()) { it.name }
         }
-        return PerPcToggles(storage, micOff, unlock, control, linksOff, backup)
+        return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, accessOff)
     }
 
     /**
@@ -1846,6 +1852,20 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val currentNode = node ?: return@launch
             runCatching { currentNode.setDeviceToggle(deviceId, LINKS_TOGGLE, allowed) }
                 .onFailure { Log.w(TAG, "can't change the links toggle", it) }
+        }
+    }
+
+    /**
+     * Lets [deviceId] use what [toggle] names on this phone (its texts, photos, screen...),
+     * or not. The core refuses it while off, ends what's running and tells the device.
+     */
+    fun setDeviceAccess(deviceId: String, toggle: String, allowed: Boolean) {
+        _state.update { it.withDeviceAccess(deviceId, toggle, allowed) }
+        scope.launch(Dispatchers.IO) {
+            startJob?.join()
+            val currentNode = node ?: return@launch
+            runCatching { currentNode.setDeviceToggle(deviceId, toggle, allowed) }
+                .onFailure { Log.w(TAG, "can't change what a device may use", it) }
         }
     }
 

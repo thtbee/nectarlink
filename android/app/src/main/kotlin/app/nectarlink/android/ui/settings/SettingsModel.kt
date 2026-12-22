@@ -304,6 +304,15 @@ internal enum class SettingRow(
     QUIT("help.quit", sec(SettingsSection.HELP), R.string.app_quit, R.string.settings_quit_hint),
 
     // A device's page
+    DEV_USE_NOTIFICATIONS("dev.use.notifications", dev(DeviceKinds.ANY), R.string.device_use_notifications, R.string.device_use_notifications_hint),
+    DEV_USE_MESSAGES("dev.use.messages", dev(DeviceKinds.PC), R.string.device_use_messages, R.string.device_use_messages_hint, "SMS MMS"),
+    DEV_USE_CALLS("dev.use.calls", dev(DeviceKinds.PC), R.string.device_use_calls, R.string.device_use_calls_hint),
+    DEV_USE_CONTACTS("dev.use.contacts", dev(DeviceKinds.PC), R.string.device_use_contacts, R.string.device_use_contacts_hint),
+    DEV_USE_PHOTOS("dev.use.photos", dev(DeviceKinds.PC), R.string.device_use_photos, R.string.device_use_photos_hint),
+    DEV_USE_SCREEN("dev.use.screen", dev(DeviceKinds.PC), R.string.device_use_screen, R.string.device_use_screen_hint),
+    DEV_USE_CAMERA("dev.use.camera", dev(DeviceKinds.PC), R.string.device_use_camera, R.string.device_use_camera_hint, "webcam"),
+    DEV_USE_QUICK_SETTINGS("dev.use.toggles", dev(DeviceKinds.PC), R.string.device_use_quick_settings, R.string.device_use_quick_settings_hint),
+    DEV_USE_MEDIA("dev.use.media", dev(DeviceKinds.PC), R.string.device_use_media, R.string.device_use_media_hint),
     DEV_STORAGE("dev.storage", dev(DeviceKinds.ANY), R.string.storage_pc_toggle, R.string.storage_pc_toggle_hint, "File Explorer"),
     DEV_CONTROL("dev.control", dev(DeviceKinds.PEER), R.string.device_control_toggle),
     DEV_MIRROR_ASK("dev.mirrorAsk", dev(DeviceKinds.PC), R.string.mirror_ask_toggle, R.string.mirror_ask_hint),

@@ -140,6 +140,7 @@ object PermissionAsks {
      */
     fun rowFor(what: String, play: Boolean = app.nectarlink.android.BuildConfig.PLAY): String? = when {
         what == "power" -> "power.levels"
+        what.startsWith("allow:") -> app.nectarlink.android.ui.settings.DeviceAccess.rowKeyFor(what.removePrefix("allow:"))
         else -> when (what.removePrefix("permission:").takeIf { what.startsWith("permission:") }) {
             "notification_access" -> "perm.notif"
             "phone" -> "perm.calls"

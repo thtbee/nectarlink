@@ -216,7 +216,7 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
     fun section(s: SettingsSection, default: SettingRow) = SettingsLink(SettingsPage.Section(s), row ?: default.key)
     return when (target) {
         GuideHighlightTarget.SETTINGS_DEVICES ->
-            if (pcId != null) SettingsLink(SettingsPage.Device(pcId)) else SettingsLink(SettingsPage.Home, SettingRow.PAIR.key)
+            if (pcId != null) SettingsLink(SettingsPage.Device(pcId), row) else SettingsLink(SettingsPage.Home, SettingRow.PAIR.key)
         GuideHighlightTarget.SETTINGS_NOTIFICATIONS -> section(SettingsSection.NOTIFICATIONS, SettingRow.PERM_NOTIFICATIONS)
         GuideHighlightTarget.SETTINGS_CONTROL -> {
             // A permission ask names its row; it may sit in Screen and control.

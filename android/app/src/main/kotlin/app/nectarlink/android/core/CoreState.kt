@@ -172,6 +172,8 @@ data class Device(
     val controlAllowed: Boolean = false,
     /** Whether this PC may keep a backup of this phone's texts and calls (#755, off by default). */
     val backupAllowed: Boolean = false,
+    /** What of this phone it may not use: the names in [app.nectarlink.android.ui.settings.DeviceAccess] the user turned off. */
+    val accessOff: Set<String> = emptySet(),
 ) {
     /** A paired phone or tablet rather than a PC. */
     val isAndroid: Boolean
@@ -366,6 +368,7 @@ data class CoreState(
         controlAllowed: Set<String> = emptySet(),
         linksOff: Set<String> = emptySet(),
         backupAllowed: Set<String> = emptySet(),
+        accessOff: Map<String, Set<String>> = emptyMap(),
     ): CoreState {
         val prevById = devices.associateBy { it.id }
         return copy(
@@ -380,6 +383,7 @@ data class CoreState(
                     unlockEnabled = p.id in unlockAllowed,
                     controlAllowed = p.id in controlAllowed,
                     backupAllowed = p.id in backupAllowed,
+                    accessOff = accessOff[p.id].orEmpty(),
                 )
             }.sortedWith(deviceOrder),
         ).withConnectedOrder()
@@ -404,6 +408,9 @@ data class CoreState(
 
     fun withBackupAllowed(id: String, allowed: Boolean): CoreState =
         update(id) { it.copy(backupAllowed = allowed) }
+
+    fun withDeviceAccess(id: String, toggle: String, allowed: Boolean): CoreState =
+        update(id) { it.copy(accessOff = if (allowed) it.accessOff - toggle else it.accessOff + toggle) }
 
     fun withProximitySettings(id: String, settings: app.nectarlink.core.ProximitySettings): CoreState =
         copy(proximitySettings = proximitySettings + (id to settings))

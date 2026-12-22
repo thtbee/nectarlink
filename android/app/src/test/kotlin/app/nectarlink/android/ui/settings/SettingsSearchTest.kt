@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.ui.settings
 
+import app.nectarlink.android.notifications.PermissionAsks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,6 +74,21 @@ class SettingsSearchTest {
         assertTrue(studio.any { it.row == SettingRow.DEV_MIC })
         assertTrue(studio.none { it.row == SettingRow.DEV_CONTROL })
         assertTrue(search("pixel tablet").any { it.row == SettingRow.DEV_CONTROL })
+    }
+
+    @Test
+    fun everythingAPcMayUseHasASwitchOnItsPage() {
+        val rows = rowsOn(SettingsPage.Device(STUDIO.id), GITHUB)
+        for (access in DeviceAccess.entries) assertTrue(access.name, access.row in rows)
+        // Another phone only gets notifications of these.
+        val tablet = search("pixel tablet").map { it.row }
+        assertEquals(listOf(DeviceAccess.NOTIFICATIONS), DeviceAccess.entries.filter { it.row in tablet })
+        // A PC's "Allow on phone" lands on the switch itself.
+        val ask = "allow:messages"
+        assertEquals(
+            SettingsLink(SettingsPage.Device("studio"), SettingRow.DEV_USE_MESSAGES.key),
+            settingsLinkFor(PermissionAsks.targetFor(ask)!!, PermissionAsks.rowFor(ask), "studio"),
+        )
     }
 
     @Test

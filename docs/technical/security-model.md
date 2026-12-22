@@ -83,22 +83,14 @@ Every operational session connects over `ALPN_SESSION` (`"nectarlink/0"`):
 
 ## Authorization and the `CapabilityMatrix`
 
-<<<<<<< HEAD
 Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 26 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
-=======
-Implemented in `core/nectarlink-core/src/features/`. Every paired device has an independent set of 25 per-device feature toggles stored in the `peer_toggles` SQLite table (`DEVICE_TOGGLES`). These local policy settings are distinct from wire capability IDs advertised in `hello.caps` (which describe what a device can technically provide); a device also shares which of its toggles are enabled for a peer via `hello.update.allows`.
->>>>>>> f4c2b274a (feat(core): take each request only from the kind of device it's for)
 
 ### Default-On vs Opt-In Toggles
 
 | Category | Toggle Keys | Default State |
 |---|---|---|
 | Standard Continuity (17) | `notifications`, `messages`, `calls`, `call_audio`, `contacts`, `clipboard`, `clipboard_receive`, `files`, `links`, `media`, `photos`, `recordings`, `toggles`, `pc_actions`, `mirroring`, `webcam`, `mic` | Enabled (`true`) upon pairing |
-<<<<<<< HEAD
 | High-Sensitivity / Opt-In (9) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `pc_folders`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
-=======
-| High-Sensitivity / Opt-In (8) | `storage`, `pc_mirror`, `pc_camera`, `remote_input`, `commands`, `remote_files`, `unlock`, `backup` | Disabled (`false`) upon pairing; must be explicitly enabled by the user |
->>>>>>> f4c2b274a (feat(core): take each request only from the kind of device it's for)
 
 ### Inbound Enforcement
 

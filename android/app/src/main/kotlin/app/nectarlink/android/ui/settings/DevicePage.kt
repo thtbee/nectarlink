@@ -63,6 +63,8 @@ internal fun DevicePage(
         bottomPadding = env.bottomPadding,
         header = { DeviceHeader(device) },
     ) {
+        DeviceAccessGroup(device) { toggle, allowed -> core.setDeviceAccess(device.id, toggle, allowed) }
+
         SettingsGroup(stringResource(R.string.settings_device_files)) {
             SwitchRow(
                 key = SettingRow.DEV_STORAGE.key,

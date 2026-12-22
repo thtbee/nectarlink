@@ -972,6 +972,42 @@ fn a_phone_permission_counts_as_allowed_from_its_capabilities() {
     assert_eq!(perms.len(), PERMISSION_CAPS.len());
 }
 
+/// What the phone turned off for a PC shows there as something to allow on the
+/// phone, not as working or as the PC's own switch.
+#[test]
+fn what_the_phone_turned_off_is_allowed_on_the_phone() {
+    let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Elevated, BASIC_PHONE);
+    let toggles = HashMap::new();
+    for (off, feature) in [
+        ("messages", "messages.sms"),
+        ("contacts", "contacts.read"),
+        ("photos", "files.recent_photos"),
+        ("mirroring", "mirroring.view"),
+        ("notifications", "notifications.mirror"),
+    ] {
+        let allows: BTreeSet<String> = DEVICE_TOGGLES
+            .iter()
+            .filter(|(name, _)| *name != off)
+            .map(|(name, _)| (*name).to_owned())
+            .collect();
+        let m = compute(
+            DeviceId([7; 32]),
+            MatrixInputs {
+                local: &pc(),
+                peer: &phone,
+                paths: &[ConnectionPath::Lan],
+                toggles: &toggles,
+                peer_allows: Some(&allows),
+            },
+        );
+        assert_eq!(
+            m.state(feature),
+            Some(locked(UpgradeAction::AllowOnPhone(off), Effort::Instant)),
+            "{feature}"
+        );
+    }
+}
+
 /// Every capability named in PERMISSION_CAPS unlocks with that
 /// permission somewhere in the registry, so the two can't drift apart.
 #[test]

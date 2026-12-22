@@ -156,6 +156,17 @@ class CoreStateTest {
     }
 
     @Test
+    fun whatAPcMayUseIsKeptPerPc() {
+        val both = listOf(pc("a", "Desk", 1), pc("b", "Work", 2))
+        var state = CoreState().withDevices(both, accessOff = mapOf("b" to setOf("messages")))
+        assertEquals(emptySet<String>(), state.device("a")!!.accessOff)
+        assertEquals(setOf("messages"), state.device("b")!!.accessOff)
+        state = state.withDeviceAccess("b", "photos", false).withDeviceAccess("b", "messages", true)
+        assertEquals(setOf("photos"), state.device("b")!!.accessOff)
+        assertEquals(emptySet<String>(), state.device("a")!!.accessOff)
+    }
+
+    @Test
     fun aPcMayBackUpTextsOnlyOnceAllowed() {
         var state = CoreState().withDevices(listOf(pc("a", "Desk", 1)))
         assertFalse(state.devices.single().backupAllowed)
