@@ -82,7 +82,6 @@
     <string name="settings_dynamic_color_hint">Use your wallpaper\'s colors.</string>
     <string name="settings_about">About</string>
     <string name="settings_notifications">Notifications</string>
-    <string name="connection_notifications_text">NectarLink shows your connection, requests from your PC and the pairing code prompt in notifications.</string>
     <string name="notifications_title">Show notifications on your PC</string>
     <string name="notifications_off">NectarLink needs notification access to show this phone\'s notifications on your PC.</string>
     <string name="notifications_restricted">Switch greyed out? Open App info, tap ⋮, choose “Allow restricted settings”, then try again.</string>
@@ -2250,7 +2249,6 @@
     <string name="disclosure_control_text">NectarLink uses Android\'s Accessibility service so a paired PC can control this phone: taps, swipes, scrolling and typing from the PC\'s mouse and keyboard, and reading the text field you\'re typing in to put text there and press Send. It only acts on what you do on the PC, never on its own, and doesn\'t collect or share what\'s on your screen. It also hides this phone\'s keyboard while you type from the PC, unless you turn that off in Settings.</string>
     <string name="disclosure_elevated_text">Elevated gives NectarLink powers ordinary apps don\'t have. It uses this phone\'s own Wireless debugging, or Shizuku or root if you pick them, and runs only on this phone. With it, NectarLink can share the screen and sound without asking each time, show the PC\'s pointer, open apps in their own windows on the PC, carry call sound to the PC (never recorded), control calls, turn Wi-Fi, Bluetooth, hotspot and location on or off, and set brightness and rotation. It also gives itself Do Not Disturb and Write settings access. It can read what you copy on this phone while NectarLink is in the background, to send it to your PCs. It turns Wireless debugging back on after a restart only if you switch that on in Settings. You turn Elevated on yourself and can turn it off in Settings at any time. On Android 13 and older, Android still asks before each screen share unless Elevated uses root.</string>
     <string name="disclosure_elevated_pause">If you turn on Assist only while a PC uses the phone, or Pause for banking apps, it gives itself usage access to see which app is open and switches its own Accessibility service off and back on for them. It never turns on one you switched off.</string>
-    <string name="disclosure_usage_title">Which app is open</string>
     <string name="disclosure_usage_text">To pause while a banking app is open, NectarLink needs to see which app is in front. It checks this on the phone only and never sends it anywhere.</string>
     <string name="disclosure_private">It goes only to your own paired devices, encrypted end to end, and never to us.</string>
     <string name="disclosure_continue">Continue</string>

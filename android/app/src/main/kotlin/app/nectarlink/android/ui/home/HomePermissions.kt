@@ -62,7 +62,7 @@ import app.nectarlink.android.ui.kit.nectarCard
 import app.nectarlink.android.ui.kit.tileColor
 import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.rememberNotificationRequest
-import app.nectarlink.android.ui.askDisclosed
+import app.nectarlink.android.ui.askFromCard
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.Motion
@@ -155,7 +155,8 @@ internal fun PermissionsSetupCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val optional = missing - needed
-                SetupItems(access, needed, onAccessChanged)
+                val notNow = { expanded = false }
+                SetupItems(access, needed, onAccessChanged, notNow)
                 if (needed.isNotEmpty() && optional.isNotEmpty()) {
                     val label = stringResource(R.string.permissions_setup_optional)
                     Text(
@@ -165,7 +166,7 @@ internal fun PermissionsSetupCard(
                         modifier = Modifier.padding(top = 8.dp).semantics { heading() },
                     )
                 }
-                SetupItems(access, optional, onAccessChanged)
+                SetupItems(access, optional, onAccessChanged, notNow)
             }
         }
     }
@@ -173,7 +174,13 @@ internal fun PermissionsSetupCard(
 
 /** A card for each of [items], the ones the phone needs most first. */
 @Composable
-private fun SetupItems(access: HomeAccessSlice, items: Set<String>, onAccessChanged: () -> Unit) {
+private fun SetupItems(
+    access: HomeAccessSlice,
+    items: Set<String>,
+    onAccessChanged: () -> Unit,
+    /** Declines a card that says what it shares: the list closes, to open again any time. */
+    onNotNow: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val requestNotifications = rememberNotificationRequest {
@@ -184,8 +191,8 @@ private fun SetupItems(access: HomeAccessSlice, items: Set<String>, onAccessChan
         }
     }
     if (HomeSetupPrompt.NOTIFICATIONS in items) {
-        SetupCard(stringResource(R.string.notifications_title), stringResource(R.string.notifications_off)) {
-            Disclosures.before(context, Disclosures.Kind.Notifications) {
+        DataCard(Disclosures.Kind.Notifications, stringResource(R.string.notifications_title), stringResource(R.string.notifications_off), onNotNow) {
+            Disclosures.acceptOnCard(context, Disclosures.Kind.Notifications) {
                 runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
             }
         }
@@ -203,8 +210,8 @@ private fun SetupItems(access: HomeAccessSlice, items: Set<String>, onAccessChan
     }
     // Google Play build: the installed apps list goes to PCs once allowed.
     if (HomeSetupPrompt.APPS in items) {
-        SetupCard(stringResource(R.string.disclosure_apps_title), stringResource(R.string.apps_share_off)) {
-            Disclosures.shareApps(context) { onAccessChanged() }
+        DataCard(Disclosures.Kind.Apps, stringResource(R.string.disclosure_apps_title), stringResource(R.string.apps_share_off), onNotNow) {
+            Disclosures.acceptOnCard(context, Disclosures.Kind.Apps, onAccessChanged)
         }
     }
     if (HomeSetupPrompt.CLIPBOARD in items) {
@@ -223,24 +230,46 @@ private fun SetupItems(access: HomeAccessSlice, items: Set<String>, onAccessChan
         }
     }
     if (HomeSetupPrompt.SMS in items) {
-        SetupCard(stringResource(R.string.sms_title), stringResource(R.string.sms_off)) {
-            askDisclosed(context, PhoneSms.permissions)
+        DataCard(Disclosures.Kind.Messages, stringResource(R.string.sms_title), stringResource(R.string.sms_off), onNotNow) {
+            askFromCard(context, Disclosures.Kind.Messages, PhoneSms.permissions)
         }
     }
     if (HomeSetupPrompt.CALLS in items) {
-        SetupCard(stringResource(R.string.calls_title), stringResource(R.string.calls_off)) {
-            askDisclosed(context, PhoneCalls.permissions)
+        DataCard(Disclosures.Kind.Calls, stringResource(R.string.calls_title), stringResource(R.string.calls_off), onNotNow) {
+            askFromCard(context, Disclosures.Kind.Calls, PhoneCalls.permissions)
         }
     }
     if (HomeSetupPrompt.CONTACTS in items) {
-        SetupCard(stringResource(R.string.contacts_title), stringResource(R.string.contacts_off)) {
-            askDisclosed(context, PhoneContacts.permissions)
+        DataCard(Disclosures.Kind.Contacts, stringResource(R.string.contacts_title), stringResource(R.string.contacts_off), onNotNow) {
+            askFromCard(context, Disclosures.Kind.Contacts, PhoneContacts.permissions)
         }
     }
     if (HomeSetupPrompt.PHOTOS in items) {
-        SetupCard(stringResource(R.string.photos_title), stringResource(R.string.photos_off)) {
-            askDisclosed(context, RecentPhotos.permissions)
+        DataCard(Disclosures.Kind.Photos, stringResource(R.string.photos_title), stringResource(R.string.photos_off), onNotNow) {
+            askFromCard(context, Disclosures.Kind.Photos, RecentPhotos.permissions)
         }
+    }
+}
+
+/**
+ * A [SetupCard] for data that goes to PCs. Where the card has to say so itself
+ * ([Disclosures.onCard]) it carries the whole disclosure, with Accept and Not now;
+ * elsewhere it says [text], with Allow.
+ */
+@Composable
+private fun DataCard(kind: Disclosures.Kind, title: String, text: String, onNotNow: () -> Unit, onAllow: () -> Unit) {
+    if (Disclosures.onCard(kind)) {
+        SetupCard(
+            title = stringResource(kind.title),
+            text = stringResource(kind.text),
+            guide = if (kind.sharedWithPcs) stringResource(R.string.disclosure_private) else null,
+            buttonLabel = stringResource(R.string.action_accept),
+            secondaryLabel = stringResource(R.string.action_not_now),
+            onSecondary = onNotNow,
+            onAllow = onAllow,
+        )
+    } else {
+        SetupCard(title, text, onAllow = onAllow)
     }
 }
 

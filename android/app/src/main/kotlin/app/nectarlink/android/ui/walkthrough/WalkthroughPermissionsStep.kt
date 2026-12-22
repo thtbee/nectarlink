@@ -71,8 +71,9 @@ import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
-import app.nectarlink.android.ui.askDisclosed
+import app.nectarlink.android.ui.askFromCard
 import app.nectarlink.android.ui.kit.buttonShape
+import app.nectarlink.android.ui.noteNotificationsAsked
 import app.nectarlink.services.client.NectarlinkServiceContract
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -92,7 +93,11 @@ private data class WalkthroughPermissionSpec(
     val onManage: () -> Unit,
     /** Android may hold it back as a restricted setting for a sideloaded app. */
     val restrictable: Boolean = false,
-)
+    /** What it shares, said on the card itself where that's needed ([Disclosures.onCard]). */
+    val disclosure: Disclosures.Kind? = null,
+) {
+    val said: Disclosures.Kind? get() = disclosure?.takeIf { Disclosures.onCard(it) }
+}
 
 @Composable
 internal fun PermissionsStepContent(
@@ -111,13 +116,17 @@ internal fun PermissionsStepContent(
     val mayBeRestricted = remember { BackgroundAccess.mayBeRestricted(context) }
     val appInfo = { runCatching { context.startActivity(BackgroundAccess.appDetailsIntent(context)) } }
 
+    val openNotificationAccess = {
+        Disclosures.acceptOnCard(context, Disclosures.Kind.Notifications) {
+            runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
+        }
+    }
+    // One Allow for both: Android's prompt, then its notification access page.
     val notifRuntimeLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
         onAccessChanged()
-        if (!NotificationListener.hasAccess(context)) {
-            Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
-        }
+        if (!NotificationListener.hasAccess(context)) openNotificationAccess()
     }
 
     // The accessibility card leaves where the system won't run the service
@@ -134,13 +143,15 @@ internal fun PermissionsStepContent(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
+                    noteNotificationsAsked(context)
                     notifRuntimeLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
+                    openNotificationAccess()
                 }
             },
-            onManage = { Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } } },
+            onManage = openNotificationAccess,
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
+            disclosure = Disclosures.Kind.Notifications,
         ),
         WalkthroughPermissionSpec(
             id = "battery",
@@ -162,9 +173,10 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.callAccess,
             onGrant = {
-                askDisclosed(context, PhoneCalls.permissions)
+                askFromCard(context, Disclosures.Kind.Calls, PhoneCalls.permissions)
             },
             onManage = { appInfo() },
+            disclosure = Disclosures.Kind.Calls,
         ),
         WalkthroughPermissionSpec(
             id = "sms_contacts",
@@ -174,9 +186,10 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.smsAccess,
             onGrant = {
-                askDisclosed(context, PhoneSms.permissions)
+                askFromCard(context, Disclosures.Kind.Messages, PhoneSms.permissions)
             },
             onManage = { appInfo() },
+            disclosure = Disclosures.Kind.Messages,
             restrictable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
         ),
         WalkthroughPermissionSpec(
@@ -187,9 +200,10 @@ internal fun PermissionsStepContent(
             optional = false,
             granted = state.photoAccess,
             onGrant = {
-                askDisclosed(context, RecentPhotos.permissions)
+                askFromCard(context, Disclosures.Kind.Photos, RecentPhotos.permissions)
             },
             onManage = { appInfo() },
+            disclosure = Disclosures.Kind.Photos,
         ),
         WalkthroughPermissionSpec(
             id = "storage",
@@ -382,9 +396,16 @@ internal fun PermissionsStepContent(
                     }
                 }
                 Text(
-                    text = stringResource(spec.whatItDoesRes),
+                    text = stringResource(spec.said?.text ?: spec.whatItDoesRes),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (spec.said?.sharedWithPcs == true) {
+                    Text(
+                        text = stringResource(R.string.disclosure_private),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
                     text = stringResource(spec.whatAndroidRequiresRes),
                     style = MaterialTheme.typography.bodySmall,
@@ -424,7 +445,7 @@ internal fun PermissionsStepContent(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.walkthrough_perm_action_grant))
+                    Text(stringResource(if (currentSpec.said != null) R.string.action_accept else R.string.walkthrough_perm_action_grant))
                 }
             }
             if (safeIndex < specs.lastIndex) {
@@ -432,7 +453,11 @@ internal fun PermissionsStepContent(
                     onClick = { show(safeIndex + 1) },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.walkthrough_perm_action_next))
+                    Text(
+                        stringResource(
+                            if (currentSpec.said != null && !currentSpec.granted) R.string.action_not_now else R.string.walkthrough_perm_action_next,
+                        ),
+                    )
                 }
             }
         }

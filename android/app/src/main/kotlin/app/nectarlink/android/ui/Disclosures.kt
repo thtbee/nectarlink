@@ -23,7 +23,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
-import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.mirror.InputService
 import app.nectarlink.android.notifications.NotificationListener
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,15 +31,21 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What NectarLink does with personal data, said in the app before Android's
- * own prompt or settings page for it, with Continue and Not now (Google Play's
- * prominent disclosure, .private Play plan section 4).
+ * own prompt or settings page for it (Google Play's prominent disclosure).
  *
  * Only in the Google Play build; the GitHub and F-Droid builds go straight to
  * Android's prompt, as each feature's own screen already says what it's for.
  *
- * A disclosure shows until what it's for is granted: Continue isn't remembered
+ * Setup's and Home's cards say it themselves, with Accept and Not now, and
+ * nothing comes between their Accept and Android ([onCard], [acceptOnCard]).
+ * Where there's no such card (Settings, the features guide) a dialog says it,
+ * with Continue and Not now ([before]). Control and Elevated always have the
+ * dialog to themselves: Play wants the Accessibility service apart from every
+ * other disclosure, and Elevated is more than one permission.
+ *
+ * A disclosure shows until what it's for is granted: an accept isn't remembered
  * on its own, so backing out of Android's prompt or page shows it again next
- * time. The apps list is remembered on Continue, Elevated when setup starts.
+ * time. The apps list is remembered on its accept, Elevated when setup starts.
  */
 object Disclosures {
     enum class Kind(
@@ -48,7 +53,7 @@ object Disclosures {
         @StringRes val text: Int,
         /** Says the data goes to paired PCs (adds the end-to-end line under it). */
         val sharedWithPcs: Boolean = true,
-        /** Shown on its own, never in one dialog with another kind. */
+        /** Shown in a dialog of its own: never with another kind, never on a card. */
         val alone: Boolean = false,
         /** Has a consent stored by NectarLink. */
         val remembered: Boolean = false,
@@ -61,7 +66,6 @@ object Disclosures {
         Apps(R.string.disclosure_apps_title, R.string.disclosure_apps_text, remembered = true),
         Control(R.string.disclosure_control_title, R.string.disclosure_control_text, sharedWithPcs = false, alone = true),
         Elevated(R.string.elevated_title, R.string.disclosure_elevated_text, sharedWithPcs = false, alone = true, remembered = true),
-        UsageAccess(R.string.disclosure_usage_title, R.string.disclosure_usage_text, sharedWithPcs = false, alone = true),
     }
 
     /** Kinds waiting for an answer, together in one dialog, and what runs on Continue. */
@@ -83,6 +87,20 @@ object Disclosures {
         val app = context.applicationContext
         val due = kinds.distinct().filterNot { granted(app, it) }
         ask(groups(due), then)
+    }
+
+    /** Whether a card that asks for [kind] says its disclosure itself, in full. Never outside Play. */
+    fun onCard(kind: Kind, play: Boolean = BuildConfig.PLAY): Boolean = play && !kind.alone
+
+    /** [onCard], when [kind] is all that Android's [permissions] are about. */
+    internal fun onCard(kind: Kind, permissions: Array<String>, play: Boolean = BuildConfig.PLAY): Boolean =
+        onCard(kind, play) && kindsOf(permissions).all { it == kind }
+
+    /** Runs [then] for the Accept of a card that shows [kind]'s disclosure; any other kind gets its dialog first. */
+    fun acceptOnCard(context: Context, kind: Kind, then: () -> Unit) {
+        if (!onCard(kind)) return before(context, kind, then = then)
+        if (kind.remembered) remember(context.applicationContext, kind)
+        then()
     }
 
     /** [before], for the kinds Android's runtime [permissions] are about (those not granted yet). */
@@ -147,8 +165,8 @@ object Disclosures {
 
     /**
      * The dialogs [kinds] are shown in: each [Kind.alone] one by itself (Control,
-     * Elevated and usage access are about the phone, not data sent to PCs, and
-     * Play wants them apart), then the rest together.
+     * and Elevated are about the phone, not data sent to PCs, and Play wants them
+     * apart), then the rest together.
      */
     internal fun groups(kinds: List<Kind>): List<List<Kind>> {
         val distinct = kinds.distinct()
@@ -176,7 +194,6 @@ object Disclosures {
     private fun granted(context: Context, kind: Kind): Boolean = when (kind) {
         Kind.Notifications -> NotificationListener.hasAccess(context)
         Kind.Control -> InputService.enabled(context)
-        Kind.UsageAccess -> BankingPause.hasUsageAccess(context)
         Kind.Apps, Kind.Elevated -> remembered(context, kind)
         Kind.Messages, Kind.Calls, Kind.Contacts, Kind.Photos -> false
     }
@@ -200,17 +217,6 @@ object Disclosures {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { remove(kind.name) }
         _remembered.value = load(context) - kind
     }
-}
-
-@Composable
-internal fun PrivacyChoice(@StringRes title: Int, @StringRes text: Int, answer: (Boolean) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { answer(false) },
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(text)) },
-        confirmButton = { Button(onClick = { answer(true) }) { Text(stringResource(R.string.action_allow)) } },
-        dismissButton = { TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.action_decline)) } },
-    )
 }
 
 /** Shows the disclosure waiting for an answer, if any. Once, at the app's root. */

@@ -71,6 +71,10 @@ internal object PermissionPrompts {
 internal fun askDisclosed(context: Context, permissions: Array<String>) =
     Disclosures.beforePermissions(context, permissions) { PermissionPrompts.ask(it) }
 
+/** Asks for [permissions] from a card about [kind]: at once when the card says the disclosure itself, else after it. */
+internal fun askFromCard(context: Context, kind: Disclosures.Kind, permissions: Array<String>) =
+    if (Disclosures.onCard(kind, permissions)) PermissionPrompts.ask(permissions) else askDisclosed(context, permissions)
+
 /** Shows the prompts [PermissionPrompts] is asked for. Once, at the app's root. */
 @Composable
 internal fun PermissionPromptHost(onAnswer: () -> Unit) {

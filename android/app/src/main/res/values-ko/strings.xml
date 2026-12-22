@@ -2212,7 +2212,6 @@
     <string name="disclosure_control_text">NectarLink는 페어링된 PC에서 이 휴대폰을 제어할 수 있도록 Android의 접근성 서비스를 사용합니다. PC의 마우스와 키보드로 탭, 스와이프, 스크롤, 입력을 하고, 입력 중인 텍스트 필드를 읽어 텍스트를 넣고 보내기를 누릅니다. PC에서 사용자가 한 동작에만 반응하고 스스로 동작하지 않으며, 화면에 있는 내용을 수집하거나 공유하지 않습니다. 또한 PC에서 입력하는 동안 이 휴대폰의 키보드를 숨깁니다. 설정에서 끌 수 있습니다.</string>
     <string name="disclosure_elevated_text">Elevated는 NectarLink에 일반 앱에는 없는 기능을 부여합니다. 이 휴대폰 자체의 무선 디버깅을 사용하거나, 선택한 경우 Shizuku 또는 Root를 사용하며, 이 휴대폰에서만 실행됩니다. 이를 통해 NectarLink는 매번 묻지 않고 화면과 소리를 공유하고, PC의 포인터를 표시하고, PC에서 앱을 별도의 창으로 열고, 통화 소리를 PC로 전달하고(녹음하지 않음), 통화를 제어하고, Wi-Fi, Bluetooth, 핫스팟, 위치를 켜거나 끄고, 밝기와 화면 회전을 설정할 수 있습니다. 또한 방해 금지 및 시스템 설정 변경 권한을 스스로 부여합니다. NectarLink가 백그라운드에 있는 동안에도 이 휴대폰에서 복사한 내용을 읽어 PC로 보낼 수 있습니다. 다시 시작한 후에는 설정에서 해당 옵션을 켠 경우에만 무선 디버깅을 다시 켭니다. Elevated는 사용자가 직접 켜며, 설정에서 언제든지 끌 수 있습니다. Android 13 이하에서는 Elevated가 루트를 사용하지 않는 한 화면을 공유할 때마다 Android가 묻습니다.</string>
     <string name="disclosure_elevated_pause">‘PC에서 휴대폰을 사용할 때만 Assist 사용’ 또는 ‘뱅킹 앱 사용 시 일시중지’를 켜면, 어떤 앱이 열려 있는지 확인하기 위해 사용 정보 접근 권한을 스스로 부여하고, 해당 앱에서는 자체 접근성 서비스를 껐다가 다시 켭니다. 사용자가 끈 서비스는 절대 켜지 않습니다.</string>
-    <string name="disclosure_usage_title">열려 있는 앱</string>
     <string name="disclosure_usage_text">금융 앱이 열려 있는 동안 일시 중지하려면 NectarLink가 어떤 앱이 화면 앞에 있는지 확인해야 합니다. 이 확인은 휴대폰에서만 이루어지며 어디에도 전송되지 않습니다.</string>
     <string name="disclosure_private">사용자의 페어링된 기기에만 종단 간 암호화되어 전송되며, 저희에게는 절대 전송되지 않습니다.</string>
     <string name="disclosure_continue">계속</string>
@@ -2377,7 +2376,6 @@
     <string name="settings_device_backup">백업</string>
     <string name="backup_pc_toggle">이 PC에 문자와 통화 백업</string>
     <string name="backup_pc_toggle_hint">기본값은 꺼짐입니다. 이 PC가 문자, MMS, 통화 기록의 암호화된 사본을 보관합니다. 읽기만 하며 이 휴대폰에서는 아무것도 바뀌지 않습니다.</string>
-    <string name="connection_notifications_text">NectarLink는 연결 상태, PC의 요청, 페어링 코드 입력을 알림에 표시합니다.</string>
     <string name="clipboard_startup_title">시작할 때 마지막으로 복사한 내용을 공유할까요?</string>
     <string name="clipboard_startup_text">NectarLink가 시작되거나 Elevated가 다시 연결될 때, 마지막으로 복사한 텍스트를 클립보드 공유가 켜진 페어링된 PC로 보낼까요? 민감한 정보로 표시된 텍스트는 이 휴대폰에 남습니다.</string>
     <string name="mirror_request_title_both">%1$s와(과) 화면과 소리를 공유할까요?</string>
