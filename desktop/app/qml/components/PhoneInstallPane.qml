@@ -677,8 +677,7 @@ Column {
                 ProgressLine {
                     width: parent.width
                     indeterminate: row.mine.kind === "installing" || row.mine.kind === "uninstalling" || !(row.mine.total > 0)
-                    value: row.mine.kind === "sending" ? pane.percent(row.mine.done, row.mine.total) / 100
-                        : pane.percent(row.mine.done, row.mine.total) / 100
+                    value: pane.percent(row.mine.done, row.mine.total) / 100
                 }
             }
 
@@ -783,6 +782,7 @@ Column {
                     Button {
                         variant: "danger"
                         size: "sm"
+                        variant: "danger"
                         text: qsTr("Remove and install")
                         onClicked: {
                             row.confirmReplace = false
