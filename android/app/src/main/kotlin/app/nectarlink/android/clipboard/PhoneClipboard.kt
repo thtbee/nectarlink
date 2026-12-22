@@ -203,18 +203,11 @@ object PhoneClipboard {
                 } else {
                     val item = clip.getItemAt(choice.index)
                     val cs = item.text
-                    val html = item.htmlText?.takeIf(String::isNotBlank) ?: run {
-                        if (cs is android.text.Spanned &&
-                            cs.getSpans(0, cs.length, android.text.style.CharacterStyle::class.java).isNotEmpty()
-                        ) {
-                            android.text.Html.toHtml(cs, android.text.Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
-                                .takeIf(String::isNotBlank)
-                        } else if (clip.description?.label == "host clipboard" && isRecentEcho(choice.text)) {
-                            lastWrittenHtml
-                        } else {
-                            null
+                    val html = item.htmlText?.takeIf(String::isNotBlank)
+                        ?: styledHtml(cs)
+                        ?: lastWrittenHtml.takeIf {
+                            clip.description?.label == "host clipboard" && isRecentEcho(choice.text)
                         }
-                    }
                     Read.Text(choice.text, html)
                 }
             }

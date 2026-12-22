@@ -1319,16 +1319,8 @@ object InputServer {
             val item = clip.getItemAt(i)
             val cs = item.text ?: continue
             val text = cs.toString().takeIf(String::isNotBlank) ?: continue
-            val html = item.htmlText?.takeIf(String::isNotBlank) ?: run {
-                if (cs is android.text.Spanned &&
-                    cs.getSpans(0, cs.length, android.text.style.CharacterStyle::class.java).isNotEmpty()
-                ) {
-                    android.text.Html.toHtml(cs, android.text.Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE)
-                        .takeIf(String::isNotBlank)
-                } else {
-                    null
-                }
-            }
+            val html = item.htmlText?.takeIf(String::isNotBlank)
+                ?: app.nectarlink.android.clipboard.styledHtml(cs)
             return PrimaryClipSnapshot(text, html, isSensitive, isOwn, timestampMs)
         }
         return null

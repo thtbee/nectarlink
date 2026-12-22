@@ -333,6 +333,8 @@ change things that need a step from you, and its notes say so.
 - **Cancelling a pairing no longer says the other device couldn't be reached.**
 - **NectarLink on Windows no longer closes by itself while something plays on the PC**
   ([#1510](https://github.com/thtbee/nectarlink/issues/1510)).
+- **Sending the phone's clipboard no longer closes the app** when the copied text has a style Android can't
+  read ([#1661](https://github.com/thtbee/nectarlink/issues/1661)).
 - **An app window goes back to full screen when a phone mod shrinks it,** once per start. Thanks to
   [@yibanm](https://github.com/yibanm) for the report
   ([#1624](https://github.com/thtbee/nectarlink/issues/1624)).
