@@ -231,6 +231,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **The call card says why there's no On PC button** when a phone doesn't let apps reach a call's sound
+  ([#1431](https://github.com/thtbee/nectarlink/issues/1431)).
 - **Fewer questions on the phone.** Android's own prompts for notifications and your local network come
   straight away. The Google Play version says what it shares on the card itself, without a dialog.
 - **Going back to 0.1.7 needs a copy of your data.** This version changes NectarLink's database, and
@@ -277,6 +279,23 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **Closing a mirror window on Windows no longer clicks what's under it**
+  ([#1653](https://github.com/thtbee/nectarlink/issues/1653)).
+- **On Linux and macOS, NectarLink keeps running when the terminal it was started from closes**
+  ([#1652](https://github.com/thtbee/nectarlink/issues/1652)).
+- **Accented letters typed in a phone's window stay in order,** Vietnamese Telex included. Thanks to
+  [@henryuseai-svg](https://github.com/henryuseai-svg)
+  ([#1645](https://github.com/thtbee/nectarlink/pull/1645)).
+- **"Ask before sharing my screen" stays on for a PC you pair again.**
+- **Renaming a phone no longer starts a second photo backup folder.**
+- **Started without a display on Linux, the app says so** and no longer leaves a crash report
+  ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
+- **The press highlight on the phone's Home cards has room around the title**
+  ([#1553](https://github.com/thtbee/nectarlink/issues/1553)).
+- **Files in a phone's folder that Windows calls corrupt are made again** (error 0x8007016B,
+  [#1598](https://github.com/thtbee/nectarlink/issues/1598)).
+- **With Flex mode off, app windows use the phone's own size and density,** so taps land right in games
+  that need it ([#1535](https://github.com/thtbee/nectarlink/issues/1535)).
 - **USB only takes hold at once when it's on only on the phone,** and the session stays on the cable.
   It could drop now and then as the PC went back to Wi-Fi.
 - **With two PCs connected, the phone's Home shows the same one at every start.** It was whichever
