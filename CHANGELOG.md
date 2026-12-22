@@ -352,6 +352,9 @@ change things that need a step from you, and its notes say so.
   ([#1624](https://github.com/thtbee/nectarlink/issues/1624)).
 - **Closing a mirror window on Windows no longer clicks what's under it**
   ([#1653](https://github.com/thtbee/nectarlink/issues/1653)).
+- **Start at login works for NectarLink installed with Nix.** The app took itself for a build run from its
+  folder and removed its own autostart entry at every start. The entry now starts it through the Nix
+  profile, so it goes on working after an update.
 - **On Linux and macOS, NectarLink keeps running when the terminal it was started from closes**
   ([#1652](https://github.com/thtbee/nectarlink/issues/1652)).
 - **Accented letters typed in a phone's window stay in order,** Vietnamese Telex included. Thanks to
