@@ -36,8 +36,8 @@ ColumnLayout {
                 },
                 {
                     icon: Icons.lock,
-                    title: qsTranslate("WalkthroughPage", "Straight from device to device"),
-                    body: qsTranslate("WalkthroughPage", "Nothing goes through a cloud, and there's no account to make.")
+                    title: qsTranslate("WalkthroughPage", "Between your own devices"),
+                    body: qsTranslate("WalkthroughPage", "Your files and messages aren't stored in a cloud, and there's no account to make.")
                 }
             ]
 

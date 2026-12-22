@@ -337,8 +337,8 @@ Window {
                 color: "white"
                 role: "body"
                 Accessible.ignored: true
-                text: win.deviceName.length > 0 ? qsTr("Picture stopped. Waiting for %1…").arg(win.deviceName)
-                                                : qsTr("Picture stopped. Waiting for the phone…")
+                text: win.deviceName.length > 0 ? qsTr("Video stopped. Waiting for %1…").arg(win.deviceName)
+                                                : qsTr("Video stopped. Waiting for the phone…")
             }
         }
 

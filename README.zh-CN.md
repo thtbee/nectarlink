@@ -8,7 +8,7 @@
 
 **[nectarlink.org](https://nectarlink.org)**
 
-通知、消息、通话、剪贴板、文件、照片、屏幕镜像，以及把手机应用放进窗口——在 Android 与 Windows 10 (2004+)、Windows 11、Linux 或 Mac（预览版）之间。免费开源。本地优先，端到端加密，无需账号、不进云端。
+通知、消息、通话、剪贴板、文件、照片、屏幕镜像，以及把手机应用放进窗口，连接 Android 与 Windows 10 (2004+)、Windows 11、Linux 或 Mac（预览版）。免费开源。本地优先，端到端加密，无需账号、不进云端。
 
 你好，我是 Bee。是的，一只蜜蜂做了个叫 NectarLink 的应用。我在 [𝕏 @thtbee_](https://x.com/thtbee_) 上公开做一些有趣的东西，欢迎来看看接下来有什么。想提反馈、报 bug 或出主意？可以直接私信我，或者来 [Discord 蜂巢（Hive）](https://nectarlink.org/discord) 一起玩。
 
@@ -31,7 +31,7 @@
 
 NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知和消息、KDE Connect 同步剪贴板、LocalSend 传文件，还总是希望有一个应用能全部搞定。于是我自己做了一个。
 
-它把我用过的那三个应用的共同点统统覆盖——每个设备各装一个应用——外加许多我想要、也相信你会喜欢的新功能。
+它做到了那三个应用为我做的事，每台设备只装一个应用，外加许多我想要、也相信你会喜欢的新功能。
 
 ## 下载
 
@@ -67,7 +67,7 @@ curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install
 ## 开始使用
 
 1. 在电脑和手机上安装 NectarLink。
-2. 在电脑上，设置向导会显示一个二维码。用手机（NectarLink 应用或任意相机应用）扫码，或者从手机的附近设备列表里选中这台电脑并比对 6 位数字码。用 USB 线也行——前提是电脑上运行着 Android 的 `adb`。
+2. 在电脑上，设置向导会显示一个二维码。用手机（NectarLink 应用或任意相机应用）扫码，或者从手机的附近设备列表里选中这台电脑并比对 6 位数字码。用 USB 线也行，前提是电脑上运行着 Android 的 `adb`。
 3. 开放你想共享的功能。每个功能都可以在每台设备上单独开关，敏感功能默认关闭，直到你自己打开。
 4. 可选：在手机应用里一次性设置好 **无线调试**，即可使用 Android 只留给特权应用的功能（手机应用放进窗口、真实触控输入、后台剪贴板同步）。无需 root，也不用装其它任何东西。
 
@@ -100,7 +100,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 **在手机上使用电脑**
 - **触控板、空射鼠标、键盘、语音输入和演示遥控。**
 - **在手机上看到电脑屏幕**，并可用手机操控。
-- **控制面板（Deck）**：为电脑打造的 Stream Deck 风格按钮网格（媒体、快捷方式、应用、OBS Studio、命令），带实时音量和静音。
+- **Deck**：为电脑打造的 Stream Deck 风格按钮网格（媒体、快捷方式、应用、OBS Studio、命令），带实时音量和静音。
 - **锁定、睡眠和唤醒**电脑。
 
 **摄像头和声音**
@@ -111,7 +111,7 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
 - 手机作为**麦克风**，供 Discord、Zoom、OBS 或 Teams 使用，通过 VB-CABLE 等虚拟声卡。
 - **在手机上播放**：把电脑正在播放的视频无缝搬到手机上继续看。
 
-**以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、带剪贴板历史的滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接医生（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语和法语。
+**以及更多**：双向媒体控制、电量提醒、找我的设备、所有传输的可搜索 **Timeline**、**命令面板**（`Ctrl+Alt+Space`）、带剪贴板历史的滑出式 **Shelf**、主屏幕小组件，以及能找出并修复连接问题的 **连接诊断（Connection Doctor）**。可选的 **Nectar Island** 浮在屏幕顶部，显示来电、音乐和传输进度。五种主题：**Hive**、**Bloom**、**Glass**、**Graphite** 和 **Fluent**，各有浅色和深色。用户界面支持英语、德语、土耳其语、简体中文、繁体中文、巴西葡萄牙语、越南语、西班牙语、俄语、日语、波兰语、乌克兰语、印尼语、韩语、阿拉伯语和法语。
 
 ### 平台支持
 
@@ -190,9 +190,9 @@ https://github.com/user-attachments/assets/8561261f-bf59-4257-85b5-9ecde4827dd8
  └─────────────────────┘                  └─────────────────────┘
 ```
 
-- **一个核心，两个应用。** 协议、配对、会话、信任库和权限矩阵都活在 Rust（`core/`）里，在两个平台上一字不改地运行。
+- **一个核心，两个应用。** 协议、配对、会话、信任库和能力矩阵都活在 Rust（`core/`）里，在两个平台上一字不改地运行。
 - **两边都用原生实现。** Windows、Linux 和 macOS 的桌面应用用 Qt Quick 和 Rust 构建；Android 应用用 Jetpack Compose 构建。
-- **权限矩阵。** 两个应用会自行判断一对设备支持哪些功能、开启剩余功能还差什么，界面永不提供做不到的事。
+- **能力矩阵。** 两个应用会自行判断一对设备支持哪些功能、开启剩余功能还差什么，界面永不提供做不到的事。
 - **协议。** 版本化并记录在[docs/protocol/v0.md](docs/protocol/v0.md)：QUIC 流上的带长度前缀的 CBOR 消息。
 
 ## 仓库结构
@@ -294,9 +294,9 @@ x86_64 Linux 的稳定版和近期 Nightly 会预构建并放在 [`nectarlink` C
 
 - [用户指南](docs/guide/README.md)：Windows、Linux、macOS 和 Android 上的安装、配对和每个功能
 - [技术文档](docs/technical/README.md)：架构、安全模型、协议、存储、性能和构建
-- [协议 v0](docs/protocol/v0.md) 与[权限注册表](docs/protocol/capabilities.md)
+- [协议 v0](docs/protocol/v0.md) 与[能力注册表](docs/protocol/capabilities.md)
 - [架构决策记录](docs/adr) 与[设计系统](docs/design/README.md)
-- [项目计划与路线图](docs/PLAN.md)
+- [最初的计划（2026 年 10 月）](docs/PLAN.md)
 
 ## 问题与想法
 

@@ -290,7 +290,6 @@ fn show_this_pc(ask: Ask, camera: bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::bridge::pins::{initialize_sets, sources};
 
     const SOURCES: &[&str] = &["src/bridge/prompts.rs"];

@@ -239,7 +239,6 @@
     <string name="clipboard_history_save">保存</string>
     <string name="clipboard_history_saved">保存済み</string>
     <string name="clipboard_saved_to_photos">フォトに保存しました</string>
-    <string name="clipboard_saved_to_downloads">ダウンロードに保存しました</string>
     <string name="clipboard_save_failed">スマートフォンに保存できませんでした</string>
     <string name="clip_image_received_from">%1$s から画像をコピーしました</string>
     <string name="clip_image_save_prompt">「保存」をタップしてフォトにコピーを残します</string>
@@ -539,7 +538,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">ストリーミング画質: %1$s</string>
     <string name="pc_mirror_sound_on_phone">スマートフォンで音を再生</string>
-    <string name="pc_mirror_sound_on_phone_desc">「スマートフォンで再生」と同じく、PCの音をここで再生します。PC側でミュートする設定なら、PCは消音されます。</string>
     <string name="pc_mirror_viewport_desc">%1$s の画面</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s の画面、マウスポインターモード</string>
     <string name="pc_mirror_show_controls">コントロールを表示</string>
@@ -949,7 +947,6 @@
     <string name="pc_files_empty">このフォルダは空です。</string>
     <string name="pc_files_loading">ファイルを読み込み中…</string>
     <string name="pc_files_downloading">%1$sをダウンロード中…</string>
-    <string name="pc_files_saved">%1$s をダウンロードフォルダに保存しました</string>
     <string name="pc_files_failed">%1$s をダウンロードできませんでした</string>
     <string name="pc_files_not_shared">%1$sのNectarLink設定で「ポケットの中のPC」をオンにしてください。</string>
     <string name="pc_files_offline">%1$s は接続されていません。</string>
@@ -1010,7 +1007,6 @@
     <string name="send_queue_dismiss">閉じる</string>
     <string name="send_queue_offline_toast">%1$s はオフラインです。復帰次第送信します。</string>
     <string name="send_queue_undo">元に戻す</string>
-    <string name="send_queue_full">送信キューがいっぱいです。クリアするか、保留中の項目の処理が終わるまでお待ちください。</string>
     <string name="send_queue_full_title">送信キューに追加できませんでした</string>
     <string name="send_queue_full_bytes">%1$s が選択されましたが、送信キューでコピーして待機できる上限（%2$s）を超えています。小さいグループに分けて送信してください。</string>
     <string name="send_queue_full_bytes_with_used">%1$s が選択されましたが、送信キューでコピーして待機できるのは %2$s までです（すでに %3$s が待機中）。待機中の項目が終わるのを待つかクリアしてから、もう一度お試しください。</string>
@@ -1852,7 +1848,6 @@
     <string name="app_call_text">タップして通話を開始します。</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">画面 %1$d</string>
-    <string name="pc_mirror_screen_desc">%2$d 台中 %1$d 台目の画面を表示中。タップで次の画面へ。</string>
     <string name="pc_mirror_screen_of">%2$d 台中 %1$d 台目の画面</string>
     <string name="pc_mirror_swipe_screens_hint">3 本指でスワイプして画面を切り替え</string>
     <!-- Community: Discord, X, GitHub and support -->

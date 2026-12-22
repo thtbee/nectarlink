@@ -472,7 +472,7 @@ fn refused(peer: nectarlink_core::DeviceId) {
     let name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_else(|| tr!("App", "your phone"));
     crate::bridge::app::show_message(tr!(
         "PcAudio",
-        "This PC's sound isn't going to %1: Media is off for it. Turn it on in Settings, then try again.",
+        "%1 isn't getting this PC's sound: Media is off for it. Turn it on in Settings, then try again.",
         name
     ));
 }

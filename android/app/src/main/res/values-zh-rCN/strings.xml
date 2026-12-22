@@ -234,7 +234,6 @@
     <string name="clipboard_history_save">保存</string>
     <string name="clipboard_history_saved">已保存</string>
     <string name="clipboard_saved_to_photos">已保存到相册</string>
-    <string name="clipboard_saved_to_downloads">已保存到下载</string>
     <string name="clipboard_save_failed">无法保存到手机</string>
     <string name="clip_image_received_from">已从 %1$s 复制图片</string>
     <string name="clip_image_save_prompt">轻按“保存”可将副本保存到相册</string>
@@ -530,7 +529,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">串流画质：%1$s</string>
     <string name="pc_mirror_sound_on_phone">在手机上播放声音</string>
-    <string name="pc_mirror_sound_on_phone_desc">和“在手机上播放”一样，电脑的声音会在这里播放。如果电脑上设置了静音，电脑会静音。</string>
     <string name="pc_mirror_viewport_desc">%1$s 屏幕</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 屏幕，鼠标指针模式</string>
     <string name="pc_mirror_show_controls">显示控制栏</string>
@@ -899,7 +897,6 @@
     <string name="pc_files_empty">此文件夹为空。</string>
     <string name="pc_files_loading">正在加载文件…</string>
     <string name="pc_files_downloading">正在下载 %1$s…</string>
-    <string name="pc_files_saved">已将 %1$s 保存到“下载”</string>
     <string name="pc_files_failed">无法下载 %1$s</string>
     <string name="pc_files_not_shared">在 %1$s 上的 NectarLink 设置中打开“口袋里的电脑”。</string>
     <string name="pc_files_offline">%1$s 未连接。</string>
@@ -956,7 +953,6 @@
     <string name="send_queue_dismiss">忽略</string>
     <string name="send_queue_offline_toast">%1$s 已离线。它恢复在线后将自动发送。</string>
     <string name="send_queue_undo">撤销</string>
-    <string name="send_queue_full">发送队列已满。请清除或等待待处理项目完成。</string>
     <string name="send_queue_full_title">无法加入发送队列</string>
     <string name="send_queue_full_bytes">已选择 %1$s，超过了发送队列中复制文件的 %2$s 上限。请分批发送。</string>
     <string name="send_queue_full_bytes_with_used">已选择 %1$s，但发送队列最多只能暂存 %2$s 的复制文件（已有 %3$s 在等待）。请等待队列中的项目完成或清除后再试。</string>
@@ -1721,7 +1717,6 @@
     <string name="app_call_text">点按即可开始通话。</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">屏幕 %1$d</string>
-    <string name="pc_mirror_screen_desc">正在显示第 %1$d 个屏幕，共 %2$d 个。点按切换到下一个。</string>
     <string name="pc_mirror_screen_of">第 %1$d 个屏幕，共 %2$d 个</string>
     <string name="pc_mirror_swipe_screens_hint">三指滑动可切换屏幕</string>
     <!-- Community: Discord, X, GitHub and support -->

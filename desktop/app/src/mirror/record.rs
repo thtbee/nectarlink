@@ -372,7 +372,7 @@ fn recording_over(window: Window, outcome: Outcome) {
         set_notice(window, error.clone());
         show_message(error);
     } else if files.is_empty() {
-        let nothing = tr!("Mirror", "Nothing was recorded: no picture came.");
+        let nothing = tr!("Mirror", "Nothing was recorded, because no video arrived.");
         set_notice(window, nothing.clone());
         show_message(nothing);
     }

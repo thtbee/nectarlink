@@ -666,7 +666,6 @@
     <string name="pc_files_empty">Folder ini kosong.</string>
     <string name="pc_files_loading">Memuat file…</string>
     <string name="pc_files_downloading">Mengunduh %1$s…</string>
-    <string name="pc_files_saved">%1$s disimpan ke Unduhan</string>
     <string name="pc_files_failed">Tidak dapat mengunduh %1$s</string>
     <string name="pc_files_not_shared">Aktifkan “PC Anda di saku Anda” di Pengaturan NectarLink pada %1$s.</string>
     <string name="pc_files_offline">%1$s tidak terhubung.</string>
@@ -812,7 +811,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Kualitas siaran: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Suara di ponsel</string>
-    <string name="pc_mirror_sound_on_phone_desc">Suara PC diputar di sini, seperti Putar di ponsel. PC ikut dibisukan jika diatur begitu di PC.</string>
     <string name="pc_mirror_viewport_desc">Layar %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Layar %1$s, mode penunjuk mouse</string>
     <string name="pc_mirror_show_controls">Tampilkan kontrol</string>
@@ -844,7 +842,6 @@
     <string name="screen_controls_missing_tile">Ubin Deck tidak tersedia</string>
     <string name="screen_controls_update_deck">Perbarui NectarLink di PC untuk menambahkan ubin Deck yang dibuat sebelumnya.</string>
     <string name="pc_mirror_screen">Layar %1$d</string>
-    <string name="pc_mirror_screen_desc">Menampilkan layar %1$d dari %2$d. Ketuk untuk layar berikutnya.</string>
 
     <!-- Voice recorder -->
     <string name="recorder_notification_recording">Merekam untuk %1$s</string>
@@ -1607,7 +1604,6 @@
     <string name="clipboard_history_save">Simpan</string>
     <string name="clipboard_history_saved">Tersimpan</string>
     <string name="clipboard_saved_to_photos">Disimpan ke Foto</string>
-    <string name="clipboard_saved_to_downloads">Disimpan ke Unduhan</string>
     <string name="clipboard_save_failed">Tidak dapat menyimpan ke ponsel</string>
     <string name="clip_image_received_from">Gambar disalin dari %1$s</string>
     <string name="clip_image_save_prompt">Ketuk Simpan untuk menyimpan salinan di Foto</string>
@@ -1815,7 +1811,6 @@
     <string name="send_queue_dismiss">Tutup</string>
     <string name="send_queue_offline_toast">%1$s sedang luring. Akan dikirim saat tersambung kembali.</string>
     <string name="send_queue_undo">Urungkan</string>
-    <string name="send_queue_full">Antrean kirim penuh. Bersihkan atau tunggu item yang tertunda selesai.</string>
     <string name="send_queue_full_title">Tidak dapat menambahkan ke antrean kirim</string>
     <string name="send_queue_full_bytes">Dipilih %1$s, melebihi batas %2$s untuk file yang disalin di antrean kirim. Kirim dalam kelompok yang lebih kecil.</string>
     <string name="send_queue_full_bytes_with_used">Dipilih %1$s, tetapi hanya %2$s file yang disalin yang dapat menunggu di antrean kirim (%3$s sudah menunggu). Tunggu item antrean selesai atau bersihkan, lalu coba lagi.</string>

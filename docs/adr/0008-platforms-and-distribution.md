@@ -1,6 +1,6 @@
 # ADR 0008: Platforms and distribution
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0011](0011-more-desktop-platforms.md)
 - **Date:** 2026-10-05
 
 ## Context

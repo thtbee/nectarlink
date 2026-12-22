@@ -1,5 +1,9 @@
 # `nectarlink-core` public interface (Phase 0 draft)
 
+> Historical: the sketch from October 2026, before the code. For the interface
+> as it is, see [Architecture](../technical/architecture.md) and
+> `core/nectarlink-core/src/node/api/`.
+
 This is the boundary between the shared Rust core and the two apps. The
 desktop app calls it directly from Rust (and exposes it to QML through
 the cxx-qt bridge in `desktop/app`); the Android app calls it through UniFFI-generated Kotlin.

@@ -5,8 +5,8 @@ This guide summarizes the repository conventions, module header requirements, pr
 ## License
 
 NectarLink uses three licenses across the repository (see [`LICENSE`](../../LICENSE)):
-- **Core libraries** (`core/nectarlink-protocol`, `core/nectarlink-core`, `core/nectarlink-ffi`): [`MPL-2.0`](../../LICENSES/MPL-2.0.txt)
-- **Applications and CLI** (`desktop/app`, `desktop/vcam`, `android`, `cli`): [`GPL-3.0-or-later`](../../LICENSES/GPL-3.0-or-later.txt) with an [`app-store exception`](../../LICENSES/APP-STORE-EXCEPTION.md)
+- **Core libraries** (`nectarlink-protocol`, `nectarlink-core`, `nectarlink-ffi`, `nectarlink-adb`, `nectarlink-actions` and `nectarlink-feed-signature` in `core/`): [`MPL-2.0`](../../LICENSES/MPL-2.0.txt)
+- **Applications and CLI** (`desktop/`, `android/`, `core/nectarlink-cli`, `core/nectarlink-mcp`): [`GPL-3.0-or-later`](../../LICENSES/GPL-3.0-or-later.txt) with an [`app-store exception`](../../LICENSES/APP-STORE-EXCEPTION.md)
 - **Protocol specification and documentation** (`docs/`): [`CC BY 4.0`](../../LICENSES/CC-BY-4.0.txt)
 
 Contributions are accepted under the [`Developer Certificate of Origin`](../../DCO.txt).
@@ -47,7 +47,7 @@ or for application and CLI files:
 - Run blocking disk, SQLite, or FFI calls on `Dispatchers.IO`, never on the main UI thread.
 - Keep `Compose` list items free of per-frame allocations (such as `SimpleDateFormat` creation inside `LazyColumn` item blocks) to preserve the `< 5%` scroll jank budget.
 
-### QML (Windows Desktop)
+### QML (Desktop)
 
 - Read colors, spacing, radii, and typography exclusively from the `Theme` singleton (`desktop/app/qml/Theme.qml`, built on the generated `Tokens.qml`) rather than hardcoding hex literals.
 - Gate continuous animations (`NumberAnimation`, `RotationAnimator`) on item visibility and active window state so minimized tray mode consumes `0.00%` CPU.

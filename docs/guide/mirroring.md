@@ -1,6 +1,6 @@
 # Mirroring and App Windows
 
-NectarLink streams your phone's screen to your PC in a dedicated window at up to 120 frames per second (60 by default; 90 and 120 where the phone's screen supports them) with hardware video encoding (H.264, H.265, or AV1) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), launch a full desktop layout (DeX mode), or reverse-mirror your PC's screen to your phone.
+NectarLink streams your phone's screen to your PC in a dedicated window at up to 120 frames per second (60 by default; 90 and 120 where the phone's screen supports them) with hardware video encoding (H.264 or H.265) and live audio forwarding. Depending on your Android power level, you can view your screen, control it with your PC mouse and keyboard, open individual Android apps in their own desktop windows (`app window`), launch a full desktop layout (DeX mode), or reverse-mirror your PC's screen to your phone.
 
 <p align="center">
   <img src="images/mirroring-window.png" alt="Phone screen mirrored in a window on Windows 11" width="760">
@@ -21,9 +21,9 @@ NectarLink streams your phone's screen to your PC in a dedicated window at up to
 
 ### Mirroring Your Phone Screen to Your PC
 
-1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**). You can also start mirroring from your phone by tapping **Mirror to PC** on the Android Home screen.
+1. On your PC, click **Mirror screen** on the **Home** screen (or press `Ctrl+Alt+Space` and choose **Mirror phone screen**).
 2. If your phone is at `Standard` or `Assist`, tap the notification on your phone and approve Android's screen-sharing dialog. If your phone is at `Elevated`, the `mirror` window opens immediately on your PC without a prompt on the phone.
-3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink automatically negotiates the best hardware codec supported by both devices (**AV1**, **H.265/HEVC**, or **H.264/AVC**) and adapts when you rotate your phone between portrait and landscape. If the phone's hardware encoder can't take that size (some tablets stop at 1920 x 1088), the picture is scaled down to the largest size it takes, keeping its shape.
+3. Your phone's screen streams at up to 1920 pixels on the long edge and 60 fps by default. NectarLink uses H.265 when both devices can and H.264 otherwise, and adapts when you rotate your phone between portrait and landscape. If the phone's hardware encoder can't take that size (some tablets stop at 1920 x 1088), the picture is scaled down to the largest size it takes, keeping its shape.
 4. On Android 10 and newer, your phone's media and game audio plays through your PC's speakers automatically during mirroring. Click the speaker icon in the `mirror` window toolbar at any time to mute or unmute the phone's audio on your PC. While the phone's own speaker would play it, the phone goes quiet so the sound isn't heard twice; connecting earbuds or a Bluetooth speaker restores the phone's volume. Some audio (apps that opt out of playback capture, navigation voice, the Assistant, and apps targeting Android 9 or older) can't be captured by Android and won't play on the PC.
 
 ### Controlling Your Phone from the Mirror Window
@@ -73,18 +73,18 @@ When the phone sends a file while its window is open, a chip with its name shows
 
 ### Mirror Toolbar and Keyboard Shortcuts
 
-The `mirror` window header includes quick controls and keyboard shortcuts:
+The toolbar has **Copy screenshot**, **Record**, **Drag files to your PC**, **Fullscreen** and **More**. **More** has the other buttons by name, and the shortcuts work whether or not the button shows:
 
 | Action | Shortcut | What It Does |
 | :--- | :--- | :--- |
 | **Copy screenshot** | `Ctrl+Shift+C` | Captures the current mirrored frame directly onto the Windows clipboard as a PNG image. |
 | **Save screenshot** | `Ctrl+S` | Saves a PNG screenshot of the mirrored screen to `Downloads\Nectarlink`. |
 | **Record video (MP4)** | `Ctrl+R` | Records the live mirror stream and phone audio to an `.mp4` file in `Downloads\Nectarlink` using lossless H.264 stream passthrough (zero video re-encoding overhead on your PC). Press `Ctrl+R` again to stop and save. A video holds one picture size, so when you turn the phone or resize an app's window, the recording goes on in a second file (`… (2).mp4`). |
-| **Keep phone awake** | Toolbar icon | Prevents your phone's screen timeout from locking the device while mirroring is active. App windows on Android 14 and later don't have it: their apps keep running while the phone sleeps. |
-| **Turn phone screen off** | Toolbar icon (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window or `app window` continues running on your PC, and turns the physical display back on automatically when the last of them closes. It's for this mirroring only: to start every mirroring with the screen off, turn on **Keep phone screen off** in the phone's **Screen** settings on the PC. To get the phone back while its screen is off, touch it or press a volume key: the screen lights and stays on until the windows close or you turn it off again. Its power button puts it to sleep, and it wakes with the screen on. It also lights for a call or an alarm, and when the connection to the PC drops. Where the panel can't be turned off on its own, Elevated running as root turns the backlight off instead, and without root the phone may only dim. |
-| **Lock phone** | Toolbar icon | Locks the phone, as its power button would. Shows when you can control the phone. |
-| **Drag files to your PC** | Toolbar icon | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
-| **Play the sound on the phone / here** | Toolbar icon | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
+| **Keep phone awake** | **More** | Prevents your phone's screen timeout from locking the device while mirroring is active. App windows on Android 14 and later don't have it: their apps keep running while the phone sleeps. |
+| **Turn phone screen off** | **More** (`Elevated`) | Blanks your phone's physical OLED/LCD display while the `mirror` window or `app window` continues running on your PC, and turns the physical display back on automatically when the last of them closes. It's for this mirroring only: to start every mirroring with the screen off, turn on **Keep phone screen off** on the phone's card in **Settings › Screen** on the PC. To get the phone back while its screen is off, touch it or press a volume key: the screen lights and stays on until the windows close or you turn it off again. Its power button puts it to sleep, and it wakes with the screen on. It also lights for a call or an alarm, and when the connection to the PC drops. Where the panel can't be turned off on its own, Elevated running as root turns the backlight off instead, and without root the phone may only dim. |
+| **Lock phone** | **More** | Locks the phone, as its power button would. Shows when you can control the phone. |
+| **Drag files to your PC** | Toolbar | Opens the tray of the phone's files to drag onto the PC. See [Dragging Files from the Mirror onto Your PC](#dragging-files-from-the-mirror-onto-your-pc). |
+| **Play the sound on the phone / here** | **More** | Stops sending the phone's sound to the PC so the phone plays it again, or brings it back to the PC. While it's on the phone, new mirroring leaves it there. |
 | **Hide the toolbar** | `Ctrl+Shift+T` | Hides the toolbar in every mirroring and app window, so it no longer covers the top corner of the app. `Ctrl+Shift+T` in a window, or **Settings › Screen › Toolbar in mirroring and app windows**, shows it again. |
 | **Toolbar beside the picture** | **Settings › Screen** | Gives the toolbar a strip of its own beside the phone's picture, so it never covers the app's buttons. The window grows by the strip, and the toolbar stays in view. Drag it by its grip to the top or the bottom, or to the left or the right for the side bar. |
 | **Key mapping** | Controller icon (`Elevated`), `` ` `` | Turns keys and mouse buttons into touches for games. See [Key Mapping for Games](#key-mapping-for-games). |
@@ -205,9 +205,9 @@ On phones that support a desktop launcher layout on secondary displays (such as 
 
 You can also view (and optionally control) your PC's desktop from your phone:
 
-1. On your phone, open **NectarLink** and tap **View PC screen** under **Screen, Camera & Input** (or open the **Control PC** screen and switch to the screen view).
-2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC displays a modal consent prompt asking whether to **Not now**, **Allow** (for this session only, cleared automatically on disconnect), or **Allow for this device** (enables **Share PC screen to phone** for that phone).
-3. **Sharing indicator**: Throughout any active reverse-mirroring session, the PC window's title bar shows a live pill (**Sharing screen with `<Phone>`**) with a **Stop** button.
+1. On your phone, open **NectarLink** and tap **Control PC**, then **Screen**.
+2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC asks: **Allow once** (until you stop viewing), **Allow for this device** (turns on **Share PC screen to phone** for that phone) or **Not now**.
+3. **Sharing indicator**: While a phone views the PC, the tray icon wears a mark and its menu has **Stop sharing the screen**, and the window's title bar shows **Sharing screen with `<Phone>`** with **Stop**. A notification with **Stop sharing** says when it starts.
 4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard and Deck** (`remote_input`) for that phone on your PC.
 5. **Several screens**: The phone starts on the PC's main screen. When the PC offers its other screens, the **Screen** button moves to the next one, and a sideways swipe with three fingers on the picture goes to the next or previous screen. On Windows these are all of the PC's screens. On Linux with Wayland, they're the monitors you pick in the system's screen sharing dialog when sharing starts, and the phone starts on the first of them. Pick more than one to switch between them; with one, there's no **Screen** button. The PC remembers the choice for next time. To control the PC from the phone, also allow remote interaction there if the dialog asks (GNOME does).
 6. **Slow connections**: On a slow link (mobile data through the relay), the PC lowers the video bitrate until the picture flows smoothly, and raises it again once the link recovers.
@@ -253,7 +253,7 @@ Gamescope takes input only from input devices, so in Game Mode taps and moves fr
 - **Screen-edge file drop**: The pill leaves the files a mirror window offers alone, both the ones brought over for a drag and the ones under **Just shared**, so one let go over it isn't sent back to the phone it came from.
 - **Session log in `Timeline`**: When a mirroring session ends, `Timeline` records a single summary entry noting the device name and session duration (without storing any video or screenshots).
 - **Your phone's app list**: It goes to the PC only when **Apps** asks for it. Turned-off apps are listed only for a PC that can look after them, and the PC never saves them. Neither side logs which apps you have or which one you managed.
-- **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). PC-to-phone reverse mirroring requires PC consent and shows a persistent **Stop sharing** banner on the PC.
+- **Consent and visibility**: Phone-to-PC mirroring shows a persistent **Sharing your screen with `<PC>`** notification on your phone with a **Stop** button (and an **app is open in a window on a PC** notification with **Close all** when using `app window` streaming). Viewing the PC's screen on the phone needs a yes on the PC, which shows it for as long as it lasts.
 
 ## Limits
 

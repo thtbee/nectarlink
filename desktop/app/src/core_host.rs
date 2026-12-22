@@ -874,11 +874,11 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::phone_mic::on_event(event);
     crate::report_requests::on_event(event);
     crate::automations::on_event(event);
-    if let Some(change) = change {
-        if let nectarlink_core::NodeEvent::LinkChanged { device, .. } = event {
-            crate::automations::on_link_change(device, change);
-            crate::disconnect_alerts::on_link_change(*device, change);
-        }
+    if let Some(change) = change
+        && let nectarlink_core::NodeEvent::LinkChanged { device, .. } = event
+    {
+        crate::automations::on_link_change(device, change);
+        crate::disconnect_alerts::on_link_change(*device, change);
     }
     crate::agents::on_event(event);
     #[cfg(windows)]

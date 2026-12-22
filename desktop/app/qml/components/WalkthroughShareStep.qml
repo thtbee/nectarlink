@@ -88,7 +88,7 @@ GridLayout {
     }
 
     Choices {
-        title: qsTranslate("WalkthroughPage", "On to begin with")
+        title: qsTranslate("WalkthroughPage", "On by default")
         rows: [
             { key: "notifications", label: qsTranslate("WalkthroughPage", "Notifications") },
             { key: "clipboard", label: qsTranslate("WalkthroughPage", "Clipboard") },

@@ -25,9 +25,9 @@ action and writes an activity row, whatever happened.
 
 Three channels sit on top, and none of them reaches the node another way:
 
-1. **MCP**, through `nectarlink mcp`, a stdio server that forwards to the
+1. **MCP**, through `nectarlink-agent mcp`, a stdio server that forwards to the
    running app. The main way for agents.
-2. **The CLI**, `nectarlink do <action>`, with JSON output. Costs a shell
+2. **The CLI**, `nectarlink-agent do <action>`, with JSON output. Costs a shell
    agent nothing until it runs.
 3. **The local HTTP API**, v2, for scripts and other apps.
 

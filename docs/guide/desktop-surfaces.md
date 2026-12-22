@@ -1,6 +1,6 @@
 # Desktop Surfaces and Automation
 
-Beyond the main window, NectarLink integrates into your desktop on Windows, Linux and macOS with fast, low-overhead desktop surfaces and automation tools: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local authenticated **HTTP API**, a **PowerToys Command Palette** extension, and the `nectarlink` command-line client.
+Beyond the main window, NectarLink has these on your desktop on Windows, Linux and macOS: the slide-out **`Shelf`** edge panel, **`Nectar Island`** at the top or bottom of your screen, the searchable cross-device **`Timeline`**, the global **`Command Palette`** (`Ctrl+Alt+Space`), rich **`Handoff`** for links, maps, videos, and documents, **`notify-when`** process completion alerts, a trigger-action **Rules Engine**, a local **HTTP API**, and the `nectarlink` command-line client.
 
 <p align="center">
   <img src="images/command-palette.png" alt="Global Command Palette open over the NectarLink window on Windows 11" width="760">
@@ -25,7 +25,7 @@ top dialog unless it needs an answer. Focus returns to the control that opened i
 
 ## Step-by-Step Use
 
-### 1. The `Shelf` Slide-Out Edge Panel and Flick to Send
+### 1. The `Shelf` Slide-Out Edge Panel
 
 The `Shelf` is a lightweight edge panel on your PC with your clipboard history and your phone's recent items, ready to copy, send or drag into another app:
 
@@ -33,13 +33,13 @@ The `Shelf` is a lightweight edge panel on your PC with your clipboard history a
   <img src="images/shelf-panel.png" alt="The slide-out Shelf edge panel showing the latest photo, screenshot, clipboard item, and recent files" width="760">
 </p>
 
-1. Press **`Ctrl+Alt+S`** from any application (or flick a file toward the screen edge) to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
+1. Press **`Ctrl+Alt+S`** from any application to slide out the `Shelf`. It takes the keyboard, so you can type a search straight away (`Ctrl+F` goes back to the search box).
 2. The top row has the device the `Shelf` sends to and the search box. Under it, **All**, **Text**, **Links**, **Images** and **Files** show one kind of item at a time. Search looks at a clip's text and the device it came from.
 3. **Clips**: **Pinned** clips stay at the top, in the order you give them, and **Recent** clips follow, newest first. Click **Pinned** or its chevron to collapse or expand the pinned section; the `Shelf` remembers your choice next time it opens and after a restart. **Copy** puts a clip back on the clipboard, and **Send** next to it opens a device menu listing every paired device that takes clips (online first, offline marked and queued, plus **All devices** when several are paired). Double-clicking a clip copies it and pastes it straight into the window and field you were working in (using `Shift+Insert` in terminals on Windows and X11), then restores your previous text clipboard once the paste lands. On Wayland, or on macOS without Accessibility permission already granted, double-clicking falls back to copying only. Turn off **Paste clip on double-click** in **Settings › Clipboard › Shelf** to always copy only. The clip's menu pins or unpins it, edits its text, moves a pinned clip up or down, or deletes it. An edit changes the clip on this PC only. Drag a pinned clip by its handle to reorder in **All** or any filter (**Text**, **Links**, **Images**); pinned clips keep one consistent order across every view and after a restart.
 4. **Clear history** offers four time ranges that preserve pins, plus **Clear all history**, which asks before deleting every saved clip.
 5. **Files** shows the **Latest photo** and **Latest screenshot** from your phone and your **Recent received files**.
 6. **Drag out to any app**: Drag any item out of the `Shelf` directly into a browser text field, email, document, upload box, chat window, or File Explorer folder.
-7. **Drop or Flick in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or drag a clip from the `Shelf` itself onto the per-device drop zones at the bottom, or flick a file toward the `Shelf` screen edge) to send it straight to a chosen device or **All devices**, with a 3-second **Undo** option. Each drop zone shows whether its device is online or offline; sending to an offline device queues it until it reconnects.
+7. **Drop in to send**: Drag any file, folder, image, or text selection from your PC into the `Shelf` (or drag a clip from the `Shelf` itself onto the per-device drop zones at the bottom) to send it straight to a chosen device or **All devices**, with a 3-second **Undo** option. Each drop zone shows whether its device is online or offline; sending to an offline device queues it until it reconnects.
 8. **Pick where it sends**: The name next to the search box is the device it sends to. With more than one device paired, click it, or press `Enter` or `Down` with it focused, for a list of your devices, and pick another. The `Shelf` remembers your pick on this PC, and sends there even while that device is offline: what you drop waits for it. A send waiting out its **Undo** goes to the device you picked when you sent it, even if you pick another meanwhile. Until you pick one, it sends to the device the window shows when it's connected, or else to one that is.
 9. Press **Escape**, click **Close**, or click outside the `Shelf` to hide it. To keep it open while you work in another window, for example to drag files in from File Explorer, click the pin at its top; click it again to let a click outside close it. When hidden, the `Shelf` unloads its QML surface completely so it uses zero background GPU or memory overhead.
 
@@ -115,7 +115,7 @@ The `Timeline` gives you one searchable local log of everything that has moved b
   <img src="images/timeline-page.png" alt="Timeline page on Windows showing files, clips, links, photos, and sessions grouped by day" width="760">
 </p>
 
-1. Click **Timeline** in the left navigation bar on your PC (or scroll to the **Timeline** card on the Android Home screen).
+1. On the PC's Home, click **Timeline** (the clock) at the top right. On the phone, tap the **Timeline** card on Home: it has a page of its own.
 2. Entries are grouped by day (**Today**, **Yesterday**, and earlier dates) and include:
    - Sent and received **Files** and folders
    - Shared **Clips** (linked by ID to encrypted clipboard history so clip text is never duplicated in SQLite)
@@ -123,7 +123,8 @@ The `Timeline` gives you one searchable local log of everything that has moved b
    - Saved **Photos** and Continuity Camera scans
    - Received **Recordings** (voice notes)
    - Screen mirroring and webcam **Sessions** (with duration)
-3. Filter by category (**All**, **Files**, **Clips**, **Links**, **Photos**, **Recordings**, **Sessions**), filter by paired device when you have more than one phone or PC, or type in the **Search timeline** box.
+   - Notes from the chat between your devices
+3. Filter by category (**All**, **Files**, **Clips**, **Links**, **Photos**, **Recordings**, **Sessions**; the phone also has **Messages**), filter by paired device when you have more than one phone or PC, or type in the **Search timeline** box.
 4. Each entry offers quick actions matched to its type: **Open**, **Show in folder**, **Copy**, **Send again**, or **Remove**.
 
 ### 4. Global `Command Palette` (`Ctrl+Alt+Space`)
@@ -132,14 +133,13 @@ Press **`Ctrl+Alt+Space`** from anywhere in Windows to open NectarLink's `Comman
 
 1. Start typing to fuzzy-search every action, paired device, recent file, or setting:
    - **Mirror phone screen**
-   - **Send files to phone** / **Send clipboard to phone**
+   - **Send clipboard**
    - **Take photo with phone** (`Ctrl+Alt+C`) / **Scan document with phone** (`Ctrl+Alt+D`)
    - **Type on phone with PC keyboard**
-   - **Ring phone (Find phone)**
-   - **Toggle Phone as speaker**
-   - **Go to Notifications** / **Open phone storage in File Explorer**
-   - **Open Setup walkthrough** / **Open Features guide**
-   - **Run Connection Doctor**
+   - **Find phone**
+   - **Go to Notifications** / **Browse phone storage in File Explorer**
+   - **Setup walkthrough** / **Features guide**
+   - **Connection Doctor**
    Chinese app names, contacts and conversations also match their pinyin, in full or by initials (`wx` finds **Mirror 微信**).
 2. You can also type or paste a web URL or text directly into the `Command Palette` to send it to your phone immediately.
 3. Use the **Up** and **Down** arrow keys and press **Enter** to run the highlighted command, or press **Escape** to close the palette.
@@ -178,7 +178,7 @@ You can automate routine actions between your phone and PC without writing scrip
 
 Media paused by **Pause media on ring** plays again when the call ends, as media paused by **Media during calls** does, unless you started it again yourself during the call.
 
-### 8. Local Authenticated HTTP API and PowerToys Extension
+### 8. Local HTTP API
 
 For power users who use **PowerToys Command Palette**, **AutoHotkey**, **Raycast**, **Flow Launcher**, or custom PowerShell/Python scripts, NectarLink includes an opt-in local HTTP/JSON API:
 

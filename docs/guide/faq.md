@@ -8,7 +8,7 @@ No. NectarLink has no user accounts, no sign-in screens, and no cloud servers. E
 
 ### Is NectarLink free and open source?
 
-Yes. The Windows and Android applications and the CLI are licensed under [GPL-3.0-or-later](../../LICENSES/GPL-3.0-or-later.txt) (with an app-store distribution exception), the shared Rust core crates are licensed under [MPL-2.0](../../LICENSES/MPL-2.0.txt), and the protocol specifications and documentation are licensed under [CC BY 4.0](../../LICENSES/CC-BY-4.0.txt). There are no paid tiers, subscriptions, or advertisements.
+Yes. The desktop and Android apps and the CLI are licensed under [GPL-3.0-or-later](../../LICENSES/GPL-3.0-or-later.txt) (with an app-store distribution exception), the shared Rust core crates are licensed under [MPL-2.0](../../LICENSES/MPL-2.0.txt), and the protocol specifications and documentation are licensed under [CC BY 4.0](../../LICENSES/CC-BY-4.0.txt). There are no paid tiers, subscriptions, or advertisements.
 
 ### Does NectarLink only work with Samsung or Pixel phones?
 
@@ -26,11 +26,11 @@ When **Connect over mobile data** is turned on and a direct peer-to-peer UDP pat
 
 ### Can I use NectarLink without Wi-Fi at all, using only a USB cable?
 
-Yes. USB needs Android's `adb` on the PC: install Google's platform-tools so `adb` is on your `PATH`. When NectarLink starts and no adb server is running, it starts one, so a restart needs nothing from you. Then enable **USB debugging** in your phone's Developer options and plug your phone into your PC with a USB data cable. NectarLink automatically detects the USB connection, lets you pair with a 6-digit confirmation code, and runs your entire encrypted session (`On USB`) over the cable.
+Yes. USB needs Android's `adb` on the PC: **Settings › Install on a phone** can download it for you. When NectarLink starts and no adb server is running, it starts one, so a restart needs nothing from you. Then enable **USB debugging** in your phone's Developer options and plug your phone into your PC with a USB data cable. NectarLink automatically detects the USB connection, lets you pair with a 6-digit confirmation code, and runs your entire encrypted session (`On USB`) over the cable.
 
 ### What happens if I send a file or copy a link while my other device is asleep or offline?
 
-It is not lost. NectarLink places files, folders, clipboard sends, `Handoff` links, and `notify-when` task alerts into a persistent `Waiting to send` queue stored in SQLite. You can see and cancel queued items on the Home screen of either app, and they are delivered automatically in order as soon as the other device reconnects.
+It is not lost. NectarLink places files, folders, clipboard sends, `Handoff` links, and `notify-when` task alerts into a persistent `Waiting to send` queue stored in SQLite. You can see and cancel them behind the sync button at the top right on the PC, and in **Waiting to send** on the phone's Home, and they are delivered automatically in order as soon as the other device reconnects.
 
 ### Can I pair multiple phones with one PC, or one phone with multiple PCs?
 
@@ -70,7 +70,7 @@ Yes. Every Android permission is optional, and NectarLink's capability matrix ad
 
 ### How much battery does NectarLink use on my phone?
 
-When connected and idle in the background, NectarLink maintains a single lightweight QUIC connection with event-driven wakeups and zero polling loops, using less than 1 percent battery per hour in continuous connected soak tests. High-power features such as screen mirroring (`mirror`) and camera streaming (**Phone as webcam**) use hardware video encoders only while actively streaming and stop immediately when you close the window.
+Connected and idle, NectarLink keeps one connection open and wakes only when something happens. We haven't measured the drain on enough phones to give a number: Android's battery screen shows it for yours. Mirroring and **Phone as webcam** use the video encoder, and more battery, only while they run.
 
 ### Does NectarLink work on Linux or Windows 7?
 
@@ -78,7 +78,7 @@ Linux, yes, from 0.1.5: Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer and
 
 ### How much RAM and CPU does the Windows app use in the background?
 
-When started minimized in the Windows system tray, NectarLink uses approximately **27 MB** of private commit memory (~5 to 10 MB active working set) and **0.0 percent** idle CPU. When you close the main window (`Stay in system tray`), NectarLink unloads the QML window tree and image caches to keep background memory usage minimal while staying ready to pop up notifications or open the `Shelf` and `Command Palette` in under 50 milliseconds.
+In the system tray, about 14 MB of working set (54 MB private) and no measurable CPU while idle. When you close the window with **Keep in tray**, NectarLink lets go of it and its pictures. While the window is open, large pages such as Settings and Photos are let go a few minutes after you leave them. The numbers and how they were measured are in [Performance budgets](../technical/performance-budgets.md).
 
 ## Privacy and Data Management
 
@@ -88,5 +88,5 @@ No. Password managers on both Windows (such as 1Password, Bitwarden, and KeePass
 
 ### How do I delete my local history or unpair a device?
 
-- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on Windows (or **Settings › Storage and privacy** on Android) and click **Clear everything...** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
+- To wipe your local history and caches while keeping your paired devices and settings, open **Settings › Storage and privacy** on either device and click **Clear everything…** (or click **Clear** next to any individual category such as **Clipboard history**, **Notification history**, **Cross-device timeline**, **Cached messages**, or **Photo thumbnails**).
 - To unpair a device, open **Settings › Devices** on the PC, or the device in **Settings › Your devices** on the phone, and click **Unpair**. Both devices remove each other from their trust store and drop any queued items for that peer.

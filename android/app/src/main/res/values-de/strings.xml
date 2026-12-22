@@ -240,7 +240,6 @@
     <string name="clipboard_history_save">Speichern</string>
     <string name="clipboard_history_saved">Gespeichert</string>
     <string name="clipboard_saved_to_photos">In Fotos gespeichert</string>
-    <string name="clipboard_saved_to_downloads">In Downloads gespeichert</string>
     <string name="clipboard_save_failed">Konnte nicht auf dem Telefon gespeichert werden</string>
     <string name="clip_image_received_from">Bild von %1$s kopiert</string>
     <string name="clip_image_save_prompt">Tippe auf Speichern, um eine Kopie in Fotos zu behalten</string>
@@ -544,7 +543,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Stream-Qualität: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Ton auf dem Gerät</string>
-    <string name="pc_mirror_sound_on_phone_desc">Der Ton des PCs wird hier abgespielt, wie bei „Auf dem Gerät abspielen“. Der PC schaltet sich stumm, wenn er so eingestellt ist.</string>
     <string name="pc_mirror_viewport_desc">Bildschirm von %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Bildschirm von %1$s, Mauszeigermodus</string>
     <string name="pc_mirror_show_controls">Steuerung einblenden</string>
@@ -957,7 +955,6 @@
     <string name="pc_files_empty">Dieser Ordner ist leer.</string>
     <string name="pc_files_loading">Dateien werden geladen…</string>
     <string name="pc_files_downloading">%1$s wird heruntergeladen…</string>
-    <string name="pc_files_saved">%1$s in Downloads gespeichert</string>
     <string name="pc_files_failed">%1$s konnte nicht heruntergeladen werden</string>
     <string name="pc_files_not_shared">Aktiviere „Dein PC in der Hosentasche“ in den NectarLink-Einstellungen auf %1$s.</string>
     <string name="pc_files_offline">%1$s ist nicht verbunden.</string>
@@ -1018,7 +1015,6 @@
     <string name="send_queue_dismiss">Verwerfen</string>
     <string name="send_queue_offline_toast">%1$s ist offline. Wird gesendet, sobald das Gerät wieder erreichbar ist.</string>
     <string name="send_queue_undo">Rückgängig</string>
-    <string name="send_queue_full">Die Sendewarteschlange ist voll. Leere sie oder warte, bis ausstehende Elemente abgeschlossen sind.</string>
     <string name="send_queue_full_title">Konnte nicht zur Sendewarteschlange hinzugefügt werden</string>
     <string name="send_queue_full_bytes">%1$s ausgewählt, das überschreitet das Limit von %2$s für kopierte Dateien in der Sendewarteschlange. Sende sie in kleineren Gruppen.</string>
     <string name="send_queue_full_bytes_with_used">%1$s ausgewählt, aber in der Sendewarteschlange können höchstens %2$s kopierte Dateien warten (%3$s warten bereits). Warte, bis ausstehende Elemente fertig sind, oder leere die Warteschlange und versuche es erneut.</string>
@@ -1862,7 +1858,6 @@
     <string name="app_call_text">Tippe, um den Anruf zu starten.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Bildschirm %1$d</string>
-    <string name="pc_mirror_screen_desc">Bildschirm %1$d von %2$d. Tippen für den nächsten.</string>
     <string name="pc_mirror_screen_of">Bildschirm %1$d von %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Mit drei Fingern wischen, um den Bildschirm zu wechseln</string>
     <!-- Community: Discord, X, GitHub and support -->

@@ -240,7 +240,6 @@
     <string name="clipboard_history_save">Salvar</string>
     <string name="clipboard_history_saved">Salvo</string>
     <string name="clipboard_saved_to_photos">Salvo em Fotos</string>
-    <string name="clipboard_saved_to_downloads">Salvo em Downloads</string>
     <string name="clipboard_save_failed">Não foi possível salvar no celular</string>
     <string name="clip_image_received_from">Imagem copiada de %1$s</string>
     <string name="clip_image_save_prompt">Toque em Salvar para guardar uma cópia em Fotos</string>
@@ -545,7 +544,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">Qualidade da transmissão: %1$s</string>
     <string name="pc_mirror_sound_on_phone">Som no celular</string>
-    <string name="pc_mirror_sound_on_phone_desc">O som do PC toca aqui, como em Reproduzir no celular. O PC fica mudo se estiver configurado assim.</string>
     <string name="pc_mirror_viewport_desc">Tela %1$s</string>
     <string name="pc_mirror_viewport_desc_mouse">Tela %1$s, modo ponteiro de mouse</string>
     <string name="pc_mirror_show_controls">Mostrar controles</string>
@@ -957,7 +955,6 @@
     <string name="pc_files_empty">Esta pasta está vazia.</string>
     <string name="pc_files_loading">Carregando arquivos…</string>
     <string name="pc_files_downloading">Baixando %1$s…</string>
-    <string name="pc_files_saved">%1$s salvo em Downloads</string>
     <string name="pc_files_failed">Não foi possível baixar %1$s</string>
     <string name="pc_files_not_shared">Ative “Seu PC no bolso” em NectarLink › Configurações no %1$s.</string>
     <string name="pc_files_offline">%1$s não está conectado.</string>
@@ -1018,7 +1015,6 @@
     <string name="send_queue_dismiss">Dispensar</string>
     <string name="send_queue_offline_toast">%1$s está offline. O envio sai quando ele voltar.</string>
     <string name="send_queue_undo">Desfazer</string>
-    <string name="send_queue_full">A fila de envio está cheia. Limpe a fila ou espere os itens pendentes terminarem.</string>
     <string name="send_queue_full_title">Não foi possível adicionar à fila de envio</string>
     <string name="send_queue_full_bytes">Selecionado %1$s, o que excede o limite de %2$s para arquivos copiados na fila de envio. Envie em grupos menores.</string>
     <string name="send_queue_full_bytes_with_used">Selecionado %1$s, mas apenas %2$s de arquivos copiados podem aguardar na fila de envio (%3$s já aguardando). Espere os itens na fila terminarem ou limpe-os e tente novamente.</string>
@@ -1862,7 +1858,6 @@
     <string name="app_call_text">Toque para iniciar a chamada.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">Tela %1$d</string>
-    <string name="pc_mirror_screen_desc">Mostrando a tela %1$d de %2$d. Toque para ver a próxima.</string>
     <string name="pc_mirror_screen_of">Tela %1$d de %2$d</string>
     <string name="pc_mirror_swipe_screens_hint">Deslize com três dedos para trocar de tela</string>
     <!-- Community: Discord, X, GitHub and support -->

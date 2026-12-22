@@ -52,9 +52,9 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "Guide",
                 "NectarLink links your Android phone and your PC directly on your local network or over a USB cable.\n\n\
              How it works\n\
-             - Devices discover each other over local Wi-Fi (mDNS) or USB (ADB reverse tunnel) and connect over QUIC (TLS 1.3).\n\
+             - Devices discover each other over local Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).\n\
              - Every connection is mutually authenticated using Ed25519 device keys generated on each device.\n\
-             - There is no user account, no cloud database, and no telemetry.\n\n\
+             - There is no user account and no cloud database. A daily count of installs and feature results is on in most builds; turn it off in Settings › Storage and privacy.\n\n\
              Capability tiers on Android\n\
              - Standard mode: Works right after installation with standard Android permissions.\n\
              - Elevated mode (optional): Uses Wireless debugging (set up once in the phone app) or root for phone apps in their own windows, mirroring without the screen capture prompt, and more phone controls.\n\
@@ -95,7 +95,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              - Controls additional system quick toggles.\n\n\
              Assist mode (Android Accessibility Service)\n\
              - Injects mouse clicks, scrolling, and touch gestures when you control your phone from your PC.\n\
-             - NectarLink never reads screen text or logs keystrokes through the Accessibility service."
+             - To type, it reads the text field you're typing in and finds the Send button. It only acts on what you do on the PC, and doesn't collect or share what's on your screen."
             ),
         ),
         "troubleshooting" => (
@@ -114,7 +114,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "Local by default\n\
-             Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates.\n\n\
+             Your phone and PC talk directly over your local network or USB cable. When Connect over mobile data is on, encrypted traffic can use a relay when away from home. Automatic update checks contact GitHub Releases and can be turned off in Settings › Updates › Check for updates. A small daily count can be turned off in Settings › Storage and privacy.\n\n\
              End-to-end encrypted\n\
              Every connection uses QUIC with TLS 1.3 and Ed25519 device certificates verified during pairing. Device keys are protected by Windows DPAPI and the Android Keystore.\n\n\
              Per-device sharing controls\n\
@@ -155,13 +155,13 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Shows incoming and active phone calls on your PC with Answer, Decline, and Reject with SMS actions, plus browsable call history, contacts, and a dialpad.\n\n\
+             Shows incoming and active phone calls on your PC with Answer, Silence and Decline, plus browsable call history, contacts, and a dialpad.\n\n\
              Where to find it\n\
              - Left navigation rail › Calls.\n\
              - Incoming call banner on Home and Nectar Island.\n\n\
              What it needs\n\
              - Phone, Call Log, and Contacts permissions on your Android phone.\n\
-             - Call audio stays on your phone (or a headset paired to your phone); Elevated mode on Android 12+ unlocks mute, speakerphone, hold, and keypad controls."
+             - Elevated mode on Android 12+ for mute, speakerphone, hold, and keypad controls. On phones that allow it, with Android 13+, the call's sound can move to this PC."
             ),
         ),
         "clipboard" => (
@@ -185,7 +185,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
                 "What it does\n\
              Sends files, folders, links, and text between your phone and PC at local network speed. If your phone is offline when you send, NectarLink places the item in the Waiting to send queue and delivers it automatically as soon as your phone reconnects.\n\n\
              Where to find it\n\
-             - Home › Send files button, drag-and-drop anywhere on the window, Waiting to send card, and Transfers list.\n\
+             - Home › Send files button, or drop files anywhere on the window. The sync button at the top right shows what waits to be sent.\n\
              - Windows File Explorer › right-click › Send to.\n\n\
              What it needs\n\
              - Paired phone and the per-device Files toggle enabled."
@@ -365,7 +365,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Provides a unified, searchable chronological feed of files, photos, clipboard items, calls, messages, and voice recordings shared between your phone and PC.\n\n\
+             Provides a unified, searchable chronological feed of files, photos, clipboard items, links, chat notes, and voice recordings shared between your phone and PC.\n\n\
              Where to find it\n\
              - Top bar › Timeline.\n\
              - Home › Timeline.\n\n\
@@ -429,7 +429,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Runs automatic trigger-action rules such as locking your PC when your phone disconnects, pausing media when a call arrives, or running a command when your phone connects.\n\n\
+             Runs automatic trigger-action rules such as locking your PC when your phone disconnects or moves away, or pausing media when a call arrives.\n\n\
              Where to find it\n\
              - Settings › Shortcuts and rules › Trigger-action rules.\n\n\
              What it needs\n\
@@ -454,7 +454,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
             tr!(
                 "Guide",
                 "What it does\n\
-             Exposes an opt-in localhost HTTP/JSON and Server-Sent Events API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.\n\n\
+             Exposes an opt-in localhost HTTP/JSON API on 127.0.0.1 (default port 53320) protected by a bearer token so scripts, CLI tools, and Stream Deck plugins can trigger NectarLink actions.\n\n\
              Where to find it\n\
              - Settings › Connection › Local automation API.\n\n\
              What it needs\n\

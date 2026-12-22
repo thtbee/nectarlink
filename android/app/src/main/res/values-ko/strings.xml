@@ -243,7 +243,6 @@
     <string name="clipboard_history_save">저장</string>
     <string name="clipboard_history_saved">저장됨</string>
     <string name="clipboard_saved_to_photos">사진에 저장됨</string>
-    <string name="clipboard_saved_to_downloads">다운로드에 저장됨</string>
     <string name="clipboard_save_failed">휴대전화에 저장할 수 없음</string>
     <string name="clip_image_received_from">%1$s에서 복사한 이미지</string>
     <string name="clip_image_save_prompt">사진에 복사본을 남기려면 저장을 탭하세요</string>
@@ -543,7 +542,6 @@
     <string name="pc_mirror_quality_1440p">1440p</string>
     <string name="pc_mirror_quality_desc">스트림 화질: %1$s</string>
     <string name="pc_mirror_sound_on_phone">휴대폰에서 소리 재생</string>
-    <string name="pc_mirror_sound_on_phone_desc">휴대폰에서 재생과 마찬가지로 PC 소리가 여기서 재생됩니다. 휴대폰으로 보는 동안 음소거하도록 설정되어 있으면 PC는 음소거됩니다.</string>
     <string name="pc_mirror_viewport_desc">%1$s 화면</string>
     <string name="pc_mirror_viewport_desc_mouse">%1$s 화면, 마우스 포인터 모드</string>
     <string name="pc_mirror_show_controls">컨트롤 표시</string>
@@ -953,7 +951,6 @@
     <string name="pc_files_empty">이 폴더는 비어 있습니다.</string>
     <string name="pc_files_loading">파일 불러오는 중…</string>
     <string name="pc_files_downloading">%1$s 다운로드 중…</string>
-    <string name="pc_files_saved">%1$s을(를) 다운로드 폴더에 저장했습니다</string>
     <string name="pc_files_failed">%1$s을(를) 다운로드하지 못했습니다</string>
     <string name="pc_files_not_shared">%1$s의 NectarLink 설정에서 “주머니 속 PC”를 켜세요.</string>
     <string name="pc_files_offline">%1$s이(가) 연결되어 있지 않습니다.</string>
@@ -1014,7 +1011,6 @@
     <string name="send_queue_dismiss">닫기</string>
     <string name="send_queue_offline_toast">%1$s이(가) 오프라인 상태입니다. 다시 연결되면 전송합니다.</string>
     <string name="send_queue_undo">실행 취소</string>
-    <string name="send_queue_full">전송 대기열이 가득 찼습니다. 대기열을 지우거나 대기 중인 항목이 완료될 때까지 기다리세요.</string>
     <string name="send_queue_full_title">전송 대기열에 추가할 수 없습니다</string>
     <string name="send_queue_full_bytes">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 한도(%2$s)를 초과합니다. 더 작은 묶음으로 나누어 보내세요.</string>
     <string name="send_queue_full_bytes_with_used">%1$s을(를) 선택했지만 전송 대기열에 복사해 보관할 수 있는 파일은 최대 %2$s입니다(이미 %3$s 대기 중). 대기 중인 항목이 완료될 때까지 기다리거나 지운 다음 다시 시도하세요.</string>
@@ -1856,7 +1852,6 @@
     <string name="app_call_text">탭하여 전화를 거세요.</string>
     <!-- Which of the PC's screens to view (#442) -->
     <string name="pc_mirror_screen">화면 %1$d</string>
-    <string name="pc_mirror_screen_desc">화면 %1$d/%2$d 표시 중. 탭하면 다음 화면으로 이동합니다.</string>
     <string name="pc_mirror_screen_of">화면 %1$d/%2$d</string>
     <string name="pc_mirror_swipe_screens_hint">세 손가락으로 스와이프하여 화면 전환</string>
     <!-- Community: Discord, X, GitHub and support -->

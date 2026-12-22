@@ -147,7 +147,7 @@ Item {
         { id: "pc", title: qsTr("This PC") },
         { id: "open", title: qsTr("Open") },
         { id: "type", title: qsTr("Type") },
-        { id: "several", title: qsTr("Several") },
+        { id: "several", title: qsTr("Multiple actions") },
         { id: "power", title: qsTr("Power") }
     ].map(g => Object.assign(g, { choices: availableChoices.filter(c => c.group === g.id) })).filter(g => g.choices.length > 0)
 

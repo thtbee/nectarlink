@@ -15,4 +15,4 @@ Apps: GPL-3.0-or-later with an app-store additional permission. Core libraries: 
 
 - The app-store permission must exist from the first commit to cover all contributions.
 - GPL-only Qt modules must be avoided (see ADR 0005).
-- The exception text needs legal review before the first public release.
+- The exception text was written for the project. No lawyer has reviewed it (2026-12-22).
