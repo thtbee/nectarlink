@@ -954,6 +954,7 @@ fn main() {
             "src/bridge/chat.rs",
             "src/bridge/clipboard_history.rs",
             "src/bridge/devices.rs",
+            "src/bridge/folder_sync.rs",
             "src/bridge/history.rs",
             "src/bridge/keymap.rs",
             "src/bridge/media.rs",

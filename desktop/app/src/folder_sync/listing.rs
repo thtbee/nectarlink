@@ -36,6 +36,8 @@ pub(super) struct Listing {
     /// Files and folders that stay where they are: links, and what Windows
     /// hides as its own.
     pub(super) kept_out: HashSet<String>,
+    /// Conflict copies, which don't sync.
+    pub(super) conflicts: usize,
     /// Files this PC can't store under their name.
     pub(super) unstorable: usize,
     pub(super) listed: HashSet<String>,

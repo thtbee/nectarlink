@@ -132,7 +132,20 @@ pub fn replace_rules(rules: Vec<FolderSyncRule>, forgotten: &str) {
     settings::set_folder_sync_rules(rules);
     map.remove(forgotten);
     backoff().forget_rule(forgotten);
+    forget_notes(forgotten);
     save_baselines(&map);
+}
+
+/// Makes the rule `id` sync with `phone`. What was synced with another phone
+/// says nothing about this one's files: they're compared like on a first pass.
+pub fn set_phone(id: &str, phone: DeviceId) {
+    let mut rules = settings::folder_sync_rules();
+    let Some(rule) = rules.iter_mut().find(|r| r.id == id) else { return };
+    if rule.phone_id == phone.to_string() {
+        return;
+    }
+    rule.phone_id = phone.to_string();
+    replace_rules(rules, id);
 }
 
 pub(super) fn still_syncing(rule: &FolderSyncRule, rules: &[FolderSyncRule]) -> bool {

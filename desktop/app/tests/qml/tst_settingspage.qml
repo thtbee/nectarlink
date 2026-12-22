@@ -807,6 +807,69 @@ Item {
             PhonePicker.reset()
         }
 
+        // Several phone folders into one PC folder, both ways, would mix.
+        function test_folder_sync_sheet_says_why_folders_cant_share_one() {
+            FolderSync.reset()
+            Preferences.folderSyncRulesJson = "[]"
+            const page = make()
+            const sheet = findChild(page, "folderSyncSheet").load()
+            sheet.openFor("phone-1")
+            const save = findChild(sheet, "folderSyncSave")
+            const problem = findChild(sheet, "folderSyncProblem")
+            sheet.picked = ["DCIM/Camera", "Download"]
+            sheet.pcBase = "D:/Phone"
+            sheet.keepNames = false
+            verify(save.enabled, "phone to PC only")
+            sheet.mode = "two_way"
+            compare(problem.text, FolderSync.clash)
+            verify(problem.visible)
+            verify(!save.enabled)
+            sheet.keepNames = true
+            verify(!problem.visible)
+            save.clicked()
+            const rules = JSON.parse(Preferences.folderSyncRulesJson)
+            compare(rules.map(r => r.pcFolder), ["D:/Phone/Camera", "D:/Phone/Download"])
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
+        // The phone was reset and paired as another, or removed.
+        function test_folder_sync_rule_without_its_phone_gets_another() {
+            FolderSync.reset()
+            const rule = { id: "sync-1", phoneId: "gone", phoneFolder: "DCIM", pcFolder: "C:/Photos",
+                           mode: "one_way_phone_to_pc", enabled: true }
+            Preferences.folderSyncRulesJson = JSON.stringify([rule])
+            FolderSync.notes = JSON.stringify({ "sync-1": { text: "Its phone isn't paired any more.", warn: true } })
+            const page = make()
+            waitForSections(page)
+            const row = findChild(page, "syncRuleRow:sync-1")
+            compare(row.reason, "Its phone isn't paired any more.")
+            verify(!row.reasonMuted)
+
+            const sheet = findChild(page, "folderSyncSheet").load()
+            const save = findChild(sheet, "folderSyncSave")
+            FolderSync.phones = JSON.stringify([{ id: "phone-1", name: "Pixel" }, { id: "phone-2", name: "Galaxy" }])
+            sheet.openToEdit(rule)
+            verify(sheet.phoneGone)
+            verify(!save.enabled, "a phone has to be picked first")
+            findChild(sheet, "folderSyncPhone:phone-2").clicked()
+            verify(save.enabled)
+            save.clicked()
+            compare(FolderSync.movedRules, [["sync-1", "phone-2"]])
+
+            // With one phone there's nothing to choose.
+            FolderSync.phones = JSON.stringify([{ id: "phone-1", name: "Pixel" }])
+            sheet.openToEdit(rule)
+            compare(sheet.phoneId, "phone-1")
+            verify(save.enabled)
+            // A rule whose phone is there isn't asked about it.
+            sheet.openToEdit(Object.assign({}, rule, { phoneId: "phone-1" }))
+            verify(!sheet.phoneGone)
+            verify(!findChild(sheet, "folderSyncPhones").visible)
+            sheet.close()
+            FolderSync.reset()
+            Preferences.folderSyncRulesJson = "[]"
+        }
+
         function test_folder_sync_interval_segmented_updates_preference() {
             Preferences.folderSyncIntervalSecs = 60
             const page = make()

@@ -29,6 +29,8 @@ pub mod devices;
 #[allow(unsafe_code)]
 pub mod diagnostics;
 #[allow(unsafe_code)]
+pub mod folder_sync;
+#[allow(unsafe_code)]
 pub mod history;
 #[allow(unsafe_code)]
 pub mod home_discovery;

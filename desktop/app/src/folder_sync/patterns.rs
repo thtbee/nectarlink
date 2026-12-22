@@ -55,7 +55,13 @@ pub(super) fn is_internal_sync_name(name: &str) -> bool {
     name.starts_with(".nectarlink")
         || name.ends_with(".nectarlink.part")
         || name.ends_with(".nectarlink-part")
-        || name.contains(" (conflict-")
+        || is_conflict_copy(name)
+}
+
+/// Whether this is the other version of a file changed on both sides (see
+/// [`conflict_file_name`]).
+pub(super) fn is_conflict_copy(name: &str) -> bool {
+    name.contains(" (conflict-")
 }
 
 /// Collects literal ancestor directory prefixes that contain a dot-prefixed
