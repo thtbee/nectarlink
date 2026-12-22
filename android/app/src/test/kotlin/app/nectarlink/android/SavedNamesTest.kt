@@ -254,7 +254,7 @@ class SavedNamesTest {
             Triple("mirror.AppManage", "KEY", "pcs"),
             Triple("mirror.AssistListing", "SETUP_AT", "setup_at"),
             Triple("mirror.MirrorAsk", "KEY", "pcs"),
-            Triple("mirror.PhoneQuiet", "KEY_VOLUME", "volume"),
+            Triple("mirror.PhoneQuiet", "KEY_SPEAKER", "volume"),
             Triple("mirror.SoftKeyboardHider", "ENABLED", "enabled"),
             Triple("photos.RecentPhotos", "LAST_ID", "lastId"),
             Triple("photos.RecentPhotos", "LAST_SEEN", "lastSeen"),
