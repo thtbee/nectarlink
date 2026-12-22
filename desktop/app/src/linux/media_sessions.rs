@@ -149,14 +149,24 @@ impl ArtCache {
         if url.is_empty() {
             return None;
         }
-        if let Some(cached) = self.by_url.get(url) {
+        // A cover inside its own address would be kept twice.
+        let key = if url.starts_with(DATA_URL) {
+            format!("{DATA_URL}{:016x}", fnv(url.as_bytes()))
+        } else {
+            url.to_owned()
+        };
+        if let Some(cached) = self.by_url.get(&key) {
             return cached.clone();
+        }
+        // Players name a cover before they have written it: look again next time.
+        if resolve_art_file_url(url).is_some_and(|path| !path.exists()) {
+            return None;
         }
         if self.by_url.len() > 64 {
             self.by_url.clear();
         }
         let loaded = load_art_from_url(url);
-        self.by_url.insert(url.to_owned(), loaded.clone());
+        self.by_url.insert(key, loaded.clone());
         loaded
     }
 }
@@ -193,9 +203,20 @@ pub(crate) fn resolve_art_file_url(art_url: &str) -> Option<PathBuf> {
     if decoded.trim().is_empty() { None } else { Some(PathBuf::from(decoded)) }
 }
 
-fn load_art_from_url(art_url: &str) -> Option<(String, Vec<u8>)> {
-    let path = resolve_art_file_url(art_url)?;
-    const MAX_SOURCE: u64 = 32 * 1024 * 1024;
+const DATA_URL: &str = "data:";
+/// The largest cover read, before it's scaled down.
+const MAX_SOURCE: u64 = 32 * 1024 * 1024;
+
+/// The picture inside a `data:image/...;base64,` address.
+fn data_url_bytes(url: &str) -> Option<Vec<u8>> {
+    let (kind, data) = url.strip_prefix(DATA_URL)?.split_once(',')?;
+    if !kind.starts_with("image/") || !kind.ends_with(";base64") || data.len() as u64 > MAX_SOURCE {
+        return None;
+    }
+    data_encoding::BASE64.decode(data.trim().as_bytes()).ok()
+}
+
+fn file_bytes(path: PathBuf) -> Option<Vec<u8>> {
     let file = fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path).ok()?;
     let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() > MAX_SOURCE {
@@ -203,6 +224,14 @@ fn load_art_from_url(art_url: &str) -> Option<(String, Vec<u8>)> {
     }
     let mut bytes = Vec::new();
     file.take(MAX_SOURCE + 1).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+fn load_art_from_url(art_url: &str) -> Option<(String, Vec<u8>)> {
+    let bytes = match resolve_art_file_url(art_url) {
+        Some(path) => file_bytes(path)?,
+        None => data_url_bytes(art_url)?,
+    };
     if bytes.is_empty() || bytes.len() as u64 > MAX_SOURCE {
         return None;
     }
@@ -920,6 +949,22 @@ mod tests {
         let cover = tempfile::NamedTempFile::new().unwrap();
         cover.as_file().set_len(32 * 1024 * 1024 + 1).unwrap();
         assert!(load_art_from_url(&format!("file://{}", cover.path().display())).is_none());
+    }
+
+    #[test]
+    fn a_cover_inside_its_address_is_read_and_a_late_file_is_found() {
+        let png = b"\x89PNG small";
+        let url = format!("data:image/png;base64,{}", data_encoding::BASE64.encode(png));
+        assert_eq!(load_art_from_url(&url).unwrap().1, png);
+        assert!(load_art_from_url("data:text/plain;base64,aGk=").is_none());
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cover.png");
+        let url = format!("file://{}", path.display());
+        let mut cache = ArtCache::default();
+        assert!(cache.resolve(Some(&url)).is_none());
+        fs::write(&path, png).unwrap();
+        assert_eq!(cache.resolve(Some(&url)).unwrap().1, png);
     }
 
     #[test]
