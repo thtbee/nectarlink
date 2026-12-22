@@ -15,7 +15,6 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.OrientationEventListener
 import android.view.Surface
-import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -555,22 +554,7 @@ internal fun PcMirrorView(
     var rotateLock by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var suppressAutoEnterInLandscape by rememberSaveable { mutableStateOf(false) }
     var autoRotateEnabled by remember { mutableStateOf(isSystemAutoRotateOn(context)) }
-    val accessibilityManager = remember(context) {
-        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-    }
-    var touchExplorationEnabled by remember(accessibilityManager) {
-        mutableStateOf(accessibilityManager?.isTouchExplorationEnabled == true)
-    }
-    DisposableEffect(accessibilityManager) {
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { enabled ->
-            touchExplorationEnabled = enabled
-        }
-        accessibilityManager?.addTouchExplorationStateChangeListener(listener)
-        touchExplorationEnabled = accessibilityManager?.isTouchExplorationEnabled == true
-        onDispose {
-            accessibilityManager?.removeTouchExplorationStateChangeListener(listener)
-        }
-    }
+    val touchExplorationEnabled = app.nectarlink.android.ui.rememberTouchExploration()
 
     val currentIsFullScreen by rememberUpdatedState(isFullScreen)
     val currentOnFullScreenChange by rememberUpdatedState(onFullScreenChange)

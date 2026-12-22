@@ -53,6 +53,11 @@ class DeskLayoutTest {
     }
 
     @Test
+    fun theTrayStaysWhileTalkBackReadsIt() {
+        assertNull(DeskTray.remaining(nowMs = 60_000L, lastTouchMs = 1_000L, holding = false, hideAfterMs = null))
+    }
+
+    @Test
     fun theTrayStaysWhileSomethingIsHeld() {
         assertNull(DeskTray.remaining(nowMs = 60_000L, lastTouchMs = 1_000L, holding = true))
     }
