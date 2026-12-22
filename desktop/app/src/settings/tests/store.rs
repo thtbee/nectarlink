@@ -135,6 +135,7 @@ fn every_field_set() -> Settings {
             trigger: "call_ringing".into(),
             action_kind: "mute_pc".into(),
             action_arg: String::new(),
+            device: None,
         }],
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),

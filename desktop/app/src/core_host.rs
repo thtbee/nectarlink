@@ -870,8 +870,8 @@ fn dispatch(host: &CoreHost, links: &mut LinkTracker, event: &nectarlink_core::N
     crate::report_requests::on_event(event);
     crate::automations::on_event(event);
     if let Some(change) = change {
-        crate::automations::on_link_change(change);
         if let nectarlink_core::NodeEvent::LinkChanged { device, .. } = event {
+            crate::automations::on_link_change(device, change);
             crate::disconnect_alerts::on_link_change(*device, change);
         }
     }

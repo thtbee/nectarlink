@@ -606,6 +606,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setClipboardExcludedAppMode"]
         fn set_clipboard_excluded_app_mode(self: Pin<&mut Preferences>, exe: &QString, mode: &QString);
+        /// Makes an automation rule run for one phone (its device ID), or for any with "".
+        #[qinvokable]
+        fn set_automation_rule_device(self: Pin<&mut Preferences>, rule_id: &QString, device: &QString);
+
         /// Enables or disables an automation rule by ID.
         #[qinvokable]
         fn set_automation_rule_enabled(self: Pin<&mut Preferences>, rule_id: &QString, enabled: bool);
@@ -1923,9 +1927,9 @@ impl qobject::Preferences {
         let arg = String::from(param).trim().to_owned();
         let mut rules = crate::settings::automation_rules();
         // The same rule twice would act twice: the one there is turned on.
-        if let Some(same) =
-            rules.iter_mut().find(|r| r.trigger == trig && r.action_kind == act && r.action_arg == arg)
-        {
+        if let Some(same) = rules.iter_mut().find(|r| {
+            r.trigger == trig && r.action_kind == act && r.action_arg == arg && r.device.is_none()
+        }) {
             same.enabled = true;
         } else {
             let next_id = new_rule_id("auto", rules.iter().map(|r| r.id.as_str()));
@@ -1936,6 +1940,7 @@ impl qobject::Preferences {
                 trigger: trig,
                 action_kind: act,
                 action_arg: arg,
+                device: None,
             });
         }
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
@@ -1948,6 +1953,19 @@ impl qobject::Preferences {
         let id = String::from(rule_id);
         let mut rules = crate::settings::automation_rules();
         rules.retain(|r| r.id != id);
+        let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
+        crate::settings::set_automation_rules(rules);
+        self.as_mut().set_automation_rules_json(QString::from(&json));
+        self.save();
+    }
+
+    pub fn set_automation_rule_device(mut self: Pin<&mut Self>, rule_id: &QString, device: &QString) {
+        let id = String::from(rule_id);
+        let device = String::from(device);
+        let mut rules = crate::settings::automation_rules();
+        if let Some(rule) = rules.iter_mut().find(|r| r.id == id) {
+            rule.device = (!device.is_empty()).then_some(device);
+        }
         let json = serde_json::to_string(&rules).unwrap_or_else(|_| "[]".into());
         crate::settings::set_automation_rules(rules);
         self.as_mut().set_automation_rules_json(QString::from(&json));

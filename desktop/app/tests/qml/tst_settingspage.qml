@@ -36,8 +36,9 @@ Item {
             "appearance", "general", "shortcuts", "agents", "storage", "connection", "updates", "help"
         ]
 
-        function addPhone() {
-            DeviceList.append({
+        // `changes`: what differs from a connected Pixel 9.
+        function addPhone(changes) {
+            DeviceList.append(Object.assign({
                 deviceId: "phone-1", name: "Pixel 9", rawName: "Pixel 9", hasNickname: false,
                 kind: "phone", os: "android", osVersion: "15", model: "Pixel 9", online: true,
                 path: "lan", rttMs: 12, battery: 80, charging: false, batteryPlugged: "",
@@ -45,7 +46,7 @@ Item {
                 lastSeen: 0, pairedAt: 0, accent: "", screen: "", reconnect: true,
                 proximity: "", proximityReason: "", notifyHeldAway: false, awayNotify: true,
                 awayControl: true, proximityLevel: "room", proximityRssi: -999
-            })
+            }, changes || {}))
             DeviceList.revision += 1
         }
 
@@ -968,6 +969,36 @@ Item {
             Preferences.setAutomationRuleEnabled("auto-1", false)
             compare(findChild(page, "automationRuleToggle:auto-1"), rule)
             verify(!rule.checked)
+            Preferences.automationRulesJson = "[]"
+        }
+
+        function test_an_automation_rule_can_be_for_one_phone() {
+            addPhone()
+            addPhone({ deviceId: "pc", name: "Office PC", kind: "desktop", os: "windows" })
+            Preferences.automationRulesJson = JSON.stringify([
+                { id: "auto-1", trigger: "phone_disconnected", actionKind: "lock_pc", actionArg: "", enabled: true }
+            ])
+            const page = make()
+            waitForSections(page)
+            const picker = findChild(page, "automationRulePhone:auto-1")
+            verify(picker)
+            const row = picker.parent.parent
+            verify(!row.shown, "one phone: nothing to choose")
+
+            addPhone({ deviceId: "p2", name: "Galaxy" })
+            tryVerify(() => row.shown)
+            compare(picker.options.map((o) => o.label), ["Any phone", "Pixel 9", "Galaxy"])
+            compare(picker.value, "")
+            picker.picked("p2")
+            compare(JSON.parse(Preferences.automationRulesJson)[0].device, "p2")
+            compare(picker.value, "p2")
+            compare(row.reason, "")
+
+            // Unpaired: said, not silently dead.
+            DeviceList.remove(2)
+            DeviceList.revision++
+            tryVerify(() => row.gone)
+            verify(row.reason.length > 0)
             Preferences.automationRulesJson = "[]"
         }
 

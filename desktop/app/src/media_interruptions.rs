@@ -408,6 +408,7 @@ mod tests {
                 trigger: (*trigger).into(),
                 action_kind: automations::ACTION_PAUSE_PC_MEDIA.into(),
                 action_arg: String::new(),
+                device: None,
             })
             .collect();
         let mut calls = OngoingCalls::default();
@@ -443,7 +444,7 @@ mod tests {
                 }
                 other => panic!("no update {other}"),
             };
-            for rule in trigger.map(|t| automations::matching_rules(&rules, t)).unwrap_or_default() {
+            for rule in trigger.map(|t| automations::matching_rules(&rules, t, &device)).unwrap_or_default() {
                 let mut for_the_call = false;
                 let pause = automations::rule_pause(&rule.trigger);
                 event(&mut state, &mut seen, &mut |s| for_the_call = s.rule_pause(pause));

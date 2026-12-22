@@ -6,6 +6,7 @@ import app.nectarlink
 SettingsSection {
     id: shortcuts
     required property Item page
+    required property SettingsLogic settingsLogic
 
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
@@ -299,6 +300,11 @@ SettingsSection {
                                     onToggled: (on) => Preferences.setAutomationRuleEnabled(autoRuleDelegate.rule.id, on)
                                 }
                             }
+                        }
+                        AutomationRulePhone {
+                            width: parent.width
+                            rule: autoRuleDelegate.rule
+                            devices: settingsLogic.devices
                         }
                     }
                 }

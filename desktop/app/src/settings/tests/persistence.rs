@@ -427,6 +427,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             trigger: "call_ringing".into(),
             action_kind: "mute_pc".into(),
             action_arg: String::new(),
+            device: Some("abc".into()),
         }],
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),
@@ -476,7 +477,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     );
     assert_eq!(
         sorted_keys(&expected["automationRules"][0]),
-        ["actionArg", "actionKind", "enabled", "id", "name", "trigger"]
+        ["actionArg", "actionKind", "device", "enabled", "id", "name", "trigger"]
     );
 
     // A newer build's keys, at the top and inside nested objects.

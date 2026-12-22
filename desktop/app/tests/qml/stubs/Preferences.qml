@@ -561,6 +561,10 @@ QtObject {
     function ringSoundPatterns() { return "" }
     function saveObs(port, password, replacePassword) {}
     property bool sendToMenu: false
+    function setAutomationRuleDevice(ruleId, device) {
+        automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
+            .map((r) => r.id === ruleId ? Object.assign({}, r, { device: device || undefined }) : r))
+    }
     function setAutomationRuleEnabled(ruleId, enabled) {
         automationRulesJson = JSON.stringify(JSON.parse(automationRulesJson || "[]")
             .map((r) => r.id === ruleId ? Object.assign({}, r, { enabled: enabled }) : r))

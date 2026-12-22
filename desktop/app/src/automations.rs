@@ -54,6 +54,15 @@ pub struct AutomationRule {
     /// Optional command string (`"run_command"`) or Deck tile ID (`"deck_tile"`).
     #[serde(default)]
     pub action_arg: String,
+    /// The phone this rule is for; none means any phone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
+}
+
+impl AutomationRule {
+    fn is_for(&self, device: &DeviceId) -> bool {
+        self.device.as_ref().is_none_or(|own| *own == device.to_string())
+    }
 }
 
 static PREV_BATTERY: OnceLock<Mutex<HashMap<DeviceId, (u8, bool)>>> = OnceLock::new();
@@ -62,22 +71,37 @@ fn battery_history() -> &'static Mutex<HashMap<DeviceId, (u8, bool)>> {
     PREV_BATTERY.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Pure evaluation helper returning all enabled [`AutomationRule`]s matching `trigger`.
-pub fn matching_rules<'a>(rules: &'a [AutomationRule], trigger: &str) -> Vec<&'a AutomationRule> {
-    rules
-        .iter()
-        .filter(|r| {
-            r.enabled
-                && (r.trigger == trigger
-                    || (trigger == TRIGGER_PHONE_MOVED_AWAY && r.trigger == TRIGGER_PHONE_WALKED_AWAY))
-        })
-        .collect()
+fn has_trigger(rule: &AutomationRule, trigger: &str) -> bool {
+    rule.trigger == trigger
+        || (trigger == TRIGGER_PHONE_MOVED_AWAY && rule.trigger == TRIGGER_PHONE_WALKED_AWAY)
+}
+
+/// Pure evaluation helper returning all enabled [`AutomationRule`]s that run
+/// when `trigger` happens on `phone`.
+pub fn matching_rules<'a>(
+    rules: &'a [AutomationRule],
+    trigger: &str,
+    phone: &DeviceId,
+) -> Vec<&'a AutomationRule> {
+    rules.iter().filter(|r| r.enabled && has_trigger(r, trigger) && r.is_for(phone)).collect()
+}
+
+/// Whether `device` is another paired PC. Every trigger is about a phone, so
+/// none runs for one: a second PC going to sleep isn't a phone leaving.
+fn is_pc(device: &DeviceId) -> bool {
+    #[cfg(test)]
+    if PCS.with(|pcs| pcs.borrow().contains(device)) {
+        return true;
+    }
+    crate::core_host::try_host()
+        .is_some_and(|host| host.hub.read(|s| s.device(device).is_some_and(|d| d.is_pc())))
 }
 
 /// Whether `rules` has an enabled "moves away" or "comes back" rule, so
 /// phones judge nearness for this PC even with their own limits off.
 pub fn wants_walk_away(rules: &[AutomationRule]) -> bool {
-    [TRIGGER_PHONE_MOVED_AWAY, TRIGGER_PHONE_CAME_BACK].iter().any(|t| !matching_rules(rules, t).is_empty())
+    let walks = [TRIGGER_PHONE_MOVED_AWAY, TRIGGER_PHONE_CAME_BACK];
+    rules.iter().any(|r| r.enabled && walks.iter().any(|t| has_trigger(r, t)))
 }
 
 /// Whether `rule` may run for a phone's move: "Lock this PC" never runs
@@ -108,14 +132,17 @@ pub fn sync_watch() {
     });
 }
 
-/// A phone confirmed it moved away (`away`) or came back: runs those rules.
-fn on_phone_walked(away: bool) {
+/// `phone` confirmed it moved away (`away`) or came back: runs those rules.
+fn on_phone_walked(phone: &DeviceId, away: bool) {
+    if is_pc(phone) {
+        return;
+    }
     let trigger = if away { TRIGGER_PHONE_MOVED_AWAY } else { TRIGGER_PHONE_CAME_BACK };
     #[cfg(test)]
     FIRED.with(|f| f.borrow_mut().push(trigger.to_owned()));
     let rules = settings::automation_rules();
     let mut user_active = None;
-    for rule in matching_rules(&rules, trigger) {
+    for rule in matching_rules(&rules, trigger, phone) {
         let active = rule.action_kind == ACTION_LOCK_PC
             && *user_active.get_or_insert_with(|| {
                 platform::input::is_user_active_within_ms(
@@ -192,13 +219,16 @@ fn action_label(action: &str) -> String {
     crate::i18n::translate("SettingsPage", text)
 }
 
-/// Evaluates all enabled rules in `settings::automation_rules()` matching `trigger`
-/// and runs their configured actions.
-pub fn fire_trigger(trigger: &str) {
+/// Evaluates all enabled rules in `settings::automation_rules()` for `trigger`
+/// on `phone` and runs their configured actions.
+fn fire_trigger(trigger: &str, phone: &DeviceId) {
+    if is_pc(phone) {
+        return;
+    }
     #[cfg(test)]
     FIRED.with(|f| f.borrow_mut().push(trigger.to_owned()));
     let rules = settings::automation_rules();
-    for rule in matching_rules(&rules, trigger) {
+    for rule in matching_rules(&rules, trigger, phone) {
         execute_rule(rule);
     }
 }
@@ -207,10 +237,10 @@ pub fn fire_trigger(trigger: &str) {
 /// round-trip time is neither, and nor is a move to another path: leaving
 /// home moves the phone to the internet without it disconnecting, and a
 /// "When phone connects: Lock PC" rule mustn't lock the PC then.
-pub fn on_link_change(change: LinkChange) {
+pub fn on_link_change(device: &DeviceId, change: LinkChange) {
     match change {
-        LinkChange::Connected => fire_trigger(TRIGGER_PHONE_CONNECTED),
-        LinkChange::Disconnected => fire_trigger(TRIGGER_PHONE_DISCONNECTED),
+        LinkChange::Connected => fire_trigger(TRIGGER_PHONE_CONNECTED, device),
+        LinkChange::Disconnected => fire_trigger(TRIGGER_PHONE_DISCONNECTED, device),
         LinkChange::RoundTrip | LinkChange::Moved | LinkChange::StillOffline => {}
     }
 }
@@ -219,12 +249,12 @@ pub fn on_link_change(change: LinkChange) {
 /// transitions (links come through [`on_link_change`]).
 pub fn on_event(event: &NodeEvent) {
     match event {
-        NodeEvent::Call { call, .. } => match call.state.as_str() {
-            "ringing" => fire_trigger(TRIGGER_CALL_RINGING),
-            "ended" => fire_trigger(TRIGGER_CALL_ENDED),
+        NodeEvent::Call { device, call } => match call.state.as_str() {
+            "ringing" => fire_trigger(TRIGGER_CALL_RINGING, device),
+            "ended" => fire_trigger(TRIGGER_CALL_ENDED, device),
             _ => {}
         },
-        NodeEvent::PhoneWalked { away, .. } => on_phone_walked(*away),
+        NodeEvent::PhoneWalked { device, away } => on_phone_walked(device, *away),
         NodeEvent::Battery { device, battery } => {
             let prev = battery_history()
                 .lock()
@@ -233,19 +263,20 @@ pub fn on_event(event: &NodeEvent) {
             let was_low = prev.is_some_and(|(lvl, chg)| lvl <= 20 && !chg);
             let was_charging = prev.is_some_and(|(_, chg)| chg);
             if battery.level <= 20 && !battery.charging && !was_low {
-                fire_trigger(TRIGGER_BATTERY_LOW);
+                fire_trigger(TRIGGER_BATTERY_LOW, device);
             }
             if battery.charging && !was_charging {
-                fire_trigger(TRIGGER_CHARGING_STARTED);
+                fire_trigger(TRIGGER_CHARGING_STARTED, device);
             }
         }
         _ => {}
     }
 }
 
-// The triggers fired on this thread (tests).
+// The triggers fired on this thread, and the devices that are PCs (tests).
 #[cfg(test)]
 thread_local! {
+    static PCS: std::cell::RefCell<Vec<DeviceId>> = const { std::cell::RefCell::new(Vec::new()) };
     static FIRED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
@@ -254,6 +285,44 @@ mod tests {
     use super::*;
     use crate::link_change::LinkTracker;
     use nectarlink_core::{ConnectionPath, LinkState};
+
+    const PHONE: DeviceId = DeviceId([7; 32]);
+    const OTHER: DeviceId = DeviceId([8; 32]);
+
+    #[test]
+    fn a_rule_for_one_phone_ignores_the_others() {
+        let mut own = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_LOCK_PC);
+        own.device = Some(PHONE.to_string());
+        let any = rule(TRIGGER_PHONE_DISCONNECTED, ACTION_PAUSE_PC_MEDIA);
+        let rules = [own.clone(), any.clone()];
+        assert_eq!(matching_rules(&rules, TRIGGER_PHONE_DISCONNECTED, &PHONE), [&own, &any]);
+        assert_eq!(matching_rules(&rules, TRIGGER_PHONE_DISCONNECTED, &OTHER), [&any]);
+
+        let mut walks = own;
+        walks.trigger = TRIGGER_PHONE_MOVED_AWAY.into();
+        assert!(wants_walk_away(&[walks]), "that phone still has to judge");
+    }
+
+    #[test]
+    fn another_pc_never_fires_a_phone_trigger() {
+        FIRED.with(|f| f.borrow_mut().clear());
+        PCS.with(|pcs| pcs.borrow_mut().push(OTHER));
+        on_link_change(&OTHER, LinkChange::Connected);
+        on_link_change(&OTHER, LinkChange::Disconnected);
+        on_event(&NodeEvent::PhoneWalked { device: OTHER, away: true });
+        assert!(FIRED.with(|f| f.borrow().is_empty()));
+        on_link_change(&PHONE, LinkChange::Disconnected);
+        assert_eq!(FIRED.with(|f| f.borrow().clone()), [TRIGGER_PHONE_DISCONNECTED]);
+        PCS.with(|pcs| pcs.borrow_mut().clear());
+    }
+
+    #[test]
+    fn rules_saved_before_they_had_a_phone_are_for_any() {
+        let old = r#"{"id":"a","name":"n","enabled":true,"trigger":"call_ringing","actionKind":"lock_pc"}"#;
+        let old: AutomationRule = serde_json::from_str(old).unwrap();
+        assert_eq!(old.device, None);
+        assert!(!serde_json::to_string(&old).unwrap().contains("device"));
+    }
 
     #[test]
     fn deck_tile_uses_the_settings_label() {
@@ -265,9 +334,9 @@ mod tests {
         FIRED.with(|f| f.borrow_mut().clear());
         let mut tracker = LinkTracker::default();
         for (link, session) in links {
-            let change = tracker.observe(DeviceId([7; 32]), link, *session, false);
+            let change = tracker.observe(PHONE, link, *session, false);
             if change != LinkChange::RoundTrip {
-                on_link_change(change);
+                on_link_change(&PHONE, change);
             }
         }
         FIRED.with(|f| f.borrow().clone())
@@ -285,6 +354,7 @@ mod tests {
             trigger: trigger.into(),
             action_kind: action.into(),
             action_arg: String::new(),
+            device: None,
         }
     }
 
@@ -318,7 +388,7 @@ mod tests {
         off.enabled = false;
         assert!(!wants_walk_away(&[off]));
         let old = [rule(TRIGGER_PHONE_WALKED_AWAY, ACTION_LOCK_PC)];
-        assert_eq!(matching_rules(&old, TRIGGER_PHONE_MOVED_AWAY).len(), 1);
+        assert_eq!(matching_rules(&old, TRIGGER_PHONE_MOVED_AWAY, &PHONE).len(), 1);
         assert!(wants_walk_away(&old));
         assert_eq!(trigger_label(TRIGGER_PHONE_WALKED_AWAY), trigger_label(TRIGGER_PHONE_MOVED_AWAY));
     }
@@ -363,6 +433,7 @@ mod tests {
                 trigger: TRIGGER_CALL_RINGING.into(),
                 action_kind: ACTION_MUTE_PC.into(),
                 action_arg: String::new(),
+                device: None,
             },
             AutomationRule {
                 id: "r2".into(),
@@ -371,6 +442,7 @@ mod tests {
                 trigger: TRIGGER_CALL_RINGING.into(),
                 action_kind: ACTION_PAUSE_PC_MEDIA.into(),
                 action_arg: String::new(),
+                device: None,
             },
             AutomationRule {
                 id: "r3".into(),
@@ -379,18 +451,19 @@ mod tests {
                 trigger: TRIGGER_PHONE_DISCONNECTED.into(),
                 action_kind: ACTION_LOCK_PC.into(),
                 action_arg: String::new(),
+                device: None,
             },
         ];
 
-        let matched = matching_rules(&rules, TRIGGER_CALL_RINGING);
+        let matched = matching_rules(&rules, TRIGGER_CALL_RINGING, &PHONE);
         assert_eq!(matched.len(), 1);
         assert_eq!(matched[0].id, "r1");
 
-        let disconnect = matching_rules(&rules, TRIGGER_PHONE_DISCONNECTED);
+        let disconnect = matching_rules(&rules, TRIGGER_PHONE_DISCONNECTED, &PHONE);
         assert_eq!(disconnect.len(), 1);
         assert_eq!(disconnect[0].id, "r3");
 
-        assert!(matching_rules(&rules, TRIGGER_BATTERY_LOW).is_empty());
+        assert!(matching_rules(&rules, TRIGGER_BATTERY_LOW, &PHONE).is_empty());
     }
 
     #[test]
@@ -402,6 +475,7 @@ mod tests {
             trigger: TRIGGER_CHARGING_STARTED.into(),
             action_kind: ACTION_DECK_TILE.into(),
             action_arg: "tile_1".into(),
+            device: None,
         };
         let json = serde_json::to_string(&rule).unwrap();
         let decoded: AutomationRule = serde_json::from_str(&json).unwrap();
