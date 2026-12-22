@@ -63,15 +63,14 @@ Closes with CLOSE_PAIRED (0)
 
 When pairing via mDNS discovery or manual IP without scanning a QR code, both devices execute a commitment-based Short Authentication String (SAS) ceremony:
 
-1. **Initiation**: Joiner sends `pair.request` with `proof: None`.
-2. **Commitment Exchange**:
-   - Joiner (initiator `A`) generates a 128-bit random nonce `nA` and sends `pair.commit { commit: SHA-256(nA) }`.
-   - Host (responder `B`) generates a 128-bit random nonce `nB` and replies with `pair.nonce { nonce: nB }`.
-   - Joiner reveals `pair.reveal { nonce: nA }`.
+1. **Commitment Exchange**:
+   - Joiner (initiator `A`) generates a 128-bit random nonce `nA` and starts with `pair.commit { device, c: SHA-256(nA) }`.
+   - Host (responder `B`) generates a 128-bit random nonce `nB` and replies with `pair.nonce { device, nB }`.
+   - Joiner reveals `pair.reveal { nA }`.
    - Host verifies `SHA-256(nA) == commit` in constant time (`subtle::ConstantTimeEq`).
-3. **SAS Calculation**: Both sides compute a 6-digit numeric code:
+2. **SAS Calculation**: Both sides compute a 6-digit numeric code:
    - `SAS = u32_be(HMAC-SHA256(nA || nB, "nectarlink-sas-v0" || idA || idB)[0..4]) mod 1,000,000` (formatted as 6 zero-padded decimal digits, using the full unsigned 32-bit integer without masking the high bit; for example, a leading big-endian `u32` of `0x8000_0000` (`2,147,483,648`) yields `483648`, not `000000`) (where `idA` is the initiator's 32-byte Ed25519 public key and `idB` is the responder's). The IDs are the ones TLS verified, so a man in the middle, who holds a different key, changes the input on at least one side.
-4. **Two-Sided User Confirmation**: Both devices display the 6-digit code and require explicit user approval (`pair.confirm { accept: true }`). Neither side writes the peer to SQLite until `pair.done` completes the two-phase commit.
+3. **Two-Sided User Confirmation**: Both devices display the 6-digit code and require explicit user approval (`pair.confirm`). Neither side writes the peer to SQLite until `pair.done` completes the two-phase commit.
 
 ## Session Authentication (`ALPN_SESSION = "nectarlink/0"`)
 

@@ -33,6 +33,7 @@ rest on a server.
 | `link.open` | Opens web links sent to it ([actions](actions.md)) | app update |
 | `task.notify` | Sends or shows watched PC task notifications ([actions](actions.md)) | app update |
 | `clip.image` | Accepts images on its clipboard ([clipboard service](clipboard.md)) | app update |
+| `clip.no_history` | Keeps a clip out of its clipboard history when the sender asks (`no_history`, [clipboard service](clipboard.md)) | app update |
 | `media.control` | Shares its media players for remote control ([media service](media.md); phone: needs notification access) | phone: notification access · desktop: app update |
 | `media.remote` | Shows and controls other devices' media players | app update |
 | `notify.hide` | Keeps the notifications of apps a PC hides, after `notify.hide` ([notifications](notifications.md)) | app update |
@@ -93,7 +94,6 @@ rest on a server.
 | `mirror.apps.uninstall.ask` | With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone | the Google Play build |
 | `mirror.apps.manage` | Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a PC asks for them ([mirroring](mirror.md)) | Elevated |
 | `mirror.apps.all` | With `mirror.apps.manage`: lists every app of its main user when a PC asks (preinstalled, without an icon, removed for the user), and takes removing an app for the user and restoring a preinstalled one ([mirroring](mirror.md)) | Elevated |
-| `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.capture` | Streams its screen (with the system's capture prompt at Basic; [mirroring](mirror.md)) | app update |
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
@@ -159,6 +159,8 @@ rest on a server.
 | `mirror.listen.ask` | Takes a phone's `mirror.listen.ask` and plays its sound as if its user had turned it on ([mirroring](mirror.md)) | app update |
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
 | `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
+| `mirror.camera` | Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`, [mirroring](mirror.md)) | Linux |
+| `elevated.usb` | Starts a USB-connected phone's Elevated helper over adb ([Elevated over USB](elevated-usb.md)) | adb on the PC |
 | `mirror.displays` | Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`, [mirroring](mirror.md)) | Windows; Linux on Wayland; offered with `mirror.capture` |
 | `mirror.windows` | Lists its app windows (`mirror.windows`) and shares the one a phone picks (`MirrorStart.window`, [mirroring](mirror.md)) | Windows; offered with `mirror.capture` |
 | `files.browse` | Lets a paired phone browse and fetch its files | app update |
