@@ -623,24 +623,33 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **Color** *(Bloom and Glass)* | **Honey** | **Honey**, **Lavender**, **Ocean**, **Sage** or **Black**, while wallpaper and artwork colors are off. |
 | **Media artwork color** *(Bloom and Glass)* | **Off** | Tints the app to match the artwork of what's playing on the phone or a paired PC. With nothing playing, the wallpaper or preset colors apply. |
 | **Pure black (AMOLED)** | **Off** | In Graphite, or with the **Black** color, when the mode isn't Light: true `#000000` surfaces for OLED screens. |
-| **Animated comb** *(Hive)* | **On** | Lets Hive's honeycomb breathe and pulse. It holds still with **Remove animations** or battery saver on, and while the app isn't in front. |
+| **Animated comb** *(Hive)* | **On** | Lets Hive's honeycomb breathe and pulse. It rests a few seconds after your last touch, and holds still with **Remove animations** or battery saver on, behind a full-screen picture, and while the app isn't in front. |
 | **Home › Home card color** | **Follow theme** | A preset or a hex color of your own for the device cards on Home. |
 | **Home › Show Now playing on Home** | **On** | Shows or hides the **Now playing** card on Home across your paired devices. When on, it hides itself while nothing plays unless you turn off **Hide when nothing plays** in its header menu. |
 | **Home › Reset Home on all devices** | **Reset** (with **Undo**) | Restores the default Home cards, sizes and order for every paired PC, phone or tablet. |
 
 #### Customizing Home on Android
 
-Each paired device keeps its own Home layout. The PC card comes first, with the PC's name as its title, then **Control** and **Now playing**. Live banners and incoming requests always show above the cards. Setup cards sit under the PC card and the **Control** and **Now playing** cards right after it; on a Home you arranged, they sit under the PC card wherever you put it. A clip waiting for a PC shows in a small notice above the bottom bar instead, so the cards don't move when it comes or goes.
+Home starts with your PC's card: how it's connected, its battery, and what you do most, **Control PC**, **Send files** and **Send clipboard**. While the PC is away the first button is **Wake PC** or **Reconnect**, and files you send wait for it. Under it are cards for the rest:
 
-**Waiting to send** and **Transfers** are cards too, there only while something waits or moves. They start under the PC card and its controls, where they showed before, also on a Home you already arranged. Move them and change their size like the other cards: at **S**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more; **M** shows all of them. They can't be hidden. In **Edit Home** each one shows faded with what it's for, so you can place it.
+- **Use this phone as**: Deck, Desk clock, Webcam and Record.
+- **Files and chat**: Send a folder, PC files, Chat and Ring PC.
+- **Sound** and **System & power**: the PC's volume and sound, Wi-Fi and Bluetooth, Unlock PC, Lock PC, and **Power** with Sleep, Hibernate, Shut down, Restart and Screen off, as far as the PC can do them.
+- **Clipboard history** and **Timeline**: the latest, and a tap opens the whole page. Copied text that looks like a password or a code stays hidden until you tap it.
 
-- **Permissions & setup:** The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything.
-- **Transfers:** **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
+If your Home was already arranged, it stays as you left it: the main actions you had moved to the PC's card, and nothing you hid comes back. Any action can be put on another card with **Choose what it shows**.
 
-- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order.
-- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows** on **Control**, **Send** or **System & power**, **Hide from Home** (with **Undo**), or open **Edit Home**. In **Choose what it shows**, something the PC can't do is greyed out with the reason (**Not on this PC**, **Needs setup on the PC** or **Turned off for this PC**), and **Screen off** stays off until you pick it. The device's own card (the PC, phone or tablet) has no header outside **Edit Home**; change its size there.
-- **Edit Home:** Tap the pencil button at the top of Home (in **More options** ⋮ when the screen is too narrow for every button beside the title) to reorder cards with up/down buttons, resize them, choose which actions appear inside a card, hide or add cards from **Add cards** (which also lists every card on Home with Move up, Move down and Hide), undo or redo up to 50 steps, reset to the default layout, or apply the layout to all paired PCs (when two or more PCs are paired). Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
-- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers **Move up**, **Move down**, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home** actions.
+Each paired device keeps its own Home layout. Live banners and incoming requests always show above the cards, and setup cards sit under the PC's card. A clip waiting for a PC shows in a small notice above the bottom bar instead, so the cards don't move when it comes or goes. Pull Home down to look for your devices again.
+
+**Waiting to send** and **Transfers** are cards too, there only while something waits or moves. Move them and change their size like the other cards: at **S**, Waiting to send shows the next three to go and Transfers the latest three, each with how many more; **M** shows all of them. They can't be hidden. In **Edit Home** each one shows faded with what it's for, so you can place it.
+
+- **Permissions & setup:** It asks for what NectarLink needs to work, and for texts, calls, contacts or photos once a PC asked for them. The **×** hides the card until something it hasn't listed before needs setting up, with **Undo**. **Settings › Power and permissions** always lists everything.
+- **Transfers:** Each shows how much is done and about how long it still takes. **Clear** takes sent, received, failed and cancelled transfers off the card. Ones still going stay, and the card goes once nothing is left. Your files and the Timeline keep them.
+- **Device chips:** When two or more devices are paired, chips at the top of Home switch between them without losing each device's card order. Two with the same name also say what tells them apart.
+- **Quick changes without edit mode:** Tap a card's header to fold or unfold it. Long-press a card's header to change its size (**S**, **M**, **L**), toggle **Hide when nothing plays** on **Now playing**, open **Choose what it shows**, **Hide from Home** (with **Undo**), or open **Edit Home**. In **Choose what it shows**, something the PC can't do is greyed out with the reason (**Not on this PC**, **Needs setup on the PC** or **Turned off for this PC**). The device's own card has these in its **⋮**.
+- **Edit Home:** Tap the pencil at the top of Home. Each card becomes one row with arrows to move it; tap a row for its size, what it shows and **Hide**. **Add cards** brings hidden ones back and lists every card. You can undo and redo up to 50 steps, reset to the default layout, or use the layout for all paired PCs. Tap **Done** or press Back when finished; an **Undo** bar lets you revert the whole edit session.
+- **TalkBack:** In normal mode every card offers **Hide from Home** and **Edit Home** custom actions. In edit mode each card announces its position and size and offers moving it up or down by name, **Make smaller**, **Make larger**, **Choose what it shows** and **Hide from Home**.
+- **Sideways, tablets and open foldables:** Home and Settings move from the bottom bar to the side.
 
 ### Storage and privacy
 

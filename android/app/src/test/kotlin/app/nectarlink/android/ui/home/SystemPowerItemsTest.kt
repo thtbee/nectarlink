@@ -183,33 +183,36 @@ class SystemPowerItemsTest {
     }
 
     @Test
-    fun theChooserListsBlockedItemsLastUntickedAndScreenOffStartsUnticked() {
+    fun theChooserListsTickedThenOthersThenWhatThePcCantDo() {
         val rows = chooseRows(spec, spec.defaultItems) { systemPowerItemBlock(oldLinux, it) }
         assertEquals(spec.choosableItems.toSet(), rows.map { it.itemId }.toSet())
-        val ids = rows.map { it.itemId }
-        assertEquals(
-            listOf(
-                HomeCardItemIds.RADIOS,
-                HomeCardItemIds.RECORD,
-                HomeCardItemIds.RING,
-                HomeCardItemIds.LOCK,
-                HomeCardItemIds.SLEEP,
-                HomeCardItemIds.SHUTDOWN,
-            ),
-            ids.take(6),
-        )
-        assertTrue(rows.take(6).all { it.checked && it.block == null })
-        assertEquals(listOf(HomeCardItemIds.UNLOCK, HomeCardItemIds.HIBERNATE, HomeCardItemIds.RESTART, HomeCardItemIds.SCREEN_OFF), ids.drop(6))
-        assertTrue(rows.drop(6).all { !it.checked && it.block != null && !it.canUp && !it.canDown })
+        val ticked = listOf(HomeCardItemIds.RADIOS, HomeCardItemIds.LOCK, HomeCardItemIds.POWER)
+        assertEquals(ticked, rows.filter { it.checked }.map { it.itemId })
+        assertEquals(ticked, rows.take(3).map { it.itemId })
         assertFalse(rows.first().canUp)
-        assertFalse(rows[5].canDown)
+        assertFalse(rows[2].canDown)
+        // Single ways to turn the PC off, Record and Ring PC can be picked, and start unticked.
+        val free = rows.drop(3).filter { it.block == null }.map { it.itemId }.toSet()
+        assertEquals(setOf(HomeCardItemIds.SLEEP, HomeCardItemIds.SHUTDOWN, HomeCardItemIds.RECORD, HomeCardItemIds.RING), free)
+        val blocked = rows.takeLast(4)
+        assertEquals(
+            setOf(HomeCardItemIds.UNLOCK, HomeCardItemIds.HIBERNATE, HomeCardItemIds.RESTART, HomeCardItemIds.SCREEN_OFF),
+            blocked.map { it.itemId }.toSet(),
+        )
+        assertTrue(blocked.all { !it.checked && it.block != null && !it.canUp && !it.canDown })
+    }
 
-        // On a PC that can do it all, Screen off is there, unticked, until picked.
-        val all = chooseRows(spec, spec.defaultItems) { null }
-        val screenOff = all.single { it.itemId == HomeCardItemIds.SCREEN_OFF }
-        assertFalse(screenOff.checked)
-        assertNull(screenOff.block)
-        assertEquals(HomeCardItemIds.SCREEN_OFF, all.last().itemId)
+    @Test
+    fun powerShowsWhileThePcCanDoAnyOfItsWays() {
+        assertNull(systemPowerItemBlock(oldLinux, HomeCardItemIds.POWER))
+        assertEquals(listOf(HomeCardItemIds.SLEEP, HomeCardItemIds.SHUTDOWN), powerSheetItems(oldLinux))
+        val off = pc(
+            os = "windows",
+            available = emptyList(),
+            locked = everything.associateWith { FeatureStatus.Locked(Upgrade("enableToggle", "pc_actions", 0u)) },
+        )
+        assertEquals(ItemBlock.TURNED_OFF, systemPowerItemBlock(off, HomeCardItemIds.POWER))
+        assertFalse(systemPowerItemReady(off, HomeCardItemIds.POWER))
     }
 
     @Test

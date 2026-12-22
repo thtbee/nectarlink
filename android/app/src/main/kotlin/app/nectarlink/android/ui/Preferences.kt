@@ -43,9 +43,6 @@ class Preferences(context: Context) {
     private val _suggestClipboardActions = MutableStateFlow(prefs.getBoolean(SUGGEST_CLIPBOARD_ACTIONS, true))
     val suggestClipboardActions: StateFlow<Boolean> = _suggestClipboardActions.asStateFlow()
 
-    private val _showNowPlaying = MutableStateFlow(prefs.getBoolean(SHOW_NOW_PLAYING, true))
-    val showNowPlaying: StateFlow<Boolean> = _showNowPlaying.asStateFlow()
-
     private val _pcMediaNotification = MutableStateFlow(prefs.getBoolean(PC_MEDIA_NOTIFICATION, true))
     val pcMediaNotification: StateFlow<Boolean> = _pcMediaNotification.asStateFlow()
 
@@ -211,11 +208,6 @@ class Preferences(context: Context) {
         }
     }
 
-    fun updateShowNowPlaying(enabled: Boolean) {
-        prefs.edit { putBoolean(SHOW_NOW_PLAYING, enabled) }
-        _showNowPlaying.value = enabled
-    }
-
     fun updatePcMediaNotification(enabled: Boolean) {
         prefs.edit { putBoolean(PC_MEDIA_NOTIFICATION, enabled) }
         _pcMediaNotification.value = enabled
@@ -307,7 +299,8 @@ class Preferences(context: Context) {
         private const val SCREEN_RESOLUTION = "pc_screen_resolution"
         private const val SCREEN_FRAME_RATE = "pc_screen_frame_rate"
         private const val SUGGEST_CLIPBOARD_ACTIONS = "suggest_clipboard_actions"
-        private const val SHOW_NOW_PLAYING = "show_now_playing"
+        /** Written up to 0.1.7; Home's layout says it now, and reads this once (HomeLayoutStore). */
+        internal const val SHOW_NOW_PLAYING = "show_now_playing"
         private const val PC_MEDIA_NOTIFICATION = "pc_media_notification"
         private const val VOLUME_KEYS_CONTROL_PC = "volume_keys_control_pc"
         private const val PAUSE_MEDIA_ON_PC_SOUND_STOP = "pause_media_on_pc_sound_stop"

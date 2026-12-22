@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,12 +33,14 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.glassModalScrimColor
 
 /**
- * Sheet for "Choose what it shows": lets the user toggle and reorder items inside
- * Control, Send, System & power, or Peer cards. At least one item always stays on.
+ * Sheet for "Choose what it shows": lets the user toggle and reorder the actions on the PC's
+ * own card, Control, Send, System & power, or a phone or tablet's card. At least one item always stays on.
  * Items the device can't do ([blockOf]) are listed last, greyed out with the reason.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,33 +96,41 @@ internal fun HomeChooseSheet(
             ) {
                 items(rows, key = { it.itemId }) { row ->
                     val itemId = row.itemId
-                    val blocked = row.block != null
+                    val label = stringResource(homeCardItemLabelRes(cardId, itemId))
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(tileRadius()),
                         color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = cardBorder(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
+                            // The whole row ticks it, so TalkBack reads what the box is for.
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 6.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                                .toggleable(
+                                    value = row.checked,
+                                    enabled = row.block == null && !row.lastOne,
+                                    role = Role.Checkbox,
+                                ) { nowChecked ->
+                                    val next = if (nowChecked) order + itemId else order.filter { it != itemId }
+                                    if (next.isNotEmpty()) onUpdateItems(next)
+                                }
+                                .heightIn(min = 56.dp)
+                                .padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
                                 checked = row.checked,
-                                enabled = !blocked && !row.lastOne,
-                                onCheckedChange = { nowChecked ->
-                                    val next = if (nowChecked) order + itemId else order.filter { it != itemId }
-                                    if (next.isNotEmpty()) onUpdateItems(next)
-                                },
+                                enabled = row.block == null && !row.lastOne,
+                                onCheckedChange = null,
                             )
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(horizontal = 4.dp),
+                                    .padding(start = 14.dp, end = 4.dp),
                             ) {
                                 Text(
-                                    text = stringResource(homeCardItemLabelRes(cardId, itemId)),
+                                    text = label,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = if (row.checked) {
                                         MaterialTheme.colorScheme.onSurface
@@ -142,23 +154,23 @@ internal fun HomeChooseSheet(
                                 IconButton(
                                     onClick = { if (row.canUp) onUpdateItems(moveAmongShown(order, itemId, up = true, shown)) },
                                     enabled = row.canUp,
-                                    modifier = Modifier.size(34.dp),
+                                    modifier = Modifier.size(40.dp),
                                 ) {
                                     Icon(
                                         painter = painterResource(NectarIcons.ArrowUp),
-                                        contentDescription = stringResource(R.string.home_move_up),
-                                        modifier = Modifier.size(NectarIconSize.Sm),
+                                        contentDescription = stringResource(R.string.home_move_card_up, label),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                 }
                                 IconButton(
                                     onClick = { if (row.canDown) onUpdateItems(moveAmongShown(order, itemId, up = false, shown)) },
                                     enabled = row.canDown,
-                                    modifier = Modifier.size(34.dp),
+                                    modifier = Modifier.size(40.dp),
                                 ) {
                                     Icon(
                                         painter = painterResource(NectarIcons.ArrowDown),
-                                        contentDescription = stringResource(R.string.home_move_down),
-                                        modifier = Modifier.size(NectarIconSize.Sm),
+                                        contentDescription = stringResource(R.string.home_move_card_down, label),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
                                 }
                             }

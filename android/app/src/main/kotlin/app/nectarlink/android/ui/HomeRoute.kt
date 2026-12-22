@@ -21,7 +21,6 @@ import app.nectarlink.android.recorder.RecorderService
 import app.nectarlink.android.recorder.RecorderSession
 import app.nectarlink.android.service.ConnectionService
 import app.nectarlink.android.ui.home.HomeActions
-import app.nectarlink.android.ui.home.HomeClipboardActions
 import app.nectarlink.android.ui.home.HomeDeviceActions
 import app.nectarlink.android.ui.home.HomeFileActions
 import app.nectarlink.android.ui.home.HomeHostActions
@@ -35,7 +34,6 @@ import app.nectarlink.android.ui.home.HomeSendQueueSlice
 import app.nectarlink.android.ui.home.HomeSessionActions
 import app.nectarlink.android.ui.home.HomeSessions
 import app.nectarlink.android.ui.home.HomeSlots
-import app.nectarlink.android.ui.home.HomeTimelineActions
 import app.nectarlink.android.ui.home.HomeTransferActions
 import app.nectarlink.android.ui.home.HomeTransfersSlice
 import app.nectarlink.android.ui.home.homeDeckStates
@@ -244,6 +242,8 @@ private fun rememberHomeActions(
                     nav.webcamPcId = id
                 },
                 onChat = { id -> nav.chatDeviceId = id },
+                onOpenClipboardHistory = { nav.clipboardOpen = true },
+                onOpenTimeline = { nav.timelineOpen = true },
                 onOpenFeaturesGuide = {
                     preferences.updateWalkthrough { it.dismissWhatsNewGuide() }
                     nav.featuresGuideOpen = true
@@ -270,24 +270,6 @@ private fun rememberHomeActions(
                 onCancelAllQueueItems = { core.cancelAllQueueItems(null) },
                 onRetryQueueItem = core::retryQueueItem,
                 onClearFinishedQueueItems = { core.clearFinishedQueueItems(null) },
-            ),
-            clipboard = HomeClipboardActions(
-                onCopy = core::copyClipboardHistory,
-                onSaveImage = { id, mime, timestampSecs ->
-                    core.saveClipboardHistoryImage(id, mime, timestampSecs) != null
-                },
-                onPin = core::pinClipboardHistory,
-                onDelete = core::deleteClipboardHistory,
-                onClear = core::clearClipboardHistory,
-                loadImage = core::clipboardHistoryImage,
-            ),
-            timeline = HomeTimelineActions(
-                queryPage = { kind, dev, search, offset ->
-                    core.queryTimelinePage(kind, dev, search, offset)
-                },
-                onDelete = core::deleteTimelineEntry,
-                onClear = core::clearTimeline,
-                onResend = core::resendTimelineEntry,
             ),
             sessions = HomeSessionActions(
                 onStopMirror = { MirrorService.stopCurrent() },

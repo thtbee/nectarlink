@@ -3,11 +3,9 @@ package app.nectarlink.android.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -16,17 +14,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -38,6 +39,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.core.Device
+import app.nectarlink.android.notifications.PermissionAsks
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import androidx.compose.ui.draw.clip
@@ -45,10 +48,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.ui.Disclosures
 import app.nectarlink.android.ui.guide.GuideHighlightTarget
-import app.nectarlink.android.ui.theme.LocalGlassTheme
+import app.nectarlink.android.ui.kit.PAGE_MAX_WIDTH
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import androidx.compose.runtime.LaunchedEffect
+import app.nectarlink.core.Link
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Count the actual Home items, including banners and the setup rows between card groups.
 // Only used while the guide is pointing at a row.
@@ -84,6 +92,7 @@ private class GuideItems(
  * and [live] (transfer and send progress, the recording clock and what plays, read only by
  * the cards that show them); what it does goes through [actions] (HomeContract.kt).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     ui: HomeUiState,
@@ -94,7 +103,7 @@ fun HomeScreen(
     notices: HomeNotices = HomeNotices(),
     slots: HomeSlots = HomeSlots(),
     highlightTarget: GuideHighlightTarget? = null,
-    /** How much of the bottom the floating dock covers: the clip notice sits above it. */
+    /** How much of the bottom the floating dock (or the system's bar) covers. */
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
     /** A snackbar is up where the clip notice floats: the notice waits for it to go. */
     snackbarShowing: Boolean = false,
@@ -109,8 +118,6 @@ fun HomeScreen(
     val rememberedDisclosures by Disclosures.rememberedKinds(context).collectAsStateWithLifecycle()
     val appsShared = !BuildConfig.PLAY || rememberedDisclosures?.contains(Disclosures.Kind.Apps) == true
     val resources = LocalResources.current
-    var showClipboardHistory by remember { mutableStateOf(false) }
-    var showTimeline by remember { mutableStateOf(false) }
     var browseFilesPcId by remember { mutableStateOf<String?>(null) }
     var pulsingTarget by remember { mutableStateOf<GuideHighlightTarget?>(null) }
     // One card at a time: What's new, then trying Hive, then Discord.
@@ -121,7 +128,7 @@ fun HomeScreen(
         cacheWindow = androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f),
     )
     val reducedMotion = LocalReducedMotion.current
-    val isGlass = LocalGlassTheme.current
+    val refresh = rememberHomeRefresh(devices, host.onRefresh)
     // "Allow once?" while this phone can't tell if it's near the PC asking (#862).
     val proximityAsks by app.nectarlink.android.proximity.ProximityPrompts.asks.collectAsStateWithLifecycle()
 
@@ -172,9 +179,15 @@ fun HomeScreen(
     val setupHiddenSnackbar = stringResource(R.string.permissions_setup_hidden_snackbar)
     var setupHidden by remember(context) { mutableStateOf(HomeSetupPrompt.loadHidden(context)) }
 
-    fun hideSetupCard(missing: Set<String>) {
+    // Texts, calls, contacts and photos count once a paired PC asked for them.
+    val permissionsAsked by remember(context) { PermissionAsks.asked(context) }.collectAsStateWithLifecycle()
+    val permissionsWanted = remember(permissionsAsked, devices) {
+        PermissionAsks.wantedBy(permissionsAsked, devices.mapTo(mutableSetOf()) { it.id })
+    }
+
+    fun hideSetupCard(needed: Set<String>) {
         val previous = setupHidden
-        val next = HomeSetupPrompt.hide(missing, previous)
+        val next = HomeSetupPrompt.hide(needed, previous)
         setupHidden = next
         HomeSetupPrompt.saveHidden(context, next)
         host.onShowUndoSnackbar(setupHiddenSnackbar, undoLabel) {
@@ -233,9 +246,9 @@ fun HomeScreen(
         val target = pulsingTarget ?: return@LaunchedEffect
         host.onHighlightConsumed()
         if (target == GuideHighlightTarget.HOME_CLIPBOARD_HISTORY && ui.clipboard.history.isEmpty() && ui.clipboard.enabled) {
-            showClipboardHistory = true
+            actions.open.onOpenClipboardHistory()
         } else if (target == GuideHighlightTarget.HOME_TIMELINE && ui.timeline.entries.isEmpty()) {
-            showTimeline = true
+            actions.open.onOpenTimeline()
         }
         delay(60)
         val targetKey = when (target) {
@@ -248,7 +261,6 @@ fun HomeScreen(
                 else -> "send_queue"
             }
             GuideHighlightTarget.HOME_SETUP_PERMISSIONS -> "permissions_setup_card"
-            GuideHighlightTarget.HOME_LOCALSEND -> "home_card_${HomeCardIds.LOCAL_SEND}"
             GuideHighlightTarget.HOME_CLIPBOARD_HISTORY -> "home_card_${HomeCardIds.CLIPBOARD}"
             GuideHighlightTarget.HOME_TIMELINE -> "home_card_${HomeCardIds.TIMELINE}"
             else -> "home_header"
@@ -309,8 +321,39 @@ fun HomeScreen(
     }
     var clipNoticeHeight by remember { mutableStateOf(0.dp) }
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val slides = rememberSlides(
+        shownIds = remember(activeLayout, autoHidden, editState.editing) {
+            activeLayout?.let { layout ->
+                HomeLayoutRules.visibleReadingOrder(layout, if (editState.editing) emptySet() else autoHidden).map { it.id }
+            }.orEmpty()
+        },
+        mode = activeDevice?.id to editState.editing,
+    ) && !reducedMotion
 
-    Box(modifier = modifier) {
+    val pcActions = remember(actions) {
+        PcActions(
+            onRemote = actions.open.onRemote,
+            onDeck = actions.open.onDeck,
+            onDesk = actions.open.onDesk,
+            onWebcam = actions.open.onWebcam,
+            onRecord = actions.open.onRecord,
+            onSendFiles = actions.files.onSendFiles,
+            onSendFolder = actions.files.onSendFolder,
+            onBrowseFiles = { browseFilesPcId = it },
+            onChat = actions.open.onChat,
+            onRing = actions.devices.onRing,
+            onUnlock = actions.devices.onUnlock,
+            onPower = actions.devices.onPower,
+            onHibernate = actions.devices.onHibernate,
+            onShutdown = actions.devices.onShutdown,
+            onRestart = actions.devices.onRestart,
+            onScreenOff = actions.devices.onScreenOff,
+        )
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        // On a tablet or an open foldable the page stays a page, in the middle.
+        val sides = maxOf(16.dp, (maxWidth - PAGE_MAX_WIDTH) / 2)
         val homeItems: LazyListScope.() -> Unit = {
             item(key = "home_header", contentType = "header") {
                 if (editState.editing && activeDevice != null) {
@@ -328,13 +371,11 @@ fun HomeScreen(
                         onDone = ::finishEditMode,
                     )
                 } else {
-                    // What doesn't fit beside the title goes into More options (#1173).
                     HomeHeader(
                         canEdit = activeDevice != null,
-                        reducedMotion = reducedMotion,
                         onOpenFeaturesGuide = actions.open.onOpenFeaturesGuide,
                         onEdit = ::enterEditMode,
-                        onRefresh = host.onRefresh,
+                        onRefresh = refresh::start,
                         onPairNew = actions.open.onPairNew,
                     )
                 }
@@ -346,6 +387,7 @@ fun HomeScreen(
                         devices = deviceCards,
                         selectedId = activeDevice?.id,
                         onSelect = host.onSelectDevice,
+                        onPairNew = actions.open.onPairNew,
                     )
                 }
             }
@@ -392,6 +434,7 @@ fun HomeScreen(
                         liveCardsOnHome = liveCardsOnHome,
                         appsShared = appsShared,
                         setupHidden = setupHidden,
+                        permissionsWanted = permissionsWanted,
                         crashCard = slots.crashCard,
                         updateCard = slots.updateCard,
                         showWhatsNewGuideBanner = notices.showWhatsNewGuideBanner,
@@ -431,7 +474,9 @@ fun HomeScreen(
                     ui = ui,
                     live = live,
                     editing = editState.editing,
-                    reducedMotion = reducedMotion,
+                    slides = slides,
+                    openedCardId = editState.openedCardId,
+                    onToggleOpened = editState::toggleOpened,
                     soundPcs = soundPcs,
                     soundOnPcId = soundOnPcId,
                     soundOnPcName = soundOnPcName,
@@ -486,30 +531,15 @@ fun HomeScreen(
                     onResetLayout = handleReset,
                     onWake = actions.devices.onWake,
                     onSetReconnect = actions.devices.onSetReconnect,
-                    onRemote = actions.open.onRemote,
-                    onDeck = actions.open.onDeck,
-                    onDesk = actions.open.onDesk,
-                    onWebcam = actions.open.onWebcam,
-                    onSendFiles = actions.files.onSendFiles,
-                    onSendFolder = actions.files.onSendFolder,
-                    onBrowsePcFiles = { browseFilesPcId = it },
-                    onChat = actions.open.onChat,
+                    pcActions = pcActions,
                     onSetPcAudio = actions.devices.onSetPcAudio,
                     onPhoneSoundOnPc = actions.devices.onPhoneSoundOnPc,
                     onStopSound = actions.sessions.onStopMirror,
                     onToggleMic = { on -> if (on) actions.sessions.onStartMic(activeDevice.id) else actions.sessions.onStopMic() },
                     onSetPcRadio = actions.devices.onSetPcRadio,
-                    onRecord = actions.open.onRecord,
-                    onRing = actions.devices.onRing,
-                    onUnlock = actions.devices.onUnlock,
-                    onPower = actions.devices.onPower,
-                    onHibernate = actions.devices.onHibernate,
-                    onShutdown = actions.devices.onShutdown,
-                    onRestart = actions.devices.onRestart,
-                    onScreenOff = actions.devices.onScreenOff,
                     onRefreshLocalSend = actions.files.onRefreshLocalSend,
-                    onOpenClipboardHistory = { showClipboardHistory = true },
-                    onOpenTimeline = { showTimeline = true },
+                    onOpenClipboardHistory = actions.open.onOpenClipboardHistory,
+                    onOpenTimeline = actions.open.onOpenTimeline,
                     onPcMediaCommand = { pc, player, action, position ->
                         if (core != null) {
                             if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
@@ -540,57 +570,54 @@ fun HomeScreen(
                 setupStack?.invoke(this)
                 if (ui.localSend.enabled) {
                     item(key = "home_card_${HomeCardIds.LOCAL_SEND}", contentType = "localsend") {
-                        Surface(
-                            shape = MaterialTheme.shapes.extraLarge,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Text(
-                                        stringResource(R.string.localsend_card_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.weight(1f),
+                        TitledCard(
+                            title = stringResource(R.string.localsend_card_title),
+                            action = {
+                                IconButton(onClick = actions.files.onRefreshLocalSend, modifier = Modifier.offset(x = 14.dp).size(48.dp)) {
+                                    Icon(
+                                        painterResource(NectarIcons.Refresh),
+                                        contentDescription = stringResource(R.string.action_refresh),
+                                        modifier = Modifier.size(NectarIconSize.Md),
                                     )
-                                    IconButton(onClick = actions.files.onRefreshLocalSend, modifier = Modifier.size(32.dp)) {
-                                        Icon(
-                                            painterResource(NectarIcons.Refresh),
-                                            contentDescription = stringResource(R.string.action_refresh),
-                                            modifier = Modifier.size(NectarIconSize.Md),
-                                        )
-                                    }
                                 }
-                                LocalSendCardBody(
-                                    peers = ui.localSend.peers,
-                                    pairedHidden = ui.localSend.pairedHidden,
-                                    onSendFiles = actions.files.onSendFiles,
-                                )
-                            }
+                            },
+                        ) {
+                            LocalSendCardBody(
+                                peers = ui.localSend.peers,
+                                pairedHidden = ui.localSend.pairedHidden,
+                                onSendFiles = actions.files.onSendFiles,
+                            )
                         }
                     }
                 }
             }
         }
-        LazyColumn(
-            state = listState,
+        PullToRefreshBox(
+            isRefreshing = refresh.running,
+            onRefresh = refresh::start,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
-                bottom = when {
-                    editState.editing -> 32.dp
-                    clipsPending -> 104.dp + clipNoticeHeight
-                    else -> 104.dp
-                },
-            ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (pulsingTarget == null) {
-                homeItems()
-            } else {
-                guideIndices.clear()
-                homeItems(GuideItems(this, guideIndices))
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = sides,
+                    top = 4.dp,
+                    end = sides,
+                    bottom = bottomInset + when {
+                        editState.editing -> 32.dp
+                        clipsPending -> 24.dp + clipNoticeHeight
+                        else -> 24.dp
+                    },
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (pulsingTarget == null) {
+                    homeItems()
+                } else {
+                    guideIndices.clear()
+                    homeItems(GuideItems(this, guideIndices))
+                }
             }
         }
         PendingClipNoticeHost(
@@ -602,7 +629,7 @@ fun HomeScreen(
             onDismiss = actions.transfers.onCancelQueueItem,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = bottomInset + 8.dp)
+                .padding(start = sides, end = sides, bottom = bottomInset + 8.dp)
                 // Kept while it's hidden behind a snackbar, so the list's end doesn't jump.
                 .onSizeChanged { if (it.height > 0) clipNoticeHeight = with(density) { it.height.toDp() } + 8.dp },
         )
@@ -669,36 +696,61 @@ fun HomeScreen(
         )
     }
 
-    if (showClipboardHistory && ui.clipboard.enabled) {
-        ClipboardHistoryDialog(
-            entries = ui.clipboard.history,
-            onCopy = actions.clipboard.onCopy,
-            onSaveImage = actions.clipboard.onSaveImage,
-            onPin = actions.clipboard.onPin,
-            onDelete = actions.clipboard.onDelete,
-            onClearAll = actions.clipboard.onClear,
-            loadImage = actions.clipboard.loadImage,
-            onDismiss = { showClipboardHistory = false },
-        )
+}
+
+/** Looking for the devices again: asked by pulling Home down or from its menu. */
+@Stable
+internal class HomeRefresh(private val scope: CoroutineScope, private val devices: () -> List<Device>, private val ask: () -> Unit) {
+    var running by mutableStateOf(false)
+        private set
+
+    /** Shows it's looking for as long as a device is connecting, and long enough to be seen. */
+    fun start() {
+        ask()
+        if (running) return
+        running = true
+        scope.launch {
+            delay(MIN_REFRESH_MS)
+            withTimeoutOrNull(MAX_REFRESH_MS) {
+                snapshotFlow { devices().any { it.link is Link.Connecting } }.first { connecting -> !connecting }
+            }
+            running = false
+        }
     }
 
-    if (showTimeline) {
-        TimelineDialog(
-            timeline = ui.timeline,
-            devices = devices,
-            queryPage = actions.timeline.queryPage,
-            onCopyClip = actions.clipboard.onCopy,
-            onSaveClipImage = actions.clipboard.onSaveImage,
-            onResend = actions.timeline.onResend,
-            onDelete = actions.timeline.onDelete,
-            onClearAll = actions.timeline.onClear,
-            loadClipImage = actions.clipboard.loadImage,
-            onOpenChat = { id ->
-                showTimeline = false
-                actions.open.onChat(id)
-            },
-            onDismiss = { showTimeline = false },
-        )
+    private companion object {
+        const val MIN_REFRESH_MS = 600L
+        const val MAX_REFRESH_MS = 8_000L
     }
 }
 
+@Composable
+private fun rememberHomeRefresh(devices: List<Device>, onRefresh: () -> Unit): HomeRefresh {
+    val scope = rememberCoroutineScope()
+    val now by rememberUpdatedState(devices)
+    val ask by rememberUpdatedState(onRefresh)
+    return remember(scope) { HomeRefresh(scope, { now }, { ask() }) }
+}
+
+/**
+ * Whether cards slide to their places now: for a moment after the shown ones or their order
+ * changed ([shownIds]), but not because Home shows another device or Edit Home opened or
+ * closed ([mode]), when every card changes at once.
+ */
+@Composable
+private fun rememberSlides(shownIds: List<String>, mode: Any): Boolean {
+    val before = remember { arrayOf<Any?>(null, null) }
+    var slides by remember(shownIds, mode) {
+        val moved = before[0] != null && before[1] == mode && before[0] != shownIds
+        before[0] = shownIds
+        before[1] = mode
+        mutableStateOf(moved)
+    }
+    LaunchedEffect(shownIds, mode) {
+        if (slides) {
+            delay(700)
+            slides = false
+        }
+    }
+    return slides
+}

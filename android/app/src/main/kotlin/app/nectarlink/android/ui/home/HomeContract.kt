@@ -22,8 +22,6 @@ import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.DeckState
 import app.nectarlink.core.LocalSendPeer
 import app.nectarlink.core.TimelineEntry
-import app.nectarlink.core.TimelineKind
-import app.nectarlink.core.TimelinePage
 import app.nectarlink.core.Transfer
 import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
@@ -60,6 +58,8 @@ data class HomeAccessSlice(
     val notificationAccess: Boolean = false,
     val inputAccess: Boolean = false,
     val assistBlocked: Boolean = false,
+    /** Elevated can be set up on this phone ([CoreState.elevatedOffered]). */
+    val elevatedOffered: Boolean = true,
     val elevated: Boolean = false,
     /** Clipboard sync through Elevated or the system service. */
     val clipboardSync: Boolean = false,
@@ -93,8 +93,8 @@ data class HomeClipboardSlice(
 
 @Immutable
 data class HomeTimelineSlice(
+    /** The newest of it; Timeline's own page reads the rest. */
     val entries: List<TimelineEntry> = emptyList(),
-    val hasMore: Boolean = false,
 )
 
 @Immutable
@@ -134,6 +134,8 @@ data class HomeTransfersSlice(
     val transfers: List<Transfer> = emptyList(),
     /** CoreState.nameOf for each transfer's device, "" where it knows none. */
     val names: Map<String, String> = emptyMap(),
+    /** More than one paired device: a running transfer says which one it's with. */
+    val namePeers: Boolean = false,
 )
 
 /** The send queue's card: its items and the outgoing transfers that show their progress. */
@@ -169,7 +171,6 @@ fun homeUiState(state: CoreState): HomeUiState = HomeUiState(
     ),
     timeline = HomeTimelineSlice(
         entries = state.timeline,
-        hasMore = state.timelineHasMore,
     ),
     localSend = HomeLocalSendSlice(
         enabled = state.localsendEnabled,
@@ -189,6 +190,7 @@ fun homeAccessSlice(state: CoreState): HomeAccessSlice = HomeAccessSlice(
     notificationAccess = state.notificationAccess,
     inputAccess = state.inputAccess,
     assistBlocked = state.assistBlocked,
+    elevatedOffered = state.elevatedOffered,
     elevated = state.elevated,
     clipboardSync = state.hasElevatedCapability(NectarlinkServiceContract.CAP_CLIPBOARD_SYNC),
     inputInjection = state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
@@ -207,6 +209,7 @@ fun homeAccessSlice(state: CoreState): HomeAccessSlice = HomeAccessSlice(
 fun homeTransfersSlice(state: CoreState): HomeTransfersSlice = HomeTransfersSlice(
     transfers = state.transfers,
     names = state.transfers.map { it.deviceId }.distinct().associateWith { state.nameOf(it).orEmpty() },
+    namePeers = state.devices.size > 1,
 )
 
 /** Selects the send queue card's slice. */
@@ -330,6 +333,8 @@ data class HomeOpenActions(
     val onWebcam: (pcId: String) -> Unit = {},
     /** Opens the chat with a paired device (#698). */
     val onChat: (deviceId: String) -> Unit = {},
+    val onOpenClipboardHistory: () -> Unit = {},
+    val onOpenTimeline: () -> Unit = {},
     val onOpenFeaturesGuide: () -> Unit = {},
     val onOpenWalkthrough: () -> Unit = {},
 )
@@ -360,27 +365,6 @@ data class HomeTransferActions(
     val onCancelAllQueueItems: () -> Unit = {},
     val onRetryQueueItem: (id: String) -> Unit = {},
     val onClearFinishedQueueItems: () -> Unit = {},
-)
-
-/** Clipboard history. */
-@Immutable
-data class HomeClipboardActions(
-    val onCopy: (id: String) -> Unit = {},
-    val onSaveImage: suspend (id: String, mime: String?, timestampSecs: Long?) -> Boolean = { _, _, _ -> false },
-    val onPin: (id: String, pinned: Boolean) -> Unit = { _, _ -> },
-    val onDelete: (id: String) -> Unit = {},
-    val onClear: () -> Unit = {},
-    val loadImage: suspend (id: String) -> ByteArray? = { null },
-)
-
-/** The timeline. */
-@Immutable
-data class HomeTimelineActions(
-    val queryPage: suspend (kind: TimelineKind?, deviceId: String?, search: String?, offset: UInt) -> TimelinePage? =
-        { _, _, _, _ -> null },
-    val onDelete: (id: Long) -> Unit = {},
-    val onClear: () -> Unit = {},
-    val onResend: (entry: TimelineEntry) -> Unit = {},
 )
 
 /** What streams from this phone, and the requests to start something. */
@@ -431,8 +415,6 @@ data class HomeActions(
     val open: HomeOpenActions,
     val files: HomeFileActions,
     val transfers: HomeTransferActions,
-    val clipboard: HomeClipboardActions = HomeClipboardActions(),
-    val timeline: HomeTimelineActions = HomeTimelineActions(),
     val sessions: HomeSessionActions = HomeSessionActions(),
     val notices: HomeNoticeActions = HomeNoticeActions(),
 )

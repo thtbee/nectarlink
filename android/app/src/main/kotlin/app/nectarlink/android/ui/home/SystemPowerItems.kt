@@ -38,6 +38,11 @@ private fun featureOf(itemId: String): String? = when (itemId) {
  * item is never ticked and then silently missing from the card.
  */
 internal fun systemPowerItemBlock(device: Device, itemId: String): ItemBlock? {
+    if (itemId == HomeCardItemIds.POWER) {
+        // Its sheet lists what the PC can do: blocked only while that's nothing at all.
+        val blocks = HomeCardItemIds.POWER_SHEET.map { systemPowerItemBlock(device, it) }
+        return if (null in blocks) null else blocks.first()
+    }
     if (itemId == HomeCardItemIds.RADIOS) {
         val state = device.deckState ?: return null
         return if (state.wifi == null && state.bluetooth == null) ItemBlock.NOT_ON_THIS_PC else null
@@ -78,6 +83,7 @@ private fun featureBlock(device: Device, feature: String, whenMissing: ItemBlock
 /** Whether the System & power card can show [itemId] for [device] right now. */
 internal fun systemPowerItemReady(device: Device, itemId: String): Boolean = when (itemId) {
     HomeCardItemIds.RADIOS -> device.online && (device.deckState?.wifi != null || device.deckState?.bluetooth != null)
+    HomeCardItemIds.POWER -> HomeCardItemIds.POWER_SHEET.any { systemPowerItemReady(device, it) }
     HomeCardItemIds.RECORD, HomeCardItemIds.RING -> true
     HomeCardItemIds.UNLOCK -> device.has(UNLOCK_FROM_PHONE) && device.unlockEnabled
     else -> featureOf(itemId)?.let { device.has(PC_ACTIONS) && device.has(it) } ?: false

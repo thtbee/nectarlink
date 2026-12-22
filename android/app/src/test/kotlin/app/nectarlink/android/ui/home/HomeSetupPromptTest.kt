@@ -42,6 +42,14 @@ class HomeSetupPromptTest {
     }
 
     @Test
+    fun onlyTheEssentialsAreAskedForUntilAPcAskedForMore() {
+        val missing = setOf(HomeSetupPrompt.NOTIFICATIONS, HomeSetupPrompt.SMS, HomeSetupPrompt.PHOTOS, HomeSetupPrompt.CLIPBOARD)
+        assertEquals(setOf(HomeSetupPrompt.NOTIFICATIONS), HomeSetupPrompt.needed(missing))
+        assertEquals(setOf(HomeSetupPrompt.NOTIFICATIONS, HomeSetupPrompt.SMS), HomeSetupPrompt.needed(missing, wanted = setOf("sms")))
+        assertTrue(HomeSetupPrompt.needed(missing - HomeSetupPrompt.NOTIFICATIONS).isEmpty())
+    }
+
+    @Test
     fun hiddenUntilSomethingNewNeedsSettingUp() {
         val missing = setOf(HomeSetupPrompt.NOTIFICATIONS, HomeSetupPrompt.CALLS)
         // Never hidden: shows while something is missing.

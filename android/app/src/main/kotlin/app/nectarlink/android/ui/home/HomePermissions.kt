@@ -3,33 +3,31 @@ package app.nectarlink.android.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import app.nectarlink.android.ui.kit.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import app.nectarlink.android.ui.kit.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,12 +54,18 @@ import app.nectarlink.android.photos.RecentPhotos
 import androidx.compose.ui.draw.clip
 import app.nectarlink.android.sms.PhoneSms
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.kit.TextButton
+import app.nectarlink.android.ui.kit.cardBorder
+import app.nectarlink.android.ui.kit.labelStyle
+import app.nectarlink.android.ui.kit.labelText
+import app.nectarlink.android.ui.kit.nectarCard
+import app.nectarlink.android.ui.kit.tileColor
+import app.nectarlink.android.ui.kit.tileRadius
 import app.nectarlink.android.ui.rememberNotificationRequest
 import app.nectarlink.android.ui.askDisclosed
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
-import app.nectarlink.android.ui.theme.hiveAmoledEdge
-import app.nectarlink.android.ui.theme.liquidGlassCard
+import app.nectarlink.android.ui.theme.Motion
 import android.content.Intent
 import kotlinx.coroutines.launch
 
@@ -78,15 +82,98 @@ internal fun openDeveloperOptions(context: android.content.Context) {
     }
 }
 
+/**
+ * What isn't allowed yet: what the phone needs first, what some features use under it. The title
+ * counts only the first ([HomeSetupPrompt.needed]), as Settings does.
+ */
 @Composable
 internal fun PermissionsSetupCard(
     access: HomeAccessSlice,
-    missingCount: Int,
+    /** Everything that's off, as [HomeSetupPrompt.missing] names it. */
+    missing: Set<String>,
+    needed: Set<String>,
     onAccessChanged: () -> Unit,
-    appsShared: Boolean = true,
-    /** Hides the card until something new needs setting up ([HomeSetupPrompt]). */
+    /** Hides the card until something new is needed ([HomeSetupPrompt]). */
     onHide: () -> Unit,
 ) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val hideLabel = stringResource(R.string.permissions_setup_hide)
+    val title = if (needed.isEmpty()) {
+        stringResource(R.string.permissions_setup_optional_title)
+    } else {
+        stringResource(R.string.permissions_setup_title, needed.size)
+    }
+    val chevron = animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = Motion.orSnap(LocalReducedMotion.current, Motion.standard()),
+        label = "permissions_chevron",
+    )
+    Column(modifier = Modifier.fillMaxWidth().nectarCard().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .semantics {
+                        if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
+                        customActions = listOf(CustomAccessibilityAction(hideLabel) { onHide(); true })
+                    }
+                    .heightIn(min = 64.dp)
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.permissions_setup_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(
+                    painterResource(NectarIcons.ExpandMore),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(NectarIconSize.Md).graphicsLayer { rotationZ = chevron.value },
+                )
+            }
+            // Its cross ends on the card's inset edge.
+            IconButton(onClick = onHide, modifier = Modifier.offset(x = 14.dp).size(48.dp)) {
+                Icon(
+                    painterResource(NectarIcons.Close),
+                    contentDescription = hideLabel,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(NectarIconSize.Md),
+                )
+            }
+        }
+        AnimatedVisibility(visible = expanded, enter = foldIn(), exit = foldOut()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val optional = missing - needed
+                SetupItems(access, needed, onAccessChanged)
+                if (needed.isNotEmpty() && optional.isNotEmpty()) {
+                    val label = stringResource(R.string.permissions_setup_optional)
+                    Text(
+                        labelText(label),
+                        style = labelStyle(label, MaterialTheme.typography.labelMedium),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                    )
+                }
+                SetupItems(access, optional, onAccessChanged)
+            }
+        }
+    }
+}
+
+/** A card for each of [items], the ones the phone needs most first. */
+@Composable
+private fun SetupItems(access: HomeAccessSlice, items: Set<String>, onAccessChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val requestNotifications = rememberNotificationRequest {
@@ -96,174 +183,69 @@ internal fun PermissionsSetupCard(
             if (!app.nectarlink.android.elevated.Elevated.start()) openDeveloperOptions(context)
         }
     }
-    val isGlass = LocalGlassTheme.current
-    var expanded by remember { mutableStateOf(false) }
-    val hideLabel = stringResource(R.string.permissions_setup_hide)
-    val reducedMotion = LocalReducedMotion.current
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 200),
-        label = "PermissionsChevron",
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassCard(
-                cornerRadius = 28.dp,
-                isGlass = isGlass,
-                baseColor = MaterialTheme.colorScheme.surfaceContainer,
-                outlineColor = if (isGlass) MaterialTheme.colorScheme.outlineVariant else hiveAmoledEdge(),
-            )
-            // Same insets as Home's cards, so titles and right edges line up.
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .semantics {
-                        customActions = listOf(
-                            CustomAccessibilityAction(hideLabel) {
-                                onHide()
-                                true
-                            },
-                        )
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.permissions_setup_title, missingCount),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.permissions_setup_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    painter = painterResource(NectarIcons.ExpandMore),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(NectarIconSize.Xs)
-                        .graphicsLayer { rotationZ = chevronRotation },
-                )
-            }
-            // The cross sits where the other cards' chevrons do: on the card's inset edge.
-            IconButton(
-                onClick = onHide,
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .offset(x = 8.dp)
-                    .size(32.dp),
-            ) {
-                Icon(
-                    painter = painterResource(NectarIcons.Close),
-                    contentDescription = hideLabel,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(NectarIconSize.Xs),
-                )
+    if (HomeSetupPrompt.NOTIFICATIONS in items) {
+        SetupCard(stringResource(R.string.notifications_title), stringResource(R.string.notifications_off)) {
+            Disclosures.before(context, Disclosures.Kind.Notifications) {
+                runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
             }
         }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically(tween(if (reducedMotion) 0 else 220)) + fadeIn(tween(if (reducedMotion) 0 else 180)),
-            exit = shrinkVertically(tween(if (reducedMotion) 0 else 180)) + fadeOut(tween(if (reducedMotion) 0 else 140)),
+    }
+    if (HomeSetupPrompt.BACKGROUND in items) {
+        SetupCard(
+            title = stringResource(R.string.background_title),
+            text = stringResource(R.string.background_text),
+            guide = BackgroundAccess.oemGuideResId()?.let { stringResource(it) },
+            secondaryLabel = stringResource(R.string.battery_open_oem_settings),
+            onSecondary = { BackgroundAccess.openOemSettings(context) },
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (!access.backgroundUnrestricted) {
-                    val oemGuide = BackgroundAccess.oemGuideResId()?.let { stringResource(it) }
-                    SetupCard(
-                        title = stringResource(R.string.background_title),
-                        text = stringResource(R.string.background_text),
-                        guide = oemGuide,
-                        secondaryLabel = stringResource(R.string.battery_open_oem_settings),
-                        onSecondary = { BackgroundAccess.openOemSettings(context) },
-                    ) {
-                        runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
-                    }
-                }
-                if (!access.notificationAccess) {
-                    SetupCard(
-                        stringResource(R.string.notifications_title),
-                        stringResource(R.string.notifications_off),
-                    ) {
-                        Disclosures.before(context, Disclosures.Kind.Notifications) { runCatching { context.startActivity(NotificationListener.settingsIntent(context)) } }
-                    }
-                }
-                if (!access.clipboardSync) {
-                    SetupCard(
-                        title = stringResource(R.string.home_background_clipboard_title),
-                        text = stringResource(R.string.home_background_clipboard_body),
-                        secondaryLabel = stringResource(R.string.elevated_open_developer),
-                        onSecondary = {
-                            Disclosures.before(context, Disclosures.Kind.Elevated) { openDeveloperOptions(context) }
-                        },
-                    ) {
-                        Disclosures.before(context, Disclosures.Kind.Elevated) {
-                            requestNotifications()
-                        }
-                    }
-                }
-                if (!access.inputAccess && !access.assistBlocked &&
-                    !access.inputInjection
-                ) {
-                    SetupCard(
-                        stringResource(R.string.control_title),
-                        stringResource(R.string.control_off),
-                    ) {
-                        Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
-                    }
-                }
-                if (!access.smsAccess) {
-                    SetupCard(
-                        stringResource(R.string.sms_title),
-                        stringResource(R.string.sms_off),
-                    ) { askDisclosed(context, PhoneSms.permissions) }
-                }
-                if (!access.callAccess) {
-                    SetupCard(
-                        stringResource(R.string.calls_title),
-                        stringResource(R.string.calls_off),
-                    ) { askDisclosed(context, PhoneCalls.permissions) }
-                }
-                if (!access.contactsAccess) {
-                    SetupCard(
-                        stringResource(R.string.contacts_title),
-                        stringResource(R.string.contacts_off),
-                    ) { askDisclosed(context, PhoneContacts.permissions) }
-                }
-                if (!access.photoAccess) {
-                    SetupCard(
-                        stringResource(R.string.photos_title),
-                        stringResource(R.string.photos_off),
-                    ) { askDisclosed(context, RecentPhotos.permissions) }
-                }
-                // Google Play build: the installed apps list goes to PCs once allowed.
-                if (!appsShared) {
-                    SetupCard(
-                        stringResource(R.string.disclosure_apps_title),
-                        stringResource(R.string.apps_share_off),
-                    ) { Disclosures.shareApps(context) { onAccessChanged() } }
-                }
-            }
+            runCatching { context.startActivity(BackgroundAccess.requestIntent(context)) }
+        }
+    }
+    // Google Play build: the installed apps list goes to PCs once allowed.
+    if (HomeSetupPrompt.APPS in items) {
+        SetupCard(stringResource(R.string.disclosure_apps_title), stringResource(R.string.apps_share_off)) {
+            Disclosures.shareApps(context) { onAccessChanged() }
+        }
+    }
+    if (HomeSetupPrompt.CLIPBOARD in items) {
+        SetupCard(
+            title = stringResource(R.string.home_background_clipboard_title),
+            text = stringResource(R.string.home_background_clipboard_body),
+            secondaryLabel = stringResource(R.string.elevated_open_developer),
+            onSecondary = { Disclosures.before(context, Disclosures.Kind.Elevated) { openDeveloperOptions(context) } },
+        ) {
+            Disclosures.before(context, Disclosures.Kind.Elevated) { requestNotifications() }
+        }
+    }
+    if (HomeSetupPrompt.CONTROL in items) {
+        SetupCard(stringResource(R.string.control_title), stringResource(R.string.control_off)) {
+            Disclosures.before(context, Disclosures.Kind.Control) { InputService.openSettings(context) }
+        }
+    }
+    if (HomeSetupPrompt.SMS in items) {
+        SetupCard(stringResource(R.string.sms_title), stringResource(R.string.sms_off)) {
+            askDisclosed(context, PhoneSms.permissions)
+        }
+    }
+    if (HomeSetupPrompt.CALLS in items) {
+        SetupCard(stringResource(R.string.calls_title), stringResource(R.string.calls_off)) {
+            askDisclosed(context, PhoneCalls.permissions)
+        }
+    }
+    if (HomeSetupPrompt.CONTACTS in items) {
+        SetupCard(stringResource(R.string.contacts_title), stringResource(R.string.contacts_off)) {
+            askDisclosed(context, PhoneContacts.permissions)
+        }
+    }
+    if (HomeSetupPrompt.PHOTOS in items) {
+        SetupCard(stringResource(R.string.photos_title), stringResource(R.string.photos_off)) {
+            askDisclosed(context, RecentPhotos.permissions)
         }
     }
 }
 
 /** Something the phone needs before mirroring works, with the button that fixes it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetupCard(
     title: String,
@@ -274,24 +256,20 @@ internal fun SetupCard(
     onSecondary: (() -> Unit)? = null,
     onAllow: () -> Unit,
 ) {
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.height(4.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    Surface(shape = RoundedCornerShape(tileRadius()), color = tileColor(), border = cardBorder()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             if (!guide.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    guide,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                Text(guide, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp),
+            ) {
                 Button(onClick = onAllow) { Text(buttonLabel) }
                 if (secondaryLabel != null && onSecondary != null) {
-                    OutlinedButton(onClick = onSecondary) { Text(secondaryLabel) }
+                    TextButton(onClick = onSecondary) { Text(secondaryLabel) }
                 }
             }
         }
