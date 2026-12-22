@@ -681,7 +681,7 @@ fn update(map: &mut HashMap<String, Tracked>, transfer: &Transfer) {
                 TransferFailure::Unreachable => tr!("SendTo", "Couldn't reach %1.", device),
                 TransferFailure::NoSpace => tr!("SendTo", "%1 is out of space.", device),
                 TransferFailure::Integrity => {
-                    tr!("SendTo", "File failed integrity check; partial file kept to resume.")
+                    tr!("SendTo", "The file arrived damaged. Send it again.")
                 }
                 TransferFailure::Interrupted | TransferFailure::Other(_) => {
                     tr!("SendTo", "The transfer didn't go through.")

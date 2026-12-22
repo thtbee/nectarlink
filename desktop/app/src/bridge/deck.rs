@@ -311,16 +311,16 @@ impl qobject::DeckController {
         let spawned = std::thread::Builder::new().name("deck-test".into()).spawn(move || {
             if let Err(e) = deck::execute_tile(&id) {
                 let message = match e.as_str() {
-                    "deck not initialized" => tr!("Deck", "Deck is not ready."),
+                    "deck not initialized" => tr!("Deck", "Deck isn't ready yet."),
                     "a toggle runs from its tile" => tr!("Deck", "Run the toggle from its tile."),
                     _ if e.starts_with("unknown tile ") => tr!("Deck", "Tile not found."),
-                    _ => tr!("Deck", "Could not run the tile: %1", e),
+                    _ => tr!("Deck", "Couldn't run the tile: %1", e),
                 };
                 show_message(message);
             }
         });
         if let Err(e) = spawned {
-            show_message(tr!("Deck", "Could not run the tile: %1", e));
+            show_message(tr!("Deck", "Couldn't run the tile: %1", e));
         }
     }
 

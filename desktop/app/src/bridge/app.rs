@@ -1370,7 +1370,7 @@ impl qobject::AppController {
         }
         match crate::platform::clipboard::write(&s) {
             Ok(()) => show_message(tr!("App", "Copied to clipboard.")),
-            Err(_) => show_message(tr!("App", "Could not copy to the clipboard.")),
+            Err(_) => show_message(tr!("App", "Couldn't copy to the clipboard.")),
         }
     }
 

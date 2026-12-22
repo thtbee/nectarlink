@@ -215,7 +215,7 @@ pub fn request_control(key: &str) {
     }
     set_notice_for(
         window,
-        tr!("Mirror", "On your phone, tap Allow / turn on Control from your PC in NectarLink"),
+        tr!("Mirror", "On your phone, turn on Assist in NectarLink's settings"),
         CONTROL_NOTICE_DURATION,
     );
     // Ask through `perm.ask` so Android posts a high-priority notification

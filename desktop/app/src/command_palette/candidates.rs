@@ -280,7 +280,7 @@ fn push_shelf_and_continuity_actions(out: &mut Vec<PaletteCandidate>, settings: 
         subtitle: tr!("CommandPalette", "Capture a photo on your phone and paste it into the active window"),
         category: tr!("CommandPalette", "Actions"),
         icon: "camera".into(),
-        badge: tr!("CommandPalette", "Continuity"),
+        badge: tr!("CommandPalette", "Camera"),
         shortcut: settings.continuity_photo_hotkey.clone(),
         keywords: "take photo with phone continuity camera capture picture paste".into(),
         base_boost: 88,
@@ -291,7 +291,7 @@ fn push_shelf_and_continuity_actions(out: &mut Vec<PaletteCandidate>, settings: 
         subtitle: tr!("CommandPalette", "Scan a document on your phone and paste it into the active window"),
         category: tr!("CommandPalette", "Actions"),
         icon: "scan".into(),
-        badge: tr!("CommandPalette", "Continuity"),
+        badge: tr!("CommandPalette", "Camera"),
         shortcut: settings.continuity_scan_hotkey.clone(),
         keywords: "scan document with phone continuity camera receipt paper pdf paste".into(),
         base_boost: 86,
@@ -428,7 +428,7 @@ fn push_primary_device_actions(
         } else {
             tr!("CommandPalette", "Use phone as webcam")
         },
-        subtitle: tr!("CommandPalette", "Stream %1's camera into the NectarLink virtual webcam", dev_name),
+        subtitle: tr!("CommandPalette", "Use %1's camera as NectarLink Webcam", dev_name),
         category: tr!("CommandPalette", "Actions"),
         icon: "video".into(),
         badge: dev_name.clone(),
@@ -455,14 +455,12 @@ fn push_primary_device_actions(
         id: format!("action:phone_storage:{dev_id}"),
         title: if cfg!(windows) {
             tr!("CommandPalette", "Browse phone storage in File Explorer")
+        } else if cfg!(target_os = "macos") {
+            tr!("CommandPalette", "Browse phone storage in Finder")
         } else {
             tr!("CommandPalette", "Browse phone storage in your file manager")
         },
-        subtitle: if cfg!(windows) {
-            tr!("CommandPalette", "Open %1's Cloud Files folder in Explorer", dev_name)
-        } else {
-            tr!("CommandPalette", "Open %1's folder", dev_name)
-        },
+        subtitle: tr!("CommandPalette", "Open %1's folder", dev_name),
         category: tr!("CommandPalette", "Actions"),
         icon: "folder".into(),
         badge: dev_name.clone(),
@@ -646,7 +644,7 @@ fn push_primary_toggles(
     out.push(PaletteCandidate {
         id: format!("toggle:{dev_id}:flashlight"),
         title: tr!("CommandPalette", "Toggle Flashlight"),
-        subtitle: tr!("CommandPalette", "Switch torch / flashlight on %1", dev_name),
+        subtitle: tr!("CommandPalette", "Turn %1's flashlight on or off", dev_name),
         category: tr!("CommandPalette", "Quick Toggles"),
         icon: "flashlight".into(),
         badge: flash_badge,
@@ -866,7 +864,10 @@ fn push_navigation(out: &mut Vec<PaletteCandidate>, devices: &[PaletteDevice], m
             "timeline",
             "Go to Timeline",
             tr!("CommandPalette", "Go to Timeline"),
-            tr!("CommandPalette", "Unified history of files, photos, clips, and calls"),
+            tr!(
+                "CommandPalette",
+                "Files, photos, clips, links and recordings that went between your devices"
+            ),
             "history",
         ),
         (
