@@ -3,13 +3,11 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
-
 /// Command-line flag to share files, URLs, or text with a paired phone.
 pub const ARG: &str = "--share";
 
 /// Payload extracted from a Share target activation or `--share` CLI invocation.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SharedPayload {
     pub files: Vec<PathBuf>,
     pub url: Option<String>,
@@ -22,13 +20,9 @@ impl SharedPayload {
     }
 }
 
-/// Consume a pending `activated-share.json` drop file inside `data_dir` if present.
-pub fn take_activated_share(data_dir: &Path) -> Option<SharedPayload> {
-    let path = data_dir.join("activated-share.json");
-    let bytes = std::fs::read(&path).ok()?;
-    let _ = std::fs::remove_file(&path);
-    let payload: SharedPayload = serde_json::from_slice(&bytes).ok()?;
-    if payload.is_empty() { None } else { Some(payload) }
+/// Only Windows hands a share over in a file; here it's all in the arguments.
+pub fn take_activated_share(_data_dir: &Path) -> Option<SharedPayload> {
+    None
 }
 
 /// Parse command-line targets (`%U` / `%F` from `.desktop` Exec lines, `file://` URIs,
@@ -181,22 +175,5 @@ mod tests {
     fn parse_targets_returns_empty_on_empty_or_whitespace() {
         assert!(parse_targets(&[]).is_empty());
         assert!(parse_targets(&["   ".to_string()]).is_empty());
-    }
-
-    #[test]
-    fn take_activated_share_reads_and_deletes_json_file() {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let file_path = tmp.path().join("activated-share.json");
-        let expected = SharedPayload {
-            files: vec![PathBuf::from("/tmp/shared.txt")],
-            url: Some("https://nectarlink.dev".to_string()),
-            text: Some("Hello from share".to_string()),
-        };
-        std::fs::write(&file_path, serde_json::to_vec(&expected).unwrap()).unwrap();
-
-        let loaded = take_activated_share(tmp.path()).expect("should load activated share");
-        assert_eq!(loaded, expected);
-        assert!(!file_path.exists(), "activated-share.json should be removed");
-        assert!(take_activated_share(tmp.path()).is_none());
     }
 }
