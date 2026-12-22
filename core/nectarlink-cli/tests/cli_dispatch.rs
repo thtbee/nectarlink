@@ -1539,7 +1539,7 @@ Files
   files.recent_photos            ✓ available
   files.recordings               ✓ available
   files.storage                  🔒 allow storage <here or on the phone>
-  files.browse_phone             🔒 allow storage <here or on the phone>
+  files.browse_phone             ✓ available
 
 Mirroring
   mirroring.view                 🔒 update the app on the phone · ~2 min
