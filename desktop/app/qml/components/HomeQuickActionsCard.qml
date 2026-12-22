@@ -169,12 +169,24 @@ HomeCardFrame {
             columns: quickFrame.tileColumns
             spacing: 12
             readonly property real tileWidth: (width - spacing * (columns - 1)) / columns
+            // Every tile as tall as the tallest, so a row lines up.
+            readonly property real tileHeight: {
+                let tallest = 0
+                for (let i = 0; i < tileRepeater.count; i++) {
+                    const tile = tileRepeater.itemAt(i)
+                    if (tile)
+                        tallest = Math.max(tallest, tile.naturalHeight)
+                }
+                return tallest
+            }
             Repeater {
+                id: tileRepeater
                 model: quickFrame.size !== "s" ? quickFrame.shownItems : []
                 delegate: HomeActionTile {
                     id: quickTile
                     required property string modelData
                     width: quickTiles.tileWidth
+                    height: quickTiles.tileHeight
                     deviceOnline: home.online
                     queueableWhenOffline: quickFrame.queueable(modelData)
                     playableWhenAddonMissing: modelData === "webcam"
