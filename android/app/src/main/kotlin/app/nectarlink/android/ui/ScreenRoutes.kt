@@ -159,7 +159,7 @@ internal fun YourReportsRoute(focus: String, nav: AppNav, snackbar: SnackbarHost
 @Composable
 internal fun PairingRoute(core: Core, state: CoreState, nav: AppNav, pairingActions: PairingActions) {
     if (askingForNetwork(core::refreshNotificationAccess)) {
-        NetworkReason()
+        NetworkReasonPage()
     } else {
         PairingScreen(state, pairingActions, cancellable = nav.pairing || state.devices.isNotEmpty()) { nav.pairing = false }
     }

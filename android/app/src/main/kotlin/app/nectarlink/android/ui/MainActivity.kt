@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                         }
                         if (confirmed) {
                             if (askingForNetwork(core::refreshNotificationAccess, hold = disclosure != null)) {
-                                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { NetworkReason() }
+                                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { NetworkReasonPage() }
                             } else {
                                 LaunchedEffect(link) {
                                     clearPending()

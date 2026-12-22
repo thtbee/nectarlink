@@ -143,6 +143,9 @@ fun WalkthroughScreen(
         )
     }
 
+    // Android's prompt is in the middle of the screen, so the reason for it takes the picture's place above.
+    val networkAsked = step == WalkthroughStep.Pair && askingForNetwork(onAccessChanged)
+
     val hasPairedPc = state.devices.isNotEmpty() || state.pairing is PairingState.Paired
     val activeTierIndex = when {
         state.hideElevated -> if (state.inputAccess) 1 else 0
@@ -171,7 +174,11 @@ fun WalkthroughScreen(
             Spacer(Modifier.height(4.dp))
 
             BoxWithConstraints(Modifier.weight(1f)) {
-                val place = stagePlace(maxWidth, maxHeight + CHROME_HEIGHT, LocalDensity.current.fontScale)
+                val place = if (networkAsked) {
+                    StagePlace.NONE
+                } else {
+                    stagePlace(maxWidth, maxHeight + CHROME_HEIGHT, LocalDensity.current.fontScale)
+                }
                 val stage: @Composable (Modifier) -> Unit = { stageModifier ->
                     HoneycombCellStage(
                         step = step,
@@ -207,7 +214,7 @@ fun WalkthroughScreen(
                                 postNotifGranted = postNotifGranted,
                                 onAccessChanged = notifyAccessAndPostNotifChanged,
                             )
-                            WalkthroughStep.Pair -> if (askingForNetwork(onAccessChanged)) {
+                            WalkthroughStep.Pair -> if (networkAsked) {
                                 NetworkReason()
                             } else {
                                 PairStepContent(

@@ -71,16 +71,14 @@ internal fun askingForNetwork(onGranted: () -> Unit, hold: Boolean = LocalHoldPe
     return waiting
 }
 
-/** Why Android asks about devices nearby, on the screen under its prompt ([askingForNetwork]). */
+/** [NetworkReason] as a whole screen. */
 @Composable
-internal fun NetworkReason() {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
-    ) {
+internal fun NetworkReasonPage() = NetworkReason(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp))
+
+/** Why Android asks about devices nearby, at the top of the screen, above its prompt ([askingForNetwork]). */
+@Composable
+internal fun NetworkReason(modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.local_network_title),
             style = MaterialTheme.typography.headlineSmall,
