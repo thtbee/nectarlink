@@ -54,6 +54,7 @@ internal class ProximityMonitor(
         object : BleScanner.Listener {
             override fun heard(data: ByteArray, rssi: Int) {
                 if (!running) return
+                planner.works()
                 runCatching { node.proximityHeard(data, rssi.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()) }
             }
 
@@ -69,6 +70,7 @@ internal class ProximityMonitor(
         running = true
         val stateReceiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
+                planner.works()
                 poke()
             }
         }
