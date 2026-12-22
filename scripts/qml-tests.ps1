@@ -8,6 +8,8 @@
   singletons in a QML module named app.nectarlink under target/qml-tests,
   with the stubs in desktop/app/tests/qml/stubs standing in for the Rust
   singletons they read, and runs qmltestrunner over the tests, off screen.
+  The tests mostly wait for the app's own timers, so they run in up to four
+  groups side by side. Each group's results are in target/qml-tests.
   Needs Qt (qmake on PATH, or QT_ROOT_DIR / -QtRoot).
 #>
 param(
@@ -84,13 +86,78 @@ $lines += 'ChatPage 1.0 ChatPage.qml'
 [System.IO.File]::WriteAllLines((Join-Path $module 'qmldir'), $lines)
 
 $env:PATH = "$(Join-Path $QtRoot 'bin');$env:PATH"
-# The results also go to a file: CI's log doesn't show the runner's own output.
-$results = Join-Path $imports 'results.txt'
-& $runner -platform offscreen -import $imports -input $tests -o "-,txt" -o "$results,txt"
-if ($LASTEXITCODE -ne 0) {
-    if (Test-Path $results) { Get-Content $results }
-    throw "QML tests failed"
+# The app's own fonts on every machine: off screen, Qt finds the system's on
+# some and none on others, and text is a box a character without one.
+$env:QT_QPA_FONTDIR = Join-Path $repo 'assets\fonts'
+
+# qmltestrunner takes one folder, so each group gets a copy of its tests, as
+# deep in a small copy of the repository as in the real one: some reach for
+# ../../qml or the fonts in ../../../../assets.
+$run = Join-Path $imports 'run'
+foreach ($files in 'assets\fonts\*.ttf', 'assets\icons\*.ttf') {
+    $to = Join-Path $run (Split-Path -Parent $files)
+    New-Item -ItemType Directory -Force $to | Out-Null
+    Copy-Item (Join-Path $repo $files) $to
 }
+New-Item -ItemType Directory -Force (Join-Path $run 'desktop\app\tests') | Out-Null
+Copy-Item -Recurse $qml (Join-Path $run 'desktop\app\qml')
+
+# About how long the slow ones take, in seconds, to spread them evenly. One
+# that's missing here only makes its group a little longer.
+$slow = @{
+    tst_settingspage = 23; tst_islandwindow = 16; tst_phonecontroltoggles = 13; tst_mirrorwindow = 10
+    tst_messagesmanage = 9; tst_homelayout = 8; tst_homepage = 7; tst_wheelscroll = 5; tst_shelfwindow = 5
+    tst_scrollrail = 4; tst_webcamsources = 4; tst_starprompt = 4; tst_pagehost = 3; tst_segmented = 3
+    tst_phonefiles = 3; tst_trayclickrows = 3; tst_toggle = 3; tst_nowplaying = 2; tst_messageslist = 2
+    tst_railnavlist = 2; tst_phonecontrolssections = 2; tst_mirrordragtray = 2
+}
+$files = Get-ChildItem $tests -Filter 'tst_*.qml' | ForEach-Object {
+    $seconds = if ($slow.ContainsKey($_.BaseName)) { $slow[$_.BaseName] } else { 0.5 }
+    [pscustomobject]@{ Path = $_.FullName; Name = $_.Name; Seconds = $seconds }
+}
+$groups = @(1..[Math]::Min(4, [Environment]::ProcessorCount) | ForEach-Object {
+    $folder = Join-Path $run "desktop\app\tests\group$_"
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    Copy-Item -Recurse (Join-Path $tests 'pagehost') $folder
+    [pscustomobject]@{ Number = $_; Folder = $folder; Seconds = 0.0; Results = Join-Path $imports "results-$_.txt"; Process = $null }
+})
+foreach ($file in $files | Sort-Object @{ Expression = 'Seconds'; Descending = $true }, Name) {
+    $group = $groups | Sort-Object Seconds, Number | Select-Object -First 1
+    Copy-Item $file.Path $group.Folder
+    $group.Seconds += $file.Seconds
+}
+
+# The results go to files: CI's log doesn't show the runner's own output.
+foreach ($group in $groups) {
+    $arguments = '-platform', 'offscreen', '-import', "`"$imports`"", '-input', "`"$($group.Folder)`"",
+        '-o', "`"$($group.Results),txt`""
+    $group.Process = Start-Process $runner -ArgumentList $arguments -PassThru -NoNewWindow `
+        -RedirectStandardError "$($group.Results).stderr"
+    # Without the handle, ExitCode stays empty after the process exits.
+    $null = $group.Process.Handle
+}
+$deadline = (Get-Date).AddMinutes(10)
+$failed = @()
+foreach ($group in $groups) {
+    $left = [Math]::Max(0, [int]($deadline - (Get-Date)).TotalMilliseconds)
+    $ended = $group.Process.WaitForExit($left)
+    if (-not $ended) {
+        $group.Process.Kill()
+        $null = $group.Process.WaitForExit(10000)
+    }
+    $lines = @(if (Test-Path $group.Results) { Get-Content $group.Results })
+    $totals = $lines -match '^Totals:'
+    if ($ended -and $group.Process.ExitCode -eq 0 -and $totals) {
+        Write-Host "Group $($group.Number): $totals"
+        continue
+    }
+    $failed += $group.Number
+    $lines | Write-Host
+    if (Test-Path "$($group.Results).stderr") { Get-Content "$($group.Results).stderr" | Write-Host }
+    $why = if ($ended) { "exit code $($group.Process.ExitCode)" } else { 'still running after 10 minutes' }
+    Write-Host "Group $($group.Number) failed: $why"
+}
+if ($failed) { throw "QML tests failed (group $($failed -join ', '))" }
 
 # A window moved to a monitor with another scale (#1260): the tests in scale/
 # run again with two screens, the second at twice the scale. The platform's
