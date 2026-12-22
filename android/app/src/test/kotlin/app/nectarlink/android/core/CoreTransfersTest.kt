@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package app.nectarlink.android.core
 
+import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
+import app.nectarlink.android.R
+import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.recorder.RecordingsStore
 import app.nectarlink.core.Event
 import app.nectarlink.core.FileToSend
@@ -10,12 +14,14 @@ import app.nectarlink.core.TransferDirection
 import app.nectarlink.core.TransferStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -53,6 +59,30 @@ class CoreTransfersTest {
         openOnArrival = false,
         shareOnArrival = false,
     )
+
+    @Test
+    fun aReceivedFileThatCantBeSavedStaysAndTheUserIsTold() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val file = context.cacheDir.resolve("received").apply { mkdirs() }.resolve("film.mp4")
+        file.writeText("film")
+
+        // No Downloads provider here, so the copy fails.
+        val arrived = transfer("film", TransferStatus.Done(saved = listOf(file.absolutePath)))
+            .copy(direction = TransferDirection.INCOMING)
+        transfers.onTransfer(arrived)
+        host.settle()
+
+        assertEquals("film", file.readText())
+        val told = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals(context.getString(R.string.action_try_again), told.actions.single().title)
+        val (left, _) = UnsavedFiles.all(context).single()
+        assertEquals(listOf(file.absolutePath), (left.status as TransferStatus.Done).saved)
+
+        // Once the file is gone there's nothing left to try.
+        file.delete()
+        assertNull(UnsavedFiles.get(context, "film"))
+        assertTrue(UnsavedFiles.all(context).isEmpty())
+    }
 
     @Test
     fun aQueueReadLeftFromAStoppedRunLetsGoSoTheNextRunCanRead() {

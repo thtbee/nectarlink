@@ -1003,6 +1003,13 @@ pub(crate) fn has_space_for_incoming(
     if on_destination { fits(staging_free) } else { fits(staging_free) && fits(dest_free) }
 }
 
+/// Extra room for an app that copies each received file on to its final place
+/// before it deletes the first copy, as the Android app does from its cache to
+/// Downloads: as much as the largest file.
+pub(super) fn room_to_copy_out(files: &[FileEntry], copies_out: bool) -> u64 {
+    if copies_out { files.iter().map(|f| f.size).max().unwrap_or(0) } else { 0 }
+}
+
 /// Room kept free beyond an incoming transfer's size.
 pub(crate) const SPACE_MARGIN: u64 = 64 * 1024 * 1024;
 

@@ -38,6 +38,7 @@ internal object TransferNotifications {
     private const val CHANNEL_RECEIVED = "received"
     private const val SENT_TIMEOUT_MS = 8_000L
     const val ACTION_CANCEL = "app.nectarlink.action.CANCEL_TRANSFER"
+    private const val ACTION_SAVE_AGAIN = "app.nectarlink.action.SAVE_RECEIVED_AGAIN"
     const val EXTRA_ID = "transfer"
 
     fun createChannels(context: Context) {
@@ -294,6 +295,34 @@ internal object TransferNotifications {
         post(context, idOf(transfer), builder.build())
     }
 
+    /**
+     * [failed] files of [transfer] arrived but couldn't be copied to Downloads. They're
+     * kept, and Try again copies them once more.
+     */
+    fun unsaved(context: Context, transfer: Transfer, failed: Int, noSpace: Boolean) {
+        val again = PendingIntent.getBroadcast(
+            context,
+            idOf(transfer),
+            Intent(context, CancelReceiver::class.java).setAction(ACTION_SAVE_AGAIN).putExtra(EXTRA_ID, transfer.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val all = transfer.files.toInt()
+        val what = if (failed < all) {
+            context.getString(R.string.transfer_unsaved_some, failed, all)
+        } else {
+            context.getString(R.string.transfer_unsaved)
+        }
+        val text = if (noSpace) what + " " + context.getString(R.string.transfer_unsaved_no_space) else what
+        val notification = NotificationCompat.Builder(context, CHANNEL_RECEIVED)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title(context, transfer))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .addAction(0, context.getString(R.string.action_try_again), again)
+            .build()
+        post(context, idOf(transfer), notification)
+    }
+
     internal fun shareMimeType(types: List<String>): String {
         val first = types.first()
         val category = first.substringBefore('/')
@@ -403,11 +432,15 @@ internal object TransferNotifications {
         }
     }
 
-    /** "Cancel" on a progress notification. */
+    /** "Cancel" on a progress notification, and "Try again" where files couldn't be saved. */
     class CancelReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val id = intent.getStringExtra(EXTRA_ID) ?: return
-            (context.applicationContext as NectarlinkApplication).core.cancelTransfer(id)
+            val core = (context.applicationContext as NectarlinkApplication).core
+            when (intent.action) {
+                ACTION_CANCEL -> core.cancelTransfer(id)
+                ACTION_SAVE_AGAIN -> core.saveReceivedAgain(id)
+            }
         }
     }
 }
