@@ -224,6 +224,7 @@ internal fun RecorderRoute(device: Device, core: Core, state: CoreState, nav: Ap
             device = device,
             state = state,
             core = core,
+            snackbar = snackbar,
             onBack = { nav.recordPcId = null },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
