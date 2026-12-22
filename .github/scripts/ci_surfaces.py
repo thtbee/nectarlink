@@ -69,6 +69,13 @@ ANDROID = re.compile(
     r"^(android/|assets/|metadata/|fastlane/|docs/design/home-layout-cases\.json$"
     r"|core/nectarlink-(protocol|core|adb|ffi|feed-signature)/)"
 )
+# What Google Play's build has of its own: its sources, the manifest it changes,
+# and how it's built and checked. Its lint and the spare bundle are built only
+# for these on a pull request.
+PLAY = re.compile(
+    r"^android/(app/src/(play|storeUpdates)/|app/src/main/AndroidManifest\.xml$|scripts/|gradle/"
+    r"|(app/)?[^/]+\.(kts|properties|pro)$)"
+)
 # build-translations.sh reads the offered languages from i18n.rs.
 LINUX_PACKAGES = re.compile(
     r"^(desktop/packaging/linux/|desktop/app/i18n/|desktop/app/src/i18n\.rs$|assets/)"
@@ -124,6 +131,7 @@ FLAGS = [
     "core",
     "desktop",
     "android",
+    "play",
     "linux_pkg",
     "worker",
     "powertoys",
@@ -202,6 +210,7 @@ def classify(paths, mode, root=Path(".")):
         "core": touched(CORE),
         "desktop": touched(DESKTOP) or "CHANGELOG.md" in code,
         "android": touched(ANDROID) or "CHANGELOG.md" in code,
+        "play": touched(PLAY),
         "linux_pkg": touched(LINUX_PACKAGES),
         "worker": touched(REPORT_SERVICE),
         "powertoys": touched(POWERTOYS),

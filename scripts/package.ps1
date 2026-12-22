@@ -22,7 +22,10 @@ param(
     [ValidateSet('x64', 'arm64')]
     [string]$Arch = 'x64',
     [switch]$SkipBuild,
-    [switch]$StageOnly
+    [switch]$StageOnly,
+    # Compiles the app's own crate on every core. Quicker, a little larger, and
+    # only for builds nobody gets: CI's pull requests.
+    [switch]$Quick
 )
 
 $ErrorActionPreference = 'Stop'
@@ -100,13 +103,15 @@ if ($isArm64) {
 # ---- Build ----
 if (-not $SkipBuild) {
     Step "Build ($Arch)"
+    $profileArgs = @()
+    if ($Quick) { $profileArgs = @('--config', 'profile.release.package.nectarlink-desktop.codegen-units=16') }
     if ($isArm64) {
         $env:QMAKE = Join-Path $arm64ToolDir "qmake6.exe"
         if (-not (Test-Path $env:QMAKE)) { $env:QMAKE = Join-Path $arm64ToolDir "qmake.exe" }
-        Invoke-Native "the build" { cargo build --locked --release --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs --target aarch64-pc-windows-msvc -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     } else {
         $env:PATH = "$(Join-Path $targetKit 'bin');$env:PATH"
-        Invoke-Native "the build" { cargo build --locked --release -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
+        Invoke-Native "the build" { cargo build --locked --release @profileArgs -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov }
     }
 }
 $exe = Join-Path $targetDir 'nectarlink-desktop.exe'

@@ -52,6 +52,21 @@ class PullRequests(unittest.TestCase):
         self.assertEqual(ran(pr("metadata/app.nectarlink.yml")), {"code", "android", "fast_profile"})
         self.assertEqual(ran(pr("fastlane/metadata/android/en-US/full_description.txt")), {"code", "android", "fast_profile"})
 
+    def test_the_play_builds_own_checks_run_when_it_changes(self):
+        for path in (
+            "android/app/src/play/AndroidManifest.xml",
+            "android/app/src/storeUpdates/kotlin/app/nectarlink/android/ui/UpdateCard.kt",
+            "android/app/src/main/AndroidManifest.xml",
+            "android/app/build.gradle.kts",
+            "android/gradle.properties",
+            "android/gradle/libs.versions.toml",
+            "android/app/proguard-rules.pro",
+            "android/scripts/check-store-build.py",
+        ):
+            self.assertEqual(ran(pr(path)), {"code", "android", "play", "fast_profile"}, path)
+        self.assertNotIn("play", ran(pr("android/app/src/github/kotlin/app/nectarlink/android/update/AppUpdater.kt")))
+        self.assertIn("play", ran(classify(["android/app/src/main/kotlin/A.kt"], "push")))
+
     def test_desktop_only(self):
         result = pr("desktop/app/qml/Home.qml")
         self.assertEqual(ran(result), {"code", "desktop", "fast_profile"})
@@ -185,7 +200,7 @@ class PullRequests(unittest.TestCase):
             self.assertEqual(len(pr(path)["core_os"]), 4, path)
 
     def test_docs_in_a_code_change_are_ignored(self):
-        self.assertEqual(ran(pr("README.md", "android/build.gradle.kts")), {"code", "android", "fast_profile"})
+        self.assertEqual(ran(pr("README.md", "android/build.gradle.kts")), {"code", "android", "play", "fast_profile"})
 
 
 class PlatformCode(unittest.TestCase):

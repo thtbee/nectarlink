@@ -296,11 +296,15 @@ object CargoPath {
         File(cargo).takeIf { it.isAbsolute }?.parentFile?.let { it.path + File.pathSeparator + System.getenv("PATH").orEmpty() }
 }
 
-/** Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`. */
+/**
+ * Builds the Rust core into `<outputDir>/<abi>/libnectarlink_ffi.so`, or copies
+ * it from [prebuilt] when it was built before.
+ */
 abstract class CargoNdkBuild : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
     @get:Input abstract val cargoBinary: Property<String>
     @get:Input abstract val abis: ListProperty<String>
+    @get:Optional @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val prebuilt: DirectoryProperty
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val crates: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val lockFile: RegularFileProperty
     @get:Internal abstract val workspace: DirectoryProperty
@@ -309,6 +313,14 @@ abstract class CargoNdkBuild : DefaultTask() {
 
     @TaskAction
     fun build() {
+        if (prebuilt.isPresent) {
+            for (abi in abis.get()) {
+                val from = prebuilt.get().dir(abi).asFile
+                check(from.resolve("libnectarlink_ffi.so").isFile) { "no libnectarlink_ffi.so in $from" }
+                from.copyRecursively(outputDir.get().dir(abi).asFile, overwrite = true)
+            }
+            return
+        }
         exec.exec {
             workingDir = workspace.get().asFile
             environment("ANDROID_NDK_HOME", ndk.get().asFile.absolutePath)
@@ -330,16 +342,23 @@ abstract class CargoNdkBuild : DefaultTask() {
     }
 }
 
-/** Generates the Kotlin bindings from a built core library. */
+/** Generates the Kotlin bindings from a built core library, or copies them from [prebuilt]. */
 abstract class UniffiBindgen : DefaultTask() {
     @get:Inject abstract val exec: ExecOperations
     @get:Input abstract val cargoBinary: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val library: RegularFileProperty
+    @get:Optional @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val prebuilt: DirectoryProperty
     @get:Internal abstract val workspace: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun generate() {
+        if (prebuilt.isPresent) {
+            val from = prebuilt.get().asFile
+            check(from.walk().any { it.extension == "kt" }) { "no Kotlin bindings in $from" }
+            from.copyRecursively(outputDir.get().asFile, overwrite = true)
+            return
+        }
         exec.exec {
             workingDir = workspace.get().asFile
             CargoPath.forCargo(cargoBinary.get())?.let { environment("PATH", it) }
@@ -374,6 +393,14 @@ abstract class BundleFonts : DefaultTask() {
 
 val workspaceDir: Directory = rootProject.layout.projectDirectory.dir("..")
 
+/**
+ * A folder with the core already built (`nectarlink.prebuiltCore`, from the
+ * repository's root): `jniLibs/<abi>/libnectarlink_ffi.so` and the bindings in
+ * `kotlin/`. CI builds them once for all its Android jobs; without it, and in
+ * every published build, Gradle builds them here.
+ */
+val prebuiltCore: Directory? = (findProperty("nectarlink.prebuiltCore") as String?)?.let { workspaceDir.dir(it) }
+
 androidComponents {
     onVariants { variant ->
         val suffix = variant.name.replaceFirstChar(Char::uppercase)
@@ -385,6 +412,7 @@ androidComponents {
             inputs.dir(workspaceDir.dir("third_party/iroh-mdns-address-lookup"))
                 .withPathSensitivity(PathSensitivity.RELATIVE)
             abis.set(rustAbis)
+            if (prebuiltCore != null) prebuilt.set(prebuiltCore.dir("jniLibs"))
             crates.set(workspaceDir.dir("core"))
             lockFile.set(workspaceDir.file("Cargo.lock"))
             workspace.set(workspaceDir)
@@ -400,6 +428,7 @@ androidComponents {
                 .withPathSensitivity(PathSensitivity.RELATIVE)
             inputs.file(workspaceDir.file("Cargo.lock")).withPathSensitivity(PathSensitivity.NONE)
             inputs.dir(workspaceDir.dir("core/nectarlink-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
+            if (prebuiltCore != null) prebuilt.set(prebuiltCore.dir("kotlin"))
             library.set(cargo.flatMap { it.outputDir.file("${rustAbis.first()}/libnectarlink_ffi.so") })
             workspace.set(workspaceDir)
         }
